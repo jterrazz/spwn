@@ -38,11 +38,19 @@ export function targetOf(call: string, keys: readonly Key[]): Target {
 const runningKey = Symbol('running');
 
 class Running {
+    readonly id: string;
     readonly mark: () => void;
 
-    constructor(mark: () => void) {
+    constructor(id: string, mark: () => void) {
+        this.id = id;
         this.mark = mark;
     }
+}
+
+// value: the id of the operation this context runs, none for an act that is no operation.
+export function operationOf(context: Context): string | undefined {
+    const held = value(context, runningKey);
+    return held instanceof Running ? held.id : undefined;
 }
 
 // invariant: an operation runs once its keys are taken: the handler this wraps, placed inside the one that takes them,
@@ -105,7 +113,7 @@ export function operated(
             const running = withValue(
                 own,
                 runningKey,
-                new Running(() => {
+                new Running(begun.id, () => {
                     registry.running(begun.id);
                 }),
             );

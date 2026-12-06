@@ -1,27 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, guests, marked, ownTart } from '../__setup__/life.ts';
+import type { placed } from '../__setup__/homes.ts';
+import { answers, endedWithin, opened, soon, unmade } from '../__setup__/homes.ts';
+import { call } from '../__setup__/life.ts';
+import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: what a call still unanswered once the proof stopped waiting for it says.
-async function heldPast(ms: number): Promise<string> {
-    await Bun.sleep(ms);
-    return 'held';
-}
-
-// value: the emulated `tart` of the proof, whose pull from the registry holds until the file `release` exists.
-function pulling(runs: string, release: string): string {
-    const to = "at(args[2] ?? '')";
-    return guests(runs).replace(
-        "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
-    );
-}
 
 // value: whether a line asked of the engine answered, and within 500 ms of being asked.
 async function quickly(
@@ -31,45 +18,6 @@ async function quickly(
     const asked = Bun.nanoseconds();
     const answer = await Promise.race([call(place, line), heldPast(3000)]);
     return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];
-}
-
-// value: the code of the failure a line says, or the line itself when it says none.
-function codeOf(line: string): string {
-    return /^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
-}
-
-// value: an engine of a marked home, a machine image base held, whose own `tart` holds its pull of macos until the
-// proof writes `release`, and writes each of its runs to `runs`.
-async function pullHeld(): Promise<{
-    readonly engine: ReturnType<typeof opened>;
-    readonly opening: boolean;
-    readonly place: ReturnType<typeof placed>;
-    readonly release: string;
-    readonly runs: string;
-}> {
-    const place = placed();
-    const runs = join(homed(), 'tart-runs');
-    const release = join(place.machines, 'release');
-    marked(place.home);
-    ownTart(place, pulling(runs, release));
-    const base = join(place.machines, 'vms', 'base');
-    mkdirSync(base, { mode: 0o700, recursive: true });
-    writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
-    const engine = opened(place.home, {
-        PATH: '/usr/bin:/bin',
-        SPWN_MACHINES_HYPERVISOR: 'tart',
-    });
-    const opening = await soon(async () => await answers(place.socket));
-    return { engine, opening, place, release, runs };
-}
-
-// value: the pulls from the registry the engine's own `tart` was asked, as its runs say.
-function pulls(runs: string): number {
-    return existsSync(runs)
-        ? readFileSync(runs, 'utf8')
-              .split('\n')
-              .filter((run) => run.startsWith('clone ghcr.io/')).length
-        : 0;
 }
 
 // value: an engine as `pullHeld` opens it; macos is asked, and the proof goes on once its clone holds.
@@ -303,62 +251,6 @@ describe('fetched', () => {
             true,
             true,
             '{"answer":{"id":"dev","name":"dev"}}',
-            true,
-            false,
-            0,
-        ]);
-    }, 60_000);
-
-    test('testADeleteDuringAMakeCancelsIt: a not-made machine deleted while its make follows a pull, then made again from base, is kept whole once the pull ends', async () => {
-        // Given - a marked home whose engine's own `tart` holds its pull of macos, and a make of dev from it
-        const { engine, opening, place, release, runs } = await pullHeld();
-        const making = call(
-            place,
-            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
-        );
-        const pulled = await soon(() => pulls(runs) > 0);
-
-        // When - the not-made dev is deleted, dev is made again from base, and the pull is let go
-        const deleted = await call(
-            place,
-            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
-        );
-        const again = await call(
-            place,
-            '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
-        );
-        const first = await Promise.race([making, heldPast(10_000)]);
-        writeFileSync(release, '', { mode: 0o600 });
-        const fetched = await soon(async () =>
-            /"call":"images\.update"[^}]*"state":"done"/u.test(
-                await call(place, '{"call":"operations.list","input":{}}'),
-            ),
-        );
-        const listed = await call(place, '{"call":"machines.list","input":{}}');
-        const operations = await call(place, '{"call":"operations.list","input":{}}');
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - the delete cancelled the first make at once; the second dev is listed, and no tart run deleted it
-        expect([
-            opening,
-            pulled,
-            deleted,
-            again,
-            codeOf(first),
-            fetched,
-            listed.includes('{"id":"dev","name":"dev","state":"stopped"'),
-            /"call":"machines\.create"[^}]*"state":"cancelled"/u.test(operations),
-            readFileSync(runs, 'utf8').includes('delete dev'),
-            ended,
-        ]).toStrictEqual([
-            true,
-            true,
-            '{"answer":{"id":"dev","name":"dev"}}',
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
-            'engine.cancelled-queued',
-            true,
-            true,
             true,
             false,
             0,

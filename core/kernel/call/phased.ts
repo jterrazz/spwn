@@ -3,25 +3,33 @@ import type { Context } from '../confirmation/context.ts';
 
 // value: the three phases a make runs in, as the engine that runs it hands them (plan amendment 174,
 // JUDGEMENT-2026-12-05 section 1.4): the claim of its name and its record, the fetch of its absent image, followed and
-// never held, and the make of its guest from the image.
-// invariant: no phase holds what another takes: a make's intent between two phases lives in its record alone.
+// never held, which answers why that fetch failed, none when it did not, and the make of its guest from the image; then
+// the token its claim writes in the record, and the claim's keys taken again to take that record back, whatever
+// cancelled the make (plan amendment 179).
+// invariant: no phase holds what another takes: a make's intent between two phases lives in its record alone, and the
+// record is the make's only while it holds the make's token.
 export type Phases = {
     readonly claimed: <T>(work: () => Promise<T>) => Promise<T>;
-    readonly fetched: (image: string) => Promise<void>;
+    readonly fetched: (image: string) => Promise<unknown>;
     readonly made: <T>(
         guests: { readonly id: string; readonly image: string },
         work: () => Promise<T>,
     ) => Promise<T>;
+    readonly token: string;
+    readonly undone: <T>(work: () => Promise<T>) => Promise<T>;
 };
 
-// value: the phases of a make no engine stages: each runs its work as it comes, and no image is fetched.
-const unstaged: Phases = {
-    claimed: async (work) => await work(),
-    fetched: async () => {
-        await Promise.resolve();
-    },
-    made: async (_guests, work) => await work(),
-};
+// value: the phases of a make no engine stages: each runs its work as it comes, no image is fetched, and its token is
+// drawn for it alone.
+function unstaged(): Phases {
+    return {
+        claimed: async (work) => await work(),
+        fetched: async () => await Promise.resolve<unknown>(undefined),
+        made: async (_guests, work) => await work(),
+        token: crypto.randomUUID(),
+        undone: async (work) => await work(),
+    };
+}
 
 // value: the key of a call's context that holds the phases its make runs in.
 const stager = Symbol('phased');
@@ -42,5 +50,5 @@ export function phasedOn(context: Context, phases: Phases): Context {
 // value: the phases the make this context answers runs in, each running its work as it comes when no engine staged it.
 export function phased(context: Context): Phases {
     const held = value(context, stager);
-    return held instanceof Stager ? held.phases : unstaged;
+    return held instanceof Stager ? held.phases : unstaged();
 }

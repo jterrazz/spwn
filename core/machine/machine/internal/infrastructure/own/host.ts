@@ -16,7 +16,7 @@ import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
-import { created, marked } from './create.ts';
+import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
@@ -196,12 +196,13 @@ export class Host {
     }
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
-    // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken.
+    // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
+    // its make is stopped.
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
         if (machine.state === 'not-made') {
-            await this.book.delete(context, machine.id);
+            await unclaimed(context, this.book, machine.id);
             return;
         }
         const opened = await this.open(context);

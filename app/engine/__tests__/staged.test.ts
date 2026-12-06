@@ -1,66 +1,16 @@
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { phased, stopping } from '@spwn/core/kernel/call/phased';
+import { phased } from '@spwn/core/kernel/call/phased';
+import { stopping } from '@spwn/core/kernel/call/stopped';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
-import { guarded, One } from '../guarded.ts';
-import { holds, staged } from '../held.ts';
 import { Operations } from '../operations.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
-import { read, settled } from './__setup__/specimens.ts';
-
-// value: a gate the proof holds shut until it lets it go, and that says once it was reached.
-type Gate = {
-    readonly letGo: () => void;
-    readonly reached: Promise<undefined>;
-    readonly through: () => Promise<void>;
-};
-
-function gate(): Gate {
-    const shut = Promise.withResolvers<undefined>();
-    const come = Promise.withResolvers<undefined>();
-    return {
-        letGo: () => {
-            shut.resolve(undefined);
-        },
-        reached: come.promise,
-        through: async () => {
-            come.resolve(undefined);
-            await shut.promise;
-        },
-    };
-}
-
-// value: a gate open from the start.
-const open: Gate = {
-    letGo: () => undefined,
-    reached: Promise.resolve(undefined),
-    through: async () => {
-        await Promise.resolve();
-    },
-};
-
-const lasts = {
-    answers: wire.any(),
-    errors: [],
-    inputs: { image: { help: 'image', how: 'flag' }, name: { help: 'name', how: 'flag' } },
-    lasts: 'operation',
-    mark: 'acts',
-} as const;
-
-// value: a fetch that counts each time it runs, and holds at its gate.
-function fetching(at: Gate, runs: string[]): Handler {
-    return bind(
-        { ...lasts, example: 'images update', name: 'images.update', summary: 'Fetch.' },
-        async (_context, input) => {
-            runs.push(`fetch ${input.image}`);
-            await at.through();
-            return { fetched: [input.image] };
-        },
-    );
-}
+import { settled } from './__setup__/specimens.ts';
+import { engine, fetching, gate, lasts, open, sorted } from './__setup__/staged.ts';
+import type { Gate } from './__setup__/staged.ts';
 
 // value: a make in the three phases its context hands it, each holding at its own gate, saying in `ran` what it did.
 function making(at: { readonly claim: Gate; readonly make: Gate }, ran: string[]): Handler {
@@ -100,34 +50,10 @@ function tokened(ran: string[]): Handler {
             } catch (error) {
                 await phases.undone(async () => {
                     ran.push(`undone ${input.name}`);
-                    return await Promise.resolve();
+                    await Promise.resolve();
                 });
                 throw error;
             }
-            return input.name;
-        },
-    );
-}
-
-// value: a fetch that holds at its gate, then fails as the registry did not answer.
-function failing(at: Gate): Handler {
-    return bind(
-        { ...lasts, example: 'images update', name: 'images.update', summary: 'Fetch.' },
-        async () => {
-            await at.through();
-            throw new Error('the registry did not answer');
-        },
-    );
-}
-
-// value: a make that says why the fetch it followed failed, none when it did not.
-function told(ran: string[]): Handler {
-    return bind(
-        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
-        async (context, input) => {
-            const phases = phased(context);
-            const failed = await phases.fetched(input.image);
-            ran.push(`${input.name}: ${failed instanceof Error ? failed.message : 'none'}`);
             return input.name;
         },
     );
@@ -150,53 +76,12 @@ const dropping = bind(
     },
 );
 
-// value: a quick act on a machine, which answers its name once it holds its keys.
-const stop = bind(
-    {
-        answers: wire.any(),
-        errors: [],
-        example: 'machines stop',
-        inputs: { machine: { help: 'machine', how: 'flag' } },
-        mark: 'acts',
-        name: 'machines.stop',
-        summary: 'Stop.',
-    },
-    async (_context, input) => await Promise.resolve(`stopped ${input.machine}`),
-);
-
-// value: an engine over one lock table whose build pins macos alone, its make staged, the reads and the quick acts
-// bounded to 50 ms.
-function engine(calls: readonly Handler[], registry: Operations): readonly Handler[] {
-    const named = { idOf: (name: string) => name.toLowerCase(), pinned: ['macos'] };
-    return guarded(new One(), background(), {
-        calls: [...calls, stop, read('status', async () => await Promise.resolve('read'))],
-        keyed: holds(named),
-        log: { write: () => undefined },
-        now: () => 0,
-        operations: registry,
-        staged: staged(named),
-        turn: {
-            grace: 50,
-            wait: async (ms) => {
-                await Bun.sleep(ms);
-            },
-        },
-    });
-}
-
 // value: what a call answered, or the code it was refused with, and whether within 200 ms of being asked.
 async function timed(handler: Handler, input: string): Promise<readonly [unknown, boolean]> {
     const start = Bun.nanoseconds();
     const answer = await settled(handler.invoke(background(), input));
     const said = answer instanceof Error ? from(answer).mode.code : answer;
     return [said, Bun.nanoseconds() - start < 200_000_000];
-}
-
-function sorted(registry: Operations): readonly string[] {
-    return registry
-        .list()
-        .map((one) => `${one.call} ${one.state}`)
-        .toSorted();
 }
 
 // invariant: a make runs in three phases that hold no key between them (plan amendment 174, JUDGEMENT-2026-12-05
@@ -414,32 +299,6 @@ describe('staged', () => {
             'engine.cancelled-queued',
             ['fetch macos'],
             ['images.update done', 'machines.create cancelled'],
-        ]);
-    });
-
-    test('two makes that follow one fetch that fails are each told why it failed', async () => {
-        // Given - a fetch of macos that holds at its gate, then fails
-        const registry = new Operations({ now: () => 0 });
-        const fetch = gate();
-        const ran: string[] = [];
-        const calls = engine([failing(fetch), told(ran)], registry);
-        const create = found(calls, 'machines.create');
-
-        // When - dev, then lab, are made from macos, and the fetch is let go
-        const dev = create.invoke(asker([], reading), '{"name":"dev","image":"macos"}');
-        await fetch.reached;
-        const lab = create.invoke(asker([], reading), '{"name":"lab","image":"macos"}');
-        await Bun.sleep(20);
-        fetch.letGo();
-
-        // Then - dev, which started the fetch, has its failure; lab, which followed it, how its operation ended
-        expect([await dev, await lab, ran.toSorted()]).toStrictEqual([
-            'dev',
-            'lab',
-            [
-                'dev: the registry did not answer',
-                'lab: Fetching macos ended failed (internal)',
-            ],
         ]);
     });
 });

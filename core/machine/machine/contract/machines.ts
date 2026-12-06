@@ -123,7 +123,17 @@ export const start: Acts<typeof nameInput, Machine> = {
 
 export const create: Acts<typeof createInput, Machine> = {
     answers: machine,
-    errors: [badName, thisMacName, badSize, smallDisk, badMount, taken, noImage, hostFailed],
+    errors: [
+        badName,
+        thisMacName,
+        badSize,
+        smallDisk,
+        badMount,
+        taken,
+        noImage,
+        noMachine,
+        hostFailed,
+    ],
     example: "machines create 'Dev Linux' --image base-ubuntu --disk 100G",
     inputs: createInput,
     lasts: 'operation',

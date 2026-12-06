@@ -2,12 +2,17 @@ import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phasedOn } from '@spwn/core/kernel/call/phased';
 import type { Phases } from '@spwn/core/kernel/call/phased';
+import { stoppingOn } from '@spwn/core/kernel/call/stopped';
+import type { Stop } from '@spwn/core/kernel/call/stopped';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
 import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
+import { operationOf } from './operations.ts';
+import { unended } from './registry.ts';
+import type { Operations } from './registry.ts';
 
 // value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
 // its work, none when nothing does.
@@ -35,27 +40,54 @@ type Guarding = {
     readonly fetches?: Fetches | undefined;
     readonly keyed?: Holds | undefined;
     readonly now: () => number;
+    readonly operations?: Operations | undefined;
     readonly staged?: Staged | undefined;
     readonly turn?: Bound | undefined;
 };
 
+// value: the call whose operation a stop cancels, the make.
+const makeCall = 'machines.create';
+
+// invariant: a stop cancels the running make of that token alone (plan amendment 179): a token of another call, of
+// no operation this engine runs, or of one that ended or is being cancelled already, cancels nothing.
+function stopOf(registry: Operations | undefined): Stop {
+    return (token) => {
+        const making = registry?.list().find((one) => one.id === token);
+        if (
+            making?.call === makeCall &&
+            making.state !== 'cancelling' &&
+            unended.has(making.state)
+        ) {
+            registry?.cancel(token);
+        }
+    };
+}
+
 // value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
-// next; the fetch between them follows the one shared fetch of the image.
+// next; the fetch between them follows the one shared fetch of the image. Its token is its operation's id, and its
+// undoing takes the claim's keys again on a wait no cancel ends, so a make cancelled still takes its record back.
 function phasesOf(
     one: Under,
     stage: Stage,
-    asked: { readonly asking: Asking; readonly fetches: Fetches; readonly input: Given },
+    asked: {
+        readonly asking: Asking;
+        readonly fetches: Fetches;
+        readonly input: Given;
+        readonly token: string;
+    },
 ): Phases {
     const { asking, fetches } = asked;
     const inner = { ...asking, cancel: undefined };
     return {
         claimed: async (work) => await one.under(stage.claim(asked.input), work, inner),
-        fetched: async (image) => {
-            if (stage.fetches(image)) {
-                await fetches.followed(image, asking.name, asking.signal);
-            }
-        },
+        fetched: async (image) =>
+            stage.fetches(image)
+                ? await fetches.followed(image, asking.name, asking.signal)
+                : undefined,
         made: async (guests, work) => await one.under(stage.make(guests), work, inner),
+        token: asked.token,
+        undone: async (work) =>
+            await one.under(stage.claim(asked.input), work, { ...inner, signal: undefined }),
     };
 }
 
@@ -69,9 +101,10 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
     const keys = asked.keyed ?? unnamed;
     const stage = lasts ? asked.staged?.(name) : undefined;
     const { fetches } = asked;
+    const stop = stopOf(asked.operations);
     return {
         invoke: async (context, input, each) => {
-            const [acting, cancel] = withCancel(context);
+            const [acting, cancel] = withCancel(stoppingOn(context, stop));
             const words = given(input);
             const asking = {
                 cancel,
@@ -87,7 +120,12 @@ export function alone(handler: Handler, one: Under, asked: Guarding, lasts: bool
                     asking,
                 );
             }
-            const phases = phasesOf(one, stage, { asking, fetches, input: words });
+            const phases = phasesOf(one, stage, {
+                asking,
+                fetches,
+                input: words,
+                token: operationOf(context) ?? crypto.randomUUID(),
+            });
             return await one.under(
                 across,
                 async () => {
