@@ -45,6 +45,8 @@ export function gitSearched(_platform: NodeJS.Platform): string {
 // that carries none; the programs of this computer, run through the one door; and the files below a folder, through
 // the same door.
 export type Grounds = {
+    // value: the folders of the data of every channel of the program, under none of which a clone is followed.
+    readonly channels?: readonly string[] | undefined;
     readonly clock: () => Date;
     readonly data: string;
     readonly files: (root: string) => Promise<Files>;

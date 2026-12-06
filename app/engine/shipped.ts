@@ -5,7 +5,8 @@ import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem, judgeOf } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
-import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
+import { channelOf, channels } from '@spwn/core/kernel/configuration/channels';
+import { data, loginKeychain, placeOf, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
@@ -93,15 +94,22 @@ export async function installOf(
     }
 }
 
-// value: the places of the program in the home it is given: its state, its data and the login keychain there.
+// value: the places of the program in the home it is given: its state, its data and the login keychain there, and the
+// data of every channel of the program, its own among them.
 export function placesOf(home: string): {
+    readonly channels: readonly string[];
     readonly data: string;
     readonly keychain: string;
     readonly state: string;
 } {
     const variable = (name: string): string | undefined =>
         name === 'HOME' && home !== '' ? home : undefined;
-    return { data: data(variable), keychain: loginKeychain(variable), state: state(variable) };
+    return {
+        channels: Object.keys(channels).map((one) => data(variable, placeOf(channelOf(one)))),
+        data: data(variable),
+        keychain: loginKeychain(variable),
+        state: state(variable),
+    };
 }
 
 // value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
@@ -245,6 +253,7 @@ function groundsOf(
     const place = placesOf(home);
     const { local, project } = run;
     const composed = programOf({
+        channels: place.channels,
         clock: () => new Date(kernel.clock.now()),
         data: place.data,
         files: async (root) => await local.files(root),

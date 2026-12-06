@@ -282,8 +282,7 @@ describe('shelved', () => {
     // invariant: no clone is followed under the data of either channel of the program, whose copies are checked out
     // and cleaned there, by its own path or by a path that reaches it through a link.
     test("a clone under either channel's data, or reached there through a link, is refused", async () => {
-        // Given - a program of one channel whose grounds name both channels' data, a clone under the other's data, and
-        // one under its own data reached through a link
+        // Given - grounds naming both channels' data, a clone under the other's, one under its own through a link
         const { grounds, above } = await laidOut();
         const other = join(above, 'home', '.local/share/spwn');
         const theirs = laidClone(join(other, 'sources', 'fleet'));
@@ -306,8 +305,11 @@ describe('shelved', () => {
         ];
 
         // Then - each is refused, and neither is followed
-        expect(told.map((one) => one.refused)).toStrictEqual([true, true]);
-        expect((await asked(beside, 'sources.list', {})).said).toBe('{"sources":[]}');
+        const { said } = await asked(beside, 'sources.list', {});
+        expect([told.map((one) => one.refused), said]).toStrictEqual([
+            [true, true],
+            '{"sources":[]}',
+        ]);
     });
 });
 

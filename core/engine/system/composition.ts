@@ -141,16 +141,20 @@ export function git(runner: Runs, path: string, home: string, copies: Copies): T
     return new Git(runner, path, home, copies);
 }
 
-// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of five verbs,
+// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of four verbs,
 // each run after the clone is judged by the judge it is handed.
 export function clone(runner: Runs, path: string, home: string, judge: Judge): Cloning {
     return new Cloned(runner, path, home, judge);
 }
 
-// value: the judge of a clone over a kernel: what stands at a path read with no link followed, and the user the
-// kernel runs as; no clone lies under one of the folders refused.
+// value: the judge of a clone over a kernel: what stands at a path read with no link followed, the real path of a
+// path, and the user the kernel runs as; no clone lies under one of the folders refused.
 export function judgeOf(kernel: Pick<Kernel, 'boot' | 'self'>, refused: readonly string[]): Judge {
     return {
+        real: async (path): Promise<string | undefined> => {
+            const told = await kernel.boot.realpath(path);
+            return 'value' in told ? told.value : undefined;
+        },
         refused,
         stand: async (path): Promise<Standing | undefined> => {
             const told = await kernel.boot.lstat(path);

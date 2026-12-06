@@ -6,14 +6,17 @@ import type { Entry, Judge, Standing, Clone as Typed } from '../../contract/git.
 import type { Ran, Runner } from '../../contract/local.ts';
 import { trimmed } from '../domain/spaces.ts';
 
-// value: the five verbs the typed program of a clone runs, and no other: none of them reaches an address or writes.
-export const verbs = ['rev-parse', 'cat-file', 'ls-tree', 'config', 'status'] as const;
+// value: the four verbs the typed program of a clone runs, and no other: none of them reaches an address, writes, or
+// runs a filter the clone's own configuration names; `status` is none of them, since it runs those filters and may
+// rewrite the index.
+export const verbs = ['rev-parse', 'cat-file', 'ls-tree', 'config'] as const;
 
 type Verb = (typeof verbs)[number];
 
 // invariant: every run of git in a clone carries these words first and this environment whole: no system or global
 // file of the owner is read, no hook, no monitor of the files and no file of attributes of his home runs, no protocol
-// at all is spoken, so an object the clone lacks is never fetched, and no lock is taken that would write in it.
+// at all is spoken, so an object the clone lacks is never fetched, no lock is taken that would write in it, and no
+// replacement `git replace` keeps is read in place of the object a commit names.
 const guarded = [
     '-c',
     'core.hooksPath=/dev/null',
@@ -33,6 +36,7 @@ const sealed = [
     'SSH_ASKPASS=/usr/bin/false',
     'GIT_NO_LAZY_FETCH=1',
     'GIT_OPTIONAL_LOCKS=0',
+    'GIT_NO_REPLACE_OBJECTS=1',
 ] as const;
 
 const commit = /^[0-9a-f]{40,64}$/u;
@@ -155,32 +159,26 @@ export class Clone implements Typed {
         return bytes;
     }
 
-    async dirty(context: Context, clone: string): Promise<number> {
-        const said = await this.#run(
-            context,
-            clone,
-            'status',
-            '--porcelain',
-            '-z',
-            '--no-renames',
-            '--untracked-files=all',
-        );
-        return said.split('\0').filter((line) => line !== '').length;
-    }
-
     // invariant: a clone is judged before git runs in it: an absolute path at its shortest, under no folder of the
-    // program, whose folder and `.git` are folders of the engine's user that no one else writes and no link; anything
-    // else is refused and git never runs.
+    // program by its words or by its real path, every link above it followed, whose folder and `.git` are folders of
+    // the engine's user that no one else writes and no link; anything else is refused and git never runs.
     async #judged(clone: string): Promise<void> {
-        if (!absolute(clone) || this.#judge.refused.some((folder) => under(clone, folder))) {
+        if (!absolute(clone)) {
             throw errNoClone;
+        }
+        const paths = [clone, (await this.#judge.real(clone)) ?? clone];
+        for (const folder of this.#judge.refused) {
+            const folders = [folder, (await this.#judge.real(folder)) ?? folder];
+            if (paths.some((path) => folders.some((one) => under(path, one)))) {
+                throw errNoClone;
+            }
         }
         owned(await this.#judge.stand(clone), this.#judge.uid);
         owned(await this.#judge.stand(`${clone}/.git`), this.#judge.uid);
     }
 
     // invariant: git runs in the clone by an explicit `.git` and work tree, and never climbs above the clone's folder to
-    // find a repository; it runs one of the five verbs, and a run that ended on a failure is a failure carrying what
+    // find a repository; it runs one of the four verbs, and a run that ended on a failure is a failure carrying what
     // git said.
     async #run(
         context: Context,

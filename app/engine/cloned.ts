@@ -9,6 +9,7 @@ import { fileOf } from './shelved.ts';
 
 // value: a judge that refuses every clone, for a program handed none: what stands anywhere is no folder of its user.
 const unjudged: Omit<Judge, 'refused'> = {
+    real: async (path) => await Promise.resolve(path),
     stand: async () => await Promise.resolve({ kind: 'other', mode: 0, uid: -1 }),
     uid: -1,
 };
@@ -25,8 +26,10 @@ async function said<Value>(run: () => Promise<Value>): Promise<Value> {
 
 // invariant: git in a clone the owner keeps reaches the Library as the system's read-only typed program, found where
 // the program finds git, judged by the judge the program is handed, none refusing every clone, and never in a clone
-// that lies under the folder of the program's data, where its copies are checked out and cleaned.
+// that lies under the folder of the data of this program or of any of its channels, where copies are checked out and
+// cleaned, by its path or by its real path.
 export function cloneFor(grounds: {
+    readonly channels?: readonly string[] | undefined;
     readonly data: string;
     readonly home: string;
     readonly judged?: Omit<Judge, 'refused'> | undefined;
@@ -35,12 +38,14 @@ export function cloneFor(grounds: {
 }): Clone {
     const typed = cloneOf(grounds.programs, grounds.path, grounds.home, {
         ...(grounds.judged ?? unjudged),
-        refused: grounds.data === '' ? ['/'] : [grounds.data],
+        refused:
+            grounds.data === ''
+                ? ['/']
+                : [grounds.data, ...(grounds.channels ?? []).filter((one) => one !== '')],
     });
     return {
         blob: async (context, clone, object, size) =>
             await said(async () => await typed.blob(context, clone, object, size)),
-        dirty: async (context, clone) => await said(async () => await typed.dirty(context, clone)),
         entries: async (context, clone, commit) =>
             await said(async () => await typed.entries(context, clone, commit)),
         head: async (context, clone) => await said(async () => await typed.head(context, clone)),

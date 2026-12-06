@@ -33,11 +33,12 @@ export type Entry = {
     readonly type: string;
 };
 
-// value: a clone the owner keeps, as a typed program of the door that reads it: git's object store alone, by five
-// verbs and no other, `rev-parse`, `cat-file`, `ls-tree`, `config` and `status`, with no transport and nothing that
-// writes. A clone is the absolute path of a work tree whose `.git` is a folder; `head` answers the whole hash of the
-// commit HEAD names, `origin` the address its origin is fetched from, `entries` every entry of a commit's tree,
-// `blob` the bytes of one object, and `dirty` how many files of the work tree differ from HEAD.
+// value: a clone the owner keeps, as a typed program of the door that reads it: git's object store alone, by four
+// verbs and no other, `rev-parse`, `cat-file`, `ls-tree` and `config`, with no transport, nothing that writes, no
+// filter of the clone's run and no replacement of an object read. A clone is the absolute path of a work tree whose
+// `.git` is a folder; `head` answers the whole hash of the commit HEAD names, `origin` the address its origin is
+// fetched from, `entries` every entry of a commit's tree, and `blob` the bytes of one object. The files of its work
+// tree are never read, so how many differ from HEAD is not counted.
 export type Clone = {
     readonly blob: (
         context: Context,
@@ -45,7 +46,6 @@ export type Clone = {
         object: string,
         size: number,
     ) => Promise<Uint8Array>;
-    readonly dirty: (context: Context, clone: string) => Promise<number>;
     readonly entries: (
         context: Context,
         clone: string,
@@ -63,8 +63,10 @@ export type Standing = {
 };
 
 // value: how a clone is judged before git is run in it: what stands at a path with no link followed, none when
-// nothing does, the user the engine runs as, and the folders of the program, which no clone lies under.
+// nothing does, the path a path names with every link followed, none when nothing stands there, the user the engine
+// runs as, and the folders of the program, which no clone lies under by either path.
 export type Judge = {
+    readonly real: (path: string) => Promise<string | undefined>;
     readonly refused: readonly string[];
     readonly stand: (path: string) => Promise<Standing | undefined>;
     readonly uid: number;
