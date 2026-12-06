@@ -330,6 +330,33 @@ describe('program', () => {
         ]).toStrictEqual([0, 1, 'machine.unverified', false, { [programPath]: older }]);
     });
 
+    // invariant: the program is written inside its loan and let go once its write ended, before the copy is summed,
+    // so the turn it was lent in covers the whole write and no more (plan amendment 173, ENGINE-MEM's read).
+    test('the program is lent for the whole of its write, and let go before the copy is summed', async () => {
+        // Given - a machine on an older program, and this build's program whose loan notes what the guest was asked by its end
+        const behind = new Guest(pin).lay(programPath, built('0.1.0'));
+        const program = shippedOf(version);
+        const atTheEnd: boolean[] = [];
+        const [keeper] = kept('linux', true, behind, {
+            lend: async <T>(use: (bytes: Uint8Array) => Promise<T>) => {
+                const out = await program.lend(use);
+                atTheEnd.push(
+                    behind.asked.some((words) => same(words, write())),
+                    behind.asked.some((words) => same(words, sum('linux'))),
+                );
+                return out;
+            },
+            sum: program.sum,
+            version,
+        });
+
+        // When - its program is kept
+        const outcome = await keeper.keep(context, 'dev');
+
+        // Then - the write was asked inside the loan, the sum after it, and the program took its place
+        expect([outcome.written, atTheEnd]).toStrictEqual([true, [true, false]]);
+    });
+
     test('a fleet that holds no record of Spwn making a machine writes no program there', async () => {
         // Given - a fleet over a host, composed with no record of what Spwn made, and a guest pinned and answering
         const guest = new Guest(pin).lay(programPath, built('0.1.0'));
