@@ -84,7 +84,8 @@ function recordOf(one: Laid): Uint8Array {
     return encoder.encode(
         JSON.stringify({
             id: one.name,
-            image: one.built === true ? `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}` : image,
+            image:
+                one.built === true ? `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}` : image,
             kind: 'machine-record',
             made: '2026-11-30T00:00:00Z',
             name: one.name,

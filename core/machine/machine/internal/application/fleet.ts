@@ -168,8 +168,10 @@ function fleetOf(
     });
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
-        building: async (context, name) =>
-            (await machines.machine(context, name, true)).build === true,
+        building: async (context, name) => {
+            const record = await machines.machine(context, name, true);
+            return record.build === true;
+        },
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),

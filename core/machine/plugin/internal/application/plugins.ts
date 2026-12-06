@@ -14,7 +14,7 @@ import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
 import { choose, way } from '../domain/method.ts';
 import { installs as installing, manager, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
-import { recordNamed, sourcedNames } from './naming.ts';
+import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { read, recordsOf, systemOf } from './reading.ts';
@@ -200,10 +200,7 @@ export class Plugins {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = recordNamed(records, words(input.plugin ?? ''));
-        const missing = only.find((name) => !records.some((record) => record.plugin === name));
-        if (missing !== undefined) {
-            throw notInstalled.of(missing);
-        }
+        recorded(records, only);
         const chosen = records.filter(
             (record) =>
                 (only.length === 0 || only.includes(record.plugin)) &&
@@ -230,10 +227,7 @@ export class Plugins {
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const named = recordNamed(records, words(input.plugin));
-        const missing = named.find((name) => !records.some((record) => record.plugin === name));
-        if (missing !== undefined) {
-            throw notInstalled.of(missing);
-        }
+        recorded(records, named);
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         const carried = await run(context, this.#handed, machine, {
             acts: plan.acts,

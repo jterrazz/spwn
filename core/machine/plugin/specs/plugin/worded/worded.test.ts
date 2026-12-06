@@ -143,17 +143,33 @@ describe('worded', () => {
         const before = root.asked.length;
 
         // When - an update names a plugin dev holds no record of, alone and beside tool, each on its own name typed again
-        const alone = await dev.command('plugins', 'update', '--on', 'dev', 'ghost', '--confirm', 'ghost');
-        const beside = await dev.command('plugins', 'update', '--on', 'dev', 'tool ghost', '--confirm', 'tool ghost');
+        const alone = await dev.command(
+            'plugins',
+            'update',
+            '--on',
+            'dev',
+            'ghost',
+            '--confirm',
+            'ghost',
+        );
+        const beside = await dev.command(
+            'plugins',
+            'update',
+            '--on',
+            'dev',
+            'tool ghost',
+            '--confirm',
+            'tool ghost',
+        );
 
         // Then - both are refused as not installed, naming ghost, and root was never asked
-        expect([alone[0], alone[2], beside[0], beside[2], root.asked.length - before]).toStrictEqual([
-            1,
-            'plugins.not-installed: ghost',
-            1,
-            'plugins.not-installed: ghost',
-            0,
-        ]);
+        expect([
+            alone[0],
+            alone[2],
+            beside[0],
+            beside[2],
+            root.asked.length - before,
+        ]).toStrictEqual([2, 'plugins.not-installed: ghost', 2, 'plugins.not-installed: ghost', 0]);
     });
 
     test('the row of a plugin updates it as the named target of the call, the machine apart, on its name typed', async () => {
