@@ -101,6 +101,30 @@ describe('form', () => {
         expect(counts).toStrictEqual([0, 1]);
     });
 
+    // invariant: LA-L4 read finding 3: Wait pressed while the window holds nothing running quits nothing, since the
+    // invariant: quit it would hand is confirmed and would cancel what the engine runs.
+    test('a quit waited for while the window holds nothing running quits nothing', async () => {
+        // Given - a quit heard while the engine names one operation the window does not hold
+        const quitting = shelled(['Making web']);
+        const counts: number[] = [];
+
+        // When - Wait is pressed with a running count of 0, and the window is drawn again
+        await component.render(
+            createElement(Quitting, { running: 0, shell: quitting.shell }),
+            async (visitor) => {
+                await visitor.click(button(QUITTING.wait));
+                counts.push(quitting.quits());
+                await visitor.rerender(
+                    createElement(Quitting, { running: 0, shell: quitting.shell }),
+                );
+                counts.push(quitting.quits());
+            },
+        );
+
+        // Then - nothing quit
+        expect(counts).toStrictEqual([0, 0]);
+    });
+
     test('a question left without an answer quits nothing once what runs ends', async () => {
         // Given - a quit heard while one operation runs
         const quitting = shelled(['Making web']);
