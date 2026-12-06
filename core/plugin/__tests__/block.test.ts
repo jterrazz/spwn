@@ -22,6 +22,16 @@ describe('block', () => {
                 { file: '.config/spwn-next/rc' },
                 'its file .config/spwn-next/rc is in a folder Spwn keeps its own files in',
             ],
+            [
+                { file: '.local/state/spwn/engine.lock' },
+                'its file .local/state/spwn/engine.lock is in a folder Spwn keeps its own files in',
+            ],
+            [
+                { file: '.local/share/spwn' },
+                'its file .local/share/spwn is in a folder Spwn keeps its own files in',
+            ],
+            [{ file: '.config/spwnish/rc' }, ''],
+            [{ file: '.config/spwn-/rc' }, ''],
             [{ mode: 0o644 }, `its file .zshrc takes the mode 644, ${closedToOthers}`],
             [{ mode: 0o400 }, `its file .zshrc takes the mode 400, ${closedToOthers}`],
             [{ mode: 0o1600 }, `its file .zshrc takes the mode 1600, ${closedToOthers}`],

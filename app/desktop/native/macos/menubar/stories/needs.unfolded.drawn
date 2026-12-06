@@ -1,5 +1,5 @@
 item: spwn.ghost.need · "Spwn Next: something needs you"
-header: Spwn is open · since 09:12
+header: Spwn Next is open · since 09:12
 needs:
   [exclamationmark.triangle] The disk of web is nearly full
     at: web · This Mac
@@ -20,4 +20,4 @@ machines:
   v build · 1 need
     the machine does not answer
   > web · 2 needs
-footer: Open Spwn, Quit Spwn
+footer: Open Spwn Next, Quit Spwn Next

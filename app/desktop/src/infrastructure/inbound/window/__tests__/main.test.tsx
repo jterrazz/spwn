@@ -113,7 +113,7 @@ describe('main', () => {
 
         // Then - the sentence of the engine stands above the plain state
         expect(drawn).toContain(
-            '<div class="nb" data-engine="absent"><span class="idot"></span><div><b>No engine</b><span>No engine answers at /Users/you/engine.sock. Quit and reopen Spwn Next to start it.</span></div></div>',
+            '<div class="nb" data-engine="absent"><span class="idot"></span><div><b>No engine</b><span>No engine answers at /Users/you/engine.sock. Quit and reopen Spwn to start it.</span></div></div>',
         );
     });
 

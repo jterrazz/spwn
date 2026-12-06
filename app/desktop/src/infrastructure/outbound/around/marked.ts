@@ -13,7 +13,7 @@ const STEP: Walk = [
     'machines',
     'Machines on This Mac',
     'Spwn runs machines of its own on this Mac once this account is set up for them.',
-    'Setting up makes this account the one whose engine runs machines on this Mac, on its own tart: Spwn makes the file ~/.config/spwn-next/own-machines once you say yes. Only one account of a Mac should. Until then no machine is listed or made here.',
+    'Setting up makes this account the one whose engine runs machines on this Mac, on its own tart: Spwn makes its marker, the file own-machines in the folder of its settings, once you say yes. Only one account of a Mac should. Until then no machine is listed or made here.',
     undefined,
     ['warn', 'Not set up'],
     'needed to run machines',

@@ -123,7 +123,7 @@ describe('around', () => {
         expect([launched, afterOther, asked]).toStrictEqual([0, 0, 1]);
         expect(other.state).toBe('done');
         expect(allowed).toStrictEqual({
-            says: 'macOS asks you now whether Spwn Next may post notifications',
+            says: 'macOS asks you now whether Spwn may post notifications',
             state: 'done',
         });
     });

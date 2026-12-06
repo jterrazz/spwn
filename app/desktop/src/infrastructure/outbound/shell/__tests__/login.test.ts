@@ -44,7 +44,7 @@ describe('login', () => {
         expect(said).toStrictEqual([
             'SMAppServiceErrorDomain 1: Operation not permitted',
             'this build has no login item to switch',
-            'Spwn Next did not answer: it may be closing',
+            'Spwn did not answer: it may be closing',
         ]);
     });
 });

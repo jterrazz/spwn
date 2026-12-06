@@ -32,7 +32,7 @@ export type Permitted = {
 // value: the call of the permissions' buttons, the Allow the owner presses for the notifications, and what the window
 // value: says once it has macOS ask.
 const ASKED = 'permissions.ask';
-const ASKING = 'macOS asks you now whether Spwn Next may post notifications';
+const ASKING = 'macOS asks you now whether Spwn may post notifications';
 
 // value: what a press of Local Network's Ask became, by what the try found.
 const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {

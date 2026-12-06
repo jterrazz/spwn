@@ -1,3 +1,5 @@
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,8 +10,8 @@ import { ownPath } from './kept.ts';
 
 // value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
 // proofs.
-export function marked(home: string): void {
-    const folder = join(home, '.config', 'spwn-next');
+export function marked(home: string, channel: Channel = 'next'): void {
+    const folder = join(home, '.config', placeOf(channel).leaf);
     mkdirSync(folder, { mode: 0o700, recursive: true });
     writeFileSync(join(folder, 'own-machines'), '', { mode: 0o600 });
 }

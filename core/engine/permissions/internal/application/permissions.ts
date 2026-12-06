@@ -1,3 +1,4 @@
+import { app } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { alreadyGranted, noPermission, notOpened } from '../../contract/permissions.ts';
 import type {
@@ -62,9 +63,7 @@ export class Permissions {
                 return row(
                     permission,
                     state,
-                    fails
-                        ? 'what the window of Spwn Next told could not be read'
-                        : unread(permission),
+                    fails ? `what the window of ${app} told could not be read` : unread(permission),
                 );
             }),
         };
@@ -89,7 +88,7 @@ export class Permissions {
         });
         return {
             permission: permission.name,
-            says: `System Settings is open on ${permission.place}: give it to Spwn Next there`,
+            says: `System Settings is open on ${permission.place}: give it to ${app} there`,
         };
     }
 }

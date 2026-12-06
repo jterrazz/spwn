@@ -70,8 +70,9 @@ impl Word {
     }
 }
 
-// value: the place of the engine's socket under the home, as the engine places it.
-const UNDER_HOME: &str = ".local/state/spwn-next/engine.sock";
+// value: the place of the engine's socket under the home, as the engine places it: in the state folder of the
+// value: channel's leaf, which the build hands the app.
+const UNDER_HOME: &str = concat!(".local/state/", env!("SPWN_LEAF"), "/engine.sock");
 
 // value: the longest line of the engine read, past which the call is said lost.
 const LONGEST: usize = 4 << 20;

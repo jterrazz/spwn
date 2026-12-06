@@ -1,3 +1,5 @@
+import { app } from '../../../../kernel/configuration/place.ts';
+
 // value: how a permission stands, one word of four. A state is what a read returned or nothing: there is no fifth
 // word, and the empty word is none of the four, so it reads as not read.
 export type State = 'granted' | 'missing' | 'not-asked' | 'not-read';
@@ -13,7 +15,7 @@ export const notRead: State = 'not-read';
 
 // value: who can tell the engine how a permission stands. macOS says a consent only to the process it charges, and
 // for some to no process before it asks, so the engine reads none of the program's by itself. `window`: the window of
-// Spwn Next, the app macOS charges with it, tells the engine; `no-one`: macOS says it to no process before the owner is
+// the app, the one macOS charges with it, tells the engine; `no-one`: macOS says it to no process before the owner is
 // asked, and any read of it would ask.
 export type Reader = 'no-one' | 'window';
 
@@ -33,7 +35,7 @@ export type Permission = {
 };
 
 // value: what the program asks of the Mac it runs on, the rows of the Permissions page in the order it draws them.
-// Each is given to Spwn Next, the app the engine runs inside. What a plugin needs in its machine is the other list,
+// Each is given to the app the engine runs inside. What a plugin needs in its machine is the other list,
 // the words of the plugin's manifest, and no word is in both.
 export const program: readonly Permission[] = [
     {
@@ -86,7 +88,7 @@ export function unread(permission: Permission): string {
     if (permission.reader === readByNoOne) {
         return `macOS says it to no app before it asks you, so nothing reads it: give it in ${permission.place}`;
     }
-    return 'the window of Spwn Next reads it, and has told the engine nothing yet';
+    return `the window of ${app} reads it, and has told the engine nothing yet`;
 }
 
 // invariant: the label of the button that asks for a permission, as the Permissions page draws it: none once it is

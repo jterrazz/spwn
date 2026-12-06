@@ -27,8 +27,9 @@ pub const ASKED: [&str; 5] = [
     "overview.read",
 ];
 
-// value: the place of the engine's socket under the home, as `core/kernel/configuration` places it.
-const UNDER_HOME: &str = ".local/state/spwn-next/engine.sock";
+// value: the place of the engine's socket under the home, as `core/kernel/configuration` places it: in the state
+// value: folder of the channel's leaf, which the build hands the app.
+const UNDER_HOME: &str = concat!(".local/state/", env!("SPWN_LEAF"), "/engine.sock");
 
 const CONNECT: Duration = Duration::from_secs(3);
 

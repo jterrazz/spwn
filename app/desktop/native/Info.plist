@@ -5,6 +5,6 @@
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Spwn Next connects to the machines it runs on this Mac.</string>
+	<string>Spwn connects to the machines it runs on this Mac.</string>
 </dict>
 </plist>

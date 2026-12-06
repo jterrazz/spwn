@@ -343,7 +343,7 @@ describe('life', () => {
         // Then - each refused naming the marker and its repair, and no tart, no guest and no ssh file was made
         const refused = [
             '{"failure":{',
-            '"holds":{"code":"machine.unmarked","type":"refused","when":"the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed","repair":"make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own","subject":"~/.config/spwn-next/own-machines","said":"system.no-folder: .config/spwn-next/own-machines"',
+            '"holds":{"code":"machine.unmarked","type":"refused","when":"the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed","repair":"make the marker named above in the account whose engine may run machines of its own","subject":"~/.config/spwn-next/own-machines","said":"system.no-folder: .config/spwn-next/own-machines"',
         ];
         expect([
             opening,

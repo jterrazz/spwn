@@ -1,7 +1,9 @@
 import { quoted } from './quote.ts';
 
-// value: the folders of the home Spwn keeps its own files in, where no setting writes.
-const own = ['.spwn', '.config/spwn-next', '.local/state/spwn-next', '.local/share/spwn-next'];
+// value: the folders of the home Spwn keeps its own files in, where no setting writes: `.spwn`, and in the roots of its
+// settings, state and data the folder of every channel's leaf, `spwn` or `spwn-` then its words, whichever channel a
+// machine's program was built as.
+const own = /^(?:\.spwn|(?:\.config|\.local\/state|\.local\/share)\/spwn(?:-[a-z0-9]+)*)(?:\/|$)/u;
 
 // value: a path made as short as its names say, as Go's `path.Clean` makes it: no empty name, no `.`, a `..` taking
 // back the name before it, and `.` for nothing at all.
@@ -30,7 +32,7 @@ function placed(file: string): Error | undefined {
     if (file === '' || file.startsWith('/') || clean(file) !== file || climbs) {
         return new Error(`its file ${quoted(file)} is no clean path from the home`);
     }
-    if (own.some((folder) => file === folder || file.startsWith(`${folder}/`))) {
+    if (own.test(file)) {
         return new Error(`its file ${file} is in a folder Spwn keeps its own files in`);
     }
     return undefined;

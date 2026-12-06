@@ -1,0 +1,62 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { channels } from '../../../core/kernel/configuration/channels.ts';
+import { filesOnDisk } from '../../__setup__/files.ts';
+import { leafOf } from '../__setup__/rules/configured.ts';
+
+const root = join(import.meta.dir, '..', '..', '..');
+
+describe('released', () => {
+    test("the leaf the rules judge the sources under is next's, a folder name that is not the program's", () => {
+        // Given - the table, and a table whose next has no folder name, or the program's
+        const said = [
+            leafOf(channels, 'spwn'),
+            leafOf({ next: { leaf: 'Spwn Next' } }, 'spwn'),
+            leafOf({ next: { leaf: 'spwn' } }, 'spwn'),
+        ];
+
+        // Then - the table's is sound, and each other is refused
+        expect(said.map((one) => one.length)).toStrictEqual([0, 1, 1]);
+        expect(filesOnDisk(root).read('product.yaml')).not.toMatch(/^leaf:/mu);
+    });
+
+    test('a release is built only once no file is owed, and a word of the environment is never the channel', () => {
+        // Given - a list that owes one file, an empty one, and the check of the word run as make runs it
+        const folder = mkdtempSync(join(tmpdir(), 'channels-'));
+        const [owing, empty] = [join(folder, 'owing.txt'), join(folder, 'empty.txt')];
+        writeFileSync(owing, 'core/x/x.ts SPACES-9\n');
+        writeFileSync(empty, '');
+        const run = (
+            words: readonly string[],
+            env: Readonly<Record<string, string>> = {},
+        ): readonly [number, string] => {
+            const ran = Bun.spawnSync(
+                ['make', '--no-print-directory', '-s', 'channeled', ...words],
+                { cwd: root, env: { HOME: folder, PATH: '/usr/bin:/bin', ...env } },
+            );
+            const stderr = ran.stderr.toString();
+            return [ran.exitCode, stderr.includes('refused: ') ? 'refused' : stderr];
+        };
+
+        // When - each channel is checked against each list, and a channel is exported instead of named
+        const said = {
+            exported: run([], { CHANNEL: 'release' }),
+            nextOwing: run(['CHANNEL=next', `OWED=${owing}`]),
+            releaseEmpty: run(['CHANNEL=release', `OWED=${empty}`]),
+            releaseOwing: run(['CHANNEL=release', `OWED=${owing}`]),
+            releaseTree: run(['CHANNEL=release']),
+        };
+        rmSync(folder, { force: true, recursive: true });
+
+        // Then - only the release with a file owed, and the exported word, are refused
+        expect(said).toStrictEqual({
+            exported: [2, 'refused'],
+            nextOwing: [0, ''],
+            releaseEmpty: [0, ''],
+            releaseOwing: [2, 'refused'],
+            releaseTree: [0, ''],
+        });
+    });
+});

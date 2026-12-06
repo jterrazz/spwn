@@ -44,7 +44,7 @@ enum Notices {
         }
     }
 
-    // invariant: the one place the app asks macOS to let it post, so macOS shows its prompt and lists Spwn Next under
+    // invariant: the one place the app asks macOS to let it post, so macOS shows its prompt and lists the app under
     // invariant: Notifications. It runs only when the owner presses Allow for Notifications in the window, through
     // invariant: `notices_allow`; never at launch, never on its own (`footprint_test.rs`). The answer is the owner's.
     static func ask() {

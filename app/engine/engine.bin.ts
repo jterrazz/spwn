@@ -1,5 +1,5 @@
 import { buildGuestOf, idOf, pinned } from '@spwn/core';
-import { forgetRoot, home, oldInstall } from '@spwn/core/engine/engine';
+import { forgetRoot, home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
 import { realKernel, rootPlan } from '@spwn/core/engine/system';
 import { socket } from '@spwn/core/kernel/configuration/place';
@@ -182,11 +182,7 @@ if (
     kernel.self.exit(2);
 }
 
-const old = await oldInstall(shipping.home, async (path) => {
-    const read = await kernel.boot.lstat(path);
-    return 'value' in read || !['ENOENT', 'ENOTDIR'].includes(kernel.named(read.errno));
-});
-const refused = old ?? (await served());
+const refused = await served();
 if (refused !== undefined) {
     process.stderr.write(told(refused));
 }

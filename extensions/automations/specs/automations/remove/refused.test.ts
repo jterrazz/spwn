@@ -134,9 +134,9 @@ describe('refused', () => {
         // Given - a Mac of five jobs
         const machine = mac().on();
 
-        // When - Spwn's own job, then its app's, is removed, its label typed again
+        // When - Spwn's own job, then the release's app's, is removed, its label typed again
         const told = await machine.command(...removing('sh.spwn.next'));
-        const app = await machine.command(...removing('com.jterrazz.spwn.next'));
+        const app = await machine.command(...removing('sh.spwn.app'));
 
         // Then - each is Spwn's own, and nothing ran
         expect([...told, ...app, machine.ran]).toStrictEqual([
@@ -145,7 +145,7 @@ describe('refused', () => {
             'automations.spwns-own: sh.spwn.next',
             2,
             '',
-            'automations.spwns-own: com.jterrazz.spwn.next',
+            'automations.spwns-own: sh.spwn.app',
             [],
         ]);
     });

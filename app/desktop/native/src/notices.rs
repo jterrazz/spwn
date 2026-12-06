@@ -50,7 +50,7 @@ pub fn tried(words: &[String]) -> Option<Notice> {
     let at = words.iter().position(|word| word == "--notice")?;
     let body = words.get(at + 1)?;
     Some(Notice {
-        title: String::from("Spwn Next"),
+        title: String::from(env!("SPWN_APP")),
         body: body.clone(),
     })
 }

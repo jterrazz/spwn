@@ -5,9 +5,15 @@ const key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdHCmQ1nX6E1rIw7Bp4Ag8Fz2uJ3c5
 const places = {
     agent: '/state/agent.sock',
     device: '/state/ssh/device.pub',
+    hosts: '',
     known: '/state/ssh/known_hosts',
     program: '/Applications/Spwn "Next".app/spwn$`x`',
 };
+
+// value: the `Host` lines of a file ssh reads.
+function hosts(text: string): readonly string[] {
+    return text.split('\n').filter((line) => line.startsWith('Host '));
+}
 
 // value: what a write of the ssh files gave, or `refused` when it threw.
 function outcome(write: () => string): string {
@@ -84,6 +90,34 @@ describe('ssh', () => {
             ),
         ]).toStrictEqual([['build', 'lab', '*.corp'], [{ hostKey: key, name: 'dev' }]]);
         expect(include('/state/ssh/included')).toBe('Include "/state/ssh/included"');
+    });
+
+    test("a channel's hosts end the names in the file his Include reads, each reached by its own name, and his own name of it kept", () => {
+        // Given - two machines pinned, written by a channel whose hosts end with `.next`, and his file declaring `build`
+        const machines = [
+            { hostKey: key, name: 'lab' },
+            { hostKey: key, name: 'build' },
+        ];
+        const next = { ...places, hosts: '.next' };
+
+        // When - his Include's file and Spwn's own are written, and the names his file leaves to Spwn are read
+        const included = config(machines, next);
+        const spwns = own(machines, next);
+
+        // Then - his file reads each as `<name>.next` by its own name, Spwn's keeps it bare, and his `build.next` stays his
+        expect([
+            hosts(included),
+            included.includes('Host build.next\n  HostName build\n  HostKeyAlias build\n'),
+            hosts(spwns),
+            undeclared(machines, ['build'], '.next').map((one) => one.name),
+            undeclared(machines, ['build.next'], '.next').map((one) => one.name),
+        ]).toStrictEqual([
+            ['Host build.next', 'Host lab.next', 'Host *'],
+            true,
+            ['Host build', 'Host lab', 'Host *'],
+            ['lab', 'build'],
+            ['lab'],
+        ]);
     });
 
     test('a place that holds a control character is refused, so no quote can carry a line of its own', () => {

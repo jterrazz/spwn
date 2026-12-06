@@ -1,4 +1,3 @@
-import { oldPlaces, oldStands } from '@spwn/core/engine/engine';
 import {
     chmodSync,
     existsSync,
@@ -14,6 +13,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { inventory, moved } from '../specs/whole/__setup__/kept.ts';
 import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
@@ -119,39 +119,37 @@ describe('engine.bin', () => {
         ]).toStrictEqual([
             2,
             '',
-            `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            `a folder the engine works in is not its own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
             false,
         ]);
     });
 
-    test.each([
-        ['still holds the old program', 0o700],
-        ['holds the old program where its user may not look', 0o000],
-    ] as const)(
-        'an engine whose home %s refuses to open, says to remove it first, and makes nothing',
-        (_case, mode) => {
-            // Given - a home where the old program's command stands, its folder then set at that mode
-            const home = homed();
-            const command = oldPlaces(home).at(-1) ?? '';
-            const commands = dirname(command);
-            mkdirSync(commands, { mode: 0o700, recursive: true });
-            writeFileSync(command, '#!/bin/sh\n', { mode: 0o700 });
-            chmodSync(commands, mode);
-            const run = ranIn(home);
-            chmodSync(commands, 0o700);
+    test("an engine opens beside the old program's whole tree, answers, and leaves every byte of it as it was", async () => {
+        // Given - a home holding the old program's state, data, settings, caches and command, its name written in pieces
+        const home = homed();
+        const old = ['sta', 'tion'].join('');
+        for (const [path, content] of [
+            [`.local/state/${old}/memory.db`, 'rows'],
+            [`.local/state/${old}/engine.lock`, '41\n'],
+            [`.local/share/${old}/vms/dev/config.json`, '{"os":"linux"}'],
+            [`.config/${old}/Machinefile`, 'image: base\n'],
+            [`.cache/${old}/fetched`, 'bytes'],
+            [`.local/bin/${old}`, '#!/bin/sh\n'],
+        ] as const) {
+            mkdirSync(dirname(join(home, path)), { mode: 0o700, recursive: true });
+            writeFileSync(join(home, path), content, { mode: 0o600 });
+        }
+        const before = inventory(home);
 
-            // Then - it is refused, the command named with the repair, and no folder of state was made
-            expect([
-                run.exitCode,
-                run.stderr.toString(),
-                existsSync(join(home, '.local', 'state')),
-            ]).toStrictEqual([
-                2,
-                `${oldStands.when}: ${command}\n  repair: ${oldStands.repair}\n`,
-                false,
-            ]);
-        },
-    );
+        // When - the engine opens there, answers its status, and ends with its stdin
+        const opened = startedIn(home, home);
+        const said = await answered(home);
+        await opened.stdin.end();
+        const ended = await opened.exited;
+
+        // Then - it answered and ended well, and wrote nothing but its own folders
+        expect([said.exit, ended, moved(before, inventory(home))]).toStrictEqual([0, 0, []]);
+    });
 
     test('a call asked with Spwn closed says it is not open, and exits 3', () => {
         // Given - a home where no engine answers
@@ -333,7 +331,7 @@ describe('engine.bin', () => {
         ]).toStrictEqual([
             2,
             '',
-            `a folder the engine works in is not spwn-next's own: ${data}: vms is a link, or no folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            `a folder the engine works in is not its own: ${data}: vms is a link, or no folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
             false,
         ]);
     });
@@ -353,7 +351,7 @@ describe('engine.bin', () => {
             modeOf(machines),
         ]).toStrictEqual([
             2,
-            `a folder the engine works in is not spwn-next's own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
+            `a folder the engine works in is not its own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
             0o755,
         ]);
     });

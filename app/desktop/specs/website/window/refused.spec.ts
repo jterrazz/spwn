@@ -6,7 +6,7 @@ import { website } from '../website.specification.ts';
 
 // value: the window's sentence of the engine's refusal of its memory's shape.
 const MEMORY_SAID =
-    "Spwn Next's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 1481566552, and this build reads 3790232164. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
+    "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 1481566552, and this build reads 3790232164. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
 
 // value: the page an engine that does not run is met on: the Overview of Machine, with its refusal read.
 function refused(named: string): string {
@@ -20,7 +20,7 @@ describe('refused', () => {
             // When - its refusal is read, the fresh memory asked, then the yes given
             await visitor.see(content(MEMORY_SAID, { exact: false }));
             await visitor.click(button('Start with a fresh memory'));
-            await visitor.see(content('Spwn Next moves memory.db aside', { exact: false }));
+            await visitor.see(content('Spwn moves memory.db aside', { exact: false }));
             await visitor.click(button('Move it aside and start'));
             await visitor.see(content(ASIDE, { exact: false }));
         });
@@ -59,7 +59,7 @@ describe('refused', () => {
 
         // Then - its words, and no button that moves anything
         expect(result.content.text).toContain(
-            "Spwn Next's engine refused to open: a folder the engine works in is not spwn-next's own: /Users/you/.local/state/spwn-next: /Users/you/.local/state is not a folder. To repair it: move aside what stands at that place, then open Spwn again: the engine makes its own folder there.",
+            "Spwn's engine refused to open: a folder the engine works in is not its own: /Users/you/.local/state/spwn-next: /Users/you/.local/state is not a folder. To repair it: move aside what stands at that place, then open Spwn again: the engine makes its own folder there.",
         );
         expect(result.content.text).not.toContain('Start with a fresh memory');
         expect(result.content.text).not.toContain('Quit and reopen');
