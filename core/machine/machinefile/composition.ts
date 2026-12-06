@@ -24,7 +24,7 @@ import { followsNone } from './contract/modes.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
-import { projectOf, sourced } from './internal/infrastructure/files/files.ts';
+import { imaging, projectOf, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
@@ -104,10 +104,16 @@ function callsOf(machinefiles: Machinefiles): readonly Call[] {
 }
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
-// was given, the files of the project, through the door below its folder, and the port of root of each machine; it
-// reaches for none of them. With no port, a plan with an admin step is refused.
-export function compose(project: Door, keys: readonly Key[], root: Root | undefined): Extension {
-    const machinefiles = new Machinefiles(projectOf(project), keys, root);
+// was given, the files of the project, through the door below its folder, the port of root of each machine and the
+// Library's read of a Machinefile; it reaches for none of them. With no port, a plan with an admin step is refused; a
+// file is named as `sourced` reads it, so with no Library a Library name is no file.
+export function compose(
+    project: Door,
+    keys: readonly Key[],
+    root: Root | undefined,
+    library?: Library,
+): Extension {
+    const machinefiles = new Machinefiles(sourced(projectOf(project), library), keys, root);
     return {
         name: 'machinefile',
         summary: 'The file that declares a machine, read key by key, planned and applied.',
@@ -139,14 +145,15 @@ export function compose(project: Door, keys: readonly Key[], root: Root | undefi
 }
 
 // value: each key a file declares, its chain resolved, read with no machine in mind: what a brick that reads a key of
-// the file, and owns it, is handed. This brick names none. A file is named by a path of the project or by a Library
-// name, which library reads.
+// the file, and owns it, is handed. This brick names none. A file is named by a Library name, which library reads, or
+// by a path below the project's folder `machines/` (`imaging`), as an image is built from it.
 
 export function resolved(
     project: Door,
     library: Library | undefined,
 ): (context: Context, file: string) => Promise<ReadonlyMap<string, string>> {
-    const machinefiles = new Machinefiles(sourced(projectOf(project), library), [], undefined);
+    const files = imaging(sourced(projectOf(project), library));
+    const machinefiles = new Machinefiles(files, [], undefined);
     return async (context, file) => await machinefiles.resolved(context, file);
 }
 
@@ -165,7 +172,7 @@ export type Bake = {
 export function baked(
     given: Bake,
 ): (context: Context, machine: string, file: string) => Promise<void> {
-    const files = sourced(projectOf(given.project), given.library);
+    const files = imaging(sourced(projectOf(given.project), given.library));
     const machinefiles = new Machinefiles(files, given.keys, given.root);
     return async (context, machine, file) => {
         const opened = await given.open(context, machine);
@@ -175,18 +182,29 @@ export function baked(
 
 // value: what the file a machine follows declares under one key, read through the handle of this brick on that
 // machine, which `open` answers: the file's name and the document under the key, empty when it says none; follows is
-// false for a machine that follows no file. The key is the asker's: this brick names none.
+// false for a machine that follows no file. The key is the asker's: this brick names none. The file is read as
+// `compose` reads it.
 export function declared(
     project: Door,
     open: Open,
+    library?: Library,
 ): (
     context: Context,
     machine: string,
     key: string,
 ) => Promise<readonly [file: string, wanted: string, follows: boolean]> {
-    const machinefiles = new Machinefiles(projectOf(project), [], undefined);
+    const machinefiles = new Machinefiles(sourced(projectOf(project), library), [], undefined);
     return async (context, machine, key) => {
         const opened = await open(context, machine);
         return await machinefiles.declared(context, opened, key);
     };
+}
+
+// value: `declared` over this brick's own handle, opened by the core's `open`, reading as `compose` reads.
+export function followed(
+    project: Door,
+    open: (extension: Extension) => Open,
+    library?: Library,
+): ReturnType<typeof declared> {
+    return declared(project, open(compose(project, [], undefined, library)), library);
 }

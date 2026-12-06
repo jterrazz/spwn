@@ -38,7 +38,7 @@ import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
-    declared,
+    followed,
     compose as machinefile,
     resolved,
 } from './machine/machinefile/composition.ts';
@@ -180,7 +180,7 @@ function spaced(grounds: Grounds): Spaces {
             }),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => declared(project, given.open(machinefile(project, [], undefined))),
+        declared: (given) => followed(project, given.open, besides(given).library),
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
         here: (shelf) => here(shelf),
         lists: grounds.lists ?? [],
@@ -207,7 +207,7 @@ function spaced(grounds: Grounds): Spaces {
                 ...(settings.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
-            const files = machinefile(project, keys, ported);
+            const files = machinefile(project, keys, ported, library);
             builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
             return [
                 overview(given.needs, given.briefs, given.stopped, given.reads),

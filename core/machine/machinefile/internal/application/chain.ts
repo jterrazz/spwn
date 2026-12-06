@@ -6,8 +6,8 @@ import { resolve } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import type { Files } from './gateway/files.ts';
 
-// invariant: a file is read below the project's folder alone: one the folder does not give is refused with the door's
-// reason, never read some other way.
+// invariant: a file is read where its word says, a path below the project's folder alone, a Library name from the
+// Library alone: one the folder does not give is refused with the door's reason, never read some other way.
 async function one(files: Files, context: Context, file: string): Promise<Declared> {
     let found: readonly [ReadonlyMap<string, string>, boolean];
     try {
@@ -25,8 +25,8 @@ async function one(files: Files, context: Context, file: string): Promise<Declar
     return declared;
 }
 
-// invariant: a chain is read once per file, however many files of it extend that one, and each file below the
-// project's folder alone.
+// invariant: a chain is read once per file, however many files of it extend that one, and each file where its word
+// says.
 export async function chainOf(
     files: Files,
     context: Context,

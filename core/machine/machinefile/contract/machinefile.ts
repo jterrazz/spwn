@@ -46,14 +46,15 @@ const bare = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 // invariant: a word names a file of the Library when it says its source, `@<source>/<name>`, or is a bare name, small
 // letters, digits and dashes with no dot and no slash, the owner's own; any other word is a path of the project, so
 // `./dev` names the project's file where `dev` names his Library's. A path of the project is a path of the Mac that
-// answers, refused to a paired Mac; a Library name is not.
+// answers, refused to a paired Mac.
 
 export function libraryName(word: string): boolean {
     return word.startsWith('@') || bare.test(word);
 }
 
-// value: whether a call that reads a file of the project by the word given names a path of the Mac that answers: any
-// word given does, since these calls read the project alone; none given is the file the machine follows. A follow
+// value: whether a call that reads a file by the word given names a path of the Mac that answers: any word given is
+// held to, a Library name included, until a paired Mac may read his Library; none given is the file the machine
+// follows. A follow
 // names a file of the project whatever word it is given, none included, so it is a path of the Mac that answers always.
 
 function projectPath(file: string): boolean {
