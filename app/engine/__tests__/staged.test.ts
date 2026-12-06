@@ -59,6 +59,38 @@ function tokened(ran: string[]): Handler {
     );
 }
 
+// value: a make whose claim finds its name's id held and takes the next one free, `<id>-2`, or refuses a name taken
+// whole, as the core's claim does; it holds at its make's gate.
+function clashing(at: Gate): Handler {
+    return bind(
+        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
+        async (context, input) => {
+            const phases = phased(context);
+            const id = await phases.claimed(async () => {
+                if (input.name === 'Dev') {
+                    throw new Error('machine.taken: Dev');
+                }
+                return await Promise.resolve(`${input.name.toLowerCase().replaceAll('_', '-')}-2`);
+            });
+            return await phases.made({ id, image: input.image }, async () => {
+                await at.through();
+                return id;
+            });
+        },
+    );
+}
+
+// value: the target each operation line told names, in the order told.
+function targets(lines: readonly unknown[]): readonly string[] {
+    return lines.map((line) => {
+        const target: unknown =
+            typeof line === 'object' && line !== null && 'target' in line ? line.target : undefined;
+        return typeof target === 'object' && target !== null && 'name' in target
+            ? String(target.name)
+            : '';
+    });
+}
+
 // value: a delete of a machine not made, which stops the make its record names by the token handed.
 const dropping = bind(
     {
@@ -302,5 +334,60 @@ describe('staged', () => {
             ['fetch macos'],
             ['images.update done', 'machines.create cancelled'],
         ]);
+    });
+
+    // invariant: LA-L4 finding 1: the window places a make by its operation's target, so the target is the id the
+    // invariant: claim took, never the one the name folds to, which may be a machine the owner already has.
+    test('a make whose name folds to a held id is acked under the id its claim took, never the held one', async () => {
+        // Given - a make of dev_linux, whose fold dev-linux another machine holds, held at its make
+        const registry = new Operations({ now: () => 0 });
+        const make = gate();
+        const lines: unknown[] = [];
+        const calls = engine([fetching(open, []), clashing(make)], registry);
+
+        // When - dev_linux is made from an image held
+        const made = found(calls, 'machines.create').invoke(
+            asker(lines, reading),
+            '{"name":"dev_linux","image":"linux"}',
+        );
+        await make.reached;
+        const during = {
+            listed: registry.list().map((one) => one.target.name),
+            told: targets(lines),
+        };
+        make.letGo();
+
+        // Then - every line and the registry name dev-linux-2, the id the claim took
+        expect([
+            during,
+            await made,
+            targets(lines).every((one) => one === 'dev-linux-2'),
+        ]).toStrictEqual([
+            { listed: ['dev-linux-2'], told: ['dev-linux-2', 'dev-linux-2'] },
+            'dev-linux-2',
+            true,
+        ]);
+    });
+
+    test('a make whose name is taken is refused at its claim before any line, and leaves no operation', async () => {
+        // Given - a make of Dev, a name another machine holds
+        const registry = new Operations({ now: () => 0 });
+        const lines: unknown[] = [];
+        const calls = engine([fetching(open, []), clashing(open)], registry);
+
+        // When - Dev is made
+        const refused = await settled(
+            found(calls, 'machines.create').invoke(
+                asker(lines, reading),
+                '{"name":"Dev","image":"linux"}',
+            ),
+        );
+
+        // Then - it is refused with no line told and no operation registered
+        expect([
+            String(refused).endsWith('machine.taken: Dev'),
+            lines,
+            registry.list(),
+        ]).toStrictEqual([true, [], []]);
     });
 });
