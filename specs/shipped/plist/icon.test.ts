@@ -28,10 +28,10 @@ function sourceSum(): string {
     return createHash('sha256').update(listing).digest('hex');
 }
 
-describe('icon source', () => {
+describe('icon', () => {
     // invariant: Assets.car is compiled from AppIcon.icon by actool, which only Xcode has, and the build VM has none:
     // the catalogue is committed prebuilt, so the source and its recorded sum must move with it.
-    test('AppIcon.icon is the source the committed Assets.car was compiled from', () => {
+    test('the source folder AppIcon.icon is the one the committed Assets.car was compiled from', () => {
         // Given - the sum recorded when Assets.car was compiled
         const recorded = readFileSync(iconSum, 'utf8').trim();
 

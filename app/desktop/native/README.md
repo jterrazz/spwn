@@ -20,26 +20,26 @@ A machine is reached from the window by two calls, `machines.ssh` and `machines.
 
 `src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file: `src/engine_child.rs` starts one program, once, `src/machines.rs` the two the owner asks of a machine and writes the opener, and `src/refusal.rs` moves the memory aside in one function, which only `window_fresh_memory` reaches, alone. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
-| File                         | Is                                                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.rs`                | the entry: the window, the commands to the engine, the engine and the menu bar started                                      |
-| `src/engine_child.rs`        | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit               |
-| `src/next.rs`                | the commands of the window to the engine: one connection per call to the engine's socket, the calls it lets through         |
-| `src/link.rs`                | a connection to the engine's socket, given up after a limit when the engine accepts nothing                                 |
-| `src/refusal.rs`             | why the engine refused to start, its words and the code it left in its lock, and the memory set aside on the owner's yes    |
-| `src/machines.rs`            | a machine reached from the window: Terminal opened on it, and one command run there, by the bundle's command line           |
-| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                      |
-| `src/login.rs`               | the app's login item, switched at the owner's press, and a launch at login told from one by hand                            |
-| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite            |
-| `src/notices.rs`             | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post          |
-| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                                |
-| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                      |
-| `build.rs`                   | the panel built, and the table of its stories                                                                               |
-| `tauri.conf.json`            | the name, the identifier, the window and the icons of the application                                                       |
-| `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)  |
-| `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`: the source of `icons/Assets.car`, its sum recorded in `AppIcon.icon.sha256`        |
+| File                         | Is                                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.rs`                | the entry: the window, the commands to the engine, the engine and the menu bar started                                                                                                                                          |
+| `src/engine_child.rs`        | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit                                                                                                                   |
+| `src/next.rs`                | the commands of the window to the engine: one connection per call to the engine's socket, the calls it lets through                                                                                                             |
+| `src/link.rs`                | a connection to the engine's socket, given up after a limit when the engine accepts nothing                                                                                                                                     |
+| `src/refusal.rs`             | why the engine refused to start, its words and the code it left in its lock, and the memory set aside on the owner's yes                                                                                                        |
+| `src/machines.rs`            | a machine reached from the window: Terminal opened on it, and one command run there, by the bundle's command line                                                                                                               |
+| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                                                                                                                          |
+| `src/login.rs`               | the app's login item, switched at the owner's press, and a launch at login told from one by hand                                                                                                                                |
+| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite                                                                                                                |
+| `src/notices.rs`             | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post                                                                                                              |
+| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                                                                                                                                    |
+| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                                                                                                                          |
+| `build.rs`                   | the panel built, and the table of its stories                                                                                                                                                                                   |
+| `tauri.conf.json`            | the name, the identifier, the window and the icons of the application                                                                                                                                                           |
+| `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)                                                                                                      |
+| `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`: the source of `icons/Assets.car`, its sum recorded in `AppIcon.icon.sha256`                                                                                                            |
 | `icons/Assets.car`           | the Dock icon in every appearance, compiled by `actool` on `development-macos` (the build VM has no Xcode) and copied into the bundle, which `Info.plist` names by `CFBundleIconName`; `icon.icns` stays for `CFBundleIconFile` |
-| `icons/`                     | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x |
+| `icons/`                     | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x                                                                                                     |
 
 ## The menu bar
 

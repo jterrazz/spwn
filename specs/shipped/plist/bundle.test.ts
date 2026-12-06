@@ -42,7 +42,7 @@ describe('bundle', () => {
         // Then - the catalogue is the committed one, both keys are set, and the icns is there
         expect(readFileSync(bundledCatalogue).equals(readFileSync(catalogue))).toBe(true);
         expect(stringOf(plist, 'CFBundleIconName')).toBe('AppIcon');
-        expect(stringOf(plist, 'CFBundleIconFile')).toBe('icon');
+        expect(stringOf(plist, 'CFBundleIconFile')).toBe('icon.icns');
         expect(existsSync(`${app}/Contents/Resources/icon.icns`)).toBe(true);
     });
 
