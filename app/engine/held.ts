@@ -19,6 +19,10 @@ export const turn = 'turn';
 // gives.
 export const images = 'images';
 
+// value: the operations the registry holds and their store `engine.operations`: shared by every act that writes them,
+// since the registry alone writes them, one change at a time (specs/architecture/locks/resources.txt).
+export const operations = 'operations';
+
 // value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
 export function guest(name: string): string {
     return `guest:${name}`;
@@ -28,6 +32,7 @@ const exclusive = (name: string): Key => ({ name, shared: false });
 const shared = (name: string): Key => ({ name, shared: true });
 
 const alone: Key = exclusive(turn);
+const registered: Key = shared(operations);
 
 function word(input: Given, field: string): string {
     const value = input[field];
@@ -40,27 +45,72 @@ function word(input: Given, field: string): string {
 function updated(pinned: readonly string[], input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
-        return [alone, exclusive(images)];
+        return [alone, exclusive(images), registered];
     }
-    const pulled = [exclusive(guest(image)), shared(images)];
+    const pulled = [exclusive(guest(image)), shared(images), registered];
     return pinned.includes(image) ? pulled : [alone, ...pulled];
 }
 
 // invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
 function made(id: string, input: Given): readonly Key[] {
-    return [alone, exclusive(guest(id)), shared(guest(word(input, 'image'))), shared(images)];
+    return [
+        alone,
+        exclusive(guest(id)),
+        shared(guest(word(input, 'image'))),
+        shared(images),
+        registered,
+    ];
+}
+
+// value: an act that takes its keys one phase at a time (plan amendment 174, JUDGEMENT-2026-12-05 section 1.4): the
+// keys of its claim, from its input; those of its make, from the id its claim wrote and its image; and whether the
+// engine fetches that image, between the two, when it is absent. Its row holds every key of both phases.
+export type Stage = {
+    readonly claim: Hold;
+    readonly fetches: (image: string) => boolean;
+    readonly make: (guests: { readonly id: string; readonly image: string }) => readonly Key[];
+};
+
+// value: the phases of an act, by its name, none for an act that takes its row's keys whole.
+export type Staged = (name: string) => Stage | undefined;
+
+// value: what a staged act holds from its first phase to its end: the registry's key alone, so it holds nothing
+// another act waits for while it waits.
+export const across: readonly Key[] = [registered];
+
+// invariant: a make claims under the turn and its id's guest exclusive, fetches an image this build pins holding
+// nothing, and makes under the turn, its own guest exclusive and its image's guest and the image store shared: the keys
+// of `made`, its row, split, so a make never holds a key while it waits for a fetch.
+export function staged(named: Named): Staged {
+    const stages: Readonly<Record<string, Stage>> = {
+        'machines.create': {
+            claim: (input) => {
+                const id = named.idOf(word(input, 'name'));
+                return [alone, exclusive(guest(id))];
+            },
+            fetches: (image) => named.pinned.includes(image),
+            make: ({ id, image }) => [
+                alone,
+                exclusive(guest(id)),
+                shared(guest(image)),
+                shared(images),
+            ],
+        },
+    };
+    return (name) => stages[name];
 }
 
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     return {
-        'engine.uninstall': () => [alone, exclusive(images)],
+        'engine.uninstall': () => [alone, exclusive(images), registered],
         'images.build': () => [alone, exclusive(images)],
         'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
         'images.update': (input) => updated(named.pinned, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
-        'memory.reset': () => [alone, exclusive(images)],
+        'memory.reset': () => [alone, exclusive(images), registered],
+        'operations.cancel': () => [registered],
     };
 }
 
@@ -160,4 +210,12 @@ export function given(raw: string): Given {
 // value: the keys of a machine's beat, its guest and the turn shared (JUDGEMENT-2026-12-05 section 1.4).
 export function beaten(machine: string): readonly Key[] {
     return [shared(guest(machine)), shared(turn)];
+}
+
+// value: the lock table of an engine handed the core's names; one handed none takes the turn for every act.
+export function tableOf(named: Named | undefined): {
+    readonly keyed?: Holds;
+    readonly staged?: Staged;
+} {
+    return named === undefined ? {} : { keyed: holds(named), staged: staged(named) };
 }

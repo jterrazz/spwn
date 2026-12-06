@@ -5,9 +5,9 @@ import type {
     PageRead,
 } from '@spwn/core/extension/display';
 import { memo, useMemo } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import { Badge } from '../../../../../../ui/components/package/src/index.ts';
+import { Badge, Loading } from '../../../../../../ui/components/package/src/index.ts';
 import type { EngineLine, Space } from '../../../application/gateway/engine.ts';
 import {
     back,
@@ -18,6 +18,7 @@ import {
     placed,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import type { Operation } from '../../../application/operations/state.ts';
 import { showing, unanswering } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
@@ -108,6 +109,7 @@ export function Top({
     picked,
     sought,
     state,
+    tray,
 }: {
     readonly act: Act;
     readonly line?: EngineLine | undefined;
@@ -115,6 +117,7 @@ export function Top({
     readonly picked?: PageRead | undefined;
     readonly sought?: string | undefined;
     readonly state: Navigated;
+    readonly tray?: ReactNode;
 }): ReactElement {
     return (
         <div className="bar" data-tauri-drag-region>
@@ -136,6 +139,7 @@ export function Top({
             />
             <Crumb act={act} line={line} navigation={navigation} picked={picked} state={state} />
             <Finding act={act} navigation={navigation} seeking={sought} />
+            {tray}
             <Waiting act={act} navigation={navigation} />
         </div>
     );
@@ -240,6 +244,8 @@ export function Page({
     fresh,
     hands,
     line,
+    here,
+    making,
     navigation,
     read,
     state,
@@ -247,6 +253,8 @@ export function Page({
     readonly fresh?: Freshen | undefined;
     readonly hands: Hands;
     readonly line: EngineLine;
+    readonly here?: ReactNode;
+    readonly making?: Operation | undefined;
     readonly navigation: Navigation<Space>;
     readonly read: PageRead;
     readonly state: Navigated;
@@ -254,8 +262,17 @@ export function Page({
     const entry = headedAs(entered(navigation, state.page), state.page, read);
     const page = useMemo(() => showing(line, read), [line, read]);
     const document = 'document' in page ? page.document : undefined;
+    if (making !== undefined && read.state !== 'read') {
+        return (
+            <div className="page">
+                {here}
+                <Loading label={`Making ${making.target.name}`} />
+            </div>
+        );
+    }
     return (
         <div className="page">
+            {here}
             {page.state === 'loading' ? undefined : (
                 <Headed
                     entry={entry}

@@ -1,0 +1,152 @@
+import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { phasedOn } from '@spwn/core/kernel/call/phased';
+import type { Phases } from '@spwn/core/kernel/call/phased';
+import { stoppingOn } from '@spwn/core/kernel/call/stopped';
+import type { Stop } from '@spwn/core/kernel/call/stopped';
+import { withCancel } from '@spwn/core/kernel/confirmation/context';
+
+import type { Bound } from './bounded.ts';
+import type { Fetches } from './fetches.ts';
+import { across, given, unnamed } from './held.ts';
+import type { Given, Holds, Key, Stage, Staged } from './held.ts';
+import { unended } from './registry.ts';
+import type { Operations } from './registry.ts';
+import { claimedOf, operationOf } from './running.ts';
+
+// value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
+// its work, none when nothing does.
+export type Asking = {
+    readonly cancel?: (() => void) | undefined;
+    readonly name: string;
+    readonly now: () => number;
+    // value: what ends the wait for the keys, an operation's own cancel; none waits to the bound.
+    readonly signal?: AbortSignal | undefined;
+    readonly turn: Bound | undefined;
+};
+
+// value: the lock table as an act takes it: the keys it names, held around its work.
+type Under = {
+    readonly under: <T>(
+        keys: readonly Key[],
+        work: () => Promise<T>,
+        asking?: Asking,
+    ) => Promise<T>;
+};
+
+// value: what an act is guarded with: the keys each act takes, the clock, the bound of a quick act's wait, the acts
+// staged, and the one fetch per image a staged make follows.
+type Guarding = {
+    readonly fetches?: Fetches | undefined;
+    readonly keyed?: Holds | undefined;
+    readonly now: () => number;
+    readonly operations?: Operations | undefined;
+    readonly staged?: Staged | undefined;
+    readonly turn?: Bound | undefined;
+};
+
+// value: the call whose operation a stop cancels, the make.
+const makeCall = 'machines.create';
+
+// invariant: a stop cancels the running make of that token alone (plan amendment 179): a token of another call, of
+// no operation this engine runs, or of one that ended or is being cancelled already, cancels nothing.
+function stopOf(registry: Operations | undefined): Stop {
+    return (token) => {
+        const making = registry?.list().find((one) => one.id === token);
+        if (
+            making?.call === makeCall &&
+            making.state !== 'cancelling' &&
+            unended.has(making.state)
+        ) {
+            registry?.cancel(token);
+        }
+    };
+}
+
+// value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
+// next; the fetch between them follows the one shared fetch of the image. Its claim tells its operation the id it
+// took, which acks it under that id (LA-L4 finding 1). Its token is its operation's id, and its
+// undoing takes the claim's keys again on a wait no cancel ends, so a make cancelled still takes its record back.
+function phasesOf(
+    one: Under,
+    stage: Stage,
+    asked: {
+        readonly asking: Asking;
+        readonly claimed: (id: string) => void;
+        readonly fetches: Fetches;
+        readonly input: Given;
+        readonly token: string;
+    },
+): Phases {
+    const { asking, fetches } = asked;
+    const inner = { ...asking, cancel: undefined };
+    return {
+        claimed: async (work) => {
+            const id = await one.under(stage.claim(asked.input), work, inner);
+            asked.claimed(id);
+            return id;
+        },
+        fetched: async (image) =>
+            stage.fetches(image)
+                ? await fetches.followed(image, asking.name, asking.signal)
+                : undefined,
+        made: async (guests, work) => await one.under(stage.make(guests), work, inner),
+        token: asked.token,
+        undone: async (work) =>
+            await one.under(stage.claim(asked.input), work, { ...inner, signal: undefined }),
+    };
+}
+
+// invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
+// the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
+// no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
+// and takes the keys of each phase as it comes to it, its token its operation's id; an act no operation runs takes its
+// row's keys whole. One whose own context ended under it, by its cancel or the engine's end, is refused
+// `engine.cancelled-queued`, never told as a failure its call does not declare.
+export function alone(handler: Handler, one: Under, asked: Guarding, lasts: boolean): Handler {
+    const { name } = handler.meta();
+    const keys = asked.keyed ?? unnamed;
+    const stage = lasts ? asked.staged?.(name) : undefined;
+    const { fetches } = asked;
+    const stop = stopOf(asked.operations);
+    return {
+        invoke: async (context, input, each) => {
+            const [acting, cancel] = withCancel(stoppingOn(context, stop));
+            const words = given(input);
+            const asking = {
+                cancel,
+                name,
+                now: asked.now,
+                signal: lasts ? context.signal : undefined,
+                turn: lasts ? undefined : asked.turn,
+            };
+            const token = operationOf(context);
+            if (stage === undefined || fetches === undefined || token === undefined) {
+                return await one.under(
+                    keys(name, words),
+                    async () => await handler.invoke(acting, input, each),
+                    asking,
+                );
+            }
+            const phases = phasesOf(one, stage, {
+                asking,
+                claimed: claimedOf(context),
+                fetches,
+                input: words,
+                token,
+            });
+            return await one.under(
+                across,
+                async () => {
+                    try {
+                        return await handler.invoke(phasedOn(acting, phases), input, each);
+                    } catch (error) {
+                        throw context.signal.aborted ? cancelledOperation.of(name) : error;
+                    }
+                },
+                asking,
+            );
+        },
+        meta: () => handler.meta(),
+    };
+}

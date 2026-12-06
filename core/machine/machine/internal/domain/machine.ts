@@ -14,7 +14,8 @@ import {
 } from '../../contract/modes.ts';
 import { called, folded } from './name.ts';
 
-export type State = 'running' | 'stopped';
+// value: a machine's state; `not-made` is one whose make wrote its record and never its guest.
+export type State = 'not-made' | 'running' | 'stopped';
 
 // value: a machine as a host holds it: its id, which every program knows it by, and its name, as the owner typed it;
 // its state, the system it runs, `macos` or `linux`, left out when it is not known here; the size of its disk in

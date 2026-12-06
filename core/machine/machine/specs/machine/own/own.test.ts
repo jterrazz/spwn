@@ -1,3 +1,5 @@
+import { phasedOn } from '../../../../../kernel/call/phased.ts';
+import type { Phases } from '../../../../../kernel/call/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -211,6 +213,114 @@ describe('own', () => {
 
         // Then - the machine counts as one running macOS
         expect(fleet.map((one) => [one.name, one.system])).toStrictEqual([['dev', 'macos']]);
+    });
+
+    test('testAMakeIsThreePhases: its record is written under the claim, its absent image fetched holding nothing, and its guest made under the make', async () => {
+        // Given - a registry that holds sequoia, absent from this Mac, and phases that say what each one saw
+        const source = `ghcr.io/cirruslabs/macos-sequoia-base@sha256:${'1'.repeat(64)}`;
+        const technology = new Technology({ name: 'base' }).registry(source, 'macos');
+        const host = owned(technology, inProcess());
+        const seen: string[] = [];
+        const phases: Phases = {
+            claimed: async (work) => {
+                seen.push('claim');
+                return await work();
+            },
+            fetched: async (absent) => {
+                const [claim] = await host.book.get(context, 'dev');
+                seen.push(`fetch ${absent}, recorded by ${claim?.operation ?? 'none'}`);
+                await technology.fetch(context, absent, source);
+            },
+            made: async (guests, work) => {
+                seen.push(`make ${guests.id} from ${guests.image}`);
+                return await work();
+            },
+            token: 'op-1',
+            undone: async (work) => await work(),
+        };
+
+        // When - dev is made from sequoia, then lab from base, which is there
+        const dev = await host.create(phasedOn(context, phases), ordered('dev', 'sequoia'));
+        const lab = await host.create(phasedOn(context, phases), ordered('lab', 'base'));
+        const fleet = await host.machines(context);
+        const [kept] = await host.book.get(context, 'dev');
+
+        // Then - the claim came first, its record holding the make's token until made; sequoia alone was fetched
+        expect([
+            dev,
+            lab,
+            seen,
+            fleet.map((one) => `${one.id} ${one.state}`),
+            kept?.operation,
+        ]).toStrictEqual([
+            'dev',
+            'lab',
+            [
+                'claim',
+                'fetch sequoia, recorded by op-1',
+                'make dev from sequoia',
+                'claim',
+                'make lab from base',
+            ],
+            ['dev stopped', 'lab stopped'],
+            undefined,
+        ]);
+    });
+
+    test('a make whose fetch left its image absent fails as no image and takes its record back, and one whose record went before its make makes no guest', async () => {
+        // Given - an image absent from this Mac and a fetch that brings nothing, then a make whose record is deleted
+        const technology = new Technology({ name: 'base' });
+        const host = owned(technology, inProcess());
+        const empty: Phases = {
+            claimed: async (work) => await work(),
+            fetched: async () => {
+                await Promise.resolve();
+            },
+            made: async (_guests, work) => await work(),
+            token: 'op-1',
+            undone: async (work) => await work(),
+        };
+        const deleting: Phases = {
+            ...empty,
+            made: async (guests, work) => {
+                await host.book.delete(context, guests.id);
+                return await work();
+            },
+        };
+
+        // When - dev is made from the absent sequoia, then box from base, its record deleted before its make
+        const gone = await code(host.create(phasedOn(context, empty), ordered('dev', 'sequoia')));
+        const lost = await code(host.create(phasedOn(context, deleting), ordered('box', 'base')));
+
+        // Then - dev is no image and left no record; box, whose record went, is no machine and made no guest
+        expect([
+            gone,
+            await host.made(context, 'dev'),
+            lost,
+            technology.asked().filter((one) => one.startsWith('create')),
+        ]).toStrictEqual([noImage.code, false, noMachine.code, []]);
+    });
+
+    test('testAMakeInterruptedBeforeItsGuestIsNotMadeAndDeleted: a record still unread with no guest is listed not made, and its delete takes the record alone', async () => {
+        // Given - a record whose machine's make was cut before its guest, beside a machine dev
+        const technology = new Technology({ name: 'dev' });
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'linux');
+        keep(shelf, 'half', 'unread', 'Half');
+        const host = owned(technology, shelf);
+
+        // When - the fleet is read, half is deleted, and the fleet is read again
+        const before = await host.machines(context);
+        await host.delete(context, 'half');
+        const after = await host.machines(context);
+
+        // Then - half is listed not made, its delete asked nothing of the hypervisor, and its record is gone
+        expect([
+            before.map((one) => `${one.id} ${one.name} ${one.state}`),
+            after.map((one) => one.id),
+            technology.asked(),
+            await host.made(context, 'half'),
+        ]).toStrictEqual([['dev dev stopped', 'half Half not-made'], ['dev'], [], false]);
     });
 
     test('an image name outside its grammar is refused before the hypervisor is asked anything', async () => {

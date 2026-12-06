@@ -1,0 +1,64 @@
+import { interrupted } from '@spwn/core/engine/engine/contract';
+import type { Operation, Step, Target } from '@spwn/core/engine/engine/contract/operations';
+import type { Measure } from '@spwn/core/kernel/call/progress';
+import { from } from '@spwn/core/kernel/failure/mode';
+
+// value: why an operation's work ended: it returned, it threw, it threw once a cancel was asked, or it threw because
+// the engine ended under it.
+export type End =
+    | { readonly by: 'engine' | 'work'; readonly error: unknown; readonly kind: 'threw' }
+    | { readonly kind: 'returned' };
+
+// value: what an operation is called in the window, from its call and its target alone: a make whose claim has not
+// named its machine yet makes "a new machine".
+export function labelOf(call: string, target: Target): string {
+    const doing: Readonly<Record<string, string>> = {
+        'images.update': 'Fetching',
+        'machines.create': 'Making',
+    };
+    const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
+    const named = target.name === '' ? unnamed : target.name;
+    return `${doing[call] ?? call} ${named}`;
+}
+
+// value: the steps of an operation once the step that runs ended as said, the others as they stood.
+export function stepsEnded(steps: readonly Step[], state: string): readonly Step[] {
+    return steps.map((one) => (one.state === 'running' ? { ...one, state } : one));
+}
+
+// invariant: the state an operation ends in: `done` when its work returned; `cancelled` only when it threw once its
+// cancel was asked; `interrupted` when it threw because the engine ended; `failed` otherwise, with its code. A cancel
+// asked of a work that then returned changes nothing: what was made reads `done`.
+export function endedAs(one: Operation, end: End, ended: number): Operation {
+    if (end.kind === 'returned') {
+        return { ...one, ended, state: 'done', steps: stepsEnded(one.steps, 'done') };
+    }
+    const steps = stepsEnded(one.steps, 'failed');
+    if (end.by === 'engine' || from(end.error).mode.code === interrupted.code) {
+        return { ...one, ended, state: 'interrupted', steps };
+    }
+    if (one.state === 'cancelling') {
+        return { ...one, ended, state: 'cancelled', steps };
+    }
+    return { ...one, ended, failure: from(end.error).mode.code, state: 'failed', steps };
+}
+
+// invariant: a step begun ends the one that ran before it, done, and runs until the next begins or its operation ends.
+export function withStep(one: Operation, name: string): Operation {
+    return { ...one, steps: [...stepsEnded(one.steps, 'done'), { name, state: 'running' }] };
+}
+
+// invariant: a measure is the running step's alone: none when no step runs, or when it says what that step's measure
+// already says, so a watcher is told a measure only when it is new.
+export function measuredBy(one: Operation, measure: Measure): Operation | undefined {
+    const at = one.steps.findLastIndex((step) => step.state === 'running');
+    const step = one.steps[at];
+    const was = step?.measure;
+    if (step === undefined) {
+        return undefined;
+    }
+    if (was?.kind === measure.kind && was.value === measure.value && was.size === measure.size) {
+        return undefined;
+    }
+    return { ...one, steps: one.steps.with(at, { ...step, measure }) };
+}

@@ -16,5 +16,5 @@ export { Cards, Facts, Form, Glyphs, List, Sketch, Swatches, Well } from './card
 export { Chip, Code, Files, Holds } from './files.tsx';
 export { Choose, Field, Head, Section, Sheet, Split, Tabs, Words } from './layout.tsx';
 export { Dropped, Find, Guide } from './over.tsx';
-export { Blank, Loading } from './states.tsx';
+export { Blank, Loading, RowBone } from './states.tsx';
 export { Table } from './table.tsx';

@@ -141,8 +141,11 @@ export class Runner implements Runs {
         };
         const said = new Said(most);
         const reading = Promise.all([
-            said.drain(child.output, 'output', stop),
-            said.drain(child.errors, 'errors', stop),
+            said.drain(child.output, 'output', {
+                end: stop,
+                ...(command.heard === undefined ? {} : { heard: command.heard }),
+            }),
+            said.drain(child.errors, 'errors', { end: stop }),
         ]);
         const fed = this.#fed(child, command);
         const stopped = abortion(context.signal);

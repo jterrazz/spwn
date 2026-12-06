@@ -38,6 +38,14 @@ pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete
 // one, and asks of each the word its command line asks.
 pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "setup.own"];
 
+// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from,
+// the watch it holds for its whole life, the follow of one, all three reads that carry no word, and the cancel of one,
+// an act that carries the owner's plain yes. The engine judges each one.
+pub const OPERATIONS: [&str; 4] = ["operations.list", "operations.watch", "operations.follow", "operations.cancel"];
+
+// value: the reads of `OPERATIONS`, which carry no word.
+const OPERATIONS_READ: [&str; 3] = ["operations.list", "operations.watch", "operations.follow"];
+
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
 // each as the command line asks it.
@@ -93,13 +101,19 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN` or `ACTS`, the acts the pages of the
-// program declare, with an input that is an object; a read carries no word, so nothing read is ever confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS` or `ACTS`, the acts the
+// pages of the program declare, with an input that is an object; a read carries no word, so nothing read is ever
+// confirmed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
-    if !ASKED.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call) && !ACTS.contains(&call) {
+    if !ASKED.contains(&call)
+        && !LIFE.contains(&call)
+        && !OWN.contains(&call)
+        && !OPERATIONS.contains(&call)
+        && !ACTS.contains(&call)
+    {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }
-    if ASKED.contains(&call) && word.carried() {
+    if (ASKED.contains(&call) || OPERATIONS_READ.contains(&call)) && word.carried() {
         return Some(format!("{call} is a read, and a read carries no word"));
     }
     if !input.is_object() {
@@ -203,6 +217,121 @@ pub async fn next_ask(
 #[tauri::command(async)]
 pub fn next_hang(calls: State<'_, std::sync::Arc<Calls>>, handle: u32) {
     calls.hang(handle);
+}
+
+// value: the event the window hears when a quit waits for its answer, with the labels of what runs.
+pub const QUIT_ASKED: &str = "spwn-quit-asked";
+
+// value: the states of an operation that has not ended.
+const UNENDED: [&str; 3] = ["queued", "running", "cancelling"];
+
+// invariant: the operations a quit would cut are read from the engine's own list, `operations.list`: the label of each
+// one that has not ended, in its order; a line that is no list of them names none.
+pub fn unended(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(operations) = read.pointer("/answer/operations").and_then(Value::as_array) else { return Vec::new() };
+    operations
+        .iter()
+        .filter(|one| one.get("state").and_then(Value::as_str).is_some_and(|state| UNENDED.contains(&state)))
+        .filter_map(|one| one.get("label").and_then(Value::as_str).map(str::to_owned))
+        .collect()
+}
+
+// value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
+pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
+
+// value: what the window names when the engine said nothing of what runs within the patience.
+pub const UNSAID: &str = "what Spwn runs now: the engine did not say in time";
+
+// value: what a quit the owner did not confirm does once the engine was asked: quit, or ask the owner in the window,
+// naming what runs.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Quitted {
+    Quit,
+    Ask(Vec<String>),
+}
+
+// invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
+// it, within `QUIT_PATIENCE` (plan amendment 162; LA-L4 finding 2: an engine that takes the call and never answers never
+// holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
+// silent in time is asked `engine.quit` with no word, which never cancels anything (LA-L4 read finding 4): what its
+// refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
+pub fn quitting(path: &Path) -> Quitted {
+    quitting_within(path, QUIT_PATIENCE)
+}
+
+pub fn quitting_within(path: &Path, patience: Duration) -> Quitted {
+    let running = match listed_within(path, patience) {
+        Some(running) => running,
+        None => match unconfirmed_within(path, patience) {
+            Some(running) => running,
+            None => vec![String::from(UNSAID)],
+        },
+    };
+    if running.is_empty() {
+        Quitted::Quit
+    } else {
+        Quitted::Ask(running)
+    }
+}
+
+// value: the words before the operations an end cancels, as the engine's question names them (`ending.ts`).
+const CANCELLING: &str = "each told it was interrupted: ";
+
+// invariant: the operations an unconfirmed quit's refusal names, each after `CANCELLING`, split on ", ": a refusal that
+// names none, any other answer, or an engine that is not there names nothing; none heard when it said no line in time.
+fn unconfirmed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+    let answered = Mutex::new(None);
+    ask(path, "engine.quit", &json!({}), &Word::default(), &|heard| {
+        let named = match heard {
+            Heard::Line { line } => Some(cancelled(&line)),
+            Heard::Absent { .. } => Some(Vec::new()),
+            Heard::Lost { .. } | Heard::Ended => None,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = named;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
+    answered.into_inner().unwrap_or_default()
+}
+
+fn cancelled(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(says) = read.pointer("/failure/says").and_then(Value::as_str) else { return Vec::new() };
+    says.split_once(CANCELLING)
+        .map(|(_, named)| named.split(", ").filter(|one| !one.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+// value: what the engine's list names within the patience: none heard when it took the call and said no line in time;
+// an engine that is not there names nothing.
+fn listed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+    let answered = Mutex::new(None);
+    ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
+        let named = match heard {
+            Heard::Line { line } => Some(unended(&line)),
+            Heard::Absent { .. } => Some(Vec::new()),
+            Heard::Lost { .. } | Heard::Ended => None,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = named;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
+    answered.into_inner().unwrap_or_default()
+}
+
+// invariant: the window's "Cancel and quit" is the owner's yes to quit while operations run: the engine is asked to
+// quit, confirmed, which cancels them and tells each asker it was interrupted, then the app exits.
+#[tauri::command(async)]
+pub fn next_quit(app: tauri::AppHandle, engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>) {
+    let _ = engine.quit(&socket_path());
+    app.exit(0);
 }
 
 #[cfg(test)]

@@ -6,3 +6,4 @@
 the hypervisor's guest named by an image | guest images! | images.update images.build images.delete machines.create engine.uninstall memory.reset
 the image's record in the engine's memory | guest images! | images.update images.build images.delete engine.uninstall memory.reset
 the images the engine says are being fetched | guest images! | images.update
+the operations the registry holds and their store `engine.operations`, written by the registry alone, one change at a time | operations | operations.cancel images.update machines.create memory.reset engine.uninstall

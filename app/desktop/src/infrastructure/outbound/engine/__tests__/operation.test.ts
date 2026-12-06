@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'vitest';
+
+import { operationOf } from '../operation.ts';
+
+// value: an operation as the engine writes it on the wire (core/engine/engine/contract/operations.ts).
+const WIRED =
+    '{"by":"owner","call":"images.update","cancellable":true,"id":"0f","label":"Fetching ubuntu","started":5,"state":"running","steps":[{"measure":{"kind":"percent","size":3100000000,"value":4},"name":"fetch ubuntu","state":"running"}],"target":{"kind":"image","name":"ubuntu"},"extra":1}';
+
+describe('operation', () => {
+    test('an operation is read from the wire field by field, a field it does not know passed over', () => {
+        // Given - the engine's line of a fetch at 4 %
+        const line: unknown = JSON.parse(WIRED);
+
+        // Then - read whole, its measure with it
+        expect(operationOf(line)).toStrictEqual({
+            by: 'owner',
+            call: 'images.update',
+            cancellable: true,
+            id: '0f',
+            label: 'Fetching ubuntu',
+            started: 5,
+            state: 'running',
+            steps: [
+                {
+                    measure: { kind: 'percent', size: 3_100_000_000, value: 4 },
+                    name: 'fetch ubuntu',
+                    state: 'running',
+                },
+            ],
+            target: { kind: 'image', name: 'ubuntu' },
+        });
+    });
+
+    test('a line that lacks what an operation must hold is none, and a measure it cannot read is left out', () => {
+        // Given - the fetch read back, then broken field by field
+        const whole: unknown = JSON.parse(WIRED);
+        const fetch = typeof whole === 'object' && whole !== null ? whole : {};
+
+        // When - each broken one is read
+        const read = [
+            { id: '0f' },
+            { ...fetch, steps: [{ name: 1 }] },
+            { ...fetch, target: { kind: 'image' } },
+            { ...fetch, started: '5' },
+            {
+                ...fetch,
+                steps: [{ measure: { kind: 'guess', value: 50 }, name: 'make', state: 'running' }],
+            },
+        ].map((one) => operationOf(one));
+
+        // Then - four are no operation, and the guessed measure is not read
+        expect(read.slice(0, 4)).toStrictEqual([undefined, undefined, undefined, undefined]);
+        expect(read[4]?.steps).toStrictEqual([{ name: 'make', state: 'running' }]);
+    });
+});

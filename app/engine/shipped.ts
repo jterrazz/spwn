@@ -22,6 +22,8 @@ import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
 import { gitSearched, program as programOf } from './program.ts';
 import type { Yours } from './program.ts';
+import { deferred } from './registry.ts';
+import type { Kept } from './registry.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';
 
@@ -113,14 +115,17 @@ export function anew(given: Shipping) {
     const enclave = enclaveOf(system, place.state, home);
     const since = stamped(kernel.clock.now());
     let journaled: Keep | undefined;
+    let operated: Kept | undefined;
     return {
         homed,
         keep: (async (context, name, ended) => {
             await journaled?.(context, name, ended);
         }) satisfies Keep,
-        kept: (keep: Keep) => {
+        kept: (keep: Keep, operations: Kept) => {
             journaled = keep;
+            operated = operations;
         },
+        operations: deferred(() => operated),
         system,
         world: {
             faces,
@@ -247,7 +252,7 @@ function groundsOf(
         store: store(),
         yours: yoursOf(local, { data: place.data, home, project: project.path }),
     });
-    made.kept(composed.keep);
+    made.kept(composed.keep, composed.operations);
     return grounded(local, {
         beside: composed.beside,
         data: place.data,

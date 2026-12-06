@@ -33,6 +33,28 @@ export function Loading({ label }: { readonly label: string }): ReactElement {
     );
 }
 
+/**
+ * A row of something that exists and is not read yet, or is still being made: its mark as a bone, its `label`, and
+ * what is `said` of it; `busy` while it is being made, so a reader of the screen hears it is not done.
+ */
+export function RowBone({
+    busy,
+    label,
+    said,
+}: {
+    readonly busy: boolean;
+    readonly label: string;
+    readonly said: string;
+}): ReactElement {
+    return (
+        <span aria-busy={busy} className="ui-row-bone">
+            <span className="ui-bone ui-bone-dot" />
+            <span className="ui-row-bone-label">{label}</span>
+            <span className="ui-row-bone-said">{said}</span>
+        </span>
+    );
+}
+
 /** A body with nothing to draw: a mark, what is the case, why or what comes next, and a button when one answers it. */
 export function Blank({
     action,

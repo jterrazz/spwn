@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../kernel/confirmation/context.ts';
@@ -40,6 +41,31 @@ export async function saidNearItsSize(folders: Folders): Promise<readonly [numbe
         });
         const grown = (process.memoryUsage().rss - before) / mebibyte;
         return [ran.output.length, grown < 120] as const;
+    });
+}
+
+// value: a program that says a percent, then waits up to 10 s for a file its hearer makes once it heard that percent,
+// and says a second one when the file came, `late` when it did not: what its hearer was told, and what it answered.
+export async function heardAsItSaid(folders: Folders): Promise<readonly [string, string]> {
+    return await inPlaces(folders, async (places) => {
+        const place = places.place();
+        const mark = join(place, 'heard');
+        install(
+            join(place, 'pulls'),
+            `#!/bin/sh\nprintf '1%%\\n'\ni=0\nwhile [ ! -e "$1" ] && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done\nif [ -e "$1" ]; then printf '2%%\\n'; else printf 'late\\n'; fi\n`,
+        );
+        const heard: string[] = [];
+        const ran = await realSystem().programs.run(context, {
+            args: [mark],
+            heard: (said) => {
+                heard.push(said);
+                if (said.includes('1%')) {
+                    writeFileSync(mark, '', { mode: 0o600 });
+                }
+            },
+            program: join(place, 'pulls'),
+        });
+        return [heard.join(''), ran.output] as const;
     });
 }
 

@@ -13,6 +13,7 @@ import { fieldsOf } from './document.ts';
 import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
+import { operatingOn } from './operation.ts';
 import { worded } from './word.ts';
 
 // value: one line of what that program answers: a document of a watch, the answer, the failure, or none of them.
@@ -20,25 +21,19 @@ export type Heard =
     | { readonly answer: unknown; readonly kind: 'answer' }
     | { readonly each: unknown; readonly kind: 'each' }
     | { readonly failure: FailureError; readonly kind: 'failure' }
-    | { readonly kind: 'none' };
+    | { readonly kind: 'none' }
+    | { readonly kind: 'operation'; readonly operation: unknown };
 
-// invariant: a line answered is written as Go writes its struct: the one field it holds, a document as `marshal`
-// writes it and a failure whole, as `carry` crosses it.
+// invariant: a line answered is written as Go writes its struct: the one field it holds, a document as `marshal` writes it and a failure whole, as `carry` crosses it.
 export function toldLine(line: Heard): string {
-    switch (line.kind) {
-        case 'answer': {
-            return `{"answer":${marshal(line.answer)}}`;
-        }
-        case 'each': {
-            return `{"each":${marshal(line.each)}}`;
-        }
-        case 'failure': {
-            return `{"failure":${marshal(carry(line.failure))}}`;
-        }
-        default: {
-            return '{}';
-        }
+    if (line.kind === 'failure') {
+        return `{"failure":${marshal(carry(line.failure))}}`;
     }
+    if (line.kind === 'none') {
+        return '{}';
+    }
+    const told: Readonly<Record<string, unknown>> = line;
+    return `{"${line.kind}":${marshal(told[line.kind])}}`;
 }
 
 // value: a document read back as it was written, its keys in their order: the line is its type.
@@ -46,10 +41,9 @@ function parsed(raw: string): unknown {
     return JSON.parse(raw) as unknown;
 }
 
-// invariant: a line answered is read as Go reads it into its struct: a failure first, then an answer, then a document
-// of a watch, each field matched in any case and a key it does not name passed over.
+// invariant: a line answered is read as Go reads it into its struct: a failure first, then an answer, then a document of a watch, then an operation, each field matched in any case and a key it does not name passed over.
 export function heardOf(line: string): Heard {
-    const read = fieldsOf(line, ['each', 'answer', 'failure'] as const);
+    const read = fieldsOf(line, ['each', 'answer', 'failure', 'operation'] as const);
     const failure = read.failure === undefined ? undefined : carriedOf(read.failure);
     if (failure !== undefined) {
         return { failure: failureOf(failure), kind: 'failure' };
@@ -57,7 +51,12 @@ export function heardOf(line: string): Heard {
     if (read.answer !== undefined) {
         return { answer: parsed(read.answer), kind: 'answer' };
     }
-    return read.each === undefined ? { kind: 'none' } : { each: parsed(read.each), kind: 'each' };
+    if (read.each !== undefined) {
+        return { each: parsed(read.each), kind: 'each' };
+    }
+    return read.operation === undefined
+        ? { kind: 'none' }
+        : { kind: 'operation', operation: parsed(read.operation) };
 }
 
 function send(connection: Connection, line: string): void {
@@ -181,8 +180,14 @@ export async function serve(
         return;
     }
     const meta = handler.meta();
-    const [asking, gone] =
+    const [watching, gone] =
         meta.watch || meta.follows ? watched(context, reading) : [context, unwatched];
+    const asking =
+        meta.lasts === 'operation'
+            ? operatingOn(watching, (operation) => {
+                  send(connection, toldLine({ kind: 'operation', operation }));
+              })
+            : watching;
     try {
         const each = (document: unknown): void => {
             send(connection, toldLine({ each: document, kind: 'each' }));

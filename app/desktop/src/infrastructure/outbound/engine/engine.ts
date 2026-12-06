@@ -8,11 +8,14 @@ import type {
     EngineLine,
     Space,
 } from '../../../application/gateway/engine.ts';
+import type { Operation } from '../../../application/operations/state.ts';
+import { operationOf } from './operation.ts';
+import { fedOf } from './operations.ts';
 import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
 import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { unreadTree, why } from './unread.ts';
-import { once, watched } from './watched.ts';
+import { heardOnce, once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -217,6 +220,30 @@ function outcomeOf(call: Call, told: Told): Acted {
     }
 }
 
+// invariant: a call is asked once, and a call that lasts is acked at its first operation line, told `begun` once
+// invariant: (LONG-ACTIONS section 5.1, 2); it stays open for its outcome, which a hang-up would never cancel anyway.
+async function acked(
+    transport: Transport,
+    call: Call,
+    begun: ((operation: Operation) => void) | undefined,
+): Promise<Told> {
+    let told = false;
+    return await new Promise((resolve) => {
+        heardOnce(
+            transport,
+            { call: call.call, input: call.arguments, word: wordOf(call) },
+            resolve,
+            (value) => {
+                const operation = operationOf(value);
+                if (operation !== undefined && !told) {
+                    told = true;
+                    begun?.(operation);
+                }
+            },
+        );
+    });
+}
+
 /**
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
@@ -227,9 +254,9 @@ function outcomeOf(call: Call, told: Told): Acted {
 export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
     return {
-        act: async (call) =>
-            outcomeOf(call, await once(transport, call.call, call.arguments, wordOf(call))),
+        act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun)),
         follow: (heard) => following(link, heard),
+        operations: (heard) => fedOf(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {
                 const pages =

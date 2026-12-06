@@ -2,11 +2,16 @@ use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::thread;
+use std::time::Duration;
 
 use serde_json::json;
 
-use super::{ask, refusal, Heard, Word, ACTS, ASKED, LIFE, OWN, REACHED};
+use super::{
+    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN,
+    QUIT_PATIENCE, REACHED, UNSAID,
+};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -97,7 +102,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
     let mut through: Vec<&str> =
-        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(ACTS.iter()).copied().collect();
+        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(ACTS.iter()).copied().collect();
     through.sort_unstable();
     assert_eq!(
         through,
@@ -125,6 +130,10 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machines.stop",
             "navigation.read",
             "needs.fix",
+            "operations.cancel",
+            "operations.follow",
+            "operations.list",
+            "operations.watch",
             "pages.list",
             "pages.read",
             "plugins.install",
@@ -211,6 +220,124 @@ fn the_plan_of_an_install_is_asked_as_a_read() {
     let input = json!({ "machine": "dev", "plugin": "@spwn/git" });
     assert_eq!(refusal("plugins.plan", &input, &none), None);
     assert_eq!(refusal("plugins.plan", &input, &typed), Some(String::from("plugins.plan is a read, and a read carries no word")));
+}
+
+// invariant: the window follows the operations by four calls and no other (LONG-ACTIONS section 4): the list, the watch
+// and the follow are reads, which carry no word; the cancel is an act, which carries the owner's yes.
+#[test]
+fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.follow", "operations.cancel"]);
+    for read in ["operations.list", "operations.watch", "operations.follow"] {
+        assert_eq!(refusal(read, &json!({}), &none), None);
+        assert_eq!(refusal(read, &json!({}), &yes), Some(format!("{read} is a read, and a read carries no word")));
+    }
+    assert_eq!(refusal("operations.cancel", &json!({ "id": "0f" }), &yes), None);
+    assert_eq!(
+        refusal("operations.purge", &json!({}), &yes),
+        Some(String::from("operations.purge is no call this desktop asks the engine"))
+    );
+}
+
+// invariant: a quit names, from the engine's own list, every operation that has not ended, and none of a line that is
+// no list of them (plan amendment 162).
+#[test]
+fn a_quit_names_the_operations_that_run_from_the_engines_list() {
+    let line = r#"{"answer":{"operations":[{"label":"Fetching ubuntu","state":"running"},{"label":"Making web","state":"queued"},{"label":"Making dev","state":"done"},{"label":"Cancelling lab","state":"cancelling"}]}}"#;
+    assert_eq!(unended(line), vec!["Fetching ubuntu", "Making web", "Cancelling lab"]);
+    assert_eq!(unended(r#"{"failure":{"code":"engine.closing","when":"closing"}}"#), Vec::<String>::new());
+    assert_eq!(unended("not json"), Vec::<String>::new());
+}
+
+// invariant: what runs is asked of the engine on its socket as the window asks it: an engine that is not there is
+// quit, one that names what runs asks the owner, naming it.
+#[test]
+fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
+    let path = folder("running").join("engine.sock");
+    assert_eq!(quitting(&path), Quitted::Quit);
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"answer\":{\"operations\":[{\"label\":\"Making web\",\"state\":\"running\"}]}}\n").unwrap();
+        asked
+    });
+    assert_eq!(quitting(&path), Quitted::Ask(vec![String::from("Making web")]));
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"operations.list\",\"input\":{}}\n");
+}
+
+// value: an engine at `path` that takes each call in turn: it reads its one line, then answers it what `answers` holds
+// for it, in order, or, for `None`, says nothing until the asker hangs up. It hands back the lines it was asked.
+fn engine_answering(path: &std::path::Path, answers: Vec<Option<&'static str>>) -> thread::JoinHandle<Vec<String>> {
+    let listener = UnixListener::bind(path).unwrap();
+    thread::spawn(move || {
+        let mut asked = Vec::new();
+        for answer in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut line = String::new();
+            BufReader::new(stream.try_clone().unwrap()).read_line(&mut line).unwrap();
+            asked.push(line);
+            match answer {
+                Some(said) => stream.write_all(said.as_bytes()).unwrap(),
+                None => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _ = BufReader::new(stream).read_line(&mut String::new());
+                }
+            }
+        }
+        asked
+    })
+}
+
+// value: what a quit decides within `patience`, heard within 3 s, or `None` when it held longer.
+fn quit_within(path: &std::path::Path, patience: Duration) -> Option<Quitted> {
+    let (said, heard) = mpsc::channel();
+    let asking = path.to_path_buf();
+    thread::spawn(move || {
+        let _ = said.send(quitting_within(&asking, patience));
+    });
+    heard.recv_timeout(Duration::from_secs(3)).ok()
+}
+
+// value: the engine's word that a quit is not confirmed, naming the operations it would cancel, as asksFirst says it.
+const NEEDED_NAMING: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes; cancel the operations that run now, each told it was interrupted: Making web, images.update of macos\"}}\n";
+
+// value: the same word when nothing runs.
+const NEEDED: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes, and what it shares from this Mac ends with it\"}}\n";
+
+// invariant: LA-L4 finding 2: an engine that takes the quit's question and never answers holds the quit no longer than
+// its patience; LA-L4 read finding 4: past it, the quit is never confirmed against what the engine runs unnamed: the
+// engine is asked `engine.quit` with no word, and an engine silent to both asks the owner in the window.
+#[test]
+fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
+    let path = folder("silent").join("engine.sock");
+    let engine = engine_answering(&path, vec![None, None]);
+    let decided = quit_within(&path, Duration::from_millis(200));
+    assert_eq!(decided, Some(Quitted::Ask(vec![String::from(UNSAID)])));
+    assert_eq!(QUIT_PATIENCE, Duration::from_secs(2));
+    assert_eq!(
+        engine.join().unwrap(),
+        vec!["{\"call\":\"operations.list\",\"input\":{}}\n", "{\"call\":\"engine.quit\",\"input\":{}}\n"]
+    );
+}
+
+// invariant: LA-L4 read finding 4: an engine slow to list what runs, which then refuses the unconfirmed quit naming
+// what it would cancel, asks the owner in the window, naming each operation; one that names none is quit.
+#[test]
+fn a_slow_engine_is_asked_to_quit_unconfirmed_and_what_it_names_is_asked_in_the_window() {
+    let naming = folder("slow-naming").join("engine.sock");
+    let engine = engine_answering(&naming, vec![None, Some(NEEDED_NAMING)]);
+    assert_eq!(
+        quit_within(&naming, Duration::from_millis(200)),
+        Some(Quitted::Ask(vec![String::from("Making web"), String::from("images.update of macos")]))
+    );
+    assert_eq!(engine.join().unwrap()[1], "{\"call\":\"engine.quit\",\"input\":{}}\n");
+    let idle = folder("slow-idle").join("engine.sock");
+    let engine = engine_answering(&idle, vec![None, Some(NEEDED)]);
+    assert_eq!(quit_within(&idle, Duration::from_millis(200)), Some(Quitted::Quit));
+    engine.join().unwrap();
 }
 
 // invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.

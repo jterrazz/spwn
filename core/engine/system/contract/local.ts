@@ -129,11 +129,13 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // nothing of the engine's own added to it; `most` is the most bytes kept of what it says, its output and its errors
 // together, none or zero a mebibyte; `input` is what it reads on its standard input, held as a secret so that no print
 // of the command shows it, none or an empty one nothing to read. A secret a program is told travels in `input`, never
-// in `args`, where any process of the computer reads it.
+// in `args`, where any process of the computer reads it. `heard` is told what the program says on its output as each
+// chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over.
 export type Command = {
     readonly args?: readonly string[];
     readonly dir?: string;
     readonly env?: readonly string[];
+    readonly heard?: (said: string) => void;
     readonly input?: Value;
     readonly most?: number;
     readonly program: string;

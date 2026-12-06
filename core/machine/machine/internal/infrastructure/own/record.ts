@@ -63,6 +63,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'the host key its first lockdown printed, pinned; none before its first lockdown',
         label,
     ),
+    operation: optional(
+        filled,
+        'the token of the make that wrote it, while that make runs: a make acts only on the record that holds its own; none once the machine is made',
+        label,
+    ),
 });
 
 // value: what the engine keeps of a machine it made, on this Mac, in its own memory: its id and its name, the image it
@@ -86,6 +91,7 @@ export type Record = {
     readonly made: string;
     readonly mounts?: readonly string[];
     readonly name: string;
+    readonly operation?: string;
     readonly system: string;
 };
 
@@ -109,6 +115,7 @@ export function written(one: Record): Uint8Array {
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('host_key', one.host_key, one.host_key === ''),
+            ...filledOr('operation', one.operation, one.operation === ''),
         }),
     );
 }
@@ -120,6 +127,17 @@ export const store = declare('machine.machines', kept, document);
 // value: the system a record says its machine runs: a machine of an unread system counts as one running macOS.
 export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
+}
+
+// value: a machine whose make wrote its record and never its guest: a make that runs, or one cut before its guest
+// (JUDGEMENT-2026-12-05 section 1.4); the operations say which.
+export function notMade(one: Record): Machine {
+    return {
+        ephemeral: one.ephemeral === true,
+        id: one.id,
+        name: one.name,
+        state: 'not-made',
+    };
 }
 
 // value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its

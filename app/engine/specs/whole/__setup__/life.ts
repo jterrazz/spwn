@@ -146,9 +146,9 @@ export async function goneAndFree(place: Place, pid: number): Promise<boolean> {
     return gone && taken && (await endedWithin(again)) === 0;
 }
 
-// value: the one line of a call asked of the engine on a connection of its own, read as the document it answers.
+// value: the first line of a call asked of the engine on a connection of its own past the lines of its operation, read
+// as the document it answers.
 export async function call(place: Place, line: string): Promise<string> {
     const answered = await asked(place.socket, line);
-    const [said = ''] = answered.split('\n');
-    return said;
+    return answered.split('\n').find((said) => !said.startsWith('{"operation":')) ?? '';
 }

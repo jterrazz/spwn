@@ -8,6 +8,7 @@ import { nextEngine } from '../../../src/infrastructure/outbound/engine/engine.t
 import { windowTimer } from '../../../src/infrastructure/outbound/engine/tauri.ts';
 import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
+import { operating } from './operating.ts';
 import {
     absentTransport,
     lostTransport,
@@ -18,7 +19,8 @@ import {
 } from './recorded.ts';
 import { refusing } from './refusals.ts';
 
-// invariant: a proof draws the demo, as a launch does, unless its page asks for a recording, played back in place of
+// invariant: a proof draws the demo, as a launch does, with a feed of operations under `?source=operating`, unless its
+// invariant: page asks for a recording, played back in place of
 // invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
 // invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
 // invariant: lost in the middle of every read of a page with `?lost`, one that judges the desktop of a newer extension
@@ -41,6 +43,9 @@ async function asking(asked: URLSearchParams, launch: Launch, shell: Shell): Pro
     const source = asked.get('source') ?? 'demo';
     if (source === 'demo') {
         return chosen(launch, demoed, { shell, work });
+    }
+    if (source === 'operating') {
+        return operating(chosen(launch, demoed, { shell, work }));
     }
     if (source === 'recording') {
         return recordingEngine();

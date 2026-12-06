@@ -298,8 +298,12 @@ mod mac {
         });
     }
 
-    // invariant: Quit Spwn asks the engine `engine.quit` first, off the main thread, and the app exits once it
-    // invariant: answered, refused or was not there; the exit then ends the child (`engine_child.rs`).
+    // invariant: Quit Spwn, and every quit macOS asks of the app (Cmd-Q, the Dock's Quit), which the panel's
+    // invariant: `Quitting` hands here, asks the engine first what runs, off the main thread: while an operation runs
+    // invariant: it quits nothing, and the window comes forward and asks Wait or Cancel and quit, naming them (plan
+    // invariant: amendment 162), as it does when the engine says nothing in time (`next::quitting`, LA-L4 read finding
+    // invariant: 4); otherwise it asks the engine `engine.quit`, and the app exits once it answered, refused or was not
+    // invariant: there; the exit then ends the child (`engine_child.rs`).
     extern "C" fn doing(gesture: u32) {
         let Some(app) = APP.get() else { return };
         match gesture {
@@ -308,6 +312,11 @@ mod mac {
                 let app = app.clone();
                 thread::spawn(move || {
                     if let Some(path) = super::socket(std::env::var_os("HOME")) {
+                        if let crate::next::Quitted::Ask(running) = crate::next::quitting(&path) {
+                            crate::window::reopened(&app);
+                            let _ = tauri::Emitter::emit(&app, crate::next::QUIT_ASKED, running);
+                            return;
+                        }
                         let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(&app);
                         let _ = engine.quit(&path);
                     }

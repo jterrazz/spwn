@@ -1,3 +1,5 @@
+import { phased } from '../../../../../kernel/call/phased.ts';
+import { stopping } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
@@ -26,18 +28,35 @@ function refused(name: string, image: string, error: unknown): unknown {
     return error;
 }
 
-// invariant: a make that fails leaves nothing: its guest, when one was made, is deleted before its record, so a guest
-// of the engine's making is never left without one.
+// value: the make a step of it acts for: the id its claim wrote, the token it wrote there, and the hypervisor its guest
+// was made by, none before its guest.
+type Claim = {
+    readonly id: string;
+    readonly opened: Hypervisor | undefined;
+    readonly token: string;
+};
+
+// value: whether a record holds the make's token, none for a make no engine staged.
+function claimedBy(found: Record | undefined, token: string): found is Record {
+    return found !== undefined && (found.operation ?? '') === token;
+}
+
+// invariant: a make that fails leaves nothing of its own and touches nothing of another's (plan amendment 179): the
+// guest it made, when it made one, is deleted, then its record, and only a record that holds its token, so a guest of
+// the engine's making is never left without one and a record another make wrote is left whole.
 async function forget(
     context: Context,
     book: Book<Record>,
-    made: { readonly id: string; readonly opened: Hypervisor | undefined },
+    made: Claim,
     why: unknown,
 ): Promise<unknown> {
     const kept = withoutCancel(context);
     try {
+        const [found] = await book.get(kept, made.id);
         await made.opened?.delete(kept, made.id);
-        await book.delete(kept, made.id);
+        if (claimedBy(found, made.token)) {
+            await book.delete(kept, made.id);
+        }
     } catch (error) {
         return joined(why, error);
     }
@@ -46,13 +65,15 @@ async function forget(
 
 // invariant: every record is judged, its guest made or not: a name whose fold a record holds as its id or its folded
 // name is taken, and an id a guest, a record or a record's folded name holds is never made over: the machine takes the
-// first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, and the id answered.
+// first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, with the make's
+// token, and the id answered.
 async function claimed(
     context: Context,
     host: Making,
     guests: readonly Guest[],
-    order: Order,
+    asked: { readonly order: Order; readonly token: string },
 ): Promise<string> {
+    const { order, token } = asked;
     const { ephemeral, image, mounts, name } = order;
     const [records] = await host.book.list(context);
     const held = records.map((row) => row.document);
@@ -75,60 +96,140 @@ async function claimed(
             made: utc(host.clock),
             mounts,
             name,
+            operation: token,
             system: unread,
         });
     });
     return id;
 }
 
-// invariant: the record that says Spwn made the machine is written before the guest is made, so no guest of the
-// engine's making is ever left without one; a make that fails takes its record back, and its guest when one was made.
-// The make answers the id its record was written under. A disk under the image's, or under 256G for a machine running
-// macOS, is refused; a machine running macOS made from an image of a smaller disk is given 256G.
+// invariant: a make is three phases that hold nothing between them (plan amendment 174, JUDGEMENT-2026-12-05 section
+// 1.4): under the claim, the record that says Spwn makes the machine is written, its system unread, before anything
+// else; then an image this Mac does not hold is fetched, holding nothing; then, under the make, the guest is made from
+// it. The record is written before the guest, so no guest of the engine's making is ever left without one; a make that
+// fails takes its record back, and its guest when one was made. The make answers the id its record was written under.
+// A disk under the image's, or under 256G for a machine running macOS, is refused; a machine running macOS made from
+// an image of a smaller disk is given 256G.
+// invariant: a make that fails or is cancelled between its claim and its make takes its record back under its claim's
+// keys again, whatever cancelled it, so no claim of another make writes between its read of the record and its delete
+// (plan amendment 179).
 export async function created(
     context: Context,
     host: Making,
     opened: Hypervisor,
     order: Order,
 ): Promise<string> {
-    const { image, name } = order;
-    const guests = await opened.guests(context);
-    const source = guests.find((guest) => guest.name === image);
-    if (source !== undefined) {
-        disk(name, '', source.disk, order.size.disk);
-    }
+    const phases = phased(context);
+    const { image } = order;
+    const { token } = phases;
     await shares(context, host, order.mounts);
-    const id = await claimed(context, host, guests, order);
+    const found: { source?: Guest } = {};
+    const id = await phases.claimed(async () => {
+        const guests = await opened.guests(context);
+        const source = guests.find((guest) => guest.name === image);
+        if (source !== undefined) {
+            disk(order.name, '', source.disk, order.size.disk);
+            found.source = source;
+        }
+        return await claimed(context, host, guests, { order, token });
+    });
+    const held = found.source !== undefined;
+    const claim = { id, opened: undefined, token };
+    let making = false;
+    try {
+        const failed = held ? undefined : await phases.fetched(image);
+        return await phases.made({ id, image }, async () => {
+            making = true;
+            return await guestMade(context, host, opened, { claim, failed, order });
+        });
+    } catch (error) {
+        if (making) {
+            throw error;
+        }
+        throw await phases
+            .undone(async () => await forget(context, host.book, claim, error))
+            .catch((error_: unknown) => joined(error, error_));
+    }
+}
+
+// invariant: a machine not made is deleted only once the make its record names by its token, when one still runs, is
+// cancelled: that make never runs on without its record (plan amendment 179). Then its record alone is taken.
+export async function unclaimed(context: Context, book: Book<Record>, id: string): Promise<void> {
+    const [kept] = await book.get(context, id);
+    if (kept?.operation !== undefined) {
+        stopping(context)(kept.operation);
+    }
+    await book.delete(context, id);
+}
+
+// value: what a make is handed to make its guest: its claim, why its fetch failed, none when it did not, and its order.
+type Asked = { readonly claim: Claim; readonly failed: unknown; readonly order: Order };
+
+// value: the image a make makes its guest from, as the hypervisor holds it now; one still absent once its fetch ended
+// is refused as no image, because of the fetch's failure when it failed, and a disk under it as small, each taking
+// the make's record back.
+async function sourced(
+    context: Context,
+    host: Making,
+    opened: Hypervisor,
+    asked: Asked,
+): Promise<Guest> {
+    const { image, name, size } = asked.order;
+    try {
+        const guests = await opened.guests(context);
+        const source = guests.find((guest) => guest.name === image);
+        if (source === undefined) {
+            throw asked.failed === undefined
+                ? noImage.of(image)
+                : noImage.because(image, asked.failed);
+        }
+        disk(name, '', source.disk, size.disk);
+        return source;
+    } catch (error) {
+        throw await forget(context, host.book, asked.claim, error);
+    }
+}
+
+// invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim
+// or one another make wrote after it, makes no guest and is left whole (plan amendment 179), and an image still absent
+// once its fetch ended is refused as no image, once, never fetched again. The record's token goes once it is made.
+async function guestMade(
+    context: Context,
+    host: Making,
+    opened: Hypervisor,
+    asked: Asked,
+): Promise<string> {
+    const { claim, order } = asked;
+    const { id, token } = claim;
+    const { image, name } = order;
+    const [kept] = await host.book.get(context, id);
+    if (!claimedBy(kept, token)) {
+        throw noMachine.of(name);
+    }
+    const source = await sourced(context, host, opened, asked);
     let system: string;
     try {
         ({ system } = await opened.create(context, id, image));
     } catch (error) {
-        throw await forget(
-            context,
-            host.book,
-            { id, opened: undefined },
-            refused(name, image, error),
-        );
+        throw await forget(context, host.book, claim, refused(name, image, error));
     }
+    const guest = { ...claim, opened };
     try {
-        if (source === undefined) {
-            throw noImage.of(image);
-        }
         const given = disk(name, system, source.disk, order.size.disk);
         await opened.resize(context, id, {
             cpus: order.size.cpus,
             disk: given,
             memory: order.size.memory,
         });
+        await host.book.amend(context, id, (found) => {
+            if (!claimedBy(found, token)) {
+                throw noMachine.of(name);
+            }
+            return written({ ...found, operation: '', system });
+        });
     } catch (error) {
-        throw await forget(context, host.book, { id, opened }, error);
+        throw await forget(context, host.book, guest, error);
     }
-    await host.book.amend(context, id, (kept) => {
-        if (kept === undefined) {
-            throw noMachine.of(name);
-        }
-        return written({ ...kept, system });
-    });
     return id;
 }
 
