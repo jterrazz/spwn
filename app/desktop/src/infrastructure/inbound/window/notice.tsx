@@ -1,7 +1,8 @@
+import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import type { EngineLine } from '../../../application/gateway/engine.ts';
-import { said } from './engine-line.ts';
+import { Named, said } from './engine-line.ts';
 import { Fresh } from './form.tsx';
 import { SHORT } from './frame.tsx';
 import type { Freshen } from './freshened.ts';
@@ -18,6 +19,7 @@ export function Notice({
     readonly fresh: Freshen | undefined;
     readonly line: EngineLine;
 }): ReactElement | undefined {
+    const app = useContext(Named);
     if (line.state === 'running' || line.state === 'demo') {
         return undefined;
     }
@@ -26,7 +28,7 @@ export function Notice({
             <span className="idot" />
             <div>
                 <b>{SHORT[line.state]}</b>
-                <span>{said(line)}</span>
+                <span>{said(line, app)}</span>
                 {line.state === 'absent' && line.fresh === true && fresh !== undefined ? (
                     <Fresh fresh={fresh} />
                 ) : undefined}

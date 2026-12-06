@@ -2,7 +2,7 @@ import { keyAsked } from '@spwn/core/engine/engine';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
-import { program } from '@spwn/core/kernel/configuration/place';
+import { app, program } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { exit, exitOK } from '@spwn/core/kernel/failure/failure';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
@@ -36,7 +36,7 @@ function field(document: unknown, name: string): string {
 export async function keyOf(context: Context, keying: Keying): Promise<Exit> {
     try {
         if (!(await keying.answers())) {
-            throw closed.of('');
+            throw closed.of(app);
         }
         let said = '';
         await new Program({ calls: [remote(keyAsked(), keying.dial)], name: program }).answer(

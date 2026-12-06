@@ -1,4 +1,6 @@
-import { channels } from '../../../core/kernel/configuration/channels.ts';
+import { channelOf, channels } from '../../../core/kernel/configuration/channels.ts';
+import type { Channel } from '../../../core/kernel/configuration/channels.ts';
+import { placeOf } from '../../../core/kernel/configuration/place.ts';
 import type { Files } from '../../__setup__/files.ts';
 
 // value: the file of the files that still name a channel outside its table, one line `<path> <lot>` each, the lot the
@@ -36,14 +38,21 @@ const proofFolders = new Set(['__fixtures__', '__setup__', '__tests__', 'specs',
 const proofFile = /\.(?:test|spec)\.tsx?$|_test\.rs$/u;
 const builds = /(?:^|\/)specs\/bench\/[^/]+\.sh$/u;
 
+// value: the pages an agent reads to use a brick, `<brick>/skill/SKILL.md`, which a generator writes from the brick's
+// declarations with the program of the channel it runs as: the sources', `next`, like the proofs. A page names that
+// channel alone, and its commands run that channel's program (SPACES-3 read, finding 4).
+const skillPage = /(?:^|\/)skill\/SKILL\.md$/u;
+const sources = channelOf(undefined);
+
 function escaped(text: string): string {
     return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
 
-// value: what names a channel: its id, its app and its leaf where they are not the product's word, and the folders and
-// command its leaf names under the roots of a home; and the identifier retired.
-export function naming(): RegExp {
-    const words = Object.values(channels).flatMap(({ app, id, leaf }) => [
+// value: what names a channel of those given, every channel unless named: its id, its app and its leaf where they are
+// not the product's word, and the folders and command its leaf names under the roots of a home; and the identifier
+// retired.
+export function naming(named: readonly Channel[] = Object.keys(channels).filter((one): one is Channel => one in channels)): RegExp {
+    const words = named.map((one) => channels[one]).flatMap(({ app, id, leaf }) => [
         escaped(id),
         ...[app, leaf].filter((word) => !product.test(word)).map((word) => escaped(word)),
         ...roots.map((root) => `${escaped(`${root}/${leaf}`)}(?![A-Za-z0-9_.-])`),
@@ -73,14 +82,41 @@ function walked(files: Files, folder: string): readonly string[] {
 // installer and the proofs.
 export function named(files: Files): readonly string[] {
     const names = naming();
-    return walked(files, '').filter(
-        (path) =>
+    const others = naming(
+        Object.keys(channels).filter((one): one is Channel => one in channels && one !== sources),
+    );
+    return walked(files, '').filter((path) => {
+        if (skillPage.test(path)) {
+            return others.test(files.read(path) ?? '');
+        }
+        return (
             read.test(path) &&
             path !== table &&
             path !== installer &&
             !proof(path) &&
-            names.test(files.read(path) ?? ''),
-    );
+            names.test(files.read(path) ?? '')
+        );
+    });
+}
+
+// value: the program a skill page runs a command with: the first word of each example and of each usage.
+const ran = /^(?:```sh\n|Usage: `)(?<program>[^\s`]+)/gmu;
+
+// invariant: the commands of a skill page run the program of the sources' channel, the one its generator is handed
+// from the table, and no other channel's.
+function skilled(files: Files): readonly string[] {
+    const { program } = placeOf(sources);
+    return walked(files, '')
+        .filter((path) => skillPage.test(path))
+        .flatMap((path) => {
+            const text = files.read(path) ?? '';
+            return [...text.matchAll(ran)]
+                .filter(({ groups }) => groups?.program !== program)
+                .map(({ groups, index }) => {
+                    const line = text.slice(0, index).split('\n').length + (text[index] === '`' ? 1 : 0);
+                    return `${path}:${String(line)}: runs \`${groups?.program ?? ''}\`: a skill page's commands run the program of the sources' channel, \`${program}\`, as its generator writes it`;
+                });
+        });
 }
 
 // value: a lot as the plan names it, words in capitals joined by dashes: `SPACES-2`, which `lots.txt` cannot hold, since
@@ -118,5 +154,6 @@ export function unbaked(files: Files): readonly string[] {
         ...[...listed]
             .filter((path) => !found.includes(path))
             .map((path) => `${owedFile}: ${path} names no channel any more: remove its line`),
+        ...skilled(files),
     ];
 }

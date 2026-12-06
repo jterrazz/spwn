@@ -95,7 +95,8 @@ const DEV: bool = cfg!(feature = "dev");
 // value: what a launch asks, as the page is handed it: whether the build is one of development, and the words it
 // value: was started with.
 // value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words;
-// value: and the HOME the process runs with, which what the window keeps is kept under.
+// value: and the HOME the process runs with, which what the window keeps is kept under; and the name of the app,
+// value: Tauri's product name, which the build of its channel gives it, so the window says the app it is drawn in.
 #[derive(serde::Serialize)]
 pub struct Launch {
     dev: bool,
@@ -104,6 +105,25 @@ pub struct Launch {
     unplaced: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     home: Option<String>,
+    app: String,
+}
+
+impl Launch {
+    pub fn of(
+        dev: bool,
+        words: Vec<String>,
+        unplaced: Option<&'static str>,
+        home: Option<String>,
+        app: &str,
+    ) -> Self {
+        Launch {
+            dev,
+            words,
+            unplaced,
+            home,
+            app: app.to_owned(),
+        }
+    }
 }
 
 // invariant: a build of development reads the words it was started with, after the name of the process; a release
@@ -120,12 +140,13 @@ pub fn worded(dev: bool, started: impl Iterator<Item = String>) -> Vec<String> {
 // invariant: alone.
 #[tauri::command]
 pub fn window_asked(app: AppHandle) -> Launch {
-    Launch {
-        dev: DEV,
-        words: worded(DEV, std::env::args()),
-        unplaced: crate::engine_child::unplaced(app.path().resource_dir().ok()),
-        home: std::env::var("HOME").ok(),
-    }
+    Launch::of(
+        DEV,
+        worded(DEV, std::env::args()),
+        crate::engine_child::unplaced(app.path().resource_dir().ok()),
+        std::env::var("HOME").ok(),
+        &app.package_info().name,
+    )
 }
 
 // value: the engine's folder of state, where its socket, its lock and its memory lie.

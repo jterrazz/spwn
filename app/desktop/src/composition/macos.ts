@@ -10,9 +10,9 @@ import type { Demo } from './launch.ts';
  * for every work begun.
  */
 export async function desktop(demo: Demo | undefined): Promise<() => Promise<void>> {
-    const { dev, home, unplaced, words } = await asked();
+    const { app, dev, home, unplaced, words } = await asked();
     const work = working(failed);
-    const shell = macosShell(work, await measured(), home);
+    const shell = macosShell(work, await measured(), home, undefined, app);
     const launch = firstOpened(launched(dev ? 'dev' : 'release', words), shell.kept());
     const close = compose(
         starting(shell, launch),

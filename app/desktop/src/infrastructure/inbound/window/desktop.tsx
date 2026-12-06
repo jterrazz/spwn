@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { product } from '../../../application/gateway/shell.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
@@ -12,6 +13,7 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { running } from '../../../application/operations/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
+import { Named } from './engine-line.ts';
 import type { Desk, Held } from './desk.ts';
 import { Quitting } from './form.tsx';
 import { Foot, Switch, Tree } from './frame.tsx';
@@ -186,6 +188,7 @@ export function Desktop({
     const tree = { act: held.act, made, navigation, state, why: handling.why };
     const sheet = { ...all, answer: held.answer, choices: held.choices, plan: held.plan, question };
     return (
+        <Named.Provider value={shell.app ?? product}>
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
             <aside className="nav" {...veiled}>
                 <div className="nav-top" data-tauri-drag-region />
@@ -211,6 +214,7 @@ export function Desktop({
             <Quitting running={running(all.operations).length} shell={shell} />
             <Told dismiss={held.dismiss} told={told} />
         </div>
+        </Named.Provider>
     );
 }
 

@@ -1,12 +1,13 @@
 import type { Engine, EngineLine } from '../application/gateway/engine.ts';
+import { product } from '../application/gateway/shell.ts';
 import type { Refusal, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 
 /**
- * The refusal of an engine's start as the window says it, from the lines the engine wrote on its stream of errors:
- * what happened, then its repair, each as the engine said it; none from lines that say nothing.
+ * The refusal of an engine's start as the window of the app named `app` says it, from the lines the engine wrote on its
+ * stream of errors: what happened, then its repair, each as the engine said it; none from lines that say nothing.
  */
-export function refusalSaid(lines: string): string | undefined {
+export function refusalSaid(lines: string, app: string): string | undefined {
     const said = lines
         .split('\n')
         .map((line) => line.trim())
@@ -19,7 +20,7 @@ export function refusalSaid(lines: string): string | undefined {
     if (why === undefined) {
         return undefined;
     }
-    const opened = `Spwn's engine refused to open: ${why}.`;
+    const opened = `${app}'s engine refused to open: ${why}.`;
     return repair === undefined || repair === '' ? opened : `${opened} To repair it: ${repair}.`;
 }
 
@@ -34,12 +35,12 @@ function sameKnown(one: Known, other: Known): boolean {
 // invariant: the refusal the shell reads, as a line says it: its sentence, and `fresh` where the process read, by the
 // invariant: refusal's code and never its words, that a fresh memory repairs it, and the shell can set the memory aside.
 function knownBy(
-    shell: Pick<Shell, 'fresh'>,
+    shell: Pick<Shell, 'app' | 'fresh'>,
     refused: () => Promise<Refusal | undefined>,
 ): () => Promise<Known> {
     return async (): Promise<Known> => {
         const said = await refused();
-        const why = said === undefined ? undefined : refusalSaid(said.said);
+        const why = said === undefined ? undefined : refusalSaid(said.said, shell.app ?? product);
         if (why === undefined) {
             return {};
         }
@@ -69,7 +70,7 @@ const nothing = (): void => undefined;
 // invariant: read (PREVIEW-FIX, the preview of 2026-12-06's finding 1); another line, or the end of the follow, stops it.
 export function refusedIn<Followed extends Engine>(
     engine: Followed,
-    shell: Pick<Shell, 'fresh' | 'refused'>,
+    shell: Pick<Shell, 'app' | 'fresh' | 'refused'>,
     work: Work,
     later?: Later,
 ): Followed {

@@ -273,7 +273,7 @@ describe('launch', () => {
             const written = said;
 
             // Then - the window's sentence, or none
-            expect(refusalSaid(written)).toBe(sentence);
+            expect(refusalSaid(written, 'Spwn')).toBe(sentence);
         },
     );
 

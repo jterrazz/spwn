@@ -1,22 +1,28 @@
+import { createContext } from 'react';
+
 import type { EngineLine } from '../../../application/gateway/engine.ts';
+import { product } from '../../../application/gateway/shell.ts';
 
 // value: a whole commit in a version, forty letters nobody reads: its first seven are said.
 const SHA = /(?<short>[0-9a-f]{7})[0-9a-f]{33}/u;
 
-// value: the way back to an engine once the process has stopped starting its own: the app starts it at its launch,
-// and names no other app (plan amendment 125).
-const REOPEN = 'Quit and reopen Spwn to start it.';
+// value: the name of the app the window is drawn in, as its shell holds it, which every part of the window says; the
+// value: product's word where no shell names it.
+export const Named = createContext<string>(product);
 
 /**
- * The sentence the window says for a state of the engine: the facts are the engine's, the words are the window's,
- * but for the verdict that the engine cannot be read by this app, which is said in the engine's own sentence.
+ * The sentence the window says for a state of the engine, in the window of the app named `app`: the facts are the
+ * engine's, the words are the window's, but for the verdict that the engine cannot be read by this app, which is said
+ * in the engine's own sentence. The way back to an engine once the process has stopped starting its own is to reopen
+ * that app, which starts it at its launch, and no other (plan amendment 125).
  */
-export function said(line: EngineLine): string {
+export function said(line: EngineLine, app: string): string {
+    const reopen = `Quit and reopen ${app} to start it.`;
     switch (line.state) {
         case 'absent': {
             return line.at === undefined
-                ? 'No engine is installed on this Mac. Open Spwn to install it.'
-                : `No engine answers at ${line.at}. ${line.unplaced ?? REOPEN}`;
+                ? `No engine is installed on this Mac. Open ${app} to install it.`
+                : `No engine answers at ${line.at}. ${line.unplaced ?? reopen}`;
         }
         case 'connecting': {
             return 'Looking for the engine.';
@@ -28,7 +34,7 @@ export function said(line: EngineLine): string {
             return line.said;
         }
         case 'judging': {
-            return 'The engine answers. Spwn shows nothing until the engine says whether it can be read.';
+            return `The engine answers. ${app} shows nothing until the engine says whether it can be read.`;
         }
         case 'running': {
             return line.version === undefined
@@ -36,7 +42,7 @@ export function said(line: EngineLine): string {
                 : `Engine running · ${line.version.replace(SHA, '$<short>')}`;
         }
         case 'stopped': {
-            return `Engine stopped. ${REOPEN}`;
+            return `Engine stopped. ${reopen}`;
         }
         case 'unread': {
             return `The engine answers, and its state could not be read: ${line.said}`;

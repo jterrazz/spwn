@@ -4,6 +4,7 @@ import type {
     NavigationGroup,
     NavigationPlace,
 } from '@spwn/core/extension/display';
+import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import { Badge, RowBone } from '../../../../../../ui/components/package/src/index.ts';
@@ -21,7 +22,7 @@ import {
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { notMade, standing, unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
-import { said } from './engine-line.ts';
+import { Named, said } from './engine-line.ts';
 import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
@@ -273,9 +274,10 @@ export function Foot({
     readonly state: Navigated;
     readonly waits: number;
 }): ReactElement {
+    const app = useContext(Named);
     return (
         <div className="nf">
-            <span className="eng" data-engine={line.state} title={said(line)}>
+            <span className="eng" data-engine={line.state} title={said(line, app)}>
                 <span className="idot" />
                 <span className="lb">{SHORT[line.state]}</span>
             </span>

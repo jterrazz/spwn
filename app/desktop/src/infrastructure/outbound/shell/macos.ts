@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { product } from '../../../application/gateway/shell.ts';
 import type {
     Granted,
     Granting,
@@ -20,6 +21,7 @@ const KEPT = 'spwn.desktop';
 
 /** What the process of the desktop says of its launch. */
 export type Launched = {
+    readonly app?: string;
     readonly dev: boolean;
     readonly home?: string;
     readonly unplaced?: string;
@@ -49,15 +51,18 @@ async function allow(): Promise<void> {
 /**
  * What the process of the desktop says of its launch, as `window_asked` answers it: whether it is a build of
  * development, the words it was started with, after its own name, and, when its bundle starts no engine for a reason
- * the owner can mend, that reason, `unplaced`; and the HOME it runs with, `home`, read only as a path from the root.
- * An answer of any other shape is a release that asks for nothing.
+ * the owner can mend, that reason, `unplaced`; the HOME it runs with, `home`, read only as a path from the root; and
+ * the name of its app, `app`, Tauri's product name, which its channel's build gives it. An answer of any other shape
+ * is a release that asks for nothing.
  */
 export function launchOf(said: unknown): Launched {
     const launch: object = typeof said === 'object' && said !== null ? said : {};
     const words: unknown = Reflect.get(launch, 'words');
     const unplaced: unknown = Reflect.get(launch, 'unplaced');
     const home: unknown = Reflect.get(launch, 'home');
+    const app: unknown = Reflect.get(launch, 'app');
     return {
+        ...(typeof app === 'string' && app !== '' ? { app } : {}),
         dev: Reflect.get(launch, 'dev') === true,
         ...(typeof home === 'string' && home.startsWith('/') ? { home } : {}),
         ...(typeof unplaced === 'string' && unplaced !== '' ? { unplaced } : {}),
@@ -134,10 +139,10 @@ async function permitted(): Promise<Granted | undefined> {
     }
 }
 
-function refusedOf(error: unknown): string {
+function refusedOf(error: unknown, app: string): string {
     return typeof error === 'string' && error !== ''
         ? error
-        : 'Spwn did not answer: it may be closing';
+        : `${app} did not answer: it may be closing`;
 }
 
 /**
@@ -171,21 +176,21 @@ export function ranOf(said: unknown): Ran {
 
 // invariant: a terminal is opened by the process alone, on the machine by its name; what refuses it is said in the
 // invariant: process's words, and outside that process nothing answers.
-async function terminal(machine: string): Promise<Opened> {
+async function terminal(machine: string, app: string): Promise<Opened> {
     try {
         await invoke('reach_terminal', { machine });
         return { state: 'done' };
     } catch (error) {
-        return { state: 'refused', why: refusedOf(error) };
+        return { state: 'refused', why: refusedOf(error, app) };
     }
 }
 
 // invariant: one command is run by the process alone, as its words, never as a line a shell reads.
-async function exec(machine: string, command: readonly string[]): Promise<Ran> {
+async function exec(machine: string, command: readonly string[], app: string): Promise<Ran> {
     try {
         return ranOf(await invoke('reach_exec', { command, machine }));
     } catch (error) {
-        return { state: 'refused', why: refusedOf(error) };
+        return { state: 'refused', why: refusedOf(error, app) };
     }
 }
 
@@ -259,25 +264,33 @@ function kept(store: Store, key: string): string | undefined {
  * is what it read of this Mac at the launch, and `home` its HOME, which what it keeps is kept under, since the webview
  * keeps its store under the real user's Library, so a test's run reads nothing another kept (QA-REAL's finding 14).
  * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
+ * `app` is the name of the app its process gives, and every sentence the shell says names it.
  */
-export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = webview): Shell {
+export function macosShell(
+    work: Work,
+    mac?: Mac,
+    home?: string,
+    store: Store = webview,
+    app: string = product,
+): Shell {
     const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),
         allow: () => {
             work.begin(allow);
         },
+        app,
         drawn: () => {
             work.begin(ready);
         },
-        exec,
+        exec: async (machine, command) => await exec(machine, command, app),
         focused: focusing,
-        fresh,
+        fresh: async () => await fresh(app),
         keep: (text) => {
             keep(store, key, text);
         },
         kept: () => kept(store, key),
-        login,
+        login: async (on) => await login(on, app),
         network: {
             open: () => {
                 work.begin(paned);
@@ -288,6 +301,6 @@ export function macosShell(work: Work, mac?: Mac, home?: string, store: Store = 
         ...quitIn(work),
         refused,
         system: 'macos',
-        terminal,
+        terminal: async (machine) => await terminal(machine, app),
     };
 }

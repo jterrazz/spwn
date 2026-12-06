@@ -2,7 +2,7 @@ import { identified, reaches } from '@spwn/core';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
-import { program } from '@spwn/core/kernel/configuration/place';
+import { app, program } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { exit, exitOK } from '@spwn/core/kernel/failure/failure';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
@@ -59,7 +59,7 @@ export async function pipe(context: Context, machine: string, piping: Piping): P
     try {
         identified(machine);
         if (!(await piping.answers())) {
-            throw closed.of('');
+            throw closed.of(app);
         }
         const calls = reaches()
             .filter((meta) => meta.name === 'machines.ssh')
