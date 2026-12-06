@@ -1,6 +1,10 @@
-// value: what the table reads of the core, handed by the engine: the images this build fetches alone, by name, and the
-// id a make derives from a name.
-export type Named = { readonly idOf: (name: string) => string; readonly pinned: readonly string[] };
+// value: what the table reads of the core, handed by the engine: the images this build fetches, never builds, by name,
+// the id a make derives from a name, and the guest any other image is built in.
+export type Named = {
+    readonly built: (image: string) => string;
+    readonly idOf: (name: string) => string;
+    readonly pinned: readonly string[];
+};
 
 // value: one key of the engine's lock table, by its name, taken shared or exclusive.
 export type Key = { readonly name: string; readonly shared: boolean };
@@ -39,16 +43,17 @@ function word(input: Given, field: string): string {
     return typeof value === 'string' ? value : '';
 }
 
-// invariant: a fetch of an image this build pins by digest is narrowed out of the turn: it holds its guest's name
-// exclusive and the image store shared, and nothing else, so an act on any other guest runs beside it. An update of
-// any other image is a build, and a bare update fetches every image held: both keep the turn.
-function updated(pinned: readonly string[], input: Given): readonly Key[] {
+// invariant: an update of one image is narrowed out of the turn, a fetch of an image this build pins by digest and a
+// build of one of the Library alike (LA-L9 read finding 1): it holds its guest's name exclusive, and a build the name
+// of the guest it is built in too, the image store shared, and nothing else, so an act on any other guest runs beside
+// it. A bare update fetches every image held: it keeps the turn.
+function updated(named: Named, input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
         return [alone, exclusive(images), registered];
     }
-    const pulled = [exclusive(guest(image)), shared(images), registered];
-    return pinned.includes(image) ? pulled : [alone, ...pulled];
+    const builds = named.pinned.includes(image) ? [] : [exclusive(guest(named.built(image)))];
+    return [exclusive(guest(image)), ...builds, shared(images), registered];
 }
 
 // invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
@@ -108,10 +113,11 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'engine.uninstall': () => [alone, exclusive(images), registered],
         'images.build': () => [alone, exclusive(images)],
         'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
-        'images.update': (input) => updated(named.pinned, input),
+        'images.update': (input) => updated(named, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
+        'plugins.install': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
     };
 }
 
@@ -149,7 +155,6 @@ export const turned: readonly string[] = [
     'machines.wake',
     'needs.clear',
     'needs.fix',
-    'plugins.install',
     'plugins.move',
     'plugins.remove',
     'plugins.update',
@@ -179,7 +184,7 @@ export const turned: readonly string[] = [
 
 // value: the names of the acts the table holds a row of beyond the turn.
 export const keyed: readonly string[] = Object.keys(
-    rowsOf({ idOf: String, pinned: [] }),
+    rowsOf({ built: String, idOf: String, pinned: [] }),
 ).toSorted();
 
 // value: the keys an act takes, by its name, from its input.

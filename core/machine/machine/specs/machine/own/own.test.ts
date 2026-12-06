@@ -1,8 +1,10 @@
 import { phasedOn } from '../../../../../kernel/call/phased.ts';
 import type { Phases } from '../../../../../kernel/call/phased.ts';
+import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
 import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { image, imageDisk, suite } from '../__setup__/gateway.ts';
@@ -160,6 +162,34 @@ describe('own', () => {
             false,
             [],
         ]);
+    });
+
+    test('a build guest is no machine: marked, then made by its build, it is never listed among the machines (LA-L8 F6)', async () => {
+        // Given - a machine dev, and the build guest of ubuntu-24.04 marked before its guest is made
+        const technology = new Technology({ name: 'dev' });
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'linux', 'dev');
+        const host = owned(technology, shelf);
+        await host.mark(context, 'build-ubuntu-24-04', 'ghcr.io/cirruslabs/ubuntu@sha256:2222');
+        const listed = async (technologyNow: Technology): Promise<string> => {
+            const program = new Program({
+                calls: over(owned(technologyNow, shelf), []).calls,
+                name: 'spwn',
+            });
+            const [, answered] = await program.told(context, ['machines', 'list']);
+            return answered.trim();
+        };
+        const before = await listed(technology);
+
+        // When - its build makes its guest
+        const after = await listed(new Technology({ name: 'dev' }, { name: 'build-ubuntu-24-04' }));
+
+        // Then - dev alone is listed, before and after its guest was made, while the engine still reaches the guest
+        expect([
+            before.includes('build-ubuntu'),
+            after.includes('build-ubuntu'),
+            after.includes('"dev"'),
+        ]).toStrictEqual([false, false, true]);
     });
 
     test('every record is judged, its guest made or not: its id and its folded name are held at create and at rename', async () => {

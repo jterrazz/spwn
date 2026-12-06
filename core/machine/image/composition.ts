@@ -25,6 +25,9 @@ export const store = kept;
 // them is a fetch alone, which the engine's lock table narrows out of its turn (plan amendment 160).
 export const pinned: readonly string[] = fetched.map((one) => one.name);
 
+// value: the guest an image of the Library is built in, which the engine's lock table holds while it is built.
+export { buildGuestOf } from './internal/domain/image.ts';
+
 export function over(
     images: Store,
     recipes: Read | undefined,

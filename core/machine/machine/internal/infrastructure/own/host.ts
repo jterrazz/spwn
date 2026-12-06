@@ -110,7 +110,8 @@ export class Host {
 
     // invariant: the fleet is the guests that hold a record, in the order of the ids: a guest of the folder with no
     // record was made by hand and is never listed, and a record whose guest is gone is not listed either, but for one
-    // whose system is still unread, whose make wrote it and never its guest, listed not made.
+    // whose system is still unread, whose make wrote it and never its guest, listed not made. A build guest, whose record
+    // the build wrote, is one the engine reaches while its image phase runs, and says so (LA-L8 F6).
     async machines(context: Context): Promise<readonly Machine[]> {
         const opened = await this.open(context);
         const guests = await opened.guests(context);

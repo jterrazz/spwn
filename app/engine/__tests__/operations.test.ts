@@ -2,7 +2,9 @@ import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 
-import { Operations } from '../operations.ts';
+import { holds } from '../held.ts';
+import { Operations, targetOf } from '../operations.ts';
+import { labelOf } from '../stepped.ts';
 import { store } from './__setup__/kept.ts';
 import {
     asker,
@@ -17,7 +19,7 @@ import {
     states,
     stubborn,
 } from './__setup__/lasting.ts';
-import { settled } from './__setup__/specimens.ts';
+import { names, settled } from './__setup__/specimens.ts';
 
 describe('operations', () => {
     test('the first operation line is written before the act waits for its keys, queued, and holds a random id', async () => {
@@ -83,12 +85,12 @@ describe('operations', () => {
     });
 
     test('an operation cancelled while it is queued never runs, and reads cancelled', async () => {
-        // Given - an act that holds the turn, and a fetch queued behind it
+        // Given - a delete of ubuntu that holds its guest, and an update of it queued behind it
         const registry = new Operations({ now: () => 1 });
-        const holder = lasting('machines.stop', false, made);
+        const holder = lasting('images.delete', false, made);
         const fetch = lasting('images.update', false, made);
         const calls = engine([holder.handler, fetch.handler], registry, {});
-        const holding = found(calls, 'machines.stop').invoke(background(), '{"name":"a"}');
+        const holding = found(calls, 'images.delete').invoke(background(), '{"image":"ubuntu"}');
         await holder.started;
         const fetching = settled(
             found(calls, 'images.update').invoke(asker([], reading), '{"image":"ubuntu"}'),
@@ -234,5 +236,39 @@ describe('operations', () => {
 
         // Then - no line while it ran, one once it ended
         expect([during, journal]).toStrictEqual([[], ['machines.create']]);
+    });
+
+    test('an install of plugins is an operation of the machine it is asked on, so the tray and that machine draw it (LA-L8 F3)', () => {
+        // Given - the keys the lock table names for an install on dev
+        const keys = holds(names)('plugins.install', { machine: 'dev', plugin: '@spwn/git' });
+
+        // Then - its operation's target is the machine dev, named in words, and it keeps the turn
+        const target = targetOf('plugins.install', keys);
+        expect([
+            target,
+            labelOf('plugins.install', target),
+            keys.some((key) => key.name === 'turn'),
+        ]).toStrictEqual([{ kind: 'machine', name: 'dev' }, 'Installing plugins on dev', true]);
+    });
+
+    test('a fetch of an image is journaled once it ended, as a make is (LA-L8 F10)', async () => {
+        // Given - a fetch of ubuntu, which asks no word
+        const journal: string[] = [];
+        const registry = new Operations({ now: () => 1 });
+        const fetch = lasting('images.update', false, made);
+        const calls = engine([fetch.handler], registry, { journal });
+
+        // When - it runs, then ends
+        const fetching = found(calls, 'images.update').invoke(
+            asker([], reading),
+            '{"image":"ubuntu"}',
+        );
+        await fetch.started;
+        const during = [...journal];
+        fetch.release();
+        await fetching;
+
+        // Then - no line while it ran, one once it ended
+        expect([during, journal]).toStrictEqual([[], ['images.update']]);
     });
 });

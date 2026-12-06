@@ -8,7 +8,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 import { guarded, One } from '../../guarded.ts';
 import { holds, staged } from '../../held.ts';
 import type { Operations } from '../../operations.ts';
-import { read } from './specimens.ts';
+import { names, read } from './specimens.ts';
 
 // value: a gate the proof holds shut until it lets it go, and that says once it was reached.
 export type Gate = {
@@ -136,14 +136,13 @@ export function engine(
     registry: Operations,
     ending: Context = background(),
 ): readonly Handler[] {
-    const named = { idOf: (name: string) => name.toLowerCase(), pinned: ['macos'] };
     return guarded(new One(), ending, {
         calls: [...calls, stop, read('status', async () => await Promise.resolve('read'))],
-        keyed: holds(named),
+        keyed: holds(names),
         log: { write: () => undefined },
         now: () => 0,
         operations: registry,
-        staged: staged(named),
+        staged: staged(names),
         turn: {
             grace: 50,
             wait: async (ms) => {

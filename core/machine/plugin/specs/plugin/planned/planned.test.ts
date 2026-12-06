@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { installOf } from '../../../contract/plugins.ts';
 import {
     archivedAt,
     archiveRead,
@@ -8,7 +9,10 @@ import {
     fetchedPlugin,
     installing,
     recordOf,
+    removal,
     serve,
+    simulates,
+    updating,
 } from '../__setup__/bench.ts';
 
 const context = background();
@@ -227,6 +231,34 @@ describe('planned', () => {
             true,
         ]);
         expect(record?.plugin).toBe('@lab/viewer');
+    });
+
+    test('a bare name one installed record alone holds is that plugin, for an update, a move and a removal alike (LA-L9 read finding 3)', async () => {
+        // Given - dev, which carries @lab/viewer, installed by its bare name
+        const { dev, root, shelf } = bench();
+        root.library.set('@lab/viewer', root.library.get('tool') ?? '');
+        const shown = await dev.command(...planning('viewer'));
+        await dev.command(...seeing(digestOf(shown), 'viewer'));
+
+        // When - viewer is updated, moved, then removed, by its bare name
+        const updated = await dev.command(...updating('viewer'));
+        const moved = await dev.command('plugins', 'move', '--on', 'dev', 'viewer', '--to', 'apt');
+        simulates(dev, 'tool');
+        const removed = await dev.command(...removal('viewer'));
+        const record = await recordOf(shelf, context, '@lab/viewer');
+
+        // Then - none was refused as not installed, and the removal took @lab/viewer's record
+        expect(
+            [updated, moved, removed].map((told) => told[2].startsWith('plugins.not-installed')),
+        ).toStrictEqual([false, false, false]);
+        expect([removed[0], removed[2], record]).toStrictEqual([0, '', undefined]);
+    });
+
+    test('an install lasts: the engine runs it as an operation the tray and its machine draw (LA-L8 F3)', () => {
+        // Given - the declaration of the install
+
+        // Then - it lasts as an operation
+        expect(installOf.lasts).toBe('operation');
     });
 
     test('a bare name two sources hold is refused as no plugin of the Library, naming nothing for the owner to guess', async () => {

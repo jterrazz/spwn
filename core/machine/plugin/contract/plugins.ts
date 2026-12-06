@@ -105,6 +105,7 @@ export const installOf: Confirms<typeof installInput, Changed> = {
     errors: [...acting, planChanged],
     example: 'plugins install @spwn/git --confirm @spwn/git',
     inputs: installInput,
+    lasts: 'operation',
     mark: 'confirm',
     name: 'plugins.install',
     names: 'plugin',

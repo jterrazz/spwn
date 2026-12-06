@@ -70,4 +70,37 @@ describe('measured', () => {
             0,
         ]);
     }, 60_000);
+
+    test('the build of an image of the Library shows the percent its base pull prints, as a fetch does (LA-L8 F6)', async () => {
+        // Given - a marked home whose engine's own `tart` says the first lines of its pull of a base, then holds
+        const { engine, opening, place, release, runs } = await pullHeld();
+        const building = call(place, '{"call":"images.update","input":{"image":"ubuntu-24.04"}}');
+        const pulled = await soon(() => pulls(runs) > 0);
+
+        // When - the operations are listed while the pull of its base holds, then it is let go
+        let during: unknown;
+        const measured = await soon(async () => {
+            during = await fetchSteps(place);
+            return JSON.stringify(during).includes('"value":4');
+        });
+        writeFileSync(release, '', { mode: 0o600 });
+        await Promise.race([building, heldPast(20_000)]);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the build's first step, the fetch of its base, ran at 4 % of 3.1 GB
+        expect([opening, pulled, measured, during, ended]).toStrictEqual([
+            true,
+            true,
+            true,
+            [
+                {
+                    measure: { kind: 'percent', size: 3_100_000_000, value: 4 },
+                    name: 'fetch ubuntu-24.04',
+                    state: 'running',
+                },
+            ],
+            0,
+        ]);
+    }, 60_000);
 });
