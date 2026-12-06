@@ -30,6 +30,8 @@ function studio(): Map<string, string> {
         ],
         ['@studio/base', "kind: machinefile\nsummary: 'Base.'\ngreeting: hi\nwords: [base]\n"],
         ['@studio/sly', "kind: machinefile\nsummary: 'Sly.'\nextends: Machinefile\n"],
+        ['@studio/mid', "kind: machinefile\nsummary: 'Mid.'\nextends: base\n"],
+        ['base', "kind: machinefile\nsummary: 'Mine.'\nwords: [mine]\n"],
     ]);
 }
 
@@ -142,10 +144,18 @@ describe('sourced', () => {
     // invariant: a file of a shared source extends names of the Library alone: a path it names would be the owner's
     // project read on a word the source wrote, so the chain is refused by that file and the project is never read.
     test('a file of a shared source that extends a path of the project is refused, and the project is not read', async () => {
-        // Given - a project holding a Machinefile, and a shared file that extends it by its path
+        // Given - a project's Machinefile behind a door that counts its reads, and a shared file extending it by path
         const project = await projectOf({ Machinefile: 'greeting: hello\n' });
+        const reads: string[] = [];
+        const door = {
+            ...project.files,
+            read: async (...asked: Parameters<typeof project.files.read>) => {
+                reads.push(asked[1]);
+                return await project.files.read(...asked);
+            },
+        };
         const library = libraryOf(studio());
-        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, library));
+        const dev = machineOf('dev', compose(door, [greeting, words], undefined, library));
 
         // When - the shared file is planned
         const [exit, said, refused] = await dev.command(
@@ -156,13 +166,43 @@ describe('sourced', () => {
             '@studio/sly',
         );
 
-        // Then - the chain is refused by the shared file's name, and nothing ran
-        expect([exit, said, refused, dev.ran]).toStrictEqual([
+        // Then - the chain is refused by the shared file's name, the project was read for nothing, and nothing ran
+        expect([exit, said, refused, reads, dev.ran]).toStrictEqual([
             2,
             '',
             'machinefile.bad-extends: @studio/sly: a file of a shared source extends names of the Library alone, and Machinefile is a path of the project',
             [],
+            [],
         ]);
+    });
+
+    // invariant: a bare name a file of a shared source extends names a file of that same source, never the owner's
+    // own Library: a word the source wrote reads the source alone, so the file declares the same on every Mac.
+    test("a file of a shared source that extends a bare name extends that name in its own source, never the owner's", async () => {
+        // Given - a shared `@studio/mid` extending `base`, in a Library holding `@studio/base` and the owner's `base`
+        const project = await projectOf();
+        const asked: string[] = [];
+        const library = libraryOf(studio(), asked);
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, library));
+
+        // When - the shared file is planned
+        const [exit, shown] = await dev.command(
+            'machinefile',
+            'plan',
+            '--on',
+            'dev',
+            '@studio/mid',
+        );
+
+        // Then - its base is the source's, and the owner's `base` was never asked
+        expect([exit, strict(shown, plan).steps]).toStrictEqual([
+            0,
+            [
+                { key: 'greeting', does: 'say hi to dev', run: 'say hi' },
+                { key: 'words', does: 'say base', run: 'say base' },
+            ],
+        ]);
+        expect(asked).toStrictEqual(['@studio/mid', '@studio/base']);
     });
 
     // invariant: what a followed file declares under a key, read for the brick that owns the key, is read where the
