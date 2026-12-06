@@ -6,7 +6,7 @@ import { recordUnwritten } from '../../contract/modes.ts';
 import { still } from './exact.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
-import { errorOf, recordsOf } from './reading.ts';
+import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
@@ -17,6 +17,13 @@ import { cut, settle } from './settling.ts';
 export function listed(wanted: readonly string[]): readonly string[] {
     return wanted;
 }
+
+// value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
+// the key, and the items to take back.
+export type Asked = {
+    readonly wanted: readonly string[] | undefined;
+    readonly gone: readonly string[];
+};
 
 function done(carried: Carried): readonly Done[] {
     return carried.changed.steps.map((step, at) => ({
@@ -114,21 +121,55 @@ async function carriedOut(
     return [[...ran, ...done(took)], took.failed ?? failed];
 }
 
-// invariant: the key `plugins` of a Machinefile installs through the path of `plugins install` alone, and names no
-// plugin again: a recorded plugin whose source or fetched body changed since its install refuses the whole plan, and is
-// confirmed again by name with `plugins install --confirm`, never by the file. Each record is written before its
-// manager runs and read again after; a step whose writes cannot be said runs only on the owner's word, and on a Mac a
-// script runs confined. Its admin steps run through the one authorization the Machinefile holds for the whole plan,
-// and one whose guard was killed answers `plugins.root-unsupervised`, which the Machinefile reads along its chain.
-// Asked to take back, it takes back only a plugin a record of the machine holds, only what that record says its
-// install added, and never one a plugin the file still wants requires.
+// value: every plugin the order of the plugins given reads, the ones they require included; none for none.
+async function neededOf(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    wanted: readonly string[],
+): Promise<readonly string[]> {
+    if (wanted.length === 0) {
+        return [];
+    }
+    const chosen = await read(context, handed, machine, { requiring: true, wanted });
+    return chosen.map((one) => one.name);
+}
+
+// value: what one key of the plugins asks of a plan: the plugins it wants, none when the file no longer holds it, the
+// ones to take back, the plugins another key of the file installs before it, which it plans after and leaves to that
+// key, the plugins another key of the file wants after it, which it never takes back, and the plugins the record of
+// another key of the file lists, which that key takes back.
+type Keyed = {
+    readonly wanted: readonly string[] | undefined;
+    readonly gone: readonly string[];
+    readonly before?: readonly string[];
+    readonly after?: readonly string[];
+    readonly theirs?: readonly string[];
+};
+
+// value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
+// the other key's record takes back, and the ones no record of the machine holds anymore.
+type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] };
+
+// invariant: the keys `plugins` and `packs` of a Machinefile install through the path of `plugins install` alone,
+// and name no plugin again: a recorded plugin whose source or fetched body changed since its install refuses the
+// whole plan, and is confirmed again by name with `plugins install --confirm`, never by the file. The two are one
+// union in order: `plugins` first, then the plugins of the packs it does not install; neither plans a plugin the
+// other's order holds twice. Each record is written before its manager runs and read again after; a step whose writes
+// cannot be said runs only on the owner's word, and on a Mac a script runs confined. Its admin steps run through the
+// one authorization the Machinefile holds for the whole plan, and one whose guard was killed answers
+// `plugins.root-unsupervised`, which the Machinefile reads along its chain. Asked to take back, a key takes back only
+// a plugin a record of the machine holds, only what that record says its install added, and never one the file still
+// wants, by either key, or one a plugin it still wants requires; a plugin both records list, the file names under
+// neither, is taken back once, by the key `plugins`.
 export async function prepare(
     context: Context,
     handed: Handed,
     machine: Machine,
-    keyed: { readonly wanted: readonly string[] | undefined; readonly gone: readonly string[] },
-): Promise<Prepared> {
+    keyed: Keyed,
+): Promise<Answered> {
     const { gone, wanted } = keyed;
+    const before = keyed.before ?? [];
     const records = await recordsOf(context, handed, machine);
     const planned =
         wanted !== undefined && wanted.length > 0
@@ -139,15 +180,27 @@ export async function prepare(
                   wanted,
               })
             : { acts: [], needed: [], records: [] };
-    const left = gone.filter((name) => !planned.needed.includes(name));
+    const theirs = planned.acts.length > 0 ? await neededOf(context, handed, machine, before) : [];
+    const wantedStill =
+        gone.length > 0
+            ? [
+                  ...planned.needed,
+                  ...(await neededOf(context, handed, machine, [
+                      ...before,
+                      ...(keyed.after ?? []),
+                  ])),
+              ]
+            : [];
+    const dropped = gone.filter((name) => !wantedStill.includes(name));
+    const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
-        begun: planned.records,
-        installs: refreshed(planned.acts),
+        begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
+        installs: refreshed(planned.acts.filter((act) => !theirs.includes(act.plugin))),
         removes: taking.acts,
         removing: taking.records,
     };
-    return {
+    const prepared: Prepared = {
         carry: async (carrying, root) => {
             try {
                 return await carriedOut(carrying, handed, machine, { ...plan, root });
@@ -163,4 +216,5 @@ export async function prepare(
             .filter((removal) => removal.steps.length > 0),
         steps: plan.installs.map((act) => act.step),
     };
+    return { dropped, plan: prepared };
 }

@@ -1,6 +1,8 @@
+import { documentsOf, keeps, recording, recordOf } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import type { AsRoot, Carried, Key, Prepared, Removal } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
+import { strict } from '../../../../../extension/strict.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
@@ -8,6 +10,11 @@ import { eachWord, listOfWords } from './proofs.ts';
 
 function failure(error: unknown): Error {
     return error instanceof Error ? error : new Error(String(error));
+}
+
+// value: each letter the words spell, once, in the order they first spell it.
+function spelled(wanted: readonly string[]): readonly string[] {
+    return [...new Set(wanted.flatMap((word) => word.split('')))];
 }
 
 function planOf(word: string): Step {
@@ -26,25 +33,55 @@ export class Carrier {
     sneaky = false;
     twice = false;
     late = false;
+    spelled = false;
     plan: Step[] = [];
+    beside: (readonly (readonly [string, string])[])[] = [];
+    records: (readonly (readonly [string, string])[])[] = [];
 
-    constructor(told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'twice'>> = {}) {
+    constructor(
+        told: Partial<Pick<Carrier, 'grabby' | 'late' | 'sneaky' | 'spelled' | 'twice'>> = {},
+    ) {
         Object.assign(this, told);
     }
 
-    // value: the key that carries its own steps, waiting on the keys named.
+    // value: the key that carries its own steps, waiting on the keys named. Spelled, its record keeps each letter of
+    // the words it lists in their place, and it reads that record back by the letters: what it took back is each letter
+    // its record holds that its words no longer spell; a record of no letter is none, and once the file no longer holds
+    // the key, its record keeps the one word `kept`.
     key(after: readonly string[] = []): Key {
-        return defineKey({
+        const key = defineKey({
             after,
             name: 'carried',
             wanted: listOfWords,
-            prepare: async (_context, machine, wanted, given) =>
-                await Promise.resolve(this.#prepared(machine, wanted ?? [], given)),
-            items: eachWord,
+            prepare: async (context, machine, wanted, given) => {
+                this.beside.push([...documentsOf(context)]);
+                this.records.push([...recordOf(context)]);
+                return await Promise.resolve(this.#prepared(machine, wanted, given));
+            },
+            items: this.spelled ? () => [] : eachWord,
         });
+        return this.spelled ? keeps(key, (raw) => eachWord(strict(raw, listOfWords))) : key;
     }
 
-    #prepared(machine: Machine, wanted: readonly string[], given: readonly string[]): Prepared {
+    #recorded(prepared: Prepared, wanted: readonly string[] | undefined): Prepared {
+        if (!this.spelled) {
+            return prepared;
+        }
+        const spelling = spelled(wanted ?? []);
+        if (wanted === undefined) {
+            return recording(prepared, '["kept"]');
+        }
+        return recording(prepared, spelling.length === 0 ? '' : JSON.stringify(spelling));
+    }
+
+    #prepared(
+        machine: Machine,
+        held: readonly string[] | undefined,
+        handed: readonly string[],
+    ): Prepared {
+        const wanted = held ?? [];
+        const spelling = spelled(wanted);
+        const given = this.spelled ? handed.filter((letter) => !spelling.includes(letter)) : handed;
         const steps = wanted.map((word) => planOf(word));
         const gone = this.grabby ? [...given, 'stranger'] : [...given];
         const removes: Removal[] = gone.map((word) => ({
@@ -53,11 +90,12 @@ export class Carrier {
         }));
         this.plan = steps;
         const answered = [...steps, ...removes.flatMap((removal) => removal.steps)];
-        return {
+        const prepared: Prepared = {
             carry: async (context, root) => await this.#carry(context, { answered, machine, root }),
             removes,
             steps,
         };
+        return this.#recorded(prepared, held);
     }
 
     #chosen(answered: readonly Step[]): readonly Step[] {

@@ -75,12 +75,26 @@ export type Ran = {
 };
 
 // invariant: a key whose planned steps all ran is recorded with the document it applied, or dropped from the record
-// when the file no longer holds it; a key with no step, or one whose step failed, keeps what the record said.
+// when the file no longer holds it; a key with no step, or one whose step failed, keeps what the record said. A key
+// whose plan answered the document its record keeps (`recording`) is recorded with that document whenever its plan
+// was not stopped, with no step as well, since that document says what it may still take back; an empty one drops it.
 export async function keep(context: Context, machine: Machine, ran: Ran): Promise<void> {
     const record = new Map(await recordOf(context, machine, ran.file));
     let moved = false;
     for (const k of ran.keys) {
-        if (k.steps.length + k.removes.length === 0 || ran.stopped.has(k.key)) {
+        if (ran.stopped.has(k.key)) {
+            continue;
+        }
+        if (k.recorded !== undefined) {
+            moved ||= (record.get(k.key) ?? '') !== k.recorded;
+            if (k.recorded === '') {
+                record.delete(k.key);
+            } else {
+                record.set(k.key, k.recorded);
+            }
+            continue;
+        }
+        if (k.steps.length + k.removes.length === 0) {
             continue;
         }
         moved = true;

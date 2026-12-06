@@ -1,0 +1,100 @@
+- does: 'a whole pack: a summary and two plugins, one of Spwn and one of the owner'
+  proves:
+      - 'summary accepted'
+      - 'plugins accepted'
+  given: |
+      kind: pack
+      summary: 'The shell done right.'
+      plugins: ['@spwn/git', tool]
+- does: 'a pack of one plugin'
+  proves:
+      - 'plugins one'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+      plugins: [tool]
+- does: 'a pack of no plugin'
+  proves:
+      - 'plugins empty'
+  given: |
+      kind: pack
+      summary: 'Nothing yet.'
+      plugins: []
+- does: 'a pack that says no kind'
+  proves:
+      - '. no-kind'
+  given: |
+      summary: 'One tool.'
+      plugins: [tool]
+  says: ['1:1: it has no `kind`: a plugin pack opens with `kind: pack`']
+- does: 'a pack that says another kind'
+  proves:
+      - '. other-kind'
+  given: |
+      kind: plugin
+      summary: 'One tool.'
+      plugins: [tool]
+  says: ['1:1: its kind is not `pack`']
+- does: 'a pack that names a setting'
+  proves:
+      - '. unknown-key'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+      plugins: [tool]
+      settings: { git-identity: me }
+  says: ['4:1: `settings` is no key of a plugin pack']
+- does: 'a summary that is a list'
+  proves:
+      - 'summary wrong-type'
+  given: |
+      kind: pack
+      summary: [one]
+      plugins: [tool]
+  says: ['2:10: `summary` is a list, where text is expected']
+- does: 'a pack with no summary'
+  proves:
+      - 'summary missing'
+  given: |
+      kind: pack
+      plugins: [tool]
+  says: ['1:1: it has no `summary`']
+- does: 'an empty summary'
+  proves:
+      - 'summary empty-text'
+  given: |
+      kind: pack
+      summary: ''
+      plugins: [tool]
+  says: ['2:10: `summary` is empty']
+- does: 'plugins written as one word'
+  proves:
+      - 'plugins wrong-type'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+      plugins: tool
+  says: ['3:10: `plugins` is text, where a list is expected']
+- does: 'a pack with no plugins'
+  proves:
+      - 'plugins missing'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+  says: ['1:1: it has no `plugins`']
+- does: 'a plugin named twice'
+  proves:
+      - 'plugins twice'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+      plugins: [tool, tool]
+  says: ['3:17: `plugins` holds `tool` twice']
+- does: 'a plugin named by a path'
+  proves:
+      - 'plugins does-not-fit'
+  given: |
+      kind: pack
+      summary: 'One tool.'
+      plugins: ['./tool']
+  says: ['3:11: `plugins[0]` is not a Library name, bare or `@<source>/<name>`']

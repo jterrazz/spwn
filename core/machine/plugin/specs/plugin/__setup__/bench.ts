@@ -143,15 +143,26 @@ export type Bench = {
     readonly part: Extension;
     readonly root: Root;
     readonly shelf: Shelf;
+    readonly packs: Map<string, string>;
 };
+
+// value: a pack of the proofs, as its file says it: the plugins it names, and any key after them, written as given.
+export function packOf(named: readonly string[], more = ''): string {
+    return `kind: pack\nsummary: 'A pack.'\nplugins: [${named.join(', ')}]\n${more}`;
+}
 
 // value: dev, an Ubuntu of the proofs that holds git, the owner's, whose archive holds each name the proofs' plugins
 // ask apt for, a shelf with nothing on it, and the brick it composed, whose key a Machinefile is handed.
 export function bench(): Bench {
     const shelf = new Shelf();
     const root = new Root(shelf, plugins);
+    const packs = new Map<string, string>();
     const part = compose({
         escalates,
+        pack: async (_context, name) => {
+            const raw = packs.get(name);
+            return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
+        },
         file: async (_context, plugin, from) => {
             const held = root.files.get(`${plugin}/${from}`);
             return await Promise.resolve(held === undefined ? undefined : encoder.encode(held));
@@ -179,7 +190,7 @@ export function bench(): Bench {
     root.hold('git', true);
     root.hold('tool', false);
     root.hold('tool-data', false);
-    return { dev, part, root, shelf };
+    return { dev, packs, part, root, shelf };
 }
 
 // value: the digest of a fetched body, as a record keeps it.

@@ -1,0 +1,90 @@
+import { value, withValue } from '../kernel/confirmation/context.ts';
+import type { Context } from '../kernel/confirmation/context.ts';
+import { Key } from './key.ts';
+import type { Prepared } from './key.ts';
+
+// value: what a brick of the core hands a key that prepares its own plan beside the API, and what that key answers
+// back, kept off the face (plan amendment 188): no extension prepares a plan, so none reads or writes any of it.
+
+// value: the key the documents of a file and its record are held under in the context of a plan, which only the
+// Machinefile puts.
+const filed = Symbol('the documents of the file');
+
+// value: the documents a plan of a file reads: every document the file gives, by its key, and the document the record
+// of the file keeps for each key, by its key, none when the record is not read.
+class Filed {
+    readonly documents: ReadonlyMap<string, string>;
+    readonly record: ReadonlyMap<string, string>;
+
+    constructor(documents: ReadonlyMap<string, string>, record: ReadonlyMap<string, string>) {
+        this.documents = documents;
+        this.record = record;
+    }
+}
+
+// value: a context holding every document of a file, by its key, and what its record keeps for each key.
+export function withDocuments(
+    context: Context,
+    documents: ReadonlyMap<string, string>,
+    record: ReadonlyMap<string, string> = new Map(),
+): Context {
+    return withValue(context, filed, new Filed(documents, record));
+}
+
+function filedOf(context: Context): Filed {
+    const held = value(context, filed);
+    return held instanceof Filed ? held : new Filed(new Map(), new Map());
+}
+
+// value: every document of the file a key's plan is read in, by its key; none when the key is planned alone.
+export function documentsOf(context: Context): ReadonlyMap<string, string> {
+    return filedOf(context).documents;
+}
+
+// value: the document the record of the file keeps for each key, by its key; none when the key is planned alone.
+export function recordOf(context: Context): ReadonlyMap<string, string> {
+    return filedOf(context).record;
+}
+
+// value: the names a key and a plan carry what is kept under, off their declared fields, so no face reads them.
+const keepsKey = Symbol('what the record of a key keeps');
+const recordedKey = Symbol('the document the record of a plan keeps');
+
+type Kept = (document: string) => readonly string[];
+
+// invariant: only `keeps` writes under its name, and it writes the function it was handed there.
+function isKept(held: unknown): held is Kept {
+    return typeof held === 'function';
+}
+
+// invariant: a key that keeps is a key that prepares its own plan: its record keeps the document its plan answers
+// (`recording`), and `kept` names the items of that document, which a removal is bounded by in place of `items`. The
+// key answered is a copy of the one given, which is left as it was.
+export function keeps(key: Key, kept: Kept): Key {
+    if (key.prepare === undefined) {
+        throw new TypeError(`keeps: the key ${key.name} does not prepare its own plan`);
+    }
+    return Object.assign(new Key(key), { [keepsKey]: kept });
+}
+
+// value: the items of a document the record keeps for a key that keeps; none for a key that reads its record by
+// `items`.
+export function keptOf(key: Key): Kept | undefined {
+    const held: unknown = Reflect.get(key, keepsKey);
+    return isKept(held) ? held : undefined;
+}
+
+// value: a copy of a plan that answers the document the record of the file keeps for its key once its plan ran.
+export function recording(prepared: Prepared, recorded: string): Prepared {
+    const copy: Prepared & { readonly [recordedKey]: string } = {
+        ...prepared,
+        [recordedKey]: recorded,
+    };
+    return copy;
+}
+
+// value: the document a plan answered for the record to keep; none keeps the wanted document.
+export function recordedOf(prepared: Prepared): string | undefined {
+    const recorded: unknown = Reflect.get(prepared, recordedKey);
+    return typeof recorded === 'string' ? recorded : undefined;
+}

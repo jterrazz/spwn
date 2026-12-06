@@ -1,3 +1,4 @@
+import { packDocument } from '../../../core/machine/plugin/internal/domain/pack.ts';
 import { document as pluginManifest } from '../../../core/plugin/manifest.ts';
 
 export function brick(name: string, status: string, ...more: readonly string[]): string {
@@ -138,17 +139,21 @@ const kernel = {
         "import { test } from 'bun:test';\nimport '../command.ts';\n",
 };
 
-// value: the pending list of the manifest with nothing proved yet: every proof it owes, as the oracle's
+// value: the pending list of a document with nothing proved yet: every proof it owes, as the oracle's
 // `Documents[0].AllPending()` writes it.
-export const allPending = pluginManifest
-    .properties()
-    .flatMap((property) =>
-        property.owes.map(
-            (obligation) =>
-                `${pluginManifest.named()} ${property.path === '' ? '.' : property.path} ${obligation}\n`,
-        ),
-    )
-    .join('');
+function pendingAll(document: typeof pluginManifest | typeof packDocument): string {
+    return document
+        .properties()
+        .flatMap((property) =>
+            property.owes.map(
+                (obligation) =>
+                    `${document.named()} ${property.path === '' ? '.' : property.path} ${obligation}\n`,
+            ),
+        )
+        .join('');
+}
+
+export const allPending = pendingAll(pluginManifest);
 
 const apis = {
     'core/extension/zone.yaml': zone('core/extension', 'imports: [core/kernel]\n', 'api: true\n'),
@@ -204,6 +209,10 @@ const machine = {
     'core/machine/setting/internal/application/set.ts':
         "import type { Api } from '../../../../extension/extension.ts';\nimport type { List } from '../../../machine/contract/list.ts';\nimport type { Set } from '../../contract/set.ts';\n",
     'core/machine/setting/composition.ts': "import { set } from './internal/application/set.ts';\n",
+    'core/machine/plugin/brick.yaml': brick('plugin', 'living', 'needs: [core/kernel/call]\n'),
+    'core/machine/plugin/contract/plugins.ts': "import type { Call } from '../../../kernel/call/call.ts';\n",
+    'core/machine/plugin/composition.ts': "import type { Plugins } from './contract/plugins.ts';\n",
+    'core/machine/plugin/internal/domain/specs/schema/pending.txt': pendingAll(packDocument),
 };
 
 const spaces = {
@@ -344,6 +353,7 @@ const readmes = {
             ['core/engine/system', 'system'],
             ['core/machine/machine', 'machine'],
             ['core/machine/setting', 'setting'],
+            ['core/machine/plugin', 'plugin'],
             ['core/agent/agent', 'agent'],
             ['primitives/journal', 'journal'],
             ['primitives/board', 'board'],
