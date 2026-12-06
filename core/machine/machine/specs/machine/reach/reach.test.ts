@@ -9,7 +9,7 @@ import { Machines } from '../../../internal/application/machines.ts';
 import { exec, ssh } from '../../../internal/application/reach.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { programPath } from '../../../internal/domain/program.ts';
-import { built, Guest } from '../__setup__/guest.ts';
+import { built, Guest, shippedOf } from '../__setup__/guest.ts';
 import { Guests } from '../__setup__/guests.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 
@@ -90,7 +90,7 @@ describe('reach', () => {
                 ['mac', mac],
             ]),
         );
-        const shipped = { bytes: built('0.2.0'), version: '0.2.0' };
+        const shipped = shippedOf('0.2.0');
         const program = new Program({
             calls: over(host, [], {
                 guests: guests.port(),

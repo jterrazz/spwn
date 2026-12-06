@@ -6,7 +6,7 @@ import { unpinned, unreached } from '../../../contract/modes.ts';
 import type { Order } from '../../../internal/domain/machine.ts';
 import { fingerprint, Keyed, unkeyed } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { built } from '../__setup__/guest.ts';
+import { shippedOf } from '../__setup__/guest.ts';
 import { code, owned, pinned } from '../__setup__/owned.ts';
 import {
     deviceLine,
@@ -232,7 +232,7 @@ describe('keyed', () => {
         for (const system of ['linux', 'macos']) {
             for (const ships of [true, false]) {
                 const programs = new Map<string, Program>(
-                    ships ? [[system, { bytes: built('0.2.0'), version: '0.2.0' }]] : [],
+                    ships ? [[system, shippedOf('0.2.0')]] : [],
                 );
                 const start = await started(system, new KeyedGuest(), lined(answered), programs);
                 got.push([system, ships, start.refused, start.running, start.program]);
@@ -251,9 +251,7 @@ describe('keyed', () => {
     test('testAStartThatCannotReachTheGuestStopsItAndSaysWhy', async () => {
         // Given - a program shipped for Linux
         const [answered] = deviceLine();
-        const programs = new Map<string, Program>([
-            ['linux', { bytes: built('0.2.0'), version: '0.2.0' }],
-        ]);
+        const programs = new Map<string, Program>([['linux', shippedOf('0.2.0')]]);
 
         // When - a guest that refuses the key's folder, and a Mac with no device key, are started
         const got = [];
@@ -297,9 +295,7 @@ describe('keyed', () => {
     test('a start dials the guest again while its sshd refuses the connection, within its boot', async () => {
         // Given - a program shipped for Linux, and a guest whose sshd refuses its first two connections
         const [answered] = deviceLine();
-        const programs = new Map<string, Program>([
-            ['linux', { bytes: built('0.2.0'), version: '0.2.0' }],
-        ]);
+        const programs = new Map<string, Program>([['linux', shippedOf('0.2.0')]]);
 
         const inside = new KeyedGuest();
         inside.listening = 2;
