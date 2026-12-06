@@ -129,6 +129,27 @@ describe('rename', () => {
         ]);
     });
 
+    test("the name This Mac's first run gave it is This Mac's, in any case: no machine is made or renamed under it (LA-L9 read finding 4)", async () => {
+        // Given - a Mac named Studio Mini by its first run, whose host holds dev
+        const program = new Program({
+            calls: over(new Fake({ id: 'dev', name: 'dev', state: 'stopped' }), [], {
+                thisMac: async () => await Promise.resolve(['Studio Mini', true] as const),
+            }).calls,
+            name: 'spwn',
+        });
+        const asked = async (...words: readonly string[]): Promise<string> => {
+            const [, , refused] = await program.told(context, ['machines', ...words]);
+            return refused.slice(0, refused.indexOf(':'));
+        };
+
+        // When - a machine is made, and dev renamed, under that name
+        const made = await asked('create', 'studio mini', '--image', 'base');
+        const renamed = await asked('edit', 'dev', '--name', 'Studio Mini');
+
+        // Then - both are refused as This Mac's
+        expect([made, renamed]).toStrictEqual([thisMacName.code, thisMacName.code]);
+    });
+
     test('a name is refused in one mode each: one held in any case, This Mac, one too long or with a control character', async () => {
         // Given - a host that holds a machine named Dev Linux
         const machines = told(new Fake({ id: 'dev-linux', name: 'Dev Linux', state: 'stopped' }));
