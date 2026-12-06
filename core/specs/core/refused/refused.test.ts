@@ -36,8 +36,9 @@ describe('refused', () => {
         expect(told).toStrictEqual(
             Array.from({ length: 3 }, () => [2, 'extension.no-machine: build-dev']),
         );
-        expect([after.length - before.length, owned[2].startsWith('extension.no-machine')]).toStrictEqual(
-            [0, false],
-        );
+        expect([
+            after.length - before.length,
+            owned[2].startsWith('extension.no-machine'),
+        ]).toStrictEqual([0, false]);
     });
 });
