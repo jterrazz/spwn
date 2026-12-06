@@ -128,7 +128,7 @@ When it fails:
 
 ## sources list
 
-List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at.
+List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path, whether it moved and its files that differ.
 
 ```sh
 spwn-next sources list
@@ -139,6 +139,8 @@ Usage: `spwn-next sources list [--json]`
 When it fails:
 
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
+- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
 ## sources add
 
@@ -148,11 +150,14 @@ Follow a shared repository under a name; its files are then @<name>/... The addr
 spwn-next sources add studio git@github.com:jterrazz/studio-fleet.git
 ```
 
-Usage: `spwn-next sources add <name> <url> [--folder <folder>] [--json]`
+Usage: `spwn-next sources add <name> [<url>] [--folder <folder>] [--clone <clone>] [--json]`
 
 - `<name>`: the name its files are then given, @<name>/...
-- `<url>`: its git address, over https or ssh
+- `<url>`: its git address, over https or ssh; with --clone, the address its origin must have
 - `--folder`: the folder of the repository the Library is under; its root when absent
+- `--clone`: the absolute path of a clone of yours, read at its commit and never fetched nor written
+
+A clone of yours is read through git's objects alone, at the commit its HEAD named when it was added: the files you are editing in it are never read, and nothing is fetched, checked out or written in it. After a `git pull` in it, run `sources update <name>`: until then every read of it is `library.clone-moved`.
 
 When it fails:
 
@@ -162,6 +167,8 @@ When it fails:
 - `library.signed-address` (refused, exit 2): the address carries a sign-in, which would be kept in the memory and printed; it is not repeated here. Repair: give the address without the sign-in: git signs in with your own credentials.
 - `library.taken` (refused, exit 2): a source of that name is already followed at another address, and a source is never written over. Repair: give another name, or remove the one you follow first.
 - `library.unreachable` (failed, exit 1): git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was. Repair: check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again.
+- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 - `library.invalid` (refused, exit 2): a file breaks the layout of the Library or names a file no source holds, as each line above says. Repair: change each file by hand as its line says: the Library never rewrites a file of yours.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
@@ -199,4 +206,6 @@ When it fails:
 
 - `library.not-followed` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names.
 - `library.unreachable` (failed, exit 1): git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was. Repair: check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again.
+- `library.clone-foreign` (refused, exit 2): the clone, or its .git, is a link, belongs to another user or may be written by others. Repair: give a clone of your own, whose folder and .git are yours, written by you alone and no link.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
