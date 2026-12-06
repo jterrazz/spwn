@@ -7,6 +7,7 @@ import type { Files } from './engine/system/contract/files.ts';
 import type { Kernel } from './engine/system/contract/kernel.ts';
 import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
+import { thisMac } from './extension/machine.ts';
 import { Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
 import type { Context } from './kernel/confirmation/context.ts';
@@ -262,6 +263,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
         address: async (context, name) => await leaseOf(open, context, name),
+        building: async (context, name) =>
+            name !== thisMac && (await fleet.building(context, name)),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,

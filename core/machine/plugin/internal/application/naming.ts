@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { notInstalled } from '../../contract/modes.ts';
 import type { Library } from './gateway/gateway.ts';
 
 // invariant: a plugin a machine carries is named as its record holds it, or by the bare last word of that name when one
@@ -24,6 +25,17 @@ export function recordNamed(
         records.map((record) => record.plugin),
         given,
     );
+}
+
+// invariant: a name no record of the machine holds is refused as not installed, the first of them named.
+export function recorded(
+    records: readonly { readonly plugin: string }[],
+    names: readonly string[],
+): void {
+    const missing = names.find((name) => !records.some((record) => record.plugin === name));
+    if (missing !== undefined) {
+        throw notInstalled.of(missing);
+    }
 }
 
 // invariant: a plugin is named as the Library holds it, or by the bare last word of that name when one source alone
