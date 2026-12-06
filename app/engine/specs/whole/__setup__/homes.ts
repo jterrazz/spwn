@@ -2,6 +2,9 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import { placeOf } from '@spwn/core/kernel/configuration/place';
+
 import { apart, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
 
@@ -71,10 +74,11 @@ export type Place = {
     readonly state: string;
 };
 
-export function placed(home: string = homed()): Place {
+export function placed(home: string = homed(), channel: Channel = 'next'): Place {
+    const { leaf } = placeOf(channel);
     const root = join(home, '.local', 'state');
-    const state = join(root, 'spwn-next');
-    const data = join(home, '.local', 'share', 'spwn-next');
+    const state = join(root, leaf);
+    const data = join(home, '.local', 'share', leaf);
     return {
         data,
         home,
@@ -138,22 +142,33 @@ export function refusedIn(
     return toldBy([process.execPath, entry], home, adds);
 }
 
-// value: the engine's entry started in a home, its stdin held, in the project whose configuration.yaml it reads.
+// value: the words that run an entry of the program from its sources as the channel given, as a build bakes it in;
+// `next` is what a run from the sources is with no word.
+function as(channel: Channel, program: string): readonly string[] {
+    return channel === 'next'
+        ? [process.execPath, program]
+        : [process.execPath, '--define', `SPWN_CHANNEL:${JSON.stringify(channel)}`, program];
+}
+
+// value: the engine's entry started in a home, its stdin held, in the project whose configuration.yaml it reads, as
+// the channel given.
 export function opened(
     home: string,
     adds: Readonly<Record<string, string>> = {},
     project = '/',
+    channel: Channel = 'next',
 ): Bun.Subprocess<'pipe', 'ignore', 'pipe'> {
-    return spawned([process.execPath, entry], home, adds, { cwd: project, stdout: 'ignore' });
+    return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home.
+// value: what the command line said when asked in a home, as the channel given.
 export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
+    channel: Channel = 'next',
 ): { exit: number; stderr: string; stdout: string } {
-    return toldBy([process.execPath, cli, ...args], home, adds);
+    return toldBy([...as(channel, cli), ...args], home, adds);
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.
