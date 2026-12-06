@@ -57,12 +57,15 @@ async function bare(held = false): Promise<{
     return { engine, opening, place, release, runs };
 }
 
+// value: a field of a document read from the wire, none when it is no document or holds no such field.
+function field(document: unknown, name: string): unknown {
+    return typeof document === 'object' && document !== null
+        ? Object.entries(document).find(([key]) => key === name)?.[1]
+        : undefined;
+}
+
 // value: the id of the make an answer of `operations.list` holds, none when it holds none.
 function makeOf(listed: string): string {
-    const field = (document: unknown, name: string): unknown =>
-        typeof document === 'object' && document !== null
-            ? Object.entries(document).find(([key]) => key === name)?.[1]
-            : undefined;
     const operations = field(field(JSON.parse(listed), 'answer'), 'operations');
     const make: unknown = Array.isArray(operations)
         ? operations.find((one: unknown) => field(one, 'call') === 'machines.create')

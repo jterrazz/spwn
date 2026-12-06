@@ -93,6 +93,20 @@ async function notThisMac(
     }
 }
 
+function making(machines: Machines, thisMac: Given['thisMac']): Handler {
+    return bind(create, async (context, input) => {
+        await notThisMac(context, thisMac, input.name);
+        return await machines.create(context, input);
+    });
+}
+
+function editing(machines: Machines, thisMac: Given['thisMac']): Handler {
+    return bind(edit, async (context, input) => {
+        await notThisMac(context, thisMac, input.name);
+        return await machines.edit(context, input);
+    });
+}
+
 // value: how a machine that just started is brought to the program this build ships for its system.
 type Keep = (context: Context, name: string, system: string) => Promise<void>;
 
@@ -155,17 +169,11 @@ function fleetOf(
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
-            bind(create, async (context, input) => {
-                await notThisMac(context, given.thisMac, input.name);
-                return await machines.create(context, input);
-            }),
+            making(machines, given.thisMac),
             bind(start, async (context, input) => await machines.start(context, input)),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),
-            bind(edit, async (context, input) => {
-                await notThisMac(context, given.thisMac, input.name);
-                return await machines.edit(context, input);
-            }),
+            editing(machines, given.thisMac),
             bind(restart, async (context, input) => await machines.restart(context, input)),
             bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
             bindWatch(watch, async (context, input, each) => {

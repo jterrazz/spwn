@@ -138,8 +138,8 @@ describe('rename', () => {
             name: 'spwn',
         });
         const asked = async (...words: readonly string[]): Promise<string> => {
-            const told = await program.told(context, ['machines', ...words]);
-            return told[2].slice(0, told[2].indexOf(':'));
+            const answer = await program.told(context, ['machines', ...words]);
+            return answer[2].slice(0, answer[2].indexOf(':'));
         };
 
         // When - a machine is made, and dev renamed, under that name
