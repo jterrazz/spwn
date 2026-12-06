@@ -6,6 +6,7 @@ provides:
 app:
     installs:
         - cask
+        - formula
     needs:
         - sudo
     methods:
