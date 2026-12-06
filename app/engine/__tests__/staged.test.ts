@@ -390,4 +390,119 @@ describe('staged', () => {
             registry.list(),
         ]).toStrictEqual([true, [], []]);
     });
+
+    // invariant: LA-L4 read finding 5: a make waiting for the turn is an operation at once, queued, cancellable and
+    // invariant: listed, so the tray can cancel it and a quit counts it; its target names no machine until its claim
+    // invariant: took one, and its asker is told nothing before that claim.
+    test('a make waiting for the turn is listed queued and cancellable at once, before its claim, and its asker told nothing', async () => {
+        // Given - a delete that holds the turn until let go
+        const registry = new Operations({ now: () => 0 });
+        const ran: string[] = [];
+        const lines: unknown[] = [];
+        const first = lasting('machines.delete', false, 'deleted');
+        const calls = engine(
+            [fetching(open, []), making({ claim: open, make: open }, ran), first.handler],
+            registry,
+        );
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
+        await first.started;
+
+        // When - dev is made while the delete holds the turn, then its operation is cancelled
+        const made = settled(
+            found(calls, 'machines.create').invoke(
+                asker(lines, reading),
+                '{"name":"dev","image":"macos"}',
+            ),
+        );
+        await Bun.sleep(50);
+        const waiting = registry.list().map((one) => ({
+            cancellable: one.cancellable,
+            label: one.label,
+            state: one.state,
+            target: one.target,
+        }));
+        registry.cancel(registry.list()[0]?.id ?? '');
+        const cancelled = from(await made).mode.code;
+        first.release();
+        await deleting;
+
+        // Then - the make was listed queued with no machine named, ended cancelled unclaimed, its asker told no line
+        expect([waiting, cancelled, ran, lines, sorted(registry)]).toStrictEqual([
+            [
+                {
+                    cancellable: true,
+                    label: 'Making a new machine',
+                    state: 'queued',
+                    target: { kind: 'machine', name: '' },
+                },
+            ],
+            'engine.cancelled-queued',
+            [],
+            [],
+            ['machines.create cancelled'],
+        ]);
+    });
+
+    test('a make that waited for the turn is acked under its claimed id, the one operation it was listed as', async () => {
+        // Given - a delete that holds the turn until let go, and a make of dev asked behind it
+        const registry = new Operations({ now: () => 0 });
+        const lines: unknown[] = [];
+        const first = lasting('machines.delete', false, 'deleted');
+        const calls = engine(
+            [fetching(open, []), making({ claim: open, make: open }, []), first.handler],
+            registry,
+        );
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
+        await first.started;
+        const made = found(calls, 'machines.create').invoke(
+            asker(lines, reading),
+            '{"name":"dev","image":"macos"}',
+        );
+        await Bun.sleep(50);
+        const queued = registry.list().map((one) => one.id);
+
+        // When - the delete lets go of the turn
+        first.release();
+        await deleting;
+
+        // Then - the one operation, by the same id, was acked and ended under dev, every line naming dev
+        expect([
+            await made,
+            registry.list().map((one) => [one.id, one.label, one.target.name, one.state]),
+            targets(lines).every((one) => one === 'dev') && lines.length > 0,
+        ]).toStrictEqual(['dev', [[queued[0], 'Making dev', 'dev', 'done']], true]);
+    });
+
+    test('a make waiting for the turn whose name is then taken is told its watchers failed and leaves no operation', async () => {
+        // Given - a delete that holds the turn, and a watcher of every change
+        const registry = new Operations({ now: () => 0 });
+        const seen: string[] = [];
+        registry.watched((one) => seen.push(`${one.state} ${one.target.name}`));
+        const lines: unknown[] = [];
+        const first = lasting('machines.delete', false, 'deleted');
+        const calls = engine([fetching(open, []), clashing(open), first.handler], registry);
+        const deleting = found(calls, 'machines.delete').invoke(background(), '{"name":"b"}');
+        await first.started;
+
+        // When - Dev, a name taken, is made behind the delete, which then lets go
+        const refused = settled(
+            found(calls, 'machines.create').invoke(
+                asker(lines, reading),
+                '{"name":"Dev","image":"linux"}',
+            ),
+        );
+        await Bun.sleep(50);
+        const during = registry.list().length;
+        first.release();
+        await deleting;
+
+        // Then - listed while it waited, refused with no line, told failed, and gone from the registry
+        expect([
+            during,
+            String(await refused).endsWith('machine.taken: Dev'),
+            lines,
+            seen.filter((one) => !one.endsWith(' b')),
+            registry.list(),
+        ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
+    });
 });
