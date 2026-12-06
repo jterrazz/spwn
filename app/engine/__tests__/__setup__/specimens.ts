@@ -8,7 +8,7 @@ import { Mode } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 // value: the names of an engine whose build pins macos alone, whose make derives an id by lowercasing its name, and
-// whose image of the Library is built in a guest named as the core names it, a dot a dash.
+// whose other images are built in a guest named as the core names it, a dot a dash.
 export const names = {
     built: (image: string) => `build-${image.replaceAll('.', '-')}`,
     idOf: (name: string) => name.toLowerCase(),

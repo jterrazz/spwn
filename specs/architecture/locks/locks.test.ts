@@ -30,6 +30,7 @@ async function resources(): Promise<readonly Resource[]> {
 }
 
 // value: the images every act of the table is read with: one this build pins, fetched, and one of the Library, built.
+// invariant: an image this build pins is never built, so the row of a build guest is no resource of its update.
 const samples = [pinned[0] ?? '', 'ubuntu-24.04'];
 
 // value: the guest a row names, of the sample's image: its own, or the one it is built in.
@@ -98,6 +99,7 @@ describe('locks', () => {
                     (name) => !listed.some((row) => row.writers.includes(name)),
                 ),
                 uncovered: listed
+                    .filter((row) => !row.covers.includes('build') || !pinned.includes(image))
                     .filter((row) => row.writers.some((name) => narrow.includes(name)))
                     .flatMap((row) =>
                         row.writers

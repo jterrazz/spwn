@@ -155,7 +155,7 @@ describe('absent', () => {
 
         // When - a stop of a machine no one made, then a cancel of the make the owner confirms, are asked
         const stopped = await within(
-            call(place, '{"call":"machines.stop","input":{"machine":"nobody"}}'),
+            call(place, '{"call":"machines.stop","input":{"machine":"nobody"},"confirmed":true}'),
             3000,
         );
         const cancelled = await within(

@@ -83,12 +83,12 @@ describe('operations', () => {
     });
 
     test('an operation cancelled while it is queued never runs, and reads cancelled', async () => {
-        // Given - an act that holds the turn, and a fetch queued behind it
+        // Given - a delete of ubuntu that holds its guest, and an update of it queued behind it
         const registry = new Operations({ now: () => 1 });
-        const holder = lasting('machines.stop', false, made);
+        const holder = lasting('images.delete', false, made);
         const fetch = lasting('images.update', false, made);
         const calls = engine([holder.handler, fetch.handler], registry, {});
-        const holding = found(calls, 'machines.stop').invoke(background(), '{"name":"a"}');
+        const holding = found(calls, 'images.delete').invoke(background(), '{"image":"ubuntu"}');
         await holder.started;
         const fetching = settled(
             found(calls, 'images.update').invoke(asker([], reading), '{"image":"ubuntu"}'),
