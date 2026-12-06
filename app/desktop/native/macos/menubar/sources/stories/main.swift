@@ -277,7 +277,7 @@ MainActor.assumeIsolated {
     }
 }
 
-// invariant: a quit macOS asks of the app, Cmd-Q or the Dock's Quit, is answered Cancel and handed to the process's
+// invariant: a quit macOS asks of the app, Cmd-Q or the Dock's Quit, is answered Later and handed to the process's
 // invariant: own quit, once per ask, on a delegate that had no answer of its own and on one that had (LA-L4 finding 4).
 final class Unanswering: NSObject, NSApplicationDelegate {}
 final class Answering: NSObject, NSApplicationDelegate {
@@ -285,6 +285,8 @@ final class Answering: NSObject, NSApplicationDelegate {
 }
 var quits = 0
 var heard: NSAppleEventDescriptor?
+var replies: [Bool] = []
+Quitting.replied = { replies.append($0) }
 MainActor.assumeIsolated {
     let delegates: [(String, NSObject.Type)] = [
         ("a delegate with no answer", Unanswering.self),
@@ -294,7 +296,8 @@ MainActor.assumeIsolated {
         let asked = Quitting.ask(on: type, heard: { heard }) { quits += 1 }
         let before = quits
         let reply = (type.init() as? NSApplicationDelegate)?.applicationShouldTerminate?(NSApplication.shared)
-        if asked && reply == .terminateCancel && quits == before + 1 {
+        let answered = Quitting.answer(true)
+        if asked && reply == .terminateLater && quits == before + 1 && answered {
             print("ok quit asked first: \(name)")
         } else {
             print("FAIL quit asked first: \(name): installed \(asked), answered \(String(describing: reply?.rawValue)), handed \(quits - before)")
@@ -325,16 +328,17 @@ MainActor.assumeIsolated {
         ("a logout confirmed", "rlgo", .terminateNow),
         ("a shutdown", "shut", .terminateNow),
         ("a shutdown asked from the menu", "rsdn", .terminateNow),
-        ("a quit with no reason", nil, .terminateCancel),
-        ("a quit with another reason", "abcd", .terminateCancel),
+        ("a quit with no reason", nil, .terminateLater),
+        ("a quit with another reason", "abcd", .terminateLater),
     ]
     for (name, reason, expected) in reasons {
         heard = quitFor(reason)
         let before = quits
         let reply = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
         let handed = quits - before
-        if reply == expected && handed == (expected == .terminateNow ? 0 : 1) {
-            print("ok system quit: \(name) answered \(expected == .terminateNow ? "now" : "cancel, asked first")")
+        let waited = Quitting.answer(false)
+        if reply == expected && handed == (expected == .terminateNow ? 0 : 1) && waited == (expected == .terminateLater) {
+            print("ok system quit: \(name) answered \(expected == .terminateNow ? "now" : "later, asked first")")
             systemQuits += 1
         } else {
             print("FAIL system quit: \(name): answered \(String(describing: reply?.rawValue)), handed \(handed)")
@@ -342,6 +346,24 @@ MainActor.assumeIsolated {
         }
     }
     heard = nil
+}
+
+// invariant: a quit asked waits for one answer, as the process's own quit decided it, and is answered once: Quit, or
+// invariant: Stay; with none waiting, as after the menu bar's own Quit Spwn, nothing is answered (PREVIEW-FIX).
+MainActor.assumeIsolated {
+    replies = []
+    let none = Quitting.answer(true)
+    _ = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
+    let first = Quitting.answer(true)
+    let again = Quitting.answer(false)
+    _ = (Unanswering() as NSApplicationDelegate).applicationShouldTerminate?(NSApplication.shared)
+    let stay = Quitting.answer(false)
+    if !none && first && !again && stay && replies == [true, false] {
+        print("ok a quit asked is answered once, as decided")
+    } else {
+        print("FAIL a quit asked is answered once: none \(none), first \(first), again \(again), stay \(stay), replies \(replies)")
+        failed += 1
+    }
 }
 
 print("\(stories.count) stories, \(dressed) dressed, \(placements.count) placements, \(marks.count) marks, \(waves) wave phases, \(launches.count) launches, \(statuses.count) statuses, \(quits) quits asked, \(systemQuits) system quits, \(failed) failed")

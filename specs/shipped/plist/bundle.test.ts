@@ -31,6 +31,24 @@ describe('bundle', () => {
         expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
     });
 
+    // invariant: the engine of a release carries the guests' programs, each packed beside its sum, so the app installed
+    // invariant: makes a machine (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
+    test("the bundle's engine carries the guest's program of Linux and of macOS, each with its sum", () => {
+        // Given - the engine of the app build-next.sh built, read as it is
+        expect(existsSync(engine)).toBe(true);
+        const held = readFileSync(engine).toString('latin1');
+
+        // Then - both packed programs and both sums are embedded, by their names
+        for (const name of [
+            'linux-arm64.program.zst',
+            'linux-arm64.sha256',
+            'darwin-arm64.program.zst',
+            'darwin-arm64.sha256',
+        ]) {
+            expect(held).toContain(name);
+        }
+    });
+
     test('the bundle installed as Spwn Next is a release: its window holds no demo, so it draws the engine', () => {
         // Given - the program of the app build-next.sh built, the page it serves held in it as written
         expect(existsSync(program)).toBe(true);
