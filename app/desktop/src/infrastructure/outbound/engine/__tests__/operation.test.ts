@@ -31,6 +31,27 @@ describe('operation', () => {
         });
     });
 
+    test("a failed operation is read with the engine's words of its failure, in the window's words", () => {
+        // Given - the engine's line of a make that failed, its failure's code and words
+        const line = {
+            by: 'owner',
+            call: 'machines.create',
+            cancellable: true,
+            ended: 9,
+            failure: 'machine.no-image',
+            id: '0e',
+            label: 'Making dev',
+            said: 'no image of that name: pass `--image` again: ubuntu-24.04',
+            started: 5,
+            state: 'failed',
+            steps: [],
+            target: { kind: 'machine', name: 'dev' },
+        };
+
+        // Then - its words are kept, the flag named as the window says it
+        expect(operationOf(line)?.said).toBe('no image of that name: pass the image again: ubuntu-24.04');
+    });
+
     test('a line that lacks what an operation must hold is none, and a measure it cannot read is left out', () => {
         // Given - the fetch read back, then broken field by field
         const whole: unknown = JSON.parse(WIRED);

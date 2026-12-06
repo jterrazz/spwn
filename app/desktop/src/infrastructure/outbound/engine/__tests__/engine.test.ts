@@ -346,6 +346,48 @@ describe('nextEngine', () => {
         expect(on.asked.every((each) => each.hung)).toBe(true);
     });
 
+    test('a make the owner cancelled ends in plain words, whether it was cancelled while it ran or before', async () => {
+        // Given - two makes asked of the engine
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const ran = engine.act({
+            arguments: { image: 'macos', name: 'dev' },
+            call: 'machines.create',
+            confirmed: { kind: 'none' },
+        });
+        const queued = engine.act({
+            arguments: { image: 'macos', name: 'lab' },
+            call: 'machines.create',
+            confirmed: { kind: 'none' },
+        });
+
+        // When - the engine says the first was cancelled while it ran, the second before it ran
+        on.asked[0]?.tell(
+            line({
+                failure: {
+                    code: 'engine.cancelled',
+                    subject: 'machines.create',
+                    when: 'the operation was cancelled while it ran, and what it had begun was taken back',
+                },
+            }),
+        );
+        on.asked[1]?.tell(
+            line({
+                failure: {
+                    code: 'engine.cancelled-queued',
+                    subject: 'machines.create',
+                    when: 'the operation was cancelled before it ran, so it did nothing',
+                },
+            }),
+        );
+
+        // Then - both say they were cancelled as the owner asked, never the engine's code or its call
+        await expect(Promise.all([ran, queued])).resolves.toStrictEqual([
+            { says: 'Cancelled, as you asked: nothing of it was kept.', state: 'done' },
+            { says: 'Cancelled, as you asked: nothing of it was kept.', state: 'done' },
+        ]);
+    });
+
     test('a name typed for a call made on nothing named is its argument and its word', async () => {
         // Given - a move whose plugin's name was typed in its sheet
         const on = bench();
