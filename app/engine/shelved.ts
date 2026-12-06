@@ -217,6 +217,7 @@ function below(folder: string, name: string): string {
 function keptOf(source: Source): Kept {
     return {
         address: source.address,
+        ...(source.clone === undefined || source.clone === '' ? {} : { clone: source.clone }),
         commit: source.commit,
         folder: source.folder ?? '',
         name: source.name,
@@ -235,6 +236,9 @@ export function recordOf(sources: Sources): Record {
                     commit: source.commit,
                     name: source.name,
                     ...(source.folder === '' ? {} : { folder: source.folder }),
+                    ...(source.clone === undefined || source.clone === ''
+                        ? {}
+                        : { clone: source.clone }),
                 });
             } catch (error) {
                 throw error === engineTaken ? errTaken : error;

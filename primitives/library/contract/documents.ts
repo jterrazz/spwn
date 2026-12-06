@@ -53,10 +53,14 @@ export type Validated = { readonly checked: number };
 export const validated = wire.document('Validated', { checked: wire.integer() });
 
 // value: a shared source this Mac follows: its name, its address, the folder of the repository its files are under,
-// and the commit its copy stands at.
+// and the commit its copy stands at; for a clone the owner keeps, its path, whether its HEAD has moved from that
+// commit, and how many files of its work tree differ from its HEAD, which are never read.
 export type Followed = {
+    readonly clone?: string;
     readonly commit: string;
+    readonly dirty?: number;
     readonly folder: string;
+    readonly moved?: boolean;
     readonly name: string;
     readonly url: string;
 };
@@ -66,6 +70,9 @@ export const followed = wire.document('Followed', {
     url: wire.text(),
     folder: wire.text(),
     commit: wire.text(),
+    clone: wire.sometimes(wire.text()),
+    moved: wire.sometimes(wire.bool()),
+    dirty: wire.sometimes(wire.integer()),
 });
 
 export type Sources = { readonly sources: readonly Followed[] };
@@ -80,9 +87,11 @@ export const removed = wire.document('Removed', {
     pointed: wire.list(wire.text()),
 });
 
-// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now.
+// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now; a
+// clone's move also says how many files of its work tree differ from the HEAD it now stands at, never read.
 export type Moved = {
     readonly changed: readonly string[];
+    readonly dirty?: number;
     readonly from: string;
     readonly name: string;
     readonly to: string;
@@ -93,6 +102,7 @@ export const moved = wire.document('Moved', {
     from: wire.text(),
     to: wire.text(),
     changed: wire.list(wire.text()),
+    dirty: wire.sometimes(wire.integer()),
 });
 
 export type Updated = { readonly sources: readonly Moved[] };

@@ -41,9 +41,16 @@ export const sourcesInput = {} as const;
 
 export const addInput = {
     name: { help: 'the name its files are then given, @<name>/...', how: 'argument' },
-    url: { help: 'its git address, over https or ssh', how: 'argument' },
+    url: {
+        help: 'its git address, over https or ssh; with --clone, the address its origin must have',
+        how: 'argument-optional',
+    },
     folder: {
         help: 'the folder of the repository the Library is under; its root when absent',
+        how: 'flag',
+    },
+    clone: {
+        help: 'the absolute path of a clone of yours, read at its commit and never fetched nor written',
         how: 'flag',
     },
 } as const;

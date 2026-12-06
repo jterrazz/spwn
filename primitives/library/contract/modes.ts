@@ -92,6 +92,20 @@ export const unreachable = new Mode({
     when: 'git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was',
 });
 
+export const cloneMoved = new Mode({
+    code: 'library.clone-moved',
+    repair: 'run `sources update <name>` to read it at its new commit, and see what changed',
+    type: refused,
+    when: 'the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit',
+});
+
+export const cloneForeign = new Mode({
+    code: 'library.clone-foreign',
+    repair: 'give a clone of your own, whose folder and .git are yours, written by you alone and no link',
+    type: refused,
+    when: 'the clone, or its .git, is a link, belongs to another user or may be written by others',
+});
+
 export const notFollowed = new Mode({
     code: 'library.not-followed',
     repair: 'run `sources list` to read the names',

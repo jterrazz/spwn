@@ -1,0 +1,74 @@
+import { clone as cloneOf, errForeign as systemForeign } from '@spwn/core/engine/system';
+import type { Judge } from '@spwn/core/engine/system';
+import type { Runner } from '@spwn/core/engine/system/contract';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { errForeign } from '@spwn/primitives/library';
+import type { Clone } from '@spwn/primitives/library';
+
+import { fileOf } from './shelved.ts';
+
+// value: a judge that refuses every clone, for a program handed none: what stands anywhere is no folder of its user.
+const unjudged: Omit<Judge, 'refused'> = {
+    stand: async () => await Promise.resolve({ kind: 'other', mode: 0, uid: -1 }),
+    uid: -1,
+};
+
+// value: a run of git in a clone, a clone the system refuses as a link, another user's or written by others said as
+// the Library's errForeign.
+async function said<Value>(run: () => Promise<Value>): Promise<Value> {
+    try {
+        return await run();
+    } catch (error) {
+        throw error === systemForeign ? errForeign : error;
+    }
+}
+
+// invariant: git in a clone the owner keeps reaches the Library as the system's read-only typed program, found where
+// the program finds git, judged by the judge the program is handed, none refusing every clone, and never in a clone
+// that lies under the folder of the program's data, where its copies are checked out and cleaned.
+export function cloneFor(grounds: {
+    readonly data: string;
+    readonly home: string;
+    readonly judged?: Omit<Judge, 'refused'> | undefined;
+    readonly path: string;
+    readonly programs: Runner;
+}): Clone {
+    const typed = cloneOf(grounds.programs, grounds.path, grounds.home, {
+        ...(grounds.judged ?? unjudged),
+        refused: grounds.data === '' ? ['/'] : [grounds.data],
+    });
+    return {
+        blob: async (context, clone, object, size) =>
+            await said(async () => await typed.blob(context, clone, object, size)),
+        dirty: async (context, clone) => await said(async () => await typed.dirty(context, clone)),
+        entries: async (context, clone, commit) =>
+            await said(async () => await typed.entries(context, clone, commit)),
+        head: async (context, clone) => await said(async () => await typed.head(context, clone)),
+        origin: async (context, clone) =>
+            await said(async () => await typed.origin(context, clone)),
+    };
+}
+
+// value: a file of the Library as `fileOf` reads it, and beside it the commit of the shared source it was read at,
+// none for the owner's files and what ships.
+export function pinnedOf(
+    pinned: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [ReadonlyMap<string, Uint8Array>, string]>,
+    ...folders: readonly string[]
+): (context: Context, name: string) => Promise<readonly [Uint8Array, boolean, string]> {
+    return async (context, name) => {
+        let commit = '';
+        const read = fileOf(
+            async (asked, written) => {
+                const [files, at] = await pinned(asked, written);
+                commit = at;
+                return files;
+            },
+            ...folders,
+        );
+        const [raw, found] = await read(context, name);
+        return [raw, found, found ? commit : ''];
+    };
+}

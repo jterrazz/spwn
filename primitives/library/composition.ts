@@ -3,16 +3,19 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { copy, create, edit, list, show, validate } from './contract/library.ts';
-import type { Filesystem, Folder, Git, Copies as Placed, Record } from './contract/ports.ts';
+import type { Clone, Filesystem, Folder, Git, Copies as Placed, Record } from './contract/ports.ts';
 import { add, remove, sourcesOf, update } from './contract/sources.ts';
 import { Library } from './internal/application/library.ts';
 import { Doored } from './internal/infrastructure/files/doored.ts';
 import { Yours } from './internal/infrastructure/files/yours.ts';
+import { Clones } from './internal/infrastructure/git/clones.ts';
 import { Copies } from './internal/infrastructure/git/copies.ts';
 import { Followed } from './internal/infrastructure/memory/followed.ts';
 
 export type {
+    Clone,
     Copies,
+    Entry,
     Filesystem,
     Folder,
     Git,
@@ -23,6 +26,7 @@ export type {
 } from './contract/ports.ts';
 export {
     errExists,
+    errForeign,
     errInvalid,
     errNoFile,
     errNoFolder,
@@ -40,6 +44,7 @@ export { badName, noFile, noSource } from './contract/modes.ts';
 // the door, and the door that opens a folder he names; the record of the sources this Mac follows, which the brick that
 // composes the Library keeps; and git with the folder of the copies.
 export type Given = {
+    readonly clone: Clone;
     readonly copies: Placed;
     readonly git: Git;
     readonly open: (path: string) => Promise<Folder>;
@@ -51,6 +56,7 @@ export type Given = {
 
 function composed(given: Given): Library {
     return new Library({
+        clones: new Clones(given.clone),
         copies: new Copies({
             copies: given.copies,
             git: given.git,
@@ -87,6 +93,12 @@ export type Shelved = {
     readonly calls: readonly Handler[];
     readonly files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
     readonly names: (context: Context, kind: string) => Promise<readonly string[]>;
+    // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
+    // read at; none for the owner's files and what ships.
+    readonly pinned: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [ReadonlyMap<string, Uint8Array>, string]>;
 };
 
 // invariant: the one place the Library's adapters meet its contracts; a program lists the brick by calling compose with
@@ -97,7 +109,11 @@ export function compose(given: Given): Shelved {
     const library = composed(given);
     return {
         calls: over(library),
-        files: async (context, name) => await library.files(context, name),
+        files: async (context, name) => {
+            const [files] = await library.files(context, name);
+            return files;
+        },
+        pinned: async (context, name) => await library.files(context, name),
         names: async (context, kind) => {
             const tree = await library.list(context, { kind, source: '' });
             return tree.sources.flatMap((source) =>

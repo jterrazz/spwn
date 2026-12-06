@@ -50,21 +50,30 @@ publishes:
         sources.list: []
         sources.add:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
-            - { name: url, as: argument, takes: url, required: true }
+            - { name: url, as: argument, takes: url }
             - { name: folder, as: option, takes: path }
+            - { name: clone, as: option, takes: path }
         sources.remove:
             - { name: name, as: argument, of: sources, required: true, subject: true }
         sources.update:
             - { name: name, as: argument, of: sources }
     refuses:
-        library.list: [library.bad-kind, library.no-source, library.unreadable]
-        library.show: [library.bad-name, library.no-file, library.no-source, library.unreadable]
+        library.list: [library.bad-kind, library.no-source, library.clone-moved, library.unreadable]
+        library.show:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.clone-moved,
+                library.unreadable,
+            ]
         library.new: [library.bad-kind, library.bad-name, library.exists, library.unreadable]
         library.copy:
             [
                 library.bad-name,
                 library.no-file,
                 library.no-source,
+                library.clone-moved,
                 library.exists,
                 library.unreadable,
             ]
@@ -74,10 +83,11 @@ publishes:
                 library.bad-name,
                 library.no-file,
                 library.no-source,
+                library.clone-moved,
                 library.invalid,
                 library.unreadable,
             ]
-        sources.list: [library.unkept]
+        sources.list: [library.unkept, library.clone-foreign, library.unreadable]
         sources.add:
             [
                 library.bad-name,
@@ -86,11 +96,20 @@ publishes:
                 library.signed-address,
                 library.taken,
                 library.unreachable,
+                library.clone-foreign,
+                library.unreadable,
                 library.invalid,
                 library.unkept,
             ]
         sources.remove: [library.not-followed, library.unkept]
-        sources.update: [library.not-followed, library.unreachable, library.unkept]
+        sources.update:
+            [
+                library.not-followed,
+                library.unreachable,
+                library.clone-foreign,
+                library.unreadable,
+                library.unkept,
+            ]
     questions:
         sources.remove:
             title: 'Stop following this source?'

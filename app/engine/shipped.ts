@@ -2,7 +2,7 @@ import { compose } from '@spwn/core';
 import type { Grounds, Guest } from '@spwn/core';
 import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
-import { createSystem } from '@spwn/core/engine/system';
+import { createSystem, judgeOf } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
 import { data, loginKeychain, socket, state } from '@spwn/core/kernel/configuration/place';
@@ -249,6 +249,7 @@ function groundsOf(
         data: place.data,
         files: async (root) => await local.files(root),
         home,
+        judged: judgeOf(kernel, []),
         path: gitSearched(process.platform),
         programs: made.system.programs,
         project: project.path,

@@ -7,7 +7,7 @@ import {
     storedOperation,
 } from '@spwn/core/engine/engine/contract/operations';
 import { git as gitOf } from '@spwn/core/engine/system';
-import type { Files } from '@spwn/core/engine/system';
+import type { Files, Judge } from '@spwn/core/engine/system';
 import type { Runner } from '@spwn/core/engine/system/contract';
 import { marshal } from '@spwn/core/kernel/call/json';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -21,6 +21,7 @@ import type { Folder } from '@spwn/primitives/library';
 import { carried } from '@spwn/store';
 import { join } from 'node:path';
 
+import { cloneFor, pinnedOf } from './cloned.ts';
 import type { Keep } from './ended.ts';
 import { libraryPage } from './library.ts';
 import { journalPage } from './lists.ts';
@@ -48,6 +49,8 @@ export type Grounds = {
     readonly data: string;
     readonly files: (root: string) => Promise<Files>;
     readonly home: string;
+    // value: how a clone the owner keeps is judged before git runs in it; none refuses every clone.
+    readonly judged?: Omit<Judge, 'refused'> | undefined;
     readonly path: string;
     readonly programs: Runner;
     readonly project: string;
@@ -112,6 +115,7 @@ export function program(grounds: Grounds): Program {
             const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
             const locks = once(grounds.files, copies);
             const library = composeLibrary({
+                clone: cloneFor(grounds),
                 copies: { at: copies, open: opening },
                 git: gitOf(grounds.programs, grounds.path, grounds.home, {
                     at: copies,
@@ -136,7 +140,7 @@ export function program(grounds: Grounds): Program {
                 calls: [...journal.calls, ...library.calls],
                 file: storeFile(store),
                 images: async (context) => await library.names(context, 'image'),
-                library: fileOf(library.files, 'machinefiles/', 'images/'),
+                library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 pack: fileOf(library.files, 'packs/'),
                 plugin: fileOf(library.files, 'plugins/'),
                 plugins: async (context) => await library.names(context, 'plugin'),

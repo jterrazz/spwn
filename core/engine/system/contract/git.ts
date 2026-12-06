@@ -23,6 +23,53 @@ export type Git = {
     readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
 
+// value: one entry of a commit's tree, as `ls-tree` says it: its mode, its kind, its object, its size in bytes (none
+// for a commit, a submodule's), and its path in the repository.
+export type Entry = {
+    readonly mode: string;
+    readonly object: string;
+    readonly path: string;
+    readonly size: number;
+    readonly type: string;
+};
+
+// value: a clone the owner keeps, as a typed program of the door that reads it: git's object store alone, by five
+// verbs and no other, `rev-parse`, `cat-file`, `ls-tree`, `config` and `status`, with no transport and nothing that
+// writes. A clone is the absolute path of a work tree whose `.git` is a folder; `head` answers the whole hash of the
+// commit HEAD names, `origin` the address its origin is fetched from, `entries` every entry of a commit's tree,
+// `blob` the bytes of one object, and `dirty` how many files of the work tree differ from HEAD.
+export type Clone = {
+    readonly blob: (
+        context: Context,
+        clone: string,
+        object: string,
+        size: number,
+    ) => Promise<Uint8Array>;
+    readonly dirty: (context: Context, clone: string) => Promise<number>;
+    readonly entries: (
+        context: Context,
+        clone: string,
+        commit: string,
+    ) => Promise<readonly Entry[]>;
+    readonly head: (context: Context, clone: string) => Promise<string>;
+    readonly origin: (context: Context, clone: string) => Promise<string>;
+};
+
+// value: what stands at a path, read with no link followed: its kind, its permissions and the user it belongs to.
+export type Standing = {
+    readonly kind: 'file' | 'folder' | 'link' | 'other' | 'socket';
+    readonly mode: number;
+    readonly uid: number;
+};
+
+// value: how a clone is judged before git is run in it: what stands at a path with no link followed, none when
+// nothing does, the user the engine runs as, and the folders of the program, which no clone lies under.
+export type Judge = {
+    readonly refused: readonly string[];
+    readonly stand: (path: string) => Promise<Standing | undefined>;
+    readonly uid: number;
+};
+
 // value: the files below the folder of the copies, as git's typed program needs them: the lock a run of git cut short
 // left in a copy, read and taken away.
 export type Locks = Pick<Files, 'read' | 'remove'>;

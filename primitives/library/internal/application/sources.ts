@@ -18,25 +18,46 @@ import {
 } from '../../contract/modes.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { addressed, same } from '../domain/address.ts';
+import { cloned } from '../domain/clone.ts';
 import { fileOf, references, said } from '../domain/layout.ts';
 import type { Fault } from '../domain/layout.ts';
 import { inside, sourceNamed } from '../domain/name.ts';
+import { addedClone, listedClone, movedClone } from './clones.ts';
 import { errTaken } from './gateway/gateways.ts';
-import type { Followed as Record, Source, Sources } from './gateway/gateways.ts';
+import type { Source, Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 
 function shown(one: Source): Followed {
     return { name: one.name, url: one.address, folder: one.folder, commit: one.commit };
 }
 
-export async function kept(followed: Record, context: Context): Promise<Listed> {
+// value: a source the record holds as a clone the owner keeps, by its path; none for a copy.
+function clonedOf(one: Source): (Source & { clone: string }) | undefined {
+    return one.clone === undefined || one.clone === '' ? undefined : { ...one, clone: one.clone };
+}
+
+export async function kept(sources: Sources, context: Context): Promise<Listed> {
     let every: readonly Source[];
     try {
-        every = await followed.list(context);
+        every = await sources.followed.list(context);
     } catch (error) {
         throw unkept.because('', error);
     }
-    return { sources: every.map((one) => shown(one)) };
+    const listed: Followed[] = [];
+    for (const one of every) {
+        const clone = clonedOf(one);
+        if (clone === undefined) {
+            listed.push(shown(one));
+            continue;
+        }
+        try {
+            recorded(clone);
+        } catch (error) {
+            throw unkept.because(one.name, error);
+        }
+        listed.push(await listedClone(sources, context, clone));
+    }
+    return { sources: listed };
 }
 
 // value: the failure of a source the record holds that `sources add` never writes.
@@ -52,6 +73,9 @@ export function recorded(one: Source): void {
         sourceNamed(one.name);
         addressed(one.address);
         folder = inside(one.folder);
+        if (one.clone !== undefined && one.clone !== '') {
+            cloned(one.clone);
+        }
     } catch {
         throw errRecorded;
     }
@@ -94,10 +118,15 @@ export async function added(
     input: AddInput,
 ): Promise<Followed> {
     const name = sourceNamed(input.name);
-    const address = addressed(input.url);
     const folder = inside(input.folder);
+    if (input.clone !== '') {
+        cloned(input.clone);
+        const before = await held(sources, context, name);
+        return await addedClone(sources, context, { ...input, folder, name }, before);
+    }
+    const address = addressed(input.url);
     const [before, isFollowed] = await held(sources, context, name);
-    if (isFollowed && !same(before.address, address)) {
+    if (isFollowed && (!same(before.address, address) || clonedOf(before) !== undefined)) {
         throw taken.of(name);
     }
     let commit: string;
@@ -191,7 +220,12 @@ export async function updated(sources: Sources, context: Context, name: string):
     }
     const moves: Moved[] = [];
     for (const one of followed) {
-        moves.push(await moved(sources, context, one));
+        const clone = clonedOf(one);
+        moves.push(
+            clone === undefined
+                ? await moved(sources, context, one)
+                : await movedClone(sources, context, clone),
+        );
     }
     return { sources: moves };
 }
