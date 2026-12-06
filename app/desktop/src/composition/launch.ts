@@ -12,12 +12,8 @@ import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import { answering } from './answered.ts';
 import { refusedIn } from './refused.ts';
-
-// value: how often, in ms, and how many times at most, the window reads macOS again after the Allow of the
-// value: notifications, until it says the owner answered: every second, for two minutes.
-const ANSWERED_EVERY = 1000;
-const ANSWERED_TRIES = 120;
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -126,31 +122,18 @@ export function chosen(
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
 // invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
-// invariant: notifications, macOS is read again every ANSWERED_EVERY until it says the owner answered its prompt, which
-// invariant: does not bring the window back to the front, then every open page reads them again; never past
-// invariant: ANSWERED_TRIES reads (plan amendment 193 (1)).
+// invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`).
 function permittedBy(shell: Shell, work: Work, waited: Timer['after']): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
     let reached: Reached = 'untried';
-    const answering = (answered: () => void, left: number): void => {
-        waited(ANSWERED_EVERY, () => {
-            work.begin(async () => {
-                const said = await permissions();
-                if (said !== undefined && said.notifications !== 'not-asked') {
-                    answered();
-                } else if (left > 1) {
-                    answering(answered, left - 1);
-                }
-            });
-        });
-    };
+    const answer = answering(permissions, work, waited);
     return {
         allow: (answered) => {
             shell.allow();
-            answering(answered, ANSWERED_TRIES);
+            answer(answered);
         },
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,

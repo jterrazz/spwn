@@ -149,8 +149,8 @@ describe('runs', () => {
         const refusals = await Promise.all(
             refused.map(async (typed) => {
                 const [, run] = program(inProcess());
-                const [, , said] = await run('init', '--name', typed);
-                return said;
+                const answer = await run('init', '--name', typed);
+                return answer.at(-1);
             }),
         );
 

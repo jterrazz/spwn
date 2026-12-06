@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
+import { ANSWERED_TRIES } from '../answered.ts';
 import { chosen, launched } from '../launch.ts';
 
 // value: a shell whose read says the notifications not asked until its read `answeredAt`, granted from then on, and
@@ -115,6 +116,10 @@ describe('answered', () => {
         }
 
         // Then - two minutes of reads at one a second, then none, and the step says what macOS says
-        expect([waits, reads(), badge]).toStrictEqual([120, 121, { text: 'Not asked', tone: 'plain' }]);
+        expect([waits, reads(), badge]).toStrictEqual([
+            ANSWERED_TRIES,
+            ANSWERED_TRIES + 1,
+            { text: 'Not asked', tone: 'plain' },
+        ]);
     });
 });

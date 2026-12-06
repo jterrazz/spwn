@@ -98,7 +98,7 @@ describe('guide', () => {
         ]).toStrictEqual([true, false, true]);
     });
 
-    test("the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))", async () => {
+    test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))', async () => {
         // Given - the engine path on a Mac macOS calls "Mac Mini", an engine that keeps the name typed
         const engine = framed(asking().engine, { ...apple, name: 'Mac Mini' }, unknown);
         let answer: PageRead = { state: 'loading' };
