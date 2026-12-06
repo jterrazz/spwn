@@ -13,14 +13,6 @@ const DONE: Readonly<Record<string, (on: string) => string>> = {
     'setup.own': () => 'Set up: Spwn runs machines of its own in this account.',
 };
 
-// value: the codes of an act the owner cancelled, before it ran or while it ran, and what the window says of either: the
-// value: cancel did what was asked, so it is never told as a refusal (LA-L8 F5).
-export const CANCELLED: ReadonlySet<string> = new Set([
-    'engine.cancelled',
-    'engine.cancelled-queued',
-]);
-export const CANCELLED_SAYS = 'Cancelled, as you asked: nothing of it was kept.';
-
 // value: what a call was made on, as the window says it: its target, or the name typed for a call made on nothing
 // value: named; nothing else.
 function madeOn(call: Call): string | undefined {

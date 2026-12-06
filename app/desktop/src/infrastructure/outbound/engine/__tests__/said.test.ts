@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Call } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
-import { CANCELLED_SAYS, done, unmade } from '../said.ts';
+import { done, unmade } from '../said.ts';
 import type { Heard, Transport } from '../watched.ts';
 
 // value: an engine whose every call is held until a proof tells it what to say.
@@ -115,38 +115,5 @@ describe('said', () => {
             state: 'refused',
             why: 'The name was not saved: the engine answered without the name it keeps.',
         });
-    });
-
-    test('a make the owner cancelled ends in plain words, whether it was cancelled while it ran or before', async () => {
-        // Given - two makes asked of the engine
-        const { told, transport } = holding();
-        const engine = nextEngine(transport, { after: () => () => undefined });
-        const ran = engine.act(made('machines.create'));
-        const queued = engine.act(made('machines.create'));
-
-        // When - the engine says the first was cancelled while it ran, the second before it ran
-        told[0]?.(
-            line({
-                failure: {
-                    code: 'engine.cancelled',
-                    subject: 'machines.create',
-                    when: 'the operation was cancelled while it ran, and what it had begun was taken back',
-                },
-            }),
-        );
-        told[1]?.(
-            line({
-                failure: {
-                    code: 'engine.cancelled-queued',
-                    subject: 'machines.create',
-                    when: 'the operation was cancelled before it ran, so it did nothing',
-                },
-            }),
-        );
-
-        // Then - both say they were cancelled as the owner asked, never the engine's code or its call
-        const cancelled = { says: CANCELLED_SAYS, state: 'done' };
-        await expect(Promise.all([ran, queued])).resolves.toStrictEqual([cancelled, cancelled]);
-        expect(CANCELLED_SAYS).toBe('Cancelled, as you asked: nothing of it was kept.');
     });
 });
