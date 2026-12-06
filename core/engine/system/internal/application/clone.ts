@@ -15,7 +15,7 @@ export const verbs = ['rev-parse', 'cat-file', 'config'] as const;
 
 // value: the keys of the clone's own configuration its origin is read with: the origin's address, and the switch that
 // would have git read `config.worktree` beside it.
-const configured = '^(remote\\.origin\\.url|extensions\\.worktreeconfig)$';
+const configured = String.raw`^(remote\.origin\.url|extensions\.worktreeconfig)$`;
 
 // value: the words git reads as a false switch; any other value of a switch, none included, turns it on.
 const off = new Set(['false', 'no', 'off', '0']);
@@ -106,7 +106,8 @@ export class Clone implements Typed {
     }
 
     async head(context: Context, clone: string): Promise<string> {
-        const ran = await this.#run(context, clone, 'rev-parse', [
+        const ran = await this.#run(context, clone, [
+            'rev-parse',
             '--verify',
             '--end-of-options',
             'HEAD^{commit}',
@@ -122,7 +123,8 @@ export class Clone implements Typed {
     // its work tree; a clone whose configuration turns `extensions.worktreeConfig` on, so that every run of git in it
     // would read `config.worktree` too, is refused as another's.
     async origin(context: Context, clone: string): Promise<string> {
-        const ran = await this.#run(context, clone, 'config', [
+        const ran = await this.#run(context, clone, [
+            'config',
             '--local',
             '--no-includes',
             '--get-regexp',
@@ -155,7 +157,7 @@ export class Clone implements Typed {
             throw failed.of(`an object is named by its whole hash: ${at}`);
         }
         const descent = new Descent(at, stepsOf(folder));
-        await this.#run(context, clone, 'cat-file', ['--batch'], descent.talk());
+        await this.#run(context, clone, ['cat-file', '--batch'], descent.talk());
         return descent.entries();
     }
 
@@ -165,7 +167,7 @@ export class Clone implements Typed {
         if (!whole.test(object)) {
             throw failed.of(`an object is named by its whole hash: ${object}`);
         }
-        const { bytes } = await this.#run(context, clone, 'cat-file', ['blob', object]);
+        const { bytes } = await this.#run(context, clone, ['cat-file', 'blob', object]);
         if (bytes === undefined || nameOf('blob', bytes, object.length) !== object) {
             throw errForged;
         }
@@ -211,8 +213,7 @@ export class Clone implements Typed {
     async #run(
         context: Context,
         clone: string,
-        verb: Verb,
-        words: readonly string[],
+        [verb, ...words]: readonly [Verb, ...string[]],
         talk?: Talk,
     ): Promise<Ran> {
         if (!verbs.includes(verb)) {

@@ -21,24 +21,24 @@ function echoing(): { readonly ended: () => boolean; readonly kernel: Kernel; re
     const base = realKernel(ending);
     const written: string[] = [];
     const lines: Uint8Array[] = [];
-    let closed = false;
-    let wake: (() => void) | undefined;
+    const state = { closed: false, woken: Promise.withResolvers<undefined>() };
     const exited = Promise.withResolvers<{ readonly code: number }>();
     const woken = (): void => {
-        wake?.();
-        wake = undefined;
+        state.woken.resolve(undefined);
     };
     const output = async (): Promise<Uint8Array | undefined> => {
-        while (lines.length === 0 && !closed) {
-            await new Promise<void>((resolve) => {
-                wake = resolve;
-            });
+        for (;;) {
+            const line = lines.shift();
+            if (line !== undefined) {
+                return line;
+            }
+            if (state.closed) {
+                exited.resolve({ code: 0 });
+                return undefined;
+            }
+            await state.woken.promise;
+            state.woken = Promise.withResolvers<undefined>();
         }
-        const line = lines.shift();
-        if (line === undefined) {
-            exited.resolve({ code: 0 });
-        }
-        return line;
     };
     const kernel: Kernel = {
         ...base,
@@ -64,7 +64,7 @@ function echoing(): { readonly ended: () => boolean; readonly kernel: Kernel; re
                 value: {
                     close: nothing,
                     end: async () => {
-                        closed = true;
+                        state.closed = true;
                         woken();
                         await Promise.resolve();
                     },
@@ -82,7 +82,7 @@ function echoing(): { readonly ended: () => boolean; readonly kernel: Kernel; re
                 },
             }),
     };
-    return { ended: () => closed, kernel, written };
+    return { ended: () => state.closed, kernel, written };
 }
 
 // invariant: a command that talks has its first words written as the program starts, each chunk of its output handed

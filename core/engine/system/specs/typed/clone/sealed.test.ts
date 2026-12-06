@@ -19,6 +19,11 @@ import {
 
 const encoder = new TextEncoder();
 
+// value: the bytes of a tree of one file of `name`.
+function named(name: string): Uint8Array {
+    return treeBytes([['100644', name, blob]]);
+}
+
 describe('sealed', () => {
     // invariant: an object is answered only when its bytes are the object its name says: the sum of its kind, its size
     // and its bytes is its name; a store whose file of an object holds another's is refused, at a blob, at any tree and
@@ -68,7 +73,6 @@ describe('sealed', () => {
     test('each guard of a commit and a tree refuses a sound object with its own words', async () => {
         // Given - one commit, each sound, for each guard: its own bytes, or a tree of its own bytes
         const cut = treeBytes([['100644', 'git.yaml', blob]]);
-        const named = (name: string): Uint8Array => treeBytes([['100644', name, blob]]);
         const noText = Uint8Array.from([
             ...encoder.encode('100644 '),
             0xff,
@@ -82,7 +86,7 @@ describe('sealed', () => {
             ['a long tree', encoder.encode(`tree ${root}00\n\nlong\n`)],
         ];
         const trees: readonly (readonly [string, Uint8Array])[] = [
-            ['cut short', cut.subarray(0, cut.length - 1)],
+            ['cut short', cut.subarray(0, -1)],
             ['no mode', treeBytes([['100666', 'git.yaml', blob]])],
             ['no text', noText],
             ['empty', named('')],

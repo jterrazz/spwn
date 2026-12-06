@@ -205,7 +205,11 @@ export class Runner implements Runs {
             }
             await ended(child);
         })();
-        return { done: async () => await feeding };
+        return {
+            done: async () => {
+                await feeding;
+            },
+        };
     }
 }
 
@@ -229,19 +233,34 @@ async function ended(child: Child): Promise<void> {
 // write, so neither side fills a pipe the other waits on. An answer of none, a talk that throws, or the program's own
 // end ends its input, once, after every write before it.
 function talked(child: Child, talk: Talk): Fed {
-    let writing: Promise<unknown> = child.write(talk.first);
+    const queue: ('end' | Uint8Array)[] = [talk.first];
+    let pushed = Promise.withResolvers<undefined>();
     let over = false;
-    const end = (): void => {
+    const push = (one: 'end' | Uint8Array): void => {
         if (!over) {
-            over = true;
-            writing = writing.then(async () => {
-                await ended(child);
-            });
+            over = one === 'end';
+            queue.push(one);
+            pushed.resolve(undefined);
         }
     };
+    const writing = (async (): Promise<void> => {
+        for (;;) {
+            const next = queue.shift();
+            if (next === 'end') {
+                await ended(child);
+                return;
+            }
+            if (next === undefined) {
+                await pushed.promise;
+                pushed = Promise.withResolvers<undefined>();
+            } else {
+                await child.write(next);
+            }
+        }
+    })();
     return {
         done: async () => {
-            end();
+            push('end');
             await writing;
         },
         told: (chunk) => {
@@ -255,10 +274,9 @@ function talked(child: Child, talk: Talk): Fed {
                 answer = undefined;
             }
             if (answer === undefined) {
-                end();
+                push('end');
             } else if (answer.length > 0) {
-                const next = answer;
-                writing = writing.then(async () => await child.write(next));
+                push(answer);
             }
         },
     };

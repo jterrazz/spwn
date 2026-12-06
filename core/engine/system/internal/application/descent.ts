@@ -53,7 +53,7 @@ export class Descent {
     readonly #asked: Asked[] = [];
     readonly #entries: Entry[] = [];
     readonly #steps: readonly string[];
-    #failure: unknown;
+    #failure: Error | undefined;
 
     constructor(commit: string, steps: readonly string[]) {
         this.#steps = steps;
@@ -96,7 +96,7 @@ export class Descent {
             }
             return encoder.encode(asking.map((one) => `${one.name}\n`).join(''));
         } catch (error) {
-            this.#failure = error;
+            this.#failure = error instanceof Error ? error : failed.of(String(error));
             return undefined;
         }
     }
@@ -116,8 +116,12 @@ export class Descent {
             }
             return [{ kind: 'tree', name: tree, path: '', step: 0 }];
         }
+        return this.#below(asked, answered.bytes);
+    }
+
+    #below(asked: Asked, bytes: Uint8Array): readonly Asked[] {
         const asking: Asked[] = [];
-        for (const { mode, name, object } of entriesOf(answered.bytes, asked.name.length / 2)) {
+        for (const { mode, name, object } of entriesOf(bytes, asked.name.length / 2)) {
             const reaching = asked.step < this.#steps.length;
             if (reaching && name !== this.#steps[asked.step]) {
                 continue;
