@@ -199,3 +199,12 @@ export function declared(
         return await machinefiles.declared(context, opened, key);
     };
 }
+
+// value: `declared` over this brick's own handle, opened by the core's `open`, reading as `compose` reads.
+export function followed(
+    project: Door,
+    open: (extension: Extension) => Open,
+    library?: Library,
+): ReturnType<typeof declared> {
+    return declared(project, open(compose(project, [], undefined, library)), library);
+}

@@ -84,12 +84,12 @@ function extending(file: string, read: Declared): readonly [Declared, readonly s
     return [own, many.map(String)];
 }
 
-// invariant: a file of a shared source, `@<source>/<name>`, extends names of the Library alone: a path it named would be
-// the owner's project read on a word the source wrote, so the chain is refused by that file before its parents are
-// read.
-function shared(file: string, parents: readonly string[]): void {
+// invariant: a file of a shared source, `@<source>/<name>`, extends names of the Library alone, and a bare name it
+// gives names a file of its own source: a path, or the owner's own Library, would be his files read on a word the
+// source wrote, so a path refuses the chain by that file before its parents are read, and `base` is `@<source>/base`.
+function shared(file: string, parents: readonly string[]): readonly string[] {
     if (!file.startsWith('@')) {
-        return;
+        return parents;
     }
     const path = parents.find((parent) => !libraryName(parent));
     if (path !== undefined) {
@@ -97,6 +97,8 @@ function shared(file: string, parents: readonly string[]): void {
             `${file}: a file of a shared source extends names of the Library alone, and ${path} is a path of the project`,
         );
     }
+    const source = file.slice(0, file.indexOf('/') + 1);
+    return parents.map((parent) => (parent.startsWith('@') ? parent : `${source}${parent}`));
 }
 
 class Resolver {
@@ -123,8 +125,8 @@ class Resolver {
         if (this.#done.size >= most) {
             throw badExtends.of(`${file}: a chain of more than ${String(most)} files`);
         }
-        const [own, parents] = extending(file, await this.#read(file));
-        shared(file, parents);
+        const [own, named] = extending(file, await this.#read(file));
+        const parents = shared(file, named);
         this.#done.set(file, undefined);
         const given = await this.#inherited(file, parents, path);
         const resolved = new Map<string, Given>();

@@ -38,7 +38,7 @@ import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
-    declared,
+    followed,
     compose as machinefile,
     resolved,
 } from './machine/machinefile/composition.ts';
@@ -159,15 +159,6 @@ function besideOf(grounds: Grounds): (given: Given) => Besides {
     };
 }
 
-// value: what a followed file declares under a key, read from the project or the program's Library.
-function followedOf(
-    project: Files,
-    given: Given,
-    library: Besides['library'],
-): ReturnType<typeof declared> {
-    return declared(project, given.open(machinefile(project, [], undefined, library)), library);
-}
-
 // invariant: root is made once, here, over the kernel the composition root hands. The parts, the Machinefile and the
 // plugins reach it through the one port that refuses every far call (`rooted`); the machines reach the guest's raw port
 // for the fleet's two fixed step lists alone, the admin key at a boot and the poweroff, none read from an input.
@@ -189,7 +180,7 @@ function spaced(grounds: Grounds): Spaces {
             }),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => followedOf(project, given, besides(given).library),
+        declared: (given) => followed(project, given.open, besides(given).library),
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
         here: (shelf) => here(shelf),
         lists: grounds.lists ?? [],
