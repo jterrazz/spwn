@@ -37,7 +37,8 @@ A machine is reached from the window by two calls, `machines.ssh` and `machines.
 | `build.rs`                   | the panel built, and the table of its stories                                                                               |
 | `tauri.conf.json`            | the name, the identifier, the window and the icons of the application                                                       |
 | `icons/source/`              | the Dock icon B Écho (`spwn-icon.svg`, its finished Default), and the menu bar's M2 Plein marks (amendments 161, 171, 172)  |
-| `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`, written by hand for a later Xcode build, which no build here reads                 |
+| `icons/source/AppIcon.icon/` | B Écho's two layers and its `icon.json`: the source of `icons/Assets.car`, its sum recorded in `AppIcon.icon.sha256`        |
+| `icons/Assets.car`           | the Dock icon in every appearance, compiled by `actool` on `development-macos` (the build VM has no Xcode) and copied into the bundle, which `Info.plist` names by `CFBundleIconName`; `icon.icns` stays for `CFBundleIconFile` |
 | `icons/`                     | what `../specs/bench/build-icons.sh` renders of them: the iconset, `icon.icns`, the PNGs Tauri reads, the mark at 1x and 2x |
 
 ## The menu bar

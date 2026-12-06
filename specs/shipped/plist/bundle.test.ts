@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import {
     app,
     bundled,
+    bundledCatalogue,
+    catalogue,
     commandLine,
     demoSaid,
     engine,
@@ -29,6 +31,19 @@ describe('bundle', () => {
 
         // Then - the sentence was merged into the bundle's own
         expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
+    });
+
+    // invariant: the Dock icon ships in every appearance: the bundle holds the compiled catalogue and names it, and keeps
+    // the `.icns` named by CFBundleIconFile beside it for the systems and the tools that read no catalogue.
+    test('the bundle holds the icon catalogue and names it beside its icns', () => {
+        // Given - the Info.plist and the resources of the app build-next.sh built
+        const plist = readFileSync(bundled, 'utf8');
+
+        // Then - the catalogue is the committed one, both keys are set, and the icns is there
+        expect(readFileSync(bundledCatalogue).equals(readFileSync(catalogue))).toBe(true);
+        expect(stringOf(plist, 'CFBundleIconName')).toBe('AppIcon');
+        expect(stringOf(plist, 'CFBundleIconFile')).toBe('icon');
+        expect(existsSync(`${app}/Contents/Resources/icon.icns`)).toBe(true);
     });
 
     test('the bundle installed as Spwn Next is a release: its window holds no demo, so it draws the engine', () => {
