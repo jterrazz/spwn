@@ -24,7 +24,9 @@ describe('released', () => {
 
         // When - the check and the first build are found
         const checked = lines.findIndex((line) => line.includes('make -s memory-released'));
-        const built = lines.findIndex((line) => line.includes('make -s darwin'));
+        const built = lines.findIndex(
+            (line) => line.includes('make -s ') && !line.includes('make -s memory-released'),
+        );
 
         // Then - the check runs, and before the build
         expect([checked !== -1, checked < built]).toStrictEqual([true, true]);
