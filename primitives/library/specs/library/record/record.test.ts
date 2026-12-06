@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 import { compose } from '../../../composition.ts';
 import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
-import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import type { Clone, Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import { unreached } from '../__setup__/clones.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { tools } from '../__setup__/sources.ts';
 
@@ -128,6 +129,7 @@ async function told(held: Kept): Promise<unknown> {
         const record = new Tampered([held]);
         const program = new Program({
             calls: compose({
+                clone: unreached,
                 copies: { at, open: standing },
                 git,
                 open: standing,
@@ -190,6 +192,56 @@ describe('record', () => {
         );
     });
 
+    // invariant: a record that names a clone the owner keeps is read as anyone's: a clone that is no clean absolute path
+    // is refused by every call that reads it, and git never runs in it.
+    test('a record whose clone is no clean absolute path is refused, and git never runs in it', async () => {
+        // Given - records of a clone by a relative path, a path that climbs, the root, and a path with a new line
+        const asked: string[] = [];
+        const ran = async (verb: string, at: string): Promise<never> => {
+            asked.push(`${verb} ${at}`);
+            return await Promise.reject(new Error('git ran in the clone'));
+        };
+        const clone: Clone = {
+            blob: async (_context, at) => await ran('blob', at),
+            dirty: async (_context, at) => await ran('dirty', at),
+            entries: async (_context, at) => await ran('entries', at),
+            head: async (_context, at) => await ran('head', at),
+            origin: async (_context, at) => await ran('origin', at),
+        };
+        const records: readonly Kept[] = ['fleet', '/work/../fleet', '/', '/work/fleet\n'].map(
+            (path) => ({ address: tools, clone: path, commit: laid, folder: '', name: 'acme' }),
+        );
+
+        // When - each is read by the list of the sources, their update and the list of the Library
+        const exits = [];
+        for (const held of records) {
+            const program = new Program({
+                calls: compose({
+                    clone,
+                    copies: { at: '/copies', open: standing },
+                    git: laying().git,
+                    open: standing,
+                    project: bare,
+                    root: '/yours',
+                    shipped: new Mapped(),
+                    sources: new Tampered([held]),
+                }).calls,
+                name: 'spwn',
+            });
+            for (const args of [
+                ['sources', 'list'],
+                ['sources', 'update'],
+                ['library', 'list'],
+            ]) {
+                const [exit] = await program.told(background(), args);
+                exits.push(exit);
+            }
+        }
+
+        // Then - every call refused it, and git never ran in any clone
+        expect([exits, asked]).toStrictEqual([Array.from({ length: 12 }, () => 1), []]);
+    });
+
     // invariant: the list and the show of the Library check the record again themselves, whatever an update did: a
     // source whose copy stands at the commit its record holds, whole and clean, is still refused when the record holds
     // an address `sources add` would refuse, and none of its files is read.
@@ -200,6 +252,7 @@ describe('record', () => {
         const { git, runs } = laying();
         const program = new Program({
             calls: compose({
+                clone: unreached,
                 copies: {
                     at: '/copies',
                     open: async (path) =>

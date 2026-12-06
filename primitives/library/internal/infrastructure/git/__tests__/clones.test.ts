@@ -1,0 +1,134 @@
+import { background } from '@spwn/core/kernel/confirmation/context';
+
+import { errNotExist } from '../../../../contract/ports.ts';
+import type { Clone, Entry } from '../../../../contract/ports.ts';
+import { errMoved } from '../../../application/gateway/gateways.ts';
+import { Clones } from '../clones.ts';
+
+const context = background();
+
+const [one, two] = ['a'.repeat(40), 'b'.repeat(40)];
+const encoder = new TextEncoder();
+
+// value: an entry of a file of a commit, whose object is its text.
+function file(path: string, text: string, mode = '100644'): Entry {
+    return { mode, object: text, path, size: encoder.encode(text).length, type: 'blob' };
+}
+
+// value: git in a clone whose HEAD is `head`, each commit its entries, each object read as its own name, and which
+// says each run it is asked.
+function cloneOf(
+    head: string,
+    commits: Readonly<Record<string, readonly Entry[]>>,
+): Clone & { readonly asked: string[] } {
+    const asked: string[] = [];
+    return {
+        asked,
+        blob: async (_context, _clone, object) => {
+            asked.push(`blob ${object}`);
+            return await Promise.resolve(encoder.encode(object));
+        },
+        dirty: async () => await Promise.resolve(3),
+        entries: async (_context, _clone, commit) => {
+            asked.push(`entries ${commit}`);
+            return await Promise.resolve(commits[commit] ?? []);
+        },
+        head: async () => {
+            asked.push('head');
+            return await Promise.resolve(head);
+        },
+        origin: async () => await Promise.resolve('git@github.com:acme/fleet.git'),
+    };
+}
+
+// value: the error a promise ends with, or undefined when it ends with none.
+async function failure(running: Promise<unknown>): Promise<unknown> {
+    try {
+        await running;
+        return undefined;
+    } catch (error) {
+        return error;
+    }
+}
+
+describe('clones', () => {
+    test('a clone is read at the commit its record holds, through its objects, whatever its work tree holds', async () => {
+        // Given - a clone at one commit holding a file and a folder below it
+        const clone = cloneOf(one, {
+            [one]: [file('plugins/git.yaml', 'kind: plugin\n'), file('packs/web/README', 'web')],
+        });
+        const tree = await new Clones(clone).tree(context, '/work/fleet', '', one);
+
+        // When - its root and a folder are listed, a file is read and a path that holds nothing is asked
+        const [root, plugins, read, held, none] = [
+            await tree.list(context, '.'),
+            await tree.list(context, 'plugins'),
+            new TextDecoder().decode(await tree.read(context, 'plugins/git.yaml')),
+            await tree.stat(context, 'packs/web'),
+            await failure(tree.read(context, 'plugins/zed.yaml')),
+        ];
+
+        // Then - the tree is the commit's, read through its object
+        expect({ held, none, plugins, read, root }).toStrictEqual({
+            held: 'folder',
+            none: errNotExist,
+            plugins: [{ folder: false, name: 'git.yaml' }],
+            read: 'kind: plugin\n',
+            root: [
+                { folder: true, name: 'packs' },
+                { folder: true, name: 'plugins' },
+            ],
+        });
+        expect(clone.asked).toStrictEqual(['head', `entries ${one}`, 'blob kind: plugin\n']);
+    });
+
+    test('a clone whose HEAD moved from the commit its record holds is refused before any of its files is read', async () => {
+        // Given - a clone whose HEAD is another commit than the record's
+        const clone = cloneOf(two, { [one]: [file('plugins/git.yaml', 'kind: plugin\n')] });
+
+        // When - it is read at the record's commit
+        const told = await failure(new Clones(clone).tree(context, '/work/fleet', '', one));
+
+        // Then - it is errMoved, and nothing of its tree was asked
+        expect([told, clone.asked]).toStrictEqual([errMoved, ['head']]);
+    });
+
+    test.each([
+        ['a link', '120000'],
+        ['a submodule', '160000'],
+    ])('a commit that holds %s fails the whole read', async (_name, mode) => {
+        // Given - a commit holding a file and one entry of that mode
+        const clone = cloneOf(one, {
+            [one]: [
+                file('plugins/git.yaml', 'kind: plugin\n'),
+                {
+                    ...file('plugins/out.yaml', '/etc/passwd', mode),
+                    type: mode === '160000' ? 'commit' : 'blob',
+                },
+            ],
+        });
+
+        // When - the clone is read
+        const told = await failure(new Clones(clone).tree(context, '/work/fleet', '', one));
+
+        // Then - the whole read fails, and no object was read
+        expect(told).toBeInstanceOf(Error);
+        expect(clone.asked.filter((asked) => asked.startsWith('blob'))).toStrictEqual([]);
+    });
+
+    test('what changed between two commits is every path added, removed or holding another object, sorted', async () => {
+        // Given - two commits of a clone
+        const clone = cloneOf(two, {
+            [one]: [file('a.yaml', 'a'), file('b.yaml', 'b'), file('c.yaml', 'c')],
+            [two]: [file('a.yaml', 'a'), file('b.yaml', 'B'), file('d.yaml', 'd')],
+        });
+
+        // When - what changed between them is asked, and between one and itself
+        const clones = new Clones(clone);
+        const changed = await clones.changed(context, '/work/fleet', one, two);
+        const none = await clones.changed(context, '/work/fleet', one, one);
+
+        // Then - the three paths that differ, and none
+        expect([changed, none]).toStrictEqual([['b.yaml', 'c.yaml', 'd.yaml'], []]);
+    });
+});

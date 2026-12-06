@@ -11,7 +11,7 @@ import { temporaryFolder } from '../../../internal/infrastructure/local/__tests_
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
-import { found, overFiles, plainly, unreached } from './__setup__/repository.ts';
+import { found, overFiles, plainly, unreached } from '../__setup__/repository.ts';
 
 const places = new Places(temporaryFolder);
 

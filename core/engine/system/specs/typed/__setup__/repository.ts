@@ -1,12 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createSystem, git, realKernel } from '../../../../composition.ts';
-import type { Git, Locks } from '../../../../contract/git.ts';
-import type { Runner } from '../../../../contract/local.ts';
-import { ending } from '../../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
-import type { Places } from '../../../__setup__/installed.ts';
-import { context } from '../../../__setup__/plan.ts';
+import { createSystem, git, realKernel } from '../../../composition.ts';
+import type { Git, Locks } from '../../../contract/git.ts';
+import type { Runner } from '../../../contract/local.ts';
+import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
+import type { Places } from '../../__setup__/installed.ts';
+import { context } from '../../__setup__/plan.ts';
 
 // value: the folders a proof finds git in, never the PATH of the process that runs it.
 export const found = '/usr/local/bin:/usr/bin:/bin';

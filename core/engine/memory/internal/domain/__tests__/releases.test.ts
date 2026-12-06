@@ -88,4 +88,39 @@ describe('releases', () => {
         );
         expect(releases[0]).toStrictEqual({ release: 'switch', stamp: 379_964_600 });
     });
+
+    test("the switch's memory is brought to fleet-source with every row as it was, a source that names no clone kept whole", () => {
+        // Given - the rows of a memory of the switch: a shared source copied by the program, and a machine
+        const source = new TextEncoder().encode(
+            '{"kind":"source","name":"acme","address":"https://github.com/acme/tools.git","commit":"c"}',
+        );
+        const rows = new Map([
+            ['sources.followed acme', source],
+            ['machine.machines dev', new TextEncoder().encode('{"kind":"machine"}')],
+        ]);
+        const written: string[] = [];
+
+        // When - every step from the switch's stamp runs over them
+        for (const step of stepsFrom(379_964_600, releases)) {
+            step({
+                delete: (store, key) => {
+                    written.push(`delete ${store} ${key}`);
+                },
+                list: (store) =>
+                    [...rows]
+                        .filter(([at]) => at.startsWith(`${store} `))
+                        .map(([at, bytes]) => ({
+                            document: bytes,
+                            key: at.split(' ')[1] ?? '',
+                            store,
+                        })),
+                put: (store, key) => {
+                    written.push(`put ${store} ${key}`);
+                },
+            });
+        }
+
+        // Then - one step ran, and it wrote and deleted nothing
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([1, []]);
+    });
 });

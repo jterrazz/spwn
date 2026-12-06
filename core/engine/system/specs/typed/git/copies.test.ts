@@ -21,7 +21,7 @@ import {
     overFiles,
     second,
     twice,
-} from './__setup__/repository.ts';
+} from '../__setup__/repository.ts';
 
 const places = new Places(temporaryFolder);
 
