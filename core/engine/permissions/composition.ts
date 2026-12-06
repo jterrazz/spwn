@@ -4,7 +4,8 @@ import type { Runner } from '../system/contract/local.ts';
 import { ask, list, tell } from './contract/permissions.ts';
 import type { Told } from './internal/application/gateway/gateway.ts';
 import { Permissions } from './internal/application/permissions.ts';
-import { Heard, Settings } from './internal/infrastructure/macos/settings.ts';
+import { Settings } from './internal/infrastructure/macos/settings.ts';
+import { Heard } from './internal/infrastructure/memory/heard.ts';
 
 // value: what the window of the app told the engine, which a proof hands the brick in place of the window.
 export type { Told } from './internal/application/gateway/gateway.ts';

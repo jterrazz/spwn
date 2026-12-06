@@ -246,7 +246,10 @@ describe('guide', () => {
             false,
             'none',
             ['Next', 'Check again', 'Skip'],
-            { says: 'Not checked: no machine runs on this Mac to try a connection to.', state: 'done' },
+            {
+                says: 'Not checked: no machine runs on this Mac to try a connection to.',
+                state: 'done',
+            },
         ]);
     });
 

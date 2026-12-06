@@ -138,8 +138,7 @@ describe('framed', () => {
             'around/guide/local-network',
         );
 
-        // Then - the engine path reads no permission, and the demo draws the reference's state; the engine path's
-        // Local Network offers a Check closed until the read, never an Ask (plan amendment 195 (a))
+        // Then - the engine path reads nothing, the demo draws the reference; a closed Check, never an Ask (195 (a))
         expect([badge(engine), badge(demo)]).toStrictEqual([
             { text: 'Not read', tone: 'plain' },
             { text: 'Checking', tone: 'busy' },

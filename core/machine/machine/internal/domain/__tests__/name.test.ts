@@ -28,10 +28,9 @@ describe('name', () => {
             computers.map((typed) => computerNamed(typed)),
         ];
 
-        // Then - each name is kept tidied, as typed otherwise; each other is refused for its form, or, This Mac's
-        // own word, for being it, one cause each (GUIDE-FIX finding 5)
+        // Then - each name kept tidied; each other refused for its form, or for being This Mac's word (finding 5)
         expect(judged).toStrictEqual([
-            taken.map(([, tidied]) => ({ name: tidied })),
+            taken.map(([, tidied]) => ({ name: tidied ?? '' })),
             refused.map(() => ({ refused: 'form' })),
             computers.map(() => ({ refused: 'this-mac' })),
         ]);

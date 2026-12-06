@@ -112,7 +112,10 @@ describe('init', () => {
 
         // When - init is asked with the name macOS gives a Mac mini, then with the name of no Mac
         const kept = await asked(place.socket, '{"call":"setup.init","input":{"name":"Mac Mini"}}');
-        const refused = await asked(place.socket, '{"call":"setup.init","input":{"name":"This Mac"}}');
+        const refused = await asked(
+            place.socket,
+            '{"call":"setup.init","input":{"name":"This Mac"}}',
+        );
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 

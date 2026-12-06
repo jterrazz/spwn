@@ -106,9 +106,11 @@ describe('serve', () => {
         const [read, log] = await status(() => async () => await Promise.resolve({ errno: 1 }));
 
         // Then - it reads nothing, and the log says the kernel could not read it, with its errno, never another user
-        expect([read, log.includes(`\tengine\t${unreadable(1)}\n`), log.includes(unanswered)]).toStrictEqual(
-            ['', true, false],
-        );
+        expect([
+            read,
+            log.includes(`\tengine\t${unreadable(1)}\n`),
+            log.includes(unanswered),
+        ]).toStrictEqual(['', true, false]);
     });
 
     test('testTheEngineAnswersNoPeerWhenNoUserIsRead', async () => {
@@ -116,11 +118,11 @@ describe('serve', () => {
         const [read, log] = await status(undefined);
 
         // Then - no connection is answered, and the log says it reads no peer, never another user
-        expect([read, log.includes(`\tengine\t${unreadAll}\n`), log.includes(unanswered)]).toStrictEqual([
-            '',
-            true,
-            false,
-        ]);
+        expect([
+            read,
+            log.includes(`\tengine\t${unreadAll}\n`),
+            log.includes(unanswered),
+        ]).toStrictEqual(['', true, false]);
     });
 
     test('a socket that listens and a connection over the network are never the engine own user', async () => {
