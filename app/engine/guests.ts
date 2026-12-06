@@ -22,17 +22,37 @@ function recordedSum(bytes: Uint8Array): string {
     return /^[0-9a-fA-F]{64}$/u.test(first) ? first.toLowerCase() : '';
 }
 
-// invariant: a program embedded compressed is unpacked only when it is read, one at a time, and held to the sum its
-// build recorded before it is handed: one that does not unpack, or whose bytes differ, is refused, so a half-built or
-// swapped program is never written into a machine. Nothing is kept between two reads.
-function reader(file: Embedded, name: string, sum: string): () => Promise<Uint8Array> {
-    return async () => {
-        const bytes = Bun.zstdDecompressSync(await file.bytes());
-        if (new Bun.CryptoHasher('sha256').update(bytes).digest('hex') !== sum) {
-            throw new Error(`the program for ${name} does not hold to the sum its build recorded`);
-        }
-        return bytes;
+// value: the turns of the writes: each task runs once every task asked before it ended, whether it failed or not.
+type Turns = <T>(task: () => Promise<T>) => Promise<T>;
+
+function turns(): Turns {
+    let last: Promise<unknown> = Promise.resolve();
+    return async <T>(task: () => Promise<T>): Promise<T> => {
+        const mine = last.then(task);
+        last = mine.then(
+            () => undefined,
+            () => undefined,
+        );
+        return await mine;
     };
+}
+
+// invariant: a program embedded compressed is unpacked only when it is lent, once its turn among every guest's
+// program has come, and held to the sum its build recorded before it is handed: one that does not unpack, or whose
+// bytes differ, is refused, so a half-built or swapped program is never written into a machine. It is let go when the
+// write it was lent for ends, before the next is unpacked, so at most one program is unpacked at a time, however many
+// machines start together (plan amendment 173). Nothing is kept between two loans.
+function reader(file: Embedded, name: string, sum: string, turn: Turns): Guest['lend'] {
+    return async (use) =>
+        await turn(async () => {
+            const bytes = Bun.zstdDecompressSync(await file.bytes());
+            if (new Bun.CryptoHasher('sha256').update(bytes).digest('hex') !== sum) {
+                throw new Error(
+                    `the program for ${name} does not hold to the sum its build recorded`,
+                );
+            }
+            return await use(bytes);
+        });
 }
 
 // invariant: a guest's program is shipped only embedded compressed, `<os>-<arch>.program.zst`, beside the sum the build
@@ -47,6 +67,7 @@ export async function guests(files: readonly Embedded[]): Promise<readonly Guest
         }
     }
     const shippedOnes: Guest[] = [];
+    const turn = turns();
     for (const file of files.toSorted((one, other) => (one.name < other.name ? -1 : 1))) {
         if (!file.name.endsWith(packed)) {
             continue;
@@ -63,7 +84,7 @@ export async function guests(files: readonly Embedded[]): Promise<readonly Guest
         }
         shippedOnes.push({
             arch: system.arch,
-            bytes: reader(file, name, sum),
+            lend: reader(file, name, sum, turn),
             os: system.os,
             sum,
             version,
