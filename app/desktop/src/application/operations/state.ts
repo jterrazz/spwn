@@ -99,6 +99,9 @@ export function heard(operations: Operations, fed: Fed): Operations {
             if (held !== undefined && !unended(held) && unended(operation)) {
                 return operations;
             }
+            if (refusedUnclaimed(operation)) {
+                return { ...operations, all: operations.all.filter((one) => one.id !== operation.id) };
+            }
             return {
                 ...operations,
                 all: placedIn(operations.all, operation),
@@ -138,6 +141,17 @@ export function shown(operations: Operations): readonly Operation[] {
 // value: the call that makes a machine, whose machine is drawn before the engine lists it.
 export const MAKE = 'machines.create';
 
+// value: whether an operation is a make refused before its claim named its machine: the engine keeps nothing of it, and
+// its asker heard why in its sheet (LA-L4 read finding 5).
+function refusedUnclaimed(operation: Operation): boolean {
+    return (
+        operation.call === MAKE &&
+        operation.target.kind === 'machine' &&
+        operation.target.name === '' &&
+        operation.state === 'failed'
+    );
+}
+
 // value: the endings a place keeps drawing until the owner dismisses them: a failure and an interruption.
 const KEPT: ReadonlySet<string> = new Set(['failed', 'interrupted']);
 
@@ -156,7 +170,12 @@ function drawn(operations: Operations, operation: Operation): boolean {
 export function making(operations: Operations): readonly Operation[] {
     const made = new Map<string, Operation>();
     for (const one of operations.all) {
-        if (one.call === MAKE && one.target.kind === 'machine' && drawn(operations, one)) {
+        if (
+            one.call === MAKE &&
+            one.target.kind === 'machine' &&
+            one.target.name !== '' &&
+            drawn(operations, one)
+        ) {
             made.set(one.target.name, one);
         }
     }
