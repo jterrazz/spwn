@@ -184,8 +184,7 @@ export type Spawn = {
 // value: how a program ended: its exit code, or the signal that ended it.
 export type Exit = { readonly code: number } | { readonly signal: string };
 
-// value: a program started: its process, its input written, each write handed on to it before it answers, and ended,
-// the next bytes of each of its two streams,
+// value: a program started: its process, its input written and ended, the next bytes of each of its two streams,
 // nothing once one ended or when it was handed this process's own, the letting go of this process's ends of those two
 // streams, a read waiting on one then answering nothing, and its end.
 export type Child = {
