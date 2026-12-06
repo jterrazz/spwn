@@ -47,8 +47,7 @@ onGuest('a clone pinned on the real system', () => {
         // When - its head, its commit's tree and the file's object are read
         const said = await typed.head(context, at);
         const entries = await typed.entries(context, at, commit);
-        const [entry] = entries;
-        const bytes = await typed.blob(context, at, blob, entry?.size ?? 0);
+        const bytes = await typed.blob(context, at, blob);
 
         // Then - HEAD is the commit, its tree is its own, one file, and the file is the commit's own bytes
         expect([

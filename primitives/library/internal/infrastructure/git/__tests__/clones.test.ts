@@ -13,7 +13,7 @@ const encoder = new TextEncoder();
 
 // value: an entry of a file of a commit, whose object is its text.
 function file(path: string, text: string, mode = '100644'): Entry {
-    return { mode, object: text, path, size: encoder.encode(text).length, type: 'blob' };
+    return { mode, object: text, path, type: 'blob' };
 }
 
 // value: git in a clone whose HEAD is `head`, each commit its entries, each object read as its own name, and which
@@ -168,28 +168,29 @@ describe('clones', () => {
     });
 
     // invariant: a file of a clone is read at most at the bytes a file of the Library is read at, as a file of a copy
-    // is: one past them is refused by its size before its object is read.
-    test('a file of a clone past 1 MiB is refused before its object is read, and one of 1 MiB is read', async () => {
+    // is: one past them is refused, its bytes never answered.
+    test('a file of a clone past 1 MiB is refused, and one of 1 MiB is read', async () => {
         // Given - a commit holding a file of 1 MiB and one a byte past it
         const most = 1_048_576;
         const clone = cloneOf(one, {
-            [one]: [
-                { ...file('plugins/full.yaml', 'full'), size: most },
-                { ...file('plugins/past.yaml', 'past'), size: most + 1 },
-            ],
+            [one]: [file('plugins/full.yaml', 'full'), file('plugins/past.yaml', 'past')],
         });
-        const tree = await new Clones(clone).tree(context, '/work/fleet', '', one);
+        const sized = {
+            ...clone,
+            blob: async (asked: Context, at: string, object: string) => {
+                await clone.blob(asked, at, object);
+                return new Uint8Array(object === 'full' ? most : most + 1);
+            },
+        };
+        const tree = await new Clones(sized).tree(context, '/work/fleet', '', one);
 
         // When - each is read
         const [full, past] = [
-            await failure(tree.read(context, 'plugins/full.yaml')),
+            await tree.read(context, 'plugins/full.yaml'),
             await failure(tree.read(context, 'plugins/past.yaml')),
         ];
 
-        // Then - the first is read, the second refused, its object never asked
-        expect([full, past instanceof Error]).toStrictEqual([undefined, true]);
-        expect(clone.asked.filter((asked) => asked.startsWith('blob'))).toStrictEqual([
-            'blob full',
-        ]);
+        // Then - the first is read whole, the second refused
+        expect([full.length, past instanceof Error]).toStrictEqual([most, true]);
     });
 });
