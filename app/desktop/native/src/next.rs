@@ -253,18 +253,57 @@ pub enum Quitted {
 
 // invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
 // it, within `QUIT_PATIENCE` (plan amendment 162; LA-L4 finding 2: an engine that takes the call and never answers never
-// holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner.
+// holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
+// silent in time is asked `engine.quit` with no word, which never cancels anything (LA-L4 read finding 4): what its
+// refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
 pub fn quitting(path: &Path) -> Quitted {
     quitting_within(path, QUIT_PATIENCE)
 }
 
 pub fn quitting_within(path: &Path, patience: Duration) -> Quitted {
-    let running = listed_within(path, patience).unwrap_or_default();
+    let running = match listed_within(path, patience) {
+        Some(running) => running,
+        None => match unconfirmed_within(path, patience) {
+            Some(running) => running,
+            None => vec![String::from(UNSAID)],
+        },
+    };
     if running.is_empty() {
         Quitted::Quit
     } else {
         Quitted::Ask(running)
     }
+}
+
+// value: the words before the operations an end cancels, as the engine's question names them (`ending.ts`).
+const CANCELLING: &str = "each told it was interrupted: ";
+
+// invariant: the operations an unconfirmed quit's refusal names, each after `CANCELLING`, split on ", ": a refusal that
+// names none, any other answer, or an engine that is not there names nothing; none heard when it said no line in time.
+fn unconfirmed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+    let answered = Mutex::new(None);
+    ask(path, "engine.quit", &json!({}), &Word::default(), &|heard| {
+        let named = match heard {
+            Heard::Line { line } => Some(cancelled(&line)),
+            Heard::Absent { .. } => Some(Vec::new()),
+            Heard::Lost { .. } | Heard::Ended => None,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = named;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
+    answered.into_inner().unwrap_or_default()
+}
+
+fn cancelled(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(says) = read.pointer("/failure/says").and_then(Value::as_str) else { return Vec::new() };
+    says.split_once(CANCELLING)
+        .map(|(_, named)| named.split(", ").filter(|one| !one.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default()
 }
 
 // value: what the engine's list names within the patience: none heard when it took the call and said no line in time;
