@@ -103,9 +103,10 @@ export class Machines {
         }
     }
 
+    // invariant: the fleet listed is its machines alone: a build guest is never one (LA-L8 F6).
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
         const fleet = await this.fleet(context, '');
-        return { machines: fleet.map((one) => shown(one)) };
+        return { machines: fleet.filter((one) => one.build !== true).map((one) => shown(one)) };
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {

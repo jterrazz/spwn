@@ -22,6 +22,9 @@ export type State = 'not-made' | 'running' | 'stopped';
 // gigabytes, left out when the host said none; and whether it is a throwaway, which `machines cleanup` deletes once it
 // is stopped, any other being kept.
 export type Machine = {
+    // value: a guest an image is built in, which the engine reaches as a machine while its image phase runs, and which
+    // is never listed as one (LA-L8 F6).
+    readonly build?: true;
     readonly disk?: number;
     readonly ephemeral?: boolean;
     readonly id: string;
