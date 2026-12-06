@@ -74,23 +74,39 @@ export function keptOwed(
         .map((store) => `untranslated.txt owes the store ${store}, and the port keeps it`);
 }
 
-// value: the stores whose rows hold a wall-clock time, each with the fields of its document that hold it; the key of
-// such a row begins with its time, up to the first `/`.
-const timed: ReadonlyMap<string, readonly string[]> = new Map([['journal.lines', ['at']]]);
+// value: the stores whose rows hold what no two runs share, each with the fields of its document that hold it and what
+// each is written as: a wall-clock time `<time>`, or an operation's random id `<id>`. A journal line's key begins with
+// its time, up to the first `/`; an operation's key is its id whole.
+const drawn: ReadonlyMap<
+    string,
+    { readonly fields: Readonly<Record<string, string>>; readonly key: 'id' | 'time' }
+> = new Map([
+    ['engine.operations', { fields: { ended: '<time>', id: '<id>', started: '<time>' }, key: 'id' }],
+    ['journal.lines', { fields: { at: '<time>' }, key: 'time' }],
+]);
 
-// invariant: a row of a store that holds a time is read with that time written `<time>`, in its key and in each field
-// its document names, by the field's name and never by the look of the text; any other row is as it was.
+function keyOf(key: string, by: 'id' | 'time'): string {
+    if (by === 'id') {
+        return '<id>';
+    }
+    const cut = key.indexOf('/');
+    return cut === -1 ? key : `<time>${key.slice(cut)}`;
+}
+
+// invariant: a row of a store that holds a time or a random id is read with each written as `drawn` says, in its key
+// and in each field its document names, by the field's name and never by the look of the text; any other row is as it
+// was.
 export function unclockedRow(
     store: string,
     key: string,
     document: string,
 ): { readonly document: string; readonly key: string } {
-    const fields = timed.get(store);
-    if (fields === undefined) {
+    const found = drawn.get(store);
+    if (found === undefined) {
         return { document, key };
     }
-    const cut = key.indexOf('/');
-    const kept = cut === -1 ? key : `<time>${key.slice(cut)}`;
+    const { fields } = found;
+    const kept = keyOf(key, found.key);
     try {
         const read: unknown = JSON.parse(document);
         if (typeof read !== 'object' || read === null || Array.isArray(read)) {
@@ -98,7 +114,7 @@ export function unclockedRow(
         }
         const entries = Object.entries(read).map(([name, value]: [string, unknown]) => [
             name,
-            fields.includes(name) ? '<time>' : value,
+            fields[name] ?? value,
         ]);
         return { document: JSON.stringify(Object.fromEntries(entries)), key: kept };
     } catch {
@@ -121,14 +137,24 @@ function unclockedDumped(row: unknown): unknown {
     return { ...row, ...unclockedRow(String(row.store), row.key, row.document) };
 }
 
-// invariant: the answer of a dump of the memory is read with the time of each row written `<time>`, whichever engine
-// told it; an answer that holds no timed row, and any other answer, is as told.
+function placeOf(row: unknown): string {
+    return typeof row === 'object' && row !== null
+        ? [storeOf(row), 'key' in row ? String(row.key) : '', 'document' in row ? String(row.document) : ''].join('\n')
+        : '';
+}
+
+// invariant: the answer of a dump of the memory is read with the time and the random id of each row written as
+// `drawn` says, whichever engine told it, its rows then in the order of their store, key and document, since the
+// memory orders operations by an id no two runs share; an answer that holds no such row, and any other answer, is as
+// told.
 export function unclocked(line: string, told: string): string {
     const answer = callOf(line) === 'memory.dump' ? answerOf(told) : undefined;
     if (answer === undefined || !Array.isArray(answer.rows)) {
         return told;
     }
-    const rows = answer.rows.map(unclockedDumped);
+    const rows = answer.rows
+        .map(unclockedDumped)
+        .toSorted((left, right) => (placeOf(left) < placeOf(right) ? -1 : 1));
     return JSON.stringify(rows) === JSON.stringify(answer.rows)
         ? told
         : `${marshal({ answer: { ...answer, rows } })}\n`;
