@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
@@ -167,7 +168,8 @@ export class Images {
     // invariant: the image named is known before anything is fetched; one held at the digest this build pins is current
     // and fetched again by nobody, and with no name the images this Mac holds are the ones updated. An image built here
     // is built again, never fetched. An image of the Library named is built from its file, and is current once built
-    // from that file as it reads now and held (plan amendment 112).
+    // from that file as it reads now and held (plan amendment 112). Each image fetched is a step of its own, named
+    // `fetch <image>` by the image this build knows, never by the input.
     async update(context: Context, input: UpdateInput): Promise<Updated> {
         if (input.image !== '' && !this.known.some((one) => one.name === input.image)) {
             return await this.#shelf(context, input.image);
@@ -184,6 +186,7 @@ export class Images {
                 current.push(image.name);
                 continue;
             }
+            progressOf(context).step(`fetch ${image.name}`);
             await this.#fetching.during(image.name, async () => {
                 await saying(image.name, this.store.fetch(context, image));
             });

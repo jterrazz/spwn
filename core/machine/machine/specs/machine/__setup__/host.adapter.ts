@@ -1,3 +1,4 @@
+import { phased } from '../../../../../kernel/call/phased.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, unlocked } from '../../../contract/modes.ts';
@@ -80,20 +81,22 @@ export class Host implements Port {
 
     // invariant: a machine is made with the disk its order gives, else the one of the image, under the order's id or
     // the next number free.
-    async create(_context: Context, order: Order): Promise<string> {
-        if (this.images !== undefined && !this.images.includes(order.image)) {
-            throw noImage.of(order.image);
-        }
-        const id = free(order.id, (one) => this.#fleet.some((held) => held.id === one));
-        const given = sizedDisk(order.name, '', this.disk, order.size.disk);
-        this.#fleet.push({
-            disk: given === 0 ? this.disk : given,
-            ephemeral: order.ephemeral,
-            id,
-            name: order.name,
-            state: 'stopped',
+    async create(context: Context, order: Order): Promise<string> {
+        return await phased(context).claimed(async () => {
+            if (this.images !== undefined && !this.images.includes(order.image)) {
+                throw noImage.of(order.image);
+            }
+            const id = free(order.id, (one) => this.#fleet.some((held) => held.id === one));
+            const given = sizedDisk(order.name, '', this.disk, order.size.disk);
+            this.#fleet.push({
+                disk: given === 0 ? this.disk : given,
+                ephemeral: order.ephemeral,
+                id,
+                name: order.name,
+                state: 'stopped',
+            });
+            return await Promise.resolve(id);
         });
-        return await Promise.resolve(id);
     }
 
     async resize(_context: Context, id: string, size: Size): Promise<void> {

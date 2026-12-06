@@ -1,7 +1,14 @@
 import { interrupted } from '@spwn/core/engine/engine/contract';
-import { uncancellable, unknownOperation } from '@spwn/core/engine/engine/contract/operations';
+import {
+    uncancellable,
+    unknownOperation,
+    unmeasured,
+} from '@spwn/core/engine/engine/contract/operations';
 import type { Operation, Target } from '@spwn/core/engine/engine/contract/operations';
+import type { Measure } from '@spwn/core/kernel/call/progress';
 import { from } from '@spwn/core/kernel/failure/mode';
+
+import { measuredBy, stepsEnded, withStep } from './stepped.ts';
 
 export type { Operation } from '@spwn/core/engine/engine/contract/operations';
 
@@ -79,15 +86,16 @@ export function toldTo(tell: (operation: Operation) => void, operation: Operatio
 // asked of a work that then returned changes nothing: what was made reads `done`.
 function endedAs(one: Operation, end: End, ended: number): Operation {
     if (end.kind === 'returned') {
-        return { ...one, ended, state: 'done' };
+        return { ...one, ended, state: 'done', steps: stepsEnded(one.steps, 'done') };
     }
+    const steps = stepsEnded(one.steps, 'failed');
     if (end.by === 'engine' || from(end.error).mode.code === interrupted.code) {
-        return { ...one, ended, state: 'interrupted' };
+        return { ...one, ended, state: 'interrupted', steps };
     }
     if (one.state === 'cancelling') {
-        return { ...one, ended, state: 'cancelled' };
+        return { ...one, ended, state: 'cancelled', steps };
     }
-    return { ...one, ended, failure: from(end.error).mode.code, state: 'failed' };
+    return { ...one, ended, failure: from(end.error).mode.code, state: 'failed', steps };
 }
 
 // invariant: one registry of the operations of one engine: each registered with a random id once its word is given,
@@ -185,6 +193,24 @@ export class Operations {
         }
     }
 
+    // invariant: an operation that ended begins no step, and takes no measure since its end ended its running step; a
+    // measure is told to the watchers and never written to the store (JUDGEMENT-2026-12-05 section 1.4: the store
+    // never keeps a measure).
+    stepped(id: string, name: string): void {
+        const one = this.#held.get(id);
+        if (one !== undefined && unended.has(one.state)) {
+            this.#changed(withStep(one, name));
+        }
+    }
+
+    measured(id: string, measure: Measure): void {
+        const one = this.#held.get(id);
+        const changed = one === undefined ? undefined : measuredBy(one, measure);
+        if (changed !== undefined) {
+            this.#told(changed);
+        }
+    }
+
     ended(id: string, end: End): Operation | undefined {
         const one = this.#held.get(id);
         this.#cancels.delete(id);
@@ -221,15 +247,19 @@ export class Operations {
     }
 
     #changed(operation: Operation): void {
+        this.#told(operation);
+        this.#wrote(async (kept) => {
+            await kept.put(unmeasured(operation));
+        });
+        this.#pruned();
+    }
+
+    #told(operation: Operation): void {
         this.#held.delete(operation.id);
         this.#held.set(operation.id, operation);
         for (const tell of this.#watchers) {
             toldTo(tell, operation);
         }
-        this.#wrote(async (kept) => {
-            await kept.put(operation);
-        });
-        this.#pruned();
     }
 
     #pruned(): void {

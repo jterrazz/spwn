@@ -1,4 +1,5 @@
 import type { Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { Measure } from '../../../kernel/call/progress.ts';
 import { notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { declare, refillable } from '../../../kernel/record/record.ts';
@@ -19,9 +20,13 @@ import {
 // never by what its call was handed.
 export type Target = { readonly kind: string; readonly name: string };
 
-// value: one step of an operation, by its name and where it stands (`waits`, `running`, `done`, `failed`, `skipped`);
-// a step says no measure the engine keeps.
-export type Step = { readonly name: string; readonly state: string };
+// value: one step of an operation, by its name and where it stands (`waits`, `running`, `done`, `failed`, `skipped`),
+// and its last measure when its source gave one (LA-L3): told on the wire, never kept by the memory.
+export type Step = {
+    readonly measure?: Measure | undefined;
+    readonly name: string;
+    readonly state: string;
+};
 
 // value: an act that lasts, as the engine registers it once its word is given (LONG-ACTIONS section 3.3, as
 // JUDGEMENT-2026-12-05 section 1.4 amends it): a random id, its call, its target and label, who asked it, where it
@@ -42,7 +47,16 @@ export type Operation = {
     readonly target: Target;
 };
 
-const step = wire.document('Step', { name: wire.text(), state: wire.text() });
+const measure = wire.document('Measure', {
+    kind: wire.words('percent'),
+    size: wire.sometimes(wire.number()),
+    value: wire.number(),
+});
+const step = wire.document('Step', {
+    measure: wire.sometimes(measure),
+    name: wire.text(),
+    state: wire.text(),
+});
 const target = wire.document('Target', { kind: wire.text(), name: wire.text() });
 
 export const operation = wire.document('Operation', {
@@ -104,6 +118,11 @@ export const storedOperation = new Document<Stored>({
 // value: the memory's store of the operations, one row per operation by its id, which a reset empties: the engine
 // fills it again as acts last (LONG-ACTIONS section 3.3, "Persisted").
 export const operationsStore = declare('engine.operations', refillable, storedOperation);
+
+// value: an operation as the memory may keep it: its steps by their name and state alone, no measure.
+export function unmeasured(one: Operation): Operation {
+    return { ...one, steps: one.steps.map((each) => ({ name: each.name, state: each.state })) };
+}
 
 export function stored(one: Operation): Stored {
     const { ended, started, ...rest } = one;

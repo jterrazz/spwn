@@ -1,27 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, guests, marked, ownTart } from '../__setup__/life.ts';
+import type { placed } from '../__setup__/homes.ts';
+import { answers, endedWithin, opened, soon, unmade } from '../__setup__/homes.ts';
+import { call } from '../__setup__/life.ts';
+import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
 });
-
-// value: what a call still unanswered once the proof stopped waiting for it says.
-async function heldPast(ms: number): Promise<string> {
-    await Bun.sleep(ms);
-    return 'held';
-}
-
-// value: the emulated `tart` of the proof, whose pull from the registry holds until the file `release` exists.
-function pulling(runs: string, release: string): string {
-    const to = "at(args[2] ?? '')";
-    return guests(runs).replace(
-        "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
-    );
-}
 
 // value: whether a line asked of the engine answered, and within 500 ms of being asked.
 async function quickly(
@@ -33,13 +20,7 @@ async function quickly(
     return [answer.startsWith('{"answer":'), Bun.nanoseconds() - asked < 500_000_000];
 }
 
-// value: the code of the failure a line says, or the line itself when it says none.
-function codeOf(line: string): string {
-    return /^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
-}
-
-// value: an engine of a marked home, a machine image base held, whose own `tart` holds its pull of macos until the
-// proof writes `release`; macos is asked, and the proof goes on once its clone holds.
+// value: an engine as `pullHeld` opens it; macos is asked, and the proof goes on once its clone holds.
 async function fetchingMacos(): Promise<{
     readonly engine: ReturnType<typeof opened>;
     readonly fetching: Promise<string>;
@@ -47,23 +28,9 @@ async function fetchingMacos(): Promise<{
     readonly place: ReturnType<typeof placed>;
     readonly release: string;
 }> {
-    const place = placed();
-    const runs = join(homed(), 'tart-runs');
-    const release = join(place.machines, 'release');
-    marked(place.home);
-    ownTart(place, pulling(runs, release));
-    const base = join(place.machines, 'vms', 'base');
-    mkdirSync(base, { mode: 0o700, recursive: true });
-    writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
-    const engine = opened(place.home, {
-        PATH: '/usr/bin:/bin',
-        SPWN_MACHINES_HYPERVISOR: 'tart',
-    });
-    const opening = await soon(async () => await answers(place.socket));
+    const { engine, opening, place, release, runs } = await pullHeld();
     const fetching = call(place, '{"call":"images.update","input":{"image":"macos"}}');
-    const pulled = await soon(
-        () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone ghcr.io/'),
-    );
+    const pulled = await soon(() => pulls(runs) > 0);
     return { engine, fetching, held: [opening, pulled], place, release };
 }
 
@@ -170,6 +137,124 @@ describe('fetched', () => {
             listed.includes('"kind":"operation"'),
             ended,
         ]).toStrictEqual([[true, true], true, true, true, false, 0]);
+    }, 60_000);
+
+    test('testTwoMakesFromAnAbsentImageShareOnePull: two makes from macos asked while it is absent run one tart pull, the reads answer and both machines read not made during it, then both are made', async () => {
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, which this Mac does not hold
+        const { engine, opening, place, release, runs } = await pullHeld();
+
+        // When - dev and lab are made from macos at once, and the reads are asked while the pull holds
+        const made = Promise.all([
+            call(place, '{"call":"machines.create","input":{"name":"dev","image":"macos"}}'),
+            call(place, '{"call":"machines.create","input":{"name":"lab","image":"macos"}}'),
+        ]);
+        const pulled = await soon(() => pulls(runs) > 0);
+        await Bun.sleep(300);
+        const reads = [
+            await quickly(place, '{"call":"machines.list","input":{}}'),
+            await quickly(place, '{"call":"images.list","input":{}}'),
+            await quickly(place, '{"call":"pages.read","input":{"page":"machine/overview"}}'),
+        ];
+        const navigated = await call(place, '{"call":"navigation.read","input":{}}');
+        const during = await call(place, '{"call":"machines.list","input":{}}');
+        const needs = await call(place, '{"call":"needs.list","input":{}}');
+        const held = !existsSync(join(place.machines, 'vms', 'macos', 'config.json'));
+        writeFileSync(release, '', { mode: 0o600 });
+        const answered = await Promise.race([made, heldPast(20_000)]);
+        const listed = await call(place, '{"call":"operations.list","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - one pull ran, the reads answered during it, both read not made needing nothing, then both were made
+        expect([
+            opening,
+            pulled,
+            reads,
+            navigated.startsWith('{"answer":'),
+            held,
+            needs,
+            /"id":"dev","name":"dev","state":"not-made"/u.test(during),
+            /"id":"lab","name":"lab","state":"not-made"/u.test(during),
+            answered,
+            pulls(runs),
+            [...listed.matchAll(/"call":"(?<call>[a-z.]+)"[^}]*"state":"(?<state>[a-z]+)"/gu)]
+                .map((one) => `${one.groups?.call ?? ''} ${one.groups?.state ?? ''}`)
+                .toSorted(),
+            ended,
+        ]).toStrictEqual([
+            true,
+            true,
+            [
+                [true, true],
+                [true, true],
+                [true, true],
+            ],
+            true,
+            true,
+            '{"answer":{"needs":[],"counts":[]}}',
+            true,
+            true,
+            [
+                '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+                '{"answer":{"id":"lab","name":"lab","state":"stopped","disk":50}}',
+            ],
+            1,
+            ['images.update done', 'machines.create done', 'machines.create done'],
+            0,
+        ]);
+    }, 60_000);
+
+    test('testAnInterruptedMakeIsNotMadeAndDeleted: a make whose engine was killed while it followed a pull reads not made, its operation interrupted, and is deleted', async () => {
+        // Given - a marked home whose engine's own `tart` holds its pull of macos, and a make of dev from it
+        const { engine, opening, place, release, runs } = await pullHeld();
+        const making = call(
+            place,
+            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
+        );
+        const pulled = await soon(() => pulls(runs) > 0);
+
+        // When - the engine is killed, the pull let go, an engine opens the home again, and dev is deleted
+        engine.kill('SIGKILL');
+        await engine.exited;
+        await making;
+        writeFileSync(release, '', { mode: 0o600 });
+        const again = opened(place.home, {
+            PATH: '/usr/bin:/bin',
+            SPWN_MACHINES_HYPERVISOR: 'tart',
+        });
+        const answering = await soon(async () => await answers(place.socket));
+        const listed = await call(place, '{"call":"machines.list","input":{}}');
+        const operations = await call(place, '{"call":"operations.list","input":{}}');
+        const deleted = await call(
+            place,
+            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
+        );
+        const after = await call(place, '{"call":"machines.list","input":{}}');
+        await again.stdin.end();
+        const ended = await endedWithin(again);
+
+        // Then - dev reads not made, its make interrupted; its delete answers and the fleet no longer holds it
+        expect([
+            opening,
+            pulled,
+            answering,
+            listed.includes('{"id":"dev","name":"dev","state":"not-made"}'),
+            /"call":"machines\.create".*"state":"interrupted"/u.test(operations),
+            deleted,
+            after.startsWith('{"answer":{"machines":['),
+            after.includes('"id":"dev"'),
+            ended,
+        ]).toStrictEqual([
+            true,
+            true,
+            true,
+            true,
+            true,
+            '{"answer":{"id":"dev","name":"dev"}}',
+            true,
+            false,
+            0,
+        ]);
     }, 60_000);
 
     test('a restart asked while a held tart clone fetches macos names the fetch in its question, and confirmed, ends the fetch with an interrupted line and answers again', async () => {

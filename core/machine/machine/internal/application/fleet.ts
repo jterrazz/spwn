@@ -44,8 +44,11 @@ export type Given = {
     readonly reaching?: Reaching;
 };
 
+// value: the state of a machine whose make wrote its record and never its guest: no part beats or checks it.
+const notMade = 'not-made';
+
 // value: the fleet as the engine holds it: the calls anyone asks, and what only the engine does for the parts it hosts
-// and itself: finding a machine, naming the machines that are there, running a command on one and stopping it; the
+// and itself: finding a machine, naming the machines that are there, a machine not made left out, running a command on one and stopping it; the
 // way into its machines, whether Spwn made one, the guest's own program kept in one, and the same fleet whose copies
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
@@ -156,7 +159,7 @@ function fleetOf(
         made,
         names: async (context) => {
             const fleet = await machines.list(context, {});
-            return fleet.machines.map((one) => one.id);
+            return fleet.machines.filter((one) => one.state !== notMade).map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),

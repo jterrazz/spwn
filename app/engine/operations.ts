@@ -7,6 +7,8 @@ import {
 import type { Target } from '@spwn/core/engine/engine/contract/operations';
 import { bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { progressingOn } from '@spwn/core/kernel/call/progress';
+import type { Progress } from '@spwn/core/kernel/call/progress';
 import { operating } from '@spwn/core/kernel/command/operation';
 import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
 import { value, withCancel, withValue } from '@spwn/core/kernel/confirmation/context';
@@ -38,11 +40,19 @@ export function targetOf(call: string, keys: readonly Key[]): Target {
 const runningKey = Symbol('running');
 
 class Running {
+    readonly id: string;
     readonly mark: () => void;
 
-    constructor(mark: () => void) {
+    constructor(id: string, mark: () => void) {
+        this.id = id;
         this.mark = mark;
     }
+}
+
+// value: the id of the operation this context runs, none for an act that is no operation.
+export function operationOf(context: Context): string | undefined {
+    const held = value(context, runningKey);
+    return held instanceof Running ? held.id : undefined;
 }
 
 // invariant: an operation runs once its keys are taken: the handler this wraps, placed inside the one that takes them,
@@ -60,6 +70,27 @@ export function started(handler: Handler): Handler {
     };
 }
 
+// value: the context the work of the operation of that id runs in: what marks it running once its keys are taken, and
+// its progress, told through the registry.
+function runningIn(own: Context, registry: Operations, id: string): Context {
+    const progress: Progress = {
+        measure: (measure) => {
+            registry.measured(id, measure);
+        },
+        step: (name) => {
+            registry.stepped(id, name);
+        },
+    };
+    const marked = withValue(
+        own,
+        runningKey,
+        new Running(id, () => {
+            registry.running(id);
+        }),
+    );
+    return progressingOn(marked, progress);
+}
+
 // value: whether a call waits for its word or plans: either is no act yet (JUDGEMENT-2026-12-05 section 1.4).
 function unasked(context: Context, confirms: boolean): boolean {
     return isPlanning(context) || (confirms && !isGiven(context) && !isNamed(context));
@@ -69,7 +100,8 @@ function unasked(context: Context, confirms: boolean): boolean {
 // before it waits for any key. It runs in a context of its own, which the engine's end or its cancel ends and its
 // asker's hang-up never does: what its asker no longer reads is passed over, and its journal line is kept when it
 // ends (plan amendment 160, JUDGEMENT-2026-12-05 sections 1.4 and 1.5). It ends `interrupted` when the engine's end
-// ended it, `cancelled` when it threw once its cancel was asked.
+// ended it, `cancelled` when it threw once its cancel was asked. Its work is handed its progress, whose steps and
+// measures the registry tells on its lines.
 export function operated(
     handler: Handler,
     asked: {
@@ -102,13 +134,7 @@ export function operated(
                     tell(one);
                 }
             });
-            const running = withValue(
-                own,
-                runningKey,
-                new Running(() => {
-                    registry.running(begun.id);
-                }),
-            );
+            const running = runningIn(own, registry, begun.id);
             try {
                 const out = await handler.invoke(running, input, (document) => {
                     toldTo(() => each?.(document), begun);

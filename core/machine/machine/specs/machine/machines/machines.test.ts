@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { copy } from '../../../contract/machines.ts';
-import { unpinned, unreached } from '../../../contract/modes.ts';
+import { noMachine, unpinned, unreached } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
@@ -49,7 +49,7 @@ const pages: readonly Page[] = [
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, one
 // unplugged, two macOS running beside a third, a Mac whose start is not read locked down, and machines whose start
-// fails unpinned or unreached.
+// fails unpinned or unreached, and one whose make finds its record taken by another before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [{ name: 'dev', state: 'stopped' }];
@@ -71,9 +71,12 @@ function hosts() {
         ['pinless', unpinned],
         ['keyless', unreached],
     ]);
+    const lost = new Host({ name: 'dev', state: 'stopped' });
+    lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
     return {
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
+        onLost: over(lost, pages).calls,
         onMacs: over(macs, pages).calls,
         onUnkept: over(unkept, pages).calls,
         onUnlocked: over(locked, pages).calls,
@@ -129,6 +132,7 @@ const lines = [
     'machines.create | done | onHost | machines create new --image base | 0 | {"id":"new","name":"new","state":"stopped","disk":50} | ',
     'machines.create | machine.taken | onHost | machines create Dev --image base | 2 |  | machine.taken: Dev',
     'machines.create | machine.no-image | onHost | machines create box --image ghost | 2 |  | machine.no-image: ghost',
+    'machines.create | machine.no-machine | onLost | machines create box --image base | 2 |  | machine.no-machine: box',
     `machines.create | machine.bad-name | onHost | machines create ${long} --image base | 2 |  | machine.bad-name: ${long}`,
     'machines.create | machine.this-mac | onHost | machines create thismac --image base | 2 |  | machine.this-mac: thismac',
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',

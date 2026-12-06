@@ -1,5 +1,6 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command, Ran as Said } from '../../../../../engine/system/contract/local.ts';
+import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
@@ -8,6 +9,8 @@ import type { Bridged, Console, Technology } from '../../application/gateway/tec
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { Names } from './lock.ts';
+import { pulled } from './pulled.ts';
+import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
 import { listed, sizeOf, systemOf } from './system.ts';
@@ -128,23 +131,23 @@ export class Tart implements Technology {
     }
 
     // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
-    // source: anything else is refused before `tart` runs.
+    // source: anything else is refused before `tart` runs. The percent the pull prints is its operation's measure.
     async fetch(context: Context, name: string, source: string): Promise<Made> {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        return await this.#clone(context, name, { source, subject: '' });
+        return await this.#clone(context, name, {
+            heard: pulled(progressOf(context)),
+            source,
+            subject: '',
+        });
     }
 
     // invariant: `tart clone` runs only onto a name no guest holds, a name taken refused before it runs, under the lock
     // of the name from its first list to its last cleanup; a clone that fails, by its exit or by its run, leaves no
     // guest of its making: one the clone put in place before it failed is deleted, while a guest there before the
     // clone is never touched.
-    async #clone(
-        context: Context,
-        name: string,
-        from: { readonly source: string; readonly subject: string },
-    ): Promise<Made> {
+    async #clone(context: Context, name: string, from: Cloned): Promise<Made> {
         const release = await this.#names.take(context, name);
         try {
             const before = await this.guests(context);
@@ -162,14 +165,14 @@ export class Tart implements Technology {
     }
 
     // value: why a clone failed, none when it made its guest; a name a guest holds is thrown as `taken`.
-    async #cloning(
-        context: Context,
-        name: string,
-        from: { readonly source: string; readonly subject: string },
-    ): Promise<unknown> {
+    async #cloning(context: Context, name: string, from: Cloned): Promise<unknown> {
+        const command = this.#runs.command(['clone', from.source, name]);
         let ran: Said;
         try {
-            ran = await this.#runs.run(context, this.#runs.command(['clone', from.source, name]));
+            ran = await this.#runs.run(
+                context,
+                from.heard === undefined ? command : { ...command, heard: from.heard },
+            );
         } catch (error) {
             return error;
         }
