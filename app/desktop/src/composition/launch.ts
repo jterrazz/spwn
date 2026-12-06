@@ -1,4 +1,4 @@
-import type { Chooses, Engine, Stages } from '../application/gateway/engine.ts';
+import type { Chooses, Engine } from '../application/gateway/engine.ts';
 import type { Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
@@ -98,7 +98,7 @@ export function chosen(
         readonly unplaced?: string;
         readonly work: Work;
     },
-): Chooses & Engine & Stages {
+): Chooses & Engine {
     const { shell } = reached;
     if (launch.source === 'demo' && demo !== undefined) {
         return demo(launch.variant, shell);
@@ -110,9 +110,7 @@ export function chosen(
         hypervisorOf(transport),
         permittedBy(shell, reached.work),
     );
-    const images = imaged(around, imagesOf(transport), (ms, then) => {
-        windowTimer.after(ms, then);
-    });
+    const images = imaged(around, imagesOf(transport));
     const placed = unplacedIn(images, reached.unplaced);
     return refusedIn(placed, shell, reached.work);
 }

@@ -8,6 +8,8 @@ import type {
     PageRead,
 } from '@spwn/core/extension/display';
 
+import type { Fed, Operation } from '../operations/state.ts';
+
 /** The three spaces the window draws: the Machine space, and the two it shows as coming. */
 export type Space = 'agent' | 'machine' | 'os';
 
@@ -86,11 +88,14 @@ export type Planned =
  * pages it can read are `pages.list`, each with the line it reads where it is not open; a page is `pages.read`, by
  * the name its entry opens and under what is `asked` of it, answered once at first, before `read` returns, and
  * again each time what it holds changes. Reading asks the engine for nothing it would do: no page is a gesture. A
- * call a document declares is made by `act`, which answers later what it became, and never throws. The plan a call
- * would carry is read once by `plan`, a read with no word, before that call's word is asked; it never throws either.
+ * call a document declares is made by `act`, which answers later what it became, and never throws; a call that lasts
+ * tells `begun` the operation it started the moment the engine acks it, before it ends. The plan a call would carry is
+ * read once by `plan`, a read with no word, before that call's word is asked; it never throws either. An engine that
+ * holds operations feeds them, `operations`: every one it holds first, then each change, for the window's whole life.
  */
 export type Engine = {
-    readonly act: (call: Call) => Promise<Acted>;
+    readonly act: (call: Call, begun?: (operation: Operation) => void) => Promise<Acted>;
+    readonly operations?: (heard: (fed: Fed) => void) => () => void;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
     readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
@@ -127,24 +132,6 @@ export type Image = {
     readonly name: string;
     readonly state: 'absent' | 'fetching' | 'here' | 'older';
     readonly system: string;
-};
-
-/**
- * The stage of New machine made of an image this Mac does not hold: its `image` fetched first, then its `machine` made
- * of it; `step` says which of the two runs now.
- */
-export type Staged = {
-    readonly image: string;
-    readonly machine: string;
-    readonly step: 'fetch' | 'make';
-};
-
-/**
- * An engine that says the stage of a call made in stages: `heard` is told the one now at once, then each time it
- * changes, none once the call ended; what it returns hangs the following up.
- */
-export type Stages = {
-    readonly stages?: (heard: (stage: Staged | undefined) => void) => () => void;
 };
 
 /** The images asked of the engine once: `heard` is told them, or none when they could not be read. */

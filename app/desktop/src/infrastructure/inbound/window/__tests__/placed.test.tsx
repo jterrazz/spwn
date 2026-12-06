@@ -23,10 +23,11 @@ function made(name: string, state: string): Operation {
 }
 
 function fed(...operations: readonly Operation[]): Operations {
-    return operations.reduce(
-        (held, operation) => heard(held, { kind: 'changed', operation }),
-        NO_OPERATIONS,
-    );
+    let held = NO_OPERATIONS;
+    for (const operation of operations) {
+        held = heard(held, { kind: 'changed', operation });
+    }
+    return held;
 }
 
 const TREE: Navigation<Space> = {
@@ -82,7 +83,11 @@ describe('placed', () => {
     });
 
     test('cancel asks the engine operations.cancel of the operation’s id, after a plain yes', () => {
-        expect(cancelling(made('web', 'running'))).toStrictEqual({
+        // Given - web being made
+        const web = made('web', 'running');
+
+        // Then - its Cancel is the engine's cancel of its id, asking a yes
+        expect(cancelling(web)).toStrictEqual({
             arguments: { id: 'op-web' },
             asks: { kind: 'yes' },
             call: 'operations.cancel',

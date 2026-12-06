@@ -139,8 +139,16 @@ describe('imaged', () => {
     // invariant: the window fetches nothing before New machine: the engine's make fetches an absent image as a step of
     // invariant: its own and shares one fetch (LONG-ACTIONS section 3.3, "the window's own `fetchedFirst` is deleted").
     test.each([
-        ['an image this Mac does not hold is the engine’s to fetch', 'macos', ['machines.create macos']],
-        ['an image this Mac holds is made of at once', 'ubuntu-24.04', ['machines.create ubuntu-24.04']],
+        [
+            'an image this Mac does not hold is the engine’s to fetch',
+            'macos',
+            ['machines.create macos'],
+        ],
+        [
+            'an image this Mac holds is made of at once',
+            'ubuntu-24.04',
+            ['machines.create ubuntu-24.04'],
+        ],
         [
             'an image this Mac holds an older digest of is never fetched over it unasked',
             'debian',

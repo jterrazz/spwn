@@ -6,7 +6,6 @@ import {
     measured,
     NO_OPERATIONS,
     onPage,
-    operationOf,
     placeOf,
     running,
     shown,
@@ -38,18 +37,25 @@ const FETCH: Operation = {
     label: 'Fetching ubuntu',
     started: 900,
     state: 'running',
-    steps: [{ measure: { kind: 'percent', size: 3, value: 40 }, name: 'fetch ubuntu', state: 'running' }],
+    steps: [
+        {
+            measure: { kind: 'percent', size: 3, value: 40 },
+            name: 'fetch ubuntu',
+            state: 'running',
+        },
+    ],
     target: { kind: 'image', name: 'ubuntu' },
 };
 
 function fed(...operations: readonly Operation[]): Operations {
-    return operations.reduce(
-        (held, operation) => heard(held, { kind: 'changed', operation }),
-        NO_OPERATIONS,
-    );
+    let held = NO_OPERATIONS;
+    for (const operation of operations) {
+        held = heard(held, { kind: 'changed', operation });
+    }
+    return held;
 }
 
-describe('operations state', () => {
+describe('state', () => {
     test('a list replaces what is held, and a change replaces the operation of its id or comes last', () => {
         // Given - a list of one fetch, then a make told running and then told again done
         const listed = heard(NO_OPERATIONS, { kind: 'listed', operations: [FETCH] });
@@ -118,7 +124,15 @@ describe('operations state', () => {
             ids('around/images'),
             ids('machine/overview'),
             ids('around/settings'),
-        ]).toStrictEqual(['around/images', ['op-web'], ['op-web'], [], ['op-fetch'], ['op-web'], []]);
+        ]).toStrictEqual([
+            'around/images',
+            ['op-web'],
+            ['op-web'],
+            [],
+            ['op-fetch'],
+            ['op-web'],
+            [],
+        ]);
     });
 
     test('where an operation stands is said in words: its step of its steps, its wait, and how it ended', () => {
@@ -151,44 +165,24 @@ describe('operations state', () => {
     });
 
     test('a share is measured only from what the source gave: a percent, bytes of a total, a count; never a guess', () => {
-        // Then - each measure gives its share, and a step with none, or bytes of no known total, gives none
-        expect([
-            measured({ measure: { kind: 'percent', value: 42 }, name: 'fetch', state: 'running' }),
-            measured({ measure: { done: 1, kind: 'bytes', total: 4 }, name: 'copy', state: 'running' }),
-            measured({ measure: { done: 2, kind: 'count', total: 8 }, name: 'plan', state: 'running' }),
-            measured({ measure: { done: 9, kind: 'bytes' }, name: 'copy', state: 'running' }),
-            measured({ name: 'make', state: 'running' }),
-            measured(undefined),
-        ]).toStrictEqual([42, 25, 25, undefined, undefined, undefined]);
-    });
+        // Given - a step measured by each kind, bytes of no known total, a step with no measure, and no step
+        const steps = [
+            { measure: { kind: 'percent', value: 42 }, name: 'fetch', state: 'running' },
+            { measure: { done: 1, kind: 'bytes', total: 4 }, name: 'copy', state: 'running' },
+            { measure: { done: 2, kind: 'count', total: 8 }, name: 'plan', state: 'running' },
+            { measure: { done: 9, kind: 'bytes' }, name: 'copy', state: 'running' },
+            { name: 'make', state: 'running' },
+            undefined,
+        ] as const;
 
-    test('an operation is read from the feed field by field, and a line missing a field it must hold is none', () => {
-        // Given - the engine's line of a fetch, and two that lack what an operation must hold
-        const line: unknown = JSON.parse(
-            '{"by":"owner","call":"images.update","cancellable":true,"id":"0f","label":"Fetching ubuntu","started":5,"state":"running","steps":[{"measure":{"kind":"percent","size":3100000000,"value":4},"name":"fetch ubuntu","state":"running"}],"target":{"kind":"image","name":"ubuntu"},"extra":1}',
-        );
-
-        // Then - read whole, the field it does not know passed over, and the two others refused
-        expect(operationOf(line)).toStrictEqual({
-            by: 'owner',
-            call: 'images.update',
-            cancellable: true,
-            id: '0f',
-            label: 'Fetching ubuntu',
-            started: 5,
-            state: 'running',
-            steps: [
-                {
-                    measure: { kind: 'percent', size: 3_100_000_000, value: 4 },
-                    name: 'fetch ubuntu',
-                    state: 'running',
-                },
-            ],
-            target: { kind: 'image', name: 'ubuntu' },
-        });
-        expect([
-            operationOf({ id: '0f' }),
-            operationOf({ ...FETCH, steps: [{ name: 1 }] }),
-        ]).toStrictEqual([undefined, undefined]);
+        // Then - each measure gives its share, and the others none
+        expect(steps.map((step) => measured(step))).toStrictEqual([
+            42,
+            25,
+            25,
+            undefined,
+            undefined,
+            undefined,
+        ]);
     });
 });

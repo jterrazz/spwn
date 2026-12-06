@@ -94,7 +94,8 @@ describe('operations', () => {
             1,
             false,
         ]);
-        expect((await outcome).state).toBe('done');
+        const ended = await outcome;
+        expect(ended.state).toBe('done');
     });
 
     test('a call refused before any operation line is refused, and acks nothing', async () => {
@@ -109,7 +110,9 @@ describe('operations', () => {
         );
 
         // When - the engine refuses it at once
-        on.asked[0]?.tell(line({ failure: { code: 'machine.taken', when: 'the name web is taken' } }));
+        on.asked[0]?.tell(
+            line({ failure: { code: 'machine.taken', when: 'the name web is taken' } }),
+        );
 
         // Then - refused in its words, nothing begun
         expect([await outcome, begun]).toStrictEqual([
@@ -130,7 +133,9 @@ describe('operations', () => {
             }) ?? (() => undefined);
 
         // When - the list answers one, the watch tells a change, then the engine goes, then the list answers again
-        on.asked.find((one) => one.call === 'operations.list')?.tell(line({ answer: { operations: [MAKING] } }));
+        on.asked
+            .find((one) => one.call === 'operations.list')
+            ?.tell(line({ answer: { operations: [MAKING] } }));
         const watch = on.asked.find((one) => one.call === 'operations.watch');
         watch?.tell(line({ each: { ...MAKING, state: 'running' } }));
         watch?.tell({ kind: 'lost', said: 'the engine stopped' });

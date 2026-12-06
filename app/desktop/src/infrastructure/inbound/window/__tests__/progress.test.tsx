@@ -30,11 +30,15 @@ describe('progress', () => {
         const bare = await drawn(FETCH);
         const bytes = await drawn({
             ...FETCH,
-            steps: [{ measure: { done: 1, kind: 'bytes', total: 4 }, name: 'copy', state: 'running' }],
+            steps: [
+                { measure: { done: 1, kind: 'bytes', total: 4 }, name: 'copy', state: 'running' },
+            ],
         });
         const percent = await drawn({
             ...FETCH,
-            steps: [{ measure: { kind: 'percent', value: 63 }, name: 'fetch ubuntu', state: 'running' }],
+            steps: [
+                { measure: { kind: 'percent', value: 63 }, name: 'fetch ubuntu', state: 'running' },
+            ],
         });
 
         // Then - no value without a measure, 25 for the bytes, 63 for the percent
@@ -57,15 +61,21 @@ describe('progress', () => {
         });
 
         // Then - the bar has no value, and the steps are listed in their order with where each stands
-        expect(html.includes('aria-valuenow')).toBe(false);
-        expect(html).toContain('fetch ubuntu');
-        expect(html).toContain('Step 2 of 2');
+        expect(html).not.toContain('aria-valuenow');
+        expect(['fetch ubuntu', 'Step 2 of 2'].filter((one) => !html.includes(one))).toStrictEqual(
+            [],
+        );
     });
 
     test('an operation that ended draws no bar, and says how it ended in words', async () => {
         // Given - a fetch interrupted by a restart, and one that failed
         const interrupted = await drawn({ ...FETCH, ended: 10, state: 'interrupted' });
-        const failed = await drawn({ ...FETCH, ended: 10, failure: 'image.fetch', state: 'failed' });
+        const failed = await drawn({
+            ...FETCH,
+            ended: 10,
+            failure: 'image.fetch',
+            state: 'failed',
+        });
 
         // Then - no bar, its words, never the raw code
         expect([
@@ -77,10 +87,10 @@ describe('progress', () => {
     });
 
     test('the time run is said in seconds, then in minutes and seconds', () => {
-        expect([elapsedSaid(0), elapsedSaid(12_400), elapsedSaid(125_000)]).toStrictEqual([
-            '0 s',
-            '12 s',
-            '2 min 5 s',
-        ]);
+        // Given - no time, twelve seconds and a bit, two minutes and five seconds
+        const times = [0, 12_400, 125_000];
+
+        // Then - each in words, never a fraction
+        expect(times.map((ms) => elapsedSaid(ms))).toStrictEqual(['0 s', '12 s', '2 min 5 s']);
     });
 });

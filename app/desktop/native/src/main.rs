@@ -93,6 +93,7 @@ fn main() {
             login::login_show,
             next::next_ask,
             next::next_hang,
+            next::next_quit,
             notices::notices_allow,
             machines::reach_exec,
             machines::reach_terminal,

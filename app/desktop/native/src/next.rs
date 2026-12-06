@@ -38,6 +38,14 @@ pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete
 // one, and asks of each the word its command line asks.
 pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "setup.own"];
 
+// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from,
+// the watch it holds for its whole life, the follow of one, all three reads that carry no word, and the cancel of one,
+// an act that carries the owner's plain yes. The engine judges each one.
+pub const OPERATIONS: [&str; 4] = ["operations.list", "operations.watch", "operations.follow", "operations.cancel"];
+
+// value: the reads of `OPERATIONS`, which carry no word.
+const OPERATIONS_READ: [&str; 3] = ["operations.list", "operations.watch", "operations.follow"];
+
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
 // each as the command line asks it.
@@ -93,13 +101,19 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN` or `ACTS`, the acts the pages of the
-// program declare, with an input that is an object; a read carries no word, so nothing read is ever confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS` or `ACTS`, the acts the
+// pages of the program declare, with an input that is an object; a read carries no word, so nothing read is ever
+// confirmed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
-    if !ASKED.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call) && !ACTS.contains(&call) {
+    if !ASKED.contains(&call)
+        && !LIFE.contains(&call)
+        && !OWN.contains(&call)
+        && !OPERATIONS.contains(&call)
+        && !ACTS.contains(&call)
+    {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }
-    if ASKED.contains(&call) && word.carried() {
+    if (ASKED.contains(&call) || OPERATIONS_READ.contains(&call)) && word.carried() {
         return Some(format!("{call} is a read, and a read carries no word"));
     }
     if !input.is_object() {
@@ -203,6 +217,48 @@ pub async fn next_ask(
 #[tauri::command(async)]
 pub fn next_hang(calls: State<'_, std::sync::Arc<Calls>>, handle: u32) {
     calls.hang(handle);
+}
+
+// value: the event the window hears when a quit waits for its answer, with the labels of what runs.
+pub const QUIT_ASKED: &str = "spwn-quit-asked";
+
+// value: the states of an operation that has not ended.
+const UNENDED: [&str; 3] = ["queued", "running", "cancelling"];
+
+// invariant: the operations a quit would cut are read from the engine's own list, `operations.list`: the label of each
+// one that has not ended, in its order; a line that is no list of them names none.
+pub fn unended(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(operations) = read.pointer("/answer/operations").and_then(Value::as_array) else { return Vec::new() };
+    operations
+        .iter()
+        .filter(|one| one.get("state").and_then(Value::as_str).is_some_and(|state| UNENDED.contains(&state)))
+        .filter_map(|one| one.get("label").and_then(Value::as_str).map(str::to_owned))
+        .collect()
+}
+
+// invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
+// it: an engine that does not answer has nothing the app could name, and the quit goes on (plan amendment 162).
+pub fn running(path: &Path) -> Vec<String> {
+    let answered = Mutex::new(Vec::new());
+    ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
+        if let Heard::Line { line } = heard {
+            if let Ok(mut held) = answered.lock() {
+                *held = unended(&line);
+            }
+            return false;
+        }
+        false
+    }, &|_| ());
+    answered.into_inner().unwrap_or_default()
+}
+
+// invariant: the window's "Cancel and quit" is the owner's yes to quit while operations run: the engine is asked to
+// quit, confirmed, which cancels them and tells each asker it was interrupted, then the app exits.
+#[tauri::command(async)]
+pub fn next_quit(app: tauri::AppHandle, engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>) {
+    let _ = engine.quit(&socket_path());
+    app.exit(0);
 }
 
 #[cfg(test)]
