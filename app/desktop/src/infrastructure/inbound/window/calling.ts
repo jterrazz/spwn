@@ -9,7 +9,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import { opened } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { heard, MAKE } from '../../../application/operations/state.ts';
+import { heard, MAKE, standing } from '../../../application/operations/state.ts';
 import type { Operation, Operations } from '../../../application/operations/state.ts';
 import { called, given } from './formed.ts';
 import { openedBy } from './left.ts';
@@ -98,6 +98,23 @@ function acked(act: Act, { hold, now }: Holding, operation: Operation, made: Mad
     }
 }
 
+// invariant: an operation the owner cancelled ends in the window's own sentence, read from its state as the feed told
+// invariant: it (cancelling, or cancelled), never in the words of the refusal its call answered (LA-L8 F5): the window
+// invariant: spells no engine code (E-02).
+function cancelledOf(
+    operations: Operations,
+    begun: Operation | undefined,
+    outcome: Acted,
+): Operation | undefined {
+    if (begun === undefined || outcome.state !== 'refused') {
+        return undefined;
+    }
+    const held = operations.all.find((one) => one.id === begun.id);
+    return held?.state === 'cancelling' || held?.state === 'cancelled'
+        ? { ...held, state: 'cancelled' }
+        : undefined;
+}
+
 // invariant: a call is pending from the moment it is made to the engine's ack or answer, and what it became is held
 // invariant: once it answers. It carries what the owner confirmed. A call that made something to look at opens its
 // invariant: page, which says what was made in place of the window. A call whose sheet typed what it is made with,
@@ -140,12 +157,16 @@ export async function calling(
         hold({ ...now(), asking: made.action, pending, retyped, told: SILENT });
         return;
     }
+    const cancelled = cancelledOf(now().operations, begun, outcome);
     const operations =
-        begun !== undefined && outcome.state === 'refused'
+        begun !== undefined && outcome.state === 'refused' && cancelled === undefined
             ? heard(now().operations, { id: begun.id, kind: 'failed', why: outcome.why })
             : now().operations;
     hold({ ...now(), operations, pending });
-    telling(holding, settled(outcome));
+    telling(
+        holding,
+        cancelled === undefined ? settled(outcome) : { says: standing(cancelled), state: 'done' },
+    );
     const to = openedBy(made.action, outcome);
     if (to !== undefined) {
         act((state) => opened(state, to));
