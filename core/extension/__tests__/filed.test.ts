@@ -4,9 +4,9 @@ import {
     documentsOf,
     keeps,
     keptOf,
-    recordOf,
     recordedOf,
     recording,
+    recordOf,
     withDocuments,
 } from '../filed.ts';
 import { defineKey } from '../key.ts';
@@ -57,7 +57,12 @@ describe('filed', () => {
             alone === undefined ? undefined : recordedOf(alone),
             keptOf(key)?.('x'),
             keptOf(key)?.('null'),
-        ]).toStrictEqual(['{"packages":["git","jq"]}', '{"packages":["git","jq"]}', ['kept x'], []]);
+        ]).toStrictEqual([
+            '{"packages":["git","jq"]}',
+            '{"packages":["git","jq"]}',
+            ['kept x'],
+            [],
+        ]);
     });
 
     test('a key that does not prepare its own plan keeps no record of its own', () => {

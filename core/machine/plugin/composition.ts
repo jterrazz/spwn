@@ -10,15 +10,15 @@ import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
+import { listed } from './internal/application/key.ts';
 import {
-    listed,
     none,
     packsKey,
     pluginsKey,
     preparePacks,
     preparePlugins,
     recordedPlugins,
-} from './internal/application/key.ts';
+} from './internal/application/packs.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';

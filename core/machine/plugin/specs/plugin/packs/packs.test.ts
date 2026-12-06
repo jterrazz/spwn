@@ -193,11 +193,7 @@ describe('packs', () => {
         });
 
         // Then - nothing is taken back, and its record still keeps tool
-        expect([failed, kept.removes, recordedOf(kept)]).toStrictEqual([
-            undefined,
-            [],
-            '["tool"]',
-        ]);
+        expect([failed, kept.removes, recordedOf(kept)]).toStrictEqual([undefined, [], '["tool"]']);
     });
 
     test('a plugin both records list and the file names under neither key is taken back once, by the key `plugins`', async () => {

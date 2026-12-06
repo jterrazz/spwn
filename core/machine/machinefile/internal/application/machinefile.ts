@@ -285,14 +285,10 @@ export class Machinefiles {
     ): Promise<readonly Keyed[]> {
         const part = phaseOf(asked.phase);
         const declared = await this.#read(context, file);
-        const recorded = asked.remove ? await recordOf(context, machine, file) : undefined;
-        return await planned(context, machine, {
-            declared,
-            owners: this.#owners,
-            part,
-            record: async () => await recordOf(context, machine, file),
-            recorded,
-        });
+        const record = async (): Promise<Declared> => await recordOf(context, machine, file);
+        const recorded = asked.remove ? await record() : undefined;
+        const given = { declared, owners: this.#owners, part, record, recorded };
+        return await planned(context, machine, given);
     }
 
     async #read(context: Context, file: string): Promise<Declared> {

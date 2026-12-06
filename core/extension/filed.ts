@@ -12,27 +12,28 @@ const filed = Symbol('the documents of the file');
 
 // value: the documents a plan of a file reads: every document the file gives, by its key, and the document the record
 // of the file keeps for each key, by its key, none when the record is not read.
-type Filed = {
+class Filed {
     readonly documents: ReadonlyMap<string, string>;
     readonly record: ReadonlyMap<string, string>;
-};
 
-const none: Filed = { documents: new Map(), record: new Map() };
+    constructor(documents: ReadonlyMap<string, string>, record: ReadonlyMap<string, string>) {
+        this.documents = documents;
+        this.record = record;
+    }
+}
 
-// value: the context of a plan of a key that prepares its own plan, holding every document of the file the plan
-// reads, by its key, the key's own included, and what the record of the file keeps for each key.
+// value: a context holding every document of a file, by its key, and what its record keeps for each key.
 export function withDocuments(
     context: Context,
     documents: ReadonlyMap<string, string>,
     record: ReadonlyMap<string, string> = new Map(),
 ): Context {
-    const held: Filed = { documents, record };
-    return withValue(context, filed, held);
+    return withValue(context, filed, new Filed(documents, record));
 }
 
 function filedOf(context: Context): Filed {
     const held = value(context, filed);
-    return typeof held === 'object' && held !== null ? (held as Filed) : none;
+    return held instanceof Filed ? held : new Filed(new Map(), new Map());
 }
 
 // value: every document of the file a key's plan is read in, by its key; none when the key is planned alone.
@@ -51,6 +52,11 @@ const recordedKey = Symbol('the document the record of a plan keeps');
 
 type Kept = (document: string) => readonly string[];
 
+// invariant: only `keeps` writes under its name, and it writes the function it was handed there.
+function isKept(held: unknown): held is Kept {
+    return typeof held === 'function';
+}
+
 // invariant: a key that keeps is a key that prepares its own plan: its record keeps the document its plan answers
 // (`recording`), and `kept` names the items of that document, which a removal is bounded by in place of `items`. The
 // key answered is a copy of the one given, which is left as it was.
@@ -64,13 +70,17 @@ export function keeps(key: Key, kept: Kept): Key {
 // value: the items of a document the record keeps for a key that keeps; none for a key that reads its record by
 // `items`.
 export function keptOf(key: Key): Kept | undefined {
-    const kept: unknown = Reflect.get(key, keepsKey);
-    return typeof kept === 'function' ? (kept as Kept) : undefined;
+    const held: unknown = Reflect.get(key, keepsKey);
+    return isKept(held) ? held : undefined;
 }
 
 // value: a copy of a plan that answers the document the record of the file keeps for its key once its plan ran.
 export function recording(prepared: Prepared, recorded: string): Prepared {
-    return Object.assign({ ...prepared }, { [recordedKey]: recorded });
+    const copy: Prepared & { readonly [recordedKey]: string } = {
+        ...prepared,
+        [recordedKey]: recorded,
+    };
+    return copy;
 }
 
 // value: the document a plan answered for the record to keep; none keeps the wanted document.
