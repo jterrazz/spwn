@@ -223,20 +223,24 @@ describe('guide', () => {
         });
     });
 
-    test('with no machine running the step says it is not tried yet, asked the first time a machine starts', async () => {
+    test('with no machine running the step says honestly it is asked the first time a machine starts, offers Next, and raises no refusal (plan amendment 193 (2))', async () => {
         // Given - a try the process answers with no machine running, so with no connection made
         const { answer, outcome } = await triedOnce('no-machine');
 
-        // Then - not tried yet, when it will be asked, never allowed; the Ask open again, the press refused so
+        // Then - not tried yet, when it will be asked, never allowed; no Ask that cannot ask, Next to go on, and the
+        // press said as what it is, never a refusal
         expect(badge(answer)).toStrictEqual({ text: 'Not tried yet', tone: 'plain' });
         expect(detail(answer)).toContain(
             'Not tried yet: it is asked the first time a machine starts.',
         );
         expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
-        expect(askedOf(answer)).toBe('open');
+        expect(askedOf(answer)).toBe('none');
+        expect(actions(answer)[0]).toStrictEqual(
+            expect.objectContaining({ kind: 'open', label: 'Next' }),
+        );
         expect(outcome).toStrictEqual({
-            state: 'refused',
-            why: 'Not tried yet: it is asked the first time a machine starts.',
+            says: 'Not tried yet: it is asked the first time a machine starts.',
+            state: 'done',
         });
     });
 

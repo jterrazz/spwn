@@ -41,7 +41,7 @@ const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
         state: 'done',
     },
     dropped: { state: 'refused', why: `${NOT_ALLOWED}.` },
-    'no-machine': { state: 'refused', why: NO_MACHINE },
+    'no-machine': { says: NO_MACHINE, state: 'done' },
     unread: { state: 'refused', why: 'Not read: the try answered nothing Spwn can read.' },
 };
 

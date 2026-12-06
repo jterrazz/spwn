@@ -188,11 +188,12 @@ export function paning(weight: Action['weight']): Action {
 }
 
 /**
- * The buttons of the step Local Network once the permissions are read, after its Skip: Next once a try went through;
+ * The buttons of the step Local Network once the permissions are read, after its Skip: Next once a try went through,
+ * or once it found no machine running, since no act of the window would have macOS ask then (plan amendment 193 (2));
  * the pane, then Try again, where macOS dropped it; Ask otherwise.
  */
 export function tryingAll(found: Reached, next: string): readonly Action[] {
-    if (found === 'allowed') {
+    if (found === 'allowed' || found === 'no-machine') {
         return [opening('Next', next, 'primary')];
     }
     if (found === 'dropped') {
