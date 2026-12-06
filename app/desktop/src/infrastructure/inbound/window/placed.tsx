@@ -27,8 +27,8 @@ export function makingPages(operations: Operations): ReadonlyMap<string, Operati
 }
 
 /**
- * The machines being made that the engine does not list yet, by page: the only ones the tree draws as a skeleton row,
- * so a make never draws its progress on the row of a machine the engine lists (LA-L4 finding 1).
+ * The machines being made that the engine does not list yet, by page: the only ones the tree adds an entry for, so a
+ * machine the engine lists is never drawn twice; its own entry draws the make (the target is the id its claim took).
  */
 export function unlisted(
     navigation: Navigation<Space>,

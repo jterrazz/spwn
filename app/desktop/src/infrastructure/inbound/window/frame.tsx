@@ -81,7 +81,8 @@ export function Switch({ act, space }: { readonly act: Act; readonly space: Spac
 }
 
 // invariant: a machine being made is drawn as a skeleton row from its operation, its name and where its make stands,
-// invariant: until the engine lists it and its make ended; one whose make ended without it says "Not made: <why>"; it
+// invariant: until its make ended, whether the engine lists it yet or not (its target is the id its claim took, so a
+// invariant: listed entry of that page is that machine); one whose make ended without it says "Not made: <why>"; it
 // invariant: opens its page like any row (LONG-ACTIONS section 5.2).
 function Row({
     act,
