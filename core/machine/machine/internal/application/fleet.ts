@@ -56,6 +56,8 @@ const notMade = 'not-made';
 // way into its machines, whether Spwn made one, the guest's own program kept in one, and the same fleet whose copies
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
+    // value: whether the machine a word names is a build guest, as its record says.
+    readonly building: (context: Context, name: string) => Promise<boolean>;
     readonly calls: readonly Handler[];
     // value: the id of the machine a word names, its name or its id in any case.
     readonly find: (context: Context, name: string) => Promise<string>;
@@ -166,6 +168,10 @@ function fleetOf(
     });
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
+        building: async (context, name) => {
+            const record = await machines.machine(context, name, true);
+            return record.build === true;
+        },
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),

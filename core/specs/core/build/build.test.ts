@@ -289,6 +289,37 @@ describe('build', () => {
         expect(told).toStartWith('extension.machine-unreachable: web: machine.not-running: web');
     });
 
+    // invariant: a build guest is no machine to an extension call by name: a plugin install, update or removal and a
+    // Machinefile apply that name it are refused as extension.no-machine before anything runs, while the engine's own
+    // bake of its image still reaches it, and a machine of the owner's is reached as it was (LA-L9D, LA-L9C read).
+    test('a call of an extension that names a build guest is refused extension.no-machine: plugins install, update and remove, and machinefile apply; a machine of the owner is not', async () => {
+        // Given - the composed core, a machine dev and a build guest build-dev, both running
+        const rooted: string[] = [];
+        const on = await fleet(
+            [
+                { name: 'dev', running: true, whole: true },
+                { built: true, name: 'build-dev', running: true, whole: true },
+            ],
+            { besides: library, guests: baking(rooted) },
+        );
+        const seen = ['--seen', '0000000000000000'];
+
+        // When - each call names the build guest, then one names dev
+        const told = [
+            await on.run('plugins', 'install', '--on', 'build-dev', 'tool', '--confirm', 'tool'),
+            await on.run('plugins', 'update', '--on', 'build-dev', '--confirm', 'build-dev'),
+            await on.run('plugins', 'remove', '--on', 'build-dev', 'tool', '--confirm', 'tool'),
+            await on.run('machinefile', 'apply', '--on', 'build-dev', ...seen, '--yes'),
+        ].map((one) => one[2]);
+        const owned = await on.run('plugins', 'update', '--on', 'dev', '--confirm', 'dev');
+
+        // Then - the four are refused as no machine, none ran a command as root, and dev is not refused so
+        expect(told).toStrictEqual(
+            Array.from({ length: 4 }, () => 'extension.no-machine: build-dev'),
+        );
+        expect([rooted, owned[2].startsWith('extension.no-machine')]).toStrictEqual([[], false]);
+    });
+
     // invariant: a build by the Library name of an image names the image after the whole last word of that name, the
     // dot of its version kept, never cut as an extension (plan amendment 112: `ubuntu-24.04`, not `ubuntu-24`).
     test('an image of the Library built by its Library name is named after its whole last word', async () => {
