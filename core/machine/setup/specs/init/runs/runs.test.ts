@@ -142,13 +142,15 @@ describe('runs', () => {
                 const shelf = inProcess();
                 const [, run] = program(shelf);
                 const [exit] = await run('init', '--name', typed ?? '');
-                return [exit, (await here(shelf)(background()))[0]];
+                const [name] = await here(shelf)(background());
+                return [exit, name];
             }),
         );
         const refusals = await Promise.all(
             refused.map(async (typed) => {
                 const [, run] = program(inProcess());
-                return (await run('init', '--name', typed))[2];
+                const [, , said] = await run('init', '--name', typed);
+                return said;
             }),
         );
 

@@ -1,0 +1,120 @@
+import { describe, expect, test } from 'vitest';
+
+import type { Shell } from '../../application/gateway/shell.ts';
+import { working } from '../../application/gateway/work.ts';
+import { chosen, launched } from '../launch.ts';
+
+// value: a shell whose read says the notifications not asked until its read `answeredAt`, granted from then on, and
+// value: which counts its Allows and its reads.
+function answeringAt(answeredAt: number): {
+    readonly allowed: () => number;
+    readonly reads: () => number;
+    readonly shell: Shell;
+} {
+    let reads = 0;
+    let allowed = 0;
+    return {
+        allowed: () => allowed,
+        reads: () => reads,
+        shell: {
+            allow: () => {
+                allowed += 1;
+            },
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            network: { open: () => undefined, reach: async () => await Promise.resolve('allowed') },
+            permissions: async () => {
+                reads += 1;
+                return await Promise.resolve({
+                    login: 'granted',
+                    notifications: reads >= answeredAt ? 'granted' : 'not-asked',
+                    'touch-id': 'granted',
+                });
+            },
+            system: 'macos',
+        },
+    };
+}
+
+describe('answered', () => {
+    test('after Allow, the step Notifications turns granted once macOS says the owner answered, the window never back to the front (plan amendment 193 (1))', async () => {
+        // Given - a release whose shell says the notifications granted from its fourth read, and a timer that runs at once
+        const { allowed, shell } = answeringAt(4);
+        let waits = 0;
+        const work = working(() => undefined);
+        const engine = chosen(launched('release', []), undefined, {
+            after: (_ms, then) => {
+                waits += 1;
+                then();
+                return () => undefined;
+            },
+            shell,
+            transport: () => () => undefined,
+            work,
+        });
+        let badge: unknown;
+        engine.read('around/guide/notifications', {}, (answer) => {
+            const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+            badge = walk?.kind === 'steps' ? walk.on.badge : undefined;
+        });
+        await work.settled();
+        const before = badge;
+
+        // When - the owner presses Ask, and answers macOS's prompt while the window waits
+        await engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        });
+        for (let turn = 0; turn < 8; turn += 1) {
+            await work.settled();
+        }
+
+        // Then - asked once, read again until macOS said it, then drawn granted, and no wait after
+        expect([before, badge, allowed(), waits]).toStrictEqual([
+            { text: 'Not asked', tone: 'plain' },
+            { text: 'Granted', tone: 'ok' },
+            1,
+            3,
+        ]);
+    });
+
+    test('after Allow, a prompt never answered is read no more past its bound, and the step still says Not asked', async () => {
+        // Given - a release whose shell never says the notifications answered, and a timer that runs at once
+        const { reads, shell } = answeringAt(Number.POSITIVE_INFINITY);
+        let waits = 0;
+        const work = working(() => undefined);
+        const engine = chosen(launched('release', []), undefined, {
+            after: (_ms, then) => {
+                waits += 1;
+                then();
+                return () => undefined;
+            },
+            shell,
+            transport: () => () => undefined,
+            work,
+        });
+        let badge: unknown;
+        engine.read('around/guide/notifications', {}, (answer) => {
+            const walk = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+            badge = walk?.kind === 'steps' ? walk.on.badge : undefined;
+        });
+        await work.settled();
+
+        // When - the owner presses Ask and never answers
+        await engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        });
+        for (let turn = 0; turn < 200; turn += 1) {
+            await work.settled();
+        }
+
+        // Then - two minutes of reads at one a second, then none, and the step says what macOS says
+        expect([waits, reads(), badge]).toStrictEqual([120, 121, { text: 'Not asked', tone: 'plain' }]);
+    });
+});

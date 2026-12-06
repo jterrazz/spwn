@@ -129,14 +129,14 @@ export function chosen(
 // invariant: notifications, macOS is read again every ANSWERED_EVERY until it says the owner answered its prompt, which
 // invariant: does not bring the window back to the front, then every open page reads them again; never past
 // invariant: ANSWERED_TRIES reads (plan amendment 193 (1)).
-function permittedBy(shell: Shell, work: Work, after: Timer['after']): Permitted | undefined {
+function permittedBy(shell: Shell, work: Work, waited: Timer['after']): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
     let reached: Reached = 'untried';
     const answering = (answered: () => void, left: number): void => {
-        after(ANSWERED_EVERY, () => {
+        waited(ANSWERED_EVERY, () => {
             work.begin(async () => {
                 const said = await permissions();
                 if (said !== undefined && said.notifications !== 'not-asked') {
