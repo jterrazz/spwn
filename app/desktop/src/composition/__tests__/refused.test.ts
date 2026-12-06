@@ -124,11 +124,19 @@ describe('refused', () => {
         // then the words alone, then the memory's refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];
-        const reads: (Refusal | undefined)[] = [undefined, { said: OTHER_SHAPED.said }, OTHER_SHAPED];
+        const reads: readonly (Refusal | undefined)[] = [
+            undefined,
+            { said: OTHER_SHAPED.said },
+            OTHER_SHAPED,
+        ];
+        let read = 0;
         const waits: { readonly ms: number; readonly then: () => void }[] = [];
         const shell = {
             fresh: freshened,
-            refused: async () => await Promise.resolve(reads.shift() ?? OTHER_SHAPED),
+            refused: async () => {
+                read += 1;
+                return await Promise.resolve(reads[Math.min(read, reads.length) - 1]);
+            },
         };
         const later = (ms: number, then: () => void): (() => void) => {
             waits.push({ ms, then });
