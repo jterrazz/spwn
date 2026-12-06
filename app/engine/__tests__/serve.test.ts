@@ -16,9 +16,12 @@ afterEach(() => {
     cleared();
 });
 
-// value: the line the engine's log says for a connection it closed unanswered.
-const unanswered =
-    "a connection of a user other than the engine's, or of no user the kernel says, was closed unanswered";
+// value: the lines the engine's log says for a connection it closed unanswered, one per cause (GUIDE-FIX finding 10):
+// value: a peer of another user, one whose user the kernel could not read, with its errno, and one no reader reads.
+const unanswered = "a connection of a user other than the engine's was closed unanswered";
+const unreadable = (errno: number): string =>
+    `a connection whose user the kernel could not read (errno ${String(errno)}), a peer gone before it was read among them, was closed unanswered`;
+const unreadAll = 'a connection was closed unanswered: this engine reads no peer';
 
 const open = bind(
     statusOf,
@@ -102,16 +105,22 @@ describe('serve', () => {
         // Given - a connection whose peer the kernel cannot read
         const [read, log] = await status(() => async () => await Promise.resolve({ errno: 1 }));
 
-        // Then - it reads nothing, and the log says so
-        expect([read, log.includes(unanswered)]).toStrictEqual(['', true]);
+        // Then - it reads nothing, and the log says the kernel could not read it, with its errno, never another user
+        expect([read, log.includes(`\tengine\t${unreadable(1)}\n`), log.includes(unanswered)]).toStrictEqual(
+            ['', true, false],
+        );
     });
 
     test('testTheEngineAnswersNoPeerWhenNoUserIsRead', async () => {
         // Given - an engine handed no reader of a peer
         const [read, log] = await status(undefined);
 
-        // Then - no connection is answered, and the log says so
-        expect([read, log.includes(unanswered)]).toStrictEqual(['', true]);
+        // Then - no connection is answered, and the log says it reads no peer, never another user
+        expect([read, log.includes(`\tengine\t${unreadAll}\n`), log.includes(unanswered)]).toStrictEqual([
+            '',
+            true,
+            false,
+        ]);
     });
 
     test('a socket that listens and a connection over the network are never the engine own user', async () => {

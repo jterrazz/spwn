@@ -255,3 +255,35 @@ fn the_app_is_in_the_dock_while_its_window_shows_and_leaves_it_when_the_window_c
     // Then - Regular while shown, Accessory once closed
     assert_eq!(ends, [Dock::Regular, Dock::Accessory]);
 }
+
+// invariant: the read of this Mac never holds the window: `window_mac` runs off the main thread, and the name is read
+// from the system's configuration store, never by NSHost, which can wait seconds on a reverse lookup (GUIDE-FIX
+// finding 4).
+#[test]
+fn the_read_of_this_mac_runs_off_the_main_thread_and_asks_no_name_server() {
+    // Given - the command of the window and the native read of the name
+    let window = include_str!("window.rs");
+    let swift = include_str!("../macos/menubar/sources/panel/Permissions.swift");
+
+    // When - each is read for how it runs
+    let command = window.split("pub fn window_mac()").next().unwrap_or_default().trim_end().lines().last();
+
+    // Then - the command is async, and the name comes from the configuration store alone
+    assert_eq!(command, Some("#[tauri::command(async)]"));
+    assert!(swift.contains("SCDynamicStoreCopyComputerName(nil, nil)"));
+    assert!(!swift.contains("Host.current()"));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn the_name_of_this_mac_is_read_within_a_second() {
+    // Given - the clock
+    let began = std::time::Instant::now();
+
+    // When - this Mac's name is read
+    let name = super::computer_name();
+
+    // Then - it answered within a second, and a name is never empty
+    assert!(began.elapsed() < Duration::from_secs(1));
+    assert_ne!(name.as_deref(), Some(""));
+}
