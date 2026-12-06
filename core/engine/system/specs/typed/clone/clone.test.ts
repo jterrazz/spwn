@@ -150,6 +150,30 @@ describe('clone', () => {
         ]);
     });
 
+    test('an entry whose size git cannot say, an object a partial clone lacks, is refused and never fetched', async () => {
+        // Given - git that lists a blob whose size it says `BAD`, as git 2.50 says one a partial clone lacks
+        const runner = new Recorded({
+            git: () => ({
+                errors: '',
+                exit: 0,
+                output: `100644 blob ${head}     BAD\tplugins/git.yaml\0`,
+            }),
+        });
+
+        // When - the tree of the commit is listed
+        const told = await thrown(
+            async () =>
+                await clone(runner, found, '/home', judging()).entries(
+                    context,
+                    '/work/fleet',
+                    head,
+                ),
+        );
+
+        // Then - it is refused, after one listing and nothing else
+        expect([told instanceof Error, runner.asked().length]).toStrictEqual([true, 1]);
+    });
+
     test('an object whose text is not the size its entry says is refused, as no text the Library reads', async () => {
         // Given - git that answers the two bytes `hi` for an object
         const typed = clone(answering(), found, '/home', judging());

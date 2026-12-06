@@ -75,11 +75,12 @@ function owned(stand: Standing | undefined, uid: number): void {
     }
 }
 
-// value: one line of `ls-tree -r -l -z`: `<mode> <type> <object> <size>\t<path>`, a submodule's size `-`.
+// invariant: one line of `ls-tree -r -l -z` is `<mode> <type> <object> <size>\t<path>`, a submodule's size `-`; a size
+// that is no number, `BAD` for an object a partial clone lacks, which git 2.50 says without fetching it, is no entry.
 function entryOf(line: string): Entry {
     const tab = line.indexOf('\t');
     const [mode = '', type = '', object = '', size = ''] = line.slice(0, tab).split(/ +/u);
-    if (tab === -1 || !commit.test(object)) {
+    if (tab === -1 || !commit.test(object) || !/^(?:\d+|-)$/u.test(size)) {
         throw failed.of(`git listed no entry: ${line}`);
     }
     return { mode, object, path: line.slice(tab + 1), size: size === '-' ? 0 : Number(size), type };
