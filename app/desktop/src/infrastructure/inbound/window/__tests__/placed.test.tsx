@@ -8,7 +8,8 @@ import { START } from '../../../../application/navigation/state.ts';
 import { heard, NO_OPERATIONS } from '../../../../application/operations/state.ts';
 import type { Operation, Operations } from '../../../../application/operations/state.ts';
 import { Page } from '../main.tsx';
-import { cancelling, makingPages, Placed, skeletoned } from '../placed.tsx';
+import { cancelling, makingPages, Placed, skeletoned, unlisted } from '../placed.tsx';
+import { Tray } from '../tray.tsx';
 
 function made(name: string, state: string): Operation {
     return {
@@ -114,6 +115,53 @@ describe('placed', () => {
             making.html.text.includes('its guest is not read'),
             plain.html.text.includes('its guest is not read'),
         ]).toStrictEqual([true, false, true]);
+    });
+
+    // invariant: LA-L4 findings 1 and 5: the tree draws a make only on a row it added, named as the owner typed it.
+    test('a skeleton row is added only for a machine the engine does not list, by the name typed', () => {
+        // Given - web, typed Web Server, and dev, which the engine lists, both being made
+        const made2 = makingPages(fed(made('web', 'running'), made('dev', 'running')));
+        const named = new Map([['op-web', 'Web Server']]);
+
+        // When - the rows to draw as skeletons are read, and the tree drawn with them
+        const bare = [...unlisted(TREE, made2).keys()];
+        const labels = skeletoned(TREE, made2, named).machine.flatMap((group) =>
+            group.entries.map((one) => one.label),
+        );
+
+        // Then - web alone is a skeleton, said by the name typed; dev keeps the engine's row
+        expect([bare, labels]).toStrictEqual([['machine/web'], ['dev', 'Web Server']]);
+    });
+
+    // invariant: LA-L4 finding 5: Cancel is drawn only for an operation the engine says can be cancelled.
+    test('an operation the engine cannot cancel draws no Cancel', async () => {
+        // Given - web being made, which the engine says cannot be cancelled
+        const operations = fed({ ...made('web', 'running'), cancellable: false });
+
+        // When - its page is drawn
+        const web = await component.render(
+            createElement(Placed, { handling: HANDLING, operations, page: 'machine/web' }),
+        );
+
+        // Then - its progress, with no Cancel
+        expect([
+            web.html.text.includes('Making web'),
+            web.html.text.includes('Cancel'),
+        ]).toStrictEqual([true, false]);
+    });
+
+    // invariant: LA-L4 finding 5: the tray counts what runs, never what ended while it watched.
+    test('the tray counts the operations that run, not the ones it lists that ended', async () => {
+        // Given - web being made, and lab whose make ended while the window watched
+        const operations = fed(made('web', 'running'), made('lab', 'done'));
+
+        // When - the tray is drawn
+        const tray = await component.render(
+            createElement(Tray, { handling: HANDLING, operations, show: () => undefined }),
+        );
+
+        // Then - it counts one
+        expect(tray.html.text).toContain('aria-label="In progress: 1"');
     });
 
     test('cancel asks the engine operations.cancel of the operation’s id, after a plain yes', () => {

@@ -78,10 +78,57 @@ function answerOf(
     );
 }
 
+// value: what the engine's New machine does with the name it is given: acks its operation under the id its claim
+// value: took, or refuses it before any line.
+type Making =
+    | { readonly failure: Failure; readonly kind: 'failed' | 'refused' }
+    | { readonly id: (name: string) => string; readonly kind: 'acked' };
+
+type Failure = { readonly code: string; readonly when: string };
+
+// value: the tree of an engine that holds one machine, named Dev Linux by the owner, its id dev-linux.
+const DEV_LINUX: Navigation<Space> = {
+    ...TREE,
+    machine: [
+        {
+            entries: [
+                { label: 'Dev Linux', mark: 'machine', nested: false, page: 'machine/dev-linux' },
+            ],
+            title: 'Machines',
+        },
+    ],
+};
+
+// value: how many skeleton rows a drawing holds.
+function bones(text: string): number {
+    return text.split('class="ui-row-bone"').length - 1;
+}
+
+// value: New machine pressed and the name typed in its sheet.
+async function pressed(held: Desk, name: string): Promise<void> {
+    held.make({
+        arguments: { image: 'ubuntu-24.04' },
+        asks: { input: 'name', kind: 'name' },
+        call: 'machines.create',
+        kind: 'call',
+        label: 'New machine',
+        weight: 'primary',
+    });
+    held.answer({ kind: 'name', name });
+    await settled();
+}
+
+const ACKED_AS_TYPED: Making = { id: (name) => name, kind: 'acked' };
+
 // value: an engine on the wire whose New machine acks its operation and never ends, and keeps it for its list; every
-// value: read answers at once. `composed` is the window's own composition over it, as a release composes it.
-function holding(): { readonly composed: () => Engine; readonly listed: () => number } {
+// value: read answers at once, its tree the one handed. `composed` is the window's own composition over it, as a
+// value: release composes it.
+function holding(
+    making: Making = ACKED_AS_TYPED,
+    tree: Navigation<Space> = TREE,
+): { readonly composed: () => Engine; readonly listed: () => number } {
     const operations: unknown[] = [];
+    const watchers: ((value: unknown) => void)[] = [];
     let lists = 0;
     const transport: Transport = (call, input, heard) => {
         let hung = false;
@@ -93,25 +140,40 @@ function holding(): { readonly composed: () => Engine; readonly listed: () => nu
             });
         };
         lists += call === 'operations.list' ? 1 : 0;
-        if (call === 'machines.create') {
+        if (call === 'machines.create' && making.kind === 'refused') {
+            tell({ failure: making.failure });
+        } else if (call === 'machines.create') {
+            const id = making.kind === 'acked' ? making.id(String(input.name)) : 'web';
             const operation = {
                 by: 'owner',
                 call,
                 cancellable: true,
                 id: '7e',
-                label: 'Making web',
+                label: `Making ${id}`,
                 started: 0,
                 state: 'running',
                 steps: [],
-                target: {
-                    kind: 'machine',
-                    name: String(input.name),
-                },
+                target: { kind: 'machine', name: id },
             };
             operations.push(operation);
             tell({ operation });
+            if (making.kind === 'failed') {
+                const failed = {
+                    ...operation,
+                    ended: 1,
+                    failure: making.failure.code,
+                    state: 'failed',
+                };
+                operations.splice(0, operations.length, failed);
+                for (const watcher of watchers) {
+                    watcher({ each: failed });
+                }
+                tell({ failure: making.failure });
+            }
+        } else if (call === 'operations.watch') {
+            watchers.push(tell);
         } else if (call !== 'operations.watch' && call !== 'hypervisor.show') {
-            tell({ answer: answerOf(call, input, operations) });
+            tell({ answer: call === 'navigation.read' ? tree : answerOf(call, input, operations) });
         }
         return () => {
             hung = true;
@@ -184,5 +246,92 @@ describe('operated', () => {
             ),
         ).toStrictEqual([]);
         expect(engine.listed()).toBeGreaterThanOrEqual(2);
+    });
+
+    // invariant: LA-L4 finding 1: a make whose name folds to a machine the owner has is placed on the id the engine's
+    // invariant: claim took, and its skeleton row says the name the owner typed (plan amendment 157).
+    test('a make of dev_linux beside Dev Linux opens dev-linux-2 and draws one skeleton row, named as typed', async () => {
+        // Given - the window over an engine that holds Dev Linux and claims dev-linux-2 for dev_linux
+        const engine = holding({ id: () => 'dev-linux-2', kind: 'acked' }, DEV_LINUX);
+        const held = desk(engine.composed(), shell, work);
+        await settled();
+
+        // When - New machine dev_linux is made
+        await pressed(held, 'dev_linux');
+        const { page } = held.held().state;
+        const text = await drawn(held);
+        held.close();
+
+        // Then - the new machine's page is open, one skeleton row says dev_linux, and Dev Linux keeps its own row
+        expect([page, bones(text), text.includes('title="dev_linux"')]).toStrictEqual([
+            'machine/dev-linux-2',
+            1,
+            true,
+        ]);
+    });
+
+    test('a make the engine places on a machine it lists draws no skeleton over that row', async () => {
+        // Given - an engine that acks a make under dev-linux, a machine its tree lists
+        const engine = holding({ id: () => 'dev-linux', kind: 'acked' }, DEV_LINUX);
+        const held = desk(engine.composed(), shell, work);
+        await settled();
+
+        // When - New machine Dev Linux is made
+        await pressed(held, 'Dev Linux');
+        const text = await drawn(held);
+        held.close();
+
+        // Then - no row of the tree is drawn as a machine being made
+        expect([bones(text), text.includes('Making ·')]).toStrictEqual([0, false]);
+    });
+
+    test('a retyped taken name is asked again in its sheet, and draws nothing on the machine that holds it', async () => {
+        // Given - an engine that refuses Dev Linux as taken before any line
+        const failure = { code: 'machine.taken', when: 'a machine named Dev Linux exists' };
+        const engine = holding({ failure, kind: 'refused' }, DEV_LINUX);
+        const held = desk(engine.composed(), shell, work);
+        await settled();
+
+        // When - New machine Dev Linux is made
+        await pressed(held, 'Dev Linux');
+        const now = held.held();
+        const text = await drawn(held);
+        held.close();
+
+        // Then - the sheet asks again, no operation is held, and no row says Not made
+        expect([
+            now.asking?.call,
+            now.operations.all,
+            bones(text),
+            text.includes('Not made'),
+        ]).toStrictEqual(['machines.create', [], 0, false]);
+    });
+
+    // invariant: LONG-ACTIONS section 5.2: a make that failed reads "Not made: <why>" in the engine's words, until the
+    // invariant: owner dismisses it.
+    test('a make that failed reads Not made with the engine words, until it is dismissed', async () => {
+        // Given - an engine whose make of web fails once acked
+        const failure = {
+            code: 'machine.no-image',
+            when: 'the image ubuntu-24.04 could not be fetched',
+        };
+        const engine = holding({ failure, kind: 'failed' }, TREE);
+        const held = desk(engine.composed(), shell, work);
+        await settled();
+
+        // When - New machine web is made, then its failure is dismissed
+        await pressed(held, 'web');
+        const failed = await drawn(held);
+        held.forget('7e');
+        await settled();
+        const dismissed = await drawn(held);
+        held.close();
+
+        // Then - the row said why it was not made, and is gone once dismissed
+        expect([
+            /Not made: [^<]*/v.exec(failed)?.[0],
+            bones(failed),
+            bones(dismissed),
+        ]).toStrictEqual(['Not made: the image ubuntu-24.04 could not be fetched', 1, 0]);
     });
 });

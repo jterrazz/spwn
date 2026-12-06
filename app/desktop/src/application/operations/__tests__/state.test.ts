@@ -5,6 +5,7 @@ import {
     making,
     measured,
     NO_OPERATIONS,
+    notMade,
     onPage,
     placeOf,
     running,
@@ -70,6 +71,50 @@ describe('state', () => {
             'op-web:done',
         ]);
         expect([...told.ended]).toStrictEqual(['op-web']);
+    });
+
+    // invariant: LA-L4 finding 3: after an engine restart the list is the engine's word, so nothing held before it
+    // invariant: stays running and counted.
+    test('a list told over held operations replaces them whole', () => {
+        // Given - a make and a fetch held running
+        const held = fed(made('web', 'running'), FETCH);
+
+        // When - the engine lists only the make, interrupted
+        const listed = heard(held, { kind: 'listed', operations: [made('web', 'interrupted')] });
+
+        // Then - the make alone is held, interrupted, and nothing runs
+        expect([
+            listed.all.map((one) => `${one.id}:${one.state}`),
+            running(listed).length,
+        ]).toStrictEqual([['op-web:interrupted'], 0]);
+    });
+
+    test('the name the owner typed for a make is kept by its id', () => {
+        // Given - a make of dev-linux-2 the owner typed as dev_linux
+        const named = heard(fed(made('dev-linux-2', 'running')), {
+            id: 'op-dev-linux-2',
+            kind: 'named',
+            name: 'dev_linux',
+        });
+
+        // Then - the name is held by the operation's id
+        expect([...named.named]).toStrictEqual([['op-dev-linux-2', 'dev_linux']]);
+    });
+
+    test('a make that ended without its machine says Not made, with why', () => {
+        // Given - a make of web that failed, and one that was interrupted
+        const [failed, interrupted] = [made('web', 'failed'), made('web', 'interrupted')];
+
+        // Then - the engine's words, where they are when unheard, and the restart that stopped one
+        expect([
+            notMade(failed, 'the image could not be fetched'),
+            notMade(failed),
+            notMade(interrupted),
+        ]).toStrictEqual([
+            'Not made: the image could not be fetched',
+            'Not made: the journal says why',
+            'Not made: Spwn restarted while it was being made',
+        ]);
     });
 
     test('an operation told running after it ended never undoes its end', () => {

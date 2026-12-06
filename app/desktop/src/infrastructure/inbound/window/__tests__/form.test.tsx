@@ -1,4 +1,4 @@
-import { component } from '@jterrazz/test';
+import { button, component } from '@jterrazz/test';
 import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
@@ -38,10 +38,13 @@ describe('form', () => {
     test('a quit that waits on what runs asks Wait or Cancel them and quit, naming each operation', async () => {
         // Given - a shell that hears a quit while two operations run, and one that hears none
         const asked = await component.render(
-            createElement(Quitting, { shell: shelled(['Fetching ubuntu', 'Making web']).shell }),
+            createElement(Quitting, {
+                running: 2,
+                shell: shelled(['Fetching ubuntu', 'Making web']).shell,
+            }),
         );
         const none = await component.render(
-            createElement(Quitting, { shell: shelled(undefined).shell }),
+            createElement(Quitting, { running: 0, shell: shelled(undefined).shell }),
         );
 
         // Then - the question with both names and both answers; nothing drawn while no quit waits
@@ -66,8 +69,54 @@ describe('form', () => {
             ['Making web'],
             [],
             [],
-            'Making web is in progress. Quitting now cancels it; waiting lets it finish.',
-            '2 operations are in progress: Fetching ubuntu, Making web. Quitting now cancels them; waiting lets them finish.',
+            'Making web is in progress. Quitting now cancels it; if you wait, Spwn quits by itself once it finishes.',
+            '2 operations are in progress: Fetching ubuntu, Making web. Quitting now cancels them; if you wait, Spwn quits by itself once they finish.',
         ]);
+    });
+
+    // invariant: LA-L4 finding 4, the coordinator's ruling: Wait keeps the quit asked, and Spwn quits by itself once
+    // invariant: the last operation ends.
+    test('a quit waited for quits nothing while an operation runs, and quits once the last one ended', async () => {
+        // Given - a quit heard while one operation runs
+        const quitting = shelled(['Making web']);
+        const counts: number[] = [];
+
+        // When - Wait is pressed, the operation still runs, then it ends
+        await component.render(
+            createElement(Quitting, { running: 1, shell: quitting.shell }),
+            async (visitor) => {
+                await visitor.click(button(QUITTING.wait));
+                await visitor.rerender(
+                    createElement(Quitting, { running: 1, shell: quitting.shell }),
+                );
+                counts.push(quitting.quits());
+                await visitor.rerender(
+                    createElement(Quitting, { running: 0, shell: quitting.shell }),
+                );
+                counts.push(quitting.quits());
+            },
+        );
+
+        // Then - nothing quit while it ran, one quit once it ended
+        expect(counts).toStrictEqual([0, 1]);
+    });
+
+    test('a question left without an answer quits nothing once what runs ends', async () => {
+        // Given - a quit heard while one operation runs
+        const quitting = shelled(['Making web']);
+
+        // When - the question is left with Escape, then the operation ends
+        await component.render(
+            createElement(Quitting, { running: 1, shell: quitting.shell }),
+            async (visitor) => {
+                await visitor.press('Escape');
+                await visitor.rerender(
+                    createElement(Quitting, { running: 0, shell: quitting.shell }),
+                );
+            },
+        );
+
+        // Then - nothing quit
+        expect(quitting.quits()).toBe(0);
     });
 });
