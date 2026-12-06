@@ -36,7 +36,8 @@ export type Entry = {
 // no other's, by three verbs and no other, `rev-parse`, `cat-file` and `config`, with no transport, nothing that
 // writes, no filter of the clone's run and no replacement of an object read. A clone is the absolute path of a work
 // tree whose `.git` is a folder; `head` answers the whole hash of the commit HEAD names, `origin` the address its own
-// configuration says its origin is fetched from, `entries` every entry of a commit's tree, read down from the commit,
+// configuration file says its origin is fetched from, `entries` every entry of a commit's tree below a folder, its
+// path from the root, none for the whole tree, read down from the commit in one run, each by its path from the root,
 // and `blob` the bytes of one object; every object read is checked against its name, so nothing is answered that the
 // commit's name does not seal. The files of its work tree are never read, so how many differ from HEAD is not counted.
 export type Clone = {
@@ -45,6 +46,7 @@ export type Clone = {
         context: Context,
         clone: string,
         commit: string,
+        folder: string,
     ) => Promise<readonly Entry[]>;
     readonly head: (context: Context, clone: string) => Promise<string>;
     readonly origin: (context: Context, clone: string) => Promise<string>;

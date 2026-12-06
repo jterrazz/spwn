@@ -87,21 +87,16 @@ function hostOf(hostport: string, said: Omit<Parsed, 'host' | 'opaque'>): Parsed
     return { ...said, host, opaque: false };
 }
 
-// invariant: what an address carried before its host, and from its query or its fragment on, is never said back.
+// invariant: what an address carried before its last `@`, where a sign-in stands whatever it holds, a `/` or an `@`
+// among it, and from its query or its fragment on, is never said back.
 function hidden(said: string): string {
     const ending = said.search(/[?#]/u);
     const written = ending === -1 ? said : `${said.slice(0, ending)}…`;
     const cut = written.indexOf('://');
-    if (cut === -1) {
-        const at = written.indexOf('@');
-        if (at !== -1 && !written.slice(0, at).includes('/')) {
-            return `…@${written.slice(at + 1)}`;
-        }
-        return written;
-    }
-    const rest = written.slice(cut + 3);
-    const at = rest.indexOf('@');
-    return at === -1 ? written : `${written.slice(0, cut)}://…@${rest.slice(at + 1)}`;
+    const scheme = cut === -1 ? '' : `${written.slice(0, cut)}://`;
+    const rest = written.slice(scheme.length);
+    const at = rest.lastIndexOf('@');
+    return at === -1 ? written : `${scheme}…@${rest.slice(at + 1)}`;
 }
 
 // invariant: the short ssh form names a host and a path, never a path of this Mac, and a sign-in before its host, a

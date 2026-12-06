@@ -72,7 +72,9 @@ function child(started: Started, numbered: Numbering['numbered']): Child {
                 return { errno: system.errno.EBADF };
             }
             try {
-                return { value: await input.write(bytes) };
+                const written = await input.write(bytes);
+                await input.flush();
+                return { value: written };
             } catch (error) {
                 return { errno: numbered(error) };
             }
