@@ -242,7 +242,7 @@ describe('planned', () => {
         // When - viewer is updated, moved, then removed, by its bare name
         const updated = await dev.command(...updating('viewer'));
         const moved = await dev.command('plugins', 'move', '--on', 'dev', 'viewer', '--to', 'apt');
-        simulates(dev, 'git');
+        simulates(dev, 'tool');
         const removed = await dev.command(...removal('viewer'));
         const record = await recordOf(shelf, context, '@lab/viewer');
 
