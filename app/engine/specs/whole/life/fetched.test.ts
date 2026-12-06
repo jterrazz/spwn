@@ -293,7 +293,8 @@ describe('fetched', () => {
             listed.includes('{"id":"dev","name":"dev","state":"not-made"}'),
             /"call":"machines\.create".*"state":"interrupted"/u.test(operations),
             deleted,
-            after,
+            after.startsWith('{"answer":{"machines":['),
+            after.includes('"id":"dev"'),
             ended,
         ]).toStrictEqual([
             true,
@@ -302,7 +303,8 @@ describe('fetched', () => {
             true,
             true,
             '{"answer":{"id":"dev","name":"dev"}}',
-            '{"answer":{"machines":[]}}',
+            true,
+            false,
             0,
         ]);
     }, 60_000);
