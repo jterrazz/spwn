@@ -18,7 +18,7 @@ packages/test/systems/unattested.txt ceiling 56
 plugin-api ceiling 7
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
-specs/architecture/channels/owed.txt ceiling 16
+specs/architecture/channels/owed.txt ceiling 0
 specs/architecture/patched.txt ceiling 1
 specs/port/divergences.md:go-tests ceiling 64
 specs/port/divergences.md:lines ceiling 41

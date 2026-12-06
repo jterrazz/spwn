@@ -136,9 +136,9 @@ export const unreached = new Mode({
 
 export const unmarked = new Mode({
     code: 'machine.unmarked',
-    repair: 'make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own',
+    repair: 'make the marker named above in the account whose engine may run machines of its own',
     type: refused,
-    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed',
+    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed',
 });
 
 export const notMade = new Mode({

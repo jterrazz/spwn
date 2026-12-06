@@ -1,3 +1,5 @@
+import { channels } from '../../../../core/kernel/configuration/channels.ts';
+import { table } from '../channels.ts';
 import { listOf, parsed, textOf } from '../fields.ts';
 import { extensions, kernel, zoneOf } from '../place.ts';
 import type { Rule } from '../rule.ts';
@@ -114,32 +116,46 @@ function rooted(tree: Tree, file: string, leaf: string): readonly string[] {
     ];
 }
 
-function besides(tree: Tree): readonly string[] {
-    const product = parsed(tree.files.read('product.yaml')) ?? {};
-    const leaf = textOf(product.leaf);
+// invariant: the leaf the files are judged under is the one of the channel the sources run as, `next`, drawn from the
+// table of channels, which names every leaf once (`specs/architecture/channels`): no file of the product names it, the
+// product's declaration included, and the release's leaf, the product's word, is a folder no brick names either.
+export function leafOf(
+    names: { readonly next: { readonly leaf: string } },
+    program: string,
+): readonly string[] {
+    const { leaf } = names.next;
     if (!leafName.test(leaf)) {
         return [
-            'product.yaml: names no leaf: the one folder name the program keeps its files under, in lowercase letters, digits and dashes',
+            `${table}: the leaf of next is \`${leaf}\`: the one folder name the program keeps its files under is in lowercase letters, digits and dashes`,
         ];
     }
-    if (leaf === textOf(product.program)) {
-        return [
-            `product.yaml: the leaf is \`${leaf}\`, the name of the program: the release this tree replaces keeps its files under that name, and the two share no path`,
-        ];
+    return leaf === program
+        ? [
+              `${table}: the leaf of next is \`${leaf}\`, the name of the program, which is the release's: the two channels share no path`,
+          ]
+        : [];
+}
+
+function besides(tree: Tree): readonly string[] {
+    const product = parsed(tree.files.read('product.yaml')) ?? {};
+    const wrong = leafOf(channels, textOf(product.program));
+    if (wrong.length > 0) {
+        return wrong;
     }
+    const { leaf } = channels.next;
     return productFiles(tree)
         .filter((file) => (tree.zones.get(zoneOf(tree, file))?.kinds.length ?? 0) === 0)
         .flatMap((file) => rooted(tree, file, leaf));
 }
 
-// invariant: the program keeps its files under one leaf. The product names it once, it is not the name of the
-// program, under which the release it replaces keeps its own, and no code names another folder of the roots the
-// system gives; the leaf itself is written by the one brick that reads how the program runs. A document of the store
+// invariant: the program keeps its files under one leaf. The table of channels names it once, it is not the name of
+// the program, under which the release keeps its own, and no code names another folder of the roots the system gives;
+// the leaf itself is written by the one brick that reads how the program runs. A document of the store
 // names the file of a machine's tool it writes, never the program's.
 export const beside: Rule = {
     check: besides,
     id: 'K-05',
     name: 'the program keeps its files under one leaf',
     protects:
-        'this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives',
+        'this tree runs beside the release and shares no path with it: the table of channels names one folder name for the sources, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives',
 };

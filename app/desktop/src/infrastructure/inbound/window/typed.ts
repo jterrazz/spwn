@@ -22,7 +22,7 @@ const NAMES: Readonly<Record<string, Omit<Typed, 'input'>>> = {
 };
 
 // value: what a sheet asks to type beside the name, by call: Add a Mac pairs by the other Mac's device key, the
-// value: public key line the program inside Spwn Next prints there when asked its devices key, named by its path in
+// value: public key line the program inside the app prints there when asked its devices key, named by its path in
 // value: the app, since no program of that name stands on a PATH and the app's own is the window, of either form
 // value: the engine pairs by, never a private key (plan amendments 128 (a), 134, 135 and QA-FIX-5's read finding 1).
 // value: New machine is made of an image chosen of those the engine knows, as `machines create --image` asks (plan
@@ -38,7 +38,7 @@ const ALSO: Readonly<Record<string, readonly Typed[]>> = {
     ],
     'devices.pair': [
         {
-            hint: 'The line Spwn Next.app/Contents/Resources/bin/spwn devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64',
+            hint: "The line Contents/Resources/bin/spwn devices key, inside the app, prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64",
             input: 'key',
             label: 'Its device key',
         },

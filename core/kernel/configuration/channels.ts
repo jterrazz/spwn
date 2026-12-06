@@ -15,7 +15,8 @@ export const channels: Readonly<Record<Channel, Names>> = {
 declare const SPWN_CHANNEL: string | undefined;
 
 // invariant: a program runs as the channel its build baked in, and a run from the sources, which no build baked, as
-// `next`, so no test and no run of the sources reaches the release's space; a word that names no channel is refused
+// `next`, so no test and no run of the sources reaches the release's space unless Bun is handed the define itself, as
+// a `bunfig.toml` around the run or a proof that asks for the release can; a word that names no channel is refused
 // before anything runs.
 export function channelOf(word: string | undefined): Channel {
     if (word === undefined) {

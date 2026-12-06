@@ -210,7 +210,7 @@ async function acknowledged(
     if (asked.call === ALLOWED.call && asked.target === ALLOWED.target) {
         allow();
         return {
-            says: 'macOS asks you now whether Spwn Next may post notifications',
+            says: 'macOS asks you now whether Spwn may post notifications',
             state: 'done',
         };
     }

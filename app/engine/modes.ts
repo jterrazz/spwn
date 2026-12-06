@@ -3,7 +3,7 @@ import { Mode } from '@spwn/core/kernel/failure/mode';
 
 export const held = new Mode({
     code: 'engine.held',
-    repair: 'quit the Spwn Next that holds it, or wait for it to end, then open it again',
+    repair: 'quit the Spwn that holds it, or wait for it to end, then open it again',
     type: refused,
     when: 'another engine answers on this socket',
 });
@@ -12,7 +12,7 @@ export const foreign = new Mode({
     code: 'engine.foreign',
     repair: 'move aside what stands at that place, then open Spwn again: the engine makes its own folder there',
     type: refused,
-    when: "a folder the engine works in is not spwn-next's own",
+    when: 'a folder the engine works in is not its own',
 });
 
 export const unplaced = new Mode({
@@ -24,7 +24,7 @@ export const unplaced = new Mode({
 
 export const closed = new Mode({
     code: 'engine.closed',
-    repair: 'open Spwn Next, then ask again',
+    repair: 'open Spwn, then ask again',
     type: failed,
     when: 'Spwn is not open: no engine of yours answers on its socket',
 });

@@ -108,7 +108,7 @@ ROUTE        := bun packages/test/route/route.ts
 # agent's client: the one place its folder is named.
 SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released
+.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released channeled
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -194,10 +194,19 @@ STRIKE := bun specs/shipped/__setup__/strike.ts
 
 # invariant: every program is built as one channel, CHANNEL=release or next (next unless named), baked in by the
 # bundler, and every name it owns on a Mac is drawn from that word (`core/kernel/configuration/channels.ts`); a word of
-# no channel is refused before anything is built.
+# no channel is refused before anything is built. The word is named on the command line of make alone: one a shell
+# or a pipeline exported is refused, or a build of next would live in the release's space. A release is refused while
+# a file of the tree still names a channel outside the table (`OWED`), so it never says a word of another's space.
+ifneq ($(filter environment%,$(origin CHANNEL)),)
+$(error refused: CHANNEL came from the environment, as $(CHANNEL); name it on the command line of make, CHANNEL=release or CHANNEL=next)
+endif
 CHANNEL ?= next
+OWED = specs/architecture/channels/owed.txt
 BAKED = --define 'SPWN_CHANNEL="$(CHANNEL)"'
-CHANNELED = case "$(CHANNEL)" in release|next) ;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
+CHANNELED = case "$(CHANNEL)" in next) ;; release) if grep -q . $(OWED) 2>/dev/null; then echo "refused: a release is built once no file names a channel outside the table, and $(OWED) lists $$(grep -c . $(OWED))" >&2; exit 2; fi;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
+
+channeled: ## Refuse a word of no channel, and a release while a file still names a channel outside the table
+	@$(CHANNELED)
 
 # invariant: the native parts take the channel's words from the build alone: every cargo build or test and every
 # signature first evaluates them from the table (`specs/shipped/__setup__/words.ts`), which refuses a word of no
@@ -447,6 +456,11 @@ mac-stories: mac-host ## On a Mac: the stories of the command line
 mac-native: mac-host door-test ## On a Mac: cargo test of the door, then of the desktop's native part, the menu bar's Swift built with it
 	pnpm --filter @spwn/desktop run build:next
 	$(NAMED) && cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo test; ran=$$?; rm -rf gen; exit $$ran
+	$(RELEASED_DEV)
+
+# invariant: a release never carries the features of development, proved by a run and not by its words: the desktop's
+# native part is built as the release with `dev`, and its build script must stop it, saying why.
+RELEASED_DEV = mkdir -p .artifacts/desktop && words=$$(bun specs/shipped/__setup__/words.ts release) && eval "$$words" && (cd app/desktop/native && CARGO_TARGET_DIR=$(CURDIR)/.artifacts/desktop/target cargo build --features dev > $(CURDIR)/.artifacts/desktop/release-dev.log 2>&1; ran=$$?; rm -rf gen; exit $$ran) && { echo "refused: a release was built with the features of development (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; grep -q 'a release never carries the features of development' .artifacts/desktop/release-dev.log || { echo "refused: the release with dev failed for another reason than its refusal (.artifacts/desktop/release-dev.log)" >&2; exit 2; }; echo "a release with dev was refused by build.rs"
 
 mac-menubar: mac-host ## On a Mac: the menu bar's stories and the placements of its panel
 	cd app/desktop/native/macos/menubar && swift run -c release --scratch-path $(CURDIR)/.artifacts/desktop/menubar-stories menubar-stories
@@ -459,12 +473,12 @@ mac-bundle: mac-host bun ## On a Mac, QA-REAL and SWITCH-REHEARSAL's, never mac-
 # invariant: what the program weighs is a gate, on the programs built to ship, each measure held to its line of
 # `specs/shipped/weight/budgets.txt`, whose numbers only fall (design/RESOURCES.md section 6): on Linux, the engine
 # built for a marked guest's own system with both guests' programs embedded, and the command line, as `make darwin`
-# builds them for macOS; on macOS, the programs inside the app `build-next.sh` builds and signs, and the app itself.
+# builds them for macOS; on macOS, the programs inside the app of CHANNEL `build-app.sh` builds and signs, and the app.
 # A measure above its budget, one that read nothing, and a budget no line names are red; the measures are written
 # under .artifacts/weight.
 WEIGHED := .artifacts/weight
 WEIGHT  := bun specs/shipped/weight/__setup__/weight.ts
-APP_BUILT := .artifacts/desktop/target/release/bundle/macos/Spwn Next.app
+APP_BUILT = .artifacts/desktop/target/release/bundle/macos/$$SPWN_APP.app
 
 weight-host:
 	@test "$$(uname -s)" = Linux && test -f /var/tmp/spwn-proof-guest || { echo "refused: make weight runs on a marked throwaway Linux guest alone" >&2; exit 2; }
@@ -477,10 +491,10 @@ weight: weight-host bun door guest-programs ## On a marked Linux guest alone: th
 	$(GUARD) .artifacts/door/linux-arm64.supervise $(WEIGHED)/linux-arm64
 	$(WEIGHT) linux $(WEIGHED)/linux-arm64/engine $(WEIGHED)/linux-arm64/spwn
 
-mac-weight: mac-host bun ## In a macOS VM only: Spwn Next built and signed by build-next.sh, the guests' programs a Linux bench packed into .artifacts/guest-programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
+mac-weight: mac-host bun ## In a macOS VM only: the app of CHANNEL built and signed by build-app.sh, the guests' programs a Linux bench packed into .artifacts/guest-programs embedded, its engine, command line and bundle weighed against specs/shipped/weight/budgets.txt
 	@test -s $(GUEST_FOLDER)/linux-arm64.program.zst && test -s $(GUEST_FOLDER)/darwin-arm64.program.zst || { echo "refused: $(GUEST_FOLDER)/ holds no guests' programs: copy that folder from the Linux bench where make guest-programs ran, at this commit" >&2; exit 2; }
-	sh app/desktop/specs/bench/build-next.sh
-	$(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-engine" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"
+	sh app/desktop/specs/bench/build-app.sh $(CHANNEL)
+	$(NAMED) && $(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-engine" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"
 
 build: guests skeleton-build ## The oracle: build the Go program, the guest's own programs embedded in it
 

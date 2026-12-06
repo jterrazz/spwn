@@ -183,9 +183,7 @@ function Opened({
         <div className="empty">
             <Tile entry={entry} />
             <b>{entry.label} is not built yet</b>
-            <span>
-                This page comes with a later build of Spwn Next. Nothing is shown in its place.
-            </span>
+            <span>This page comes with a later build of Spwn. Nothing is shown in its place.</span>
         </div>
     );
 }

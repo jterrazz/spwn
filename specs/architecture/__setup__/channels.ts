@@ -20,17 +20,21 @@ export const retired = ['com', 'jterrazz', 'spwn', 'next'].join('.');
 // value: the roots of a home a channel's leaf names a folder or a command under.
 const roots = ['.config', '.local/state', '.local/share', '.cache', '.local/bin'];
 
-// value: the kinds of file the suite reads, which every language of the tree writes a name in.
-const read = /\.(?:ts|tsx|rs|swift|sh|json)$/u;
+// value: the kinds of file the suite reads, which every language of the tree writes a name in, and the files that name
+// what a build makes: the Makefile, the property lists and manifests of the native parts, the pages a window loads and
+// the product's own declaration.
+const read = /\.(?:ts|tsx|rs|swift|sh|json|plist|toml|html)$|(?:^|\/)(?:Makefile|product\.yaml)$/u;
 
 // value: the folders the suite never reads, at any depth, and those it never reads at their own place: what a run, an
 // install or a build writes, the oracle and the drafts.
 const unread = new Set(['.artifacts', '.cache', '.git', 'node_modules', 'target', 'dist']);
 const unreadAt = new Set(['__drafts__', '__legacy__']);
 
-// value: the folders and files that are a proof, which run as the channel of the sources, `next`, and quote its names.
+// value: the folders and files that are a proof, which run as the channel of the sources, `next`, and quote its names;
+// the scripts that build a bundle sit among the proofs but build what ships, so they are read as the product is.
 const proofFolders = new Set(['__fixtures__', '__setup__', '__tests__', 'specs', 'stories']);
 const proofFile = /\.(?:test|spec)\.tsx?$|_test\.rs$/u;
+const builds = /(?:^|\/)specs\/bench\/[^/]+\.sh$/u;
 
 function escaped(text: string): string {
     return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
@@ -48,6 +52,9 @@ export function naming(): RegExp {
 }
 
 function proof(path: string): boolean {
+    if (builds.test(path)) {
+        return false;
+    }
     const steps = path.split('/');
     return steps.some((step) => proofFolders.has(step)) || proofFile.test(path);
 }
