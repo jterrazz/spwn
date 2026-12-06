@@ -17,14 +17,15 @@ import { dirname, join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { cases } from '../../../../../../kernel/record/__tests__/__setup__/gatewaytest.ts';
-import { closed, foreign, otherShape } from '../../../../contract/memory.ts';
+import { closed, foreign, otherShape, unmigrated } from '../../../../contract/memory.ts';
 import type { Place } from '../../../../contract/memory.ts';
 import { disk } from '../driver.ts';
 import { read } from '../read.ts';
 import { file, open } from '../sqlite.ts';
 import type { Shelf } from '../sqlite.ts';
-import { held, names, ours, placeOf, scratch, shapeOf, theirs } from './__setup__/held.ts';
+import { held, names, ours, outside, placeOf, scratch, shapeOf, theirs } from './__setup__/held.ts';
 import { after, hundred, ran } from './__setup__/killed.ts';
+import { earlier, kept as releasedRows, later, ledger, made, rowsIn } from './__setup__/released.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -40,8 +41,12 @@ afterEach(async () => {
     }
 });
 
-async function opened(place: Place, stamp = ours): Promise<Shelf> {
-    const shelf = await open(place, stamp);
+async function opened(
+    place: Place,
+    stamp = ours,
+    releases?: Parameters<typeof open>[3],
+): Promise<Shelf> {
+    const shelf = await open(place, stamp, disk, releases);
     shelves.push(shelf);
     return shelf;
 }
@@ -391,4 +396,110 @@ describe('sqlite', () => {
         },
         60_000,
     );
+
+    // invariant: the last release opens a memory of an earlier one by bringing it forward through every release between,
+    // in one step, after a copy of it as it was is kept beside it at 0600, named for its shape.
+    test('a memory of an earlier release is copied, then brought through every release between to the last in one step', async () => {
+        // Given - a memory release A made and closed
+        const { dir, place } = held();
+        await made(place, earlier);
+
+        // When - the release C opens it
+        const shelf = await opened(place, later, ledger());
+        const rows = (await shelf.all(context)).map(
+            (row) => `${row.store}/${row.key}=${decoder.decode(row.document)}`,
+        );
+        await shelf.close();
+        const copies = readdirSync(dir).filter((name) => name.endsWith('.bak'));
+        const copy = join(dir, copies[0] ?? 'none');
+
+        // Then - it carries C's stamp and the rows B then C rewrote, and one copy holds A's stamp and rows, at 0600
+        expect([shapeOf(join(dir, file)), rows]).toStrictEqual([
+            later,
+            ['probe.moved/k1=one+b+c', 'probe.moved/k2=two+b+c'],
+        ]);
+        expect(copies).toHaveLength(1);
+        expect(copies[0]).toMatch(/^memory\.db\.shape-21\.\d{8}T\d{6}Z\.bak$/u);
+        expect([lstatSync(copy).mode % 0o1000, shapeOf(copy), rowsIn(copy)]).toStrictEqual([
+            0o600,
+            earlier,
+            releasedRows,
+        ]);
+        expect(names(dir).split(' ').toSorted()).toStrictEqual([file, copies[0]].toSorted());
+    });
+
+    test('a step that throws leaves the memory as it was, to the byte, keeps the copy, and refuses as unmigrated', async () => {
+        // Given - a memory release A made, and a release C whose step throws
+        const { dir, place } = held();
+        await made(place, earlier);
+        const bytes = readFileSync(join(dir, file));
+        const broken = ledger(() => {
+            throw new Error('the step of C broke');
+        });
+
+        // When - the release C opens it
+        const refused = await code(async () => await opened(place, later, broken));
+
+        // Then - it is refused as unmigrated, its file is A's to the byte, and the copy is kept
+        expect(refused).toBe(unmigrated.code);
+        expect(readFileSync(join(dir, file)).equals(bytes)).toBe(true);
+        expect([shapeOf(join(dir, file)), rowsIn(join(dir, file))]).toStrictEqual([
+            earlier,
+            releasedRows,
+        ]);
+        expect(readdirSync(dir).filter((name) => name.endsWith('.bak'))).toHaveLength(1);
+    });
+
+    // invariant: a build that is not the ledger's head brings nothing forward, so a memory of an earlier release is refused
+    // and left as it was, like one of a later release.
+    test.each([
+        ['an earlier release opened by a build of development', earlier, 99],
+        ['an earlier release opened by a release that is not the last', earlier, 22],
+        ['a later release opened by an earlier one', later, 22],
+    ])('a memory no step brings forward is refused, every byte as it was: %s', async (_, memory, build) => {
+        // Given - a memory made at a stamp
+        const { dir, place } = held();
+        await made(place, memory);
+        const listed = names(dir);
+        const bytes = readFileSync(join(dir, file));
+
+        // When - a build of another stamp opens it
+        const refused = await code(async () => await opened(place, build, ledger()));
+
+        // Then - it is refused as of another shape, and the folder is as it was
+        expect(refused).toBe(otherShape.code);
+        expect([readFileSync(join(dir, file)).equals(bytes), names(dir)]).toStrictEqual([
+            true,
+            listed,
+        ]);
+    });
+
+    test('a release killed with no warning inside the step that brings the memory forward leaves it at its release', async () => {
+        // Given - a memory release A made, its bytes, and the release C killed inside its step
+        const { dir, place } = held();
+        await made(place, earlier);
+        const bytes = readFileSync(join(dir, file));
+        const reached = await ran(writer, dir, 'migrating');
+        const untouched = readFileSync(join(dir, file)).equals(bytes);
+
+        // When - the release A opens it again
+        const again = await opened(place, earlier);
+        const rows = (await again.all(context)).map(
+            (row) => `${row.store}/${row.key}=${decoder.decode(row.document)}`,
+        );
+        await again.close();
+
+        // Then - nothing of the step landed: A's bytes before the opening, A's rows and stamp after it, whole
+        expect([reached, untouched]).toStrictEqual([true, true]);
+        expect([shapeOf(join(dir, file)), rows]).toStrictEqual([earlier, releasedRows]);
+        expect(
+            outside(
+                join(dir, file),
+                (database) =>
+                    database
+                        .query<{ integrity_check: string }, []>('PRAGMA integrity_check')
+                        .get()?.integrity_check,
+            ),
+        ).toBe('ok');
+    }, 60_000);
 });

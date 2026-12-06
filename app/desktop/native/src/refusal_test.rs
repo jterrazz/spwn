@@ -5,13 +5,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use super::{marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE};
+use super::{marked, refusal, set_aside, stamped, told, Marked, Refusal, LOCK, MEMORY, OTHER_SHAPE, UNMIGRATED};
 use crate::engine_child::{start, Engine};
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
 // value: the words of the memory's refusal of its shape, as the engine declares them (`core/engine/memory`).
-const WHEN: &str = "the memory holds another shape than this build's, so this build neither reads it nor writes over it";
+const WHEN: &str =
+    "the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it";
 const REPAIR: &str =
     "start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory";
 
@@ -107,6 +108,30 @@ fn a_child_that_wrote_no_words_is_said_by_the_refusal_it_left() {
         Some(Refusal {
             said: format!("{WHEN}: memory.db: shape 7, and this build reads 9\n  repair: {REPAIR}"),
             code: Some(String::from(OTHER_SHAPE)),
+            fresh: true,
+        })
+    );
+}
+
+// invariant: a release that could not bring its memory forward offers the same fresh memory, the memory kept as it was
+// invariant: and its copy beside it (MEM-MIGRATE, the coordinator's ruling 2).
+#[test]
+fn a_child_that_could_not_bring_its_memory_forward_offers_a_fresh_memory() {
+    // Given - an engine that leaves the memory's refusal of a failed migration in its lock, and its line
+    let (state, program) = refusing("unmigrated", UNMIGRATED, "echo 'the memory could not be brought forward' >&2");
+    let engine = Engine::default();
+
+    // When - the app starts it, and it ends on its own
+    engine.hold(start(&program).unwrap());
+    let said = refused_within(&engine, &state);
+    engine.end();
+
+    // Then - its words, its code, and the fresh memory offered
+    assert_eq!(
+        said,
+        Some(Refusal {
+            said: String::from("the memory could not be brought forward"),
+            code: Some(String::from("memory.unmigrated")),
             fresh: true,
         })
     );

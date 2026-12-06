@@ -1,13 +1,16 @@
 import { writeSync } from 'node:fs';
 
 import { background } from '../../../../../../../kernel/confirmation/context.ts';
+import { disk } from '../../driver.ts';
 import { rowsOf } from '../../rows.ts';
 import { open } from '../../sqlite.ts';
 import { ours, placeOf } from '../__setup__/place.ts';
+import { later, ledger, toC } from '../__setup__/released.ts';
 
 // value: the writer the crash proof kills: a program of its own, run on one folder with the moment it waits at as its
 // words, which says the moment on its output once it is reached, then waits to be killed: `between` two writes, or
-// `inside` a step; at `through` it waits for nothing and ends once its rows are written.
+// `inside` a step; at `through` it waits for nothing and ends once its rows are written; at `migrating`, inside the
+// step of the release C that brings the memory of its folder forward.
 
 const encoder = new TextEncoder();
 const [dir = '', moment = ''] = process.argv.slice(2);
@@ -19,6 +22,24 @@ function said(words: string): void {
 
 function waits(): void {
     Bun.sleepSync(3_600_000);
+}
+
+if (moment === 'migrating') {
+    await open(place, later, disk, [
+        ...ledger().slice(0, 2),
+        {
+            release: 'c',
+            stamp: later,
+            step: (rows) => {
+                toC(rows);
+                for (let i = 0; i < 20_000; i += 1) {
+                    rows.put('probe.partial', String(i), new Uint8Array(1024));
+                }
+                said('migrating');
+                waits();
+            },
+        },
+    ]);
 }
 
 const shelf = await open(place, ours);
