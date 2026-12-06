@@ -1,5 +1,7 @@
+import type { Read } from '../../../../../engine/system/contract/files.ts';
 import type { Installed } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tart as composed } from '../../../composition.ts';
 import { tartMissing, tartUntrusted, unplaced } from '../../../contract/modes.ts';
 import { find, place } from '../../../internal/infrastructure/tart/installed.ts';
@@ -309,6 +311,34 @@ describe('installed', () => {
 
         // Then - each is refused before it runs: only the run before the change was made
         expect([listed, stopped, runner.asked().length]).toStrictEqual([want, want, 1]);
+    });
+
+    // invariant: the bytes of the engine's own `tart` are summed once before a run, by the door as it reads them chunk by
+    // chunk: the sum held to the record is the one the door took, never a second sum of the whole program in one step,
+    // which would hold the engine's one thread for as long as the program is large.
+    test('the sum held to the record before a run is the one the door took as it read the program, never a second sum of its bytes', async () => {
+        // Given - the engine's own `tart`, sealed, read through a door that answers its bytes changed and the sum it took
+        const folder = sealed(await disk());
+        const door = folder.files;
+        const files = new Proxy(door, {
+            get: (target, key) =>
+                key === 'read'
+                    ? async (asked: Context, name: string, most: number): Promise<Read> => {
+                          const read = await target.read(asked, name, most);
+                          return name === program
+                              ? { ...read, bytes: new Uint8Array([...read.bytes, 0x01]) }
+                              : read;
+                      }
+                    : Reflect.get(target, key, target),
+        });
+        const runner = new Runner({ [binary]: { says: '[]' } });
+
+        // When - the hypervisor is composed and its guests are listed
+        const technology = await own(context, { data, files, hosting, installs: owned(), runner });
+        const listed = await code(technology.guests(context));
+
+        // Then - the sum the door took is the recorded one, so the list ran
+        expect([listed, runner.asked().length]).toStrictEqual(['', 1]);
     });
 
     test('a place that is a link to a file anyone of the account can write, read by the real door, is never trusted', async () => {

@@ -69,4 +69,32 @@ onGuest('filed', () => {
             told.map((each) => ('errno' in each ? kernel.named(each.errno) : each)),
         ).toStrictEqual(['EINVAL', 'EINVAL', 'EINVAL']);
     });
+
+    // invariant: a read is made away from the engine's one thread: it is never answered within the turn that asked it,
+    // so the thread answers other calls while the bytes come, whatever the file's length.
+    test('a read of a file is answered in a later turn of the engine, never within the turn that asked it', async () => {
+        // Given - a file of the proof's own, opened by the real kernel
+        const kernel = realKernel(ending);
+        const { state } = await kernelDoor(kernel, temporaryFolder);
+        states.push(state);
+        writeFileSync(join(state, 'read'), 'bytes');
+        const opened = await kernel.boot.openFile(join(state, 'read'));
+        const fd = 'value' in opened ? opened.value : -1;
+
+        // When - it is read, and the turn that asked it runs on as far as it goes
+        let answered = false;
+        const reading = kernel.boot.read(fd, 16).then((said) => {
+            answered = true;
+            return said;
+        });
+        for (let step = 0; step < 64; step += 1) {
+            await Promise.resolve();
+        }
+        const within = answered;
+        const said = await reading;
+        await kernel.boot.close(fd);
+
+        // Then - nothing was answered within the turn, and the bytes came after it
+        expect([within, said]).toStrictEqual([false, { value: new TextEncoder().encode('bytes') }]);
+    });
 });
