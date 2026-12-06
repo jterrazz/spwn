@@ -29,6 +29,9 @@ describe('name', () => {
         ];
 
         // Then - each name is kept tidied, as typed otherwise, and each other is none
-        expect(judged).toStrictEqual([taken.map(([, tidied]) => tidied), refused.map(() => undefined)]);
+        expect(judged).toStrictEqual([
+            taken.map(([, tidied]) => tidied),
+            refused.map(() => undefined),
+        ]);
     });
 });

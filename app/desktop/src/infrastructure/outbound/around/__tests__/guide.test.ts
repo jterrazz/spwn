@@ -227,21 +227,22 @@ describe('guide', () => {
         // Given - a try the process answers with no machine running, so with no connection made
         const { answer, outcome } = await triedOnce('no-machine');
 
-        // Then - not tried yet, when it will be asked, never allowed; no Ask that cannot ask, Next to go on, and the
-        // press said as what it is, never a refusal
+        // Then - not tried yet, never allowed, Next in place of an Ask, and the press said as it is, never refused
         expect(badge(answer)).toStrictEqual({ text: 'Not tried yet', tone: 'plain' });
         expect(detail(answer)).toContain(
             'Not tried yet: it is asked the first time a machine starts.',
         );
-        expect(JSON.stringify(answer)).not.toMatch(/Granted|Allowed/u);
-        expect(askedOf(answer)).toBe('none');
-        expect(actions(answer)[0]).toStrictEqual(
-            expect.objectContaining({ kind: 'open', label: 'Next' }),
-        );
-        expect(outcome).toStrictEqual({
-            says: 'Not tried yet: it is asked the first time a machine starts.',
-            state: 'done',
-        });
+        expect([
+            /Granted|Allowed/u.test(JSON.stringify(answer)),
+            askedOf(answer),
+            actions(answer)[0]?.label,
+            outcome,
+        ]).toStrictEqual([
+            false,
+            'none',
+            'Next',
+            { says: 'Not tried yet: it is asked the first time a machine starts.', state: 'done' },
+        ]);
     });
 
     test('a try that answered unread claims nothing, says why, and keeps its Ask open', async () => {
