@@ -79,15 +79,11 @@ export function idOf(name: string): string {
 // invariant: a machine's name is the owner's words, tidied: 1 to mostName code points, nothing unseen among them. A
 // name whose slug is This Mac's is the computer itself, never a machine's, and is refused in its own mode.
 export function named(raw: string): string {
-    const name = tidied(raw);
-    const length = points(name);
-    if (length === 0 || length > mostName || unseen(name)) {
-        throw badName.of(raw);
+    const judged = computerNamed(raw);
+    if ('name' in judged) {
+        return judged.name;
     }
-    if (computer.has(idOf(name))) {
-        throw thisMacName.of(raw);
-    }
-    return name;
+    throw judged.refused === 'form' ? badName.of(raw) : thisMacName.of(raw);
 }
 
 // value: what a computer's name was judged: the owner's words tidied, or refused for their form or for being This

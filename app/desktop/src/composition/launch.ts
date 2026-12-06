@@ -124,7 +124,9 @@ export function chosen(
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
 // invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
 // invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`). Each
-// invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)).
+// invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)), and the window reads and tells
+// invariant: once at launch and at each focus whatever page is open, so the engine's status and the menu bar never wait
+// invariant: for a page that draws the permissions (GUIDE-FIX-C finding 2).
 function permittedBy(
     shell: Shell,
     work: Work,
@@ -136,7 +138,21 @@ function permittedBy(
         return undefined;
     }
     let reached: Reached = 'untried';
-    const answer = answering(permissions, work, waited);
+    const reading = async (): Promise<Granted | undefined> => {
+        const said = await permissions();
+        if (said !== undefined) {
+            tell(said);
+        }
+        return said;
+    };
+    const standing = (): void => {
+        work.begin(async () => {
+            await reading();
+        });
+    };
+    standing();
+    shell.focused?.(standing);
+    const answer = answering(reading, work, waited);
     return {
         allow: (answered) => {
             shell.allow();
@@ -152,10 +168,7 @@ function permittedBy(
             let open = true;
             const once = (): void => {
                 work.begin(async () => {
-                    const said = await permissions();
-                    if (said !== undefined) {
-                        tell(said);
-                    }
+                    const said = await reading();
                     if (open) {
                         heard(
                             said === undefined ? undefined : { ...said, 'local-network': reached },

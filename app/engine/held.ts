@@ -27,6 +27,10 @@ export const images = 'images';
 // since the registry alone writes them, one change at a time (specs/architecture/locks/resources.txt).
 export const operations = 'operations';
 
+// value: what the window told the engine of the permissions, held by the engine's memory alone and replaced whole by
+// value: each tell: the one key of the act that writes it, so a tell never waits for the turn of a long act.
+export const heard = 'heard';
+
 // value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
 export function guest(name: string): string {
     return `guest:${name}`;
@@ -117,6 +121,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
+        'permissions.tell': () => [exclusive(heard)],
         'plugins.install': (input) => [alone, exclusive(guest(word(input, 'machine'))), registered],
     };
 }
@@ -155,7 +160,6 @@ export const turned: readonly string[] = [
     'machines.wake',
     'needs.clear',
     'needs.fix',
-    'permissions.tell',
     'plugins.move',
     'plugins.remove',
     'plugins.update',
