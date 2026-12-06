@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto';
+
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Said } from '../../../internal/application/gateway/guest.ts';
+import type { Program } from '../../../internal/application/program.ts';
 import {
     back,
     before,
@@ -21,6 +24,25 @@ export function built(version: string): Uint8Array {
     return encoder.encode(`spwn-next ${version}\n`);
 }
 
+// value: a program of this build as a keep is handed it: its bytes read on each call, the sum its build recorded for
+// them (theirs unless a proof hands another), and the version it answers; `reads` counts the calls.
+export function shippedOf(
+    version: string,
+    bytes: Uint8Array = built(version),
+    recorded: string = createHash('sha256').update(bytes).digest('hex'),
+): Program & { readonly reads: () => number } {
+    let reads = 0;
+    return {
+        bytes: async () => {
+            reads += 1;
+            return await Promise.resolve(bytes);
+        },
+        reads: () => reads,
+        sum: recorded,
+        version,
+    };
+}
+
 function said(exit: number, output = '', errors = ''): Said {
     return { errors, exit, output: encoder.encode(output) };
 }
@@ -29,9 +51,8 @@ function same(one: readonly string[], other: readonly string[]): boolean {
     return one.length === other.length && one.every((word, at) => word === other[at]);
 }
 
-async function digest(bytes: Uint8Array): Promise<string> {
-    const summed = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes)));
-    return [...summed].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+function digest(bytes: Uint8Array): string {
+    return createHash('sha256').update(bytes).digest('hex');
 }
 
 // value: a guest held in memory, the shell a keep is handed: the files of the home the engine logs in as, the host key
@@ -116,7 +137,7 @@ export class Guest {
             return said(1, '', 'no such file\n');
         }
         const bytes = this.lies ? new Uint8Array([...found, 0x21]) : found;
-        return said(0, `${await digest(bytes)}  ${staged}\n`);
+        return await Promise.resolve(said(0, `${digest(bytes)}  ${staged}\n`));
     }
 
     #swap(keepBefore: boolean): Said {

@@ -3,8 +3,9 @@ import { shipped } from '../../guests.ts';
 const decoder = new TextDecoder();
 
 // value: a program built by a proof with files embedded: it prints, as one line of data, the guests it ships, read
-// from what its build embedded, as the shipped engine reads them.
+// from what its build embedded, as the shipped engine reads them, each program's bytes read once.
 const shippedOnes = await shipped();
-process.stdout.write(
-    `${JSON.stringify(shippedOnes.map((one) => ({ ...one, bytes: decoder.decode(one.bytes) })))}\n`,
+const read = await Promise.all(
+    shippedOnes.map(async (one) => ({ ...one, bytes: decoder.decode(await one.bytes()) })),
 );
+process.stdout.write(`${JSON.stringify(read)}\n`);
