@@ -263,10 +263,18 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
         address: async (context, name) => await leaseOf(open, context, name),
-        building: async (context, name) =>
-            name !== thisMac && (await fleet.building(context, name)),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
-        locate: async (context, name) => await said(name, located(context, name)),
+        // invariant: the one lookup of a machine by a word typed refuses a build guest as no machine, whoever asks, so
+        // none is reachable by name; only the engine's own opener of its build, jobs and checks locates it, through
+        // `locateBuilding` (LA-L9E).
+        locate: async (context, name) => {
+            const machine = await said(name, located(context, name));
+            if (machine !== thisMac && (await fleet.building(context, machine))) {
+                throw hostNoMachine.of(name);
+            }
+            return machine;
+        },
+        locateBuilding: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,
         pinned: owned.pinnedKey,

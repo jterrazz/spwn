@@ -1,7 +1,7 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { noMachine, scoped } from '../../../host/host.ts';
+import { scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
 import type { Histories } from './gateway/histories.ts';
@@ -28,12 +28,16 @@ export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fle
 
 // value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.
-export function reachedOf(fleet: () => Fleet): Reached & { readonly made: Made } {
+export function reachedOf(
+    fleet: () => Fleet,
+): Reached & { readonly locateBuilding: Reached['locate']; readonly made: Made } {
     return {
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
         locate: async (context, machine) =>
             await (fleet().locate ?? noFleet.locate)(context, machine),
+        locateBuilding: async (context, machine) =>
+            await (fleet().locateBuilding ?? fleet().locate ?? noFleet.locate)(context, machine),
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>
@@ -48,10 +52,10 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const reached = reachedOf(() => settled.fleet);
     const known = knownOver(() => settled.fleet, given.shelf);
     const port = given.spaces?.root?.(reached.made);
-    const handed =
-        (part: Extension): Open =>
+    const opening =
+        (part: Extension, locate: Reached['locate']): Open =>
         async (context, word) => {
-            const machine = await reached.locate(context, word);
+            const machine = await locate(context, word);
             return handle({
                 facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,
@@ -65,18 +69,11 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
         };
-    // invariant: a build guest is no machine to a call or a page by name: the engine's own steps of its build reach it
-    // through the handle they open, never through a word typed, so an extension call that names it is refused as no
-    // machine (LA-L9D, LA-L9C read).
-    const named =
-        (part: Extension): Open =>
-        async (context, word) => {
-            const machine = await reached.locate(context, word);
-            if (await (settled.fleet.building?.(context, machine) ?? Promise.resolve(false))) {
-                throw noMachine.of(word);
-            }
-            return await handed(part)(context, word);
-        };
+    // invariant: a build guest is no machine to a word typed: a call or a page of an extension locates its machine
+    // through the one lookup by name, which refuses it as no machine; the engine's own steps of its build, its jobs
+    // and its checks reach it through the handle they open, locating it by the one internal lookup (LA-L9E).
+    const named = (part: Extension): Open => opening(part, reached.locate);
+    const handed = (part: Extension): Open => opening(part, reached.locateBuilding);
     return {
         known,
         open: hereOnly(named, switches),
