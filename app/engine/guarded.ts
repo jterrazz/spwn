@@ -214,9 +214,10 @@ function beside(handler: Handler, one: One): Handler {
     };
 }
 
-// value: the calls that ask no word and are journaled all the same, an image built and a machine made (plan amendment
-// 108 (d)); every other call that asks none, the engine's beat among them, is no line (amendment 109).
-const journaledUnasked = new Set(['images.build', 'machines.create']);
+// value: the calls that ask no word and are journaled all the same, an image built or fetched and a machine made (plan
+// amendment 108 (d), LA-L8 F10); every other call that asks none, the engine's beat among them, is no line (amendment
+// 109).
+const journaledUnasked = new Set(['images.build', 'images.update', 'machines.create']);
 
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
