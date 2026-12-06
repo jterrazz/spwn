@@ -9,8 +9,10 @@ trap 'rm -rf native/gen' EXIT
 # invariant: the engine the app carries is the TypeScript engine `make darwin` builds, checks and signs, with the guard
 # of its root steps beside it under the name its kernel resolves from the engine's own folder, and the command line
 # `make darwin` builds and signs by the same identity, `bin/spwn`, the program the window's terminal and command run
-# (QA-FINAL's N1).
-#
+# (QA-FINAL's N1). Before anything is built, the memory of this build must head the ledger of releases, so no release
+# ships a moved memory with no step to bring the last release's forward (`make memory-released`, MEM-MIGRATE).
+(cd "$root" && make -s memory-released)
+
 # invariant: the engine of a release carries the guests' programs, built here by `make guest-programs`, so the app makes
 # a machine: a build that packed none for Linux and macOS stops before anything is bundled (PREVIEW-FIX, the preview of
 # 2026-12-06's finding 3).

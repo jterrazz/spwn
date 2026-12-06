@@ -3,11 +3,13 @@ import { join } from 'node:path';
 
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
-import { closed, foreign, otherShape } from '../../../../contract/memory.ts';
+import { behind, closed, foreign, otherShape } from '../../../../contract/memory.ts';
 import type { Place } from '../../../../contract/memory.ts';
+import { disk } from '../driver.ts';
 import { read } from '../read.ts';
 import { file, open } from '../sqlite.ts';
 import { held, names, ours, placeOf, scratch, theirs } from './__setup__/held.ts';
+import { between, earlier, later, ledger, made } from './__setup__/released.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -136,6 +138,34 @@ describe('read', () => {
         // Then - it is refused as of another shape
         expect(refused).toBe(otherShape.code);
     });
+
+    // invariant: the command line writes nothing, so a memory of an earlier release, which only the engine brings
+    // forward, is refused as behind with the folder left holding what it held; a later or an unknown one is refused as of
+    // another shape, every byte as it was.
+    test.each([
+        ['an earlier release', earlier, later, behind.code],
+        ['a later release', later, between, otherShape.code],
+        ['an unknown stamp', 99, later, otherShape.code],
+    ])(
+        'a read with no engine of a memory of %s writes nothing and says why',
+        async (_, memory, build, said) => {
+            // Given - a memory made at a stamp, closed
+            const { dir, place } = held();
+            await made(place, memory);
+            const listed = names(dir);
+            const bytes = readFileSync(join(dir, file));
+
+            // When - the command line of a build reads it
+            const refused = await code(async () => await read(place, build, disk, ledger()));
+
+            // Then - it is refused, and the folder holds what it held, its file to the byte
+            expect([
+                refused,
+                names(dir),
+                readFileSync(join(dir, file)).equals(bytes),
+            ]).toStrictEqual([said, listed, true]);
+        },
+    );
 
     test('testAReadOnlyInTheFolderItHolds', async () => {
         // Given - a memory, and a reader whose path leads to another folder

@@ -5,8 +5,8 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { damaged } from '../../../../../../kernel/record/record.ts';
 import type { Place } from '../../../../contract/memory.ts';
+import type { Rows } from '../../../domain/releases.ts';
 import { rowsOf } from '../rows.ts';
-import type { Rows } from '../rows.ts';
 import { file, open } from '../sqlite.ts';
 import { held, ours, outside } from './__setup__/held.ts';
 
