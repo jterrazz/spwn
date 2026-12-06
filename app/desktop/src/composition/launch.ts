@@ -112,7 +112,7 @@ export function chosen(
     );
     const images = imaged(around, imagesOf(transport));
     const placed = unplacedIn(images, reached.unplaced);
-    return refusedIn(placed, shell, reached.work);
+    return refusedIn(placed, shell, reached.work, windowTimer.after);
 }
 
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
