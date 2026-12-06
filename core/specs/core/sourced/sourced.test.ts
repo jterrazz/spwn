@@ -77,4 +77,28 @@ describe('sourced', () => {
             true,
         ]);
     });
+
+    // invariant: what a followed file declares under a key, read by the bricks that own one, is read from the Library
+    // the program composed when the file is a Library name: the switches of a shared file hold an extension off.
+    test('the switches a followed shared Machinefile declares are read from the Library', async () => {
+        // Given - the composed core over a Library whose `@studio/dev` turns example off, which dev follows
+        const held = new Map([
+            ['@studio/dev', "kind: machinefile\nsummary: 'Dev.'\nextensions:\n    example: off\n"],
+        ]);
+        const on = await fleet([{ name: 'dev', running: true }], {
+            besides: sourceOf(held),
+            extensions: [example()],
+        });
+        const followed = await on.run('machinefile', 'follow', '--on', 'dev', '@studio/dev');
+
+        // When - the owner turns on what the shared file turns off
+        const said = await on.run('extensions', 'on', 'example', '--machine', 'dev');
+
+        // Then - dev follows it, and the file holds the switch, by its Library name
+        expect([followed[0], followed[2], said]).toStrictEqual([
+            0,
+            '',
+            [2, '', 'engine.declared: @studio/dev: example: on'],
+        ]);
+    });
 });

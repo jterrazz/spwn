@@ -3,9 +3,10 @@ import { settled } from '@spwn/test/double';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose, declared } from '../../../composition.ts';
+import { baked, compose, declared } from '../../../composition.ts';
 import type { Library } from '../../../composition.ts';
 import { explained, listing, plan } from '../../../contract/documents.ts';
+import { unreadable } from '../../../contract/modes.ts';
 import { greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 const encoder = new TextEncoder();
@@ -182,6 +183,39 @@ describe('sourced', () => {
         // Then - the document comes from the Library's base, read through the Library
         expect(said).toStrictEqual(['@studio/dev', '["base"]', true]);
         expect(asked).toContain('@studio/base');
+    });
+
+    // invariant: the calls read any path of the project the door gives, while an image's bake reads a path below the
+    // folder `machines/` alone (`imaging`), refused before the project is read.
+    test('a bake reads a path of the project below machines/ alone, where a plan reads any path the door gives', async () => {
+        // Given - a project whose root holds a Machinefile, and a build that opens dev
+        const project = await projectOf({ Machinefile: 'greeting: hello\n' });
+        const keys = [greeting, words];
+        const dev = machineOf('dev', compose(project.files, keys, undefined));
+        const open = async (): Promise<Machine> => await Promise.resolve(dev);
+        const bake = baked({
+            keys,
+            library: undefined,
+            open,
+            project: project.files,
+            root: undefined,
+        });
+
+        // When - the file at the root is planned, then baked
+        const [planned] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+        let refused = '';
+        try {
+            await bake(background(), 'dev', 'Machinefile');
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - the plan read it, the bake refused it unread, and nothing ran
+        expect([planned, refused.startsWith(unreadable.code), dev.ran]).toStrictEqual([
+            0,
+            true,
+            [],
+        ]);
     });
 
     // invariant: with no Library handed, a Library name is a file nobody gives, never a path of the project.
