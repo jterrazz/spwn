@@ -551,12 +551,12 @@ sshd-story: oracle-shared ## A guest reached under its pinned host key, its prog
 oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
-	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
-	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
-	find $(LEGACY_GO)/store -name '*.ts' -delete
 	mkdir -p $(dir $(FROZEN_STORE))
 	git ls-tree -r --name-only $(FROZEN_AT) -- store/plugins/ | LC_ALL=C sort > $(FROZEN_STORE)
 	test -s $(FROZEN_STORE) || { echo "refused: the store at the frozen commit $(FROZEN_AT) was not read" >&2; exit 2; }
+	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
+	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
+	find $(LEGACY_GO)/store -name '*.ts' -delete
 	cd $(LEGACY_GO) && find store/plugins -type f | LC_ALL=C sort | LC_ALL=C comm -23 - $(FROZEN_STORE) | tr '\n' '\0' | xargs -0r rm -f --
 	find $(LEGACY_GO)/store/plugins -type d -empty -delete
 	rm -f $(FROZEN_STORE)
