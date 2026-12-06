@@ -117,6 +117,11 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images), registered],
         'operations.cancel': () => [registered],
+        'plugins.install': (input) => [
+            alone,
+            exclusive(guest(word(input, 'machine'))),
+            registered,
+        ],
     };
 }
 
@@ -154,7 +159,6 @@ export const turned: readonly string[] = [
     'machines.wake',
     'needs.clear',
     'needs.fix',
-    'plugins.install',
     'plugins.move',
     'plugins.remove',
     'plugins.update',

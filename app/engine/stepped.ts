@@ -15,6 +15,7 @@ export function labelOf(call: string, target: Target): string {
     const doing: Readonly<Record<string, string>> = {
         'images.update': 'Fetching',
         'machines.create': 'Making',
+        'plugins.install': 'Installing plugins on',
     };
     const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
     const named = target.name === '' ? unnamed : target.name;
