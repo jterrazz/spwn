@@ -8,7 +8,7 @@ import type { Connection } from '@spwn/core/kernel/command/lines';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Bound } from './bounded.ts';
-import { closedOn, drained, owned, serve, tracked, unanswered, write } from './serve.ts';
+import { closedOn, drained, refusedPeer, serve, tracked, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 
 // value: the agent's socket, by its bare name in the folder the engine works in, beside the engine's own.
@@ -49,7 +49,8 @@ async function agented(
         connection !== undefined;
         connection = await listener.accept()
     ) {
-        if (await owned(asked.peer, connection.raw, asked.user)) {
+        const refusal = await refusedPeer(asked.peer, connection.raw, asked.user);
+        if (refusal === undefined) {
             const one = connection;
             tracked(each, async () => {
                 await answered(context, one, asked.agent);
@@ -57,7 +58,7 @@ async function agented(
         } else {
             write(asked.log, asked.now(), {
                 about: 'engine',
-                says: `${agentSocket}: ${unanswered}`,
+                says: `${agentSocket}: ${refusal}`,
             });
             connection.close();
         }

@@ -25,6 +25,9 @@ export type Given = {
     readonly shelf: Shelf;
 };
 
+// value: what the judge answers of a name: the name kept, or why it is refused.
+export type { Judged } from './internal/application/gateway/gateway.ts';
+
 // value: the store the first run keeps the name of this Mac in, which the engine declares to the memory.
 export { store } from './internal/infrastructure/named/named.ts';
 

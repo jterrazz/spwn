@@ -32,7 +32,7 @@ publishes:
         setup.init:
             - { name: name, as: option, takes: text, grammar: name }
     refuses:
-        setup.init: [setup.unnamed, setup.bad-name, setup.no-home]
+        setup.init: [setup.unnamed, setup.bad-name, setup.this-mac, setup.no-home]
         setup.own: [setup.no-home, setup.unowned]
     questions:
         setup.own:

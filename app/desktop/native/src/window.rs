@@ -335,7 +335,8 @@ pub async fn window_permissions() -> Option<serde_json::Value> {
 // invariant: the Mac is read once the page asks, at its launch: its chip, the room on the volume of its HOME and the
 // invariant: name macOS says of it; a HOME that is missing or cannot be read gives no answer, and the page says it was
 // invariant: not read.
-#[tauri::command]
+// invariant: it runs off the main thread, so no read of this Mac can hold the window at launch (GUIDE-FIX finding 4).
+#[tauri::command(async)]
 pub fn window_mac() -> Option<Mac> {
     let home = std::env::var_os("HOME")?;
     mac_at(std::path::Path::new(&home), computer_name())

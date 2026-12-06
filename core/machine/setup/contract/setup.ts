@@ -53,7 +53,14 @@ export const badName = new Mode({
     code: 'setup.bad-name',
     repair: 'give a name like "MacBook" or "Mac Mini" with --name',
     type: refused,
-    when: 'a name of this Mac is 1 to 64 characters, with no control character and no invisible mark, and never This Mac, the word every Mac is called by on its own',
+    when: 'a name of this Mac is 1 to 64 characters, with no control character and no invisible mark',
+});
+
+export const thisMacName = new Mode({
+    code: 'setup.this-mac',
+    repair: 'give this Mac a name of its own, like "MacBook" or "Mac Mini", with --name',
+    type: refused,
+    when: 'This Mac is the word every Mac is called by on its own, so no Mac takes it as its name',
 });
 
 export const noHome = new Mode({
@@ -98,7 +105,7 @@ export const ownOf: Plans<typeof ownInput, Own> = {
 
 export const initOf: Plans<typeof initInput, Setup> = {
     answers: setup,
-    errors: [unnamed, badName, noHome],
+    errors: [unnamed, badName, thisMacName, noHome],
     example: 'init --name macbook',
     inputs: initInput,
     mark: 'plans',

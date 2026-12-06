@@ -1,6 +1,6 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { badName, unnamed } from '../../contract/setup.ts';
+import { badName, thisMacName, unnamed } from '../../contract/setup.ts';
 import type { Setup as Done, Init, Own } from '../../contract/setup.ts';
 import type { Folders, Judge, Marker, Name } from './gateway/gateway.ts';
 
@@ -61,10 +61,10 @@ export class Setup {
     async #named(context: Context, input: Init): Promise<string> {
         if (input.name !== '') {
             const judged = this.#judge(input.name);
-            if (judged === undefined) {
-                throw badName.of(input.name);
+            if ('name' in judged) {
+                return judged.name;
             }
-            return judged;
+            throw (judged.refused === 'this-mac' ? thisMacName : badName).of(input.name);
         }
         const [kept, found] = await this.#name.get(context);
         if (!found) {
