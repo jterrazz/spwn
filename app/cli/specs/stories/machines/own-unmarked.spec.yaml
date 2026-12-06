@@ -7,5 +7,5 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the engine runs machines of its own, on its own tart, only in an account whose owner made the file ~/.config/spwn-next/own-machines, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines
-            repair: make the file ~/.config/spwn-next/own-machines in the account whose engine may run machines of its own, or set machines.hypervisor back to released
+          the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed: ~/.config/spwn-next/own-machines: a folder on the way to the file is not there, and a write makes no folder: .config/spwn-next/own-machines
+            repair: make the marker named above in the account whose engine may run machines of its own, or set machines.hypervisor back to released

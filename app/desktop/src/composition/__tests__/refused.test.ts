@@ -14,7 +14,7 @@ const OTHER_SHAPED: Refusal = {
 
 // value: the sentence the window says of that refusal.
 const OTHER_SHAPE_SAID =
-    "Spwn Next's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
+    "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
 
 // value: an engine nobody answers, which says so once it is followed and again at each `again` of the proof.
 function nobody(): { readonly again: () => void; readonly engine: Engine } {

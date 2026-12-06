@@ -104,7 +104,7 @@ describe('marked', () => {
         ]);
         expect(actions(answer)[0]).toStrictEqual(REMEDY);
         expect([
-            String(detail(answer)).includes('~/.config/spwn-next/own-machines'),
+            String(detail(answer)).includes('own-machines in the folder of its settings'),
             String(detail(answer)).includes('spwn init'),
             String(detail(answer)).includes('names this Mac'),
             JSON.stringify(answer).includes('"field"'),

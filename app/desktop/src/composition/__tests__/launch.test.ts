@@ -212,7 +212,7 @@ describe('launch', () => {
                 at: '/h/.local/state/spwn-next/engine.sock',
                 state: 'absent',
                 unplaced:
-                    "Spwn Next's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
+                    "Spwn's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
             },
         ]);
     });
@@ -264,7 +264,7 @@ describe('launch', () => {
         [
             'a refusal with no repair',
             'the home is not absolute\n',
-            "Spwn Next's engine refused to open: the home is not absolute.",
+            "Spwn's engine refused to open: the home is not absolute.",
         ],
     ] as const)(
         'a refusal of the start is said from what the engine wrote: %s (R3)',

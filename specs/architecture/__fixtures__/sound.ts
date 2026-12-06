@@ -26,7 +26,7 @@ export function member(name: string, more: Readonly<Record<string, unknown>> = {
 
 // value: the product's declaration, the order of its zones kept.
 export const product =
-    'product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nleaf: spwn-next\nbeside: [docs]\n';
+    'product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nbeside: [docs]\n';
 
 // value: what the manifest of accounts declares beside its name: the reach its owner granted, and its Machinefile key.
 export const accountsMore = 'grants:\n    - host-files\nkeys:\n    - signins\n';

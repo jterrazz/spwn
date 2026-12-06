@@ -78,7 +78,7 @@ describe('sheet', () => {
         expect(
             [
                 'placeholder="Small letters, digits and dashes, a letter first"',
-                'placeholder="The line Spwn Next.app/Contents/Resources/bin/spwn devices key prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64"',
+                'placeholder="The line Contents/Resources/bin/spwn devices key, inside the app, prints on that Mac, ecdsa-sha2-nistp256 or ssh-ed25519 then its base64"',
             ].filter((hint) => !asked.includes(hint)),
         ).toStrictEqual([]);
         expect(calls.map((call) => call.arguments)).toStrictEqual([

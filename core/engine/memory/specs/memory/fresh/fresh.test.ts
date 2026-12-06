@@ -142,7 +142,9 @@ describe('fresh', () => {
 
         // Then - its subject is the program's service, and the repair sends the person to the items of that service
         expect([said?.mode.code, said?.subject]).toStrictEqual([keychainKept.code, keychain]);
-        expect(keychainKept.repair).toContain('the items under the service named above in Keychain Access');
+        expect(keychainKept.repair).toContain(
+            'the items under the service named above in Keychain Access',
+        );
         expect(`${keychainKept.when} ${keychainKept.repair}`).not.toMatch(/sh\.spwn/u);
     });
 

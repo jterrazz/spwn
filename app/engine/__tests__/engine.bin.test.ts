@@ -119,7 +119,7 @@ describe('engine.bin', () => {
         ]).toStrictEqual([
             2,
             '',
-            `a folder the engine works in is not spwn-next's own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            `a folder the engine works in is not its own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
             false,
         ]);
     });
@@ -331,7 +331,7 @@ describe('engine.bin', () => {
         ]).toStrictEqual([
             2,
             '',
-            `a folder the engine works in is not spwn-next's own: ${data}: vms is a link, or no folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            `a folder the engine works in is not its own: ${data}: vms is a link, or no folder\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
             false,
         ]);
     });
@@ -351,7 +351,7 @@ describe('engine.bin', () => {
             modeOf(machines),
         ]).toStrictEqual([
             2,
-            `a folder the engine works in is not spwn-next's own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
+            `a folder the engine works in is not its own: ${dataOf(home)}: vms is not yours alone with mode 0700`,
             0o755,
         ]);
     });

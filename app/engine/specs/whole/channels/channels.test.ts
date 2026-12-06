@@ -1,5 +1,5 @@
 import { placeOf } from '@spwn/core/kernel/configuration/place';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -121,6 +121,7 @@ describe('channels', () => {
             made,
             markers: his.split('\n').filter((line) => line.startsWith('# >>> ')),
             open,
+            tartRan: existsSync(join(bin, 'tart-ran')),
             written,
         }).toStrictEqual({
             ended: [0, 0],
@@ -140,7 +141,64 @@ describe('channels', () => {
                 `# >>> spwn ssh ${placeOf('release').leaf} >>>`,
             ],
             open: [true, true],
+            tartRan: false,
             written: [],
         });
     }, 120_000);
+
+    // invariant: each engine alone writes under its own leaf and nothing of the other's, so a write one channel made
+    // under the other's folders is never hidden by the other's own writes there.
+    test.each(both)(
+        'testEachChannelWritesOnlyItsOwn: the $channel engine alone makes and lists its machine, and writes nothing of the other channel',
+        async ({ channel, machine }) => {
+            // Given - one home holding a place for each channel, and a tart on PATH that must never run
+            const home = homed();
+            const places = both.map((one) => laid(home, one.channel));
+            const place = places[both.findIndex((one) => one.channel === channel)] ?? placed(home);
+            const bin = homed();
+            writeFileSync(join(bin, 'tart'), `#!/bin/sh\n: > '${join(bin, 'tart-ran')}'\n`, {
+                mode: 0o755,
+            });
+            const adds = { PATH: `${bin}:/usr/bin:/bin`, SPWN_MACHINES_HYPERVISOR: 'tart' };
+            const before = inventory(home);
+
+            // When - its engine alone opens, makes and starts its machine, is asked its fleet, and ends
+            const engine = opened(home, adds, '/', channel);
+            const open = await soon(async () => await answers(place.socket));
+            const made: boolean[] = [];
+            for (const line of [
+                `{"call":"machines.create","input":{"name":"${machine}","image":"base"}}`,
+                `{"call":"machines.start","input":{"name":"${machine}"}}`,
+            ]) {
+                const reply = await call(place, line);
+                made.push(reply.startsWith('{"answer"'));
+            }
+            const fleet = told(home, ['machines', 'list'], adds, channel);
+            await engine.stdin.end();
+            const ended = await endedWithin(engine);
+            const written = moved(
+                before,
+                inventory(home),
+                (name) => beside.has(name) || under(name, ownOf(channel)),
+            );
+
+            // Then - it made its own machine, and wrote nothing outside its own folders and the owner's ssh file
+            expect({
+                ended,
+                fleet: [fleet.exit, fleet.stdout],
+                made,
+                open,
+                tartRan: existsSync(join(bin, 'tart-ran')),
+                written,
+            }).toStrictEqual({
+                ended: 0,
+                fleet: [0, `${thisMacRow}${machine}\trunning\n`],
+                made: [true, true],
+                open: true,
+                tartRan: false,
+                written: [],
+            });
+        },
+        120_000,
+    );
 });

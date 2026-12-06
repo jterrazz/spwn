@@ -1,4 +1,4 @@
-import { accountsMore, manifest, product } from '../../__fixtures__/sound.ts';
+import { accountsMore, manifest } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
@@ -313,8 +313,6 @@ export const fixturesK02: readonly Fixture[] = [
     },
 ];
 
-const withProduct = (leaf: string): string => product.replace('leaf: spwn-next\n', leaf);
-
 export const fixturesK05: readonly Fixture[] = [
     {
         rule: 'K-05',
@@ -336,22 +334,6 @@ export const fixturesK05: readonly Fixture[] = [
                 "import { join } from 'node:path';\nexport const state = (home: string): string => join(home, '.local', 'state');\n",
         },
         says: [`${composition}: says join(home, '.local': ${asked}`],
-    },
-    {
-        rule: 'K-05',
-        breaks: 'a product that names no leaf',
-        patch: { 'product.yaml': withProduct('') },
-        says: [
-            'product.yaml: names no leaf: the one folder name the program keeps its files under, in lowercase letters, digits and dashes',
-        ],
-    },
-    {
-        rule: 'K-05',
-        breaks: 'a leaf that is the name of the program',
-        patch: { 'product.yaml': withProduct('leaf: spwn\n') },
-        says: [
-            'product.yaml: the leaf is `spwn`, the name of the program: the release this tree replaces keeps its files under that name, and the two share no path',
-        ],
     },
     {
         rule: 'K-05',

@@ -6,5 +6,5 @@ runs:
     - command: internal engine
       exit: 2
       stderr: |
-          a folder the engine works in is not spwn-next's own: {{workdir}}/.home/.local/state/spwn-next: {{workdir}}/.home/.local/state is not a folder
+          a folder the engine works in is not its own: {{workdir}}/.home/.local/state/spwn-next: {{workdir}}/.home/.local/state is not a folder
             repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there

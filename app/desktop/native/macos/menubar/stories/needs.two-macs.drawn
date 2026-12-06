@@ -1,5 +1,5 @@
 item: spwn.ghost.need · "Spwn Next: something needs you"
-header: Spwn is open · since 09:12
+header: Spwn Next is open · since 09:12
 needs:
   [exclamationmark.octagon] The disk of dev is full
     at: dev · This Mac
@@ -16,4 +16,4 @@ machines:
   > This Mac · 1 need
   > dev · 1 need
   > build · 1 need
-footer: Open Spwn, Quit Spwn
+footer: Open Spwn Next, Quit Spwn Next

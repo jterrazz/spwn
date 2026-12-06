@@ -21,6 +21,15 @@ function identifierOf(file: string): string | undefined {
     )?.groups?.id;
 }
 
+// value: the words a channel's door wraps a key of the enclave under, and the socket its app dials from the home.
+function doorOf(one: Channel): string {
+    return `${channels[one].id} door: this wrapping is a key of this Mac's enclave`;
+}
+
+function socketOf(one: Channel): string {
+    return `.local/state/${channels[one].leaf}/engine.sock`;
+}
+
 describe('bundle', () => {
     // invariant: each channel's bundle is named by its channel's words alone, so two apps of two channels stand on one
     // Mac side by side, each with its own stores, its own login item and its own grants.
@@ -126,6 +135,28 @@ describe('bundle', () => {
 
             // Then - the command line answers it, and the engine refuses it
             expect(asked).toStrictEqual([0, 2]);
+        },
+    );
+
+    // invariant: each program of a bundle was baked as the bundle's channel, whatever it is signed or named as: the door
+    // its engine embeds wraps its keys under the channel's id, and the app dials the engine on the channel's socket;
+    // neither holds another channel's, so a release never reaches next's keychain or engine.
+    test.each(all)(
+        "%s: the engine's door and the app's socket were baked as the channel, and hold no other channel's",
+        (channel) => {
+            // Given - the engine and the app's program of the channel's bundle, read as they are
+            const { engine, program } = bundleOf(channel);
+            const door = readFileSync(engine).toString('latin1');
+            const app = readFileSync(program).toString('latin1');
+            const others = all.filter((one) => one !== channel);
+
+            // Then - each holds its own channel's words, and none of another's
+            expect({
+                app: app.includes(socketOf(channel)),
+                door: door.includes(doorOf(channel)),
+                othersApp: others.filter((one) => app.includes(socketOf(one))),
+                othersDoor: others.filter((one) => door.includes(doorOf(one))),
+            }).toStrictEqual({ app: true, door: true, othersApp: [], othersDoor: [] });
         },
     );
 
