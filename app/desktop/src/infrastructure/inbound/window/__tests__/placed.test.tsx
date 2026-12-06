@@ -4,8 +4,10 @@ import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { Space } from '../../../../application/gateway/engine.ts';
+import { START } from '../../../../application/navigation/state.ts';
 import { heard, NO_OPERATIONS } from '../../../../application/operations/state.ts';
 import type { Operation, Operations } from '../../../../application/operations/state.ts';
+import { Page } from '../main.tsx';
 import { cancelling, makingPages, Placed, skeletoned } from '../placed.tsx';
 
 function made(name: string, state: string): Operation {
@@ -80,6 +82,38 @@ describe('placed', () => {
             lab.html.text.includes('Dismiss'),
             lab.html.text.includes('Making web'),
         ]).toStrictEqual([true, true, true, true, false]);
+    });
+
+    // invariant: the page of a machine being made that the engine has not read draws the page skeleton under the make's
+    // invariant: words, never "not read" (JUDGEMENT-2026-12-05 section 1.6, L4).
+    test('the page of a machine being made is its skeleton while unread, never a page not read', async () => {
+        // Given - dev being made, its page refused by the engine as not read yet
+        const hands = {
+            act: () => undefined,
+            again: () => undefined,
+            pending: [],
+            pick: () => undefined,
+        };
+        const page = {
+            hands,
+            line: { state: 'running' } as const,
+            navigation: TREE,
+            read: { state: 'unread', why: 'its guest is not read' } as const,
+            state: { ...START, page: 'machine/dev' },
+        };
+
+        // When - the page is drawn while dev is being made, and with nothing being made
+        const making = await component.render(
+            createElement(Page, { ...page, making: made('dev', 'running') }),
+        );
+        const plain = await component.render(createElement(Page, page));
+
+        // Then - the skeleton says the make; without it, the engine's words are said
+        expect([
+            making.html.text.includes('Making dev'),
+            making.html.text.includes('its guest is not read'),
+            plain.html.text.includes('its guest is not read'),
+        ]).toStrictEqual([true, false, true]);
     });
 
     test('cancel asks the engine operations.cancel of the operation’s id, after a plain yes', () => {
