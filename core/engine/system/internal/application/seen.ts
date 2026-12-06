@@ -27,9 +27,10 @@ function alike(one: Described, other: Described): boolean {
     );
 }
 
-// invariant: a sum is kept only when the file did not change while it was read, and its last change was older than
-// `keptAfter` before the read began: any change after that start is said at a later time of change, which the system
-// alone sets, so a sum kept is never given for bytes it was not taken of.
+// invariant: a sum is kept with what the file was before it was read, and only when its last change was older than
+// `keptAfter` before the read began: any change after that start, one made while it was read included, is said at a
+// later time of change, which the system alone sets, so the file is no longer what was kept, and a sum kept is never
+// given for bytes it was not taken of.
 function keep(kept: Map<string, Kept>, name: string, began: number, taken: Kept): void {
     if (taken.stat.ctime >= BigInt(began - keptAfter) * 1_000_000n) {
         return;
@@ -78,10 +79,7 @@ export async function seenFile(
             if (total > most) {
                 throw tooLarge.of(name);
             }
-            const after = await reach.fstat(file.fd, name);
-            if (alike(file.stat, after)) {
-                keep(kept, name, began, { stat: after, sum });
-            }
+            keep(kept, name, began, { stat: file.stat, sum });
             return { sum, there: true };
         } finally {
             await reach.close(file.fd);
