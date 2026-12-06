@@ -217,8 +217,7 @@ describe('fetched', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - one pull ran; while it held, the reads and the navigation answered and both machines read not made,
-        // needing nothing; both were then made, each as its operation
+        // Then - one pull ran, the reads answered during it, both read not made needing nothing, then both were made
         expect([
             opening,
             pulled,

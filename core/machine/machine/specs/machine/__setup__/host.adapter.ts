@@ -1,4 +1,4 @@
-import { phased } from '../../../../../kernel/command/operation.ts';
+import { phased } from '../../../../../kernel/command/phased.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, unlocked } from '../../../contract/modes.ts';

@@ -2,9 +2,6 @@ import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
-import { phasedOn } from '@spwn/core/kernel/command/operation';
-import type { Phases } from '@spwn/core/kernel/command/operation';
-import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
@@ -12,9 +9,9 @@ import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
-import { Fetches, fetchCall } from './fetches.ts';
-import { across, beaten, given, turn, unnamed } from './held.ts';
-import type { Given, Holds, Key, Stage, Staged } from './held.ts';
+import { fetchCall, Fetches } from './fetches.ts';
+import { beaten, turn, unnamed } from './held.ts';
+import type { Holds, Key, Staged } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls, started } from './operations.ts';
@@ -22,6 +19,8 @@ import type { Operations } from './operations.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { stamped } from './stamped.ts';
+import { alone } from './staged.ts';
+import type { Asking } from './staged.ts';
 
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, the
 // grace the journal is waited for, none waiting for it whole, and the keys each act takes, the lock table's own rows
@@ -37,17 +36,6 @@ export type Guards = Acts &
         readonly staged?: Staged | undefined;
         readonly turn?: Bound | undefined;
     };
-
-// value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
-// its work, none when nothing does.
-type Asking = {
-    readonly cancel?: (() => void) | undefined;
-    readonly name: string;
-    readonly now: () => number;
-    // value: what ends the wait for the keys, an operation's own cancel; none waits to the bound.
-    readonly signal?: AbortSignal | undefined;
-    readonly turn: Bound | undefined;
-};
 
 // value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
 // whether an end of the engine did.
@@ -188,76 +176,6 @@ function waited(holder: Holder | undefined, grace: number): string {
             ? 'another call holds the engine'
             : `${holder.name} holds the engine since ${stamped(holder.since)}`;
     return `${held}, and this call waited ${String(grace)} ms for it`;
-}
-
-// value: the phases a staged act runs in, each taking its own keys on the act's own wait, none holding one across the
-// next; the fetch between them follows the one shared fetch of the image.
-function phasesOf(
-    one: One,
-    stage: Stage,
-    asked: { readonly asking: Asking; readonly fetches: Fetches; readonly input: Given },
-): Phases {
-    const { asking, fetches } = asked;
-    const inner = { ...asking, cancel: undefined };
-    return {
-        claimed: async (work) => await one.under(stage.claim(asked.input), work, inner),
-        fetched: async (image) => {
-            if (stage.fetches(image)) {
-                await fetches.followed(image, asking.name, asking.signal);
-            }
-        },
-        made: async (guests, work) => await one.under(stage.make(guests), work, inner),
-    };
-}
-
-// invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
-// the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
-// no bound, until it takes them or its own context ends. A staged operation holds the registry's key alone to its end,
-// and takes the keys of each phase as it comes to it; one whose own context ended under it, by its cancel or the
-// engine's end, is refused `engine.cancelled-queued`, never told as a failure its call does not declare.
-function alone(
-    handler: Handler,
-    one: One,
-    asked: Guards & { readonly fetches?: Fetches | undefined },
-    lasts: boolean,
-): Handler {
-    const { name } = handler.meta();
-    const keys = asked.keyed ?? unnamed;
-    const stage = lasts ? asked.staged?.(name) : undefined;
-    const { fetches } = asked;
-    return {
-        invoke: async (context, input, each) => {
-            const [acting, cancel] = withCancel(context);
-            const words = given(input);
-            const asking = {
-                cancel,
-                name,
-                now: asked.now,
-                signal: lasts ? context.signal : undefined,
-                turn: lasts ? undefined : asked.turn,
-            };
-            if (stage === undefined || fetches === undefined) {
-                return await one.under(
-                    keys(name, words),
-                    async () => await handler.invoke(acting, input, each),
-                    asking,
-                );
-            }
-            const phases = phasesOf(one, stage, { asking, fetches, input: words });
-            return await one.under(
-                across,
-                async () => {
-                    try {
-                        return await handler.invoke(phasedOn(acting, phases), input, each);
-                    } catch (error) {
-                        throw context.signal.aborted ? cancelledOperation.of(name) : error;
-                    }
-                },
-                asking,
-            );
-        },
-        meta: () => handler.meta(),
-    };
 }
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running

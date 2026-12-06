@@ -53,7 +53,9 @@ export class Fetches {
         }
     }
 
-    #begun(image: string): Promise<void> {
+    // invariant: the fetch is held under its image before this returns to its first wait, so every make asked after it
+    // follows it, and let go once it ended.
+    async #begun(image: string): Promise<void> {
         const ran = this.#ran(image);
         const held: { kept?: Promise<void> } = {};
         const forgotten = async (): Promise<void> => {
@@ -64,7 +66,7 @@ export class Fetches {
         };
         held.kept = forgotten();
         this.#held.set(image, held.kept);
-        return held.kept;
+        await held.kept;
     }
 
     async #ran(image: string): Promise<void> {

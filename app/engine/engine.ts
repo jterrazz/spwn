@@ -12,7 +12,7 @@ import { endGrace, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
 import { guarded } from './guarded.ts';
-import { holds, staged } from './held.ts';
+import { tableOf } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
 import { living } from './life.ts';
@@ -50,7 +50,7 @@ export type Fields = Acts & {
     readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
     // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
-    readonly named?: Parameters<typeof holds>[0] | undefined;
+    readonly named?: Parameters<typeof tableOf>[0];
     readonly open?: Parameters<typeof setRight>[0];
     // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
     readonly operations?: Parameters<typeof reopened>[0]['operations'];
@@ -228,12 +228,10 @@ export class Process {
                     clock,
                     ended,
                     keep,
-                    keyed: this.fields.named === undefined ? undefined : holds(this.fields.named),
+                    ...tableOf(this.fields.named),
                     log,
                     now,
                     operations: await reopened(this.fields, { log, now }),
-                    staged:
-                        this.fields.named === undefined ? undefined : staged(this.fields.named),
                     turn: { ...grace, grace: turnWait },
                 }),
                 log,

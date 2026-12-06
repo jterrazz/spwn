@@ -84,7 +84,10 @@ export const across: readonly Key[] = [registered];
 export function staged(named: Named): Staged {
     const stages: Readonly<Record<string, Stage>> = {
         'machines.create': {
-            claim: (input) => [alone, exclusive(guest(named.idOf(word(input, 'name'))))],
+            claim: (input) => {
+                const id = named.idOf(word(input, 'name'));
+                return [alone, exclusive(guest(id))];
+            },
             fetches: (image) => named.pinned.includes(image),
             make: ({ id, image }) => [
                 alone,
@@ -207,4 +210,12 @@ export function given(raw: string): Given {
 // value: the keys of a machine's beat, its guest and the turn shared (JUDGEMENT-2026-12-05 section 1.4).
 export function beaten(machine: string): readonly Key[] {
     return [shared(guest(machine)), shared(turn)];
+}
+
+// value: the lock table of an engine handed the core's names; one handed none takes the turn for every act.
+export function tableOf(named: Named | undefined): {
+    readonly keyed?: Holds;
+    readonly staged?: Staged;
+} {
+    return named === undefined ? {} : { keyed: holds(named), staged: staged(named) };
 }

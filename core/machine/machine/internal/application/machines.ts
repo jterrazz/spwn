@@ -1,4 +1,3 @@
-import { phased, phasedOn } from '../../../../kernel/command/operation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
@@ -223,17 +222,8 @@ export class Machines {
             name,
             size,
         };
-        const phases = phased(context);
-        const claiming = phasedOn(context, {
-            ...phases,
-            claimed: async (work) =>
-                await phases.claimed(
-                    async () =>
-                        await this.#names.one(async () => {
-                            unheld(await this.fleet(context, name), name, '');
-                            return await work();
-                        }),
-                ),
+        const claiming = this.#names.claimedOn(context, async () => {
+            unheld(await this.fleet(context, name), name, '');
         });
         const id = await hosting(name, this.host.create(claiming, order));
         try {

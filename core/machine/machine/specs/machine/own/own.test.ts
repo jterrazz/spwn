@@ -1,5 +1,5 @@
-import { phasedOn } from '../../../../../kernel/command/operation.ts';
-import type { Phases } from '../../../../../kernel/command/operation.ts';
+import { phasedOn } from '../../../../../kernel/command/phased.ts';
+import type { Phases } from '../../../../../kernel/command/phased.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -226,9 +226,9 @@ describe('own', () => {
                 seen.push('claim');
                 return await work();
             },
-            fetched: async (image) => {
-                seen.push(`fetch ${image}, recorded ${String(await host.made(context, 'dev'))}`);
-                await technology.fetch(context, image, source);
+            fetched: async (absent) => {
+                seen.push(`fetch ${absent}, recorded ${String(await host.made(context, 'dev'))}`);
+                await technology.fetch(context, absent, source);
             },
             made: async (guests, work) => {
                 seen.push(`make ${guests.id} from ${guests.image}`);
