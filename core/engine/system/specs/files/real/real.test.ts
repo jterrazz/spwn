@@ -1,12 +1,43 @@
 import { linkSync } from 'node:fs';
 
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
+import type { Files } from '../../../contract/files.ts';
 import { bytes, code, context, text } from '../__setup__/disk.ts';
+import type { Disk } from '../__setup__/disk.ts';
 import { asLaid, fifo, hazardous, link, untouched } from '../__setup__/hazardous.ts';
 import { realKernels, settled } from '../__setup__/real.ts';
 
 const title = 'testTheDoorHoldsWhatOnlyARealFolderHolds';
 const none = { sum: '', there: false };
+
+// value: what a read of a name answers: the text of the file, or the code of its refusal.
+async function readOf(files: Files, name: string): Promise<string> {
+    try {
+        const told = await files.read(context, name, 1024);
+        return text(told.bytes);
+    } catch (error) {
+        return from(error).mode.code;
+    }
+}
+
+// value: the steps of one swap of the home's folder for a link outside and back, as another would make them.
+function swapSteps(home: Disk, outside: Disk): readonly (() => Promise<void>)[] {
+    return [
+        async (): Promise<void> => {
+            await home.ground.rename(home.at('folder'), home.at('kept'));
+        },
+        async (): Promise<void> => {
+            await link(home, outside.at('folder'), 'folder');
+        },
+        async (): Promise<void> => {
+            await home.ground.remove(home.at('folder'));
+        },
+        async (): Promise<void> => {
+            await home.ground.rename(home.at('kept'), home.at('folder'));
+        },
+    ];
+}
 
 describe('real', () => {
     afterEach(settled);
@@ -70,20 +101,7 @@ describe('real', () => {
             await home.lay('folder/config', 'ours', 0o644);
             const state = { stop: false, turns: 0 };
             const swapping = async (): Promise<void> => {
-                const steps = [
-                    async (): Promise<void> => {
-                        await home.ground.rename(home.at('folder'), home.at('kept'));
-                    },
-                    async (): Promise<void> => {
-                        await link(home, outside.at('folder'), 'folder');
-                    },
-                    async (): Promise<void> => {
-                        await home.ground.remove(home.at('folder'));
-                    },
-                    async (): Promise<void> => {
-                        await home.ground.rename(home.at('kept'), home.at('folder'));
-                    },
-                ];
+                const steps = swapSteps(home, outside);
                 while (!state.stop) {
                     for (const step of steps) {
                         await step();
@@ -98,10 +116,8 @@ describe('real', () => {
                 let through = 0;
                 let links = 0;
                 for (let turn = 0; turn < 500; turn += 1) {
-                    const read = await code(async () => {
-                        const told = await files.read(context, 'folder/config', 1024);
-                        through += text(told.bytes) === 'theirs' ? 1 : 0;
-                    });
+                    const read = await readOf(files, 'folder/config');
+                    through += read === 'theirs' ? 1 : 0;
                     links += read === 'system.link' ? 1 : 0;
                     await files
                         .write(context, 'folder/made', {
@@ -119,12 +135,12 @@ describe('real', () => {
 
             // Then - no read went through the link: the reads that met it were refused as a link, by the folder
             // Then - opened with no link followed; the folder was swapped, and nothing outside changed
-            expect([through, links > 0, state.turns > 0, ...(await untouched(outside))]).toStrictEqual([
-                0,
-                true,
-                true,
-                ...asLaid,
-            ]);
+            expect([
+                through,
+                links > 0,
+                state.turns > 0,
+                ...(await untouched(outside)),
+            ]).toStrictEqual([0, true, true, ...asLaid]);
         },
     );
 
