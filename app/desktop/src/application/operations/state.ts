@@ -99,6 +99,12 @@ export function heard(operations: Operations, fed: Fed): Operations {
             if (held !== undefined && !unended(held) && unended(operation)) {
                 return operations;
             }
+            if (refusedUnclaimed(operation)) {
+                return {
+                    ...operations,
+                    all: operations.all.filter((one) => one.id !== operation.id),
+                };
+            }
             return {
                 ...operations,
                 all: placedIn(operations.all, operation),
@@ -138,6 +144,17 @@ export function shown(operations: Operations): readonly Operation[] {
 // value: the call that makes a machine, whose machine is drawn before the engine lists it.
 export const MAKE = 'machines.create';
 
+// value: whether an operation is a make refused before its claim named its machine: the engine keeps nothing of it, and
+// its asker heard why in its sheet (LA-L4 read finding 5).
+function refusedUnclaimed(operation: Operation): boolean {
+    return (
+        operation.call === MAKE &&
+        operation.target.kind === 'machine' &&
+        operation.target.name === '' &&
+        operation.state === 'failed'
+    );
+}
+
 // value: the endings a place keeps drawing until the owner dismisses them: a failure and an interruption.
 const KEPT: ReadonlySet<string> = new Set(['failed', 'interrupted']);
 
@@ -150,17 +167,20 @@ function drawn(operations: Operations, operation: Operation): boolean {
 }
 
 /**
- * The machines being made, by the operations that make them: each running, or failed and not dismissed, by the id of
- * its machine, the most recent one per machine.
+ * The machines being made, by the operations that make them: the most recent make of each machine by its id, when it
+ * runs, or failed and is not dismissed. A later make replaces an earlier one before either is drawn, so a make that
+ * failed never draws on the machine a later make made.
  */
 export function making(operations: Operations): readonly Operation[] {
-    const made = new Map<string, Operation>();
+    // invariant: the operations are held in the order the engine last told them, so a later make of a machine comes
+    // invariant: after an earlier one that ended.
+    const latest = new Map<string, Operation>();
     for (const one of operations.all) {
-        if (one.call === MAKE && one.target.kind === 'machine' && drawn(operations, one)) {
-            made.set(one.target.name, one);
+        if (one.call === MAKE && one.target.kind === 'machine' && one.target.name !== '') {
+            latest.set(one.target.name, one);
         }
     }
-    return [...made.values()];
+    return [...latest.values()].filter((one) => drawn(operations, one));
 }
 
 /**

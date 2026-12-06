@@ -77,6 +77,36 @@ describe('registry', () => {
         expect([ended?.state, ended?.ended]).toStrictEqual(['interrupted', 4]);
     });
 
+    // invariant: LA-L4B read finding 3: a claim that comes after its make ended retargets nothing: the make keeps the
+    // invariant: target and label it ended with, and no watcher is told it again.
+    test('a claim heard after its make ended changes nothing of it', () => {
+        // Given - a make registered before its claim, then ended by the engine
+        const registry = new Operations({ now: () => 4 });
+        const { id } = registry.begun({
+            call: 'machines.create',
+            cancel: () => undefined,
+            target: { kind: 'machine', name: '' },
+        });
+        registry.ended(id, { by: 'engine', error: new Error('ended'), kind: 'threw' });
+        const told: string[] = [];
+        registry.watched((one) => {
+            told.push(one.state);
+        });
+
+        // When - its claim takes dev
+        const claimed = registry.claimed(id, { kind: 'machine', name: 'dev' });
+
+        // Then - nothing was retargeted or told
+        const { label, state, target } = registry.find(id);
+        expect([claimed, label, state, target.name, told]).toStrictEqual([
+            undefined,
+            'Making a new machine',
+            'interrupted',
+            '',
+            [],
+        ]);
+    });
+
     test('an operation the memory kept is read back as it was registered, with nothing kept beside it', () => {
         // Given - an operation that ended, as the memory keeps it, its kind written first
         const kept = { ...left, ended: 2, failure: 'images.unpulled', state: 'failed' };

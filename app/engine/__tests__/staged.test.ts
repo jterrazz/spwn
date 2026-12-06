@@ -9,29 +9,17 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 import { Operations } from '../operations.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
-import { engine, fetching, gate, lasts, open, sorted } from './__setup__/staged.ts';
-import type { Gate } from './__setup__/staged.ts';
-
-// value: a make in the three phases its context hands it, each holding at its own gate, saying in `ran` what it did.
-function making(at: { readonly claim: Gate; readonly make: Gate }, ran: string[]): Handler {
-    return bind(
-        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
-        async (context, input) => {
-            const phases = phased(context);
-            const id = await phases.claimed(async () => {
-                ran.push(`claim ${input.name}`);
-                await at.claim.through();
-                return input.name;
-            });
-            await phases.fetched(input.image);
-            return await phases.made({ id, image: input.image }, async () => {
-                ran.push(`make ${id}`);
-                await at.make.through();
-                return id;
-            });
-        },
-    );
-}
+import {
+    clashing,
+    engine,
+    fetching,
+    gate,
+    lasts,
+    making,
+    open,
+    sorted,
+    targets,
+} from './__setup__/staged.ts';
 
 // value: a make that says its token, claims, follows its fetch, and, when that fails, takes its record back under the
 // phase that undoes it.
@@ -57,38 +45,6 @@ function tokened(ran: string[]): Handler {
             return input.name;
         },
     );
-}
-
-// value: a make whose claim finds its name's id held and takes the next one free, `<id>-2`, or refuses a name taken
-// whole, as the core's claim does; it holds at its make's gate.
-function clashing(at: Gate): Handler {
-    return bind(
-        { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
-        async (context, input) => {
-            const phases = phased(context);
-            const id = await phases.claimed(async () => {
-                if (input.name === 'Dev') {
-                    throw new Error('machine.taken: Dev');
-                }
-                return await Promise.resolve(`${input.name.toLowerCase().replaceAll('_', '-')}-2`);
-            });
-            return await phases.made({ id, image: input.image }, async () => {
-                await at.through();
-                return id;
-            });
-        },
-    );
-}
-
-// value: the target each operation line told names, in the order told.
-function targets(lines: readonly unknown[]): readonly string[] {
-    return lines.map((line) => {
-        const target: unknown =
-            typeof line === 'object' && line !== null && 'target' in line ? line.target : undefined;
-        return typeof target === 'object' && target !== null && 'name' in target
-            ? String(target.name)
-            : '';
-    });
 }
 
 // value: a delete of a machine not made, which stops the make its record names by the token handed.

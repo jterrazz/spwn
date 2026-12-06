@@ -10,9 +10,9 @@ import type { Bound } from './bounded.ts';
 import type { Fetches } from './fetches.ts';
 import { across, given, unnamed } from './held.ts';
 import type { Given, Holds, Key, Stage, Staged } from './held.ts';
-import { claimedOf, operationOf } from './operations.ts';
 import { unended } from './registry.ts';
 import type { Operations } from './registry.ts';
+import { claimedOf, operationOf } from './running.ts';
 
 // value: the call that asks for the turn: its name, the clock its moment is read on, how long it waits, and what cancels
 // its work, none when nothing does.
