@@ -12,7 +12,7 @@ trap 'rm -rf native/gen' EXIT
 # (QA-FINAL's N1). Before anything is built, the memory of this build must head the ledger of releases, so no release
 # ships a moved memory with no step to bring the last release's forward (`make memory-released`, MEM-MIGRATE).
 (cd "$root" && make -s memory-released)
-#
+
 # invariant: the engine of a release carries the guests' programs, built here by `make guest-programs`, so the app makes
 # a machine: a build that packed none for Linux and macOS stops before anything is bundled (PREVIEW-FIX, the preview of
 # 2026-12-06's finding 3).
