@@ -1,4 +1,5 @@
 import { realKernel } from '@spwn/core/engine/system';
+import { channels } from '@spwn/core/kernel/configuration/channels';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import {
     chmodSync,
@@ -18,7 +19,7 @@ import { bundle, configuredIn, wordsOf } from '../../../infrastructure/outbound/
 // value: the shipped command line's entry, run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
 
-// value: the identifier the desktop app's bundle declares.
+// value: the configuration of the desktop app's bundle, which a build completes with its channel's names.
 const declared = fileURLToPath(
     new URL('../../../../desktop/native/tauri.conf.json', import.meta.url),
 );
@@ -75,12 +76,13 @@ function unended(code: number): never {
 }
 
 describe('open', () => {
-    test('the desktop app is opened by the identifier its bundle declares', () => {
-        // Given - the bundle of the desktop app as it is built
+    test("the desktop app is opened by its channel's identifier, which the build hands its bundle", () => {
+        // Given - the bundle of the desktop app as it is configured, and the channel's words a build hands it
         const conf: unknown = JSON.parse(readFileSync(declared, 'utf8'));
 
-        // Then - the opener names it by that identifier, in front or in the background
-        expect(conf).toMatchObject({ identifier: bundle });
+        // Then - the configuration names no identifier, and the opener names the channel's, in front or in the background
+        expect(conf).not.toHaveProperty('identifier');
+        expect(bundle).toBe(channels.next.id);
         expect(wordsOf(false)).toStrictEqual(['-b', bundle]);
         expect(wordsOf(true)).toStrictEqual(['-g', '-j', '-b', bundle]);
     });

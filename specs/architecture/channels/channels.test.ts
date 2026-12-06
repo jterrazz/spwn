@@ -120,16 +120,92 @@ describe('channels', () => {
         );
     });
 
-    test("the installer writes one channel's words, as the table names them", () => {
-        // Given - the installer, fetched alone
+    test("the installer writes each channel's words, as the table names them, the release unless named", () => {
+        // Given - the installer, fetched alone, and its line for each channel it installs
         const text = filesOnDisk(root).read(installer) ?? '';
-        const program = /^program=(?<program>\S+)$/mu.exec(text)?.groups?.program;
-        const app = /^app="(?<app>[^"]+)\.app"$/mu.exec(text)?.groups?.app;
+        const written = [
+            ...text.matchAll(
+                /^ {4}(?<channel>[a-z]+)\) program=(?<program>\S+); app="(?<app>[^"]+)\.app" ;;$/gmu,
+            ),
+        ].map(({ groups }) => [groups?.channel, groups?.program, groups?.app]);
 
-        // Then - its command and its app are one channel's
+        // Then - it writes every channel's command and app, and the release when no channel is named
+        expect(written.toSorted()).toStrictEqual(
+            all.map((one) => [one, channels[one].leaf, channels[one].app]).toSorted(),
+        );
+        expect(text).toMatch(/^channel="\$\{1:-release\}"$/mu);
+    });
+
+    test("every native build and every signature of the Makefile is handed its channel's words first", () => {
+        // Given - the recipes that build, test or sign a native part, printed and not run, for each channel
+        const recipes = all.map((channel) => ({
+            channel,
+            lines: Bun.spawnSync(
+                [
+                    'make',
+                    '--no-print-directory',
+                    '-n',
+                    'door',
+                    'door-test',
+                    'darwin',
+                    'mac-native',
+                    'GUESTS=',
+                    `CHANNEL=${channel}`,
+                ],
+                { cwd: root },
+            )
+                .stdout.toString()
+                .split('\n')
+                .filter((line) => /cargo (?:build|test)|--identifier /u.test(line)),
+        }));
+
+        // Then - each such line evaluates the channel's words before it builds or signs, and signs by its id
         expect(
-            all.filter((one) => channels[one].leaf === program && channels[one].app === app),
-        ).toHaveLength(1);
+            recipes.flatMap(({ channel, lines }) =>
+                lines.filter(
+                    (line) =>
+                        !line.includes(
+                            `words=$(bun specs/shipped/__setup__/words.ts ${channel}) && eval "$words"`,
+                        ) || (line.includes('--identifier ') && !line.includes('--identifier "$SPWN_ID.')),
+                ),
+            ),
+        ).toStrictEqual([]);
+        expect(recipes.map(({ lines }) => lines.length > 4)).toStrictEqual(all.map(() => true));
+    });
+
+    test('each bundle is built as its channel, the release never with the features of development', () => {
+        // Given - the scripts that build a bundle
+        const read = (name: string): string =>
+            filesOnDisk(root).read(`app/desktop/specs/bench/${name}`) ?? '';
+        const [release, next, dev] = ['build-release.sh', 'build-next.sh', 'build-dev.sh'].map(read);
+
+        // Then - the release and next take their own words and no feature; development is next's, with `dev`
+        expect(
+            [release, next, dev].map((text) => [
+                /words\.ts (?<channel>[a-z]+)\)/u.exec(text ?? '')?.groups?.channel,
+                /CHANNEL=(?<channel>[a-z]+)/u.exec(text ?? '')?.groups?.channel,
+                (text ?? '').includes('--features'),
+            ]),
+        ).toStrictEqual([
+            ['release', 'release', false],
+            ['next', 'next', false],
+            ['next', 'next', true],
+        ]);
+        expect(filesOnDisk(root).read('app/desktop/native/build.rs')).toContain(
+            'a release never carries the features of development',
+        );
+    });
+
+    test("the bundle's names are the channel's, handed by the build, and no file of the app holds them", () => {
+        // Given - the configuration of Tauri, read as it is
+        const conf: unknown = JSON.parse(
+            filesOnDisk(root).read('app/desktop/native/tauri.conf.json') ?? '{}',
+        );
+
+        // Then - it names no product, no program and no identifier, which the build hands from the table
+        expect(conf).not.toHaveProperty('identifier');
+        expect(conf).not.toHaveProperty('productName');
+        expect(conf).not.toHaveProperty('mainBinaryName');
     });
 
     test('every program the Makefile builds is baked as one channel, and a word of no channel is refused first', () => {

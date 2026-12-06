@@ -2,20 +2,18 @@ import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { channels } from '../../../core/kernel/configuration/channels.ts';
+import type { Channel } from '../../../core/kernel/configuration/channels.ts';
 import {
-    app,
-    bundled,
-    bundledCatalogue,
+    bundleOf,
     catalogue,
-    commandLine,
     demoSaid,
-    engine,
     everySaid,
-    guard,
-    program,
     sentence,
     stringOf,
 } from './__setup__/plist.ts';
+
+const all = Object.keys(channels).filter((one): one is Channel => one in channels);
 
 // value: the Team ID codesign reads of a signed file, `not set` for one signed ad hoc.
 function teamOf(file: string): string {
@@ -23,10 +21,29 @@ function teamOf(file: string): string {
     return /^TeamIdentifier=(?<team>.*)$/mu.exec(shown)?.groups?.team ?? 'not set';
 }
 
-describe('bundle', () => {
-    test('a built bundle carries the Local Network usage sentence of its template', () => {
-        // Given - the Info.plist of the app build-next.sh built, which must be there
+describe.each(all)('bundle of %s', (channel) => {
+    const { app, bundled, bundledCatalogue, commandLine, engine, guard, program } =
+        bundleOf(channel);
+
+    // invariant: each channel's bundle is named by its channel's words alone, so two apps of two channels stand on one
+    // Mac side by side, each with its own stores, its own login item and its own grants.
+    test("the bundle is named, identified and run by its channel's words", () => {
+        // Given - the Info.plist of the app the channel's script built, which must be there
         expect(existsSync(bundled)).toBe(true);
+        const plist = readFileSync(bundled, 'utf8');
+
+        // Then - its name, its identifier and its program are the channel's
+        const words = channels[channel];
+        expect(
+            ['CFBundleName', 'CFBundleIdentifier', 'CFBundleExecutable'].map((key) =>
+                stringOf(plist, key),
+            ),
+        ).toStrictEqual([words.app, words.id, words.leaf]);
+        expect(existsSync(program)).toBe(true);
+    });
+
+    test('a built bundle carries the Local Network usage sentence of its template', () => {
+        // Given - the Info.plist of the app the channel's script built
         const plist = readFileSync(bundled, 'utf8');
 
         // Then - the sentence was merged into the bundle's own
@@ -36,7 +53,7 @@ describe('bundle', () => {
     // invariant: the Dock icon ships in every appearance: the bundle holds the compiled catalogue and names it, and keeps
     // the `.icns` named by CFBundleIconFile beside it for the systems and the tools that read no catalogue.
     test('the bundle holds the icon catalogue and names it beside its icns', () => {
-        // Given - the Info.plist and the resources of the app build-next.sh built
+        // Given - the Info.plist and the resources of the app the channel's script built
         const plist = readFileSync(bundled, 'utf8');
 
         // Then - the catalogue is the committed one, both keys are set, and the icns is there
@@ -49,7 +66,7 @@ describe('bundle', () => {
     // invariant: the engine of a release carries the guests' programs, each packed beside its sum, so the app installed
     // invariant: makes a machine (PREVIEW-FIX, the preview of 2026-12-06's finding 3).
     test("the bundle's engine carries the guest's program of Linux and of macOS, each with its sum", () => {
-        // Given - the engine of the app build-next.sh built, read as it is
+        // Given - the engine of the app the channel's script built, read as it is
         expect(existsSync(engine)).toBe(true);
         const held = readFileSync(engine).toString('latin1');
 
@@ -63,9 +80,8 @@ describe('bundle', () => {
         expect(names.filter((name) => !held.includes(name))).toStrictEqual([]);
     });
 
-    test('the bundle installed as Spwn Next is a release: its window holds no demo, so it draws the engine', () => {
-        // Given - the program of the app build-next.sh built, the page it serves held in it as written
-        expect(existsSync(program)).toBe(true);
+    test('the bundle installed is a release: its window holds no demo, so it draws the engine', () => {
+        // Given - the program of the app the channel's script built, the page it serves held in it as written
         const held = readFileSync(program).toString('latin1');
 
         // Then - it holds the window every build draws, and not one sentence of the demo (amendment 136 (a))
@@ -109,5 +125,27 @@ describe('bundle', () => {
         // Then - all carry the app's, and it is set exactly when the keychain is held
         expect(teams).toStrictEqual([first, first, first, first]);
         expect(first !== 'not set').toBe(kept);
+    });
+
+    // invariant: each program inside is signed under the channel's id, so a keychain item one channel's engine keeps
+    // never opens to the other's.
+    test("the engine, its guard and its command line are signed under the channel's id", () => {
+        // Given - the identifier codesign reads of each, where an identity signed them
+        const signed = teamOf(app) !== 'not set';
+        const identifierOf = (file: string): string | undefined =>
+            /^Identifier=(?<id>.*)$/mu.exec(
+                Bun.spawnSync(['/usr/bin/codesign', '-dv', file]).stderr.toString(),
+            )?.groups?.id;
+
+        // Then - none is under another channel's id, and each signed one is the channel's id and its part
+        const { id } = channels[channel];
+        const identifiers = [engine, guard, commandLine].map(identifierOf);
+        const others = all.filter((one) => one !== channel).map((one) => `${channels[one].id}.`);
+        expect(
+            identifiers.filter((one) => others.some((other) => (one ?? '').startsWith(other))),
+        ).toStrictEqual([]);
+        expect(signed ? identifiers : []).toStrictEqual(
+            signed ? [`${id}.engine`, `${id}.supervise`, `${id}.cli`] : [],
+        );
     });
 });

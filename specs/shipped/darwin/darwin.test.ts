@@ -36,18 +36,20 @@ describe('darwin', () => {
             cwd: tree,
         });
         const lines = run.stdout.toString().split('\n');
-        const door = lines.findIndex((line) => line.includes('--identifier sh.spwn.next.door'));
+        const door = lines.findIndex((line) => line.includes('--identifier "$SPWN_ID.door"'));
         const engine = lines.findIndex((line) =>
             line.includes('--outfile=.artifacts/bun/darwin-arm64/engine '),
         );
         const signedEngine = lines.findIndex((line) =>
-            line.includes('--identifier sh.spwn.next.engine'),
+            line.includes('--identifier "$SPWN_ID.engine"'),
         );
         const copied = lines.findLastIndex(
             (line) => line.endsWith(' .artifacts/door/darwin-arm64.door') && line.startsWith('cp '),
         );
         const identityOf = (at: number): string =>
-            (lines[at] ?? '').split('; if [ -n "$identity" ]')[0] ?? '';
+            (lines[at] ?? '')
+                .replace('words=$(bun specs/shipped/__setup__/words.ts next) && eval "$words" && ', '')
+                .split('; if [ -n "$identity" ]')[0] ?? '';
 
         // Then - the door is signed after its copy, before the engine is built, by the engine's identity, its sum anew
         expect(run.exitCode).toBe(0);
@@ -65,8 +67,8 @@ describe('darwin', () => {
             true,
             true,
             true,
-            '-s "$identity" --identifier sh.spwn.next.door',
-            '-s "$identity" --identifier sh.spwn.next.engine',
+            '-s "$identity" --identifier "$SPWN_ID.door"',
+            '-s "$identity" --identifier "$SPWN_ID.engine"',
         ]);
     });
 

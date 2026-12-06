@@ -16,7 +16,7 @@ import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 
 import { Life } from '../life.ts';
-import { anew, composing, inside, installedAt } from '../shipped.ts';
+import { anew, commandLine, composing, inside, installedAt } from '../shipped.ts';
 import {
     dataOf,
     endedWithin,
@@ -58,8 +58,8 @@ function opening(line: string): readonly unknown[] {
     );
 }
 
-// value: a Mac of the proof's own under `/tmp` resolved: a folder of the apps holding the app with the program inside
-// it, and a home where the installer linked the command to that program.
+// value: a Mac of the proof's own under `/tmp` resolved: a folder of the apps holding the app with its engine and its
+// command line inside it, and a home where the installer linked the command to that command line.
 function installed(): { readonly apps: string; readonly home: string; readonly program: string } {
     const root = realpathSync(mkdtempSync('/tmp/u'));
     folders.push(root);
@@ -68,8 +68,9 @@ function installed(): { readonly apps: string; readonly home: string; readonly p
     const program = join(apps, app, inside);
     mkdirSync(dirname(program), { mode: 0o700, recursive: true });
     writeFileSync(program, '#!/bin/sh\n', { mode: 0o755 });
+    writeFileSync(join(apps, app, commandLine), '#!/bin/sh\n', { mode: 0o755 });
     mkdirSync(join(home, '.local', 'bin'), { mode: 0o700, recursive: true });
-    symlinkSync(program, join(home, '.local', 'bin', 'spwn-next'));
+    symlinkSync(join(apps, app, commandLine), join(home, '.local', 'bin', 'spwn-next'));
     return { apps, home, program };
 }
 
@@ -179,17 +180,19 @@ describe('shipped', () => {
 
     test.each([
         [
-            '/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next',
+            '/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine',
             { app, at: '/Applications' },
         ],
         [
-            '/Users/o/Apps/S.app/Contents/Resources/bin/spwn-next',
+            '/Users/o/Apps/S.app/Contents/Resources/bin/spwn-engine',
             { app: 'S.app', at: '/Users/o/Apps' },
         ],
-        ['/Applications/Spwn Next/Contents/Resources/bin/spwn-next', undefined],
+        ['/Applications/Spwn Next/Contents/Resources/bin/spwn-engine', undefined],
+        ['/Applications/Spwn Next.app/Contents/Resources/bin/spwn-next', undefined],
+        ['/Applications/Spwn Next.app/Contents/Resources/bin/spwn', undefined],
         ['/Applications/Spwn Next.app/Contents/MacOS/spwn-next', undefined],
-        ['/usr/local/bin/spwn-next', undefined],
-        ['.app/Contents/Resources/bin/spwn-next', undefined],
+        ['/usr/local/bin/spwn-engine', undefined],
+        ['.app/Contents/Resources/bin/spwn-engine', undefined],
     ] as const)('the program run from %s is installed at %o', (resolved, at) => {
         // Given - the path of the program this process runs, every link followed
         const found = installedAt(resolved);
