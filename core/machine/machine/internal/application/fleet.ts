@@ -185,7 +185,7 @@ function fleetOf(
             bind(copy, async (context, input) => await copier.copy(context, input)),
         ],
         find: async (context, name) => {
-            const found = await machines.machine(context, name);
+            const found = await machines.reached(context, name);
             return found.id;
         },
         guests,
@@ -200,7 +200,7 @@ function fleetOf(
         run: async (context, name, command) => await machines.run(context, name, command),
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {
-            const record = await machines.machine(context, name);
+            const record = await machines.reached(context, name);
             return record.system ?? '';
         },
     };
