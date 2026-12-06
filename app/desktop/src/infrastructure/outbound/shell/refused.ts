@@ -50,7 +50,11 @@ export function freshenedOf(answered: unknown, error?: unknown, app: string = pr
 // invariant: names no file and moves nothing.
 export async function fresh(app: string = product): Promise<Freshened> {
     try {
-        return freshenedOf(await invoke('window_fresh_memory', { confirmed: true }), undefined, app);
+        return freshenedOf(
+            await invoke('window_fresh_memory', { confirmed: true }),
+            undefined,
+            app,
+        );
     } catch (error) {
         return freshenedOf(undefined, error, app);
     }

@@ -5,14 +5,13 @@ import type {
     Granted,
     Granting,
     Mac,
-    Opened,
     Permission,
-    Ran,
     Reached,
     Shell,
 } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { login } from './login.ts';
+import { machineOf } from './machine.ts';
 import { quitIn } from './quitting.ts';
 import { fresh, refused } from './refused.ts';
 
@@ -27,6 +26,9 @@ export type Launched = {
     readonly unplaced?: string;
     readonly words: string[];
 };
+
+/** Where the shell of a launch stands: the name of its app, the HOME it runs with, and this Mac as it was read. */
+export type Placed = Pick<Launched, 'app' | 'home'> & { readonly mac?: Mac };
 
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.
@@ -139,61 +141,6 @@ async function permitted(): Promise<Granted | undefined> {
     }
 }
 
-function refusedOf(error: unknown, app: string): string {
-    return typeof error === 'string' && error !== ''
-        ? error
-        : `${app} did not answer: it may be closing`;
-}
-
-/**
- * One command as `reach_exec` answers it, `{ exit, output, said, cut, ended }`: an exit that is no whole number is
- * none, and an answer of any other shape is refused, saying it could not be read.
- */
-export function ranOf(said: unknown): Ran {
-    const ran: object = typeof said === 'object' && said !== null ? said : {};
-    const exit: unknown = Reflect.get(ran, 'exit');
-    const output: unknown = Reflect.get(ran, 'output');
-    const told: unknown = Reflect.get(ran, 'said');
-    const cut: unknown = Reflect.get(ran, 'cut');
-    const ended: unknown = Reflect.get(ran, 'ended');
-    if (
-        typeof output !== 'string' ||
-        typeof told !== 'string' ||
-        typeof cut !== 'boolean' ||
-        typeof ended !== 'boolean'
-    ) {
-        return { state: 'refused', why: 'what the command became could not be read' };
-    }
-    return {
-        cut,
-        ended,
-        ...(typeof exit === 'number' && Number.isInteger(exit) ? { exit } : {}),
-        output,
-        said: told,
-        state: 'ran',
-    };
-}
-
-// invariant: a terminal is opened by the process alone, on the machine by its name; what refuses it is said in the
-// invariant: process's words, and outside that process nothing answers.
-async function terminal(machine: string, app: string): Promise<Opened> {
-    try {
-        await invoke('reach_terminal', { machine });
-        return { state: 'done' };
-    } catch (error) {
-        return { state: 'refused', why: refusedOf(error, app) };
-    }
-}
-
-// invariant: one command is run by the process alone, as its words, never as a line a shell reads.
-async function exec(machine: string, command: readonly string[], app: string): Promise<Ran> {
-    try {
-        return ranOf(await invoke('reach_exec', { command, machine }));
-    } catch (error) {
-        return { state: 'refused', why: refusedOf(error, app) };
-    }
-}
-
 /** The words the process says a try of Local Network in (`native/src/reach.rs`), but the one for an answer unread. */
 export const REACHED = ['allowed', 'dropped', 'no-machine'] as const;
 
@@ -266,16 +213,12 @@ function kept(store: Store, key: string): string | undefined {
  * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
  * `app` is the name of the app its process gives, and every sentence the shell says names it.
  */
-export function macosShell(
-    work: Work,
-    mac?: Mac,
-    home?: string,
-    store: Store = webview,
-    app: string = product,
-): Shell {
+export function macosShell(work: Work, at: Placed = {}, store: Store = webview): Shell {
+    const { app = product, home, mac } = at;
     const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),
+        ...machineOf(app),
         allow: () => {
             work.begin(allow);
         },
@@ -283,7 +226,6 @@ export function macosShell(
         drawn: () => {
             work.begin(ready);
         },
-        exec: async (machine, command) => await exec(machine, command, app),
         focused: focusing,
         fresh: async () => await fresh(app),
         keep: (text) => {
@@ -301,6 +243,5 @@ export function macosShell(
         ...quitIn(work),
         refused,
         system: 'macos',
-        terminal: async (machine) => await terminal(machine, app),
     };
 }

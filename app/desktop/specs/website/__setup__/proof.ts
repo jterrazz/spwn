@@ -31,7 +31,7 @@ const work = working(failed);
 
 // value: the Mac a proof's shell says it read, since a browser has no process to read one: Apple silicon, with the
 // room of the reference's This Mac free.
-const mac = macosShell(work, { chip: 'apple', free: 182_000_000_000 });
+const mac = macosShell(work, { mac: { chip: 'apple', free: 182_000_000_000 } });
 
 // value: the shell of the proof: the Mac's, whose engine refused its start as `?refused=` names, when it names one.
 function shellOf(asked: URLSearchParams): Shell {

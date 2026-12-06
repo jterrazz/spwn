@@ -69,17 +69,21 @@ describe('compose', () => {
         const desktop = followed(saying({ state: 'stopped' }), 'Spwn Next');
 
         // Then - it says stopped, and that reopening the app the process names starts it again, naming no other app
-        expect(desktop.said().at(-1)).toBe('Engine stopped. Quit and reopen Spwn Next to start it.');
+        expect(desktop.said().at(-1)).toBe(
+            'Engine stopped. Quit and reopen Spwn Next to start it.',
+        );
     });
 
     test("says the app by the name its process gives, and the product's where no process names it", () => {
         // Given - one engine that answers and judges nothing yet, then one with no engine installed, in each window
-        const lines: EngineLine[] = [{ state: 'judging' }, { state: 'absent' }];
+        const lines: EngineLine[] = [{ state: 'judging' }, { at: undefined, state: 'absent' }];
 
         // When - the window of each channel's app, and one no process names, follow them
-        const said = [followed(saying(...lines), 'Spwn Next'), followed(saying(...lines), 'Spwn'), followed(saying(...lines))].map(
-            (desktop) => desktop.said(),
-        );
+        const said = [
+            followed(saying(...lines), 'Spwn Next'),
+            followed(saying(...lines), 'Spwn'),
+            followed(saying(...lines)),
+        ].map((desktop) => desktop.said());
 
         // Then - each says the name it was given, and the product's word when none was
         expect(said).toStrictEqual([

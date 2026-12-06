@@ -12,7 +12,12 @@ import type { Demo } from './launch.ts';
 export async function desktop(demo: Demo | undefined): Promise<() => Promise<void>> {
     const { app, dev, home, unplaced, words } = await asked();
     const work = working(failed);
-    const shell = macosShell(work, await measured(), home, undefined, app);
+    const mac = await measured();
+    const shell = macosShell(work, {
+        ...(app === undefined ? {} : { app }),
+        ...(home === undefined ? {} : { home }),
+        ...(mac === undefined ? {} : { mac }),
+    });
     const launch = firstOpened(launched(dev ? 'dev' : 'release', words), shell.kept());
     const close = compose(
         starting(shell, launch),

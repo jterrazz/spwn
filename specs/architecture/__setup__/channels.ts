@@ -43,6 +43,7 @@ const builds = /(?:^|\/)specs\/bench\/[^/]+\.sh$/u;
 // channel alone, and its commands run that channel's program (SPACES-3 read, finding 4).
 const skillPage = /(?:^|\/)skill\/SKILL\.md$/u;
 const sources = channelOf(undefined);
+const every = Object.keys(channels).filter((one): one is Channel => one in channels);
 
 function escaped(text: string): string {
     return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
@@ -51,12 +52,14 @@ function escaped(text: string): string {
 // value: what names a channel of those given, every channel unless named: its id, its app and its leaf where they are
 // not the product's word, and the folders and command its leaf names under the roots of a home; and the identifier
 // retired.
-export function naming(named: readonly Channel[] = Object.keys(channels).filter((one): one is Channel => one in channels)): RegExp {
-    const words = named.map((one) => channels[one]).flatMap(({ app, id, leaf }) => [
-        escaped(id),
-        ...[app, leaf].filter((word) => !product.test(word)).map((word) => escaped(word)),
-        ...roots.map((root) => `${escaped(`${root}/${leaf}`)}(?![A-Za-z0-9_.-])`),
-    ]);
+export function naming(of: readonly Channel[] = every): RegExp {
+    const words = of
+        .map((one) => channels[one])
+        .flatMap(({ app, id, leaf }) => [
+            escaped(id),
+            ...[app, leaf].filter((word) => !product.test(word)).map((word) => escaped(word)),
+            ...roots.map((root) => `${escaped(`${root}/${leaf}`)}(?![A-Za-z0-9_.-])`),
+        ]);
     return new RegExp([...words, escaped(retired)].join('|'), 'u');
 }
 
@@ -82,9 +85,7 @@ function walked(files: Files, folder: string): readonly string[] {
 // installer and the proofs.
 export function named(files: Files): readonly string[] {
     const names = naming();
-    const others = naming(
-        Object.keys(channels).filter((one): one is Channel => one in channels && one !== sources),
-    );
+    const others = naming(every.filter((one) => one !== sources));
     return walked(files, '').filter((path) => {
         if (skillPage.test(path)) {
             return others.test(files.read(path) ?? '');
@@ -113,7 +114,8 @@ function skilled(files: Files): readonly string[] {
             return [...text.matchAll(ran)]
                 .filter(({ groups }) => groups?.program !== program)
                 .map(({ groups, index }) => {
-                    const line = text.slice(0, index).split('\n').length + (text[index] === '`' ? 1 : 0);
+                    const line =
+                        text.slice(0, index).split('\n').length + (text[index] === '`' ? 1 : 0);
                     return `${path}:${String(line)}: runs \`${groups?.program ?? ''}\`: a skill page's commands run the program of the sources' channel, \`${program}\`, as its generator writes it`;
                 });
         });

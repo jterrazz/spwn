@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 
 import type { EngineLine } from '../../../application/gateway/engine.ts';
 import { product } from '../../../application/gateway/shell.ts';
@@ -48,4 +48,9 @@ export function said(line: EngineLine, app: string): string {
             return `The engine answers, and its state could not be read: ${line.said}`;
         }
     }
+}
+
+/** The sentence of a state of the engine, said in the window of the app it is drawn in. */
+export function useSaid(line: EngineLine): string {
+    return said(line, useContext(Named));
 }

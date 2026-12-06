@@ -99,7 +99,7 @@ describe('refused', () => {
         },
     );
 
-    test("a refused start names the app by the name its process gives (SPACES-3 read, finding 1)", async () => {
+    test('a refused start names the app by the name its process gives (SPACES-3 read, finding 1)', async () => {
         // Given - an engine nobody answers, and the shell of the app its process names Spwn Next, which read a refusal
         const work = working(thrown);
         const lines: EngineLine[] = [];
@@ -115,7 +115,11 @@ describe('refused', () => {
         await work.settled();
 
         // Then - the engine is said that app's
-        expect(lines.at(-1)?.unplaced).toBe("Spwn Next's engine refused to open: the home is not absolute.");
+        expect(lines.at(-1)).toStrictEqual({
+            at: '/s/engine.sock',
+            state: 'absent',
+            unplaced: "Spwn Next's engine refused to open: the home is not absolute.",
+        });
     });
 
     test('a refusal read once is said at once with each line after it, never flickering back to reopen (amendment 178)', async () => {

@@ -8,9 +8,9 @@ describe('modes', () => {
         const said = closed.of('Spwn Next');
 
         // Then - its sentence and its repair name no app, and its subject is the one handed
-        expect([closed.when, closed.repair].filter((words) => words.includes('Spwn'))).toStrictEqual(
-            [],
-        );
+        expect(
+            [closed.when, closed.repair].filter((words) => words.includes('Spwn')),
+        ).toStrictEqual([]);
         expect(said.subject).toBe('Spwn Next');
     });
 });

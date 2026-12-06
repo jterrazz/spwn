@@ -88,7 +88,7 @@ describe('macos', () => {
 
         // When - each is read, and a shell is made for the app its process names
         const read = answers.map((said) => launchOf(said));
-        const shell = macosShell(work, undefined, undefined, undefined, 'Spwn Next');
+        const shell = macosShell(work, { app: 'Spwn Next' });
 
         // Then - a name is read when it is a text that says one, and the shell holds the one it was handed
         expect(read).toStrictEqual([
@@ -112,9 +112,9 @@ describe('macos', () => {
         const work = { begin: () => undefined, settled: async () => {} };
 
         // When - a run under one HOME keeps its page, then runs under it and under another read what is kept
-        macosShell(work, undefined, '/Users/admin', store).keep('{"page":"machine/overview"}');
-        const again = macosShell(work, undefined, '/Users/admin', store).kept();
-        const other = macosShell(work, undefined, '/private/tmp/qa/home-open', store).kept();
+        macosShell(work, { home: '/Users/admin' }, store).keep('{"page":"machine/overview"}');
+        const again = macosShell(work, { home: '/Users/admin' }, store).kept();
+        const other = macosShell(work, { home: '/private/tmp/qa/home-open' }, store).kept();
 
         // Then - the same HOME reads it back, another reads nothing
         expect([again, other]).toStrictEqual(['{"page":"machine/overview"}', undefined]);

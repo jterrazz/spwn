@@ -57,12 +57,20 @@ describe('notice', () => {
 
         // When - the notice is drawn in the window named Spwn Next, and in one named by no process
         const named = await component.render(
-            createElement(Named.Provider, { value: 'Spwn Next' }, createElement(Notice, { fresh: undefined, line })),
+            createElement(
+                Named.Provider,
+                { value: 'Spwn Next' },
+                createElement(Notice, { fresh: undefined, line }),
+            ),
         );
         const unnamed = await drawn(line);
 
         // Then - each says to reopen the app it is named in
-        expect([named.html.text, unnamed].map((html) => /<span>Engine stopped\. [^<]*<\/span>/u.exec(html)?.[0])).toStrictEqual([
+        expect(
+            [named.html.text, unnamed].map(
+                (html) => /<span>Engine stopped\. [^<]*<\/span>/u.exec(html)?.[0],
+            ),
+        ).toStrictEqual([
             '<span>Engine stopped. Quit and reopen Spwn Next to start it.</span>',
             '<span>Engine stopped. Quit and reopen Spwn to start it.</span>',
         ]);
