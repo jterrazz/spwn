@@ -121,6 +121,20 @@ describe('names', () => {
         expect(opened).toStrictEqual([thisMac, thisMac]);
     });
 
+    test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name (LA-L8 F7)', async () => {
+        // Given - a shelf on a host whose first run named This Mac studio
+        const opened: string[] = [];
+        const call = callOf(gave, shelf(true), opened);
+
+        // When - the call names the machine studio, then dev, a machine of the fleet
+        const named = await said(call.invoke(confirmed('studio'), '{"machine":"studio"}'));
+        const yes = given(background());
+        const fleet = await said(call.invoke(yes, '{"machine":"dev"}'));
+
+        // Then - studio opens This Mac, and dev is opened by its own name
+        expect([named, fleet, opened]).toStrictEqual(['answered', 'answered', [thisMac, 'dev']]);
+    });
+
     test('a call with no way to open a machine says so, and the machine of its input is a text, or none', async () => {
         // Given - a shelf given no way to open a machine, and one that notes what it opens
         const [bare] = calls(shelf(false), undefined, undefined);

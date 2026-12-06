@@ -196,6 +196,16 @@ function reached(error: unknown): unknown {
         : error;
 }
 
+// invariant: the name This Mac's first run gave it names This Mac, exactly as `machines list` prints it, as its id does
+// (plan amendment 157, LA-L8 F7); any other name is the machine of that name.
+async function machineOf(context: Context, here: Here | undefined, asked: string): Promise<string> {
+    if (asked === thisMac || here === undefined) {
+        return asked;
+    }
+    const [given, found] = await here(context);
+    return found && given === asked ? thisMac : asked;
+}
+
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
 // extension never reads the machine itself, and never reaches more than its grants.
 function onMachine(
@@ -207,7 +217,8 @@ function onMachine(
     return {
         invoke: async (context, raw, each) => {
             const own = bound(nowhere).meta();
-            const [opening, rest] = split(own.name, raw);
+            const [written, rest] = split(own.name, raw);
+            const opening = await machineOf(context, here, written);
             const typed = typedOf(context);
             const asked =
                 typed !== '' && opening === thisMac
