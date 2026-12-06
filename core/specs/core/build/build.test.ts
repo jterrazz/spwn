@@ -341,16 +341,14 @@ describe('build', () => {
             await on.run('extensions', 'off', 'example', '--machine', 'build-dev'),
             await on.run('extensions', 'on', 'example', '--machine', 'build-dev'),
         ].map((one) => [one[0], one[2]]);
+        const written = (await on.rows()).length - before;
         const owned = await on.run('engine', 'beat', 'dev');
 
         // Then - the three are refused as no machine and wrote nothing, and dev is not refused so
         expect(told).toStrictEqual(
             Array.from({ length: 3 }, () => [2, 'extension.no-machine: build-dev']),
         );
-        expect([(await on.rows()).length - before, owned[2].startsWith('extension.no-machine')]).toStrictEqual([
-            0,
-            false,
-        ]);
+        expect([written, owned[2].startsWith('extension.no-machine')]).toStrictEqual([0, false]);
     });
 
     // invariant: a build by the Library name of an image names the image after the whole last word of that name, the
