@@ -47,9 +47,9 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
     return [
         read,
         served,
-        [unanswered, unreadable(1), unreadAll].filter((line) =>
-            log.lines().includes(`\tengine\t${agentSocket}: ${line}\n`),
-        ).join('|'),
+        [unanswered, unreadable(1), unreadAll]
+            .filter((line) => log.lines().includes(`\tengine\t${agentSocket}: ${line}\n`))
+            .join('|'),
     ];
 }
 

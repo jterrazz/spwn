@@ -19,11 +19,15 @@ function defaults(home: string): Readonly<Record<string, string>> {
 
 // value: each permission a list answered, by its name, with the word of its state.
 function states(line: string): Readonly<Record<string, string>> {
-    const body = JSON.parse(line) as {
-        answer: { permissions: readonly { name: string; state: string }[] };
-    };
-    return Object.fromEntries(body.answer.permissions.map((row) => [row.name, row.state]));
+    return Object.fromEntries(
+        [...line.matchAll(/"name":"(?<name>[^"]+)".*?"state":"(?<state>[^"]+)"/gu)].map((row) => [
+            row.groups?.name ?? '',
+            row.groups?.state ?? '',
+        ]),
+    );
 }
+
+const list = '{"call":"permissions.list","input":{}}';
 
 describe('permissions', () => {
     // invariant: the engine as composed reads what a window told it from the one list of permissions every reader asks:
@@ -34,44 +38,49 @@ describe('permissions', () => {
         const place = placed();
         const engine = opened(place.home, defaults(place.home));
         const opening = await soon(async () => await answers(place.socket));
-        const before = states(
-            await asked(place.socket, '{"call":"permissions.list","input":{}}'),
-        );
+        const before = states(await asked(place.socket, list));
 
         // When - the window tells two permissions, the list is read, then it tells one only, and the needs are listed
         const told = await asked(
             place.socket,
             '{"call":"permissions.tell","input":{"login":"granted","touch-id":"missing"}}',
         );
-        const after = states(await asked(place.socket, '{"call":"permissions.list","input":{}}'));
-        await asked(place.socket, '{"call":"permissions.tell","input":{"notifications":"not-asked"}}');
-        const again = states(await asked(place.socket, '{"call":"permissions.list","input":{}}'));
+        const after = states(await asked(place.socket, list));
+        await asked(
+            place.socket,
+            '{"call":"permissions.tell","input":{"notifications":"not-asked"}}',
+        );
+        const again = states(await asked(place.socket, list));
         const needs = await asked(place.socket, '{"call":"needs.list","input":{}}');
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the list read nothing at first, each tell answered as the list reads, and the needs answered
-        expect(opening).toBe(true);
-        expect(before).toStrictEqual({
-            'Local Network': 'not-read',
-            Notifications: 'not-read',
-            'Open at login': 'not-read',
-            'Touch ID': 'not-read',
-        });
-        expect(states(told)).toStrictEqual(after);
-        expect(after).toStrictEqual({
-            'Local Network': 'not-read',
-            Notifications: 'not-read',
-            'Open at login': 'granted',
-            'Touch ID': 'missing',
-        });
-        expect(again).toStrictEqual({
-            'Local Network': 'not-read',
-            Notifications: 'not-asked',
-            'Open at login': 'not-read',
-            'Touch ID': 'not-read',
-        });
-        expect(needs.startsWith('{"answer":')).toBe(true);
-        expect(ended).toBe(0);
+        // Then - nothing was read at first, each tell answered as the list reads, and the next replaced it whole
+        expect([opening, states(told), needs.startsWith('{"answer":'), ended]).toStrictEqual([
+            true,
+            after,
+            true,
+            0,
+        ]);
+        expect([before, after, again]).toStrictEqual([
+            {
+                'Local Network': 'not-read',
+                Notifications: 'not-read',
+                'Open at login': 'not-read',
+                'Touch ID': 'not-read',
+            },
+            {
+                'Local Network': 'not-read',
+                Notifications: 'not-read',
+                'Open at login': 'granted',
+                'Touch ID': 'missing',
+            },
+            {
+                'Local Network': 'not-read',
+                Notifications: 'not-asked',
+                'Open at login': 'not-read',
+                'Touch ID': 'not-read',
+            },
+        ]);
     }, 60_000);
 });

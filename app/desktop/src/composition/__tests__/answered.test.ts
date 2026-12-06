@@ -171,7 +171,7 @@ describe('answered', () => {
                     'touch-id': 'unavailable',
                 }),
         };
-        const engine = chosen(launched('release', []), undefined, {
+        chosen(launched('release', []), undefined, {
             after: () => () => undefined,
             shell,
             transport: (call, input, _heard, word) => {
@@ -192,6 +192,47 @@ describe('answered', () => {
                 input: { login: 'missing', notifications: 'not-asked', 'touch-id': 'not-read' },
                 word: undefined,
             },
+        ]);
+    });
+
+    test('the window reads the permissions and tells the engine again at each focus, with no page open (GUIDE-FIX-C finding 2)', async () => {
+        // Given - a release over a shell that hands the window's returns to the front, and a transport that keeps each call
+        const returns = new Set<() => void>();
+        const told: string[] = [];
+        const shell: Shell = {
+            ...answeringAt(Number.POSITIVE_INFINITY).shell,
+            focused: (heard) => {
+                returns.add(heard);
+                return () => {
+                    returns.delete(heard);
+                };
+            },
+        };
+        const work = working(() => undefined);
+        chosen(launched('release', []), undefined, {
+            after: () => () => undefined,
+            shell,
+            transport: (call) => {
+                told.push(call);
+                return () => undefined;
+            },
+            work,
+        });
+        await work.settled();
+        const launching = [...told];
+
+        // When - the window comes back to the front twice, and no page was ever read
+        for (let focus = 0; focus < 2; focus += 1) {
+            for (const heard of returns) {
+                heard();
+            }
+            await work.settled();
+        }
+
+        // Then - the engine was told at launch, then once more at each focus
+        expect([launching, told]).toStrictEqual([
+            ['permissions.tell'],
+            ['permissions.tell', 'permissions.tell', 'permissions.tell'],
         ]);
     });
 });
