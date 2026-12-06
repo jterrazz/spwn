@@ -44,7 +44,9 @@ export type Shared =
 // takes are let go by the process's end as well, if it comes first; `shared` takes a lock as a reader, opened
 // read-only with no link followed and made never. A file of it is made at 0600 under a bare name
 // through its descriptor and never through a link, `link` when one stands there, and what a bare name holds is read
-// with no link followed; `here` says whether its path still leads to the folder held. `within` opens a folder inside
+// with no link followed; `here` says whether its path still leads to the folder held. `renamed` moves a file from a
+// bare name to another through its descriptor, never over anything at the new name, then flushes the folder to the
+// disk. `within` opens a folder inside
 // it, `Inner`, made at 0700 first when `making`, nothing when it is not there and nothing is made, or the sentence that
 // refuses it. A refusal of the system other than a name with nothing at it is thrown as `system.failed`.
 export type Held = {
@@ -56,6 +58,7 @@ export type Held = {
     readonly made: (name: string) => Promise<'link' | Stat>;
     readonly path: string;
     readonly remove: (name: string) => Promise<void>;
+    readonly renamed: (from: string, to: string) => Promise<void>;
     readonly shared: (name: string) => Promise<Shared>;
     readonly socket: (name: string) => Promise<Identity | undefined>;
     readonly stat: (name: string) => Promise<Stat | undefined>;
