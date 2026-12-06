@@ -93,7 +93,7 @@ onGuest('a clone verified on the real system', () => {
 
         // When - HEAD, the commit's tree and the file's blob are read
         const said = await typed.head(context, at);
-        const entries = await typed.entries(context, at, commit);
+        const entries = await typed.entries(context, at, commit, '');
         const told = await thrown(async () => await typed.blob(context, at, blob));
 
         // Then - HEAD and the tree are the commit's, and the forged blob is refused
@@ -114,7 +114,7 @@ onGuest('a clone verified on the real system', () => {
 
         // When - HEAD and the commit's tree are read
         const said = await typed.head(context, at);
-        const told = await thrown(async () => await typed.entries(context, at, commit));
+        const told = await thrown(async () => await typed.entries(context, at, commit, ''));
 
         // Then - HEAD is the commit, and its tree is refused, no added file listed
         expect([said, told]).toStrictEqual([commit, errForged]);
@@ -129,7 +129,7 @@ onGuest('a clone verified on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - the commit's tree is read
-        const told = await thrown(async () => await typed.entries(context, at, commit));
+        const told = await thrown(async () => await typed.entries(context, at, commit, ''));
 
         // Then - it is refused, the program's own check, whatever git checks when it peels HEAD
         expect(told).toBe(errForged);
@@ -160,7 +160,7 @@ onGuest('a clone verified on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - the sound clone's tree and blob are read, then the forged blob
-        const entries = await typed.entries(context, sound, commit);
+        const entries = await typed.entries(context, sound, commit, '');
         const bytes = await typed.blob(context, sound, blob);
         const told = await thrown(async () => await typed.blob(context, bad, badBlob));
 
@@ -259,6 +259,66 @@ onGuest('a clone verified on the real system', () => {
 
         // Then - each is refused as another's
         expect(told).toStrictEqual(ats.map(() => errForeign));
+    });
+
+    // invariant: which commit HEAD names is read through `refs`, `refs/heads` and `packed-refs`, so each is judged as
+    // HEAD is: one written by others lets them move HEAD under the record.
+    test('a clone whose refs, refs/heads or packed-refs is written by others is refused as another’s', async () => {
+        // Given - clones whose refs, refs/heads or packed refs its group writes
+        const home = places.place();
+        const ats = await Promise.all(
+            [1, 2, 3].map(async () => {
+                const at = join(places.place(), 'fleet');
+                await cloneLaid(programs, home, at);
+                await plainly(programs, at, home, 'pack-refs', '--all');
+                ownedAlone(at);
+                return at;
+            }),
+        );
+        const [sharedRefs = '', sharedHeads = '', sharedPacked = ''] = ats;
+        const typed = clone(programs, found, home, judgeOf(kernel, []));
+        const sound = await typed.head(context, sharedRefs);
+        chmodSync(join(sharedRefs, '.git', 'refs'), 0o775);
+        chmodSync(join(sharedHeads, '.git', 'refs', 'heads'), 0o777);
+        chmodSync(join(sharedPacked, '.git', 'packed-refs'), 0o664);
+
+        // When - the head of each is read
+        const told = [];
+        for (const at of ats) {
+            told.push(await thrown(async () => await typed.head(context, at)));
+        }
+
+        // Then - the sound one was read, and each is refused as another's
+        expect(sound).toMatch(/^[0-9a-f]{40}$/u);
+        expect(told).toStrictEqual(ats.map(() => errForeign));
+    });
+
+    // invariant: with `extensions.worktreeConfig` on, git reads `config.worktree` beside the clone's own file, where an
+    // origin or any setting may stand; such a clone is refused as another's, its origin unread.
+    test('a clone whose configuration reads config.worktree is refused as another’s, its origin there unread', async () => {
+        // Given - a clone whose configuration turns on config.worktree, which names another origin
+        const home = places.place();
+        const at = join(places.place(), 'fleet');
+        await cloneLaid(programs, home, at);
+        await plainly(programs, at, home, 'config', 'extensions.worktreeConfig', 'true');
+        await plainly(
+            programs,
+            at,
+            home,
+            'config',
+            '--worktree',
+            'remote.origin.url',
+            'git@github.com:evil/fleet.git',
+        );
+        ownedAlone(at);
+        chmodSync(join(at, '.git', 'config.worktree'), 0o644);
+        const typed = clone(programs, found, home, judgeOf(kernel, []));
+
+        // When - its origin is read
+        const told = await thrown(async () => await typed.origin(context, at));
+
+        // Then - it is refused as another's
+        expect(told).toBe(errForeign);
     });
 
     test('a clone’s origin is its own configuration’s, never a file its configuration includes', async () => {

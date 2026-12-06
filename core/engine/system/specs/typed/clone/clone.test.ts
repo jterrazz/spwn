@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
+import { clone, createSystem, errForeign, judgeOf, realKernel, verbs } from '../../../composition.ts';
 import type { Clone, Standing } from '../../../composition.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import {
@@ -13,9 +13,22 @@ import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { thrown, words } from '../../__setup__/runner.adapter.ts';
 import { cloneLaid, found, ownedAlone, plainly, snapshot } from '../__setup__/repository.ts';
-import { answering, blob, folder, head, judging, plugins, root } from './__setup__/objects.ts';
+import {
+    answering,
+    blob,
+    folder,
+    head,
+    judging,
+    objects,
+    plugins,
+    root,
+    stored,
+    treeBytes,
+} from './__setup__/objects.ts';
 
 const places = new Places(temporaryFolder);
+
+const encoder = new TextEncoder();
 
 afterEach(settled);
 
@@ -28,7 +41,7 @@ afterAll(() => {
 async function everyCall(typed: Clone, at: string): Promise<readonly string[]> {
     const calls: Readonly<Record<keyof Clone, () => Promise<unknown>>> = {
         blob: async () => await typed.blob(context, at, blob),
-        entries: async () => await typed.entries(context, at, head),
+        entries: async () => await typed.entries(context, at, head, ''),
         head: async () => await typed.head(context, at),
         origin: async () => await typed.origin(context, at),
     };
@@ -52,23 +65,31 @@ describe('clone', () => {
         // When - every one of its calls is run
         const unrun = await everyCall(typed, '/work/fleet');
 
-        // Then - each run is one of three verbs after the guarded words, objects read as bytes, trees level by level
+        // Then - each run is one of three verbs after the guarded words: a blob read as bytes, the commit's whole tree in
+        // one run of `cat-file --batch` talked with, and the origin read from the clone's own file alone
         const ran = words(runner.asked()).map((one) => one.slice(14));
         expect(unrun).toStrictEqual([]);
         expect(ran).toStrictEqual([
             ['cat-file', 'blob', blob],
-            ['cat-file', 'commit', head],
-            ['cat-file', 'tree', root],
-            ['cat-file', 'tree', plugins],
+            ['cat-file', '--batch'],
             ['rev-parse', '--verify', '--end-of-options', 'HEAD^{commit}'],
-            ['config', '--no-includes', '--get', 'remote.origin.url'],
+            [
+                'config',
+                '--local',
+                '--no-includes',
+                '--get-regexp',
+                '^(remote\\.origin\\.url|extensions\\.worktreeconfig)$',
+            ],
         ]);
         expect(
             runner
                 .asked()
                 .filter((one) => one.args?.includes('cat-file') === true)
-                .map((one) => one.bytes),
-        ).toStrictEqual([true, true, true, true]);
+                .map((one) => [one.bytes, one.talk === undefined]),
+        ).toStrictEqual([
+            [true, true],
+            [undefined, false],
+        ]);
         expect(verbs).toStrictEqual(['rev-parse', 'cat-file', 'config']);
     });
 
@@ -114,15 +135,108 @@ describe('clone', () => {
 
     test('a clone’s tree is the commit’s, read one level at a time, each entry by its path from the root', async () => {
         // Given - the typed program of a clone over git that holds the commit
-        const typed = clone(answering(), found, '/home', judging());
+        const asked: string[] = [];
+        const runner = answering(objects, { asked });
+        const typed = clone(runner, found, '/home', judging());
 
         // When - the commit's tree is read
-        const entries = await typed.entries(context, '/work/fleet', head);
+        const entries = await typed.entries(context, '/work/fleet', head, '');
 
-        // Then - its one file, by its path below the folder that holds it
-        expect(entries).toStrictEqual([
-            { mode: '100644', object: blob, path: 'plugins/git.yaml', type: 'blob' },
+        // Then - its one file, by its path below the folder that holds it, every object asked in one run, in turn
+        expect([entries, asked, runner.asked().length]).toStrictEqual([
+            [{ mode: '100644', object: blob, path: 'plugins/git.yaml', type: 'blob' }],
+            [head, root, plugins],
+            1,
         ]);
+    });
+
+    // invariant: a source's folder is reached from the commit through the trees that name it alone, and only the trees
+    // below it are read: a sibling folder, however large, and what it holds, a link among them, are never asked.
+    test('a clone is read below its source’s folder alone, every object in one run of git', async () => {
+        // Given - a commit whose root holds `plugins` and a sibling `other` holding a link, a tree and a submodule
+        const [deep, deepBytes] = stored('tree', treeBytes([['100644', 'x.yaml', blob]]));
+        const [other, otherBytes] = stored(
+            'tree',
+            treeBytes([
+                ['120000', 'link', blob],
+                ['40000', 'deep', deep],
+                ['160000', 'module', head],
+            ]),
+        );
+        const [wide, wideBytes] = stored(
+            'tree',
+            treeBytes([
+                ['40000', 'other', other],
+                ['40000', 'plugins', plugins],
+                ['100644', 'plugins.yaml', blob],
+            ]),
+        );
+        const [top, topBytes] = stored('commit', encoder.encode(`tree ${wide}\n\nwide\n`));
+        const held = new Map([
+            ...objects,
+            [deep, deepBytes],
+            [other, otherBytes],
+            [wide, wideBytes],
+            [top, topBytes],
+        ]);
+
+        // When - the commit is read below `plugins`, below a folder it does not hold, and below a file
+        const read = [];
+        for (const below of ['plugins', 'missing', 'plugins.yaml', 'plugins/git.yaml/x']) {
+            const asked: string[] = [];
+            const runner = answering(held, { asked });
+            const entries = await clone(runner, found, '/home', judging()).entries(
+                context,
+                '/work/fleet',
+                top,
+                below,
+            );
+            read.push([entries.map((one) => one.path), asked, runner.asked().length]);
+        }
+
+        // Then - the folder's file alone, nothing for a folder it lacks, the file itself for a file, each in one run
+        expect(read).toStrictEqual([
+            [['plugins/git.yaml'], [top, wide, plugins], 1],
+            [[], [top, wide], 1],
+            [['plugins.yaml'], [top, wide], 1],
+            [['plugins/git.yaml'], [top, wide, plugins], 1],
+        ]);
+    });
+
+    test('a source’s folder that is no clean path below the root is refused before git runs', async () => {
+        // Given - folders that climb, that hold an empty step, that start at the root or that end on a slash
+        const runner = answering();
+        const typed = clone(runner, found, '/home', judging());
+
+        // When - the commit is read below each
+        const told = [];
+        for (const below of ['..', 'a/../b', '.', 'a//b', '/plugins', 'plugins/']) {
+            told.push(await thrown(async () => await typed.entries(context, '/work/fleet', head, below)));
+        }
+
+        // Then - each is refused, and git never ran
+        expect(told.map((error) => error instanceof Error)).toStrictEqual(told.map(() => true));
+        expect(runner.asked()).toStrictEqual([]);
+    });
+
+    // invariant: the origin is read from the clone's own configuration file alone, never one of its work tree: a clone
+    // whose configuration turns on `extensions.worktreeConfig`, so that git would read `config.worktree` beside it, is
+    // refused as another's.
+    test('a clone whose configuration reads a file of its work tree is refused as another’s', async () => {
+        // Given - clones whose configuration turns the work tree's file on, in each way git reads a true
+        const on = ['true', 'yes', 'on', '1', 'TRUE', ''];
+        const off = ['false', 'no', 'off', '0'];
+
+        // When - the origin of each is read
+        const told = [];
+        for (const value of [...on, ...off]) {
+            const config = `remote.origin.url git@github.com:a/b.git\nextensions.worktreeconfig${value === '' ? '' : ` ${value}`}\n`;
+            const typed = clone(answering(objects, { config }), found, '/home', judging());
+            told.push(await thrown(async () => await typed.origin(context, '/work/fleet')));
+        }
+
+        // Then - each turned on is refused as another's, and each turned off reads the origin
+        expect(told).toStrictEqual([...on.map(() => errForeign), ...off.map(() => undefined)]);
     });
 
     test('testAClonePathThatIsNotOneOfTheOwnersFoldersIsRefusedBeforeGitRuns', async () => {
@@ -185,7 +299,7 @@ onGuest('clone on the real system', () => {
 
         // When - its head, its origin, its tree, its file and what differs are read
         const [entries, said] = [
-            await typed.entries(context, at, commit),
+            await typed.entries(context, at, commit, ''),
             await typed.head(context, at),
         ];
         const [entry] = entries;
@@ -211,7 +325,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - every verb is run in it
-        const [entry] = await typed.entries(context, at, commit);
+        const [entry] = await typed.entries(context, at, commit, '');
         await typed.blob(context, at, entry?.object ?? '');
         await typed.head(context, at);
         await typed.origin(context, at);
@@ -241,7 +355,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - its tree is listed
-        const entries = await typed.entries(context, at, commit);
+        const entries = await typed.entries(context, at, commit, '');
 
         // Then - the link and the submodule are said by their modes, for the Library to refuse
         expect(entries.map((one) => [one.mode, one.type, one.path])).toStrictEqual([
@@ -314,7 +428,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - its tree, which it holds, and the blob it lacks are read
-        const entries = await typed.entries(context, at, commit);
+        const entries = await typed.entries(context, at, commit, '');
         const told = await thrown(
             async () => await typed.blob(context, at, entries[0]?.object ?? ''),
         );

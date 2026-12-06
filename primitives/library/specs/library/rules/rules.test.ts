@@ -137,6 +137,27 @@ describe('rules', () => {
         expect(refusal(() => addressed('ssh://github.com/acme/fleet.git'))).toBeUndefined();
     });
 
+    // invariant: what stands before the last `@` of an address may be a sign-in, whatever it holds, a `/` among it, so
+    // a refusal never says it.
+    test('a sign-in whose password holds a slash is refused, never said', () => {
+        // Given - addresses of the short form and of a scheme whose password holds a `/`, an `@` or both
+        const signed = [
+            'T0:K/EN@github.com:acme/fleet.git',
+            'git:T0/KEN@github.com:acme/fleet.git',
+            'me:T0/K@EN@github.com:acme/fleet.git',
+            'ssh://me:T0/KEN@github.com/acme/fleet.git',
+            'ssh://me:T0@KEN@github.com/acme/fleet.git',
+            'https://me:T0/KEN@github.com/acme/fleet.git',
+        ];
+
+        // When - each is checked
+        const told = signed.map((written) => refusal(() => addressed(written)) ?? 'accepted');
+
+        // Then - each is refused, and no refusal says any part of the password
+        expect(told.filter((one) => one === 'accepted')).toStrictEqual([]);
+        expect(told.filter((one) => one.includes('T0') || one.includes('KEN'))).toStrictEqual([]);
+    });
+
     // invariant: the folder of a shared source is a path inside its repository as it is written: one that climbs is
     // refused, never clamped to the root of the repository.
     test('a folder of a source that climbs is refused, never clamped', () => {

@@ -29,13 +29,18 @@ function cloneOf(
             asked.push(`blob ${object}`);
             return await Promise.resolve(encoder.encode(object));
         },
-        entries: async (_context, _clone, commit) => {
-            asked.push(`entries ${commit}`);
+        entries: async (_context, _clone, commit, folder) => {
+            asked.push(`entries ${commit} ${folder}`.trimEnd());
             const entries = commits[commit];
             if (entries === undefined) {
                 throw new Error(`fatal: not a tree object: ${commit}`);
             }
-            return await Promise.resolve(entries);
+            const below = `${folder}/`;
+            return await Promise.resolve(
+                folder === ''
+                    ? entries
+                    : entries.filter((entry) => entry.path === folder || entry.path.startsWith(below)),
+            );
         },
         head: async () => {
             asked.push('head');
@@ -84,6 +89,31 @@ describe('clones', () => {
             ],
         });
         expect(clone.asked).toStrictEqual(['head', `entries ${one}`, 'blob kind: plugin\n']);
+    });
+
+    // invariant: a clone is read below its source's folder alone: the folder, cleaned, is handed to git's program, so no
+    // tree beside it is read, and a link beside it fails nothing; a folder that climbs is refused before git runs.
+    test('a clone is read below its source’s folder alone, a link beside it never read', async () => {
+        // Given - a commit holding a file below `plugins`, and a link beside it
+        const clone = cloneOf(one, {
+            [one]: [
+                file('plugins/git.yaml', 'kind: plugin\n'),
+                file('other/out.yaml', '/etc/passwd', '120000'),
+            ],
+        });
+        const clones = new Clones(clone);
+
+        // When - it is read below `plugins/`, and below a folder that climbs
+        const tree = await clones.tree(context, '/work/fleet', 'plugins/', one);
+        const listed = await tree.list(context, '.');
+        const climbing = await failure(clones.tree(context, '/work/fleet', '../plugins', one));
+
+        // Then - the folder's file alone, its folder handed down, and the climbing folder refused before git ran again
+        expect([listed, climbing instanceof Error, clone.asked]).toStrictEqual([
+            [{ folder: false, name: 'git.yaml' }],
+            true,
+            ['head', `entries ${one} plugins`],
+        ]);
     });
 
     test('a clone whose HEAD moved from the commit its record holds is refused before any of its files is read', async () => {
@@ -154,10 +184,10 @@ describe('clones', () => {
         const clone = cloneOf(two, { [two]: [file('a.yaml', 'a')] });
         const refusing = {
             ...clone,
-            entries: async (asked: Context, at: string, commit: string) =>
+            entries: async (asked: Context, at: string, commit: string, folder: string) =>
                 commit === one
                     ? await Promise.reject(errForeign)
-                    : await clone.entries(asked, at, commit),
+                    : await clone.entries(asked, at, commit, folder),
         };
 
         // When - what changed from the old commit is asked
