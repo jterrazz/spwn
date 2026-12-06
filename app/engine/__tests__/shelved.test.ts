@@ -251,4 +251,76 @@ describe('shelved', () => {
             refused.refused,
         ]).toStrictEqual([true, true, true, true]);
     });
+
+    // invariant: `sources update` of a clone whose recorded commit is gone, after a rebase and a prune, answers every
+    // file of the new commit as changed and moves the record, never a failure that stays.
+    test('a clone whose recorded commit was rewritten and pruned updates to its new HEAD, every file said changed', async () => {
+        // Given - a clone followed at its first commit, then that commit amended and the old one pruned away
+        const { grounds } = await laidOut();
+        const clone = laidClone(join(short(), 'fleet'));
+        const beside = program({ ...grounds, judged: judgeOf(realKernel(ended), []) }).beside({
+            shelf: inProcess(),
+        });
+        await asked(beside, 'sources.add', { name: 'fleet', clone });
+        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Amended.'\n");
+        gitIn(clone, 'commit', '-q', '--amend', '-am', 'one, amended');
+        gitIn(clone, 'reflog', 'expire', '--expire=now', '--all');
+        gitIn(clone, 'gc', '-q', '--prune=now');
+
+        // When - it is updated, then read
+        const updated = await asked(beside, 'sources.update', { name: 'fleet' });
+        const read = await asked(beside, 'library.show', { name: '@fleet/lint' });
+
+        // Then - the update says both files changed, and the new commit is read
+        expect([
+            updated.refused,
+            updated.said.includes('"changed":["machinefiles/dev.yaml","plugins/lint.yaml"]'),
+            read.said.includes('Amended.'),
+        ]).toStrictEqual([false, true, true]);
+    });
+
+    // invariant: no clone is followed under the data of either channel of the program, whose copies are checked out
+    // and cleaned there, by its own path or by a path that reaches it through a link.
+    test("a clone under either channel's data, or reached there through a link, is refused", async () => {
+        // Given - a program of one channel whose grounds name both channels' data, a clone under the other's data, and
+        // one under its own data reached through a link
+        const { grounds, above } = await laidOut();
+        const other = join(above, 'home', '.local/share/spwn');
+        const theirs = laidClone(join(other, 'sources', 'fleet'));
+        laidClone(join(grounds.data, 'kept', 'fleet'));
+        const alias = join(short(), 'alias');
+        symlinkSync(grounds.data, alias);
+        const beside = program({
+            ...grounds,
+            channels: [grounds.data, other],
+            judged: judgeOf(realKernel(ended), []),
+        }).beside({ shelf: inProcess() });
+
+        // When - each is added
+        const told = [
+            await asked(beside, 'sources.add', { name: 'theirs', clone: theirs }),
+            await asked(beside, 'sources.add', {
+                name: 'aliased',
+                clone: join(alias, 'kept', 'fleet'),
+            }),
+        ];
+
+        // Then - each is refused, and neither is followed
+        expect(told.map((one) => one.refused)).toStrictEqual([true, true]);
+        expect((await asked(beside, 'sources.list', {})).said).toBe('{"sources":[]}');
+    });
 });
+
+// value: a clone of the proof's own at a path, its origin over ssh, one commit of a plugin and a Machinefile, its
+// folder and its .git written by its user alone.
+function laidClone(clone: string): string {
+    lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
+    lay(join(clone, 'machinefiles/dev.yaml'), "kind: machinefile\nsummary: 'Dev.'\n");
+    gitIn(clone, 'init', '-q');
+    gitIn(clone, 'add', '-A');
+    gitIn(clone, 'commit', '-q', '-m', 'one');
+    gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
+    chmodSync(clone, 0o755);
+    chmodSync(join(clone, '.git'), 0o755);
+    return clone;
+}

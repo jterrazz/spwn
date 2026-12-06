@@ -1,13 +1,16 @@
 import { settled } from '@spwn/test/double';
 
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { defineKey } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
 import { baked, compose, declared } from '../../../composition.ts';
 import type { Library } from '../../../composition.ts';
 import { explained, listing, plan } from '../../../contract/documents.ts';
 import { unreadable } from '../../../contract/modes.ts';
-import { greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
+import { greeting, machineOf, projectOf, shownDigest, words } from '../__setup__/proofs.ts';
 
 const encoder = new TextEncoder();
 
@@ -182,6 +185,77 @@ describe('sourced', () => {
             [],
         ]);
         expect(own).toBe(ownAfter);
+    });
+
+    // invariant: the digest of an update sums the commit of each shared source its chain read, as a plan's does, so an
+    // update shown at one commit never runs at another.
+    test('a shared source that moves to a commit of the same files changes the digest of an update, and the old one runs nothing', async () => {
+        // Given - dev following `@studio/dev` read at commit one, and the digest of its update there
+        const project = await projectOf();
+        const held = studio();
+        const pin = { commit: 'a'.repeat(40) };
+        const library: Library = async (_context, name) => {
+            const raw = held.get(name);
+            return await Promise.resolve([
+                encoder.encode(raw ?? ''),
+                raw !== undefined,
+                pin.commit,
+            ] as const);
+        };
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, library));
+        await dev.command('machinefile', 'follow', '--on', 'dev', '@studio/dev');
+        const updateOf = async (): Promise<string> =>
+            shownDigest((await dev.command('machinefile', 'update', '--on', 'dev', '--yes'))[2]);
+        const before = await updateOf();
+
+        // When - the source moves to commit two holding the same files, and the update shown at one is run
+        pin.commit = 'b'.repeat(40);
+        const after = await updateOf();
+        const stale = await dev.command(
+            'machinefile',
+            'update',
+            '--on',
+            'dev',
+            '--seen',
+            before,
+            '--yes',
+        );
+
+        // Then - the digest moved with the commit alone, and the old update ran nothing
+        expect([before === after, stale[0], stale[2].split(':')[0], dev.ran]).toStrictEqual([
+            false,
+            2,
+            'machinefile.plan-changed',
+            [],
+        ]);
+    });
+
+    // invariant: an image of a shared source is read at the commit its record holds and says it, so a plan that reads
+    // the image sums that commit as it sums a Machinefile's.
+    test('an image of a shared source that moves to a commit of the same files changes the digest of a plan that reads it', async () => {
+        // Given - a Library holding an image, read at commit one, and a key `vm` that plans the image it is given
+        const project = await projectOf();
+        const pin = { commit: 'a'.repeat(40) };
+        const library: Library = async () =>
+            await Promise.resolve([
+                encoder.encode("kind: image\nsummary: 'Box.'\nfrom: ubuntu\n"),
+                true,
+                pin.commit,
+            ] as const);
+        const vm = defineKey({
+            name: 'vm',
+            wanted: wire.any(),
+            plan: async () => await Promise.resolve([writes('say hi', ['say', 'hi'])]),
+        });
+        const dev = machineOf('dev', compose(project.files, [vm], undefined, library));
+        const before = await digestOf(dev, '@studio/box');
+
+        // When - the source moves to commit two holding the same image
+        pin.commit = 'b'.repeat(40);
+        const after = await digestOf(dev, '@studio/box');
+
+        // Then - the plan's digest moved with the commit alone
+        expect(before === after).toBe(false);
     });
 
     // invariant: a shared source the Library refuses to read, a clone whose HEAD moved among them, refuses the plan, the

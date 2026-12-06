@@ -203,7 +203,6 @@ describe('record', () => {
         };
         const clone: Clone = {
             blob: async (_context, at) => await ran('blob', at),
-            dirty: async (_context, at) => await ran('dirty', at),
             entries: async (_context, at) => await ran('entries', at),
             head: async (_context, at) => await ran('head', at),
             origin: async (_context, at) => await ran('origin', at),

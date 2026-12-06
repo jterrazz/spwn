@@ -28,10 +28,13 @@ function cloneOf(
             asked.push(`blob ${object}`);
             return await Promise.resolve(encoder.encode(object));
         },
-        dirty: async () => await Promise.resolve(3),
         entries: async (_context, _clone, commit) => {
             asked.push(`entries ${commit}`);
-            return await Promise.resolve(commits[commit] ?? []);
+            const entries = commits[commit];
+            if (entries === undefined) {
+                throw new Error(`fatal: not a tree object: ${commit}`);
+            }
+            return await Promise.resolve(entries);
         },
         head: async () => {
             asked.push('head');
@@ -130,5 +133,44 @@ describe('clones', () => {
 
         // Then - the three paths that differ, and none
         expect([changed, none]).toStrictEqual([['b.yaml', 'c.yaml', 'd.yaml'], []]);
+    });
+
+    // invariant: a commit the clone no longer holds, gone after a rebase and a prune, leaves nothing to compare with:
+    // every file of the new commit is said changed, and the update goes on.
+    test('what changed from a commit the clone no longer holds is every file of the new commit', async () => {
+        // Given - a clone that holds the new commit alone
+        const clone = cloneOf(two, { [two]: [file('b.yaml', 'b'), file('a.yaml', 'a')] });
+
+        // When - what changed from the old commit is asked
+        const changed = await new Clones(clone).changed(context, '/work/fleet', one, two);
+
+        // Then - every file of the new commit, sorted
+        expect(changed).toStrictEqual(['a.yaml', 'b.yaml']);
+    });
+
+    // invariant: a file of a clone is read at most at the bytes a file of the Library is read at, as a file of a copy
+    // is: one past them is refused by its size before its object is read.
+    test('a file of a clone past 1 MiB is refused before its object is read, and one of 1 MiB is read', async () => {
+        // Given - a commit holding a file of 1 MiB and one a byte past it
+        const most = 1_048_576;
+        const clone = cloneOf(one, {
+            [one]: [
+                { ...file('plugins/full.yaml', 'full'), size: most },
+                { ...file('plugins/past.yaml', 'past'), size: most + 1 },
+            ],
+        });
+        const tree = await new Clones(clone).tree(context, '/work/fleet', '', one);
+
+        // When - each is read
+        const [full, past] = [
+            await failure(tree.read(context, 'plugins/full.yaml')),
+            await failure(tree.read(context, 'plugins/past.yaml')),
+        ];
+
+        // Then - the first is read, the second refused, its object never asked
+        expect([full, past instanceof Error]).toStrictEqual([undefined, true]);
+        expect(clone.asked.filter((asked) => asked.startsWith('blob'))).toStrictEqual([
+            'blob full',
+        ]);
     });
 });

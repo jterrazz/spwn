@@ -7,11 +7,10 @@ import type { Clones as Reading } from '../../../internal/application/gateway/ga
 import { sub } from '../../../internal/domain/filesystem.ts';
 import type { Mapped } from './filesystem.adapter.ts';
 
-// value: a clone the owner keeps, in memory: its origin, the commit its HEAD names, each commit's files, how many
-// files of its work tree differ from HEAD, and whether it is another user's.
+// value: a clone the owner keeps, in memory: its origin, the commit its HEAD names, each commit's files, and whether
+// it is another user's.
 export type Kept = {
     commits: ReadonlyMap<string, Mapped>;
-    dirty: number;
     foreign: boolean;
     head: string;
     origin: string;
@@ -27,9 +26,6 @@ export class Clones implements Reading {
 
     readonly origin = async (_context: Context, clone: string): Promise<string> =>
         await Promise.resolve(this.#kept(clone).origin);
-
-    readonly dirty = async (_context: Context, clone: string): Promise<number> =>
-        await Promise.resolve(this.#kept(clone).dirty);
 
     readonly changed = async (
         _context: Context,
@@ -77,7 +73,6 @@ export class Clones implements Reading {
 // value: git in a clone that no proof reaches: any run of it fails the proof.
 export const unreached: Clone = {
     blob: async () => await Promise.reject(new Error('no clone is read')),
-    dirty: async () => await Promise.reject(new Error('no clone is read')),
     entries: async () => await Promise.reject(new Error('no clone is read')),
     head: async () => await Promise.reject(new Error('no clone is read')),
     origin: async () => await Promise.reject(new Error('no clone is read')),
