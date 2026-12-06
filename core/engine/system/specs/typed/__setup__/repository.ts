@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createSystem, git, realKernel } from '../../../composition.ts';
@@ -96,4 +96,43 @@ export async function twice(
     const two = await plainly(programs, copy, home, 'rev-parse', 'HEAD');
     await plainly(programs, copy, home, 'checkout', '--quiet', '--detach', one);
     return { ceiling, commits: [one, two], copy };
+}
+
+// value: every file below a folder, `.git` included, by its path: its kind, its mode, when it last changed and its
+// bytes.
+export function snapshot(root: string, below = ''): Readonly<Record<string, string>> {
+    const held: Record<string, string> = {};
+    for (const name of readdirSync(join(root, below)).toSorted()) {
+        const path = below === '' ? name : `${below}/${name}`;
+        const stat = lstatSync(join(root, path));
+        if (stat.isDirectory()) {
+            held[path] = `folder ${String(stat.mode)}`;
+            Object.assign(held, snapshot(root, path));
+        } else {
+            const bytes = stat.isSymbolicLink()
+                ? ''
+                : readFileSync(join(root, path)).toString('hex');
+            held[path] = `${String(stat.mode)} ${String(stat.mtimeMs)} ${bytes}`;
+        }
+    }
+    return held;
+}
+
+// value: a clone of the proof's own, its folder and its .git written by its user alone: one commit holding a file,
+// and its origin over ssh.
+export async function cloneLaid(
+    programs: Runner,
+    home: string,
+    at: string,
+): Promise<{ readonly commit: string }> {
+    mkdirSync(at, { recursive: true, mode: 0o755 });
+    chmodSync(at, 0o755);
+    await plainly(programs, at, home, 'init', '--quiet');
+    mkdirSync(join(at, 'plugins'));
+    writeFileSync(join(at, 'plugins', 'git.yaml'), 'kind: plugin\n', { mode: 0o644 });
+    await plainly(programs, at, home, 'add', 'plugins/git.yaml');
+    await plainly(programs, at, home, 'commit', '--quiet', '--no-verify', '-m', 'one');
+    await plainly(programs, at, home, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
+    chmodSync(join(at, '.git'), 0o755);
+    return { commit: await plainly(programs, at, home, 'rev-parse', 'HEAD') };
 }

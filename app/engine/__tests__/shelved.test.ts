@@ -1,7 +1,8 @@
 import { sources } from '@spwn/core/engine/engine';
+import { judgeOf, realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { program } from '../program.ts';
@@ -16,6 +17,11 @@ const decoder = new TextDecoder();
 const secret = "kind: plugin\nsummary: 'the secret outside'\n";
 
 afterEach(cleared);
+
+// value: the end of a process this proof never asks for: the real kernel is handed it, and nothing here ends one.
+function ended(code: number): never {
+    throw new Error(`the proof asked to end with ${String(code)}`);
+}
 
 // value: one call of the Library asked through the program, as the command line asks it: whether it was refused, and
 // everything it said, its answer or its refusal down to the first cause.
@@ -195,5 +201,54 @@ describe('shelved', () => {
         expect(told[0]?.refused).toBe(true);
         expect([found, decoder.decode(raw)]).toStrictEqual([false, '']);
         expect(readFileSync(secretAt, 'utf8')).toBe(secret);
+    });
+
+    // invariant: a clone the owner keeps is followed by its path through the program, kept by the engine's record, read
+    // at the commit it was added at whatever its work tree holds, and refused once its HEAD moved until `sources update`
+    // takes the new one; a program handed no judge follows no clone.
+    test('a clone the owner keeps is followed by its path, read at its commit, and its moved HEAD refuses every read until sources update', async () => {
+        // Given - a clone with a plugin, its origin over ssh, and the program judging clones by the real kernel
+        const { grounds } = await laidOut();
+        const clone = join(short(), 'fleet');
+        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
+        lay(join(clone, 'machinefiles/dev.yaml'), "kind: machinefile\nsummary: 'Dev.'\n");
+        gitIn(clone, 'init', '-q');
+        gitIn(clone, 'add', '-A');
+        gitIn(clone, 'commit', '-q', '-m', 'one');
+        const first = gitIn(clone, 'rev-parse', 'HEAD');
+        gitIn(clone, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
+        chmodSync(clone, 0o755);
+        chmodSync(join(clone, '.git'), 0o755);
+        const shelf = inProcess();
+        const judged = judgeOf(realKernel(ended), []);
+        const beside = program({ ...grounds, judged }).beside({ shelf });
+        const unjudged = program(grounds).beside({ shelf: inProcess() });
+
+        // When - it is added, read, edited, read, moved by a commit, read, updated and read
+        const added = await asked(beside, 'sources.add', { name: 'fleet', clone });
+        const [kept] = await sources(shelf).get(context, 'fleet');
+        const read = await beside.library(context, '@fleet/dev');
+        const pinned = read[2];
+        lay(join(clone, 'plugins/lint.yaml'), "kind: plugin\nsummary: 'Edited.'\n");
+        const edited = await asked(beside, 'library.show', { name: '@fleet/lint' });
+        gitIn(clone, 'commit', '-q', '-am', 'two');
+        const moved = await asked(beside, 'library.show', { name: '@fleet/lint' });
+        await asked(beside, 'sources.update', { name: 'fleet' });
+        const updated = await asked(beside, 'library.show', { name: '@fleet/lint' });
+        const refused = await asked(unjudged, 'sources.add', { name: 'fleet', clone });
+
+        // Then - the record names the clone, the read is the commit's, refused once moved, and the new one after
+        expect([added.refused, kept?.clone, kept?.address, pinned]).toStrictEqual([
+            false,
+            clone,
+            'git@github.com:acme/fleet.git',
+            first,
+        ]);
+        expect([
+            edited.said.includes('Lint.'),
+            moved.refused && moved.said.startsWith('library.clone-moved'),
+            updated.said.includes('Edited.'),
+            refused.refused,
+        ]).toStrictEqual([true, true, true, true]);
     });
 });

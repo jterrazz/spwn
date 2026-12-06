@@ -1,17 +1,15 @@
-import {
-    chmodSync,
-    lstatSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { clone, createSystem, judgeOf, realKernel, verbs } from '../../../composition.ts';
+import {
+    clone,
+    createSystem,
+    errNotText,
+    judgeOf,
+    realKernel,
+    verbs,
+} from '../../../composition.ts';
 import type { Clone, Judge, Standing } from '../../../composition.ts';
-import type { Runner } from '../../../contract/local.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 import {
     onGuest,
@@ -21,7 +19,7 @@ import { temporaryFolder } from '../../../internal/infrastructure/local/__tests_
 import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { Recorded, thrown, words } from '../../__setup__/runner.adapter.ts';
-import { found, plainly } from '../__setup__/repository.ts';
+import { cloneLaid, found, plainly, snapshot } from '../__setup__/repository.ts';
 
 const places = new Places(temporaryFolder);
 
@@ -152,6 +150,20 @@ describe('clone', () => {
         ]);
     });
 
+    test('an object whose text is not the size its entry says is refused, as no text the Library reads', async () => {
+        // Given - git that answers the two bytes `hi` for an object
+        const typed = clone(answering(), found, '/home', judging());
+
+        // When - it is read as an object of two bytes, then of three
+        const [two, three] = [
+            await thrown(async () => await typed.blob(context, '/work/fleet', head, 2)),
+            await thrown(async () => await typed.blob(context, '/work/fleet', head, 3)),
+        ];
+
+        // Then - the first is read, the second refused
+        expect([two, three]).toStrictEqual([undefined, errNotText]);
+    });
+
     test('testAClonePathThatIsNotOneOfTheOwnersFoldersIsRefusedBeforeGitRuns', async () => {
         // Given - paths unclean, under the program, missing, a link, another's, written by others, or with no .git
         const cases: readonly (readonly [
@@ -191,43 +203,6 @@ describe('clone', () => {
     });
 });
 
-// value: every file below a folder, `.git` included, by its path: its kind, its mode and its bytes.
-function snapshot(root: string, below = ''): Readonly<Record<string, string>> {
-    const held: Record<string, string> = {};
-    for (const name of readdirSync(join(root, below)).toSorted()) {
-        const path = below === '' ? name : `${below}/${name}`;
-        const stat = lstatSync(join(root, path));
-        if (stat.isDirectory()) {
-            held[path] = `folder ${stat.mode}`;
-            Object.assign(held, snapshot(root, path));
-        } else {
-            const bytes = stat.isSymbolicLink()
-                ? ''
-                : readFileSync(join(root, path)).toString('hex');
-            held[path] = `${stat.mode} ${String(stat.mtimeMs)} ${bytes}`;
-        }
-    }
-    return held;
-}
-
-// value: a clone of the proof's own: one commit holding a file, and its origin.
-async function laid(
-    programs: Runner,
-    home: string,
-    at: string,
-): Promise<{ readonly commit: string }> {
-    mkdirSync(at, { recursive: true, mode: 0o755 });
-    chmodSync(at, 0o755);
-    await plainly(programs, at, home, 'init', '--quiet');
-    mkdirSync(join(at, 'plugins'));
-    writeFileSync(join(at, 'plugins', 'git.yaml'), 'kind: plugin\n', { mode: 0o644 });
-    await plainly(programs, at, home, 'add', 'plugins/git.yaml');
-    await plainly(programs, at, home, 'commit', '--quiet', '--no-verify', '-m', 'one');
-    await plainly(programs, at, home, 'remote', 'add', 'origin', 'git@github.com:acme/fleet.git');
-    chmodSync(join(at, '.git'), 0o755);
-    return { commit: await plainly(programs, at, home, 'rev-parse', 'HEAD') };
-}
-
 onGuest('clone on the real system', () => {
     const kernel = realKernel(ending);
     const { programs } = createSystem(kernel);
@@ -236,7 +211,7 @@ onGuest('clone on the real system', () => {
         // Given - a clone whose file is changed and beside which a file is added, after its commit
         const home = places.place();
         const at = join(places.place(), 'fleet');
-        const { commit } = await laid(programs, home, at);
+        const { commit } = await cloneLaid(programs, home, at);
         writeFileSync(join(at, 'plugins', 'git.yaml'), 'kind: changed\n');
         writeFileSync(join(at, 'added.yaml'), 'kind: added\n');
         const typed = clone(programs, found, home, judgeOf(kernel, []));
@@ -263,7 +238,7 @@ onGuest('clone on the real system', () => {
         // Given - a clone with a change in its work tree, its every file read first
         const home = places.place();
         const at = join(places.place(), 'fleet');
-        const { commit } = await laid(programs, home, at);
+        const { commit } = await cloneLaid(programs, home, at);
         writeFileSync(join(at, 'plugins', 'git.yaml'), 'kind: changed\n');
         const before = snapshot(at);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
@@ -283,7 +258,7 @@ onGuest('clone on the real system', () => {
         // Given - a clone whose commit holds a link and a submodule
         const home = places.place();
         const at = join(places.place(), 'fleet');
-        await laid(programs, home, at);
+        await cloneLaid(programs, home, at);
         symlinkSync('/etc/passwd', join(at, 'plugins', 'out.yaml'));
         await plainly(programs, at, home, 'add', 'plugins/out.yaml');
         await plainly(
@@ -314,13 +289,13 @@ onGuest('clone on the real system', () => {
         // Given - a missing folder, a subfolder of a repository, a bare repository, a folder under the program's own
         const home = places.place();
         const above = join(places.place(), 'fleet');
-        await laid(programs, home, above);
+        await cloneLaid(programs, home, above);
         const bare = join(places.place(), 'bare.git');
         mkdirSync(bare);
         await plainly(programs, bare, home, 'init', '--quiet', '--bare');
         const data = places.place();
         const inside = join(data, 'sources', 'fleet');
-        await laid(programs, home, inside);
+        await cloneLaid(programs, home, inside);
         const typed = clone(programs, found, home, judgeOf(kernel, [data]));
 
         // When - the head of each is read
@@ -338,7 +313,7 @@ onGuest('clone on the real system', () => {
         // Given - a clone its group may write
         const home = places.place();
         const at = join(places.place(), 'fleet');
-        await laid(programs, home, at);
+        await cloneLaid(programs, home, at);
         chmodSync(at, 0o775);
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
@@ -353,7 +328,7 @@ onGuest('clone on the real system', () => {
         // Given - a clone made with --filter=blob:none from a repository of this computer, which then lacks its blobs
         const home = places.place();
         const origin = join(places.place(), 'origin');
-        const { commit } = await laid(programs, home, origin);
+        const { commit } = await cloneLaid(programs, home, origin);
         await plainly(programs, origin, home, 'config', 'uploadpack.allowFilter', 'true');
         const parent = places.place();
         await plainly(

@@ -104,6 +104,7 @@ function kept(): Clones {
     const one = { commits, dirty: 2, foreign: false, head: 'f1', origin: fleet };
     clones.held.set('/work/fleet', one);
     clones.held.set('/work/theirs', { ...one, foreign: true });
+    clones.held.set('/work/other', one);
     return clones;
 }
 
@@ -193,6 +194,8 @@ const lines = [
     'sources.add | library.clone-foreign | world | sources add theirs --clone /work/theirs | 2 |  | library.clone-foreign: theirs',
     'sources.add | library.unreadable | world | sources add mine --clone work/fleet | 1 |  | library.unreadable: work/fleet: a clone is named by an absolute path at its shortest',
     'sources.add | library.bad-address, a clone of another origin | world | sources add other https://github.com/acme/other.git --clone /work/fleet | 2 |  | library.bad-address: other: the origin of /work/fleet is not https://github.com/acme/other.git',
+    'sources.add | library.taken, another clone | world | sources add fleet --clone /work/other | 2 |  | library.taken: fleet',
+    `sources.add | library.taken, a copy over a clone | world | sources add fleet ${fleet} | 2 |  | library.taken: fleet`,
     'library.list | library.clone-moved | moved | library list | 2 |  | library.clone-moved: fleet',
     'library.show | library.clone-moved | moved | library show @fleet/fmt | 2 |  | library.clone-moved: fleet',
     'library.copy | library.clone-moved | moved | library copy @fleet/fmt | 2 |  | library.clone-moved: fleet',
