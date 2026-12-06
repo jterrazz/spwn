@@ -12,6 +12,7 @@ import type { Followed, Source, Yours } from '../../../internal/application/gate
 import { Library } from '../../../internal/application/library.ts';
 import { same } from '../../../internal/domain/address.ts';
 import { joined } from '../../../internal/domain/filesystem.ts';
+import { Clones } from '../__setup__/clones.adapter.ts';
 import { Copies } from '../__setup__/copies.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { kits, reachable, shipped, tools } from '../__setup__/sources.ts';
@@ -81,12 +82,55 @@ function followedOf(held: readonly Source[], broken: boolean): Followed {
     };
 }
 
-function callsOf(yours: Yours, followed: Followed, copies: Copies): readonly Handler[] {
-    return over(new Library({ copies, followed, shipped: shipped(), yours }));
+function callsOf(
+    yours: Yours,
+    followed: Followed,
+    copies: Copies,
+    clones = new Clones(),
+): readonly Handler[] {
+    return over(new Library({ clones, copies, followed, shipped: shipped(), yours }));
 }
 
-// value: the four worlds the outcomes are told in, over three sources in memory: one that answers, one whose disk is
-// on fire, one whose record holds a source no copy stands for, and one whose files of yours cannot be written.
+const fleet = 'git@github.com:acme/fleet.git';
+
+// value: the clones the owner keeps: `/work/fleet`, whose HEAD moved from f0 to f1, `/work/theirs`, another user's,
+// and two whose origin is no address the Library follows: a path, and one that carries a sign-in.
+function kept(): Clones {
+    const clones = new Clones();
+    const commits = new Map([
+        ['f0', new Mapped({ 'plugins/fmt.yaml': 'kind: plugin\nsummary: Old.\n' })],
+        ['f1', new Mapped({ 'plugins/fmt.yaml': 'kind: plugin\nsummary: Fmt.\n' })],
+    ]);
+    const one = { commits, foreign: false, head: 'f1', origin: fleet };
+    clones.held.set('/work/fleet', one);
+    clones.held.set('/work/theirs', { ...one, foreign: true });
+    clones.held.set('/work/other', one);
+    clones.held.set('/work/local', { ...one, origin: 'file:///srv/fleet' });
+    clones.held.set('/work/signed', {
+        ...one,
+        origin: 'https://me:token@github.com/acme/fleet.git',
+    });
+    return clones;
+}
+
+// value: a world whose record holds clones, each by its name, its path and its commit, over the clones the owner
+// keeps.
+function clonedWorld(...held: readonly (readonly [string, string, string])[]): readonly Handler[] {
+    const sources = held.map(([name, clone, commit]) => ({
+        address: fleet,
+        clone,
+        commit,
+        folder: '',
+        name,
+    }));
+    const yours = yoursOf(new Mapped(), new Map(), false);
+    return callsOf(yours, followedOf(sources, false), new Copies(), kept());
+}
+
+// value: the worlds the outcomes are told in, over sources in memory: one that answers, one whose disk is on fire,
+// one whose record holds a source no copy stands for, one whose files of yours cannot be written, and three whose
+// record holds a clone: one whose HEAD moved, one another user's, one that is not there, and one whose record holds a
+// clone that reads beside one that is not there.
 function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
     const broken = new Map([['./broken', new Mapped({ 'kits/old.yaml': 'kind: kit\n' })]]);
     const burnt = yoursOf(new Mapped(), new Map(), true);
@@ -98,8 +142,12 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
             followedOf([ghost], false),
             new Copies(),
         ),
+        gone: clonedWorld(['fleet', '/work/none', 'f1']),
+        moved: clonedWorld(['fleet', '/work/fleet', 'f0']),
         onFire: callsOf(burnt, followedOf([], true), new Copies()),
-        world: callsOf(yoursOf(mine, broken, false), followedOf([], false), reachable()),
+        some: clonedWorld(['fleet', '/work/fleet', 'f1'], ['gone', '/work/none', 'f1']),
+        theirs: clonedWorld(['theirs', '/work/theirs', 'f1']),
+        world: callsOf(yoursOf(mine, broken, false), followedOf([], false), reachable(), kept()),
     };
 }
 
@@ -156,6 +204,29 @@ const lines = [
     'sources.remove | done | world | sources remove acme --yes | 0 | {"name":"acme","pointed":[]} | ',
     'sources.remove | library.not-followed | world | sources remove acme --yes | 2 |  | library.not-followed: acme',
     'sources.remove | library.unkept | onFire | sources remove acme --yes | 1 |  | library.unkept: acme: the disk is on fire',
+    `sources.add | done, a clone | world | sources add fleet ${fleet} --clone /work/fleet | 0 | {"name":"fleet","url":"${fleet}","folder":"","commit":"f1","clone":"/work/fleet","moved":false,"dirty":"not counted"} | `,
+    'sources.add | library.bad-address, a clone whose origin is a path | world | sources add local --clone /work/local | 2 |  | library.bad-address: local: the origin of /work/local is no address over https or ssh',
+    'sources.add | library.signed-address, a clone whose origin signs in | world | sources add signed --clone /work/signed | 2 |  | library.signed-address: signed: the origin of /work/signed carries a sign-in, which is never kept',
+    'sources.add | library.clone-foreign | world | sources add theirs --clone /work/theirs | 2 |  | library.clone-foreign: theirs',
+    'sources.add | library.unreadable | world | sources add mine --clone work/fleet | 1 |  | library.unreadable: work/fleet: a clone is named by an absolute path at its shortest',
+    'sources.add | library.bad-address, a clone of another origin | world | sources add other https://github.com/acme/other.git --clone /work/fleet | 2 |  | library.bad-address: other: the origin of /work/fleet is not https://github.com/acme/other.git',
+    'sources.add | library.taken, another clone | world | sources add fleet --clone /work/other | 2 |  | library.taken: fleet',
+    `sources.add | library.taken, a copy over a clone | world | sources add fleet ${fleet} | 2 |  | library.taken: fleet`,
+    'library.list | library.clone-moved | moved | library list | 2 |  | library.clone-moved: fleet',
+    'library.show | library.clone-moved | moved | library show @fleet/fmt | 2 |  | library.clone-moved: fleet',
+    'library.copy | library.clone-moved | moved | library copy @fleet/fmt | 2 |  | library.clone-moved: fleet',
+    'library.validate | library.clone-moved | moved | library validate @fleet/fmt | 2 |  | library.clone-moved: fleet',
+    'library.list | library.clone-foreign | theirs | library list | 2 |  | library.clone-foreign: theirs',
+    'library.show | library.clone-foreign | theirs | library show @theirs/fmt | 2 |  | library.clone-foreign: theirs',
+    'library.copy | library.clone-foreign | theirs | library copy @theirs/fmt | 2 |  | library.clone-foreign: theirs',
+    'library.validate | library.clone-foreign | theirs | library validate @theirs/fmt | 2 |  | library.clone-foreign: theirs',
+    `sources.list | done, a clone that moved | moved | sources list | 0 | {"sources":[{"name":"fleet","url":"${fleet}","folder":"","commit":"f0","clone":"/work/fleet","moved":true,"dirty":"not counted"}]} | `,
+    `sources.list | done, a clone of another user's | theirs | sources list | 0 | {"sources":[{"name":"theirs","url":"${fleet}","folder":"","commit":"f1","clone":"/work/theirs","fault":"library.clone-foreign"}]} | `,
+    `sources.list | done, a clone that reads beside one that is not there | some | sources list | 0 | {"sources":[{"name":"fleet","url":"${fleet}","folder":"","commit":"f1","clone":"/work/fleet","moved":false,"dirty":"not counted"},{"name":"gone","url":"${fleet}","folder":"","commit":"f1","clone":"/work/none","fault":"library.unreadable"}]} | `,
+    'sources.update | library.clone-foreign | theirs | sources update | 2 |  | library.clone-foreign: theirs',
+    `sources.update | library.unreadable | gone | sources update | 1 |  | library.unreadable: fleet: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
+    'sources.update | done, a clone | moved | sources update fleet | 0 | {"sources":[{"name":"fleet","from":"f0","to":"f1","changed":["plugins/fmt.yaml"],"dirty":"not counted"}]} | ',
+    String.raw`library.show | done, a clone | moved | library show @fleet/fmt | 0 | {"name":"@fleet/fmt","source":"fleet","kind":"plugin","path":"@fleet/plugins/fmt.yaml","summary":"Fmt.","names":[],"usedBy":[],"text":"kind: plugin\nsummary: Fmt.\n"} | `,
 ];
 
 // value: one outcome as a line says it, and as the command told it.

@@ -35,8 +35,8 @@ function studio(): Map<string, string> {
     ]);
 }
 
-async function digestOf(dev: Machine): Promise<string> {
-    const [, said] = await dev.command('machinefile', 'plan', '--on', 'dev');
+async function digestOf(dev: Machine, ...file: readonly string[]): Promise<string> {
+    const [, said] = await dev.command('machinefile', 'plan', '--on', dev.name(), ...file);
     return strict(said, plan).digest;
 }
 
@@ -139,6 +139,92 @@ describe('sourced', () => {
             ranStale,
         ]).toStrictEqual([false, 2, true, []]);
         expect([fresh, dev.ran]).toStrictEqual([0, ['say hello', 'say there']]);
+    });
+
+    // invariant: the digest sums the commit each shared source of the chain was read at, so a plan shown at one commit
+    // never runs at another, even when the files read are alike; a chain that reads no shared source sums none.
+    test('a shared source that moves to a commit of the same files changes the plan digest, and an apply of the old one runs nothing', async () => {
+        // Given - dev following `@studio/dev` read at commit one, and the digest of its plan there
+        const project = await projectOf({ Machinefile: 'words: [a]\n' });
+        const held = studio();
+        const pin = { commit: 'a'.repeat(40) };
+        const library: Library = async (_context, name) => {
+            const raw = held.get(name);
+            return await Promise.resolve([
+                encoder.encode(raw ?? ''),
+                raw !== undefined,
+                pin.commit,
+            ] as const);
+        };
+        const dev = machineOf('dev', compose(project.files, [greeting, words], undefined, library));
+        const lab = machineOf('lab', compose(project.files, [greeting, words], undefined, library));
+        await dev.command('machinefile', 'follow', '--on', 'dev', '@studio/dev');
+        const [before, own] = [await digestOf(dev), await digestOf(lab, 'Machinefile')];
+
+        // When - the source moves to commit two holding the same files, and the plan shown at one is applied
+        pin.commit = 'b'.repeat(40);
+        const [after, ownAfter] = [await digestOf(dev), await digestOf(lab, 'Machinefile')];
+        const stale = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            before,
+            '--yes',
+        );
+
+        // Then - the digest moved with the commit alone, the old plan ran nothing, and a project plan kept its digest
+        expect([before === after, stale[0], stale[2].split(':')[0], dev.ran]).toStrictEqual([
+            false,
+            2,
+            'machinefile.plan-changed',
+            [],
+        ]);
+        expect(own).toBe(ownAfter);
+    });
+
+    // invariant: a shared source the Library refuses to read, a clone whose HEAD moved among them, refuses the plan, the
+    // apply and the night: nothing runs on the machine until `sources update`.
+    test('a clone whose HEAD moved refuses the plan and the night, and nothing runs', async () => {
+        // Given - dev following `@studio/dev` every night at 03:00, then the Library refusing the source as moved
+        const project = await projectOf();
+        const held = studio();
+        const state = { moved: false };
+        const reading = libraryOf(held);
+        const library: Library = async (context, name) =>
+            state.moved
+                ? await Promise.reject(new Error('library.clone-moved: studio'))
+                : await reading(context, name);
+        const part = compose(project.files, [greeting, words], undefined, library);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            '@studio/dev',
+            '--nightly',
+            '03:00',
+        );
+        const night = (part.jobs ?? []).find((job) => job.name === 'nightly');
+        await night?.run(background(), dev, new Date('2026-12-01T15:00'));
+        state.moved = true;
+
+        // When - it is planned, and the next night comes
+        const [planned, , said] = await dev.command('machinefile', 'plan', '--on', 'dev');
+        const nightly = await night?.run(background(), dev, new Date('2026-12-02T03:30')).then(
+            () => 'ran',
+            () => 'refused',
+        );
+
+        // Then - the plan is refused with the Library's reason, and the night was refused with nothing run
+        expect([
+            planned,
+            said.includes('library.clone-moved: studio'),
+            nightly,
+            dev.ran,
+        ]).toStrictEqual([2, true, 'refused', []]);
     });
 
     // invariant: a file of a shared source extends names of the Library alone: a path it names would be the owner's

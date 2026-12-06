@@ -197,6 +197,13 @@ function namesOf(declared: Declared, owners: Owners, removing: boolean): readonl
     return names;
 }
 
+// invariant: a key is in the plan when the file holds it, when it takes something back, or when the record its plan
+// answered is not the one the record of the file keeps for it, so a key the file left is recorded as it answered.
+function planning(read: Keyed, record: ReadonlyMap<string, string>): boolean {
+    const answered = read.recorded !== undefined && read.recorded !== (record.get(read.key) ?? '');
+    return read.held || read.removes.length > 0 || answered;
+}
+
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
 // another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
 // read, the ones the file no longer holds included, each handed what the record of the file keeps for it. The record
@@ -235,7 +242,7 @@ export async function planned(
         };
         const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
         const read = await keyedOf({ context, declared, machine, owner, record }, k, kept);
-        if (read.held || read.removes.length > 0) {
+        if (planning(read, record)) {
             keys.push(read);
         }
     }

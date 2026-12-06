@@ -113,4 +113,23 @@ describe('heard', () => {
         // Then - it answers its output whole
         expect(ran.output).toBe('1%\n2%\n');
     });
+
+    // invariant: a program whose output is no text, an object of git, is answered the bytes it said when its command
+    // asks for them, and a command that does not ask is answered its text alone.
+    test('a program’s output is kept as the bytes it said when its command asks for them', async () => {
+        // Given - a program that says bytes no text holds, in two chunks
+        const output = [Uint8Array.from([0xff, 0x00]), Uint8Array.from([0x41, 0x80])];
+
+        // When - it is run asking for its bytes, then without
+        const [asked, unasked] = [
+            await new Runner(saying(output, [])).run(background(), { bytes: true, program }),
+            await new Runner(saying(output, [])).run(background(), { program }),
+        ];
+
+        // Then - the first holds the four bytes as said, the second none
+        expect([asked.bytes, 'bytes' in unasked]).toStrictEqual([
+            Uint8Array.from([0xff, 0x00, 0x41, 0x80]),
+            false,
+        ]);
+    });
 });

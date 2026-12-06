@@ -99,7 +99,13 @@ export class Runner implements Runs {
             throw stoppedBy(this.#sessions, exit, program);
         }
         if (!('signal' in exit)) {
-            return { errors: said.text('errors'), exit: exit.code, output: said.text('output') };
+            const bytes = said.bytes();
+            return {
+                ...(bytes === undefined ? {} : { bytes }),
+                errors: said.text('errors'),
+                exit: exit.code,
+                output: said.text('output'),
+            };
         }
         if (this.#sessions === 'shared' && exit.signal === 'SIGKILL') {
             throw rootUnsupervised.of(program);
@@ -139,7 +145,7 @@ export class Runner implements Runs {
             stopping ??= this.#stopped(child.pid, exited, swept);
             await stopping;
         };
-        const said = new Said(most);
+        const said = new Said(most, command.bytes === true);
         const reading = Promise.all([
             said.drain(child.output, 'output', {
                 end: stop,

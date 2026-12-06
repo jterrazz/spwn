@@ -1,5 +1,5 @@
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Copies, Git as Typed } from './contract/git.ts';
+import type { Clone as Cloning, Copies, Judge, Standing, Git as Typed } from './contract/git.ts';
 import type { Door, Kernel, Signal } from './contract/kernel.ts';
 import type { Runner as Runs, System } from './contract/local.ts';
 import type { Guard, GuestRun, Pipes, Root, RootPort } from './contract/root.ts';
@@ -7,6 +7,7 @@ import type { Signatures } from './contract/signatures.ts';
 import type { Attended as Attends, Sessions as Read } from './contract/terminal.ts';
 import { account as accountOf } from './internal/application/account.ts';
 import { Attended } from './internal/application/attended.ts';
+import { Clone as Cloned } from './internal/application/clone.ts';
 import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
@@ -29,6 +30,9 @@ import { opened, standing } from './internal/infrastructure/local/local.ts';
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
 export { errAddress, errCommit, errCopy } from './internal/application/git.ts';
+export { errForeign, errForged, errNoClone, verbs } from './internal/application/clone.ts';
+export type { Entry, Judge, Standing } from './contract/git.ts';
+export type { Cloning as Clone };
 export type { Files } from './contract/files.ts';
 export { changed, link, noFile, noFolder, notAFile, twoNames } from './contract/errors.ts';
 
@@ -135,6 +139,31 @@ export function confined(argv: readonly string[]): readonly string[] {
 // the lock a run cut short left in a copy is taken away through the files below that folder.
 export function git(runner: Runs, path: string, home: string, copies: Copies): Typed {
     return new Git(runner, path, home, copies);
+}
+
+// value: git in a clone the owner keeps, run by the runner it is handed as a read-only typed program of three verbs,
+// each run after the clone is judged by the judge it is handed.
+export function clone(runner: Runs, path: string, home: string, judge: Judge): Cloning {
+    return new Cloned(runner, path, home, judge);
+}
+
+// value: the judge of a clone over a kernel: what stands at a path read with no link followed, the real path of a
+// path, and the user the kernel runs as; no clone lies under one of the folders refused.
+export function judgeOf(kernel: Pick<Kernel, 'boot' | 'self'>, refused: readonly string[]): Judge {
+    return {
+        real: async (path): Promise<string | undefined> => {
+            const told = await kernel.boot.realpath(path);
+            return 'value' in told ? told.value : undefined;
+        },
+        refused,
+        stand: async (path): Promise<Standing | undefined> => {
+            const told = await kernel.boot.lstat(path);
+            return 'value' in told
+                ? { kind: told.value.kind, mode: told.value.mode, uid: told.value.uid }
+                : undefined;
+        },
+        uid: kernel.self.uid,
+    };
 }
 
 // value: codesign of macOS, run by the runner it is handed as a typed program: the signature of code verified strictly,
