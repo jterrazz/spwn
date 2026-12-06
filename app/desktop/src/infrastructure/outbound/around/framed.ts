@@ -18,11 +18,11 @@ import { settings } from './settings.ts';
 /**
  * What the shell lets the pages of the desktop's own do with the permissions of macOS: `read` them, each time a page
  * that says them is opened, none when nothing could be read; `allow`, which has macOS ask the owner whether the app
- * may post notifications; `reach`, which tries Local Network once and answers what it found; and `open`, which opens
- * System Settings on the pane of Local Network.
+ * may post notifications, and calls `answered` once macOS says he answered its prompt; `reach`, which tries Local
+ * Network once and answers what it found; and `open`, which opens System Settings on the pane of Local Network.
  */
 export type Permitted = {
-    readonly allow: () => void;
+    readonly allow: (answered: () => void) => void;
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
@@ -53,8 +53,8 @@ const PANED: Outcome = {
 
 // invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
 // invariant: notifications, Local Network's Ask, which tries it once, its button to System Settings, and the switch
-// invariant: Open at login; any other call is the engine's. Once a try answered, every open page that says the
-// invariant: permissions reads them again.
+// invariant: Open at login; any other call is the engine's. Once a try answered, or once the owner answered the prompt
+// invariant: of the notifications, every open page that says the permissions reads them again (plan amendment 193 (1)).
 async function permitting(
     call: Call,
     permitted: Permitted,
@@ -67,7 +67,7 @@ async function permitting(
         return await switching(call, permitted.login, again);
     }
     if (call.target === 'Notifications') {
-        permitted.allow();
+        permitted.allow(again);
         return { says: ASKING, state: 'done' };
     }
     if (call.target !== NETWORK) {

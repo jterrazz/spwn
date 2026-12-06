@@ -69,6 +69,14 @@ public func spwnPermissionsRead() -> UnsafeMutablePointer<CChar>? {
     return strdup(String(decoding: data, as: UTF8.self))
 }
 
+// invariant: the name the owner gave this Mac in System Settings, as macOS says it to any app; the Guide proposes it
+// invariant: for the name step, and asks macOS nothing it would show. None where macOS says none.
+@_cdecl("spwn_computer_name")
+public func spwnComputerName() -> UnsafeMutablePointer<CChar>? {
+    guard let name = Foundation.Host.current().localizedName, !name.isEmpty else { return nil }
+    return strdup(name)
+}
+
 @_cdecl("spwn_permissions_free")
 public func spwnPermissionsFree(_ text: UnsafeMutablePointer<CChar>?) {
     free(text)

@@ -51,9 +51,9 @@ export const unnamed = new Mode({
 
 export const badName = new Mode({
     code: 'setup.bad-name',
-    repair: 'give a name like macbook or mac-mini with --name',
+    repair: 'give a name like "MacBook" or "Mac Mini" with --name',
     type: refused,
-    when: 'a name is lowercase letters, digits and dashes, a letter first and no dash last, at most 63 of them',
+    when: 'a name of this Mac is 1 to 64 characters, with no control character and no invisible mark, and never This Mac, the word every Mac is called by on its own',
 });
 
 export const noHome = new Mode({

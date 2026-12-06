@@ -6,6 +6,10 @@ export type Name = {
     readonly keep: (context: Context, name: string) => Promise<void>;
 };
 
+// value: the name of this Mac as the owner typed it, judged as a machine's name is: his words tidied, or none where
+// value: they would be refused (plan amendment 157, as 193 (3) asks for This Mac).
+export type Judge = (raw: string) => string | undefined;
+
 // value: the folders of the program's data, made below the home through the one door, each with every folder on its
 // way, none followed through a link; it answers each folder from `~/`.
 export type Folders = {

@@ -11,8 +11,13 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
-import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
 import { refusedIn } from './refused.ts';
+
+// value: how often, in ms, and how many times at most, the window reads macOS again after the Allow of the
+// value: notifications, until it says the owner answered: every second, for two minutes.
+const ANSWERED_EVERY = 1000;
+const ANSWERED_TRIES = 120;
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -87,12 +92,14 @@ export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => En
  * through the process, framed by the Guide, Settings and Images, which the desktop draws itself from what the shell
  * and the engine read. The process is reached by the `transport` handed, the window's own over `work` when none is;
  * when the process says why it started no engine, `unplaced`, or the shell reads why the engine refused to open, each
- * line that says nobody answers carries it.
+ * line that says nobody answers carries it. The window's own timer waits between two reads of macOS, unless a proof
+ * hands `after`.
  */
 export function chosen(
     launch: Launch,
     demo: Demo | undefined,
     reached: {
+        readonly after?: Timer['after'];
         readonly shell: Shell;
         readonly transport?: Transport;
         readonly unplaced?: string;
@@ -108,7 +115,7 @@ export function chosen(
         nextEngine(transport, windowTimer),
         shell.mac,
         hypervisorOf(transport),
-        permittedBy(shell, reached.work),
+        permittedBy(shell, reached.work, reached.after ?? windowTimer.after),
     );
     const images = imaged(around, imagesOf(transport));
     const placed = unplacedIn(images, reached.unplaced);
@@ -118,15 +125,33 @@ export function chosen(
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
-// invariant: nothing more, and a shell that reads none leaves every permission not read.
-function permittedBy(shell: Shell, work: Work): Permitted | undefined {
+// invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
+// invariant: notifications, macOS is read again every ANSWERED_EVERY until it says the owner answered its prompt, which
+// invariant: does not bring the window back to the front, then every open page reads them again; never past
+// invariant: ANSWERED_TRIES reads (plan amendment 193 (1)).
+function permittedBy(shell: Shell, work: Work, after: Timer['after']): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
     let reached: Reached = 'untried';
+    const answering = (answered: () => void, left: number): void => {
+        after(ANSWERED_EVERY, () => {
+            work.begin(async () => {
+                const said = await permissions();
+                if (said !== undefined && said.notifications !== 'not-asked') {
+                    answered();
+                } else if (left > 1) {
+                    answering(answered, left - 1);
+                }
+            });
+        });
+    };
     return {
-        allow: shell.allow,
+        allow: (answered) => {
+            shell.allow();
+            answering(answered, ANSWERED_TRIES);
+        },
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: async () => {

@@ -15,6 +15,7 @@ needs:
 handed:
     - data
     - home
+    - judge
     - marker
     - open
     - shelf

@@ -90,6 +90,16 @@ export function named(raw: string): string {
     return name;
 }
 
+// invariant: the name of a computer is judged as a machine's is: the owner's words tidied, or none where a machine's
+// invariant: name would be refused, for its form or for being This Mac's (plan amendment 193 (3)).
+export function computerNamed(raw: string): string | undefined {
+    try {
+        return named(raw);
+    } catch {
+        return undefined;
+    }
+}
+
 // invariant: an id is asked when nothing holds it, else the first of `<id>-2`, `<id>-3`… that nothing holds.
 export function free(id: string, held: (one: string) => boolean): string {
     let given = id;

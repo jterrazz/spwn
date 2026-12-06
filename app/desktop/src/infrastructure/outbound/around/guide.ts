@@ -96,8 +96,8 @@ function stepped(id: string): string {
 // invariant: Machine once the walk ends, or Permissions. With the permissions not read, an Ask is drawn closed, saying
 // invariant: what it waits for; a permission read granted or denied offers Next in place of its Ask, and Local Network
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
-// invariant: letting `setup.init` through, and on the engine path its field starts empty, since the engine refuses
-// invariant: "This Mac" as a name (plan amendment 140 (a), R9). Once the engine kept a name, the step goes on by Next
+// invariant: letting `setup.init` through, and on the engine path its field starts with the name macOS says of this
+// invariant: Mac, empty where it says none, never "This Mac", which the engine refuses (amendments 140 (a), 193 (3)). Once the engine kept a name, the step goes on by Next
 // invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker offers first
 // invariant: the engine's own button as it handed it, `setup.own`, which asks the owner's yes, and once a tree is read
 // invariant: without it goes on by Next (QA-FIX-8 ruling).
@@ -236,7 +236,9 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                                   label: 'The name of this Mac',
                                   text:
                                       given.named ??
-                                      (given.permissions === 'reference' ? 'This Mac' : ''),
+                                      (given.permissions === 'reference'
+                                          ? 'This Mac'
+                                          : (given.mac?.name ?? '')),
                               },
                           }
                         : { badge: { text, tone } }),

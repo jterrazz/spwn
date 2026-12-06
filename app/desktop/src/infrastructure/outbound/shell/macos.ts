@@ -84,15 +84,20 @@ export async function asked(): Promise<Launched> {
 }
 
 /**
- * This Mac as `window_mac` answers it, `{ arm64, free }`: its chip, and the bytes free on the disk of its home; an
- * answer of any other shape is none.
+ * This Mac as `window_mac` answers it, `{ arm64, free, name }`: its chip, the bytes free on the disk of its home, and
+ * the name macOS says of it, left out where it is no words; an answer of any other shape is none.
  */
 export function macOf(said: unknown): Mac | undefined {
     const read: object = typeof said === 'object' && said !== null ? said : {};
     const arm64: unknown = Reflect.get(read, 'arm64');
     const free: unknown = Reflect.get(read, 'free');
+    const name: unknown = Reflect.get(read, 'name');
     return typeof arm64 === 'boolean' && typeof free === 'number' && free >= 0
-        ? { chip: arm64 ? 'apple' : 'other', free }
+        ? {
+              chip: arm64 ? 'apple' : 'other',
+              free,
+              ...(typeof name === 'string' && name !== '' ? { name } : {}),
+          }
         : undefined;
 }
 

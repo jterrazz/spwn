@@ -3,11 +3,13 @@ export const product = 'Spwn';
 
 /**
  * What the Guide checks of the Mac the desktop runs on, as its process reads it: whether its chip is Apple silicon,
- * which every machine needs, and how many bytes are free on the disk of its home, where the machines are kept.
+ * which every machine needs, how many bytes are free on the disk of its home, where the machines are kept, and the
+ * name macOS says of it, which the name step proposes; none where macOS says none.
  */
 export type Mac = {
     readonly chip: 'apple' | 'other';
     readonly free: number;
+    readonly name?: string;
 };
 
 /** A permission macOS gives a read of, which the Guide and Settings say: Open at login, Notifications and Touch ID. */
