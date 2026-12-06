@@ -82,12 +82,17 @@ export function started(handler: Handler): Handler {
     };
 }
 
-// value: the context the work of the operation of that id runs in: what marks it running once its keys are taken, and
-// its progress, told through the registry.
+// value: the context the work of the operation of that id runs in: what marks it running once its keys are taken, while
+// it `marks` (a make registered before its claim stays queued until its claim named it), and its progress, told through
+// the registry.
 function runningIn(
     own: Context,
     registry: Operations,
-    begun: { readonly claimed: (id: string) => void; readonly id: string },
+    begun: {
+        readonly claimed: (id: string) => void;
+        readonly id: string;
+        readonly marks: () => boolean;
+    },
 ): Context {
     const { id } = begun;
     const progress: Progress = {
@@ -104,7 +109,9 @@ function runningIn(
         new Running(id, {
             claimed: begun.claimed,
             mark: () => {
-                registry.running(id);
+                if (begun.marks()) {
+                    registry.running(id);
+                }
             },
         }),
     );
@@ -116,23 +123,43 @@ function unasked(context: Context, confirms: boolean): boolean {
     return isPlanning(context) || (confirms && !isGiven(context) && !isNamed(context));
 }
 
+// value: whether an operation that ended before its claim is kept: cancelled by its owner, or ended by the engine.
+function kept(registry: Operations, id: string, by: 'engine' | 'work'): boolean {
+    return by === 'engine' || registry.list().some((one) => one.id === id && one.state === 'cancelling');
+}
+
 // value: an operation as its call holds it: the one the registry began, none before its ack, and what stops telling
 // its asker each change.
 type Acking = { begun?: Operation; unwatch: () => void };
 
+// value: the target of a make registered before its claim named its machine.
+const unclaimed: Target = { kind: 'machine', name: '' };
+
 // invariant: an operation is begun once: its first line is told its asker, then each change of it, and one begun
-// once its claim took its keys is running at once.
+// once its claim took its keys is running at once. One registered before its claim is begun under the id the claim
+// took, the operation the registry already lists.
 function beginner(
     registry: Operations,
-    asked: { readonly call: string; readonly cancel: () => void; readonly id: string },
+    asked: {
+        readonly call: string;
+        readonly cancel: () => void;
+        readonly id: string;
+        readonly registered: boolean;
+    },
     held: { readonly acking: Acking; readonly tell: (operation: Operation) => void },
 ): (target: Target, running: boolean) => void {
     const { acking, tell } = held;
+    const { call, cancel, id } = asked;
     return (target, running) => {
         if (acking.begun !== undefined) {
             return;
         }
-        const begun = registry.begun({ ...asked, target });
+        const begun = asked.registered
+            ? registry.claimed(id, target)
+            : registry.begun({ call, cancel, id, target });
+        if (begun === undefined) {
+            return;
+        }
         acking.begun = begun;
         toldTo(tell, begun);
         acking.unwatch = registry.watched((one) => {
@@ -154,7 +181,9 @@ function beginner(
 // measures the registry tells on its lines.
 // invariant: an act that `claims` is acked only once its claim took its id, with that id as its target, never the one
 // its input folds to, which may be another machine's (LA-L4 finding 1): one refused at its claim, its name taken, is
-// refused before any line, and leaves no operation.
+// refused before any line, and leaves no operation. It is registered at once all the same, queued with no machine
+// named, so the tray cancels it and a quit counts it while it waits for the turn (LA-L4 read finding 5): cancelled
+// there it ends cancelled, ended by the engine interrupted, and refused at its claim it is withdrawn.
 export function operated(
     handler: Handler,
     asked: {
@@ -179,8 +208,14 @@ export function operated(
             const target = targetOf(meta.name, asked.keys(given(input)));
             const id = registry.reserved();
             const acking: Acking = { unwatch: () => undefined };
-            const begin = beginner(registry, { call: meta.name, cancel, id }, { acking, tell });
-            if (!asked.claims) {
+            const begin = beginner(
+                registry,
+                { call: meta.name, cancel, id, registered: asked.claims },
+                { acking, tell },
+            );
+            if (asked.claims) {
+                registry.begun({ call: meta.name, cancel, id, target: unclaimed });
+            } else {
                 begin(target, false);
             }
             const running = runningIn(own, registry, {
@@ -188,6 +223,7 @@ export function operated(
                     begin({ kind: 'machine', name: claimed }, true);
                 },
                 id,
+                marks: () => !asked.claims || acking.begun !== undefined,
             });
             try {
                 const out = await handler.invoke(running, input, (document) => {
@@ -201,9 +237,11 @@ export function operated(
                 registry.ended(id, { kind: 'returned' });
                 return out;
             } catch (error) {
-                if (acking.begun !== undefined) {
-                    const by = asked.engine.signal.aborted ? 'engine' : 'work';
+                const by = asked.engine.signal.aborted ? 'engine' : 'work';
+                if (acking.begun !== undefined || (asked.claims && kept(registry, id, by))) {
                     registry.ended(id, { by, error, kind: 'threw' });
+                } else if (asked.claims) {
+                    registry.withdrawn(id, error);
                 }
                 throw error;
             } finally {

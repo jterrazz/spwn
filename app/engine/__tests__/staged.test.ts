@@ -7,6 +7,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../operations.ts';
+import type { Operation } from '../registry.ts';
 import { asker, found, lasting, reached, reading } from './__setup__/lasting.ts';
 import { settled } from './__setup__/specimens.ts';
 import { engine, fetching, gate, lasts, open, sorted } from './__setup__/staged.ts';
@@ -415,19 +416,21 @@ describe('staged', () => {
             ),
         );
         await Bun.sleep(50);
-        const waiting = registry.list().map((one) => ({
+        const makes = registry.list().filter((one) => one.call === 'machines.create');
+        const waiting = makes.map((one) => ({
             cancellable: one.cancellable,
             label: one.label,
             state: one.state,
             target: one.target,
         }));
-        registry.cancel(registry.list()[0]?.id ?? '');
+        registry.cancel(makes[0]?.id ?? '');
         const cancelled = from(await made).mode.code;
         first.release();
         await deleting;
 
         // Then - the make was listed queued with no machine named, ended cancelled unclaimed, its asker told no line
-        expect([waiting, cancelled, ran, lines, sorted(registry)]).toStrictEqual([
+        const ended = sorted(registry).filter((one) => one.startsWith('machines.create'));
+        expect([waiting, cancelled, ran, lines, ended]).toStrictEqual([
             [
                 {
                     cancellable: true,
@@ -459,7 +462,9 @@ describe('staged', () => {
             '{"name":"dev","image":"macos"}',
         );
         await Bun.sleep(50);
-        const queued = registry.list().map((one) => one.id);
+        const makes = (): readonly Operation[] =>
+            registry.list().filter((one) => one.call === 'machines.create');
+        const queued = makes().map((one) => one.id);
 
         // When - the delete lets go of the turn
         first.release();
@@ -468,7 +473,7 @@ describe('staged', () => {
         // Then - the one operation, by the same id, was acked and ended under dev, every line naming dev
         expect([
             await made,
-            registry.list().map((one) => [one.id, one.label, one.target.name, one.state]),
+            makes().map((one) => [one.id, one.label, one.target.name, one.state]),
             targets(lines).every((one) => one === 'dev') && lines.length > 0,
         ]).toStrictEqual(['dev', [[queued[0], 'Making dev', 'dev', 'done']], true]);
     });
@@ -477,7 +482,11 @@ describe('staged', () => {
         // Given - a delete that holds the turn, and a watcher of every change
         const registry = new Operations({ now: () => 0 });
         const seen: string[] = [];
-        registry.watched((one) => seen.push(`${one.state} ${one.target.name}`));
+        registry.watched((one) => {
+            if (one.call === 'machines.create') {
+                seen.push(`${one.state} ${one.target.name}`);
+            }
+        });
         const lines: unknown[] = [];
         const first = lasting('machines.delete', false, 'deleted');
         const calls = engine([fetching(open, []), clashing(open), first.handler], registry);
@@ -492,7 +501,9 @@ describe('staged', () => {
             ),
         );
         await Bun.sleep(50);
-        const during = registry.list().length;
+        const makes = (): readonly Operation[] =>
+            registry.list().filter((one) => one.call === 'machines.create');
+        const during = makes().length;
         first.release();
         await deleting;
 
@@ -501,8 +512,8 @@ describe('staged', () => {
             during,
             String(await refused).endsWith('machine.taken: Dev'),
             lines,
-            seen.filter((one) => !one.endsWith(' b')),
-            registry.list(),
+            seen,
+            makes(),
         ]).toStrictEqual([1, true, [], ['queued ', 'failed '], []]);
     });
 });

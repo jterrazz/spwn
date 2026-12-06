@@ -67,7 +67,8 @@ function labelOf(call: string, target: Target): string {
         'images.update': 'Fetching',
         'machines.create': 'Making',
     };
-    const named = target.name === '' ? 'every image' : target.name;
+    const unnamed = target.kind === 'machine' ? 'a new machine' : 'every image';
+    const named = target.name === '' ? unnamed : target.name;
     return `${doing[call] ?? call} ${named}`;
 }
 
@@ -189,6 +190,33 @@ export class Operations {
         this.#cancels.set(begun.id, asked.cancel);
         this.#changed(begun);
         return begun;
+    }
+
+    // invariant: an operation registered before its claim named its machine takes the id the claim took as its target,
+    // and the label that says it, once, while it has not ended (LA-L4 read finding 5).
+    claimed(id: string, target: Target): Operation | undefined {
+        const one = this.#held.get(id);
+        if (one === undefined || !unended.has(one.state)) {
+            return undefined;
+        }
+        const named: Operation = { ...one, label: labelOf(one.call, target), target };
+        this.#changed(named);
+        return named;
+    }
+
+    // invariant: an operation refused before its claim named its machine was never the owner's make: its watchers are
+    // told it failed, with its code, then the registry and the store keep nothing of it (LA-L4 finding 1's ruling).
+    withdrawn(id: string, error: unknown): void {
+        const one = this.#held.get(id);
+        this.#cancels.delete(id);
+        if (one === undefined) {
+            return;
+        }
+        this.#told(endedAs(one, { by: 'work', error, kind: 'threw' }, this.#now()));
+        this.#held.delete(id);
+        this.#wrote(async (kept) => {
+            await kept.drop(id);
+        });
     }
 
     running(id: string): void {
