@@ -265,6 +265,7 @@ describe('shelved', () => {
         gitIn(clone, 'commit', '-q', '--amend', '-am', 'one, amended');
         gitIn(clone, 'reflog', 'expire', '--expire=now', '--all');
         gitIn(clone, 'gc', '-q', '--prune=now');
+        ownedAlone(clone);
 
         // When - it is updated, then read
         const updated = await asked(beside, 'sources.update', { name: 'fleet' });
