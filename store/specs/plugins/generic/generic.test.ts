@@ -46,13 +46,22 @@ type Read = {
 // value: a plugin of the store as the spec reads it, and what is wrong with it before its methods are judged.
 type Found = { readonly manifest: Read | undefined; readonly refusals: readonly string[] };
 
+// invariant: a document of keys is read as a plugin's, whose keys the spec then holds to what it expects.
+function isRead(value: unknown): value is Read {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 // value: a plugin of the store read as its document.
 function readOf(name: string): Found {
     const file = join(folder, `${name}.yaml`);
     if (!existsSync(file)) {
         return { manifest: undefined, refusals: [`${name}.yaml is no plugin of the store`] };
     }
-    const manifest = Bun.YAML.parse(readFileSync(file, 'utf8')) as Read;
+    const parsed: unknown = Bun.YAML.parse(readFileSync(file, 'utf8'));
+    if (!isRead(parsed)) {
+        return { manifest: undefined, refusals: [`${name}.yaml holds no map of keys`] };
+    }
+    const manifest = parsed;
     return {
         manifest,
         refusals: manifest.kind === 'plugin' ? [] : [`${name}.yaml says no \`kind: plugin\``],
