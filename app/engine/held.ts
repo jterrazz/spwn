@@ -19,6 +19,10 @@ export const turn = 'turn';
 // gives.
 export const images = 'images';
 
+// value: the operations the registry holds and their store `engine.operations`: shared by every act that writes them,
+// since the registry alone writes them, one change at a time (specs/architecture/locks/resources.txt).
+export const operations = 'operations';
+
 // value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
 export function guest(name: string): string {
     return `guest:${name}`;
@@ -28,6 +32,7 @@ const exclusive = (name: string): Key => ({ name, shared: false });
 const shared = (name: string): Key => ({ name, shared: true });
 
 const alone: Key = exclusive(turn);
+const registered: Key = shared(operations);
 
 function word(input: Given, field: string): string {
     const value = input[field];
@@ -40,27 +45,34 @@ function word(input: Given, field: string): string {
 function updated(pinned: readonly string[], input: Given): readonly Key[] {
     const image = word(input, 'image');
     if (image === '') {
-        return [alone, exclusive(images)];
+        return [alone, exclusive(images), registered];
     }
-    const pulled = [exclusive(guest(image)), shared(images)];
+    const pulled = [exclusive(guest(image)), shared(images), registered];
     return pinned.includes(image) ? pulled : [alone, ...pulled];
 }
 
 // invariant: a make never runs beside a fetch of an image named as its id, or of its own image.
 function made(id: string, input: Given): readonly Key[] {
-    return [alone, exclusive(guest(id)), shared(guest(word(input, 'image'))), shared(images)];
+    return [
+        alone,
+        exclusive(guest(id)),
+        shared(guest(word(input, 'image'))),
+        shared(images),
+        registered,
+    ];
 }
 
 // value: the rows of the lock table that take more than the turn: each call that writes a resource a narrowed act
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     return {
-        'engine.uninstall': () => [alone, exclusive(images)],
+        'engine.uninstall': () => [alone, exclusive(images), registered],
         'images.build': () => [alone, exclusive(images)],
         'images.delete': (input) => [alone, exclusive(guest(word(input, 'image'))), shared(images)],
         'images.update': (input) => updated(named.pinned, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
-        'memory.reset': () => [alone, exclusive(images)],
+        'memory.reset': () => [alone, exclusive(images), registered],
+        'operations.cancel': () => [registered],
     };
 }
 

@@ -6,6 +6,7 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
+import { operationsNamed } from '../../../app/engine/operations.ts';
 import { addedOf, divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { compare } from '../__setup__/differential.ts';
@@ -151,7 +152,7 @@ describe('differential', () => {
         const lists = listed(composed, declared, owedCalls, {
             added: new Set(addedOf(rows)),
             dropped: droppedCalls,
-            program: [...declared, ...published(root)],
+            program: [...declared, ...operationsNamed, ...published(root)],
         });
         const known = lists.compared;
         const live: Side =

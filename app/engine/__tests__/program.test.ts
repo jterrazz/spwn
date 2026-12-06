@@ -93,7 +93,10 @@ describe('program', () => {
             'sources.remove',
             'sources.update',
         ]);
-        expect(composed.stores.map((store) => store.name)).toStrictEqual(['journal.lines']);
+        expect(composed.stores.map((store) => store.name)).toStrictEqual([
+            'journal.lines',
+            'engine.operations',
+        ]);
     });
 
     // invariant: the engine hands the journal every act that ended through the program's `keep`, which keeps its line

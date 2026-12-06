@@ -1,12 +1,12 @@
 import { busy, interrupted } from '@spwn/core/engine/engine/contract';
+import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { from } from '@spwn/core/kernel/failure/mode';
-import { kept } from '@spwn/core/kernel/secret/screen';
 
-import { within } from './bounded.ts';
+import { logging, watched } from './answering.ts';
+import { aborted, within } from './bounded.ts';
 import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
@@ -14,7 +14,9 @@ import { beaten, given, turn, unnamed } from './held.ts';
 import type { Holds, Key } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
-import { closedOn, write } from './serve.ts';
+import { operated, operationsCalls, started } from './operations.ts';
+import type { Operations } from './operations.ts';
+import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { stamped } from './stamped.ts';
 
@@ -26,6 +28,8 @@ export type Guards = Acts &
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
         readonly keyed?: Holds | undefined;
+        // value: the registry an act that lasts is registered in; none registers nothing.
+        readonly operations?: Operations | undefined;
         readonly turn?: Bound | undefined;
     };
 
@@ -35,6 +39,8 @@ type Asking = {
     readonly cancel?: (() => void) | undefined;
     readonly name: string;
     readonly now: () => number;
+    // value: what ends the wait for the keys, an operation's own cancel; none waits to the bound.
+    readonly signal?: AbortSignal | undefined;
     readonly turn: Bound | undefined;
 };
 
@@ -92,7 +98,7 @@ export class One {
 
     async under<T>(keys: readonly Key[], work: () => Promise<T>, asking?: Asking): Promise<T> {
         const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
-        await this.#taken(keys, holder, asking?.turn);
+        await this.#taken(keys, holder, asking?.turn, asking?.signal);
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
             return await this.#ran(labelOf(holder.name, keys), cancel, work);
@@ -101,11 +107,24 @@ export class One {
         }
     }
 
-    async #taken(keys: readonly Key[], holder: Holder, bound: Bound | undefined): Promise<void> {
-        if (!(await within(this.#locks.asked(keys, holder), bound))) {
+    // invariant: a wait an operation's cancel ends leaves its place and takes nothing, and is refused
+    // `engine.cancelled-queued`, so a work cancelled while queued never runs.
+    async #taken(
+        keys: readonly Key[],
+        holder: Holder,
+        bound: Bound | undefined,
+        signal: AbortSignal | undefined,
+    ): Promise<void> {
+        const asked = this.#locks.asked(keys, holder);
+        const waiting = signal === undefined ? asked : Promise.race([asked, aborted(signal)]);
+        if (!(await within(waiting, bound))) {
             const blocking = this.#locks.blocking(keys);
             this.#locks.left(keys, holder);
             throw busy.of(waited(blocking, bound?.grace ?? 0));
+        }
+        if (signal?.aborted === true) {
+            this.#locks.left(keys, holder);
+            throw cancelledOperation.of(holder.name);
         }
         if (this.#closed !== undefined) {
             this.#locks.free(keys, holder);
@@ -166,29 +185,10 @@ function waited(holder: Holder | undefined, grace: number): string {
     return `${held}, and this call waited ${String(grace)} ms for it`;
 }
 
-// invariant: a call that fails is a line of the log, said under the noun of its call, by its code alone, never its
-// input.
-function logging(handler: Handler, logged: Logged): Handler {
-    return {
-        invoke: async (context, input, each) => {
-            try {
-                return await handler.invoke(context, input, each);
-            } catch (error) {
-                const meta = handler.meta();
-                write(logged.log, logged.now(), {
-                    about: brick(meta),
-                    says: `${meta.name} refused: ${kept(from(error).mode.code)}`,
-                });
-                throw error;
-            }
-        },
-        meta: () => handler.meta(),
-    };
-}
-
 // invariant: an act takes the keys the lock table names for it, from its input, before it runs, and runs in a context
-// the table cancels when the engine ends while it runs beside the turn.
-function alone(handler: Handler, one: One, asked: Guards): Handler {
+// the table cancels when the engine ends while it runs beside the turn. An operation stays queued for its keys, with
+// no bound, until it takes them or its own context ends.
+function alone(handler: Handler, one: One, asked: Guards, lasts: boolean): Handler {
     const { name } = handler.meta();
     const keys = asked.keyed ?? unnamed;
     return {
@@ -197,11 +197,33 @@ function alone(handler: Handler, one: One, asked: Guards): Handler {
             return await one.under(
                 keys(name, given(input)),
                 async () => await handler.invoke(acting, input, each),
-                { cancel, name, now: asked.now, turn: asked.turn },
+                {
+                    cancel,
+                    name,
+                    now: asked.now,
+                    signal: lasts ? context.signal : undefined,
+                    turn: lasts ? undefined : asked.turn,
+                },
             );
         },
         meta: () => handler.meta(),
     };
+}
+
+// invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running
+// once it holds them; every other act waits for its keys as it did.
+function acted(handler: Handler, one: One, asked: Guards, watching: Context): Handler {
+    const { operations } = asked;
+    const meta = handler.meta();
+    if (meta.lasts !== 'operation' || operations === undefined) {
+        return alone(handler, one, asked, false);
+    }
+    const keys = asked.keyed ?? unnamed;
+    return operated(alone(started(handler), one, asked, true), {
+        engine: watching,
+        keys: (input) => keys(meta.name, input),
+        registry: operations,
+    });
 }
 
 // invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.
@@ -217,23 +239,6 @@ function beside(handler: Handler, one: One): Handler {
     };
 }
 
-// invariant: a watch and a follow answer in a context that ends when the engine ends, so they never hold it open.
-function watched(handler: Handler, watching: Context): Handler {
-    return {
-        invoke: async (context, input, each) => {
-            const [asking, stop] = withCancel(context);
-            const unwatch = closedOn(watching, stop);
-            try {
-                return await handler.invoke(asking, input, each);
-            } finally {
-                unwatch();
-                stop();
-            }
-        },
-        meta: () => handler.meta(),
-    };
-}
-
 // value: the calls that ask no word and are journaled all the same, an image built and a machine made (plan amendment
 // 108 (d)); every other call that asks none, the engine's beat among them, is no line (amendment 109).
 const journaledUnasked = new Set(['images.build', 'machines.create']);
@@ -244,16 +249,21 @@ const journaledUnasked = new Set(['images.build', 'machines.create']);
 // and a machine made as they ended; a read never is a line. A call that fails is a line of the log, by its code
 // alone.
 export function guarded(one: One, watching: Context, asked: Guards): readonly Handler[] {
-    const { ended, keep } = asked;
+    const { ended, keep, operations } = asked;
     const clock = asked.clock ?? asked.now;
-    return asked.calls.map((handler) => {
+    const calls =
+        operations === undefined ? asked.calls : [...asked.calls, ...operationsCalls(operations)];
+    return calls.map((handler) => {
         const meta = handler.meta();
         const acting =
             meta.confirms && ended !== undefined ? timed(handler, ended, clock) : handler;
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
-                : logging(reads(meta) ? beside(acting, one) : alone(acting, one, asked), asked);
+                : logging(
+                      reads(meta) ? beside(acting, one) : acted(acting, one, asked, watching),
+                      asked,
+                  );
         return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,

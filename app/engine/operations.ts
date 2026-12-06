@@ -1,0 +1,208 @@
+import {
+    operationsCancelOf,
+    operationsFollowOf,
+    operationsListOf,
+    operationsWatchOf,
+} from '@spwn/core/engine/engine/contract/operations';
+import type { Target } from '@spwn/core/engine/engine/contract/operations';
+import { bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { operating } from '@spwn/core/kernel/command/operation';
+import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
+import { value, withCancel, withValue } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import { aborted } from './bounded.ts';
+import { given } from './held.ts';
+import type { Given, Key } from './held.ts';
+import { Operations, toldTo, unended } from './registry.ts';
+import type { Kept, Random } from './registry.ts';
+import { write } from './serve.ts';
+import type { Log } from './serve.ts';
+
+export { Operations } from './registry.ts';
+export type { Kept } from './registry.ts';
+
+// invariant: the target of an operation is the guest its call holds exclusive, as the lock table names it, never a
+// word of its input: a machine for a call of `machines`, an image for one of `images`, and the host for any other.
+export function targetOf(call: string, keys: readonly Key[]): Target {
+    const held = keys.find((key) => !key.shared && key.name.startsWith('guest:'));
+    const name = held === undefined ? '' : held.name.slice('guest:'.length);
+    if (name !== '' && call.startsWith('machines.')) {
+        return { kind: 'machine', name };
+    }
+    return call.startsWith('images.') ? { kind: 'image', name } : { kind: 'host', name };
+}
+
+// value: the key of an operation's context that holds what marks it running, once its keys are taken.
+const runningKey = Symbol('running');
+
+class Running {
+    readonly mark: () => void;
+
+    constructor(mark: () => void) {
+        this.mark = mark;
+    }
+}
+
+// invariant: an operation runs once its keys are taken: the handler this wraps, placed inside the one that takes them,
+// marks it running before it runs; one whose context ended while it waited was refused by the wait, and never gets here.
+export function started(handler: Handler): Handler {
+    return {
+        invoke: async (context, input, each) => {
+            const held = value(context, runningKey);
+            if (held instanceof Running) {
+                held.mark();
+            }
+            return await handler.invoke(context, input, each);
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// value: whether a call waits for its word or plans: either is no act yet (JUDGEMENT-2026-12-05 section 1.4).
+function unasked(context: Context, confirms: boolean): boolean {
+    return isPlanning(context) || (confirms && !isGiven(context) && !isNamed(context));
+}
+
+// invariant: an act that lasts is registered once its word is given, and its first line, queued with its id, is told
+// before it waits for any key. It runs in a context of its own, which the engine's end or its cancel ends and its
+// asker's hang-up never does: what its asker no longer reads is passed over, and its journal line is kept when it
+// ends (plan amendment 160, JUDGEMENT-2026-12-05 sections 1.4 and 1.5). It ends `interrupted` when the engine's end
+// ended it, `cancelled` when it threw once its cancel was asked.
+export function operated(
+    handler: Handler,
+    asked: {
+        readonly engine: Context;
+        readonly keys: (input: Given) => readonly Key[];
+        readonly registry: Operations;
+    },
+): Handler {
+    const { registry } = asked;
+    return {
+        invoke: async (context, input, each) => {
+            const meta = handler.meta();
+            if (unasked(context, meta.confirms)) {
+                return await handler.invoke(context, input, each);
+            }
+            const tell = operating(context) ?? (() => undefined);
+            const [own, cancel] = withCancel({
+                signal: asked.engine.signal,
+                values: context.values,
+            });
+            const keys = asked.keys(given(input));
+            const begun = registry.begun({
+                call: meta.name,
+                cancel,
+                target: targetOf(meta.name, keys),
+            });
+            toldTo(tell, begun);
+            const unwatch = registry.watched((one) => {
+                if (one.id === begun.id) {
+                    tell(one);
+                }
+            });
+            const running = withValue(
+                own,
+                runningKey,
+                new Running(() => {
+                    registry.running(begun.id);
+                }),
+            );
+            try {
+                const out = await handler.invoke(running, input, (document) => {
+                    toldTo(() => each?.(document), begun);
+                });
+                registry.ended(begun.id, { kind: 'returned' });
+                return out;
+            } catch (error) {
+                const by = asked.engine.signal.aborted ? 'engine' : 'work';
+                registry.ended(begun.id, { by, error, kind: 'threw' });
+                throw error;
+            } finally {
+                unwatch();
+                cancel();
+                await registry.written();
+            }
+        },
+        meta: () => handler.meta(),
+    };
+}
+
+// value: the follow of one operation: where it stands, then each change, until it ended or its asker let go.
+async function followed(
+    registry: Operations,
+    context: Context,
+    id: string,
+    each: (operation: ReturnType<Operations['find']>) => void,
+): Promise<void> {
+    const one = registry.find(id);
+    each(one);
+    if (!unended.has(one.state)) {
+        return;
+    }
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const unwatch = registry.watched((changed) => {
+        if (changed.id !== one.id) {
+            return;
+        }
+        each(changed);
+        if (!unended.has(changed.state)) {
+            resolve(undefined);
+        }
+    });
+    await Promise.race([promise, aborted(context.signal)]);
+    unwatch();
+}
+
+// invariant: the registry of an engine is opened from the memory's store once the memory is open, and each operation
+// a stopped engine left unended is a line of the log, read `interrupted`.
+export async function reopened(
+    fields: { readonly operations?: Kept | undefined; readonly random?: Random | undefined },
+    said: { readonly log: Log; readonly now: () => number },
+): Promise<Operations> {
+    const registry = new Operations({
+        kept: fields.operations,
+        now: said.now,
+        random: fields.random,
+    });
+    await registry.opened((one) => {
+        write(said.log, said.now(), {
+            about: 'engine',
+            says: `${one.label} (${one.call}, ${one.id}) was interrupted when Spwn stopped`,
+        });
+    });
+    return registry;
+}
+
+// value: the names of the four calls of the operations, which the engine serves beside the calls the program
+// declares: the ledgers count them as calls the port declares.
+export const operationsNamed: readonly string[] = [
+    operationsListOf.name,
+    operationsWatchOf.name,
+    operationsFollowOf.name,
+    operationsCancelOf.name,
+];
+
+// value: the four calls of the operations (LONG-ACTIONS section 3.5): the list, the watch of every change, the follow
+// of one until it ended, and the cancel, which asks a plain yes.
+export function operationsCalls(registry: Operations): readonly Handler[] {
+    return [
+        bind(operationsListOf, async () => await Promise.resolve({ operations: registry.list() })),
+        bindWatch(operationsWatchOf, async (context, _input, each) => {
+            const unwatch = registry.watched(each);
+            for (const one of registry.list()) {
+                each(one);
+            }
+            await aborted(context.signal);
+            unwatch();
+        }),
+        bindFollow(operationsFollowOf, async (context, input, each) => {
+            await followed(registry, context, input.id, each);
+        }),
+        bind(
+            operationsCancelOf,
+            async (_context, input) => await Promise.resolve(registry.cancel(input.id)),
+        ),
+    ];
+}

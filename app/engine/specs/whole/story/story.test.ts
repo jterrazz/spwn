@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { asked } from '../../../__tests__/__setup__/ground.ts';
 import {
     answers,
     endedWithin,
@@ -12,7 +11,7 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import { guests, marked, ownTart, thisMacRow } from '../__setup__/life.ts';
+import { call, guests, marked, ownTart, thisMacRow } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -175,7 +174,7 @@ describe('story', () => {
             '{"call":"machines.create","input":{"name":"lab","image":"base"}}',
             '{"call":"machines.start","input":{"name":"dev"}}',
         ]) {
-            const reply = await asked(place.socket, line);
+            const reply = await call(place, line);
             made.push(reply.startsWith('{"answer"'));
         }
 
