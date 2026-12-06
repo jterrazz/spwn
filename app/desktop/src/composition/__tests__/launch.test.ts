@@ -338,7 +338,7 @@ describe('launch', () => {
                 reads += 1;
                 return await Promise.resolve({
                     login: 'granted',
-                    notifications: reads > 1 ? 'granted' : 'not-asked',
+                    notifications: reads > 2 ? 'granted' : 'not-asked',
                     'touch-id': 'granted',
                 });
             },
@@ -365,11 +365,62 @@ describe('launch', () => {
         await work.settled();
         close();
 
-        // Then - the step was read again and says what macOS now says; a closed page listens no more
+        // Then - the step was read again and says what macOS now says; a closed page listens no more, the window does
         expect([before, badge]).toStrictEqual([
             { text: 'Not asked', tone: 'plain' },
             { text: 'Granted', tone: 'ok' },
         ]);
-        expect([reads, returns.size]).toStrictEqual([2, 0]);
+        expect([reads, returns.size]).toStrictEqual([4, 1]);
+    });
+
+    test('the window reads the permissions and tells the engine at launch and at each focus, with no page open (GUIDE-FIX-C finding 2)', async () => {
+        // Given - a release over a shell that hands the window's returns to the front, and a transport that keeps each tell
+        const returns = new Set<() => void>();
+        const told: string[] = [];
+        const shell: Shell = {
+            allow: () => undefined,
+            drawn: () => undefined,
+            focused: (heard) => {
+                returns.add(heard);
+                return () => {
+                    returns.delete(heard);
+                };
+            },
+            keep: () => undefined,
+            kept: () => undefined,
+            network: { open: () => undefined, reach: async () => await Promise.resolve('allowed') },
+            permissions: async () =>
+                await Promise.resolve({
+                    login: 'granted',
+                    notifications: 'granted',
+                    'touch-id': 'granted',
+                }),
+            system: 'macos',
+        };
+        const work = working(() => undefined);
+        chosen(launched('release', []), undefined, {
+            shell,
+            transport: (call) => {
+                told.push(call);
+                return () => undefined;
+            },
+            work,
+        });
+        await work.settled();
+        const launching = [...told];
+
+        // When - the window comes back to the front twice, and no page was ever read
+        for (let focus = 0; focus < 2; focus += 1) {
+            for (const heard of returns) {
+                heard();
+            }
+            await work.settled();
+        }
+
+        // Then - the engine was told at launch, then once more at each focus
+        expect([launching, told]).toStrictEqual([
+            ['permissions.tell'],
+            ['permissions.tell', 'permissions.tell', 'permissions.tell'],
+        ]);
     });
 });

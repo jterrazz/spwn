@@ -40,8 +40,8 @@ function answeringAt(answeredAt: number): {
 
 describe('answered', () => {
     test('after Allow, the step Notifications turns granted once macOS says the owner answered, the window never back to the front (plan amendment 193 (1))', async () => {
-        // Given - a release whose shell says the notifications granted from its fourth read, and a timer that runs at once
-        const { allowed, shell } = answeringAt(4);
+        // Given - a release whose shell says the notifications granted from its fifth read, the launch's among them, and a timer that runs at once
+        const { allowed, shell } = answeringAt(5);
         let waits = 0;
         const work = working(() => undefined);
         const engine = chosen(launched('release', []), undefined, {
@@ -115,10 +115,10 @@ describe('answered', () => {
             await work.settled();
         }
 
-        // Then - two minutes of reads at one a second, then none, and the step says what macOS says
+        // Then - the launch's read and the page's, two minutes of reads at one a second, then none, and the step says what macOS says
         expect([waits, reads(), badge]).toStrictEqual([
             ANSWERED_TRIES,
-            ANSWERED_TRIES + 1,
+            ANSWERED_TRIES + 2,
             { text: 'Not asked', tone: 'plain' },
         ]);
     });
@@ -158,7 +158,7 @@ describe('answered', () => {
         expect([allowed(), waits]).toStrictEqual([2, ANSWERED_TRIES]);
     });
 
-    test('each read of the permissions is told the engine by permissions.tell, in its words and with no word of the owner (plan amendment 195 (b))', async () => {
+    test('the permissions are read and told the engine by permissions.tell at launch, whatever page is open, in its words and with no word of the owner (plan amendment 195 (b), GUIDE-FIX-C finding 2)', async () => {
         // Given - a release whose shell reads Open at login denied, Notifications not asked, and no Touch ID sensor
         const told: unknown[] = [];
         const work = working(() => undefined);
@@ -183,8 +183,7 @@ describe('answered', () => {
             work,
         });
 
-        // When - a page that draws the permissions is read
-        engine.read('around/guide/notifications', {}, () => undefined);
+        // When - the window launched, and no page that draws the permissions was ever read
         await work.settled();
 
         // Then - the engine was told once, each permission in the engine's word, and no word carried

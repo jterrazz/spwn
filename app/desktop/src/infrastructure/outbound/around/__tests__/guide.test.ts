@@ -76,7 +76,7 @@ describe('guide', () => {
         // Then - each Ask's step says what it waits for, the name promises no Settings, and it is behind in no tone
         expect(asks).toStrictEqual([
             'A macOS permission. Its prompt shows once you press Ask. Asking waits until this window reads the permissions.',
-            'A macOS privacy permission. Without it a machine is created and never answers. Asking waits until this window reads the permissions.',
+            'A macOS privacy permission. Without it a machine is created and never answers. Checking waits until this window reads the permissions.',
         ]);
         expect(detail(name)).toBe('');
         expect(named).toBeDefined();
@@ -169,8 +169,9 @@ describe('guide', () => {
         // Then - not tried, the honest line, no Ask: Next first, then the check of one connection
         expect(badge(answer)).toStrictEqual({ text: 'Not tried', tone: 'plain' });
         expect(detail(answer)).toContain(
-            'macOS gives Spwn no read of it, and no button of Spwn makes it ask',
+            'macOS gives Spwn no read of it. Check tries one connection and says what macOS let through.',
         );
+        expect(detail(answer)).not.toContain('no button of Spwn makes it ask');
         expect([askedOf(answer), actions(answer).map((action) => action.label)]).toStrictEqual([
             'none',
             ['Next', 'Check', 'Skip'],
