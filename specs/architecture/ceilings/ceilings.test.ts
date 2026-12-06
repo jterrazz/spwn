@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { onBase } from '../../__setup__/branch.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
-import { onBase } from '../__setup__/branch.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
 import { mayRise, unformed } from './__setup__/debts.ts';
 import { raisedFile, raisesOf } from './__setup__/raised.ts';

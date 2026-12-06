@@ -31,6 +31,8 @@ export default defineConfig({
                     "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+                'shipped/weight/__setup__/weight.ts':
+                    'the weight gate `make weight` and `make mac-weight` run on the programs built to ship, against budgets.txt',
             },
         },
         roots: {

@@ -1,10 +1,11 @@
 import type { Program } from './program.ts';
 
 // value: a guest program this build ships, by the system and the architecture Go names it for, the version it
-// answers, the sum its build recorded for it, and its bytes, read anew at each call and held to that sum.
+// answers, the sum its build recorded for it, and its bytes, lent anew at each call to the one use they are read for,
+// held to that sum, and let go when that use ends.
 export type Guest = {
     readonly arch: string;
-    readonly bytes: () => Promise<Uint8Array>;
+    readonly lend: <T>(use: (bytes: Uint8Array) => Promise<T>) => Promise<T>;
     readonly os: string;
     readonly sum: string;
     readonly version: string;
@@ -26,7 +27,7 @@ export function shipped(guests: readonly Guest[] | undefined): ReadonlyMap<strin
     for (const guest of guests ?? []) {
         const system = systems.get(guest.os);
         if (system !== undefined && guest.arch === guestArch) {
-            programs.set(system, { bytes: guest.bytes, sum: guest.sum, version: guest.version });
+            programs.set(system, { lend: guest.lend, sum: guest.sum, version: guest.version });
         }
     }
     return programs;

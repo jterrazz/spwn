@@ -24,7 +24,7 @@ export function built(version: string): Uint8Array {
     return encoder.encode(`spwn-next ${version}\n`);
 }
 
-// value: a program of this build as a keep is handed it: its bytes read on each call, the sum its build recorded for
+// value: a program of this build as a keep is handed it: its bytes lent on each call, the sum its build recorded for
 // them (theirs unless a proof hands another), and the version it answers; `reads` counts the calls.
 export function shippedOf(
     version: string,
@@ -33,9 +33,9 @@ export function shippedOf(
 ): Program & { readonly reads: () => number } {
     let reads = 0;
     return {
-        bytes: async () => {
+        lend: async <T>(use: (lent: Uint8Array) => Promise<T>) => {
             reads += 1;
-            return await Promise.resolve(bytes);
+            return await use(bytes);
         },
         reads: () => reads,
         sum: recorded,
