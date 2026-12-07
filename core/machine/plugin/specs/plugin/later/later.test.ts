@@ -1,0 +1,279 @@
+import { settled } from '@spwn/test/double';
+
+import { withDocuments } from '../../../../../extension/filed.ts';
+import type { Carried, Prepared } from '../../../../../extension/key.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { recordOf } from '../__setup__/bench.ts';
+import { inWorld, planOf } from '../__setup__/store.ts';
+import { brewInstaller, bunInstaller, served } from '../__setup__/world.adapter.ts';
+import type { World } from '../__setup__/world.adapter.ts';
+
+const context = background();
+
+// value: a plugin of the proofs that installs Homebrew on a Mac by its installer, and a formula that needs it.
+const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    installs: [cask, formula]\n    methods:\n        - os: macos\n          script:\n              url: ${brewInstaller}\n`;
+const formula =
+    "kind: plugin\nsummary: 'A formula.'\napp:\n    methods:\n        - os: macos\n          formula: tool\n";
+
+// value: a plugin of the proofs that says it installs apt, and a plugin by apt that requires it.
+const apter =
+    "kind: plugin\nsummary: 'Apt.'\napp:\n    installs: [apt]\n    methods:\n        - os: any\n          script:\n              run: install-apt\n";
+const plain =
+    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    methods:\n        - family: debian\n          apt: [plain]\n";
+
+// value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
+// machine.
+const browser = '@spwn/agent-browser';
+const later =
+    'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
+
+// value: what Bun's registry answers of agent-browser when it holds no package of that very name: another package.
+const another = '{"name":"agent-browser-cli","version":"2.0.0"}\n';
+
+// value: the refusal of a name Bun's registry does not hold exactly, in the words a plan refuses it with.
+const refusal =
+    'plugins.no-such-package: @spwn/agent-browser: Bun holds no package named exactly "agent-browser"';
+
+function doesOf(answered: string): readonly string[] {
+    return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');
+}
+
+function digestOf(answered: string): string {
+    return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
+}
+
+// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
+function bunRan(world: World, from = 0): readonly string[] {
+    return world.ran
+        .slice(from)
+        .filter(
+            (line) =>
+                line.startsWith('bun ') || line.startsWith('curl ') || line.startsWith('sh -c'),
+        );
+}
+
+// value: the packages Bun installed on the machine, each at the version it was asked for.
+function globals(world: World): readonly string[] {
+    return [...world.held].filter((one) => one.startsWith('bun:'));
+}
+
+const installerRan = [
+    `curl -fsSL --globoff --proto =https ${bunInstaller}`,
+    `sh -c ${served(bunInstaller)}`,
+];
+
+function installOf(digest: string): readonly string[] {
+    return ['plugins', 'install', '--on', 'dev', browser, '--seen', digest, '--confirm', browser];
+}
+
+// value: the key `plugins` of a Machinefile, prepared for the plugins wanted on the machine and carried out as a
+// Machinefile carries it, at an apply or at night alike, with no admin step: what ran, and the failure that stopped it.
+async function keyed(
+    world: ReturnType<typeof inWorld>,
+    wanted: readonly string[],
+): Promise<readonly [Prepared, readonly [readonly Carried[], Error | undefined]]> {
+    const key = (world.part.keys ?? []).find((one) => one.name === 'plugins');
+    if (key?.prepare === undefined) {
+        throw new Error('the brick gives no key `plugins` that carries out its own steps');
+    }
+    const prepared = await key.prepare(
+        withDocuments(context, new Map(), new Map()),
+        world,
+        JSON.stringify(wanted),
+        [],
+    );
+    const carried =
+        (await prepared.carry?.(given(context), async () => {
+            await Promise.resolve();
+            throw new Error('no admin step was planned');
+        })) ?? ([[], undefined] as const);
+    return [prepared, carried];
+}
+
+describe('later', () => {
+    afterEach(settled);
+
+    // invariant: a step whose manager an earlier step of the same plan installs is not asked of that manager at plan
+    // time, which the machine cannot answer yet: the plan names it as checked once the manager is installed (plan
+    // amendment 199, EXACT-LATER).
+    test('a plugin by Bun plans on a fresh Ubuntu with no Bun: its exact name is checked once Bun is installed', async () => {
+        // Given - a fresh Ubuntu of the world, which holds no Bun
+        const dev = inWorld('linux');
+
+        // When - agent-browser is planned on it
+        const [exit, answered, refused] = await planOf(dev, browser);
+
+        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was asked nothing
+        expect([exit, refused]).toStrictEqual([0, '']);
+        const does = doesOf(answered);
+        expect(does.at(-1)).toBe(later);
+        expect(does.slice(0, -1).every((one) => one.includes('@spwn/bun'))).toBe(true);
+        expect(bunRan(dev)).toStrictEqual([]);
+    });
+
+    // invariant: the apply installs the manager first, then asks it for the exact name just before the step, and the step
+    // installs the package at the version the manager answered then; the digest of the plan binds the steps shown.
+    test('the apply installs Bun, then asks it for the exact name, then installs agent-browser at the version it answered', async () => {
+        // Given - the plan of agent-browser on a fresh Ubuntu, and its digest
+        const dev = inWorld('linux');
+        const [, planned] = await planOf(dev, browser);
+        const ran = dev.ran.length;
+
+        // When - it is installed under that digest, on the owner's word
+        const [exit, answered, refused] = await dev.command(...installOf(digestOf(planned)));
+
+        // Then - Bun's installer ran, Bun was asked for agent-browser, and agent-browser was installed at 1.0.0
+        expect([exit, refused]).toStrictEqual([0, '']);
+        expect(bunRan(dev, ran)).toStrictEqual([
+            ...installerRan,
+            'bun pm view agent-browser --json',
+            'bun add -g agent-browser@1.0.0',
+        ]);
+        expect(doesOf(answered).at(-1)).toBe(
+            'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
+        );
+    });
+
+    // invariant: a name the manager does not hold exactly, once it is installed, stops the apply just before that step,
+    // with the words and the mode a plan refuses it with: nothing of that step runs, what ran before is kept.
+    test('a name Bun does not hold exactly stops the apply before its step, Bun installed and its record kept', async () => {
+        // Given - a fresh Ubuntu whose Bun, once installed, answers another package for agent-browser, and its plan
+        const dev = inWorld('linux');
+        dev.registry.set('agent-browser', another);
+        const [planExit, planned] = await planOf(dev, browser);
+        const ran = dev.ran.length;
+
+        // When - it is installed under the plan's digest
+        const told = await dev.command(...installOf(digestOf(planned)));
+
+        // Then - the plan answered, the apply is refused by name once Bun is installed, and agent-browser never installed
+        expect([planExit, told]).toStrictEqual([0, [2, '', refusal]]);
+        expect(bunRan(dev, ran)).toStrictEqual([
+            ...installerRan,
+            'bun pm view agent-browser --json',
+        ]);
+        expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);
+        const record = await recordOf(dev.shelf, context, '@spwn/bun');
+        expect([record?.way, record?.begun]).toStrictEqual(['script', undefined]);
+    });
+
+    // invariant: a manager the machine holds and the plan does not install is asked at plan time, as before: the plan
+    // names the package at the version it answers, and a name it does not hold exactly refuses the plan.
+    test('with Bun installed before, agent-browser is asked of Bun at plan time, and a name it does not hold refuses the plan', async () => {
+        // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
+        const dev = inWorld('linux');
+        const [, first] = await planOf(dev, browser);
+        await dev.command(...installOf(digestOf(first)));
+        const ran = dev.ran.length;
+
+        // When - it is planned again, then planned while Bun's registry answers another package
+        const [exit, answered] = await planOf(dev, browser);
+        const between = dev.ran.length;
+        dev.registry.set('agent-browser', another);
+        const told = await planOf(dev, browser);
+
+        // Then - Bun was asked at plan time, its step names the version, and the second plan is refused
+        expect(exit).toBe(0);
+        expect(doesOf(answered)).toStrictEqual([
+            'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
+        ]);
+        expect(dev.ran.slice(ran, between)).toContain('bun pm view agent-browser --json');
+        expect(told).toStrictEqual([2, '', refusal]);
+    });
+
+    // invariant: a Machinefile's key carries the same plan, at an apply and at night alike: the check runs just before
+    // the step, and a refusal stops the carry there, saying what ran.
+    test('the key of a Machinefile checks the exact name just before the step, and a refusal says what ran', async () => {
+        // Given - two fresh Ubuntus, the second one's Bun answering another package for agent-browser
+        const dev = inWorld('linux');
+        const odd = inWorld('linux');
+        odd.registry.set('agent-browser', another);
+
+        // When - the key `plugins` of a file naming agent-browser is prepared and carried on each
+        const [prepared, [done, failed]] = await keyed(dev, [browser]);
+        const [, [oddDone, oddFailed]] = await keyed(odd, [browser]);
+
+        // Then - the plan named the step as checked later; the first carried it at 1.0.0, the second stopped before it
+        expect(prepared.steps.map((step) => step.does()).at(-1)).toBe(later);
+        expect([failed, done.at(-1)?.does]).toStrictEqual([
+            undefined,
+            'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
+        ]);
+        expect([oddFailed?.message, oddDone.length]).toStrictEqual([refusal, done.length - 1]);
+        expect([globals(dev), globals(odd)]).toStrictEqual([['bun:agent-browser@1.0.0'], []]);
+    });
+
+    // invariant: Homebrew installed by an earlier step of the same plan is asked for a formula only once it is installed,
+    // just before the formula's step.
+    test('a formula plans on a Mac with no Homebrew, which the plan installs: its name is asked of Homebrew just before its step', async () => {
+        // Given - a Mac with no Homebrew, whose Library holds a plugin that installs it and a formula that needs it
+        const mac = inWorld('bare macos', {
+            beside: new Map([
+                ['@fleet/brewer', brewer],
+                ['@fleet/tool', formula],
+            ]),
+            store: false,
+        });
+
+        // When - the formula is planned, then installed under the plan's digest
+        const [planExit, planned, planRefused] = await planOf(mac, '@fleet/tool');
+        const ran = mac.ran.length;
+        const named = '@fleet/tool';
+        const [exit, answered, refused] = await mac.command(
+            'plugins',
+            'install',
+            '--on',
+            'dev',
+            named,
+            '--seen',
+            digestOf(planned),
+            '--confirm',
+            named,
+        );
+
+        // Then - the plan named the step as checked once Homebrew is installed; the carry asked Homebrew just before it
+        expect([planExit, planRefused, doesOf(planned).at(-1)]).toStrictEqual([
+            0,
+            '',
+            'install the formula tool for @fleet/tool, checked once Homebrew is installed',
+        ]);
+        expect([exit, refused, doesOf(answered).at(-1)]).toStrictEqual([
+            0,
+            '',
+            'install the formula tool (1.0) for @fleet/tool',
+        ]);
+        const brewing = mac.ran
+            .slice(ran)
+            .filter((line) => / sh -c |brew info|brew install/u.test(line));
+        expect(brewing).toStrictEqual([
+            `/usr/bin/sandbox-exec -p profile sh -c ${served(brewInstaller)}`,
+            'brew info --formula --json=v2 tool',
+            'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --formula tool',
+        ]);
+        expect(mac.ran.slice(0, ran).some((line) => line.startsWith('brew info'))).toBe(false);
+        expect(mac.held.has('formula:tool')).toBe(true);
+    });
+
+    // invariant: apt is on every machine, so its names are asked at plan time even after a plugin that says it installs
+    // apt.
+    test('a name of apt is asked at plan time, even after a plugin of the same plan that says it installs apt', async () => {
+        // Given - a fresh Ubuntu whose Library holds a plugin that says it installs apt, and one by apt that needs it
+        const dev = inWorld('linux', {
+            beside: new Map([
+                ['@fleet/apter', apter],
+                ['@fleet/plain', plain],
+            ]),
+            store: false,
+        });
+
+        // When - the plugin by apt is planned
+        const [exit, answered] = await planOf(dev, '@fleet/plain');
+
+        // Then - its step names the version apt answered at plan time
+        expect([exit, doesOf(answered).at(-1)]).toStrictEqual([
+            0,
+            'install plain (1.0) with apt for @fleet/plain',
+        ]);
+    });
+});

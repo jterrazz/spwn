@@ -174,6 +174,33 @@ export function installs(
     return rooted(steps, root(app, method));
 }
 
+// invariant: the step of an install by Bun or Homebrew whose manager an earlier step of the same plan installs, as the
+// plan shows it: it names its package, checked once that manager is installed, and runs only as the step `installs`
+// builds then, at the version the manager answers just before it (plan amendment 199, EXACT-LATER). apt is always on
+// a machine, so its names are always asked at plan time.
+export function later(name: string, app: App, method: Method, says: string): readonly Step[] {
+    const checked = `, checked once ${says} is installed`;
+    const given = way(method);
+    if (brewed(given)) {
+        const [pkg = ''] = names(method);
+        return rooted(
+            [brewing(`install the ${given} ${pkg} for ${name}${checked}`, 'install', given, pkg)],
+            root(app, method),
+        );
+    }
+    const pkg = method.bun ?? '';
+    return rooted(
+        [
+            writing(
+                `install ${pkg} with bun for ${name}${checked}`,
+                ['bun', 'add', '-g', pkg],
+                ...written('bun'),
+            ),
+        ],
+        root(app, method),
+    );
+}
+
 // invariant: the step that refreshes apt's lists, first of a plan whose steps ask apt for a name, as root when they
 // run as root. It says that each version the plan shows was read from apt's archive when the plan was read, as the
 // user and into a folder of the plan's own, so the refresh brings the machine's lists to it: the plan is shown, and

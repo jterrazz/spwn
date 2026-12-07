@@ -176,6 +176,47 @@ export async function afresh(
 // value: a name a step asks its manager for, the way it asks it by, and the version the plan named it at.
 export type Exact = { readonly name: string; readonly version: string; readonly way: string };
 
+// value: a name a step asks a manager that an earlier step of the same plan installs: the way it asks it by, and the
+// step that asks it at the version the manager answers once it is installed.
+export type Later = {
+    readonly name: string;
+    readonly way: string;
+    readonly build: (version: string) => Step;
+};
+
+// value: how a sentence of a plan names the manager of a way.
+export function managerOf(way: string): string {
+    return managers.get(way)?.says ?? way;
+}
+
+// invariant: a step whose manager an earlier step of the same plan installed asks that manager, as the user, just
+// before it runs and after that install, whether it holds exactly one package of its name, by the same question and
+// with the same refusal as a plan's (`exactly`): refused, the step does not run, nor any after it. Held, the step runs
+// at the version the manager answered, and that is what it says it ran (plan amendment 199, EXACT-LATER). Every other
+// step is left as the plan named it.
+export async function checked<Each extends { readonly plugin: string; readonly step: Step }>(
+    context: Context,
+    machine: Machine,
+    act: Each & { readonly later?: Later },
+): Promise<Each & { readonly exact?: Exact }> {
+    const { later } = act;
+    if (later === undefined) {
+        return act;
+    }
+    const answered = await exactly(
+        context,
+        machine,
+        { lists: own, plugin: act.plugin, way: later.way },
+        [later.name],
+    );
+    const at = answered.get(later.name) ?? '';
+    return {
+        ...act,
+        exact: { name: later.name, version: at, way: later.way },
+        step: later.build(at),
+    };
+}
+
 // value: the acts of a plugin's steps, one per name its manager is asked, in order, each keeping that name and the
 // version the plan named it at, which the manager is asked again for before the step runs.
 export function acted(

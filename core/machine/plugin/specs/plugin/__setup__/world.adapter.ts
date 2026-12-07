@@ -1,10 +1,13 @@
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Command } from '../../../../../engine/system/contract/local.ts';
+import type { RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import type { Ran } from '../../../../../extension/machine.ts';
+import type { Machine as Handle, Ran } from '../../../../../extension/machine.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
-// version, as apt, Homebrew and Bun's registry print it.
+// version, as apt and Homebrew print it.
 const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     [
         /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u,
@@ -16,7 +19,6 @@ const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
         (name) =>
             `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}],"casks":[]}\n`,
     ],
-    [/^bun pm view (?<name>\S+) --json$/u, (name) => `{"name":"${name}","version":"1.0.0"}\n`],
 ];
 
 // value: what the machine answers, by its system, of every other command a plan asks as the user.
@@ -29,6 +31,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             [archiveRead.room, { exit: 0, output: '' }],
             [archiveRead.update, { exit: 0, output: '' }],
             [archiveRead.removed, { exit: 0, output: '' }],
+            ['apt-get update -qq', { exit: 0, output: '' }],
         ]),
     ],
     [
@@ -39,32 +42,199 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --formula', { exit: 0, output: '' }],
         ]),
     ],
+    ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
 ]);
 
-// value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: its
-// managers hold one package of every name asked, at a version, and it holds none installed (`dpkg-query` knows none,
-// `brew list` lists none). Every command no plan asks as the user answers as a program the machine lacks.
-export class World extends Machine {
-    constructor(name: string, of: Extension, os: 'linux' | 'macos') {
-        super(name, of);
-        const told = said.get(os) ?? new Map<string, Ran>();
-        Object.defineProperty(this, 'run', {
-            value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
-                const [, ...command] = given;
-                const line = command.join(' ');
-                this.ran.push(line);
-                return await Promise.resolve(told.get(line) ?? answered(line));
-            },
-        });
-    }
+// value: the address Bun's own installer is served at, which the store's `@spwn/bun` fetches.
+export const bunInstaller = 'https://bun.sh/install';
+
+// value: what an address of the world serves: a script that says which installer it is.
+export function served(address: string): string {
+    return `echo the installer served at ${address}\n`;
 }
 
-function answered(line: string): Ran {
+// value: the address Homebrew's installer is served at, for a plugin of the proofs that installs it on a Mac.
+export const brewInstaller = 'https://brew.example/install.sh';
+
+// value: the program each installer of the world puts on the machine once it ran, by the script it served.
+const installers = new Map([
+    [served(bunInstaller), 'bun'],
+    [served(brewInstaller), 'brew'],
+]);
+
+// value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
+const confined = '/usr/bin/sandbox-exec';
+
+// value: the systems of the world: a fresh Ubuntu, a fresh Mac whose Homebrew holds nothing, and a Mac with no
+// Homebrew at all.
+export type System = 'bare macos' | 'linux' | 'macos';
+
+// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
+const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+
+// value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a
+// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, and whether it is a
+// Mac that had no Homebrew.
+type Held = {
+    readonly held: Set<string>;
+    readonly registry: Map<string, string>;
+    readonly bare: boolean;
+};
+
+// value: what Bun answers, once it is on the machine: its registry's one package of the name asked, and an install
+// at a version, which puts the package on the machine. With no Bun, a shell finds no program `bun`.
+function bunAnswers(state: Held, argv: readonly string[]): Ran {
+    if (!state.held.has('bun')) {
+        return { exit: 127, output: 'bun: command not found\n' };
+    }
+    const [, verb, ...rest] = argv;
+    if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
+        const name = rest[1];
+        return {
+            exit: 0,
+            output: state.registry.get(name) ?? `{"name":"${name}","version":"1.0.0"}\n`,
+        };
+    }
+    if (verb === 'add' && rest[0] === '-g' && rest[1] !== undefined) {
+        state.held.add(`bun:${rest[1]}`);
+        return { exit: 0, output: '' };
+    }
+    return { exit: 1, output: '' };
+}
+
+// value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
+// and dpkg-query answers a version of each package it holds alone.
+function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, ...args] = argv;
+    if (program === 'apt-get' && args[0] === 'install') {
+        for (const one of args.slice(3)) {
+            state.held.add(`apt:${one.split('=')[0] ?? one}`);
+        }
+        return { exit: 0, output: '' };
+    }
+    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
+        const name = args[2] ?? '';
+        return state.held.has(`apt:${name}`)
+            ? { exit: 0, output: '1.0\n' }
+            : { exit: 1, output: '' };
+    }
+    return undefined;
+}
+
+// value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and Bun's own
+// installer puts Bun on the machine.
+function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, ...args] = argv;
+    if (program === 'curl' && args.length === 5 && args[3] === '=https') {
+        return { exit: 0, output: served(args[4] ?? '') };
+    }
+    if (program === 'sh' && args[0] === '-c' && args.length === 2) {
+        const installer = installers.get(args[1] ?? '');
+        if (installer !== undefined) {
+            state.held.add(installer);
+        }
+        return { exit: 0, output: '' };
+    }
+    return undefined;
+}
+
+// value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and
+// formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
+function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
+    if (!state.bare || brewed[0] !== 'brew') {
+        return undefined;
+    }
+    if (!state.held.has('brew')) {
+        return { exit: 127, output: '' };
+    }
+    const [, verb, kind = '', name = ''] = brewed;
+    const of = `${kind.slice('--'.length)}:`;
+    if (verb === 'list') {
+        const listed = [...state.held].filter((one) => one.startsWith(of));
+        return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
+    }
+    if (verb === 'install') {
+        state.held.add(`${of}${name}`);
+        return { exit: 0, output: '' };
+    }
+    return undefined;
+}
+
+function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly string[]): Ran {
+    const line = argv.join(' ');
+    const fixed = told.get(line);
+    if (fixed !== undefined) {
+        return fixed;
+    }
+    if (argv[0] === confined) {
+        return answered(state, told, argv.slice(3));
+    }
+    if (argv[0] === 'bun') {
+        return bunAnswers(state, argv);
+    }
+    const acted = brewAnswers(state, argv) ?? aptAnswers(state, argv) ?? scriptAnswers(state, argv);
+    if (acted !== undefined) {
+        return acted;
+    }
     for (const [asked, answer] of managed) {
         const name = asked.exec(line)?.groups?.name;
         if (name !== undefined) {
             return { exit: 0, output: answer(name) };
         }
     }
-    return { exit: line.startsWith('dpkg-query ') ? 1 : 127, output: '' };
+    return { exit: 127, output: '' };
+}
+
+// value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
+// Homebrew hold one package of every name asked, at a version, and it holds none installed (`dpkg-query` knows none,
+// `brew list` lists none). It holds no Bun until Bun's own installer ran on it; then Bun's registry holds one package
+// of every name asked, at 1.0.0, unless `registry` says otherwise. What a step installs is on it after. Every command
+// no plan asks answers as a program the machine lacks.
+export class World extends Machine {
+    readonly registry = new Map<string, string>();
+    readonly held = new Set<string>();
+    readonly bare: boolean;
+
+    constructor(name: string, of: Extension, os: System) {
+        super(name, of);
+        this.bare = os === 'bare macos';
+        const told = said.get(os) ?? new Map<string, Ran>();
+        Object.defineProperty(this, 'run', {
+            value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
+                const [, ...command] = given;
+                this.ran.push(command.join(' '));
+                return await Promise.resolve(answered(this, told, command));
+            },
+        });
+    }
+}
+
+function words(command: Command): string {
+    return [command.program, ...(command.args ?? [])].join(' ');
+}
+
+// value: root in a guest of the world, as `sudo -n` over the machine's own run gives it: each admin step of the plan
+// authorized runs on the machine, and a command that is none of them, word for word, is refused.
+export async function rootOf(_context: Context, machine: Handle): Promise<RootPort> {
+    return await Promise.resolve({
+        authorize: async (_asked, admin) =>
+            await Promise.resolve({
+                end: async () => {
+                    await Promise.resolve();
+                },
+                run: async (context, command) => {
+                    const line = words(command);
+                    if (!admin.some((step) => words(step.command) === line)) {
+                        throw new Error(`no step of the plan runs ${line} as root`);
+                    }
+                    const ran = await machine.run(
+                        context,
+                        command.program,
+                        ...(command.args ?? []),
+                    );
+                    return { errors: '', exit: ran.exit, output: ran.output };
+                },
+            }),
+    });
 }
