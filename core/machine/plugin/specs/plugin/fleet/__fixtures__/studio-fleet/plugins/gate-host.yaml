@@ -1,6 +1,7 @@
 kind: plugin
-summary: 'What makes a Linux guest a gate host: reserved ports, inotify room, the heavy-run lock, the loopback-only runner, the hourly pruner, a swapfile, /tmp and /gates in RAM, sized from the guest''s memory unless /etc/gate-host/sizes says otherwise.'
+summary: 'The user part of a Linux gate host, after its root part: the heavy-run launchers, the hourly pruner and its crontab line, and ~/spwn-gates in /gates.'
 requires:
+    - '@fleet/gate-host-root'
     - '@fleet/dev-apt'
     - '@fleet/pnpm-corepack'
 app:
@@ -9,22 +10,6 @@ app:
           script:
               run: |
                   set -eu
-                  U=$(id -un); G=$(id -gn); UID_=$(id -u); GID_=$(id -g)
-                  sudo tee /etc/sysctl.d/60-development.conf >/dev/null <<'CONF'
-                  net.ipv4.ip_local_reserved_ports = 40000-42999
-                  fs.inotify.max_user_instances = 1024
-                  fs.inotify.max_user_watches = 1048576
-                  CONF
-                  sudo sysctl -q --system
-                  printf 'f /run/lock/heavy-run 0666 root root -\nd /gates/spwn-gates 0755 %s %s -\n' "$U" "$G" | sudo tee /etc/tmpfiles.d/heavy-run.conf >/dev/null
-                  sudo systemd-tmpfiles --create /etc/tmpfiles.d/heavy-run.conf
-                  sudo tee /usr/local/bin/netns-run >/dev/null <<'RUN'
-                  #!/bin/bash
-                  # usage: netns-run <command...>  runs the command as the calling user in a fresh network namespace that has only loopback: lo up, ports 40000-42999 reserved (the sysctl is per namespace)
-                  [ $# -gt 0 ] || { echo "usage: netns-run <command...>" >&2; exit 2; }
-                  exec sudo --preserve-env unshare -n -- /bin/bash -c 'ip link set lo up && sysctl -qw net.ipv4.ip_local_reserved_ports=40000-42999 || exit 70; u=$1 g=$2 p=$3 h=$4; shift 4; exec setpriv --reuid="$u" --regid="$g" --init-groups -- env PATH="$p" HOME="$h" USER="$(id -un "$u")" LOGNAME="$(id -un "$u")" "$@"' netns-run "$(id -u)" "$(id -g)" "$PATH" "$HOME" "$@"
-                  RUN
-                  sudo chmod 0755 /usr/local/bin/netns-run
                   mkdir -p "$HOME/.local/bin"
                   cat > "$HOME/.local/bin/heavy-run-excl" <<'RUN'
                   #!/bin/bash
@@ -63,21 +48,5 @@ app:
                   RUN
                   chmod 0755 "$HOME/.local/bin/heavy-run-excl" "$HOME/.local/bin/heavy-run-wait" "$HOME/.local/bin/development-prune"
                   { { crontab -l 2>/dev/null || true; } | { grep -vF '/.local/bin/development-prune' || true; }; echo '17 * * * * $HOME/.local/bin/development-prune'; } | crontab -
-                  if [ ! -e /swapfile ]; then sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap -q /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null && sudo swapon /swapfile; fi
-                  sudo sed -i 's/\tdiscard,commit=30/\tcommit=30/' /etc/fstab
-                  mib=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
-                  TMP_SIZE=$(( mib * 2 / 5 < 16384 ? mib * 2 / 5 : 16384 ))M
-                  GATES_SIZE=$(( mib * 3 / 10 < 12288 ? mib * 3 / 10 : 12288 ))M
-                  if [ -r /etc/gate-host/sizes ]; then
-                    set_tmp=$(sed -n 's/^TMP_SIZE=\([1-9][0-9]*[KMG]\)$/\1/p' /etc/gate-host/sizes)
-                    set_gates=$(sed -n 's/^GATES_SIZE=\([1-9][0-9]*[KMG]\)$/\1/p' /etc/gate-host/sizes)
-                    TMP_SIZE=${set_tmp:-$TMP_SIZE}; GATES_SIZE=${set_gates:-$GATES_SIZE}
-                  fi
-                  echo "gate-host: /tmp $TMP_SIZE, /gates $GATES_SIZE in RAM"
-                  grep -qP '^tmpfs\t/tmp\t' /etc/fstab || printf 'tmpfs\t/tmp\ttmpfs\tsize=%s,mode=1777,nosuid,nodev\t0 0\n' "$TMP_SIZE" | sudo tee -a /etc/fstab >/dev/null
-                  grep -qP '^tmpfs\t/gates\t' /etc/fstab || printf 'tmpfs\t/gates\ttmpfs\tsize=%s,mode=0755,uid=%s,gid=%s,nosuid,nodev\t0 0\n' "$GATES_SIZE" "$UID_" "$GID_" | sudo tee -a /etc/fstab >/dev/null
-                  sudo sed -i -E "s#^(tmpfs\t/tmp\t.*size=)[^,]+#\1$TMP_SIZE#; s#^(tmpfs\t/gates\t.*size=)[^,]+#\1$GATES_SIZE#" /etc/fstab
-                  sudo mkdir -p /gates
                   [ -e "$HOME/spwn-gates" ] || ln -s /gates/spwn-gates "$HOME/spwn-gates"
-                  sudo systemctl enable --now fstrim.timer >/dev/null 2>&1
                   echo PROVISIONED
