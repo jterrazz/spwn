@@ -20,7 +20,7 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
-import { still } from './exact.ts';
+import { checked, still } from './exact.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -156,7 +156,8 @@ async function stillHeld(context: Context, machine: Machine, act: Act): Promise<
 
 // invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
 // that does not succeed stops the rest; what ran is answered with the failure. An admin step whose guard was killed
-// is `plugins.root-unsupervised`: nothing runs after it. A step of Homebrew asks it again first.
+// is `plugins.root-unsupervised`: nothing runs after it. A step of Homebrew asks it again first, and a step whose
+// manager an earlier step installed asks it for the first time there (`checked`), refused before it runs.
 export async function carry(
     context: Context,
     given: {
@@ -175,8 +176,15 @@ export async function carry(
         outputs,
         unsupervised: killed,
     });
-    for (const act of acts) {
-        const moved = await stillHeld(context, given.machine, act);
+    for (const planned of acts) {
+        let act: Act;
+        try {
+            act = await checked(context, given.machine, planned);
+        } catch (error) {
+            return answer(errorOf(error));
+        }
+        const moved =
+            planned.later === undefined ? await stillHeld(context, given.machine, act) : undefined;
         if (moved !== undefined) {
             return answer(moved);
         }

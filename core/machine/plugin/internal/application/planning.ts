@@ -7,20 +7,12 @@ import { scriptTooLarge, sourceChanged, stepFailed } from '../../contract/modes.
 import { way } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
-import {
-    asked,
-    installs as installing,
-    managed,
-    mostBody,
-    names,
-    removes,
-    removesAsRoot,
-} from '../domain/steps.ts';
+import { asked, mostBody, names, removes, removesAsRoot } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
-import { acted, exactly } from './exact.ts';
-import type { Exact } from './exact.ts';
+import type { Exact, Later } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
+import { actsOf, holding } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { simulated } from './simulated.ts';
@@ -34,6 +26,7 @@ export type Act = {
     readonly step: Step;
     readonly fetched: boolean;
     readonly exact?: Exact;
+    readonly later?: Later;
     readonly refreshes?: true;
 };
 
@@ -127,7 +120,7 @@ async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
-    held: { readonly at: Install | undefined; readonly digest: string },
+    held: { readonly at: Install | undefined; readonly digest: string; readonly later: boolean },
 ): Promise<Install | undefined> {
     const by = way(one.method);
     const base = {
@@ -146,7 +139,11 @@ async function begun(
     if (asking.length === 0) {
         return undefined;
     }
-    const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
+    const record = begin(
+        one.name,
+        asking,
+        await holding(context, machine, by, { asking, ...held }),
+    );
     const whole = held.at === undefined ? record : again(recordOf(held.at), record);
     return { ...base, added: whole.added, names: whole.names };
 }
@@ -155,12 +152,14 @@ async function begun(
 // would run, every step again for one whose record is still begun, and a refusal of the whole plan for one whose
 // plugin (a byte of its file, or of a file it takes from the store) or body changed since, unless it was named
 // again. Before a step is planned, its manager says it holds exactly one package of each name the method asks, and
-// the step names it at that version; a name it does not hold so refuses the whole plan.
+// the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
+// an earlier plugin of the same plan installs (`brought`) is not asked yet, since it may not be on the machine: its
+// step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199).
 async function plannedOne(
     context: Context,
     machine: Machine,
     one: Apped,
-    against: Against & { readonly lists: Lists },
+    against: Against & { readonly lists: Lists; readonly brought: ReadonlySet<string> },
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const at = against.records.find((record) => record.plugin === one.name);
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
@@ -174,17 +173,8 @@ async function plannedOne(
     if (at !== undefined && at.way !== way(one.method)) {
         throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}`);
     }
-    const by = way(one.method);
-    const asking = managed(one.method);
-    const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
-    const confirmed = { body, held, source: one.source };
-    const acts = acted(one.name, installing(one.name, one.app, one.method, confirmed), {
-        fetched: body !== '',
-        held,
-        names: asking,
-        way: by,
-    });
-    return [acts, await begun(context, machine, one, { at, digest })];
+    const [acts, later] = await actsOf(context, machine, one, { ...against, body });
+    return [acts, await begun(context, machine, one, { at, digest, later })];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
@@ -202,6 +192,7 @@ export async function installs(
         const acts: Act[] = [];
         const records: Install[] = [];
         const needed: string[] = [];
+        const brought = new Set<string>();
         for (const one of await read(context, handed, machine, {
             requiring: true,
             wanted: given.wanted,
@@ -213,10 +204,13 @@ export async function installs(
                     context,
                     machine,
                     { app, method: one.method, name: one.name, source: one.source },
-                    { ...given, lists },
+                    { ...given, brought, lists },
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
+                for (const each of steps.length > 0 ? (app.installs ?? []) : []) {
+                    brought.add(each);
+                }
             }
         }
         return { acts, needed, records };
