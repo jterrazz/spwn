@@ -2,13 +2,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 
 import { divergences, engines, untranslated } from '../../../__setup__/ledger.ts';
+import { heldTo, sourceSum, sums } from '../../../__setup__/sum.ts';
 import { normalized, pathOf } from '../../__setup__/differential.ts';
 import type { Allowed, Side } from '../../__setup__/differential.ts';
 import { frozenCalls } from '../../__setup__/frozen.ts';
 import { leftBy, storeBy } from '../../__setup__/owing.ts';
 import { tree } from '../../__setup__/settled.ts';
 import { answerOn, opening, socketIn } from '../../__setup__/socket.ts';
-import { heldTo, sourceSum, sums } from '../../__setup__/sum.ts';
 import { refusedCalls, refusedFile } from '../../__setup__/written.ts';
 
 export const root = resolve(import.meta.dir, '../../../..');

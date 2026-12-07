@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { operationsNamed } from '../../../app/engine/operations.ts';
 import { addedOf, divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import { addedPlugins, storeOut } from '../../__setup__/store.ts';
+import { fileSum, heldTo, keepSums } from '../../__setup__/sum.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { compare } from '../__setup__/differential.ts';
 import type { Side } from '../__setup__/differential.ts';
@@ -28,7 +30,6 @@ import { recordings } from '../__setup__/recordings.ts';
 import { settledAlike, settledWorld } from '../__setup__/settled.ts';
 import { heldAlike, heldBy, opening, socketIn } from '../__setup__/socket.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
-import { fileSum, heldTo, keepSums } from '../__setup__/sum.ts';
 import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
 import {
     allowed,
@@ -161,9 +162,13 @@ describe('differential', () => {
                 : await started([oracle, 'internal', 'engine'], theirs, ownHypervisor);
         const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
         const owed = owedStores();
+        const added = addedPlugins(root);
         const told = recording ?? live;
         const oracleSide: Side = {
-            ask: async (line) => unclocked(line, owedOut(line, await told.ask(line), owed)),
+            ask: async (line) => {
+                const withoutOwed = owedOut(line, await told.ask(line), owed);
+                return storeOut(line, unclocked(line, withoutOwed), added);
+            },
             end: async () => {
                 await told.end();
             },
@@ -196,7 +201,11 @@ describe('differential', () => {
                 refusing,
             ),
             oracleSide,
-            { ...portSide, ask: async (line) => unclocked(line, await portSide.ask(line)) },
+            {
+                ...portSide,
+                ask: async (line) =>
+                    storeOut(line, unclocked(line, await portSide.ask(line)), added),
+            },
             lets,
         );
         const differing = differingOf(readFileSync(join(root, bytesFile), 'utf8'));
