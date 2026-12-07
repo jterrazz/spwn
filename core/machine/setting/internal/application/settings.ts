@@ -14,7 +14,7 @@ import {
     unknownSetting,
 } from '../../contract/errors.ts';
 import type { Applied, Cleared, NameInput, SetInput, Setting } from '../../contract/settings.ts';
-import { accept, effect, named } from '../domain/setting.ts';
+import { accept, atHome, effect, named } from '../domain/setting.ts';
 import type { Declared } from '../domain/setting.ts';
 import { land, takeBack, undo } from './blocks.ts';
 import type { Homes, Shelf, Values } from './gateway/contract.ts';
@@ -30,8 +30,8 @@ export function here(machine: Machine, given: Effect | undefined): void {
     }
 }
 
-// invariant: the steps run in order, on the machine, through the handle; the first that does not succeed stops the
-// rest, and nothing is kept.
+// invariant: the steps run in order, on the machine, through the handle, each in the home of its user (`atHome`); the
+// first that does not succeed stops the rest, and nothing is kept.
 async function run(
     context: Context,
     machine: Machine,
@@ -42,7 +42,7 @@ async function run(
     for (const step of steps) {
         let ran: Awaited<ReturnType<Machine['run']>>;
         try {
-            ran = await machine.run(context, ...step.run());
+            ran = await machine.run(context, ...atHome(step.run()));
         } catch (error) {
             throw notApplied.because(name, error);
         }

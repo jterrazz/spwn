@@ -49,7 +49,10 @@ function bunRan(world: World, from = 0): readonly string[] {
         .slice(from)
         .filter(
             (line) =>
-                line.startsWith('bun ') || line.startsWith('curl ') || line.startsWith('sh -c'),
+                line.startsWith('bun ') ||
+                line.startsWith('curl ') ||
+                line.startsWith('sh -c') ||
+                line.startsWith('bash -c'),
         );
 }
 
@@ -60,7 +63,7 @@ function globals(world: World): readonly string[] {
 
 const installerRan = [
     `curl -fsSL --globoff --proto =https ${bunInstaller}`,
-    `sh -c ${served(bunInstaller)}`,
+    `bash -c ${served(bunInstaller)}`,
 ];
 
 function installOf(digest: string): readonly string[] {

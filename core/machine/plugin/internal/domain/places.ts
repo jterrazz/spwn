@@ -196,12 +196,19 @@ function skills(manifest: Manifest): readonly string[] {
 
 function scripts(manifest: Manifest): readonly string[] {
     return (manifest.app?.methods ?? []).flatMap((method) => {
-        const url = method.script?.url;
-        return url === undefined || fetchedSafely(url)
-            ? []
-            : [
-                  `its script is fetched from ${quoted(url)}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
-              ];
+        const { run, shell, url } = method.script ?? {};
+        const said =
+            url === undefined || fetchedSafely(url)
+                ? []
+                : [
+                      `its script is fetched from ${quoted(url)}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
+                  ];
+        return run !== undefined && shell !== undefined
+            ? [
+                  ...said,
+                  `its script written as \`run\` names the shell ${shell}, which only a script fetched from its address takes: a written one runs as \`sh -c\` reads it`,
+              ]
+            : said;
     });
 }
 

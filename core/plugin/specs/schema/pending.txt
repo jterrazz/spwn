@@ -71,7 +71,6 @@ plugin app.methods.script absent
 plugin app.methods.script unknown-key
 plugin app.methods.script none.source
 plugin app.methods.script effect
-plugin app.methods.script.url accepted
 plugin app.methods.script.url wrong-type
 plugin app.methods.script.url empty-text
 plugin app.methods.script.url effect
@@ -79,6 +78,7 @@ plugin app.methods.script.run wrong-type
 plugin app.methods.script.run absent
 plugin app.methods.script.run empty-text
 plugin app.methods.script.run effect
+plugin app.methods.script.shell effect
 plugin app.methods.path wrong-type
 plugin app.methods.path absent
 plugin app.methods.path too-few

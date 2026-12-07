@@ -68,3 +68,20 @@ export function brings(
     );
     return giving === undefined ? [] : [giving];
 }
+
+// value: the shell a script runs by: a fetched one's own, else `sh` (plan amendment 203 (a)).
+export function shellOf(method: Method): 'bash' | 'sh' {
+    return (method.script?.run ?? '') === '' ? (method.script?.shell ?? 'sh') : 'sh';
+}
+
+// value: what the step of a script says: a fetched one names its address and the sum of the plugin that names it,
+// both known before anything is fetched, so a plan and its install say it alike (plan amendment 150 (c)), and the
+// shell it runs by when it is not `sh`, a word of what the owner consents to (plan amendment 203 (a)).
+export function scripted(name: string, method: Method, source: string): string {
+    const url = method.script?.url ?? '';
+    const shell = shellOf(method);
+    const by = shell === 'sh' ? '' : ` and run by ${shell}`;
+    return (method.script?.run ?? '') === '' && url !== ''
+        ? `run the install script of ${name}, fetched from ${url} as the install runs${by}, of the plugin ${source}`
+        : `run the install script of ${name}`;
+}

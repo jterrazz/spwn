@@ -1,0 +1,12 @@
+kind: plugin
+summary: 'The Bun runtime, which also installs the commands written for it.'
+internal: true
+provides:
+    - bun
+app:
+    installs:
+        - bun
+    methods:
+        - os: any
+          script:
+              url: https://bun.sh/install

@@ -121,14 +121,14 @@ function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and Bun's own
-// installer puts Bun on the machine.
+// value: what a script answers: fetched from an address, the installer it serves; run by `sh` or `bash`, it ends well,
+// and Bun's own installer puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'curl' && args.length === 5 && args[3] === '=https') {
         return { exit: 0, output: served(args[4] ?? '') };
     }
-    if (program === 'sh' && args[0] === '-c' && args.length === 2) {
+    if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         const installer = installers.get(args[1] ?? '');
         if (installer !== undefined) {
             state.held.add(installer);

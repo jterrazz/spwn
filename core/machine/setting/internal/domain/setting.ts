@@ -19,6 +19,17 @@ export function accept(declared: Declared, value: string): void {
     }
 }
 
+// invariant: a step of a setting runs in the home of the user it is for, wherever the machine starts a command (`tart
+// exec` starts one in `/`), so a path a step names from the home is the home's (plan amendment 203 (b)): the machine's
+// own shell moves there, then runs the step's words in its place, handed whole as its arguments and never spliced into
+// its words; a home it does not say, or cannot enter, ends it 70 before anything runs.
+const fromHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
+
+// value: the words a step of a setting runs as, from the home (`fromHome`).
+export function atHome(words: readonly string[]): readonly string[] {
+    return ['sh', '-c', fromHome, 'sh', ...words];
+}
+
 // invariant: a setting with steps says each, in the order they ran; one with none says only what became of its
 // value.
 

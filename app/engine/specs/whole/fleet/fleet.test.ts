@@ -17,8 +17,16 @@ afterAll(async () => {
     await unmade();
 });
 
-// value: the run of the identity's effect that writes the address of @fleet/base's `git-identity`, its value left out.
-const identityWritten = 'git config --file .config/git/spwn-identity user.email ';
+// value: the run of the identity's effect that writes the address of @fleet/base's `git-identity`, its value left out,
+// in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
+const identityWritten = 'home: git config --file .config/git/spwn-identity user.email ';
+
+// value: the steps of the installers of bash the bench fetches, each run by the shell its plugin declares (plan
+// amendment 203 (a)): Claude Code's, which the fleet declares, and Bun's, which the store declares.
+const runByBash: readonly string[] = [
+    'run the install script of @fleet/claude-code, fetched from https://claude.ai/install.sh as the install runs and run by bash, of the plugin sha256:',
+    'run the install script of @spwn/bun, fetched from https://bun.sh/install as the install runs and run by bash, of the plugin sha256:',
+];
 
 // value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words
 // its `does` opens with: a plugin of the store and one of the fleet through the plugin brick, a plugin only a pack of
@@ -83,11 +91,14 @@ describe('fleet', () => {
             ended,
         ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [0, ''], true, [], 0]);
         expect([
-            ...['apt:git', 'bun', 'bun:agent-browser@1.0.0'].map((one) => guest.held.includes(one)),
+            ...['apt:git', 'bun', 'claude', 'bun:agent-browser@1.0.0'].map((one) =>
+                guest.held.includes(one),
+            ),
             guest.ran.some((one) => one.startsWith(identityWritten)),
             valuesOf(place),
-        ]).toStrictEqual([true, true, true, true, ['dev@<made>.json']]);
+        ]).toStrictEqual([true, true, true, true, true, ['dev@<made>.json']]);
         expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
+        expect(readBy(planned.stdout, runByBash)).toStrictEqual(runByBash);
     }, 240_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its

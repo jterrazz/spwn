@@ -145,6 +145,12 @@
                                         "type": "string",
                                         "x-spwn-role": "effect"
                                     },
+                                    "shell": {
+                                        "description": "The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.",
+                                        "enum": ["sh", "bash"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
                                     "url": {
                                         "description": "The address the script is fetched from, then run.",
                                         "minLength": 1,

@@ -12,21 +12,47 @@ type State = {
     readonly system: 'linux' | 'macos';
 };
 
+// value: the folder a run starts in: the root of the guest, as `tart exec` starts every command, or the user's home,
+// once the guest's shell was asked to move there.
+type Where = '/' | '~';
+
+// value: the words the engine asks the guest's shell to run a command in the user's home with, as a setting's steps
+// run (plan amendment 203 (b)); the guest answers the command after them from its home.
+const atHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
+
+// value: whether a body is a script of bash alone, which Ubuntu's `sh`, dash, refuses before it runs a line of it:
+// a test in `[[`, a function declared by its keyword, or an array.
+function bashOnly(body: string): boolean {
+    return /\[\[|\bfunction\s+[\w-]+|^\s*[\w]+=\(/mu.test(body);
+}
+
 // value: the folder a plan reads apt's archive in, which the guest's `mktemp -d` names.
 const archive = '/tmp/spwn-apt.proof';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
-// value: what an address of the guest's network serves: a script that says which installer it is.
+// value: the addresses whose installer is a script of bash, as their makers served it on 2026-12-07: Claude Code's,
+// Bun's and Homebrew's start `#!/bin/bash` or `#!/usr/bin/env bash` and test in `[[` (MF day M1, plan amendment 203).
+const bashed = new Set([
+    'https://brew.sh/install.sh',
+    'https://bun.sh/install',
+    'https://claude.ai/install.sh',
+]);
+
+// value: what an address of the guest's network serves: a script that says which installer it is, written for bash
+// where its maker writes it so.
 function served(address: string): string {
-    return `echo the installer served at ${address}\n`;
+    return bashed.has(address)
+        ? `#!/bin/bash\nif [[ -n "$HOME" ]]; then echo the installer served at ${address}; fi\n`
+        : `echo the installer served at ${address}\n`;
 }
 
 // value: the program each installer puts on the guest once it ran, by the address that served it.
 const installers = new Map([
     [served('https://bun.sh/install'), 'bun'],
     [served('https://brew.sh/install.sh'), 'brew'],
+    [served('https://claude.ai/install.sh'), 'claude'],
 ]);
 
 const done: Ran = { exit: 0, output: '' };
@@ -64,15 +90,43 @@ function fixed(state: State): ReadonlyMap<string, Ran> {
         ['apt-get update -qq', done],
         ['brew list --cask', done],
         ['brew list --formula', done],
-        ['mkdir -p .config/git', done],
     ]);
 }
 
-// value: what git answers of a key it is asked to write to a file of the home: it is written.
-function git(argv: readonly string[]): Ran | undefined {
-    const [program, verb, where] = argv;
-    return program === 'git' && verb === 'config' && (where === '--file' || where === '--global')
-        ? done
+// value: what a write to a path from where the run started answers: in the root of the guest, which its user does not
+// own, refused as mkdir and git say it; anywhere else, done.
+function placed(where: Where, path: string, refusal: Ran): Ran {
+    return path.startsWith('/') || where === '~' ? done : refusal;
+}
+
+// value: what mkdir answers of a folder it is asked to make with every folder on its way.
+function mkdir(where: Where, argv: readonly string[]): Ran | undefined {
+    const [program, flag, path = '', ...more] = argv;
+    if (program !== 'mkdir' || flag !== '-p' || more.length > 0) {
+        return undefined;
+    }
+    const first = path.split('/')[0] ?? path;
+    return placed(where, path, {
+        exit: 1,
+        output: `mkdir: cannot create directory '${first}': Permission denied\n`,
+    });
+}
+
+// value: what git answers of a key it is asked to write: to the global file of the home, written; to a file named
+// from where the run started, written there.
+function git(where: Where, argv: readonly string[]): Ran | undefined {
+    const [program, verb, scope, file = ''] = argv;
+    if (program !== 'git' || verb !== 'config') {
+        return undefined;
+    }
+    if (scope === '--global') {
+        return done;
+    }
+    return scope === '--file'
+        ? placed(where, file, {
+              exit: 255,
+              output: `error: could not lock config file ${file}: No such file or directory\n`,
+          })
         : undefined;
 }
 
@@ -113,13 +167,17 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 }
 
 // value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
-// puts its program on the guest.
+// puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
+// it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'curl' && args.length === 5 && args[3] === '=https') {
         return { exit: 0, output: served(args[4] ?? '') };
     }
-    if (program === 'sh' && args[0] === '-c' && args.length === 2) {
+    if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
+        if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
+            return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
+        }
         const installer = installers.get(args[1] ?? '');
         if (installer !== undefined) {
             state.held.push(installer);
@@ -143,9 +201,14 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
-function answered(state: State, argv: readonly string[]): Ran | undefined {
+function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
-    const told = fixed(state).get(line) ?? bun(state, argv) ?? apt(state, argv) ?? git(argv);
+    const told =
+        fixed(state).get(line) ??
+        bun(state, argv) ??
+        apt(state, argv) ??
+        mkdir(where, argv) ??
+        git(where, argv);
     if (told !== undefined) {
         return told;
     }
@@ -163,15 +226,20 @@ function answered(state: State, argv: readonly string[]): Ran | undefined {
 }
 
 // invariant: a program of the emulated guest answers from the state the run before it left, and writes the state it
-// leaves; a run as root comes through `sudo -n --`. A run it has no answer for is written down as refused and answers
-// as a program the guest lacks, so the proof sees every run the engine asked that no fresh guest would answer so.
+// leaves; a run as root comes through `sudo -n --`. Every run starts in the root of the guest, as `tart exec` starts
+// it, unless the guest's shell is asked to move to the user's home first (`atHome`), written down `home:`. A run it
+// has no answer for is written down as refused and answers as a program the guest lacks, so the proof sees every run
+// the engine asked that no fresh guest would answer so.
 const [kept = '', program = '', ...args] = process.argv.slice(2);
 const state = JSON.parse(readFileSync(kept, 'utf8')) as State;
 const root = program === 'sudo' && args[0] === '-n' && args[1] === '--';
-const argv = root ? args.slice(2) : [program, ...args];
+const asked = root ? args.slice(2) : [program, ...args];
+const homed = asked[0] === 'sh' && asked[1] === '-c' && asked[2] === atHome && asked[3] === 'sh';
+const argv = homed ? asked.slice(4) : asked;
+const where: Where = homed ? '~' : '/';
 const words = argv.join(' ');
-state.ran.push(root ? `root: ${words}` : words);
-const ran = (root ? placing(state, argv) : undefined) ?? answered(state, argv);
+state.ran.push(`${root ? 'root: ' : ''}${homed ? 'home: ' : ''}${words}`);
+const ran = (root ? placing(state, argv) : undefined) ?? answered(state, where, argv);
 if (ran === undefined) {
     state.refused.push(words);
 }

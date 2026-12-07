@@ -13,7 +13,7 @@ import { answers, homed, inTree, opened, placed, soon, told } from '../../__setu
 import type { Place } from '../../__setup__/homes.ts';
 import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
 
-// value: the files of studio-fleet's main at aaebca6bc2f94390793d4b7402a507c5fe9fd295, copied as they are, its READMEs
+// value: the files of studio-fleet's main at 6c791695a8b175b097a2a79a106fce07e8e8a4ab, copied as they are, its READMEs
 // left out: its Machinefiles, its packs and its plugins.
 const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
 
@@ -24,6 +24,7 @@ const guestProgram = join(import.meta.dir, '../__fixtures__/guest.ts');
 const emulated: readonly string[] = [
     'apt-cache',
     'apt-get',
+    'bash',
     'brew',
     'bun',
     'curl',

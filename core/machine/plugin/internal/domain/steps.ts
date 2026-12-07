@@ -3,7 +3,7 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import { root } from '../../../../plugin/manifest.ts';
 import type { App, Method, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
-import { brewed, way } from './method.ts';
+import { brewed, scripted, shellOf, way } from './method.ts';
 
 // invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
 // Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
@@ -83,15 +83,6 @@ export type Confirmed = {
     readonly source: string;
 };
 
-// value: what the step of a script says: a fetched one names its address and the sum of the plugin that names it,
-// both known before anything is fetched, so a plan and its install say it alike (plan amendment 150 (c)).
-function scripted(name: string, method: Method, source: string): string {
-    const url = method.script?.url ?? '';
-    return (method.script?.run ?? '') === '' && url !== ''
-        ? `run the install script of ${name}, fetched from ${url} as the install runs, of the plugin ${source}`
-        : `run the install script of ${name}`;
-}
-
 // value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
 // step may ask a manager for a package at a version the plan did not show.
 function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
@@ -109,7 +100,8 @@ function exact(pkg: string, held: ReadonlyMap<string, string>): string {
 
 // invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
 // cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
-// address runs the very bytes that were fetched and hashed, handed to `sh -c` whole, never fetched or read again. A
+// address runs the very bytes that were fetched and hashed, handed whole to `-c` of the shell its plugin names (`sh`
+// or `bash`, plan amendment 203 (a)), never piped, never fetched or read again. A
 // method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
 // that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package,
 // and asks apt and Bun for that very version (`<name>=<version>`, `<name>@<version>`), so a list refreshed before it
@@ -161,7 +153,7 @@ export function installs(
             steps.push(
                 writesUnknown(
                     scripted(name, method, source),
-                    ['sh', '-c', run === '' ? body : run],
+                    [shellOf(method), '-c', run === '' ? body : run],
                     'it runs a script, whose writes are not declared',
                 ),
             );
