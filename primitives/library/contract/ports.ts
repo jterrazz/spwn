@@ -37,9 +37,11 @@ export type Filesystem = {
 export const errNotExist = new Error('file does not exist');
 export const errInvalid = new Error('invalid argument');
 
-// value: a shared source as the memory keeps it.
+// value: a shared source as the memory keeps it; `clone` is the absolute path of a clone the owner keeps, none for a
+// repository copied into the program's own folder.
 export type Kept = {
     readonly address: string;
+    readonly clone?: string;
     readonly commit: string;
     readonly folder: string;
     readonly name: string;
@@ -73,6 +75,33 @@ export type Git = {
     readonly head: (context: Context, copy: string) => Promise<string>;
     readonly status: (context: Context, copy: string) => Promise<readonly string[]>;
 };
+
+// value: one entry of a commit's tree: its mode, its kind, its object and its path.
+export type Entry = {
+    readonly mode: string;
+    readonly object: string;
+    readonly path: string;
+    readonly type: string;
+};
+
+// value: git in a clone the owner keeps, as the program hands it: a typed program that reads git's object store alone
+// and never fetches, checks out or writes; `head` is HEAD's whole hash, `origin` the address its origin is fetched
+// from, `entries` a commit's tree and `blob` one object's bytes, each object checked against its name. A clone that is a
+// link, another user's, written by others or borrowing another's store is errForeign.
+export type Clone = {
+    readonly blob: (context: Context, clone: string, object: string) => Promise<Uint8Array>;
+    readonly entries: (
+        context: Context,
+        clone: string,
+        commit: string,
+    ) => Promise<readonly Entry[]>;
+    readonly head: (context: Context, clone: string) => Promise<string>;
+    readonly origin: (context: Context, clone: string) => Promise<string>;
+};
+
+export const errForeign = new Error(
+    'the clone or its .git is a link, another user’s, or written by others',
+);
 
 // value: where the copies of the shared sources are kept, one folder each by its name: the absolute path git is
 // handed, and each copy read through the door once it is laid.

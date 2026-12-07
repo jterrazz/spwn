@@ -115,6 +115,11 @@ describe('packs', () => {
             '["tool","plain"]',
             '["tool","plain"]',
         ]);
+        const [tool, plain] = [
+            await recordOf(benched.shelf, context, 'tool'),
+            await recordOf(benched.shelf, context, 'plain'),
+        ];
+        expect([tool, plain?.begun]).toStrictEqual([undefined, undefined]);
     });
 
     test('testAPluginDroppedFromAPackIsTakenBackUnlessTheFileStillNamesIt: by `plugins:` or another pack, or else by the record', async () => {

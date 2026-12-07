@@ -20,6 +20,7 @@ function written(source: Source): Uint8Array {
                 ? {}
                 : { folder: source.folder }),
             commit: source.commit,
+            ...(source.clone === undefined || source.clone === '' ? {} : { clone: source.clone }),
         }),
     );
 }

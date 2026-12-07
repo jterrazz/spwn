@@ -22,7 +22,7 @@ import type {
     ValidateInput,
 } from '../../contract/inputs.ts';
 import type { Filesystem } from '../../contract/ports.ts';
-import type { Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
+import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
 import { entryOf, listed, shownOf } from './listing.ts';
 import { added, kept, removed, updated } from './sources.ts';
 import { validated } from './validate.ts';
@@ -34,6 +34,7 @@ export class Library {
     readonly #sources: Sources;
 
     constructor(sources: {
+        readonly clones: Clones;
         readonly copies: Copies;
         readonly followed: Followed;
         readonly shipped: Filesystem;
@@ -50,7 +51,10 @@ export class Library {
         return await shownOf(this.#sources, context, input.name);
     }
 
-    async files(context: Context, name: string): Promise<ReadonlyMap<string, Uint8Array>> {
+    async files(
+        context: Context,
+        name: string,
+    ): Promise<readonly [ReadonlyMap<string, Uint8Array>, string]> {
         return await entryOf(this.#sources, context, name);
     }
 
@@ -71,7 +75,7 @@ export class Library {
     }
 
     async sources(context: Context): Promise<Kept> {
-        return await kept(this.#sources.followed, context);
+        return await kept(this.#sources, context);
     }
 
     async add(context: Context, input: AddInput): Promise<Follows> {

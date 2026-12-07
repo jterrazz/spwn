@@ -6,10 +6,17 @@ import { resolve } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import type { Files } from './gateway/files.ts';
 
+// value: the shared sources a chain read, each by its name, at the commit its record held.
+export type Pins = Map<string, string>;
+
+// value: one shared source a chain read, as the digest sums it.
+export type Pin = { readonly source: string; readonly commit: string };
+
 // invariant: a file is read where its word says, a path below the project's folder alone, a Library name from the
-// Library alone: one the folder does not give is refused with the door's reason, never read some other way.
-async function one(files: Files, context: Context, file: string): Promise<Declared> {
-    let found: readonly [ReadonlyMap<string, string>, boolean];
+// Library alone: one the folder does not give is refused with the door's reason, never read some other way. A file of
+// a shared source leaves the commit it was read at among the pins.
+async function one(files: Files, context: Context, file: string, pins: Pins): Promise<Declared> {
+    let found: readonly [ReadonlyMap<string, string>, boolean, string?];
     try {
         found = await files.read(context, file);
     } catch (error) {
@@ -18,9 +25,12 @@ async function one(files: Files, context: Context, file: string): Promise<Declar
         }
         throw badFile.because(file, error);
     }
-    const [declared, there] = found;
+    const [declared, there, commit = ''] = found;
     if (!there) {
         throw noFile.of(file);
+    }
+    if (commit !== '') {
+        pins.set(file.slice(1, file.indexOf('/')), commit);
     }
     return declared;
 }
@@ -31,10 +41,11 @@ export async function chainOf(
     files: Files,
     context: Context,
     file: string,
+    pins: Pins = new Map(),
 ): Promise<ReadonlyMap<string, Given>> {
     const read = new Map<string, Promise<Declared>>();
     return await resolve(file, async (name) => {
-        const kept = read.get(name) ?? one(files, context, name);
+        const kept = read.get(name) ?? one(files, context, name, pins);
         read.set(name, kept);
         return await kept;
     });
@@ -42,7 +53,19 @@ export async function chainOf(
 
 // invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the
 // files it extends, as `resolve` rules. `extends` is the brick's own word, never a key handed to an owner.
-export async function declaredOf(files: Files, context: Context, file: string): Promise<Declared> {
-    const resolved = await chainOf(files, context, file);
+export async function declaredOf(
+    files: Files,
+    context: Context,
+    file: string,
+    pins: Pins = new Map(),
+): Promise<Declared> {
+    const resolved = await chainOf(files, context, file, pins);
     return new Map([...resolved].map(([key, given]) => [key, given.document]));
+}
+
+// value: the pins of a chain as the digest sums them, in the order of the sources' names.
+export function pinned(pins: Pins): readonly Pin[] {
+    return [...pins]
+        .toSorted(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+        .map(([source, commit]) => ({ source, commit }));
 }

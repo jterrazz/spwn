@@ -14,6 +14,7 @@ import {
 // repository is reached at, the folder of that repository its files are under, and the commit its copy stands at.
 export type Source = {
     readonly address: string;
+    readonly clone?: string;
     readonly commit: string;
     readonly folder?: string;
     readonly name: string;
@@ -25,6 +26,7 @@ const addressType = string(
 );
 const folderType = string();
 const commitType = string(pattern('^[0-9a-f]{40,64}$', 'a commit'));
+const cloneType = string(pattern('^/', 'an absolute path'));
 
 const sourceRoot = object(
     'a shared source',
@@ -38,6 +40,11 @@ const sourceRoot = object(
             label,
         ),
         commit: required(commitType, 'the commit its copy stands at', label),
+        clone: optional(
+            cloneType,
+            'the absolute path of the clone the owner keeps it in; a copy of the program’s when absent',
+            label,
+        ),
     },
 );
 

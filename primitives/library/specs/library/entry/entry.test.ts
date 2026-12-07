@@ -18,6 +18,7 @@ import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { errNoFile, errNoFolder } from '../../../contract/ports.ts';
 import type { Folder, Git, Kept, Record } from '../../../contract/ports.ts';
+import { unreached } from '../__setup__/clones.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 
 const context = background();
@@ -83,6 +84,7 @@ const unasked: Git = {
 // value: the Library over a real project folder.
 function given(root: string): Given {
     return {
+        clone: unreached,
         copies: { at: join(root, '.copies'), open: async () => await Promise.reject(errNoFolder) },
         git: unasked,
         open: async (path) => await Promise.resolve(door(path)),

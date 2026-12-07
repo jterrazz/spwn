@@ -6,6 +6,7 @@ import { addInput, removeInput, sourcesInput, updateInput } from './inputs.ts';
 import {
     badAddress,
     badName,
+    cloneForeign,
     invalid,
     notFollowed,
     reserved,
@@ -13,6 +14,7 @@ import {
     taken,
     unkept,
     unreachable,
+    unreadable,
 } from './modes.ts';
 
 export const sourcesOf: Reads<typeof sourcesInput, Sources> = {
@@ -23,12 +25,23 @@ export const sourcesOf: Reads<typeof sourcesInput, Sources> = {
     mark: 'reads',
     name: 'sources.list',
     summary:
-        'List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at.',
+        'List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path and whether it moved, or the failure it cannot be read with.',
 };
 
 export const add: Acts<typeof addInput, Followed> = {
     answers: followed,
-    errors: [badName, reserved, badAddress, signedAddress, taken, unreachable, invalid, unkept],
+    errors: [
+        badName,
+        reserved,
+        badAddress,
+        signedAddress,
+        taken,
+        unreachable,
+        cloneForeign,
+        unreadable,
+        invalid,
+        unkept,
+    ],
     example: 'sources add studio git@github.com:jterrazz/studio-fleet.git',
     inputs: addInput,
     mark: 'acts',
@@ -51,7 +64,7 @@ export const remove: Confirms<typeof removeInput, Removed> = {
 
 export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
-    errors: [notFollowed, unreachable, unkept],
+    errors: [notFollowed, unreachable, cloneForeign, unreadable, unkept],
     example: 'sources update studio',
     inputs: updateInput,
     mark: 'acts',
