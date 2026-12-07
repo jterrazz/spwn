@@ -231,7 +231,7 @@ export function own(given: Owned): OwnFleet {
     };
     const fleet = over(host, given.pages ?? [], {
         booted: {
-            dial: async (context, name, print) => await host.reached(context, name, print),
+            dial: async (context, name, print) => await host.dialBooted(context, name, print),
             pinned,
         },
         guests: {

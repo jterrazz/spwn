@@ -125,7 +125,7 @@ export class Host {
 
     // value: a machine just started, dialed under the print handed: one booted onto the network within the window after
     // its boot, at an address of its own newer than the boot; any other while its sshd refuses within its boot.
-    async reached(context: Context, name: string, print: string): Promise<Shell> {
+    async dialBooted(context: Context, name: string, print: string): Promise<Shell> {
         const ends = this.#onNetwork.get(name);
         const dial = async (): Promise<Shell> => await this.dial(context, name, print);
         if (ends === undefined) {
