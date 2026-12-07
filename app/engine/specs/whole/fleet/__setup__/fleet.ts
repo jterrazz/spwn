@@ -17,6 +17,15 @@ import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
 // left out: its Machinefiles, its packs and its plugins.
 const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
 
+// value: the Library name of every file of the fleet, `@fleet/<name>`, its Machinefiles, its packs and its plugins.
+export function fleetNames(): readonly string[] {
+    return ['machinefiles', 'packs', 'plugins'].flatMap((folder) =>
+        readdirSync(join(fleet, folder))
+            .filter((file) => file.endsWith('.yaml'))
+            .map((file) => `@fleet/${file.slice(0, -'.yaml'.length)}`),
+    );
+}
+
 // value: the program every program of an emulated guest runs, by its name.
 const guestProgram = join(import.meta.dir, '../__fixtures__/guest.ts');
 

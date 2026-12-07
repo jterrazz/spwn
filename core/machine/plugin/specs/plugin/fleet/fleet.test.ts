@@ -238,7 +238,7 @@ describe('fleet', () => {
         expect([
             exit,
             refused,
-            does.findIndex((one) => one.endsWith('for @spwn/docker')) >= 0,
+            does.some((one) => one.endsWith('for @spwn/docker')),
             does.at(-1),
         ]).toStrictEqual([0, '', true, 'run the install script of @fleet/guest-shell']);
     });

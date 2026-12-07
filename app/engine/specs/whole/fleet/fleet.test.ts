@@ -3,6 +3,7 @@ import {
     cloned,
     dataOf,
     digestOf,
+    fleetNames,
     followedBy,
     keptBy,
     openedOver,
@@ -107,6 +108,33 @@ describe('fleet', () => {
             [{ file: '@fleet/linux-dev', matches: true }],
         ]);
     }, 240_000);
+
+    // invariant: every file of the fleet, each Machinefile, pack and plugin, is checked by the real program's Library
+    // once the source is added, and none is refused (plan amendment 204: the fleet's guest-shell among them).
+    test('every file of the fleet passes library validate through the program', async () => {
+        // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
+        const { engine, place } = await openedOver('linux');
+        const clone = cloned(homed());
+        const names = fleetNames();
+
+        // When - the fleet is added, then every file of it is validated by its Library name
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const validated = names.map((name) => [
+            name,
+            ...outcome(said(place, ['library', 'validate', name])),
+        ]);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - each answered, and the fleet holds the guest shell among the files checked
+        expect([
+            outcome(added),
+            validated,
+            names.includes('@fleet/guest-shell'),
+            names.length,
+            ended,
+        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 21, 0]);
+    }, 120_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
     // settings, its packs and the plugins of the store they name are each read from the Library the source added.
