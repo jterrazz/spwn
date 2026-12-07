@@ -7,7 +7,10 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { forgotten, Kept } from '../kept.ts';
 
 // value: a fresh data folder of an engine, and its files.
-async function data(): Promise<{ readonly at: string; readonly files: Awaited<ReturnType<typeof filesAt>> }> {
+async function data(): Promise<{
+    readonly at: string;
+    readonly files: Awaited<ReturnType<typeof filesAt>>;
+}> {
     const at = mkdtempSync(join(tmpdir(), 'setting-kept-'));
     process.once('exit', () => {
         rmSync(at, { force: true, recursive: true });
@@ -16,7 +19,9 @@ async function data(): Promise<{ readonly at: string; readonly files: Awaited<Re
 }
 
 // value: the creation each machine's record says, by its name, as the test sets it; a name no record holds rejects.
-function records(creations: Map<string, string>): (context: unknown, machine: string) => Promise<string> {
+function records(
+    creations: Map<string, string>,
+): (context: unknown, machine: string) => Promise<string> {
     return async (_context, machine) => {
         const creation = creations.get(machine);
         if (creation === undefined) {
@@ -84,9 +89,9 @@ describe('kept', () => {
         await forgotten(empty.files, background(), 'dev');
 
         // Then - only `dev-2` keeps its values, and the empty folder holds nothing
-        expect([readdirSync(join(at, 'settings')), existsSync(join(empty.at, 'settings'))]).toStrictEqual([
-            ['dev-2@20261207T100000Z.json'],
-            false,
-        ]);
+        expect([
+            readdirSync(join(at, 'settings')),
+            existsSync(join(empty.at, 'settings')),
+        ]).toStrictEqual([['dev-2@20261207T100000Z.json'], false]);
     });
 });

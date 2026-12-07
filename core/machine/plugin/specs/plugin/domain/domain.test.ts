@@ -171,7 +171,10 @@ describe('domain', () => {
     test('a way two plugins of two sources bring is brought by the first of them by name, whatever order the Library lists them in', () => {
         // Given - a Library listing the store's Bun before a source's, and an app installed by Bun on Ubuntu
         const plugins = new Map<string, Manifest>([
-            ['@spwn/bun', { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' }],
+            [
+                '@spwn/bun',
+                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' },
+            ],
             [
                 '@fleet/bun-pinned',
                 { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'pinned' },

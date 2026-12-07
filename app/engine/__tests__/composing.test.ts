@@ -120,13 +120,20 @@ describe('composing', () => {
         };
 
         // When - the folder of the values of the settings is asked of each
-        const alone = await settingsOf(shut, { data: '/home/owner/.local/share/spwn-next', project: '/' });
-        const project = await settingsOf(shut, { data: '/home/owner/.local/share/spwn-next', project: '/srv/work' });
+        const alone = await settingsOf(shut, {
+            data: '/home/owner/.local/share/spwn-next',
+            project: '/',
+        });
+        const project = await settingsOf(shut, {
+            data: '/home/owner/.local/share/spwn-next',
+            project: '/srv/work',
+        });
 
         // Then - the engine with no project is refused, naming its data folder; the one in a project keeps the project's
         expect([
             alone instanceof FailureError ? alone.mode.code : 'opened',
-            alone instanceof FailureError && alone.message.includes('/home/owner/.local/share/spwn-next'),
+            alone instanceof FailureError &&
+                alone.message.includes('/home/owner/.local/share/spwn-next'),
             project,
         ]).toStrictEqual(['engine.foreign', true, undefined]);
     });

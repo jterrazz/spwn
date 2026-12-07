@@ -1,7 +1,9 @@
 import { holder } from '../held.ts';
 
 // value: plugins read from a Library, by their names, each with the names it declares, listed in the order given.
-function read(...plugins: readonly (readonly [string, readonly string[]])[]): ReadonlyMap<string, readonly string[]> {
+function read(
+    ...plugins: readonly (readonly [string, readonly string[]])[]
+): ReadonlyMap<string, readonly string[]> {
     return new Map(plugins);
 }
 
