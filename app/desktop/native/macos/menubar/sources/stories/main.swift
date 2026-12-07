@@ -113,21 +113,28 @@ func alphas(_ rep: NSBitmapImageRep) -> [Int] {
     return values
 }
 
-func rendered(_ image: NSImage, side: CGFloat, pixels: Int) -> NSBitmapImageRep? {
+func rendered(_ image: NSImage, scale: Int) -> NSBitmapImageRep? {
+    let size = image.size
     guard let rep = NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
-        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0
     ) else { return nil }
-    rep.size = NSSize(width: side, height: side)
+    rep.size = size
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    image.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+    image.draw(in: NSRect(origin: .zero, size: size))
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
 
-func drawnGlyph(_ form: Glyph.Form, side: CGFloat, pixels: Int, phase: Int = 0) -> NSBitmapImageRep? {
-    rendered(Glyph.image(form, side: side, phase: phase, label: "Spwn Next"), side: side, pixels: pixels)
+// value: the bar's mark is lowered by `Glyph.drop`, the panel's is square.
+func dropped(_ side: CGFloat) -> CGFloat {
+    side == Glyph.side ? Glyph.drop : 0
+}
+
+func drawnGlyph(_ form: Glyph.Form, side: CGFloat, scale: Int, phase: Int = 0) -> NSBitmapImageRep? {
+    rendered(Glyph.image(form, side: side, drop: dropped(side), phase: phase, label: "Spwn Next"), scale: scale)
 }
 
 // value: each form's renders, named as `build-icons.sh` writes them: `glyph<form>[-16][@2x].png`.
@@ -136,21 +143,24 @@ var marks: [(String, Glyph.Form, CGFloat, Int)] = []
 for form in Glyph.Form.allCases {
     for side in [Glyph.side, Glyph.panel] {
         let base = "glyph\(suffixes[form] ?? "?")\(side == Glyph.side ? "" : "-\(Int(side))")"
-        marks.append(("\(base).png", form, side, Int(side)))
-        marks.append(("\(base)@2x.png", form, side, Int(side) * 2))
+        marks.append(("\(base).png", form, side, 1))
+        marks.append(("\(base)@2x.png", form, side, 2))
     }
 }
-for (file, form, side, pixels) in marks {
-    let image = Glyph.image(form, side: side, label: "Spwn Next")
-    guard image.isTemplate, image.size == NSSize(width: side, height: side) else {
-        print("FAIL mark \(file): the item's mark is no \(Int(side)) pt template")
+for (file, form, side, scale) in marks {
+    let image = Glyph.image(form, side: side, drop: dropped(side), label: "Spwn Next")
+    let size = NSSize(width: side, height: side + 2 * dropped(side))
+    guard image.isTemplate, image.size == size else {
+        print("FAIL mark \(file): the item's mark is no \(Int(size.width)) x \(Int(size.height)) pt template")
         failed += 1
         continue
     }
+    let wide = Int(size.width) * scale
+    let high = Int(size.height) * scale
     guard let data = try? Data(contentsOf: icons.appendingPathComponent(file)), let expected = NSBitmapImageRep(data: data),
-          expected.pixelsWide == pixels, let drawnRep = drawnGlyph(form, side: side, pixels: pixels)
+          expected.pixelsWide == wide, expected.pixelsHigh == high, let drawnRep = drawnGlyph(form, side: side, scale: scale)
     else {
-        print("FAIL mark \(file): no render of \(pixels) px to hold the mark to")
+        print("FAIL mark \(file): no render of \(wide) x \(high) px to hold the mark to")
         failed += 1
         continue
     }
@@ -215,11 +225,11 @@ for (name, status, expected) in statuses {
 // value: the wave's phases light the same three dots in turn: each phase differs from the others, and none adds or
 // value: takes ink, so its total alpha stays within 1 % of phase 0's.
 var waves = 0
-if let first = drawnGlyph(.wave, side: Glyph.side, pixels: 36).map(alphas) {
+if let first = drawnGlyph(.wave, side: Glyph.side, scale: 2).map(alphas) {
     var seen = [first]
     for phase in 1..<Glyph.phases {
         waves += 1
-        guard let next = drawnGlyph(.wave, side: Glyph.side, pixels: 36, phase: phase).map(alphas) else { continue }
+        guard let next = drawnGlyph(.wave, side: Glyph.side, scale: 2, phase: phase).map(alphas) else { continue }
         let ink = Double(next.reduce(0, +)) / Double(first.reduce(0, +))
         if seen.contains(next) || abs(ink - 1) > 0.01 {
             print("FAIL wave phase \(phase): it repeats another phase or changes the ink (\(String(format: "%.3f", ink)))")
@@ -243,7 +253,8 @@ for name in stories {
 failed += numbered
 
 // invariant: each story's item is dressed on a button by the one path the host dresses its status button with: the
-// invariant: button carries the mark and no title, so nothing but the mark is ever written in the bar, and a dimmed
+// invariant: button carries the mark, lowered by `Glyph.drop`, and no title, so nothing but the mark is ever written in
+// invariant: the bar, and a dimmed
 // invariant: item's mark has no pixel past the dimmed ink while a lit one reaches full ink (design/MENUBAR.md
 // invariant: section 7, the panel's states: not answering is the last mark dimmed, slashed only when the engine is down).
 var dressed = 0
@@ -259,10 +270,13 @@ MainActor.assumeIsolated {
             failed += 1
             continue
         }
-        guard let image = button.image, image.isTemplate,
-              let rep = rendered(image, side: Glyph.side, pixels: Int(Glyph.side) * 2)
-        else {
+        guard let image = button.image, image.isTemplate, let rep = rendered(image, scale: 2) else {
             print("FAIL \(name): the item's button carries no template mark")
+            failed += 1
+            continue
+        }
+        if image.size != NSSize(width: Glyph.side, height: Glyph.side + 2 * Glyph.drop) {
+            print("FAIL \(name): the item's mark is \(image.size.width) x \(image.size.height) pt, not the bar's lowered mark")
             failed += 1
             continue
         }
