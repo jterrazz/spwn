@@ -16,15 +16,15 @@ const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
     ['hyperfine', ['hyperfine']],
     ['jq', ['jq']],
     ['ripgrep', ['ripgrep']],
+    ['rustup', ['rustup']],
     ['tmux', ['tmux']],
     ['zstd', ['zstd']],
 ]);
 
 // value: the generic tools a Linux machine installs in the home by the script of their own makers, each fetched over
-// https.
+// https from exactly this address, so the consent record hashes the very bytes that run (plan amendment 197).
 const fromScript: ReadonlyMap<string, string> = new Map([
     ['mise', 'https://mise.run'],
-    ['rustup', 'https://sh.rustup.rs'],
     ['uv', 'https://astral.sh/uv/install.sh'],
 ]);
 
@@ -68,11 +68,6 @@ function readOf(name: string): Found {
     };
 }
 
-// value: where the one method of a plugin fetches its script from, or the words it runs; empty with no script.
-function fetched(method: Method | undefined): string {
-    return method?.script?.url ?? method?.script?.run ?? '';
-}
-
 describe('generic', () => {
     // invariant: each generic tool of a Linux bench is a plugin of the store that anyone picks, installed on Debian by
     // apt as root and naming exactly its packages, so a fleet names `@spwn/<tool>` and never writes its own copy (MF-6,
@@ -101,7 +96,8 @@ describe('generic', () => {
     });
 
     // invariant: each generic tool that installs in the home is a plugin of the store whose one Linux method runs its
-    // maker's script, fetched over https, never as root.
+    // maker's script, fetched from its exact https address and never piped from words the method runs itself, never as
+    // root.
     test('every generic tool installed in the home runs the script of its maker over https, never as root', () => {
         // Given - each generic tool a script installs, read from the store
         const read = [...fromScript.keys()].map((name) => [name, readOf(name)] as const);
@@ -115,13 +111,14 @@ describe('generic', () => {
                 methods.length,
                 methods[0]?.family,
                 methods[0]?.needs ?? [],
-                fetched(methods[0]).includes(fromScript.get(name) ?? '\u0000'),
+                methods[0]?.script?.url,
+                methods[0]?.script?.run,
             ];
         });
 
-        // Then - none is refused, and each has one Linux method, its script from its maker, run as the user
+        // Then - none is refused, and each has one Linux method, the script at its maker's exact address, run as the user
         expect(said).toStrictEqual(
-            [...fromScript.keys()].map((name) => [name, [], 1, 'linux', [], true]),
+            [...fromScript].map(([name, url]) => [name, [], 1, 'linux', [], url, undefined]),
         );
     });
 });
