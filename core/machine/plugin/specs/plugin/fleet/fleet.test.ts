@@ -181,33 +181,37 @@ describe('fleet', () => {
             readOf('machinefiles/linux-dev.yaml').packs ?? [],
         );
 
-        // Then - every step ran in order, the gate host's two parts among them, agent-browser's after Bun's installer
-        // and at the version Bun answered
+        // Then - all ran in order: gate-host-root as root, then gate-host; agent-browser after Bun, at its answer
         expect(prepared.steps.map((step) => step.does())).toContain(checkedLater);
         const does = done.map((step) => step.does);
         expect([failed, does.length]).toStrictEqual([undefined, prepared.steps.length]);
-        const root = prepared.steps.filter((step) => step.does().includes('gate-host'));
-        expect(root.map((step) => [step.does(), step.root()])).toStrictEqual([
-            ['run the install script of @fleet/gate-host-root', true],
-            ['run the install script of @fleet/gate-host', false],
+        const gate = prepared.steps
+            .filter((step) => step.does().includes('gate-host'))
+            .map((step) => [step.does(), step.root()]);
+        expect([gate, does.filter((one) => one.includes('gate-host'))]).toStrictEqual([
+            [
+                ['run the install script of @fleet/gate-host-root', true],
+                ['run the install script of @fleet/gate-host', false],
+            ],
+            [
+                'run the install script of @fleet/gate-host-root',
+                'run the install script of @fleet/gate-host',
+            ],
         ]);
-        expect(
-            does.indexOf('run the install script of @fleet/gate-host-root'),
-        ).toBeLessThan(does.indexOf('run the install script of @fleet/gate-host'));
         const installer = does.findIndex((one) =>
             one.startsWith('run the install script of @spwn/bun'),
         );
         const browser = does.indexOf(
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         );
-        expect([installer !== -1, browser > installer]).toStrictEqual([true, true]);
-        expect(dev.ran.indexOf('bun pm view agent-browser --json')).toBeGreaterThan(
-            dev.ran.indexOf(`sh -c ${served(bunInstaller)}`),
-        );
-        expect([dev.held.has('bun'), dev.held.has('bun:agent-browser@1.0.0')]).toStrictEqual([
-            true,
-            true,
-        ]);
+        expect([
+            installer !== -1,
+            browser > installer,
+            dev.ran.indexOf('bun pm view agent-browser --json') >
+                dev.ran.indexOf(`sh -c ${served(bunInstaller)}`),
+            dev.held.has('bun'),
+            dev.held.has('bun:agent-browser@1.0.0'),
+        ]).toStrictEqual([true, true, true, true, true]);
     });
 
     // invariant: the gate host's root part reaches root only as the admin step its `needs: sudo` makes it; the same
