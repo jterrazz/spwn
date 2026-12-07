@@ -4,7 +4,8 @@ import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/con
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
-import { answered, hostKey, printed, unkeyed, unprinted } from './lockdown.ts';
+import { macOS } from '../../domain/machine.ts';
+import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
@@ -164,6 +165,27 @@ export async function rooted(
     } finally {
         await authorized.end(withoutCancel(context)).catch(() => undefined);
     }
+}
+
+// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the
+// password of `admin` is locked as root, through the one port of root, so a guest with no record runs nothing; a
+// step that answers another exit than 0 refuses. A macOS guest keeps it: the lockdown every machine made from its
+// image runs at each start takes it away before the network. Any other system is refused.
+export async function sealedFor(
+    context: Context,
+    host: Booting,
+    at: At,
+    system: string,
+): Promise<void> {
+    if (system === macOS) {
+        return;
+    }
+    if (system !== 'linux') {
+        throw new Error(
+            `${at.name} runs no system whose own login Spwn knows how to lock: ${system}`,
+        );
+    }
+    await rooted(context, host, at, [sealed]);
 }
 
 // invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over

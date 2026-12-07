@@ -26,6 +26,7 @@ import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
 import { pinned, shared } from '../domain/source.ts';
+import { beforeBoot, Booted } from './booted.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, unread, withoutCancel } from './opened.ts';
 
@@ -43,6 +44,7 @@ export class Hypervisor implements Contract {
     readonly technology: Technology;
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
+    readonly #booted = new Booted();
 
     constructor(technology: Technology) {
         this.technology = technology;
@@ -76,7 +78,14 @@ export class Hypervisor implements Contract {
             this.#drop(name);
             throw error;
         }
+        const boot = await beforeBoot(context, this.technology, { name, onto }).catch(
+            (error: unknown) => {
+                this.#drop(name);
+                throw error;
+            },
+        );
         await this.#onNetwork(context, name, { onto, run, shares });
+        this.#booted.made(name, boot);
     }
 
     async #onto(context: Context, name: string): Promise<string> {
@@ -187,6 +196,10 @@ export class Hypervisor implements Contract {
     }
 
     async located(context: Context, name: string): Promise<string> {
+        const booted = await this.#booted.located(context, this.technology, name);
+        if (booted !== undefined) {
+            return booted;
+        }
         for (const network of [bridged, behind]) {
             const found = await this.technology.address(context, name, network, foundWait);
             if (found !== '') {
@@ -264,7 +277,7 @@ export class Hypervisor implements Contract {
     }
 
     #next(name: string): number {
-        this.#proofs.delete(name);
+        this.#drop(name);
         const run = (this.#runs.get(name) ?? 0) + 1;
         this.#runs.set(name, run);
         return run;
@@ -278,5 +291,6 @@ export class Hypervisor implements Contract {
 
     #drop(name: string): void {
         this.#proofs.delete(name);
+        this.#booted.forget(name);
     }
 }

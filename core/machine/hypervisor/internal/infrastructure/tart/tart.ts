@@ -6,9 +6,11 @@ import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
 import { halted, missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
+import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { Names } from './lock.ts';
+import { neighboursIn, routedOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
@@ -280,17 +282,12 @@ export class Tart implements Technology {
         return { exit: ran.exit, output: ran.output };
     }
 
-    // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has
-    // none.
+    async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
+        const at = { files: this.#consoles.files, runs: this.#runs };
+        return await neighboursIn(context, at, name, onto);
+    }
+
     async interface(context: Context): Promise<string> {
-        const ran = await this.#runs.route(context);
-        if (ran.exit !== 0) {
-            return '';
-        }
-        const line = ran.output
-            .split('\n')
-            .map((one) => one.trim())
-            .find((one) => one.startsWith('interface: '));
-        return line === undefined ? '' : line.slice('interface: '.length).trim();
+        return await routedOnto(context, this.#runs);
     }
 }

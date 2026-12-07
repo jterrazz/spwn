@@ -46,12 +46,17 @@ const readByEveryBrick: readonly string[] = [
 ];
 
 // value: the same on the build Mac's plan: a plugin of the fleet, one of the store, the Bun package of a plugin of the
-// store only the fleet's pack `@fleet/agent-ready` names, and the setting of `@fleet/base`.
+// store only the fleet's pack `@fleet/agent-ready` names, the setting of `@fleet/base`, and the gate toolchain of the
+// fleet's pack `@fleet/macos-toolchain` with the plugins of the store it requires (plan amendment 210).
 const readOnAMac: readonly string[] = [
     'run the install script of @fleet/claude-code',
     'run the install script of @spwn/bun',
     'install agent-browser with bun for @spwn/agent-browser',
     'set git-identity to ',
+    'run the install script of @spwn/mise',
+    'run the install script of @spwn/rustup',
+    'run the install script of @fleet/mise-toolchain',
+    'run the install script of @fleet/pnpm-corepack',
 ];
 
 describe('fleet', () => {
@@ -142,7 +147,7 @@ describe('fleet', () => {
             names.includes('@fleet/guest-shell'),
             names.length,
             ended,
-        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 21, 0]);
+        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 22, 0]);
     }, 120_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its

@@ -7,7 +7,6 @@ import type { Order } from '../../../internal/domain/machine.ts';
 import { fingerprint, Keyed, unkeyed } from '../../../internal/infrastructure/own/lockdown.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { shippedOf } from '../__setup__/guest.ts';
-import { code, owned, pinned } from '../__setup__/owned.ts';
 import {
     deviceLine,
     dialing,
@@ -16,8 +15,9 @@ import {
     keyless,
     lined,
     started,
-} from './__setup__/keyed.ts';
-import type { Dialing } from './__setup__/keyed.ts';
+} from '../__setup__/keyed.ts';
+import type { Dialing } from '../__setup__/keyed.ts';
+import { code, owned, pinned } from '../__setup__/owned.ts';
 
 const context = background();
 

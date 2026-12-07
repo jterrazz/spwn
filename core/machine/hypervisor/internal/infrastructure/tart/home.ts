@@ -13,6 +13,9 @@ export const programs = '/usr/bin:/bin:/usr/sbin:/sbin';
 // value: the program that says the Mac's routes, by its absolute path.
 export const route = '/sbin/route';
 
+// value: the program that says the Mac's table of neighbours, by its absolute path.
+export const neighbour = '/usr/sbin/arp';
+
 // value: whether a path is absolute and written as Go's `filepath.Clean` would leave it.
 export function clean(path: string): boolean {
     if (path === '/') {

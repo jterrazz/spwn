@@ -14,8 +14,8 @@ import { bunPlaced, rootOf } from '../__setup__/world.adapter.ts';
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main at 0cf638088bb2942e8ffb6d6cf356900d02996553 that `@fleet/linux-dev` reads:
-// the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
+// value: the files of studio-fleet's main that `@fleet/linux-dev` and `@fleet/macos-build` read: the Machinefiles, their
+// packs and the plugins of the fleet they name, copied as they are.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
 // value: what the proof reads of a file of the fleet: the packs of a Machinefile, the plugins of a pack, and what a
@@ -164,6 +164,33 @@ describe('fleet', () => {
         expect(named.filter((name) => !answered.includes(name))).toStrictEqual([
             '@spwn/git-identity',
         ]);
+    });
+
+    // invariant: every plugin of the store the fleet's build Mac installs, its gate toolchain among them, plans on a fresh
+    // Mac of the world, alone and all together, so `machinefile plan` of `@fleet/macos-build` is refused by no plugin of
+    // the store (plan amendment 210).
+    test('every plugin of the store @fleet/macos-build installs plans on macOS, alone and all together, mise and rustup among them', async () => {
+        // Given - the store's plugins the fleet's build Mac installs, read from its files
+        const named = storePluginsOf('machinefiles/macos-build.yaml');
+
+        // When - each is planned alone on a fresh Mac of the world, then all of them together
+        const alone: (readonly [string, number, string])[] = [];
+        for (const name of named) {
+            const [exit, , refused] = await planOf(inWorld('macos'), name);
+            alone.push([name, exit, refused]);
+        }
+        const [exit, , refused] = await planOf(inWorld('macos'), ...named);
+
+        // Then - the set is the build Mac's, and every plan answers
+        expect(named).toStrictEqual([
+            '@spwn/agent-browser',
+            '@spwn/git',
+            '@spwn/git-identity',
+            '@spwn/mise',
+            '@spwn/rustup',
+        ]);
+        expect(alone).toStrictEqual(named.map((name) => [name, 0, ''] as const));
+        expect([exit, refused]).toStrictEqual([0, '']);
     });
 
     // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and

@@ -12,15 +12,15 @@ import {
 import { noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
-import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
+import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
-import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
+import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
-import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
+import { fingerprint, lockdown, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
 import type { Record } from './record.ts';
@@ -28,6 +28,7 @@ import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
+import { unseen, Window } from './window.ts';
 
 export type { Keys } from './lockdown.ts';
 export type { Home, SSH } from './ssh.ts';
@@ -45,6 +46,8 @@ export class Host {
     readonly grace: number;
     readonly look: number;
     readonly boot: number;
+    // value: the machines booted onto the network at their last start, each waited for within its window.
+    readonly onNetwork: Window;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
     forget: Forgetting | undefined;
@@ -69,6 +72,7 @@ export class Host {
         readonly grace?: number;
         readonly look?: number;
         readonly open: (context: Context) => Promise<Hypervisor>;
+        readonly reached?: number;
         readonly root?: Root;
         readonly shelf: Shelf;
     }) {
@@ -78,6 +82,7 @@ export class Host {
         this.grace = given.grace ?? 0;
         this.look = given.look ?? 0;
         this.boot = given.boot ?? 0;
+        this.onNetwork = new Window(given.reached ?? 0);
         this.root = given.root;
         this.shelf = given.shelf;
     }
@@ -103,9 +108,16 @@ export class Host {
         const opened = await this.open(context);
         const address = await opened.located(context, name);
         if (address === '') {
-            throw new Error('no address of it was found');
+            throw new Error(this.onNetwork.holds(name) ? unseen : 'no address of it was found');
         }
         return address;
+    }
+
+    // value: a machine just started, dialed within the window after a boot onto the network, else while sshd refuses.
+    async dialBooted(context: Context, name: string, print: string): Promise<Shell> {
+        const dial = async (): Promise<Shell> => await this.dial(context, name, print);
+        const listening = async (): Promise<Shell> => await listened(context, this, dial);
+        return await this.onNetwork.dial(context, name, dial, listening);
     }
 
     // invariant: the fleet is the guests that hold a record, in the order of the ids: a guest of the folder with no
@@ -144,6 +156,7 @@ export class Host {
         const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
+        this.onNetwork.closed(name);
         if (locked) {
             await opened
                 .start(context, name, {
@@ -156,6 +169,7 @@ export class Host {
                         ? unlocked.because(name, error)
                         : error;
                 });
+            this.onNetwork.opened(name);
             await still(context, shared, at);
             return;
         }
@@ -174,6 +188,7 @@ export class Host {
     }
 
     async stop(context: Context, name: string): Promise<void> {
+        this.onNetwork.closed(name);
         await stopped(context, this, { name, opened: await this.open(context) });
     }
 
@@ -238,20 +253,8 @@ export class Host {
         await this.book.delete(context, name);
     }
 
-    // invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the
-    // password of `admin` is locked as root, through the one port of root, so a guest with no record runs nothing; a
-    // step that answers another exit than 0 refuses. A macOS guest keeps it: the lockdown every machine made from its
-    // image runs at each start takes it away before the network. Any other system is refused.
     async seal(context: Context, name: string, system: string): Promise<void> {
-        if (system === macOS) {
-            return;
-        }
-        if (system !== 'linux') {
-            throw new Error(
-                `${name} runs no system whose own login Spwn knows how to lock: ${system}`,
-            );
-        }
-        await rooted(context, this, { name, opened: await this.open(context) }, [sealed]);
+        await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
     // invariant: a rename writes the new name in the machine's record alone: its id, its guest and every row the memory
@@ -289,12 +292,7 @@ export class Host {
         await edited(context, this.ssh, this.home, false);
     }
 
-    // value: whether a host key, its line `ssh-ed25519` then its key, is pinned in the record of a machine of this Mac.
     async pinnedKey(context: Context, line: string): Promise<boolean> {
-        if (!hostKey.test(line)) {
-            return false;
-        }
-        const listed = await this.book.list(context).catch(() => undefined);
-        return listed?.[0].some((entry) => entry.document.host_key === line) === true;
+        return await pinnedIn(context, this.book, line);
     }
 }

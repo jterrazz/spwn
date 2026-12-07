@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'rustup, the installer of Rust and its toolchains.'
+summary: 'rustup, the installer of Rust and its toolchains: on Debian its package, on macOS the 1.29.3 rustup-init of its maker for arm64, checked by its sum before anything is written, with no toolchain of its own.'
 provides:
     - rustup
     - cargo
@@ -10,3 +10,18 @@ app:
               - sudo
           apt:
               - rustup
+        - os: macos
+          script:
+              run: |
+                  set -eu
+                  case "$(uname -s)-$(uname -m)" in
+                    Darwin-arm64) target=aarch64-apple-darwin; want=63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f ;;
+                    *) echo "rustup: no rustup-init of 1.29.3 is pinned for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+                  esac
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/rustup-init" "https://static.rust-lang.org/rustup/archive/1.29.3/$target/rustup-init"
+                  got=$(shasum -a 256 "$tmp/rustup-init")
+                  [ "${got%% *}" = "$want" ] || { echo "rustup: rustup-init is not the one pinned" >&2; exit 1; }
+                  chmod 0755 "$tmp/rustup-init"
+                  "$tmp/rustup-init" -y --no-modify-path --default-toolchain none --profile minimal
+                  "$HOME/.cargo/bin/rustup" --version

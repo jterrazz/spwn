@@ -92,7 +92,9 @@ export type Start = {
 //
 // invariant: a command that ran in the guest and failed is an answer, with its exit status; a failure is a command that
 // could not run there. The address a guest that runs is reached at is the one on the network when it runs there, else
-// behind the Mac, empty when it leased none; it proves nothing of who answers at it. The address a share reaches is the
+// behind the Mac, empty when it leased none; it proves nothing of who answers at it. A guest this engine booted onto
+// the network is reached only at an address of its own hardware address newer than that boot, empty until one is seen,
+// never at one an earlier boot left (plan amendment 210). The address a share reaches is the
 // lease list's alone, for a guest that runs, never the wire's.
 //
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
