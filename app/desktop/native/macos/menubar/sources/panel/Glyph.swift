@@ -1,7 +1,8 @@
 import AppKit
 
-// invariant: the item's mark is S3b's front silhouette, the Dock icon of round 15 filled with its eye knocked out, its
-// invariant: cloth hem's waves deepened to read at 16 px (the owner's pick of 2026-12-07), drawn from the SVGs of
+// invariant: the item's mark is S3b's front silhouette made symmetric, the Dock icon of round 15 filled with its eye
+// invariant: knocked out, its cloth hem's waves mirrored and deepened to read at 16 px (the owner, 2026-12-07: "forme de
+// invariant: l'icône symétrique"), drawn from the SVGs of
 // invariant: `icons/source/` point for point in an 18 pt frame, black on alpha, a template macOS tints
 // invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
 // invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
@@ -32,26 +33,27 @@ public enum Glyph {
         case curve(NSPoint, NSPoint, NSPoint)
     }
 
-    // value: the ghost on the 18 pt frame, from its left foot: up the flared left wall, the head's two cubics, down the
-    // value: right wall, then the hem from right to left, each cubic `(to, control 1, control 2)`: the right foot's lobe,
-    // value: two notches and two lobes growing toward the back, and the left foot curling up into the wall.
+    // value: the ghost on the 18 pt frame, mirrored about x = 9, from its left foot: up the flared left wall, the head's
+    // value: two cubics, down the right wall, then the hem from right to left, each cubic `(to, control 1, control 2)`:
+    // value: the right foot's lobe, a notch, the centre lobe a little shorter, a notch, the left foot's lobe, and the
+    // value: left foot curling up into the wall. The eye is on the axis.
     static let foot = NSPoint(x: 1.044, y: 14.39)
     static let outline: [Edge] = [
         .line(NSPoint(x: 1.778, y: 7.687)),
         .curve(NSPoint(x: 9, y: 1.2), NSPoint(x: 1.778, y: 3.795), NSPoint(x: 4.667, y: 1.2)),
         .curve(NSPoint(x: 16.222, y: 7.687), NSPoint(x: 13.333, y: 1.2), NSPoint(x: 16.222, y: 3.795)),
-        .line(NSPoint(x: 16.999, y: 14.39)),
-        .curve(NSPoint(x: 16.173, y: 15.646), NSPoint(x: 17.095, y: 15.212), NSPoint(x: 16.752, y: 15.646)),
-        .curve(NSPoint(x: 12.657, y: 13.561), NSPoint(x: 14.893, y: 15.646), NSPoint(x: 13.937, y: 13.561)),
-        .curve(NSPoint(x: 9.141, y: 16.323), NSPoint(x: 11.377, y: 13.561), NSPoint(x: 10.421, y: 16.323)),
-        .curve(NSPoint(x: 5.624, y: 13.41), NSPoint(x: 7.861, y: 16.323), NSPoint(x: 6.904, y: 13.41)),
-        .curve(NSPoint(x: 2.108, y: 17), NSPoint(x: 4.345, y: 13.41), NSPoint(x: 3.388, y: 17)),
+        .line(NSPoint(x: 16.956, y: 14.39)),
+        .curve(NSPoint(x: 15.892, y: 17), NSPoint(x: 17.125, y: 15.931), NSPoint(x: 16.977, y: 17)),
+        .curve(NSPoint(x: 12.4, y: 13.45), NSPoint(x: 14.621, y: 17), NSPoint(x: 13.671, y: 13.45)),
+        .curve(NSPoint(x: 9, y: 16.4), NSPoint(x: 11.162, y: 13.45), NSPoint(x: 10.238, y: 16.4)),
+        .curve(NSPoint(x: 5.6, y: 13.45), NSPoint(x: 7.762, y: 16.4), NSPoint(x: 6.838, y: 13.45)),
+        .curve(NSPoint(x: 2.108, y: 17), NSPoint(x: 4.329, y: 13.45), NSPoint(x: 3.379, y: 17)),
         .curve(NSPoint(x: 1.044, y: 14.39), NSPoint(x: 1.023, y: 17), NSPoint(x: 0.875, y: 15.931)),
     ]
     // value: how far a curve may stray from its true line when flattened, in points: the default 0.6 cuts a corner of
     // value: a 16 px mark by a quarter of a pixel.
     static let flatness: CGFloat = 0.01
-    static let eye = NSPoint(x: 10.903, y: 6.822)
+    static let eye = NSPoint(x: 9, y: 6.822)
     static let eyeRadius: CGFloat = 2.508
 
     // value: the need's dot at the ghost's bottom right corner, and the room cut around it so it reads apart from the body.
