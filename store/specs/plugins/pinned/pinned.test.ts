@@ -24,7 +24,7 @@ const versioned = /\d+\.\d+\.\d+/u;
 const sum = /\bwant=[0-9a-f]{64}\b/u;
 
 // value: the test a body checks its archive by: what it hashed compared to `want`, the run stopped when they differ.
-const check = /=\s*"\$want"\s*\]\s*\|\|/u;
+const check = /\s=\s*"\$want"\s*\]\s*\|\|/u;
 
 // value: the first word of a line that writes outside the folder an archive is fetched into.
 const write = /^\s*(?:install|tar|unzip|ln|mv|cp|mkdir)\s/mu;

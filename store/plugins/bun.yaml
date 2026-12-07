@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'The Bun runtime, which also installs the commands written for it: the 1.4.5 archive of its maker, checked by its sum before anything is written, in ~/.bun/bin.'
+summary: 'The Bun runtime, which also installs the commands written for it.'
 internal: true
 provides:
     - bun
