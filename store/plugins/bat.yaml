@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'bat, cat with syntax colors and git marks; Debian calls its command batcat.'
+provides:
+    - batcat
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - bat

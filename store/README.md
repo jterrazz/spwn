@@ -34,7 +34,7 @@ A plugin may also declare one `service`: a service of the host that an agent is 
 | `homebrew`      | yes |                        |                 | plumbing: `internal`, what installs the others on macOS |
 | `x`             |     |                        |                 | illustrative: a `service` of the host, with its cookies |
 
-These are a handful, to show the shape. The pack and the template shown are illustrative too: their contents decide nothing. Every other one comes the same way, from the documents of the catalogue: [the map](../docs/reference/map.md) says where each family of them is before it moves.
+These are a handful, to show the shape. Beside them ship the generic tools of a Linux bench, so a fleet names `@spwn/<tool>` and keeps only what is one person's (`specs/plugins/generic/`): `ripgrep`, `fd`, `bat`, `eza`, `tmux`, `zstd`, `gh`, `jq`, `hyperfine`, `build-essential`, `docker` and `rustup`, installed on Debian by apt as root, and `mise` and `uv`, installed in the home by the script of their makers, fetched from its exact address; none has a method for macOS until Homebrew installs a formula. The pack and the template shown are illustrative too: their contents decide nothing. Every other one comes the same way, from the documents of the catalogue: [the map](../docs/reference/map.md) says where each family of them is before it moves.
 
 ## A setting that needs code: its effect
 

@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'ripgrep, the search through files that minds `.gitignore`.'
+provides:
+    - rg
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - ripgrep
