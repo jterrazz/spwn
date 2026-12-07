@@ -366,6 +366,59 @@
       [
           '6:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
       ]
+- does: 'a script fetched from its address and written for bash'
+  proves:
+      - 'app.methods.script.url accepted'
+      - 'app.methods.script.shell accepted'
+      - 'app.methods.script.shell word.bash'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install', shell: bash}
+- does: 'a script fetched from its address that names the shell sh'
+  proves: ['app.methods.script.shell word.sh']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install', shell: sh}
+- does: 'a script fetched from its address that names no shell'
+  proves: ['app.methods.script.shell absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install'}
+- does: 'a shell written as a list'
+  proves: ['app.methods.script.shell wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install', shell: [bash]}
+  says: ['6:64: `app.methods[0].script.shell` is a list, where a word is expected']
+- does: 'a shell that is neither sh nor bash'
+  proves: ['app.methods.script.shell no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install', shell: zsh}
+  says:
+      [
+          '6:64: `app.methods[0].script.shell` is `zsh`, and it is one of `sh`, `bash`; the nearest is `sh`',
+      ]
 - does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
   proves: ['settings.effect effect']
   given: |

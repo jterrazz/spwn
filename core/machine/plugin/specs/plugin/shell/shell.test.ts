@@ -86,11 +86,7 @@ describe('shell', () => {
         // When - both are planned, and the bash one is installed handed the digest of the sh plan
         const [shDigest, shSteps] = planOf(await bySh.dev.command(...planning('fetched')));
         const [bashDigest, bashSteps] = planOf(await byBash.dev.command(...planning('fetched')));
-        const crossed = await byBash.dev.command(
-            ...installing('fetched'),
-            '--seen',
-            shDigest,
-        );
+        const crossed = await byBash.dev.command(...installing('fetched'), '--seen', shDigest);
 
         // Then - the bash plan names its shell, the digests differ, and the crossed digest is refused before anything ran
         expect([

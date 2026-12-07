@@ -62,10 +62,11 @@ It has exactly one way: exactly one of `apt`, `cask`, `formula`, `bun`, `script`
 
 A script that installs an app.
 
-| Key   | Holds             | Presence       | What it is                                        |
-| ----- | ----------------- | -------------- | ------------------------------------------------- |
-| `url` | text, never empty | one of a group | The address the script is fetched from, then run. |
-| `run` | text, never empty | one of a group | The command line run as it is written.            |
+| Key     | Holds               | Presence       | What it is                                                                                                                                         |
+| ------- | ------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`   | text, never empty   | one of a group | The address the script is fetched from, then run.                                                                                                  |
+| `run`   | text, never empty   | one of a group | The command line run as it is written.                                                                                                             |
+| `shell` | one of `sh`, `bash` | optional       | The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none. |
 
 It is fetched from a `url` or written as a `run`: exactly one of `url`, `run`.
 

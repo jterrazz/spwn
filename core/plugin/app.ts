@@ -13,10 +13,12 @@ import {
 import type { Type } from '../kernel/schema/schema.ts';
 import { filled, needs, some, sudo, ways } from './words.ts';
 
-// value: a script that installs an app: fetched from `url` or written as `run`, one of the two.
+// value: a script that installs an app: fetched from `url` or written as `run`, one of the two; a fetched one names
+// the shell it is written for, `sh` when it names none (plan amendment 203 (a)).
 export type Script = {
     readonly url?: string;
     readonly run?: string;
+    readonly shell?: 'bash' | 'sh' | undefined;
 };
 
 // value: how an app is installed on one system: the system, by `os` or `family`, what it asks of the machine, and
@@ -46,9 +48,19 @@ const source = exactlyOne('source', 'is fetched from a `url` or written as a `ru
 const system = exactlyOne('system', 'names one system, by `os` or by `family`');
 const one = exactlyOne('way', 'has exactly one way');
 
+const shells: Type<'bash' | 'sh'> = enumOf(
+    { says: 'the POSIX shell of the system', value: 'sh' },
+    { says: 'bash', value: 'bash' },
+);
+
 const script: Type<Script> = object('a script', 'A script that installs an app.', {
     url: arm(source, filled, 'The address the script is fetched from, then run.', effect),
     run: arm(source, filled, 'The command line run as it is written.', effect),
+    shell: optional(
+        shells,
+        'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
+        effect,
+    ),
 });
 
 const systems: Type<'any' | 'macos'> = enumOf(
