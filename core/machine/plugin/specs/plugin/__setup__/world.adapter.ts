@@ -45,8 +45,9 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
     ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
 ]);
 
-// value: the address Bun's own installer is served at, which the store's `@spwn/bun` fetches.
-export const bunInstaller = 'https://bun.sh/install';
+// value: the words by which the store's `@spwn/bun` writes Bun where the user's PATH finds it, once its pinned archive
+// passed its sum (plan amendment 205): a script that holds them puts Bun on the machine of the world.
+export const bunPlaced = '"$HOME/.bun/bin/bun"';
 
 // value: what an address of the world serves: a script that says which installer it is.
 export function served(address: string): string {
@@ -57,10 +58,12 @@ export function served(address: string): string {
 export const brewInstaller = 'https://brew.example/install.sh';
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
-const installers = new Map([
-    [served(bunInstaller), 'bun'],
-    [served(brewInstaller), 'brew'],
-]);
+const installers = new Map([[served(brewInstaller), 'brew']]);
+
+// value: the program a script puts on the machine, by its served bytes or by the words that place Bun.
+function installedBy(body: string): string | undefined {
+    return installers.get(body) ?? (body.includes(bunPlaced) ? 'bun' : undefined);
+}
 
 // value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
 const confined = '/usr/bin/sandbox-exec';
@@ -138,7 +141,7 @@ function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 }
 
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
-// ends well, and Bun's own installer puts Bun on the machine.
+// ends well, and the store's pinned archive of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'curl' && args.length === 5 && args[3] === '=https') {
@@ -149,7 +152,7 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         args[0] === '-c' &&
         args.length === 2
     ) {
-        const installer = installers.get(args[1] ?? '');
+        const installer = installedBy(args[1] ?? '');
         if (installer !== undefined) {
             state.held.add(installer);
         }
@@ -208,7 +211,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 
 // value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
 // Homebrew hold one package of every name asked, at a version, and it holds none installed (`dpkg-query` knows none,
-// `brew list` lists none). It holds no Bun until Bun's own installer ran on it; then Bun's registry holds one package
+// `brew list` lists none). It holds no Bun until the store's pinned archive of Bun ran on it; then Bun's registry holds one package
 // of every name asked, at 1.0.0, unless `registry` says otherwise. What a step installs is on it after. Every command
 // no plan asks answers as a program the machine lacks.
 export class World extends Machine {

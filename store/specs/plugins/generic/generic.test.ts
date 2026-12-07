@@ -21,11 +21,12 @@ const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
     ['zstd', ['zstd']],
 ]);
 
-// value: the generic tools a Linux machine installs in the home by the script of their own makers, each fetched over
-// https from exactly this address, so the consent record hashes the very bytes that run (plan amendment 197).
-const fromScript: ReadonlyMap<string, string> = new Map([
-    ['mise', 'https://mise.run'],
-    ['uv', 'https://astral.sh/uv/install.sh'],
+// value: the generic tools a Linux machine installs in the home from a release of their own makers, each fetched over
+// https from exactly this release and checked by its sha256 before anything is written, so the bytes the owner
+// consents to are the plugin's own (plan amendments 197 and 205).
+const fromRelease: ReadonlyMap<string, string> = new Map([
+    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/'],
+    ['uv', 'https://github.com/astral-sh/uv/releases/download/0.13.13/'],
 ]);
 
 // value: what the spec reads of a method of a plugin: its system, its needs and its way.
@@ -95,30 +96,32 @@ describe('generic', () => {
         );
     });
 
-    // invariant: each generic tool that installs in the home is a plugin of the store whose one Linux method runs its
-    // maker's script, fetched from its exact https address and never piped from words the method runs itself, never as
-    // root.
-    test('every generic tool installed in the home runs the script of its maker over https, never as root', () => {
-        // Given - each generic tool a script installs, read from the store
-        const read = [...fromScript.keys()].map((name) => [name, readOf(name)] as const);
+    // invariant: each generic tool that installs in the home is a plugin of the store whose one Linux method installs
+    // its maker's release archive, written in the method and fetched from that exact release, never a script its maker
+    // serves at an address and may change any day, never as root (plan amendment 205, PIN-INSTALLERS).
+    test('every generic tool installed in the home installs a release of its maker written in its method, never as root', () => {
+        // Given - each generic tool a release installs, read from the store
+        const read = [...fromRelease.keys()].map((name) => [name, readOf(name)] as const);
 
         // When - each one's methods are read
         const said = read.map(([name, { manifest, refusals }]) => {
             const methods = manifest?.app?.methods ?? [];
+            const [first] = methods;
+            const script = first?.script ?? {};
             return [
                 name,
                 refusals,
                 methods.length,
-                methods[0]?.family,
-                methods[0]?.needs ?? [],
-                methods[0]?.script?.url,
-                methods[0]?.script?.run,
+                first?.family,
+                first?.needs ?? [],
+                script.url,
+                (script.run ?? '').includes(fromRelease.get(name) ?? ' '),
             ];
         });
 
-        // Then - none is refused, and each has one Linux method, the script at its maker's exact address, run as the user
+        // Then - none is refused, and each has one Linux method, its release written in it, run as the user
         expect(said).toStrictEqual(
-            [...fromScript].map(([name, url]) => [name, [], 1, 'linux', [], url, undefined]),
+            [...fromRelease.keys()].map((name) => [name, [], 1, 'linux', [], undefined, true]),
         );
     });
 });

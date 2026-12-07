@@ -9,5 +9,26 @@ app:
     methods:
         - os: any
           script:
-              url: https://bun.sh/install
-              shell: bash
+              run: |
+                  set -eu
+                  case "$(uname -s)-$(uname -m)" in
+                    Linux-aarch64 | Linux-arm64) target=linux-aarch64; want=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;;
+                    Linux-x86_64 | Linux-amd64)
+                      if grep -qw avx2 /proc/cpuinfo; then
+                        target=linux-x64; want=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+                      else
+                        target=linux-x64-baseline; want=dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463
+                      fi ;;
+                    Darwin-arm64) target=darwin-aarch64; want=b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10 ;;
+                    *) echo "bun: no build of 1.4.5 is pinned for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+                  esac
+                  command -v unzip >/dev/null 2>&1 || { echo "bun: unzip opens Bun's archive, as it does for Bun's own installer, and this machine has none" >&2; exit 1; }
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/bun.zip" "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-$target.zip"
+                  if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp/bun.zip"); else got=$(shasum -a 256 "$tmp/bun.zip"); fi
+                  [ "${got%% *}" = "$want" ] || { echo "bun: the archive is not the one pinned" >&2; exit 1; }
+                  unzip -q "$tmp/bun.zip" -d "$tmp"
+                  mkdir -p "$HOME/.bun/bin"
+                  install -m 0755 "$tmp/bun-$target/bun" "$HOME/.bun/bin/bun"
+                  ln -sf bun "$HOME/.bun/bin/bunx"
+                  "$HOME/.bun/bin/bun" --version

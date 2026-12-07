@@ -33,13 +33,9 @@ const archive = '/tmp/spwn-apt.proof';
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
-// value: the addresses whose installer is a script of bash, as their makers served it on 2026-12-07: Claude Code's,
-// Bun's and Homebrew's start `#!/bin/bash` or `#!/usr/bin/env bash` and test in `[[` (MF day M1, plan amendment 203).
-const bashed = new Set([
-    'https://brew.sh/install.sh',
-    'https://bun.sh/install',
-    'https://claude.ai/install.sh',
-]);
+// value: the addresses whose installer is a script of bash, as its maker served it on 2026-12-07: Homebrew's starts
+// `#!/bin/bash` and tests in `[[` (MF day M1, plan amendment 203).
+const bashed = new Set(['https://brew.sh/install.sh']);
 
 // value: what an address of the guest's network serves: a script that says which installer it is, written for bash
 // where its maker writes it so.
@@ -50,11 +46,23 @@ function served(address: string): string {
 }
 
 // value: the program each installer puts on the guest once it ran, by the address that served it.
-const installers = new Map([
-    [served('https://bun.sh/install'), 'bun'],
-    [served('https://brew.sh/install.sh'), 'brew'],
-    [served('https://claude.ai/install.sh'), 'claude'],
+const installers = new Map([[served('https://brew.sh/install.sh'), 'brew']]);
+
+// value: the program a script written in its plugin puts on the guest, by the words that place it where the user's
+// PATH finds it once its pinned archive passed its sum: the store's Bun and the fleet's Claude Code (plan amendment
+// 205).
+const pinnedPlaces = new Map([
+    ['"$HOME/.bun/bin/bun"', 'bun'],
+    ['"$HOME/.local/bin/claude"', 'claude'],
 ]);
+
+// value: the program a script puts on the guest, by its served bytes or by the words that place it.
+function installedBy(body: string): string | undefined {
+    return (
+        installers.get(body) ??
+        [...pinnedPlaces].find(([words]) => body.includes(words))?.[1]
+    );
+}
 
 const done: Ran = { exit: 0, output: '' };
 
@@ -190,7 +198,7 @@ function script(state: State, argv: readonly string[]): Ran | undefined {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
             return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
         }
-        const installer = installers.get(args[1] ?? '');
+        const installer = installedBy(args[1] ?? '');
         if (installer !== undefined) {
             state.held.push(installer);
         }

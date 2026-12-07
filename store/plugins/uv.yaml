@@ -1,9 +1,23 @@
 kind: plugin
-summary: 'uv, the Python package and project manager, in the home.'
+summary: 'uv, the Python package and project manager, in the home: the 0.13.13 archive of its maker, checked by its sum before anything is written, uv and uvx in ~/.local/bin.'
 provides:
     - uv
 app:
     methods:
         - family: linux
           script:
-              url: https://astral.sh/uv/install.sh
+              run: |
+                  set -eu
+                  case "$(uname -m)" in
+                    aarch64 | arm64) target=aarch64-unknown-linux-gnu; want=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e ;;
+                    x86_64 | amd64) target=x86_64-unknown-linux-gnu; want=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9 ;;
+                    *) echo "uv: no build of 0.13.13 is pinned for $(uname -m)" >&2; exit 1 ;;
+                  esac
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/uv.tar.gz" "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-$target.tar.gz"
+                  got=$(sha256sum "$tmp/uv.tar.gz")
+                  [ "${got%% *}" = "$want" ] || { echo "uv: the archive is not the one pinned" >&2; exit 1; }
+                  tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "uv-$target/uv" "uv-$target/uvx"
+                  mkdir -p "$HOME/.local/bin"
+                  install -m 0755 "$tmp/uv-$target/uv" "$tmp/uv-$target/uvx" "$HOME/.local/bin/"
+                  "$HOME/.local/bin/uv" --version

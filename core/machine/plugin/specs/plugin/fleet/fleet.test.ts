@@ -8,13 +8,13 @@ import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { bunInstaller, rootOf, served } from '../__setup__/world.adapter.ts';
+import { bunPlaced, rootOf } from '../__setup__/world.adapter.ts';
 
 // value: the step of agent-browser a plan names before Bun is on the machine.
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main at 2a62675681d0e45ca69e1121054a6a72002ef066 that `@fleet/linux-dev` reads:
+// value: the files of studio-fleet's main at 0cf638088bb2942e8ffb6d6cf356900d02996553 that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
@@ -212,14 +212,17 @@ describe('fleet', () => {
         const browser = does.indexOf(
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         );
+        const placed = dev.ran.findIndex(
+            (one) => one.startsWith('/bin/sh -c ') && one.includes(bunPlaced),
+        );
         expect([
             installer !== -1,
             browser > installer,
-            dev.ran.indexOf('bun pm view agent-browser --json') >
-                dev.ran.indexOf(`/bin/bash -c ${served(bunInstaller)}`),
+            placed !== -1,
+            dev.ran.indexOf('bun pm view agent-browser --json') > placed,
             dev.held.has('bun'),
             dev.held.has('bun:agent-browser@1.0.0'),
-        ]).toStrictEqual([true, true, true, true, true]);
+        ]).toStrictEqual([true, true, true, true, true, true]);
     });
 
     // invariant: the fleet's guest-shell adds its user to the group docker, so planned alone it installs Docker first,

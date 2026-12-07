@@ -13,7 +13,7 @@ import { answers, homed, inTree, opened, placed, soon, told } from '../../__setu
 import type { Place } from '../../__setup__/homes.ts';
 import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
 
-// value: the files of studio-fleet's main at 2a62675681d0e45ca69e1121054a6a72002ef066, copied as they are, its READMEs
+// value: the files of studio-fleet's main at 0cf638088bb2942e8ffb6d6cf356900d02996553, copied as they are, its READMEs
 // left out: its Machinefiles, its packs and its plugins.
 const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
 
@@ -180,12 +180,17 @@ export function dataOf(stdout: string, name: string): unknown {
     return typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined;
 }
 
-// value: the openings given that a step of the plan or the apply answered opens its `does` with, in their order.
-export function readBy(stdout: string, openings: readonly string[]): readonly string[] {
+// value: the `does` of every step the plan or the apply answered, in their order.
+export function doesOf(stdout: string): readonly string[] {
     const steps = dataOf(stdout, 'steps');
-    const does = (Array.isArray(steps) ? steps : []).map((step: unknown) =>
+    return (Array.isArray(steps) ? steps : []).map((step: unknown) =>
         typeof step === 'object' && step !== null ? String(Reflect.get(step, 'does')) : '',
     );
+}
+
+// value: the openings given that a step of the plan or the apply answered opens its `does` with, in their order.
+export function readBy(stdout: string, openings: readonly string[]): readonly string[] {
+    const does = doesOf(stdout);
     return openings.filter((opening) => does.some((one) => one.startsWith(opening)));
 }
 
