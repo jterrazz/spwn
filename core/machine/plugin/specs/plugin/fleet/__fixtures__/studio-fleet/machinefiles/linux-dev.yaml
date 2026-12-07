@@ -1,0 +1,8 @@
+kind: machinefile
+summary: 'A Linux bench, made from @spwn/ubuntu-24.04: the shell, the pinned toolchain, the agents and the gates.'
+extends: '@fleet/base'
+packs:
+    - '@fleet/shell'
+    - '@fleet/toolchain'
+    - '@fleet/agent-ready'
+    - '@fleet/linux-bench'

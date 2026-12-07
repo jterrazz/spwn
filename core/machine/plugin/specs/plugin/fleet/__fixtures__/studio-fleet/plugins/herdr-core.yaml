@@ -1,0 +1,23 @@
+kind: plugin
+summary: 'herdr-core, the terminal core the owner reaches a bench through, at 0.1.21, checked by its sum before anything is written, in ~/.local/bin.'
+provides:
+    - herdr-core
+app:
+    methods:
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  case "$(uname -m)" in
+                    aarch64 | arm64) target=linux-aarch64; want=e844a2bfab48a226097679d076bc83042fe57fccef5387ef802e5b24e78b529a ;;
+                    x86_64 | amd64) target=linux-x86_64; want=78424755c10a40dde38a0bdb55c20ac19706e9ae05ed68fc2acf1fcff0d941c1 ;;
+                    *) echo "herdr-core: no build of 0.1.21 for $(uname -m)" >&2; exit 1 ;;
+                  esac
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/hc.tar.gz" "https://releases.herdr.dev/core/0.1.21/herdr-core-$target.tar.gz"
+                  [ "$(sha256sum "$tmp/hc.tar.gz" | cut -d' ' -f1)" = "$want" ] || { echo "herdr-core: the archive is not the one pinned" >&2; exit 1; }
+                  tar -xzf "$tmp/hc.tar.gz" -C "$tmp" herdr-core
+                  mkdir -p "$HOME/.local/bin"
+                  install -m 0755 "$tmp/herdr-core" "$HOME/.local/bin/herdr-core"
+                  [ -e "$HOME/.local/bin/hc" ] || ln -s herdr-core "$HOME/.local/bin/hc"
+                  "$HOME/.local/bin/herdr-core" --version

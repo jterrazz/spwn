@@ -1,0 +1,10 @@
+kind: pack
+summary: 'The pinned toolchain every gate needs: the compilers, the pinned languages and Bun, pnpm, Rust, uv.'
+plugins:
+    - '@spwn/build-essential'
+    - '@fleet/mise-toolchain'
+    - '@fleet/bun-pinned'
+    - '@fleet/pnpm-corepack'
+    - '@spwn/rustup'
+    - '@spwn/uv'
+    - '@spwn/hyperfine'

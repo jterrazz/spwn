@@ -228,6 +228,28 @@ describe('program', () => {
         expect(none).toBeUndefined();
     });
 
+    // invariant: the brick names a plugin by its Library name, and the store the program carries is the source `spwn`:
+    // a file of `@spwn/p` is read below `p`'s own folder, and a plugin of another source keeps no file of this store
+    // (MF day M1: `@spwn/zed`'s files were looked for under `plugins/@spwn/zed/`, plan amendment 198).
+    test("a file the store keeps for a plugin is read by the plugin's Library name, and none for a plugin of another source", async () => {
+        // Given - a carried store whose plugin `p` keeps a file
+        const encoder = new TextEncoder();
+        const { grounds } = await laidOut(
+            new Map([
+                ['plugins/p.yaml', encoder.encode("kind: plugin\nsummary: 'P.'\n")],
+                ['plugins/p/settings.json', encoder.encode('{"theme":"dark"}\n')],
+            ]),
+        );
+        const beside = program(grounds).beside({ shelf: inProcess() });
+
+        // When - the file is read for `@spwn/p`, then for `p` of another source
+        const bytes = await beside.file(context, '@spwn/p', 'settings.json');
+        const other = await beside.file(context, '@fleet/p', 'settings.json');
+
+        // Then - the store's own plugin reads its bytes, the other none
+        expect([decoder.decode(bytes), other]).toStrictEqual(['{"theme":"dark"}\n', undefined]);
+    });
+
     // invariant: a plugin and a Machinefile of the owner's own Library are read as the one file of their entry, and a
     // name the Library does not hold, or that is no name, is no file.
     test('the readers of the Library hand a plugin and a Machinefile by their names, and none for a name it does not hold', async () => {

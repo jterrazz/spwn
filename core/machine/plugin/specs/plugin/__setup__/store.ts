@@ -1,0 +1,96 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { Extension } from '../../../../../extension/extension.ts';
+import { compose } from '../../../composition.ts';
+import type { Given } from '../../../composition.ts';
+import { confine, escalates, Shelf } from './bench.ts';
+import { World } from './world.adapter.ts';
+
+const encoder = new TextEncoder();
+
+// value: the folder of the store's plugins, each a manifest `<name>.yaml` and the files it keeps in `<name>/`.
+export const folder = join(import.meta.dir, '../../../../../../store/plugins');
+
+// value: every plugin of the store, by its Library name, `@spwn/<name>`, in the order of its files.
+export const stored: readonly string[] = readdirSync(folder)
+    .filter((file) => file.endsWith('.yaml'))
+    .map((file) => `@spwn/${file.slice(0, -'.yaml'.length)}`)
+    .toSorted();
+
+// value: the bare name of a plugin of the store, from its Library name; none for a plugin of another source.
+function bare(name: string): string | undefined {
+    return /^@spwn\/(?<name>[^/]+)$/u.exec(name)?.groups?.name;
+}
+
+// invariant: a file a plugin of the store keeps is read below the plugin's own folder of the store, as the program
+// reads it from the store it carries: by a path of clean steps, none hidden, and none for a plugin of another source.
+function kept(plugin: string, from: string): Uint8Array | undefined {
+    const name = bare(plugin);
+    const steps = from.split('/');
+    if (
+        name === undefined ||
+        steps.some((step) => step === '' || step === '..' || /^[._]/u.test(step))
+    ) {
+        return undefined;
+    }
+    const path = join(folder, name, ...steps);
+    return existsSync(path) ? readFileSync(path) : undefined;
+}
+
+// value: the Library of the proofs: the plugins given, each by its Library name and its file's bytes, and beside them
+// every plugin of the store as its file says it, unless the store is left out.
+export type Library = { readonly beside: ReadonlyMap<string, string>; readonly store: boolean };
+
+const theStore: Library = { beside: new Map(), store: true };
+
+// value: the file of a plugin of the Library: one given beside the store, else the store's own; none for neither.
+function manifestOf(library: Library, name: string): Uint8Array | undefined {
+    const given = library.beside.get(name);
+    if (given !== undefined) {
+        return encoder.encode(given);
+    }
+    const own = library.store ? bare(name) : undefined;
+    const file = own === undefined ? '' : join(folder, `${own}.yaml`);
+    return file !== '' && existsSync(file) ? readFileSync(file) : undefined;
+}
+
+export type Readers = {
+    readonly [Each in 'file' | 'plugin' | 'plugins']-?: NonNullable<Given[Each]>;
+};
+
+// value: what the program hands the brick of the Library: a plugin's file, the names of every plugin, and a file the
+// store keeps for a plugin.
+export function readers(library: Library = theStore): Readers {
+    return {
+        file: async (_context, plugin, from) => await Promise.resolve(kept(plugin, from)),
+        plugin: async (_context, name) => {
+            const raw = manifestOf(library, name);
+            return await Promise.resolve([raw ?? new Uint8Array(), raw !== undefined] as const);
+        },
+        plugins: async () =>
+            await Promise.resolve(
+                [...(library.store ? stored : []), ...library.beside.keys()].toSorted(),
+            ),
+    };
+}
+
+// value: a machine of the world named dev, on the system given, which plans through the brick over the Library, as the
+// program composes it.
+export function inWorld(os: 'linux' | 'macos', library: Library = theStore): World {
+    const part: Extension = compose({
+        confine,
+        escalates,
+        ...readers(library),
+        shelf: new Shelf(),
+    });
+    return new World('dev', part, os);
+}
+
+// value: the plan of the plugins named on dev, as the command line asks it: its exit, its answer and its refusal.
+export async function planOf(
+    machine: World,
+    ...named: readonly string[]
+): ReturnType<World['command']> {
+    return await machine.command('plugins', 'plan', '--on', 'dev', ...named);
+}

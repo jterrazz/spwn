@@ -1,0 +1,19 @@
+kind: plugin
+summary: 'The one Bun the spwn port runs, 1.4.5, checked by its sum before anything is written, in ~/.local/opt/bun/1.4.5.'
+requires:
+    - '@fleet/dev-apt'
+app:
+    methods:
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  [ "$(uname -m)" = aarch64 ] || { echo "bun-pinned: only the arm64 build is pinned" >&2; exit 1; }
+                  want=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/bun.zip" https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip
+                  [ "$(sha256sum "$tmp/bun.zip" | cut -d' ' -f1)" = "$want" ] || { echo "bun-pinned: the archive is not the one pinned" >&2; exit 1; }
+                  unzip -q "$tmp/bun.zip" -d "$tmp"
+                  mkdir -p "$HOME/.local/opt/bun/1.4.5"
+                  install -m 0755 "$tmp/bun-linux-aarch64/bun" "$HOME/.local/opt/bun/1.4.5/bun"
+                  "$HOME/.local/opt/bun/1.4.5/bun" --revision

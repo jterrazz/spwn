@@ -1,0 +1,6 @@
+kind: pack
+summary: 'What makes a Linux machine a bench the gates run on: Docker, the gate host, the terminal core.'
+plugins:
+    - '@spwn/docker'
+    - '@fleet/gate-host'
+    - '@fleet/herdr-core'
