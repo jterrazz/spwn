@@ -12,7 +12,11 @@ const slack = 1;
 // seconds since, which only an answer of the guest after the boot gives. An entry that stood alive and only aged, or
 // one expired, is the guest of an earlier boot, never this one. Of the entries newer than the boot, the one with the
 // most time left is the address.
-export function fresh(atBoot: readonly Neighbour[], now: readonly Neighbour[], since: number): string {
+export function fresh(
+    atBoot: readonly Neighbour[],
+    now: readonly Neighbour[],
+    since: number,
+): string {
     const answered = now
         .filter((entry) => entry.expires > 0)
         .filter((entry) => {

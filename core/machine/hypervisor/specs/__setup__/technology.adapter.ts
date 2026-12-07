@@ -18,7 +18,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { hostKey, moved, shared, sized } from './held.ts';
+import { hostKey, moved, Neighbourhood, resized, shared, sized } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -26,7 +26,7 @@ export type { Inside } from './held.ts';
 
 // value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
 // `address dev behind`, `stop dev`. A guest leases the address it was told on a network once it runs there, and a stop
-// the fake was told to refuse leaves its guest running.
+// the fake was told to refuse leaves its guest running; `near` holds the tables of neighbours a proof lays.
 export class Technology implements Port {
     readonly #guests = new Map<string, Held>();
     readonly #leases = new Map<string, Map<Network, string>>();
@@ -39,9 +39,7 @@ export class Technology implements Port {
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
-    readonly #tables = new Map<string, (readonly Neighbour[])[]>();
-    readonly #unread = new Set<string>();
-    readonly #neighboured: string[] = [];
+    readonly near = new Neighbourhood();
     #onto = 'en0';
     inside: Inside | undefined;
 
@@ -196,41 +194,10 @@ export class Technology implements Port {
         return await Promise.resolve(this.#consoles.get(name) ?? { console: '', said: '' });
     }
 
-    // value: the neighbours a proof lays for a guest: each read of the table answers the first table left, the last one
-    // kept; a guest laid none answers its lease on the network, at the longest time left, while it runs there.
-    tables(name: string, ...tables: readonly (readonly Neighbour[])[]): this {
-        this.#tables.set(name, [...tables]);
-        return this;
-    }
-
-    // value: a guest whose neighbour table cannot be read.
-    unreadNeighbours(name: string): this {
-        this.#unread.add(name);
-        return this;
-    }
-
-    // value: each read of the neighbour table, as `neighbours dev en0`, in order.
-    neighboured(): readonly string[] {
-        return [...this.#neighboured];
-    }
-
     async neighbours(_context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
-        this.#neighboured.push(`neighbours ${name} ${onto}`);
-        if (this.#unread.has(name)) {
-            throw new Error(`arp -anl -i ${onto}: the table of neighbours could not be read`);
-        }
-        const tables = this.#tables.get(name);
-        if (tables === undefined) {
-            const guest = this.#found(name);
-            const leased = this.#leases.get(name)?.get('bridged') ?? '';
-            return await Promise.resolve(
-                guest.running && guest.onto === onto && leased !== ''
-                    ? [{ address: leased, expires: 1200 }]
-                    : [],
-            );
-        }
-        const table = tables.length > 1 ? tables.shift() : tables[0];
-        return await Promise.resolve(table ?? []);
+        const guest = this.#found(name);
+        const on = guest.running && guest.onto === onto;
+        return await this.near.read(name, onto, on ? this.#leases.get(name)?.get('bridged') : '');
     }
 
     async address(_context: Context, name: string, network: Network): Promise<string> {
@@ -299,11 +266,7 @@ export class Technology implements Port {
         if (guest.running) {
             throw running.of(name);
         }
-        guest.size = {
-            cpus: size.cpus === 0 ? guest.size.cpus : size.cpus,
-            disk: size.disk === 0 ? guest.size.disk : size.disk,
-            memory: size.memory === 0 ? guest.size.memory : size.memory,
-        };
+        guest.size = resized(guest.size, size);
         await Promise.resolve();
     }
 

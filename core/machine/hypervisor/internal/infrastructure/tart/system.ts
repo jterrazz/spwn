@@ -101,7 +101,9 @@ export async function hardwareOf(
     }
     const config = await written(context, files, name, 'get');
     const address: unknown =
-        typeof config === 'object' && config !== null ? Reflect.get(config, 'macAddress') : undefined;
+        typeof config === 'object' && config !== null
+            ? Reflect.get(config, 'macAddress')
+            : undefined;
     if (typeof address !== 'string' || address === '') {
         throw new Error(`tart get ${name}: its configuration holds no hardware address`);
     }

@@ -10,9 +10,11 @@ import type {
     RootPort,
 } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
+import type { Record } from './record.ts';
 import { channel, joined, withoutCancel } from './said.ts';
 
 export type { Shell } from '../../application/gateway/guest.ts';
@@ -79,6 +81,19 @@ const keyLine = /^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+=*$/u;
 // value: a host key as its print says it: its type, `ssh-ed25519`, then its key in base64; a comment after them is
 // not part of it.
 export const hostKey = /^ssh-ed25519 [A-Za-z0-9+/]{68}$/u;
+
+// value: whether a host key, its line `ssh-ed25519` then its key, is pinned in a record of the book.
+export async function pinnedIn(
+    context: Context,
+    book: Book<Record>,
+    line: string,
+): Promise<boolean> {
+    if (!hostKey.test(line)) {
+        return false;
+    }
+    const listed = await book.list(context).catch(() => undefined);
+    return listed?.[0].some((entry) => entry.document.host_key === line) === true;
+}
 
 function fields(line: string): readonly string[] {
     const trimmed = line.trim();

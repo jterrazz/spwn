@@ -13,16 +13,18 @@ function locking(): Start {
     return { lockdown: new Lockdown(), network: 'bridged', shares: [] };
 }
 
-// value: a stopped guest that leases 192.168.64.5 behind the Mac, and the neighbour tables a proof lays for it, the
-// first read at its boot onto the network.
-function guest(...tables: readonly (readonly { address: string; expires: number }[])[]): Technology {
-    return new Technology({ name: 'dev' }).leases('dev', 'behind', '192.168.64.5').tables('dev', ...tables);
+// value: a stopped guest leased 192.168.64.5 behind the Mac, its tables of neighbours laid, the first read at its boot.
+function guest(
+    ...tables: readonly (readonly { address: string; expires: number }[])[]
+): Technology {
+    const technology = new Technology({ name: 'dev' }).leases('dev', 'behind', '192.168.64.5');
+    technology.near.lay('dev', ...tables);
+    return technology;
 }
 
 describe('fresh', () => {
     test('after a boot onto the network a guest is located only at an entry of its own address newer than the boot: never a stale one, never its lease behind the Mac', async () => {
-        // Given - a guest whose table holds, at its boot, an entry expired at 10.0.0.9 and one still alive at 10.0.0.5,
-        // each read the same, aged, twice after the boot, then 10.0.0.5 answered again
+        // Given - at its boot, 10.0.0.9 expired and 10.0.0.5 alive; read the same, aged, twice; then 10.0.0.5 answered
         const technology = guest(
             [
                 { address: '10.0.0.9', expires: 0 },
@@ -52,38 +54,74 @@ describe('fresh', () => {
             await hypervisor.located(context, 'dev'),
         ];
 
-        // Then - none while every entry is the one that stood at the boot, then 10.0.0.5 once answered again; the table
-        // read at the boot and at each locate, and no lease asked of the hypervisor
-        expect([located, technology.neighboured(), technology.asked().slice(before)]).toStrictEqual([
+        // Then - none while each entry stood at the boot, then 10.0.0.5; the table read four times, no lease asked
+        expect([located, technology.near.reads(), technology.asked().slice(before)]).toStrictEqual([
             ['', '', '10.0.0.5'],
-            ['neighbours dev en0', 'neighbours dev en0', 'neighbours dev en0', 'neighbours dev en0'],
+            [
+                'neighbours dev en0',
+                'neighbours dev en0',
+                'neighbours dev en0',
+                'neighbours dev en0',
+            ],
             [],
         ]);
     });
 
     test.each([
-        ['an entry expired at the boot that answered since', [{ address: '10.0.0.9', expires: 0 }], [{ address: '10.0.0.9', expires: 1150 }], '10.0.0.9'],
-        ['an entry of an address no entry stood at', [{ address: '10.0.0.9', expires: 0 }], [{ address: '10.0.0.9', expires: 0 }, { address: '10.0.0.7', expires: 30 }], '10.0.0.7'],
-        ['an entry that stood alive at the boot and only aged', [{ address: '10.0.0.5', expires: 300 }], [{ address: '10.0.0.5', expires: 300 }], ''],
-        ['an entry that stood expired and is still expired', [{ address: '192.168.1.1', expires: 0 }], [{ address: '192.168.1.1', expires: 0 }], ''],
-        ['an entry of an address none stood at, expired', [], [{ address: '10.0.0.7', expires: 0 }], ''],
+        [
+            'an entry expired at the boot that answered since',
+            [{ address: '10.0.0.9', expires: 0 }],
+            [{ address: '10.0.0.9', expires: 1150 }],
+            '10.0.0.9',
+        ],
+        [
+            'an entry of an address no entry stood at',
+            [{ address: '10.0.0.9', expires: 0 }],
+            [
+                { address: '10.0.0.9', expires: 0 },
+                { address: '10.0.0.7', expires: 30 },
+            ],
+            '10.0.0.7',
+        ],
+        [
+            'an entry that stood alive at the boot and only aged',
+            [{ address: '10.0.0.5', expires: 300 }],
+            [{ address: '10.0.0.5', expires: 300 }],
+            '',
+        ],
+        [
+            'an entry that stood expired and is still expired',
+            [{ address: '192.168.1.1', expires: 0 }],
+            [{ address: '192.168.1.1', expires: 0 }],
+            '',
+        ],
+        [
+            'an entry of an address none stood at, expired',
+            [],
+            [{ address: '10.0.0.7', expires: 0 }],
+            '',
+        ],
         ['no entry at all', [], [], ''],
-    ])('a guest booted onto the network is located at %s: %p then %p answers %p', async (_, atBoot, after, want) => {
-        // Given - a guest whose table holds what stood at its boot, then what is read after
-        const technology = guest(atBoot, after);
-        const hypervisor = over(technology);
-        await hypervisor.start(context, 'dev', locking());
+    ])(
+        'a guest booted onto the network is located at %s: %p then %p answers %p',
+        async (_, atBoot, after, want) => {
+            // Given - a guest whose table holds what stood at its boot, then what is read after
+            const technology = guest(atBoot, after);
+            const hypervisor = over(technology);
+            await hypervisor.start(context, 'dev', locking());
 
-        // When - it is located
-        const located = await hypervisor.located(context, 'dev');
+            // When - it is located
+            const located = await hypervisor.located(context, 'dev');
 
-        // Then - the entry newer than the boot, or none
-        expect(located).toBe(want);
-    });
+            // Then - the entry newer than the boot, or none
+            expect(located).toBe(want);
+        },
+    );
 
     test('a guest whose neighbour table cannot be read at its boot is never booted onto the network, and is stopped', async () => {
         // Given - a guest whose table of neighbours cannot be read
-        const technology = guest().unreadNeighbours('dev');
+        const technology = guest();
+        technology.near.unread('dev');
 
         // When - it is started onto the network
         const started = await code(over(technology).start(context, 'dev', locking()));
@@ -102,7 +140,11 @@ describe('fresh', () => {
         const hypervisor = over(technology);
         await hypervisor.start(context, 'dev', locking());
         await hypervisor.stop(context, 'dev');
-        await hypervisor.start(context, 'dev', { lockdown: undefined, network: 'behind', shares: [] });
+        await hypervisor.start(context, 'dev', {
+            lockdown: undefined,
+            network: 'behind',
+            shares: [],
+        });
 
         // When - it is located
         const located = await hypervisor.located(context, 'dev');

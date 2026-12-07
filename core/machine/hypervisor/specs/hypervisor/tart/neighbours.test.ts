@@ -1,10 +1,10 @@
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
+import { Runner, words } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { binary, configured, data, guests } from '../__setup__/places.ts';
 import { hosting } from '../__setup__/told.ts';
-import { Runner, words } from '../../__setup__/runner.adapter.ts';
 
 const context = background();
 
@@ -43,8 +43,7 @@ describe('neighbours', () => {
         // When - the neighbours of dev on en1 are read
         const read = await technology.neighbours(context, 'dev', 'en1');
 
-        // Then - its entries alone, the longer of the two times each has left in seconds, none for one expired or
-        // permanent; the system's own arp run by its path with the PATH of the system's folders alone
+        // Then - its entries alone, each the longer of its times left; the system's arp, by its path, on a bare PATH
         expect([
             read,
             words(runner.asked()),
@@ -92,19 +91,23 @@ describe('neighbours', () => {
 
         // When - each reads the neighbours of dev
         const said = await Promise.all(
-            [refusing.neighbours(context, 'dev', 'nosuch'), addressless.neighbours(context, 'dev', 'en1')].map(
+            [
+                refusing.neighbours(context, 'dev', 'nosuch'),
+                addressless.neighbours(context, 'dev', 'en1'),
+            ].map(
                 async (read) =>
                     await read.then(
                         () => 'read',
-                        (error: unknown) => (error instanceof Error ? error.message : String(error)),
+                        (error: unknown) =>
+                            error instanceof Error ? error.message : String(error),
                     ),
             ),
         );
 
         // Then - each refused, the first with what arp said, the second naming the hardware address it lacks
-        expect([said[0]?.includes('arp: interface nosuch does not exist'), said[1]?.includes('hardware address')]).toStrictEqual([
-            true,
-            true,
-        ]);
+        expect([
+            said[0]?.includes('arp: interface nosuch does not exist'),
+            said[1]?.includes('hardware address'),
+        ]).toStrictEqual([true, true]);
     });
 });

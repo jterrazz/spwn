@@ -4,7 +4,8 @@ import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/con
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { unpinned, unreached } from '../../../contract/modes.ts';
-import { answered, hostKey, printed, unkeyed, unprinted } from './lockdown.ts';
+import { macOS } from '../../domain/machine.ts';
+import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
@@ -137,63 +138,6 @@ export async function listened<T>(
     }
 }
 
-// value: how long a machine booted onto the network is waited for at an address of its own and for its ssh there, in
-// milliseconds from its boot (plan amendment 210), and what is said while no such address was seen.
-export const onNetwork = 90_000;
-export const unseen =
-    'no lease nor neighbour entry of its hardware address newer than its boot was seen';
-
-// value: whether a dial failed for want of an answer at the address, or of an address: nothing listening yet, nothing
-// answering at it, no route to it yet, or no address of the guest's own seen yet.
-function unanswered(error: unknown): boolean {
-    for (let at: unknown = error; typeof at === 'object' && at !== null;) {
-        const code: unknown = Reflect.get(at, 'code');
-        const message: unknown = Reflect.get(at, 'message');
-        if (
-            (typeof code === 'string' &&
-                ['ECONNREFUSED', 'EHOSTDOWN', 'EHOSTUNREACH', 'ENETUNREACH', 'ETIMEDOUT'].includes(code)) ||
-            (typeof message === 'string' &&
-                (message === unseen || /^dial tcp \S+: i\/o timeout$/u.test(message)))
-        ) {
-            return true;
-        }
-        at = Reflect.get(at, 'cause');
-    }
-    return false;
-}
-
-// invariant: a machine just booted onto the network is dialed at an address of its own newer than its boot, waited
-// for, and dialed again while no address is seen or nothing answers at it, each wait twice the one before, until the
-// window after its boot ends; it then fails in words that name what was waited for and the last thing met, and the
-// start stops it `machine.unreached`. A host key that is not the one pinned, a key it does not let in, or any other
-// failure of the dial ends it at once (plan amendment 210).
-export async function reachedOnNetwork<T>(
-    context: Context,
-    window: { readonly ends: number; readonly span: number },
-    dial: () => Promise<T>,
-): Promise<T> {
-    for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
-        try {
-            return await dial();
-        } catch (error) {
-            const left = window.ends - Date.now();
-            if (!unanswered(error)) {
-                throw error;
-            }
-            if (left <= 0) {
-                const last = error instanceof Error ? error.message : String(error);
-                throw new Error(
-                    `waited ${String(window.span / 1000)} s after its boot onto the network for an address of its own newer than the boot, and for its ssh to answer there: ${last}`,
-                    { cause: error },
-                );
-            }
-            if (!(await paused(context, Math.min(wait, left)))) {
-                throw joined(error, context.signal.reason);
-            }
-        }
-    }
-}
-
 // invariant: a guest that printed no host key within its boot, or another, is stopped and is `machine.unpinned`.
 export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
     try {
@@ -221,6 +165,27 @@ export async function rooted(
     } finally {
         await authorized.end(withoutCancel(context)).catch(() => undefined);
     }
+}
+
+// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock. On Linux the
+// password of `admin` is locked as root, through the one port of root, so a guest with no record runs nothing; a
+// step that answers another exit than 0 refuses. A macOS guest keeps it: the lockdown every machine made from its
+// image runs at each start takes it away before the network. Any other system is refused.
+export async function sealedFor(
+    context: Context,
+    host: Booting,
+    at: At,
+    system: string,
+): Promise<void> {
+    if (system === macOS) {
+        return;
+    }
+    if (system !== 'linux') {
+        throw new Error(
+            `${at.name} runs no system whose own login Spwn knows how to lock: ${system}`,
+        );
+    }
+    await rooted(context, host, at, [sealed]);
 }
 
 // invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over

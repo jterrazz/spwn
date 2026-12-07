@@ -32,8 +32,14 @@ const fromRelease: ReadonlyMap<string, string> = new Map([
 // value: the generic tools a Mac installs in the home from a release of their own makers, for Apple's arm64, each
 // fetched from exactly this release and checked by its sha256 (plan amendment 210).
 const onAMac: ReadonlyMap<string, string> = new Map([
-    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-macos-arm64.tar.gz'],
-    ['rustup', 'https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init'],
+    [
+        'mise',
+        'https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-macos-arm64.tar.gz',
+    ],
+    [
+        'rustup',
+        'https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init',
+    ],
 ]);
 
 // value: what the spec reads of a method of a plugin: its system, its needs and its way.
@@ -115,7 +121,9 @@ describe('generic', () => {
 
         // When - each one's methods for Linux are read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.methods ?? []).filter((method) => method.os === undefined);
+            const methods = (manifest?.app?.methods ?? []).filter(
+                (method) => method.os === undefined,
+            );
             const [first] = methods;
             const script = first?.script ?? {};
             return [
@@ -144,7 +152,9 @@ describe('generic', () => {
 
         // When - each one's macOS method is read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.methods ?? []).filter((method) => method.os === 'macos');
+            const methods = (manifest?.app?.methods ?? []).filter(
+                (method) => method.os === 'macos',
+            );
             const run = methods[0]?.script?.run ?? '';
             return [
                 name,

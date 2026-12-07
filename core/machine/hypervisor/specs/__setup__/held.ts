@@ -1,4 +1,5 @@
 import type { Ran, Share, Size, System } from '../../contract/hypervisor.ts';
+import type { Neighbour } from '../../internal/domain/fresh.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
 export type Held = { onto: string; running: boolean; size: Size; system: System };
@@ -21,6 +22,56 @@ export function moved<Value>(held: Map<string, Value>, from: string, to: string)
 
 export function sized(disk: number): Size {
     return { cpus: 0, disk, memory: 0 };
+}
+
+// value: a size given over another, each part that is zero left as it was.
+export function resized(was: Size, size: Size): Size {
+    return {
+        cpus: size.cpus === 0 ? was.cpus : size.cpus,
+        disk: size.disk === 0 ? was.disk : size.disk,
+        memory: size.memory === 0 ? was.memory : size.memory,
+    };
+}
+
+// value: the tables of neighbours a proof lays for its guests: each read answers the first table left of the guest,
+// the last one kept; a guest laid none answers the lease handed, at the longest time left, or none. A guest named
+// unread refuses every read, and each read is said, as `neighbours dev en0`.
+export class Neighbourhood {
+    readonly #tables = new Map<string, (readonly Neighbour[])[]>();
+    readonly #unread = new Set<string>();
+    readonly #reads: string[] = [];
+
+    lay(name: string, ...tables: readonly (readonly Neighbour[])[]): this {
+        this.#tables.set(name, [...tables]);
+        return this;
+    }
+
+    unread(name: string): this {
+        this.#unread.add(name);
+        return this;
+    }
+
+    reads(): readonly string[] {
+        return [...this.#reads];
+    }
+
+    async read(
+        name: string,
+        onto: string,
+        leased: string | undefined,
+    ): Promise<readonly Neighbour[]> {
+        this.#reads.push(`neighbours ${name} ${onto}`);
+        if (this.#unread.has(name)) {
+            throw new Error(`arp -anl -i ${onto}: the table of neighbours could not be read`);
+        }
+        const tables = this.#tables.get(name);
+        if (tables === undefined) {
+            return await Promise.resolve(
+                leased === undefined || leased === '' ? [] : [{ address: leased, expires: 1200 }],
+            );
+        }
+        return await Promise.resolve((tables.length > 1 ? tables.shift() : tables[0]) ?? []);
+    }
 }
 
 // value: the shares of a boot as the fake says them: ` share <folder> <tag>`, then ` ro` when the guest only reads it.

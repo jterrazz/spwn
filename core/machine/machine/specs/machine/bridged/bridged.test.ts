@@ -9,8 +9,8 @@ import type { Shell } from '../../../composition.ts';
 import { programPath } from '../../../internal/domain/program.ts';
 import { fingerprint } from '../../../internal/infrastructure/own/lockdown.ts';
 import { built, Guest, shippedOf } from '../__setup__/guest.ts';
+import { deviceLine, lined } from '../__setup__/keyed.ts';
 import { made, sudoer } from '../__setup__/owned.ts';
-import { deviceLine, lined } from '../keyed/__setup__/keyed.ts';
 
 const context = background();
 
@@ -51,8 +51,8 @@ async function started(
 ): Promise<Bridged> {
     const technology = new Technology({ disk: 300, name: 'base' })
         .mac('base')
-        .leases('dev', 'behind', behind)
-        .tables('dev', ...tables);
+        .leases('dev', 'behind', behind);
+    technology.near.lay('dev', ...tables);
     technology.inside = async (name, command) => {
         if (command.includes('/sbin/shutdown')) {
             technology.halt(name);
@@ -104,15 +104,13 @@ const left = { address: stale, expires: 0 };
 
 describe('bridged', () => {
     test('a machine booted onto the network with a stale entry of its own address present is dialed only once its fresh entry arrives, late, and starts', async () => {
-        // Given - a table that holds, at the boot and at the next two reads, the entry the last boot left, then the
-        // fresh one beside it
+        // Given - a table holding the entry the last boot left, at the boot and twice after, then the fresh one too
         const tables = [[left], [left], [left], [left, { address: fresh, expires: 1200 }]];
 
         // When - dev is started
         const { dialed, listed, told } = await started(tables);
 
-        // Then - it started and runs; dialed behind the Mac by its lockdown, then only at its fresh address, never at
-        // the stale one
+        // Then - it runs; dialed behind the Mac by its lockdown, then at its fresh address alone, never the stale one
         expect([told, listed.includes('"state":"running"'), dialed]).toStrictEqual([
             [0, '{"id":"dev","name":"dev","state":"running"}\n', ''],
             true,
@@ -138,8 +136,7 @@ describe('bridged', () => {
         // When - dev is started
         const { dialed, listed, told } = await started(tables, { reached: 1500 });
 
-        // Then - unreached, saying it waited 1.5 s for an address of its own newer than its boot, and stopped; never
-        // dialed on the network
+        // Then - unreached, saying what it waited 1.5 s for, and stopped; never dialed on the network
         expect([
             told[0],
             told[2].startsWith('machine.unreached: '),
