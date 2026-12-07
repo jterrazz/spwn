@@ -1,0 +1,100 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+import { store as installs } from '../../../core/machine/plugin/composition.ts';
+import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
+import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
+import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
+import { isCreation } from '../../../core/kernel/record/record.ts';
+import type { Store } from '../../../core/kernel/record/record.ts';
+
+const root = join(import.meta.dir, '..', '..', '..');
+
+// value: the folders whose code declares the stores of the program.
+const members = ['core', 'app', 'primitives', 'extensions'];
+
+// value: every file of code of the program, its tests, specs and fixtures left out.
+function sources(folder: string): readonly string[] {
+    return readdirSync(folder).flatMap((name) => {
+        const path = join(folder, name);
+        if (['node_modules', '__tests__', '__fixtures__', 'specs', '.artifacts'].includes(name)) {
+            return [];
+        }
+        if (statSync(path).isDirectory()) {
+            return sources(path);
+        }
+        return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path] : [];
+    });
+}
+
+// value: the name of every store a file of the program declares through the record of the kernel, by its file.
+function declared(): ReadonlyMap<string, string> {
+    const found = new Map<string, string>();
+    for (const path of members.flatMap((member) => sources(join(root, member)))) {
+        const text = readFileSync(path, 'utf8');
+        if (!text.includes('kernel/record/record')) {
+            continue;
+        }
+        for (const match of text.matchAll(/declare\(\s*'([a-z][a-z0-9-]*\.[a-z][a-z0-9-]*)'/gu)) {
+            found.set(match[1] ?? '', relative(root, path));
+        }
+    }
+    return found;
+}
+
+// value: the stores that keep a record about a machine, each keyed by its creation (plan amendment 206), and every
+// history of every part, a store `<part>.<history>` the histories declare.
+const aboutMachines: readonly Store[] = [installs, switches, facts, history('probe.history', 'a probe')];
+
+// value: the stores whose key names no machine, each with why.
+const aboutNone: Readonly<Record<string, string>> = {
+    'device.book': 'the Macs and devices paired with this Mac',
+    'engine.operations': 'the acts the engine runs, by their token',
+    'findings.cleared': 'the needs the owner cleared, by the id of the need',
+    'findings.tried': 'the repairs tried, by the id of the need',
+    'journal.lines': 'the lines of the journal, by their time',
+    'machine.images': 'the images, by their name',
+    'machine.machines': 'the record of each machine itself, which its delete takes',
+    'setup.name': "This Mac's own name",
+    'sources.followed': 'the shared sources of the Library',
+    'vault.book': 'the one book of the secrets',
+};
+
+// invariant: every store the program declares is judged: one about a machine is keyed by the creation of the machine
+// and forgotten with it, so a machine made again under a name inherits nothing; any other says why its key names none.
+// A store added and judged by neither list fails here.
+describe('forgotten', () => {
+    test('every store the program declares is either about a machine, keyed by its creation, or about none', () => {
+        // Given - every store the code declares
+        const stores = declared();
+
+        // When - each is looked for in the two lists
+        const unjudged = [...stores.keys()].filter(
+            (name) =>
+                !aboutMachines.some((one) => one.name === name) && aboutNone[name] === undefined,
+        );
+        const gone = Object.keys(aboutNone).filter((name) => !stores.has(name));
+
+        // Then - none is left unjudged, and no store judged is gone from the code
+        expect([unjudged, gone]).toStrictEqual([[], []]);
+    });
+
+    test('every store about a machine names the creation of the machine its key is about, never its name', () => {
+        // Given - the keys each store about a machine writes for `dev` made at 14:51:31, and for the word `dev` alone
+        const keyed: readonly (readonly [Store, string, string])[] = [
+            [installs, '@spwn/zed on dev@20261207T145131Z', '@spwn/zed on dev'],
+            [switches, 'dev@20261207T145131Z/ports', 'dev/ports'],
+            [facts, 'dev@20261207T145131Z', 'dev'],
+            [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
+        ];
+
+        // When - each store says what its keys are about
+        const read = keyed.map(([store, born, named]) => [
+            store.about?.(born) ?? 'none',
+            isCreation(store.about?.(named) ?? ''),
+        ]);
+
+        // Then - each says the creation, and a key by the name alone names no creation, so it is never forgotten as one
+        expect(read).toStrictEqual(keyed.map(() => ['dev@20261207T145131Z', false]));
+    });
+});

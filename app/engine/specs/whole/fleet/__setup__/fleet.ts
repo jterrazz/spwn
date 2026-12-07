@@ -216,6 +216,33 @@ export function digestOf(stdout: string): string {
     return typeof digest === 'string' ? digest : '';
 }
 
+// value: every row of the memory a dump answered that keeps a record about a machine, with the word its key names the
+// machine by: an install's after its ` on `, a switch's before its `/`, what a machine said it is and every history
+// by the whole key.
+export function aboutMachines(
+    stdout: string,
+): readonly { readonly creation: string; readonly store: string }[] {
+    const rows = dataOf(stdout, 'rows');
+    return (Array.isArray(rows) ? rows : []).flatMap((row: unknown) => {
+        const field = (name: string): string => {
+            const value: unknown =
+                typeof row === 'object' && row !== null ? Reflect.get(row, name) : undefined;
+            return typeof value === 'string' ? value : '';
+        };
+        const [store, key, document] = [field('store'), field('key'), field('document')];
+        if (store === 'plugins.installs') {
+            return [{ creation: key.slice(key.indexOf(' on ') + ' on '.length), store }];
+        }
+        if (store === 'extensions.switches') {
+            return [{ creation: key.slice(0, key.indexOf('/')), store }];
+        }
+        const history = document.startsWith('{"kind":"history"');
+        return (store === 'engine.facts' || history) && key !== 'this-mac'
+            ? [{ creation: key, store }]
+            : [];
+    });
+}
+
 // value: the files of values the engine keeps in its data folder, by the creation of each machine (plan amendment
 // 202), each of `dev` written as `dev@<made>.json`; none when it kept none.
 export function valuesOf(place: Place): readonly string[] {

@@ -1,8 +1,11 @@
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import {
+    aboutMachines,
     cloned,
+    dataOf,
     digestOf,
+    doesOf,
     openedOver,
     outcome,
     readBy,
@@ -93,6 +96,95 @@ describe('recreated', () => {
             true,
             [0, ''],
             ['set git-identity to '],
+            0,
+        ]);
+    }, 300_000);
+
+    // invariant: every record kept about a machine is its creation's: deleted, they are all forgotten, and a machine
+    // made again under the same name lists no plugin, follows no file it inherited, and plans every step again (plan
+    // amendment 206, MF day M1); while it stood, every row the memory kept about it named its creation.
+    test('a machine deleted and made again under its name inherits nothing: plugins list empty, follow answers no previous file, the first plan carries every step', async () => {
+        // Given - `dev` applied @fleet/linux-dev through the program
+        const { engine, place } = await openedOver('linux');
+        const made = await started(place);
+        const clone = cloned(homed());
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const followed = said(place, [
+            'machinefile',
+            'follow',
+            '@fleet/linux-dev',
+            '--on',
+            'dev',
+            '--json',
+        ]);
+        const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        const applied = said(place, [
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            digestOf(planned.stdout),
+            '--yes',
+            '--json',
+        ]);
+        const listed = said(place, ['plugins', 'list', '--on', 'dev', '--json']);
+        const dumped = said(place, ['memory', 'dump', '--json']);
+
+        // When - `dev` is stopped, deleted, made again under its name and started, follows the file again and plans
+        await call(place, '{"call":"machines.stop","input":{"machine":"dev"},"confirmed":true}');
+        const deleted = await call(
+            place,
+            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
+        );
+        const forgotten = said(place, ['memory', 'dump', '--json']);
+        const again = await started(place);
+        const relisted = said(place, ['plugins', 'list', '--on', 'dev', '--json']);
+        const refollowed = said(place, [
+            'machinefile',
+            'follow',
+            '@fleet/linux-dev',
+            '--on',
+            'dev',
+            '--json',
+        ]);
+        const replanned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the first `dev` carried plugins and every row about it named its creation; deleted, none was left;
+        // the new one lists none, inherited no file, and plans the very steps the first planned
+        const plugins = (stdout: string): number => {
+            const read = dataOf(stdout, 'plugins');
+            return Array.isArray(read) ? read.length : -1;
+        };
+        expect([
+            made,
+            [added.exit, followed.exit, planned.exit, applied.exit, listed.exit, dumped.exit],
+            plugins(listed.stdout) > 0,
+            aboutMachines(dumped.stdout).filter((one) => !/^dev@\d{8}T\d{6}Z$/u.test(one.creation)),
+            aboutMachines(dumped.stdout).length > 0,
+            deleted.startsWith('{"answer"'),
+            aboutMachines(forgotten.stdout),
+            again,
+            [relisted.exit, plugins(relisted.stdout)],
+            [outcome(refollowed), dataOf(refollowed.stdout, 'was')],
+            outcome(replanned),
+            doesOf(replanned.stdout),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            [0, 0, 0, 0, 0, 0],
+            true,
+            [],
+            true,
+            true,
+            [],
+            [true, true],
+            [0, 0],
+            [[0, ''], ''],
+            [0, ''],
+            doesOf(planned.stdout),
             0,
         ]);
     }, 300_000);
