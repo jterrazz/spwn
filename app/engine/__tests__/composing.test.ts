@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { settingsOf } from '../composing.ts';
 import { anew, composing } from '../shipped.ts';
 import { endedWithin, entry, startedIn, stateOf } from './__setup__/entry.ts';
 
@@ -109,6 +110,27 @@ async function taken(path: string): Promise<boolean> {
 // invariant: the engine as engine.bin.ts composes it: the child of one plan when started as one, the configuration
 // file of the folder it starts in read, and its link joined, so its ssh agent answers.
 describe('composing', () => {
+    // invariant: an engine with no project keeps the values of the settings in its data folder alone: a data folder its
+    // door cannot open refuses the start, naming the folder, and never falls back to `/` (plan amendment 202).
+    test('an engine with no project whose data folder its door cannot open refuses its start, naming the folder', async () => {
+        // Given - a door that opens no folder, and an engine started in `/` and in a project
+        const shut = {
+            files: async (folder: string) =>
+                await Promise.reject(new Error(`${folder}: permission denied`)),
+        };
+
+        // When - the folder of the values of the settings is asked of each
+        const alone = await settingsOf(shut, { data: '/home/owner/.local/share/spwn-next', project: '/' });
+        const project = await settingsOf(shut, { data: '/home/owner/.local/share/spwn-next', project: '/srv/work' });
+
+        // Then - the engine with no project is refused, naming its data folder; the one in a project keeps the project's
+        expect([
+            alone instanceof FailureError ? alone.mode.code : 'opened',
+            alone instanceof FailureError && alone.message.includes('/home/owner/.local/share/spwn-next'),
+            project,
+        ]).toStrictEqual(['engine.foreign', true, undefined]);
+    });
+
     test('internal root-plan is the child of one plan: it reads the engine on its input, ends with it, and opens no engine', () => {
         // Given - the entry run as `internal root-plan` in a home, its input ended at once
         const home = homed();

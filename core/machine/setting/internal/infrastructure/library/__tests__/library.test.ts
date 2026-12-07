@@ -65,6 +65,20 @@ describe('library', () => {
         expect(found).toBe('[{"name":"timezone","values":["utc","europe/paris"]},true]');
     });
 
+    // invariant: a setting several plugins declare is held by the plugin the plugin brick would pick to bring a way
+    // several plugins bring: the first by name, whatever order the Library lists them in (plan amendment 202).
+    test('a setting two plugins of two sources declare is held by the first of them by name, whatever order the Library lists them in', async () => {
+        // Given - a Library listing the store's clock before a source's, which declares the setting with other values
+        const fleetClock = clock.replace('europe/paris', 'europe/london');
+        const shelf = new Library(plugins(['@spwn/system', clock], ['@fleet/clock', fleetClock]));
+
+        // When - the setting is read
+        const found = await shelf.setting('timezone');
+
+        // Then - the source's plugin, first by name, holds it, with its values
+        expect(found).toStrictEqual([{ name: 'timezone', values: ['utc', 'europe/london'] }, true]);
+    });
+
     test('a setting no plugin holds is refused when a plugin of the Library does not fit the plugin API', async () => {
         // Given - a Library whose one plugin does not fit the plugin API
         const shelf = new Library(plugins(['@fleet/broken', unfit]));

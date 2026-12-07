@@ -166,6 +166,26 @@ describe('domain', () => {
         expect([way(jq), bare, brewed]).toStrictEqual(['formula', ['@spwn/homebrew'], []]);
     });
 
+    // invariant: a way several plugins bring is brought by the one the setting brick's shelf would pick for a setting
+    // several plugins declare: the first by name, whatever order the Library lists them in (plan amendment 202).
+    test('a way two plugins of two sources bring is brought by the first of them by name, whatever order the Library lists them in', () => {
+        // Given - a Library listing the store's Bun before a source's, and an app installed by Bun on Ubuntu
+        const plugins = new Map<string, Manifest>([
+            ['@spwn/bun', { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' }],
+            [
+                '@fleet/bun-pinned',
+                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'pinned' },
+            ],
+        ]);
+        const byBun = choose('tool', { methods: [{ bun: 'tool', family: 'linux' }] }, ubuntu);
+
+        // When - the method is asked what it brings on an Ubuntu with no Bun
+        const brought = brings(byBun, ubuntu, plugins);
+
+        // Then - the source's plugin, first by name, brings it
+        expect(brought).toStrictEqual(['@fleet/bun-pinned']);
+    });
+
     test('testAnInstallRecordsOnlyWhatTheMachineDidNotHold: git, which the image of Ubuntu holds, is the owner, and the install added only tool', async () => {
         // Given - a fresh Ubuntu of the doubled systems, read by dpkg-query
         const machine = newMachine('ubuntu', compose({ shelf: new Shelf() })).on(

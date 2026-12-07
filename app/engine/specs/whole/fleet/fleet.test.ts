@@ -1,4 +1,12 @@
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    cpSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -208,6 +216,23 @@ function readBy(stdout: string, openings: readonly string[]): readonly string[] 
     return openings.filter((opening) => does.some((one) => one.startsWith(opening)));
 }
 
+// value: the files of values the engine keeps in its data folder, by the creation of each machine (plan amendment
+// 202), each of `dev` written as `dev@<when it was made>`; none when it kept none.
+function valuesOf(place: Place): readonly string[] {
+    const folder = join(place.data, 'settings');
+    return existsSync(folder)
+        ? readdirSync(folder).map((one) => one.replace(/^dev@\d{8}T\d{6}Z\.json$/u, 'dev@<made>.json'))
+        : [];
+}
+
+// value: the text of the one file of values the engine keeps for `dev`, empty when it keeps none or more than one.
+function valuesOfDev(place: Place): string {
+    const folder = join(place.data, 'settings');
+    const files = existsSync(folder) ? readdirSync(folder) : [];
+    const [only] = files;
+    return files.length === 1 && only !== undefined ? readFileSync(join(folder, only), 'utf8') : '';
+}
+
 // value: the digest a plan or an apply answered, read from its document.
 function digestOf(stdout: string): string {
     const digest = dataOf(stdout, 'digest');
@@ -259,8 +284,8 @@ describe('fleet', () => {
         expect([
             ...['apt:git', 'bun', 'bun:agent-browser@1.0.0'].map((one) => guest.held.includes(one)),
             guest.ran.some((one) => one.startsWith(identityWritten)),
-            existsSync(join(place.data, '.spwn', 'settings', 'dev.json')),
-        ]).toStrictEqual([true, true, true, true, true]);
+            valuesOf(place),
+        ]).toStrictEqual([true, true, true, true, ['dev@<made>.json']]);
         expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
     }, 240_000);
 
@@ -311,16 +336,97 @@ describe('fleet', () => {
         const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
-        const values = join(place.data, '.spwn', 'settings', 'dev.json');
 
-        // Then - both answered, the value read back, and kept in the engine's data folder
+        // Then - both answered, the value read back, and kept in the engine's data folder under the machine's creation
         expect([
             made,
             outcome(set),
             outcome(shown),
             dataOf(shown.stdout, 'value'),
-            existsSync(values) ? readFileSync(values, 'utf8') : '',
+            valuesOf(place),
+            valuesOfDev(place),
             ended,
-        ]).toStrictEqual([[true, true], [0, ''], [0, ''], 'utc', '{\n  "timezone": "utc"\n}\n', 0]);
+        ]).toStrictEqual([
+            [true, true],
+            [0, ''],
+            [0, ''],
+            'utc',
+            ['dev@<made>.json'],
+            '{\n  "timezone": "utc"\n}\n',
+            0,
+        ]);
     }, 120_000);
+
+    // invariant: the values of a machine are its creation's: deleted, they are forgotten, and a machine made again
+    // under the same name starts with none, so its plan carries every setting of its file again, the identity
+    // @fleet/base gives among them (plan amendment 202, the read of WHOLE-FLEET 8ceb3b3de7).
+    test('a machine deleted and made again under the same name plans every setting again: delete, recreate, then the plan of @fleet/linux-dev carries set git-identity', async () => {
+        // Given - `dev` applied @fleet/linux-dev through the program, and its timezone set
+        const { engine, place } = await openedOver('linux');
+        const made = await started(place);
+        const clone = cloned(homed());
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const followed = said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', 'dev']);
+        const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        const applied = said(place, [
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            digestOf(planned.stdout),
+            '--yes',
+            '--json',
+        ]);
+        const set = said(place, ['settings', 'set', 'timezone', 'utc', '--on', 'dev']);
+        const kept = valuesOf(place);
+
+        // When - `dev` is stopped, deleted, made again under its name and started, then follows the file again
+        const stopped = await call(
+            place,
+            '{"call":"machines.stop","input":{"machine":"dev"},"confirmed":true}',
+        );
+        const deleted = await call(
+            place,
+            '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
+        );
+        const forgottenThen = valuesOf(place);
+        const again = await started(place);
+        const refollowed = said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', 'dev']);
+        const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
+        const replanned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the first `dev` kept its values until deleted, the new one holds none, and its plan sets the identity
+        expect([
+            made,
+            [added.exit, followed.exit, planned.exit, applied.exit, set.exit],
+            readBy(applied.stdout, ['set git-identity to ']),
+            kept,
+            stopped.startsWith('{"answer"'),
+            deleted.startsWith('{"answer"'),
+            forgottenThen,
+            again,
+            outcome(refollowed),
+            shown.exit === 0 ? 'set' : `${shown.stderr}${shown.stdout}`.includes('settings.not-set'),
+            outcome(replanned),
+            readBy(replanned.stdout, ['set git-identity to ']),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            [0, 0, 0, 0, 0],
+            ['set git-identity to '],
+            ['dev@<made>.json'],
+            true,
+            true,
+            [],
+            [true, true],
+            [0, ''],
+            true,
+            [0, ''],
+            ['set git-identity to '],
+            0,
+        ]);
+    }, 300_000);
 });
