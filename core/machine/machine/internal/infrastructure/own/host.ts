@@ -18,6 +18,8 @@ import { unheld } from '../../domain/name.ts';
 import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
+import { forgettable } from './forget.ts';
+import type { Forgetting } from './forget.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
@@ -33,21 +35,19 @@ export type { Home, SSH } from './ssh.ts';
 // value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it.
 export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 
-// value: the machines the engine made on this Mac, run by the hypervisor it is handed, each known by its record in the
-// engine's memory. The hypervisor is opened at the first call that needs it, and a hypervisor that cannot be opened
-// fails every call with its cause.
+// value: the machines the engine made on this Mac, each known by its record in its memory, run by the hypervisor it is
+// handed, opened at the first call that needs it; one that cannot be opened fails every call with its cause.
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
     readonly clock: () => Date;
-    // value: how long a guest is given to end its own run when stopped, how often it is looked at, and how long a guest
-    // that booted is given to print its host key, in milliseconds; zero is each one's own default.
+    // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
     readonly grace: number;
     readonly look: number;
     readonly boot: number;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
-    forget: ((context: Context, id: string) => Promise<void>) | undefined;
+    forget: Forgetting | undefined;
     // value: the owner's home, the only place a machine shares a folder of, and the folders of it no machine shares.
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
@@ -82,8 +82,7 @@ export class Host {
         this.shelf = given.shelf;
     }
 
-    // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or
-    // when no record says Spwn made it.
+    // value: the print of the host key the record of the machine of that name pins; empty with no key or no record.
     async pinned(context: Context, name: string): Promise<string> {
         const [kept] = await this.book.get(context, name);
         const key = kept?.host_key ?? '';
@@ -199,10 +198,11 @@ export class Host {
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
     // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
-    // its make is stopped. Then what else the program keeps of it is forgotten, by its id (plan amendment 202).
+    // its make is stopped. Then every record the program keeps about its creation is forgotten, as `forgettable` says.
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
+        const forget = await forgettable(context, this.book, machine, this.forget);
         if (machine.state === 'not-made') {
             await unclaimed(context, this.book, machine.id);
         } else {
@@ -212,7 +212,7 @@ export class Host {
             });
             await this.book.delete(context, name);
         }
-        await this.forget?.(context, machine.id);
+        await forget();
     }
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {

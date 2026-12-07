@@ -40,7 +40,7 @@ const moved = new Document({
 
 // value: the stamp of the shape of the memory this build reads, as the golden of its shape: a change of a store moves
 // it, and the lot that moves it says that this build starts the owner's memory fresh.
-const golden = 1_238_457_447;
+const golden = 1_665_863_805;
 
 const stores = [
     declare('journal.lines', kept, probe),

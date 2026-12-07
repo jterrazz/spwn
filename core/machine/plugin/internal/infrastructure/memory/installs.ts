@@ -1,4 +1,5 @@
 import { byBytes, marshal } from '../../../../../kernel/call/json.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book, Carry } from '../../../../../kernel/record/record.ts';
 import type { Install } from '../../../contract/documents.ts';
 import { installDocument } from '../../../contract/documents.ts';
@@ -37,24 +38,46 @@ function written(install: Install): Uint8Array {
     );
 }
 
-// value: the install records, one document of the engine's memory each, keyed `<plugin> on <machine>`.
-export function installs(book: Book<Install>): Records {
+// value: the creation of the machine a key of the store is about: what follows its first ` on `.
+export function aboutInstall(kept: string): string {
+    return parted(kept)[1];
+}
+
+// value: the creation of the machine a word names, as the machines' records say it.
+export type Born = (context: Context, machine: string) => Promise<string>;
+
+// value: the install records, one document of the engine's memory each, keyed `<plugin> on <creation>` by the creation
+// of their machine (plan amendment 206), which the document names too; a record is read back as the machine of the
+// word that asked it, so nothing above the memory meets a creation. With no creation handed, the word is the key.
+// invariant: a machine made again under its name reads none of the records of the one deleted, whose creation was
+// another.
+export function installs(book: Book<Install>, born?: Born): Records {
+    const creationOf = async (context: Context, machine: string): Promise<string> =>
+        (await born?.(context, machine)) ?? machine;
     return {
         forget: async (context, machine, plugin) => {
-            await book.delete(context, key(machine, plugin));
+            await book.delete(context, key(await creationOf(context, machine), plugin));
         },
         // invariant: every record of the machine, the damaged ones named by their key, which a listing of the book
         // skips.
         of: async (context, machine) => {
+            const creation = await creationOf(context, machine);
             const [entries, damaged] = await book.list(context);
             return [
-                entries.map((entry) => entry.document).filter((one) => one.machine === machine),
-                damaged.filter((broken) => parted(broken)[1] === machine),
+                entries
+                    .filter((entry) => aboutInstall(entry.key) === creation)
+                    .map((entry) => ({ ...entry.document, machine })),
+                damaged.filter((broken) => parted(broken)[1] === creation),
             ];
         },
         // invariant: a record is judged whole, then written in one atomic step over the one it replaces.
         put: async (context, install) => {
-            await book.put(context, key(install.machine, install.plugin), written(install));
+            const creation = await creationOf(context, install.machine);
+            await book.put(
+                context,
+                key(creation, install.plugin),
+                written({ ...install, machine: creation }),
+            );
         },
     };
 }

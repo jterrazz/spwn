@@ -49,7 +49,7 @@ export function reachOf(
     clock: { readonly now: () => Date },
     deliver: Deliver,
     late: Late,
-): Omit<Reach, 'pages' | 'shelf'> {
+): Omit<Reach, 'forget' | 'pages' | 'shelf'> {
     return {
         carries: [switchesCarried, findingsCarried, vaultCarried],
         deliver,

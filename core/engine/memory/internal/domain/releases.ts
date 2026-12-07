@@ -1,8 +1,10 @@
+import { marshal } from '../../../../kernel/call/json.ts';
 import type { Row } from '../../../../kernel/record/record.ts';
 
 // value: the rows of the memory as a step of a release rewrites them, on the one connection, inside the one step that
 // brings the memory forward.
 export type Rows = {
+    readonly all: () => readonly Row[];
     readonly delete: (store: string, key: string) => void;
     readonly list: (store: string) => readonly Row[];
     readonly put: (store: string, key: string, document: Uint8Array) => void;
@@ -31,6 +33,98 @@ function widened(rows: Rows): void {
     rows.list('plugins.installs');
 }
 
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+
+function isFields(read: unknown): read is Readonly<Record<string, unknown>> {
+    return typeof read === 'object' && read !== null && !Array.isArray(read);
+}
+
+function fieldsOf(document: Uint8Array): Readonly<Record<string, unknown>> | undefined {
+    try {
+        const read: unknown = JSON.parse(decoder.decode(document));
+        return isFields(read) ? read : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+// invariant: the creation of every machine the memory holds a record of, by its id alone, which formula keyed every
+// record by, since a rename writes the name in the machine's record alone: the id, an `@`, then the digits of when
+// its record was written; This Mac's own, by its name. A name is never a way in, so a row of a machine deleted is
+// never handed to a live machine that took its name.
+function creations(rows: Rows): ReadonlyMap<string, string> {
+    const born: (readonly [id: string, creation: string])[] = [];
+    for (const row of rows.list('machine.machines')) {
+        const { id, made } = fieldsOf(row.document) ?? {};
+        if (typeof id === 'string' && typeof made === 'string') {
+            born.push([id, `${id}@${made.replaceAll(/[^0-9TZ]/gu, '')}`]);
+        }
+    }
+    return new Map([...born, ['This Mac', 'this-mac']]);
+}
+
+// value: where a row of a store about machines names its machine, and the key and the document it takes under the
+// machine's creation; none for a store about no machine.
+function machineOf(
+    row: Row,
+): undefined | { readonly machine: string; readonly key: (creation: string) => string } {
+    if (row.store === 'plugins.installs') {
+        const at = row.key.indexOf(' on ');
+        return at === -1
+            ? undefined
+            : {
+                  key: (creation) => `${row.key.slice(0, at)} on ${creation}`,
+                  machine: row.key.slice(at + ' on '.length),
+              };
+    }
+    if (row.store === 'extensions.switches') {
+        const at = row.key.indexOf('/');
+        return at === -1
+            ? undefined
+            : {
+                  key: (creation) => `${creation}${row.key.slice(at)}`,
+                  machine: row.key.slice(0, at),
+              };
+    }
+    const history = fieldsOf(row.document)?.kind === 'history';
+    return row.store === 'engine.facts' || history
+        ? { key: (creation) => creation, machine: row.key }
+        : undefined;
+}
+
+// value: a document of an install with the machine it names written as its creation, every other field as it was.
+function bornIn(document: Uint8Array, creation: string): Uint8Array {
+    const fields = fieldsOf(document);
+    if (fields === undefined) {
+        return document;
+    }
+    return encoder.encode(marshal({ ...fields, machine: creation }));
+}
+
+// invariant: the step of `forget-on-delete` (plan amendment 206): every record the memory keeps about a machine, an
+// install, a switch, what it said it is, and every history of every part, the Machinefile it follows and applied among
+// them, moves from the machine's id to the creation of the machine that bears that id today, so the owner's machines
+// keep their records; a row about an id no machine bears any more is a record of a machine deleted, and is forgotten,
+// as its delete now forgets it. Every other row is left as it is.
+function created(rows: Rows): void {
+    const born = creations(rows);
+    for (const row of rows.all()) {
+        const about = machineOf(row);
+        if (about === undefined) {
+            continue;
+        }
+        rows.delete(row.store, row.key);
+        const creation = born.get(about.machine);
+        if (creation === undefined) {
+            continue;
+        }
+        const document =
+            row.store === 'plugins.installs' ? bornIn(row.document, creation) : row.document;
+        rows.put(row.store, about.key(creation), document);
+    }
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
@@ -39,6 +133,7 @@ export const releases: readonly Release[] = [
     { release: 'switch', stamp: 379_964_600 },
     { release: 'fleet-source', stamp: 731_968_855, step: asTheyAre },
     { release: 'formula', stamp: 1_238_457_447, step: widened },
+    { release: 'forget-on-delete', stamp: 1_665_863_805, step: created },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

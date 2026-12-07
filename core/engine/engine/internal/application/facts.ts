@@ -7,7 +7,7 @@ import { factsDocument } from '../../contract/facts.ts';
 
 // value: the store of what each machine said it is, one row per machine, rewritten at each read; a reset may drop it,
 // and it is read again.
-export const store = declare('engine.facts', refillable, factsDocument);
+export const store = declare('engine.facts', refillable, factsDocument, (key) => key);
 
 // invariant: the one command a guest is asked what it is with, through the door every command takes: the kernel and
 // the architecture, then what the distribution says of itself, then what a Mac says of its version; a part a machine
@@ -86,6 +86,7 @@ export function factsOf(role: Role, answer: string, recorded: string): Traits {
 // value: what the facts of a machine are read with: a command run on it, the system its record holds (empty where it
 // holds none), and the memory's shelf, opened once the memory is.
 export type Reading = {
+    readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
     readonly recorded: (context: Context, machine: string) => Promise<string>;
     readonly shelf: () => Shelf;
@@ -132,10 +133,19 @@ export class Known {
         return await this.#reading.recorded(context, machine).catch(() => '');
     }
 
+    // invariant: what a machine said is kept under its creation (plan amendment 206), under its word with none handed.
+    async #key(context: Context, machine: string): Promise<string> {
+        return (await this.#reading.creation?.(context, machine)) ?? machine;
+    }
+
     async #kept(context: Context, machine: string): Promise<Traits> {
-        const [row, found] = await (
-            this.#book()?.get(context, machine) ?? Promise.resolve([undefined, false] as const)
-        ).catch(() => [undefined, false] as const);
+        const [row, found] = await this.#key(context, machine)
+            .then(
+                async (key) =>
+                    await (this.#book()?.get(context, key) ??
+                        Promise.resolve([undefined, false] as const)),
+            )
+            .catch(() => [undefined, false] as const);
         if (found && row !== undefined) {
             return {
                 arch: row.arch,
@@ -180,8 +190,8 @@ export class Known {
         const document = new TextEncoder().encode(
             JSON.stringify({ kind: factsDocument.kind, ...facts }),
         );
-        await this.#book()
-            ?.put(context, machine, document)
+        await this.#key(context, machine)
+            .then(async (key) => await this.#book()?.put(context, key, document))
             .catch(() => undefined);
         return facts;
     }

@@ -117,6 +117,7 @@ type Holding = Opening & {
 function switchesOf(given: Holding, held: readonly Extension[], settled: Settled): Switches {
     return new Switches({
         book: () => openSwitches(given.shelf()),
+        creation: reachedOf(() => settled.fleet).creation,
         declared: async (context, machine, key) => await settled.declared(context, machine, key),
         locate: reachedOf(() => settled.fleet).locate,
         names: held.map((one) => one.name),

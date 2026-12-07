@@ -171,7 +171,7 @@ export function markedAlone(
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
     readonly clock: () => Date;
-    readonly forget?: (context: Context, id: string) => Promise<void>;
+    readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
@@ -183,6 +183,7 @@ export type Owned = {
     readonly shelf: Shelf;
     readonly ssh?: SSH;
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+    readonly warn?: (title: string, body: string) => void;
 };
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
@@ -208,7 +209,7 @@ export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
     const host = new OwnHost(given);
     Object.assign(host, {
-        forget: given.forget,
+        forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
         locks: given.locks,
         ssh: files,

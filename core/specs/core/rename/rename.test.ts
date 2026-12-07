@@ -89,7 +89,7 @@ describe('rename', () => {
         ]);
     });
 
-    test('a machine asked by its name, or by its id in another case, is keyed by its id: a switch and a beat write their rows under dev alone', async () => {
+    test('a machine asked by its name, or by its id in another case, is keyed by its creation: a switch and a beat write their rows under dev made at its time alone', async () => {
         // Given - the core over dev, running, named Build Box
         const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
         await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
@@ -100,7 +100,7 @@ describe('rename', () => {
         const back = await on.run('extensions', 'on', 'example', '--machine', 'DEV');
         const beat = await on.run('engine', 'beat', 'Build Box');
 
-        // Then - every row written is keyed by the id, none by the word asked
+        // Then - every row written is keyed by the creation of the id (plan amendment 206), none by the word asked
         const written = read(await on.rows())
             .filter((row) => !before.includes(row))
             .map((row) => row.slice(0, row.indexOf(': ')));
@@ -108,7 +108,10 @@ describe('rename', () => {
             0,
             0,
             [0, '{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}', ''],
-            ['example.greetings/dev', 'extensions.switches/dev/example'],
+            [
+                'example.greetings/dev@20261130T000000Z',
+                'extensions.switches/dev@20261130T000000Z/example',
+            ],
         ]);
     });
 

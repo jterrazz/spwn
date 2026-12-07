@@ -14,6 +14,7 @@ import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
+import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
@@ -190,16 +191,13 @@ function spaced(grounds: Grounds): Spaces {
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { file, library, pack, plugin: reader, plugins: names } = besides(given);
+            const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
             const plugins = plugin({
+                ...besides(given),
                 confine: confined,
                 escalates,
-                file,
-                pack,
-                plugin: reader,
-                plugins: names,
                 root: ported,
                 shelf: given.shelf,
             });
@@ -238,7 +236,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         clock: reach.now,
-        ...(grounds.settings === undefined ? {} : { forget: forgetting(grounds.settings) }),
+        forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home,
         key: reach.own,
         locks: locks(reach.shelf),
@@ -250,6 +248,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
+        warn: reach.tell,
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
@@ -275,6 +274,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         building: async (context, name) =>
             name !== thisMac && (await fleet.building(context, name)),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
+        creation: creationOf(reach.shelf),
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,

@@ -96,12 +96,16 @@ export function compose(
     return over(shelf, values, undefined, given);
 }
 
-// value: the forgetting of the values an engine with no project kept in its data folder for every creation of a
-// machine, by its id, which the program asks once the machine is deleted (plan amendment 202).
-export function forgetting(data: Data): (context: Context, id: string) => Promise<void> {
-    return async (context, id) => {
-        await forgotten(data, context, id);
-    };
+// value: the forgetting of the values an engine with no project kept in its data folder for one creation of a
+// machine, which the program asks once the machine is deleted (plan amendments 202 and 206); none with no data folder.
+export function forgetting(
+    data: Data | undefined,
+): ((context: Context, creation: string) => Promise<void>) | undefined {
+    return data === undefined
+        ? undefined
+        : async (context, creation) => {
+              await forgotten(data, context, creation);
+          };
 }
 
 // value: a marked block of a space of the program led first in a text, and taken back from it, as a setting's block

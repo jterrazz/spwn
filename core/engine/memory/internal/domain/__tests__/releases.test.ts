@@ -1,5 +1,6 @@
+import type { Row } from '../../../../../kernel/record/record.ts';
 import { released, releases, stepsFrom, verdict } from '../releases.ts';
-import type { Release, Step } from '../releases.ts';
+import type { Release, Rows, Step } from '../releases.ts';
 
 const second: Step = () => undefined;
 const third: Step = () => undefined;
@@ -12,6 +13,82 @@ const ledger: readonly Release[] = [
 ];
 
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
+
+// value: a memory of formula shaped like the owner's, `<store>\t<key>` to its document: `dev` made at 14:51:31, `lab`
+// renamed `work`, `ci` named `lab`, `new` renamed `old`, the records of `old`, deleted, This Mac's history, and rows
+// about no machine.
+const formulaMemory: readonly (readonly [string, string])[] = [
+    [
+        'machine.machines\tdev',
+        '{"kind":"machine-record","id":"dev","name":"dev","image":"base","system":"linux","made":"2026-12-07T14:51:31Z"}',
+    ],
+    [
+        'machine.machines\tlab',
+        '{"kind":"machine-record","id":"lab","name":"work","image":"base","system":"linux","made":"2026-12-01T08:00:00Z"}',
+    ],
+    [
+        'machine.machines\tci',
+        '{"kind":"machine-record","id":"ci","name":"lab","image":"base","system":"linux","made":"2026-12-02T08:00:00Z"}',
+    ],
+    [
+        'machine.machines\tnew',
+        '{"kind":"machine-record","id":"new","name":"old","image":"base","system":"linux","made":"2026-12-05T10:00:00Z"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on dev',
+        '{"kind":"install","machine":"dev","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on old',
+        '{"kind":"install","machine":"old","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on lab',
+        '{"kind":"install","machine":"lab","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    ['extensions.switches\tdev/ports', '{"kind":"switch","on":false}'],
+    ['extensions.switches\told/ports', '{"kind":"switch","on":true}'],
+    ['engine.facts\tdev', '{"kind":"facts","system":"linux"}'],
+    ['engine.facts\tlab', '{"kind":"facts","system":"linux"}'],
+    ['engine.facts\told', '{"kind":"facts","system":"macos"}'],
+    [
+        'machinefile.follows\tdev',
+        String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/linux-dev\"}"]}`,
+    ],
+    [
+        'machinefile.follows\told',
+        String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/base\"}"]}`,
+    ],
+    ['awake.lid\tThis Mac', '{"kind":"history","documents":[]}'],
+    ['sources.followed\tfleet', '{"kind":"source","name":"fleet"}'],
+    ['vault.book\tbook', '{"kind":"vault-book","secrets":[]}'],
+];
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function rowOf(at: string, text: string): Row {
+    const [store = '', key = ''] = at.split('\t');
+    return { document: encoder.encode(text), key, store };
+}
+
+// value: the rows a step rewrites, over a map of `<store>\t<key>` to its document, which each write changes.
+function rowsOver(kept: Map<string, string>): Rows {
+    return {
+        all: () =>
+            [...kept].toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([at, text]) => rowOf(at, text)),
+        delete: (store, key) => {
+            kept.delete(`${store}\t${key}`);
+        },
+        list: (store) =>
+            [...kept]
+                .filter(([at]) => at.startsWith(`${store}\t`))
+                .map(([at, text]) => rowOf(at, text)),
+        put: (store, key, document) => {
+            kept.set(`${store}\t${key}`, decoder.decode(document));
+        },
+    };
+}
 
 describe('releases', () => {
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
@@ -101,9 +178,10 @@ describe('releases', () => {
         ]);
         const written: string[] = [];
 
-        // When - every step from the switch's stamp runs over them
-        for (const step of stepsFrom(379_964_600, releases)) {
+        // When - every step from the switch's stamp to formula runs over them
+        for (const step of stepsFrom(379_964_600, releases).slice(0, 2)) {
             step({
+                all: () => [],
                 delete: (store, key) => {
                     written.push(`delete ${store} ${key}`);
                 },
@@ -122,7 +200,7 @@ describe('releases', () => {
         }
 
         // Then - the steps of fleet-source and formula ran, and they wrote and deleted nothing
-        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([2, []]);
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([3, []]);
     });
 
     test('the step of formula follows fleet-source and rewrites no row: the record of an install only gained the way formula', () => {
@@ -132,8 +210,43 @@ describe('releases', () => {
         // When - the steps from fleet-source's stamp are read
         const steps = stepsFrom(731_968_855, releases);
 
-        // Then - formula is appended after fleet-source, with its one step
-        expect(after.slice(-2)).toStrictEqual(['fleet-source', 'formula']);
-        expect(steps).toHaveLength(1);
+        // Then - formula is appended after fleet-source, then forget-on-delete, each with its one step
+        expect(after.slice(-3)).toStrictEqual(['fleet-source', 'formula', 'forget-on-delete']);
+        expect(steps).toHaveLength(2);
+    });
+
+    test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted, even where a live machine took its name', () => {
+        // Given - a memory shaped like the owner's: `old` deleted, its name taken by `new`, and rows about none
+        const kept = new Map(formulaMemory);
+        const rows = rowsOver(kept);
+
+        // When - the step of forget-on-delete runs over them
+        for (const step of stepsFrom(1_238_457_447, releases)) {
+            step(rows);
+        }
+
+        // Then - every live machine's records are under its id's creation; `old`'s are forgotten, not inherited by `new`
+        expect([...kept.keys()].toSorted()).toStrictEqual([
+            'awake.lid\tthis-mac',
+            'engine.facts\tdev@20261207T145131Z',
+            'engine.facts\tlab@20261201T080000Z',
+            'extensions.switches\tdev@20261207T145131Z/ports',
+            'machine.machines\tci',
+            'machine.machines\tdev',
+            'machine.machines\tlab',
+            'machine.machines\tnew',
+            'machinefile.follows\tdev@20261207T145131Z',
+            'plugins.installs\t@spwn/zed on dev@20261207T145131Z',
+            'plugins.installs\t@spwn/zed on lab@20261201T080000Z',
+            'sources.followed\tfleet',
+            'vault.book\tbook',
+        ]);
+        expect([...kept.keys()].filter((key) => key.includes('new@'))).toStrictEqual([]);
+        expect(kept.get('plugins.installs\t@spwn/zed on dev@20261207T145131Z')).toBe(
+            '{"kind":"install","machine":"dev@20261207T145131Z","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+        );
+        expect(kept.get('machinefile.follows\tdev@20261207T145131Z')).toBe(
+            String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/linux-dev\"}"]}`,
+        );
     });
 });

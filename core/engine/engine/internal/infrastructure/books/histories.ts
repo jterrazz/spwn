@@ -7,9 +7,9 @@ import type { Kept } from '../../../contract/history.ts';
 import type { Histories } from '../../application/gateway/histories.ts';
 import { historiesOf } from '../../application/stores.ts';
 
-// invariant: a history is a refillable store `<part>.<history>`, keyed by machine, read by its `History`'s line.
+// invariant: a history `<part>.<history>` refills, keyed by each machine's creation (plan amendment 206).
 export function store(name: string, says: string): Store {
-    return declare(name, refillable, history(says));
+    return declare(name, refillable, history(says), (key) => key);
 }
 
 // value: the store of each history every part declares, beside the stores the memory already keeps.

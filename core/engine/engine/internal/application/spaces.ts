@@ -34,6 +34,9 @@ export type Fleet = Partial<Reached> & {
     // value: whether the machine a word names is a build guest, which no call by name reaches; none says none is.
     readonly building?: (context: Context, machine: string) => Promise<boolean>;
     readonly calls?: readonly Handler[];
+    // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
+    // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
+    readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly made?: Made;
     readonly names?: (context: Context) => Promise<readonly string[]>;
     // value: the names the tree lists the machines by, which may name one no other reader of the names meets, or
@@ -96,11 +99,13 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 // the engine opened it; the vault's delivery of a secret, which the engine keeps; the one clock; the pages every part
 // shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
 // pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
-// what follows a machine renamed outside the memory; and the home of This Mac, opened once by the engine.
+// what follows a machine renamed outside the memory; every row the memory keeps about a creation of a machine
+// forgotten, answering how many; and the home of This Mac, opened once by the engine.
 export type Reach = {
     readonly carries: readonly Carry[];
     readonly deliver: Deliver;
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
+    readonly forget: (context: Context, creation: string) => Promise<number>;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly now: () => Date;
     readonly own: (context: Context) => Promise<string>;

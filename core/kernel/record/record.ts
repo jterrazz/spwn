@@ -12,9 +12,13 @@ export const kept: Keeping = 'kept';
 // value: what the program fills again by itself; a reset empties it.
 export const refillable: Keeping = 'refillable';
 
+// value: the creation of the machine a key of a store is about, empty for none.
+export type About = (key: string) => string;
+
 // value: one store of documents, declared once by the brick that keeps it: its name, `<noun>.<store>`, what a reset
-// does to it, and the one description each of its documents is read by.
+// does to it, the one description its documents are read by, and the creation a key is about, if any.
 export type Store = {
+    readonly about?: About;
     readonly document: Described;
     readonly keeping: Keeping;
     readonly name: string;
@@ -108,14 +112,19 @@ export type Entry<T> = {
     readonly key: string;
 };
 
-export function declare<T>(name: string, keeping: Keeping, document: Reading<T>): Store {
+export function declare<T>(
+    name: string,
+    keeping: Keeping,
+    document: Reading<T>,
+    about?: About,
+): Store {
     if (!named.test(name)) {
         throw new TypeError(`record: ${name} is not named <noun>.<store>`);
     }
     if (keeping !== kept && keeping !== refillable) {
         throw new TypeError(`record: ${name} neither keeps nor refills`);
     }
-    return { document, keeping, name };
+    return about === undefined ? { document, keeping, name } : { about, document, keeping, name };
 }
 
 // value: what a document read with no refusal and no value is told.

@@ -61,10 +61,14 @@ export const fixturesS13: readonly Fixture[] = [
 ];
 
 // value: what the rule of the held documents leaves alone: a record of the memory, described in a contract and
-// declared by a store of the product, and one made by a function a store calls, under the record brick's namespace.
+// declared by a store of the product, one declared with the creation its keys are about (plan amendment 206), and one
+// made by a function a store calls, under the record brick's namespace.
 export const heldKept: Readonly<Record<string, string>> = {
     [described]: memoryRecord,
     [kept]: memoryStore,
+    'core/machine/plugin/contract/seen.ts': memoryRecord,
+    'core/machine/plugin/internal/application/seen.ts':
+        "import { declare, kept as keeping } from '../../../../kernel/record/record.ts';\nimport { kept } from '../../contract/seen.ts';\nexport const store = declare('plugins.seen', keeping, kept, (key) => key);\n",
     'core/machine/setting/contract/notes.ts': memoryMade,
     'core/machine/setting/internal/application/notes.ts': memoryMadeStore.replace('document.ts', 'notes.ts'),
 };
