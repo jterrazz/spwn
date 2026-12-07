@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { failed, interrupted, rootUnsupervised, tooLoud } from '../../contract/errors.ts';
 import type { Child, Exit, Kernel } from '../../contract/kernel.ts';
-import type { Command, Ran, Runner as Runs } from '../../contract/local.ts';
+import type { Command, Ran, Runner as Runs, Talk } from '../../contract/local.ts';
 import { environmentOf, resolved } from './resolved.ts';
 import { Said } from './said.ts';
 
@@ -146,14 +146,16 @@ export class Runner implements Runs {
             await stopping;
         };
         const said = new Said(most, command.bytes === true);
+        const fed =
+            command.talk === undefined ? this.#fed(child, command) : talked(child, command.talk);
         const reading = Promise.all([
             said.drain(child.output, 'output', {
                 end: stop,
                 ...(command.heard === undefined ? {} : { heard: command.heard }),
+                ...(fed.told === undefined ? {} : { told: fed.told }),
             }),
             said.drain(child.errors, 'errors', { end: stop }),
         ]);
-        const fed = this.#fed(child, command);
         const stopped = abortion(context.signal);
         try {
             const first = await Promise.race([exited, stopped.aborted]);
@@ -171,7 +173,7 @@ export class Runner implements Runs {
             await swept();
             await child.close();
             await reading;
-            await fed;
+            await fed.done();
             return { exit, said };
         } finally {
             stopped.release();
@@ -195,16 +197,88 @@ export class Runner implements Runs {
 
     // invariant: the input is written whole then ended, or ended at once when there is none, so the program reads it
     // and nothing past it; a program that ends before it reads its input is no failure, as the Go's.
-    async #fed(child: Child, command: Command): Promise<void> {
-        const { input } = command;
-        const bytes = input === undefined || input.empty() ? undefined : input.reveal();
-        if (bytes !== undefined) {
-            await child.write(bytes);
-        }
-        try {
-            await child.end();
-        } catch {
-            return;
-        }
+    #fed(child: Child, command: Command): Fed {
+        const feeding = (async (): Promise<void> => {
+            const { input } = command;
+            const bytes = input === undefined || input.empty() ? undefined : input.reveal();
+            if (bytes !== undefined) {
+                await child.write(bytes);
+            }
+            await ended(child);
+        })();
+        return {
+            done: async () => {
+                await feeding;
+            },
+        };
     }
+}
+
+// value: the feeding of a program's input: its end, waited once the program ended, and, for a program talked with,
+// what is told each chunk of its output as it is read.
+type Fed = {
+    readonly done: () => Promise<void>;
+    readonly told?: (chunk: Uint8Array) => void;
+};
+
+async function ended(child: Child): Promise<void> {
+    try {
+        await child.end();
+    } catch {
+        return;
+    }
+}
+
+// invariant: a program talked with is written its first words as it starts, then each answer of its talk to a chunk of
+// its output, in the order they were answered, each write after the one before; reading its output never waits on a
+// write, so neither side fills a pipe the other waits on. An answer of none, a talk that throws, or the program's own
+// end ends its input, once, after every write before it.
+function talked(child: Child, talk: Talk): Fed {
+    const queue: ('end' | Uint8Array)[] = [talk.first];
+    let pushed = Promise.withResolvers<undefined>();
+    let over = false;
+    const push = (one: 'end' | Uint8Array): void => {
+        if (!over) {
+            over = one === 'end';
+            queue.push(one);
+            pushed.resolve(undefined);
+        }
+    };
+    const writing = (async (): Promise<void> => {
+        for (;;) {
+            const next = queue.shift();
+            if (next === 'end') {
+                await ended(child);
+                return;
+            }
+            if (next === undefined) {
+                await pushed.promise;
+                pushed = Promise.withResolvers<undefined>();
+            } else {
+                await child.write(next);
+            }
+        }
+    })();
+    return {
+        done: async () => {
+            push('end');
+            await writing;
+        },
+        told: (chunk) => {
+            if (over) {
+                return;
+            }
+            let answer: Uint8Array | undefined;
+            try {
+                answer = talk.next(chunk);
+            } catch {
+                answer = undefined;
+            }
+            if (answer === undefined) {
+                push('end');
+            } else if (answer.length > 0) {
+                push(answer);
+            }
+        },
+    };
 }

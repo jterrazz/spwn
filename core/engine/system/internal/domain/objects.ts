@@ -15,6 +15,14 @@ export const kinds: ReadonlyMap<string, 'blob' | 'commit' | 'tree'> = new Map([
 
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+function texts(mode: Uint8Array, name: Uint8Array): readonly [string, string] {
+    try {
+        return [decoder.decode(mode), decoder.decode(name)];
+    } catch {
+        throw failed.of('git holds a tree entry whose mode or name is no text');
+    }
+}
+
 function hex(bytes: Uint8Array): string {
     return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -42,8 +50,7 @@ export function entriesOf(
         if (zero === -1 || zero + 1 + width > bytes.length) {
             throw failed.of('git holds a tree cut short');
         }
-        const mode = decoder.decode(bytes.subarray(at, space));
-        const name = decoder.decode(bytes.subarray(space + 1, zero));
+        const [mode, name] = texts(bytes.subarray(at, space), bytes.subarray(space + 1, zero));
         if (
             !kinds.has(mode) ||
             name === '' ||

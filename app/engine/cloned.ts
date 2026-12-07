@@ -46,8 +46,8 @@ export function cloneFor(grounds: {
     return {
         blob: async (context, clone, object) =>
             await said(async () => await typed.blob(context, clone, object)),
-        entries: async (context, clone, commit) =>
-            await said(async () => await typed.entries(context, clone, commit)),
+        entries: async (context, clone, commit, folder) =>
+            await said(async () => await typed.entries(context, clone, commit, folder)),
         head: async (context, clone) => await said(async () => await typed.head(context, clone)),
         origin: async (context, clone) =>
             await said(async () => await typed.origin(context, clone)),

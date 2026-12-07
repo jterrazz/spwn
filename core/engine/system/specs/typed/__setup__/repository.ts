@@ -1,4 +1,12 @@
-import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { createSystem, git, realKernel } from '../../../composition.ts';
@@ -121,11 +129,23 @@ export function snapshot(root: string, below = ''): Readonly<Record<string, stri
 // value: a clone's folder, its .git, its objects, its HEAD and its config made its user's to write alone, whatever the
 // mask of the computer that laid them.
 export function ownedAlone(at: string): void {
-    for (const folder of [at, join(at, '.git'), join(at, '.git', 'objects')]) {
+    for (const folder of [
+        at,
+        join(at, '.git'),
+        join(at, '.git', 'objects'),
+        join(at, '.git', 'refs'),
+        join(at, '.git', 'refs', 'heads'),
+    ]) {
         chmodSync(folder, 0o755);
     }
-    for (const file of [join(at, '.git', 'HEAD'), join(at, '.git', 'config')]) {
-        chmodSync(file, 0o644);
+    for (const file of [
+        join(at, '.git', 'HEAD'),
+        join(at, '.git', 'config'),
+        join(at, '.git', 'packed-refs'),
+    ]) {
+        if (existsSync(file)) {
+            chmodSync(file, 0o644);
+        }
     }
 }
 

@@ -13,7 +13,16 @@ import { Places } from '../../__setup__/installed.ts';
 import { context } from '../../__setup__/plan.ts';
 import { thrown, words } from '../../__setup__/runner.adapter.ts';
 import { cloneLaid, found, ownedAlone, plainly, snapshot } from '../__setup__/repository.ts';
-import { answering, blob, folder, head, judging, plugins, root } from './__setup__/objects.ts';
+import {
+    answering,
+    blob,
+    folder,
+    head,
+    judging,
+    objects,
+    plugins,
+    root,
+} from './__setup__/objects.ts';
 
 const places = new Places(temporaryFolder);
 
@@ -28,7 +37,7 @@ afterAll(() => {
 async function everyCall(typed: Clone, at: string): Promise<readonly string[]> {
     const calls: Readonly<Record<keyof Clone, () => Promise<unknown>>> = {
         blob: async () => await typed.blob(context, at, blob),
-        entries: async () => await typed.entries(context, at, head),
+        entries: async () => await typed.entries(context, at, head, ''),
         head: async () => await typed.head(context, at),
         origin: async () => await typed.origin(context, at),
     };
@@ -52,23 +61,30 @@ describe('clone', () => {
         // When - every one of its calls is run
         const unrun = await everyCall(typed, '/work/fleet');
 
-        // Then - each run is one of three verbs after the guarded words, objects read as bytes, trees level by level
+        // Then - three verbs alone: a blob as bytes, the tree in one talk with `cat-file --batch`, the clone's own config
         const ran = words(runner.asked()).map((one) => one.slice(14));
         expect(unrun).toStrictEqual([]);
         expect(ran).toStrictEqual([
             ['cat-file', 'blob', blob],
-            ['cat-file', 'commit', head],
-            ['cat-file', 'tree', root],
-            ['cat-file', 'tree', plugins],
+            ['cat-file', '--batch'],
             ['rev-parse', '--verify', '--end-of-options', 'HEAD^{commit}'],
-            ['config', '--no-includes', '--get', 'remote.origin.url'],
+            [
+                'config',
+                '--local',
+                '--no-includes',
+                '--get-regexp',
+                String.raw`^(remote\.origin\.url|extensions\.worktreeconfig)$`,
+            ],
         ]);
         expect(
             runner
                 .asked()
                 .filter((one) => one.args?.includes('cat-file') === true)
-                .map((one) => one.bytes),
-        ).toStrictEqual([true, true, true, true]);
+                .map((one) => [one.bytes, one.talk === undefined]),
+        ).toStrictEqual([
+            [true, true],
+            [undefined, false],
+        ]);
         expect(verbs).toStrictEqual(['rev-parse', 'cat-file', 'config']);
     });
 
@@ -114,14 +130,18 @@ describe('clone', () => {
 
     test('a clone’s tree is the commit’s, read one level at a time, each entry by its path from the root', async () => {
         // Given - the typed program of a clone over git that holds the commit
-        const typed = clone(answering(), found, '/home', judging());
+        const asked: string[] = [];
+        const runner = answering(objects, { asked });
+        const typed = clone(runner, found, '/home', judging());
 
         // When - the commit's tree is read
-        const entries = await typed.entries(context, '/work/fleet', head);
+        const entries = await typed.entries(context, '/work/fleet', head, '');
 
-        // Then - its one file, by its path below the folder that holds it
-        expect(entries).toStrictEqual([
-            { mode: '100644', object: blob, path: 'plugins/git.yaml', type: 'blob' },
+        // Then - its one file, by its path below the folder that holds it, every object asked in one run, in turn
+        expect([entries, asked, runner.asked().length]).toStrictEqual([
+            [{ mode: '100644', object: blob, path: 'plugins/git.yaml', type: 'blob' }],
+            [head, root, plugins],
+            1,
         ]);
     });
 
@@ -185,7 +205,7 @@ onGuest('clone on the real system', () => {
 
         // When - its head, its origin, its tree, its file and what differs are read
         const [entries, said] = [
-            await typed.entries(context, at, commit),
+            await typed.entries(context, at, commit, ''),
             await typed.head(context, at),
         ];
         const [entry] = entries;
@@ -211,7 +231,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - every verb is run in it
-        const [entry] = await typed.entries(context, at, commit);
+        const [entry] = await typed.entries(context, at, commit, '');
         await typed.blob(context, at, entry?.object ?? '');
         await typed.head(context, at);
         await typed.origin(context, at);
@@ -241,7 +261,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - its tree is listed
-        const entries = await typed.entries(context, at, commit);
+        const entries = await typed.entries(context, at, commit, '');
 
         // Then - the link and the submodule are said by their modes, for the Library to refuse
         expect(entries.map((one) => [one.mode, one.type, one.path])).toStrictEqual([
@@ -314,7 +334,7 @@ onGuest('clone on the real system', () => {
         const typed = clone(programs, found, home, judgeOf(kernel, []));
 
         // When - its tree, which it holds, and the blob it lacks are read
-        const entries = await typed.entries(context, at, commit);
+        const entries = await typed.entries(context, at, commit, '');
         const told = await thrown(
             async () => await typed.blob(context, at, entries[0]?.object ?? ''),
         );

@@ -2,7 +2,7 @@ import { sources } from '@spwn/core/engine/engine';
 import { judgeOf, realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { inProcess } from '@spwn/core/kernel/record/process';
-import { chmodSync, linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { program } from '../program.ts';
@@ -265,6 +265,7 @@ describe('shelved', () => {
         gitIn(clone, 'commit', '-q', '--amend', '-am', 'one, amended');
         gitIn(clone, 'reflog', 'expire', '--expire=now', '--all');
         gitIn(clone, 'gc', '-q', '--prune=now');
+        ownedAlone(clone);
 
         // When - it is updated, then read
         const updated = await asked(beside, 'sources.update', { name: 'fleet' });
@@ -325,13 +326,22 @@ function laidClone(clone: string): string {
     return clone;
 }
 
-// value: a clone's folder, its .git, its objects, its HEAD and its config made its user's to write alone, whatever the
-// mask of the computer that laid them.
+// value: a clone's folder, its .git, its objects, its refs, its HEAD, its config and its packed refs made its user's to
+// write alone, whatever the mask of the computer that laid them.
 function ownedAlone(clone: string): void {
-    for (const folder of [clone, join(clone, '.git'), join(clone, '.git', 'objects')]) {
+    const git = join(clone, '.git');
+    for (const folder of [
+        clone,
+        git,
+        join(git, 'objects'),
+        join(git, 'refs'),
+        join(git, 'refs', 'heads'),
+    ]) {
         chmodSync(folder, 0o755);
     }
-    for (const file of [join(clone, '.git', 'HEAD'), join(clone, '.git', 'config')]) {
-        chmodSync(file, 0o644);
+    for (const file of [join(git, 'HEAD'), join(git, 'config'), join(git, 'packed-refs')]) {
+        if (existsSync(file)) {
+            chmodSync(file, 0o644);
+        }
     }
 }

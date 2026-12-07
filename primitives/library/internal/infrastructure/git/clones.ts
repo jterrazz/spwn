@@ -122,9 +122,9 @@ export class Clones implements Read {
         if (from === to) {
             return [];
         }
-        const after = said(await this.#clone.entries(context, clone, to));
+        const after = said(await this.#clone.entries(context, clone, to, ''));
         const before = await this.#clone
-            .entries(context, clone, from)
+            .entries(context, clone, from, '')
             .then(said, (error: unknown) => {
                 if (error === errForeign) {
                     throw error;
@@ -136,17 +136,27 @@ export class Clones implements Read {
     };
 
     // invariant: a clone is read only while its HEAD is the commit its record holds, errMoved otherwise, and only at
-    // that commit, through its objects; a commit whose tree holds a link or a submodule fails the whole read.
+    // that commit, through its objects, below the source's folder alone, a folder that climbs refused before git runs;
+    // a folder whose tree holds a link or a submodule fails the whole read.
     readonly tree = async (
         context: Context,
         clone: string,
         folder: string,
         commit: string,
     ): Promise<Filesystem> => {
+        const below = folder === '' ? '.' : clean(folder);
+        if (!validPath(below)) {
+            throw errInvalid;
+        }
         if ((await this.#clone.head(context, clone)) !== commit) {
             throw errMoved;
         }
-        const entries = await this.#clone.entries(context, clone, commit);
+        const entries = await this.#clone.entries(
+            context,
+            clone,
+            commit,
+            below === '.' ? '' : below,
+        );
         if (entries.some((entry) => refused.has(entry.mode) || entry.type !== 'blob')) {
             throw errLinked;
         }
@@ -155,6 +165,6 @@ export class Clones implements Read {
             files,
             async (entry) => await this.#clone.blob(context, clone, entry.object),
         );
-        return folder === '' ? tree : sub(tree, clean(folder));
+        return sub(tree, below);
     };
 }

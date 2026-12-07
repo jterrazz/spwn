@@ -134,7 +134,8 @@ export type Opened = { readonly local: Local } | { readonly refused: string };
 // of the command shows it, none or an empty one nothing to read. A secret a program is told travels in `input`, never
 // in `args`, where any process of the computer reads it. `heard` is told what the program says on its output as each
 // chunk is read, decoded, before the run answers, its errors never: a hearer that throws is passed over. `bytes` asks
-// for its output as the bytes it said too, for a program whose output is no text.
+// for its output as the bytes it said too, for a program whose output is no text. `talk` asks a program as it runs,
+// in place of an `input`.
 export type Command = {
     readonly args?: readonly string[];
     readonly bytes?: boolean;
@@ -144,6 +145,16 @@ export type Command = {
     readonly input?: Value;
     readonly most?: number;
     readonly program: string;
+    readonly talk?: Talk;
+};
+
+// value: a program talked with as it runs, which nothing secret is told through: `first` is written to its input as
+// it starts, then each chunk of its output, as it is read and kept, is handed to `next`, and what `next` answers is
+// written to its input in turn, the input kept open; an answer of none, or a `next` that throws, ends its input, and so
+// does the program's own end.
+export type Talk = {
+    readonly first: Uint8Array;
+    readonly next: (said: Uint8Array) => Uint8Array | undefined;
 };
 
 // value: what a program that ran answered, and how it ended; its output as the bytes it said, when its command asked.
@@ -156,8 +167,8 @@ export type Ran = {
 
 // value: the one door a program of a computer is run through. A program that ran and failed is an answer, with its exit
 // status; a failure thrown is a program that could not run, was interrupted, or said more than its bound. It answers
-// once every process it started has ended, and it never waits on a question: what the program reads is its input, and
-// nothing past it.
+// once every process it started has ended, and it never waits on a question: what the program reads is its input, or
+// what its talk answers, and nothing past it.
 export type Runner = { readonly run: (context: Context, command: Command) => Promise<Ran> };
 
 // value: who owns a file: the system's root, the account the engine runs as, or another account.
