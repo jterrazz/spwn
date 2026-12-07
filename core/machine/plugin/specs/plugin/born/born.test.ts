@@ -32,7 +32,8 @@ describe('born', () => {
         // When - `dev` is made again, so its word names another creation
         creation = 'dev@20261207T145131Z';
         const again = await records.of(context, 'dev');
-        const rows = (await shelf.all(context)).map((row) => `${row.store} ${row.key}`);
+        const all = await shelf.all(context);
+        const rows = all.map((row) => `${row.store} ${row.key}`);
 
         // Then - the first reads its record as `dev`'s, the second reads none, and the row is keyed by the first
         expect([first[0].map((one) => one.machine), again[0], rows]).toStrictEqual([

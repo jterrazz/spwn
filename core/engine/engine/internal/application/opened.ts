@@ -2,7 +2,7 @@ import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Home } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { thisMacCreation } from '../../../../kernel/record/record.ts';
+import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { noMachine, scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
@@ -48,7 +48,7 @@ export function reachedOf(fleet: () => Fleet): Reached & {
             if (machine === thisMac) {
                 return thisMacCreation;
             }
-            const creation = fleet().creation;
+            const { creation } = fleet();
             return creation === undefined ? machine : await creation(context, machine);
         },
         locate: async (context, machine) => {

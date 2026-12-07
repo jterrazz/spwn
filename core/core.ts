@@ -14,6 +14,7 @@ import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
 import { from } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
+import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
@@ -190,17 +191,13 @@ function spaced(grounds: Grounds): Spaces {
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { file, library, pack, plugin: reader, plugins: names } = besides(given);
+            const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
             const plugins = plugin({
-                born: besides(given).born,
+                ...besides(given),
                 confine: confined,
                 escalates,
-                file,
-                pack,
-                plugin: reader,
-                plugins: names,
                 root: ported,
                 shelf: given.shelf,
             });
@@ -226,30 +223,6 @@ function spaced(grounds: Grounds): Spaces {
     };
 }
 
-// invariant: a machine deleted has every record the program keeps about its creation forgotten: the values of its
-// settings in the data folder, then every row of the memory about it, each tried whatever the other did; what could
-// not be forgotten is thrown once, every cause named, for the delete to tell as a warning (plan amendment 206).
-function forgottenBy(
-    grounds: Grounds,
-    reach: Reach,
-): (context: Context, creation: string) => Promise<void> {
-    const settings = grounds.settings === undefined ? undefined : forgetting(grounds.settings);
-    return async (context, creation) => {
-        const causes: string[] = [];
-        for (const [what, forget] of [
-            ['the values of its settings', settings],
-            ['its records in the memory', reach.forget],
-        ] as const) {
-            await forget?.(context, creation).catch((error: unknown) => {
-                causes.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
-            });
-        }
-        if (causes.length > 0) {
-            throw new Error(causes.join('; '));
-        }
-    };
-}
-
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
@@ -263,7 +236,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         clock: reach.now,
-        forget: forgottenBy(grounds, reach),
+        forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home,
         key: reach.own,
         locks: locks(reach.shelf),

@@ -1,6 +1,7 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { declare, kept, open, thisMacCreation } from '../../../../../kernel/record/record.ts';
+import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
+import { declare, kept, open } from '../../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,

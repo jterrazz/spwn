@@ -14,6 +14,12 @@ import {
     valuesOf,
 } from './__setup__/fleet.ts';
 
+// value: how many plugins a listing's answer holds; -1 for an answer that holds no list.
+function plugins(stdout: string): number {
+    const read = dataOf(stdout, 'plugins');
+    return Array.isArray(read) ? read.length : -1;
+}
+
 afterAll(async () => {
     await unmade();
 });
@@ -152,12 +158,7 @@ describe('recreated', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - the first `dev` carried plugins and every row about it named its creation; deleted, none was left;
-        // the new one lists none, inherited no file, and plans the very steps the first planned
-        const plugins = (stdout: string): number => {
-            const read = dataOf(stdout, 'plugins');
-            return Array.isArray(read) ? read.length : -1;
-        };
+        // Then - rows about the first `dev` named its creation and went with it; the new one inherited nothing
         expect([
             made,
             [added.exit, followed.exit, planned.exit, applied.exit, listed.exit, dumped.exit],

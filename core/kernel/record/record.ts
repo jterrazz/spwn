@@ -12,55 +12,17 @@ export const kept: Keeping = 'kept';
 // value: what the program fills again by itself; a reset empties it.
 export const refillable: Keeping = 'refillable';
 
-// value: the creation of a machine one row of a store keeps a record about, read from its key alone; empty for a key
-// about no machine.
+// value: the creation of the machine a key of a store is about, empty for none.
 export type About = (key: string) => string;
 
 // value: one store of documents, declared once by the brick that keeps it: its name, `<noun>.<store>`, what a reset
-// does to it, the one description each of its documents is read by, and, for a store that keeps records about
-// machines, the creation each key is about.
+// does to it, the one description its documents are read by, and the creation a key is about, if any.
 export type Store = {
     readonly about?: About;
     readonly document: Described;
     readonly keeping: Keeping;
     readonly name: string;
 };
-
-// value: the creation of This Mac, which no record makes and no delete takes.
-export const thisMacCreation = 'this-mac';
-
-// invariant: a creation is a machine's id, an `@`, then the digits of when its record was written, or This Mac's; a
-// name or a bare id is none, since a machine made again under that name shares it (plan amendment 206).
-export function isCreation(word: string): boolean {
-    return word === thisMacCreation || /^[a-z0-9][a-z0-9-]{0,62}@[0-9TZ]+$/u.test(word);
-}
-
-// invariant: a machine deleted has every row the stores keep about its creation deleted, each by its key, and no other
-// row; a word that is no creation forgets nothing. It answers how many rows it deleted.
-export async function forgotten(
-    stores: readonly Store[],
-    shelf: Shelf,
-    context: Context,
-    creation: string,
-): Promise<number> {
-    if (!isCreation(creation) || creation === thisMacCreation) {
-        return 0;
-    }
-    let count = 0;
-    for (const store of stores) {
-        const { about } = store;
-        if (about === undefined) {
-            continue;
-        }
-        for (const row of await shelf.list(context, store.name)) {
-            if (about(row.key) === creation) {
-                await shelf.delete(context, store.name, row.key);
-                count += 1;
-            }
-        }
-    }
-    return count;
-}
 
 // value: one document as it is kept: its store, its key in that store, and its bytes, written as they were judged.
 export type Row = {

@@ -193,8 +193,7 @@ export class Switches {
         return ['', true];
     }
 
-    // invariant: a switch is kept under the creation of its machine, so a machine made again under its name finds none
-    // its owner turned on the one deleted (plan amendment 206); with no creation handed, under the word.
+    // invariant: a switch is kept under its machine's creation (plan amendment 206), or its word with none handed.
     async #creation(context: Context, machine: string): Promise<string> {
         return (await this.#given.creation?.(context, machine)) ?? machine;
     }

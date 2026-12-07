@@ -209,12 +209,11 @@ export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
     const host = new OwnHost(given);
     Object.assign(host, {
-        forget: given.forget,
+        forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
         locks: given.locks,
         ssh: files,
         unshared,
-        warn: given.warn,
     });
     if (key !== undefined && reach !== undefined) {
         Object.assign(host, { keys: new Keyed({ own: key, reach }), reach });

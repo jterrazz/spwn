@@ -1,14 +1,15 @@
 import { background } from '../../confirmation/context.ts';
 import { Document, label, nonEmpty, object, required, string } from '../../schema/schema.ts';
+import { forgotten, isCreation } from '../forgotten.ts';
 import { inProcess } from '../process.ts';
-import { declare, forgotten, isCreation, kept, refillable } from '../record.ts';
+import { declare, kept, refillable } from '../record.ts';
+
+const says = required(string(nonEmpty()), 'what it says', label);
 
 const described = new Document({
     address: 'docs/reference/probe.md',
     kind: 'probe',
-    root: object('a probe', 'one thing it says', {
-        says: required(string(nonEmpty()), 'what it says', label),
-    }),
+    root: object('a probe', 'one thing it says', { says }),
 });
 
 const encoder = new TextEncoder();
@@ -23,7 +24,15 @@ const sources = declare('probe.sources', kept, described);
 describe('forgotten', () => {
     test('a creation is an id, an @, then when it was made, or This Mac: a name or a bare id is none', () => {
         // Given - words that name machines
-        const words = ['dev@20261207T145131Z', 'this-mac', 'dev', 'This Mac', 'dev@', '@2026', 'Dev@2026'];
+        const words = [
+            'dev@20261207T145131Z',
+            'this-mac',
+            'dev',
+            'This Mac',
+            'dev@',
+            '@2026',
+            'Dev@2026',
+        ];
 
         // When - each is judged
         const judged = words.map((one) => isCreation(one));
@@ -54,7 +63,8 @@ describe('forgotten', () => {
             await forgotten([installs, histories, sources], shelf, context, 'this-mac'),
             await forgotten([installs, histories, sources], shelf, context, 'lab'),
         ];
-        const left = (await shelf.all(context)).map((row) => `${row.store} ${row.key}`);
+        const rows = await shelf.all(context);
+        const left = rows.map((row) => `${row.store} ${row.key}`);
 
         // Then - its two rows went, This Mac and a bare name forget nothing, and every other row stands
         expect(counts).toStrictEqual([2, 0, 0]);

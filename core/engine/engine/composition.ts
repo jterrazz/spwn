@@ -6,7 +6,7 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { forgotten } from '../../kernel/record/record.ts';
+import { forgotten } from '../../kernel/record/forgotten.ts';
 import type { Shelf, Store } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
@@ -250,7 +250,7 @@ function holding(
         }
         return memory.remembered.shelf;
     };
-    const forget = async (context: Context, creation: string): Promise<number> =>
+    const forget: Reach['forget'] = async (context, creation) =>
         await forgotten(memory.stores ?? [], shelf(), context, creation);
     const held = composeParts({
         effects: world.effects ?? [],
@@ -269,11 +269,7 @@ function holding(
     const owned = [...stores, ...(spaces?.stores ?? [])];
     const kept = historyStores(held.parts, owned);
     memory.stores = [...owned, ...kept];
-    const remembered = composeMemory({
-        driver: disk,
-        stores: memory.stores,
-        ...given.forgetting,
-    });
+    const remembered = composeMemory({ driver: disk, stores: memory.stores, ...given.forgetting });
     memory.remembered = remembered;
     memory.histories = openHistories(kept, remembered.shelf);
     return { held, remembered };

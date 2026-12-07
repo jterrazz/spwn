@@ -1,0 +1,38 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Book } from '../../../../../kernel/record/record.ts';
+import type { Machine } from '../../domain/machine.ts';
+import { creationIn } from './record.ts';
+import type { Record } from './record.ts';
+
+// value: what a delete asks once its machine is gone: every record the program keeps about its creation forgotten, and
+// a warning told the owner, its title and its line, when that fails.
+export type Forgetting = {
+    readonly forget: (context: Context, creation: string) => Promise<void>;
+    readonly warn?: ((title: string, body: string) => void) | undefined;
+};
+
+// invariant: the creation is read from the machine's record before the machine is deleted, and forgotten once it is gone
+// (plan amendments 202 and 206); a failure to forget is told the owner as a warning and never thrown, since the machine
+// is gone. A machine with no record, or a host with no forgetting, forgets nothing.
+export async function forgettable(
+    context: Context,
+    book: Book<Record>,
+    machine: Pick<Machine, 'id' | 'name'>,
+    given: Forgetting | undefined,
+): Promise<() => Promise<void>> {
+    const [kept] = await book.get(context, machine.id);
+    return async () => {
+        if (kept === undefined || given === undefined) {
+            return;
+        }
+        try {
+            await given.forget(context, creationIn(kept));
+        } catch (error) {
+            const cause = error instanceof Error ? error.message : String(error);
+            given.warn?.(
+                `${machine.name} deleted, some of its records kept`,
+                `what Spwn kept about it could not all be forgotten: ${cause}`,
+            );
+        }
+    };
+}

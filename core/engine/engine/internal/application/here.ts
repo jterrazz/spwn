@@ -1,7 +1,7 @@
 import { applies } from '../../../../extension/adapter.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import { thisMacCreation } from '../../../../kernel/record/record.ts';
+import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Open } from '../../../host/host.ts';
 import { notHere } from '../../contract/facts.ts';

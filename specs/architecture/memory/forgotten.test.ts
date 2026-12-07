@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { store as installs } from '../../../core/machine/plugin/composition.ts';
 import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
 import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
-import { isCreation } from '../../../core/kernel/record/record.ts';
+import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
+import { store as installs } from '../../../core/machine/plugin/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
@@ -35,8 +35,10 @@ function declared(): ReadonlyMap<string, string> {
         if (!text.includes('kernel/record/record')) {
             continue;
         }
-        for (const match of text.matchAll(/declare\(\s*'([a-z][a-z0-9-]*\.[a-z][a-z0-9-]*)'/gu)) {
-            found.set(match[1] ?? '', relative(root, path));
+        for (const match of text.matchAll(
+            /declare\(\s*'(?<store>[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*)'/gu,
+        )) {
+            found.set(match.groups?.store ?? '', relative(root, path));
         }
     }
     return found;
@@ -44,7 +46,12 @@ function declared(): ReadonlyMap<string, string> {
 
 // value: the stores that keep a record about a machine, each keyed by its creation (plan amendment 206), and every
 // history of every part, a store `<part>.<history>` the histories declare.
-const aboutMachines: readonly Store[] = [installs, switches, facts, history('probe.history', 'a probe')];
+const aboutMachines: readonly Store[] = [
+    installs,
+    switches,
+    facts,
+    history('probe.history', 'a probe'),
+];
 
 // value: the stores whose key names no machine, each with why.
 const aboutNone: Readonly<Record<string, string>> = {
