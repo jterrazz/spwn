@@ -20,11 +20,11 @@ const address = /https:\/\/[^\s"'`)]+/gu;
 // value: a version in an address: three numbers, as every maker of the store tags a release.
 const versioned = /\d+\.\d+\.\d+/u;
 
-// value: a sum of sha256, written whole.
-const sum = /\b[0-9a-f]{64}\b/u;
+// value: a sum of sha256, written whole as the value of `want`, the one name every pinned body gives the sum it holds.
+const sum = /\bwant=[0-9a-f]{64}\b/u;
 
-// value: the words a body checks a sum by, on Linux and on macOS.
-const check = /\bsha256sum\b|\bshasum -a 256\b/u;
+// value: the test a body checks its archive by: what it hashed compared to `want`, the run stopped when they differ.
+const check = /=\s*"\$want"\s*\]\s*\|\|/u;
 
 // value: the first word of a line that writes outside the folder an archive is fetched into.
 const write = /^\s*(?:install|tar|unzip|ln|mv|cp|mkdir)\s/mu;
@@ -183,6 +183,17 @@ describe('pinned', () => {
         [
             'an archive whose sum is never checked',
             manifestOf('family: linux', pinnedBody.replace(/^.*sha256sum.*\n/mu, '')),
+            ['proof: it fetches an archive and checks no sha256 of it'],
+        ],
+        [
+            'an archive hashed but never compared to its sum',
+            manifestOf(
+                'family: linux',
+                pinnedBody.replace(
+                    /^.*sha256sum.*$/mu,
+                    '                  got=$(sha256sum "$tmp/t.tar.gz")',
+                ),
+            ),
             ['proof: it fetches an archive and checks no sha256 of it'],
         ],
         [
