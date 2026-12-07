@@ -10,3 +10,4 @@ app:
         - os: any
           script:
               url: https://bun.sh/install
+              shell: bash

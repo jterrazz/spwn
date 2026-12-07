@@ -14,7 +14,7 @@ import { bunInstaller, rootOf, served } from '../__setup__/world.adapter.ts';
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main at aaebca6bc2f94390793d4b7402a507c5fe9fd295 that `@fleet/linux-dev` reads:
+// value: the files of studio-fleet's main at 6c791695a8b175b097a2a79a106fce07e8e8a4ab that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
@@ -208,7 +208,7 @@ describe('fleet', () => {
             installer !== -1,
             browser > installer,
             dev.ran.indexOf('bun pm view agent-browser --json') >
-                dev.ran.indexOf(`sh -c ${served(bunInstaller)}`),
+                dev.ran.indexOf(`bash -c ${served(bunInstaller)}`),
             dev.held.has('bun'),
             dev.held.has('bun:agent-browser@1.0.0'),
         ]).toStrictEqual([true, true, true, true, true]);

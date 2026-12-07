@@ -8,6 +8,8 @@ app:
         - os: macos
           script:
               url: https://claude.ai/install.sh
+              shell: bash
         - family: linux
           script:
               url: https://claude.ai/install.sh
+              shell: bash
