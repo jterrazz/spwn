@@ -8,7 +8,11 @@ import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/world.adapter.ts';
+import { bunInstaller, rootOf, served } from '../__setup__/world.adapter.ts';
+
+// value: the step of agent-browser a plan names before Bun is on the machine.
+const checkedLater =
+    'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
 // value: the files of studio-fleet's main at 67e065ab8f180a7345f9c037f71c602d5dce1e05 that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
@@ -108,11 +112,12 @@ async function applied(
     );
     const port = await rootOf(background(), world);
     const authorized = await port.authorize(background(), adminOf(prepared));
-    const [done, failed] = (await prepared.carry?.(given(background()), async (ran, step) => {
-        const [program = '', ...args] = step.run();
-        const answer = await authorized.run(ran, { args, program });
-        return { exit: answer.exit, output: answer.output };
-    })) ?? ([[], undefined] as const);
+    const [done, failed] =
+        (await prepared.carry?.(given(background()), async (ran, step) => {
+            const [program = '', ...args] = step.run();
+            const answer = await authorized.run(ran, { args, program });
+            return { exit: answer.exit, output: answer.output };
+        })) ?? ([[], undefined] as const);
     return [prepared, done, failed];
 }
 
@@ -161,16 +166,13 @@ describe('fleet', () => {
         ]);
     });
 
-    // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and
-    // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment
-    // 199, EXACT-LATER).
-    test('the packs of @fleet/linux-dev plan and apply on a fresh Ubuntu with no Bun', async () => {
+    // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans on a
+    // fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment 199,
+    // EXACT-LATER); its apply is refused whole, before any step runs, by the one script of the fleet that calls sudo
+    // itself, as every step that is no admin step is judged.
+    test('the packs of @fleet/linux-dev plan on a fresh Ubuntu with no Bun, and gate-host, which calls sudo, refuses the apply before anything runs', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins and packs
-        const dev = inWorld(
-            'linux',
-            { beside: filesOf('plugins'), store: true },
-            filesOf('packs'),
-        );
+        const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, filesOf('packs'));
 
         // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
         const [prepared, done, failed] = await applied(
@@ -178,9 +180,47 @@ describe('fleet', () => {
             readOf('machinefiles/linux-dev.yaml').packs ?? [],
         );
 
-        // Then - every step ran, agent-browser's after Bun's installer, and agent-browser is on the machine
-        expect(failed).toBeUndefined();
-        expect(done.map((step) => step.does)).toHaveLength(prepared.steps.length);
+        // Then - the plan holds agent-browser's step checked once Bun is installed; the apply ran nothing
+        expect(prepared.steps.map((step) => step.does())).toContain(checkedLater);
+        expect([failed?.message, done, [...dev.held]]).toStrictEqual([
+            'plugins.escalates: @fleet/gate-host: run the install script of @fleet/gate-host',
+            [],
+            [],
+        ]);
+    });
+
+    // invariant: every other plugin of the fleet's Linux bench applies on a fresh Ubuntu of the world with no Bun:
+    // agent-browser's name is asked of Bun once the plan's own step installed it, and installed at the version it
+    // answered (plan amendment 199, EXACT-LATER).
+    test('the packs of @fleet/linux-dev but gate-host plan and apply on a fresh Ubuntu with no Bun', async () => {
+        // Given - a fresh Ubuntu of the world, its Library the store and the fleet, the bench's pack without gate-host
+        const packs = new Map(filesOf('packs'));
+        packs.set(
+            '@fleet/linux-bench',
+            (packs.get('@fleet/linux-bench') ?? '').replace("    - '@fleet/gate-host'\n", ''),
+        );
+        const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, packs);
+
+        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
+        const [prepared, done, failed] = await applied(
+            dev,
+            readOf('machinefiles/linux-dev.yaml').packs ?? [],
+        );
+
+        // Then - every step ran in order, agent-browser's after Bun's installer and at the version Bun answered
+        const does = done.map((step) => step.does);
+        expect([failed, does.length]).toStrictEqual([undefined, prepared.steps.length]);
+        expect(does.some((one) => one.includes('gate-host'))).toBe(false);
+        const installer = does.findIndex((one) =>
+            one.startsWith('run the install script of @spwn/bun'),
+        );
+        const browser = does.indexOf(
+            'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
+        );
+        expect([installer !== -1, browser > installer]).toStrictEqual([true, true]);
+        expect(dev.ran.indexOf('bun pm view agent-browser --json')).toBeGreaterThan(
+            dev.ran.indexOf(`sh -c ${served(bunInstaller)}`),
+        );
         expect([dev.held.has('bun'), dev.held.has('bun:agent-browser@1.0.0')]).toStrictEqual([
             true,
             true,

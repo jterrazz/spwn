@@ -14,7 +14,8 @@ const context = background();
 // value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
 // machine.
 const browser = '@spwn/agent-browser';
-const later = 'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
+const later =
+    'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
 // value: what Bun's registry answers of agent-browser when it holds no package of that very name: another package.
 const another = '{"name":"agent-browser-cli","version":"2.0.0"}\n';
@@ -71,10 +72,11 @@ async function keyed(
         JSON.stringify(wanted),
         [],
     );
-    const carried = (await prepared.carry?.(given(context), async () => {
-        await Promise.resolve();
-        throw new Error('no admin step was planned');
-    })) ?? ([[], undefined] as const);
+    const carried =
+        (await prepared.carry?.(given(context), async () => {
+            await Promise.resolve();
+            throw new Error('no admin step was planned');
+        })) ?? ([[], undefined] as const);
     return [prepared, carried];
 }
 
@@ -91,8 +93,7 @@ describe('later', () => {
         // When - agent-browser is planned on it
         const [exit, answered, refused] = await planOf(dev, browser);
 
-        // Then - the plan answers, Bun's installer first, then agent-browser checked once Bun is installed; Bun was asked
-        // nothing
+        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was asked nothing
         expect([exit, refused]).toStrictEqual([0, '']);
         const does = doesOf(answered);
         expect(does.at(-1)).toBe(later);
@@ -188,10 +189,7 @@ describe('later', () => {
             undefined,
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         ]);
-        expect([oddFailed?.message, oddDone.length]).toStrictEqual([
-            refusal,
-            done.length - 1,
-        ]);
+        expect([oddFailed?.message, oddDone.length]).toStrictEqual([refusal, done.length - 1]);
         expect([globals(dev), globals(odd)]).toStrictEqual([['bun:agent-browser@1.0.0'], []]);
     });
 });

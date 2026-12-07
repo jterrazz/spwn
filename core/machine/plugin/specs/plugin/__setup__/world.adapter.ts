@@ -95,7 +95,9 @@ function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         const name = args[2] ?? '';
-        return state.held.has(`apt:${name}`) ? { exit: 0, output: '1.0\n' } : { exit: 1, output: '' };
+        return state.held.has(`apt:${name}`)
+            ? { exit: 0, output: '1.0\n' }
+            : { exit: 1, output: '' };
     }
     return undefined;
 }
