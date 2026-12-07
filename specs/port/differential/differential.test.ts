@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { operationsNamed } from '../../../app/engine/operations.ts';
 import { addedOf, divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
+import { addedPlugins, storeOut } from '../../__setup__/store.ts';
+import { fileSum, heldTo, keepSums } from '../../__setup__/sum.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { compare } from '../__setup__/differential.ts';
 import type { Side } from '../__setup__/differential.ts';
@@ -27,9 +29,7 @@ import { published } from '../__setup__/published.ts';
 import { recordings } from '../__setup__/recordings.ts';
 import { settledAlike, settledWorld } from '../__setup__/settled.ts';
 import { heldAlike, heldBy, opening, socketIn } from '../__setup__/socket.ts';
-import { addedPlugins, storeOut } from '../__setup__/store.ts';
 import { keptOwed, owedOut, unclocked } from '../__setup__/stores.ts';
-import { fileSum, heldTo, keepSums } from '../__setup__/sum.ts';
 import { acceptedFile, refusedCalls, refusedFile, writtenInputs } from '../__setup__/written.ts';
 import {
     allowed,

@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { divergences, untranslated } from '../../__setup__/ledger.ts';
 import type { Named, Untranslated } from '../../__setup__/ledger.ts';
+import { oracle } from '../../__setup__/oracle.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
-import { oracle } from './oracle.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
 import type { Case } from './report.ts';

@@ -21,11 +21,11 @@ export GOWORK := off
 SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitignore)))
 
 # invariant: the oracle's store is `store/plugins` as git holds it at the commit the oracle is frozen at, which
-# `specs/port/__setup__/sum.ts` names alone (plan amendment 197): `oracle-shared` copies that set of files alone into
+# `specs/__setup__/sum.ts` names alone (plan amendment 197): `oracle-shared` copies that set of files alone into
 # the oracle, so a plugin added to the store after the freeze is no file the oracle embeds, and a file the port changed
 # is kept at its frozen bytes under $(LEGACY_GO); the differential reads both engines without the added plugins
-# (`specs/port/__setup__/store.ts`).
-FROZEN_AT    := $(shell grep "^export const frozenAt = '" specs/port/__setup__/sum.ts | cut -d"'" -f2)
+# (`specs/__setup__/store.ts`).
+FROZEN_AT    := $(shell grep "^export const frozenAt = '" specs/__setup__/sum.ts | cut -d"'" -f2)
 FROZEN_STORE := $(CURDIR)/.artifacts/oracle-store.txt
 
 # invariant: the data of `specs/systems` the Go reads is owned by the package that plays it, `packages/test/systems`: the

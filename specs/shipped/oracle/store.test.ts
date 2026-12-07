@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { oracle } from '../__setup__/oracle.ts';
+import { oracle } from '../../__setup__/oracle.ts';
 import {
     addedOf,
     frozenStore,
@@ -11,7 +11,7 @@ import {
     pluginsOf,
     storeOut,
     unfrozen,
-} from '../__setup__/store.ts';
+} from '../../__setup__/store.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const made: string[] = [];

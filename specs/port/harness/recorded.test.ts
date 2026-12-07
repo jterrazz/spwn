@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 
+import { heldTo } from '../../__setup__/sum.ts';
 import { compare, normalized, ownHome, withoutOperations } from '../__setup__/differential.ts';
 import { frozen, recorded } from '../__setup__/frozen.ts';
-import { heldTo } from '../__setup__/sum.ts';
 import { folders, none, refusal, scripted, status, unknown } from './__setup__/scripted.ts';
 
 const made = folders();

@@ -1,5 +1,5 @@
+import { brickOf } from '../../__setup__/oracle.ts';
 import type { Facts } from './layer.ts';
-import { brickOf } from './oracle.ts';
 
 // value: the title a Go test is given as a TypeScript test: its name with `test` for `Test`.
 function twin(name: string): string {

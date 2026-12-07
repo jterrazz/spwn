@@ -18,7 +18,7 @@ const each =
 // bytes read at the root: the move of the Go under `__legacy__/go` leaves the sum as it was.
 export function sourceSum(root: string, oracle: string): string {
     const listed = Bun.spawnSync(
-        ['env', 'GOWORK=off', 'go', 'list', '-deps', '-f', each, './app/cli'],
+        ['env', 'GOWORK=off', 'go', 'list', '-deps', '-f', each, '../port/__setup__/app/cli'],
         {
             cwd: oracle,
         },
