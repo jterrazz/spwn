@@ -1,5 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { holder } from '../../../../../plugin/held.ts';
 import { document } from '../../../../../plugin/manifest.ts';
+import type { Manifest, Setting } from '../../../../../plugin/manifest.ts';
 import type { Plugins, Shelf } from '../../application/gateway/contract.ts';
 import type { Declared } from '../../domain/setting.ts';
 
@@ -13,11 +15,13 @@ export class Library implements Shelf {
         this.#plugins = plugins;
     }
 
-    // invariant: the first plugin, in the Library's order, whose file declares the name holds the setting; a file that
-    // does not fit the plugin API holds none and is passed over, and when no plugin holds the name, the first such
-    // file refuses the reading, since the setting may be the one it declares.
+    // invariant: of the plugins whose file declares the name, the one `holder` picks holds the setting, as the plugin
+    // brick picks the plugin that brings a way (plan amendment 202); a file that does not fit the plugin API holds none
+    // and is passed over, and when no plugin holds the name, the first such file refuses the reading, since the setting
+    // may be the one it declares.
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
         const context = background();
+        const read = new Map<string, Manifest>();
         const unfit: string[] = [];
         for (const plugin of await this.#plugins.plugins(context)) {
             const [raw, found] = await this.#plugins.plugin(context, plugin);
@@ -29,10 +33,15 @@ export class Library implements Shelf {
                 unfit.push(`${plugin}: ${refusals.sentences().join('; ')}`);
                 continue;
             }
-            const declared = (manifest.settings ?? []).find((one) => one.name === name);
-            if (declared !== undefined) {
-                return [{ name, values: declared.values ?? [] }, true];
-            }
+            read.set(plugin, manifest);
+        }
+        const declaring = (manifest: Manifest): Setting | undefined =>
+            (manifest.settings ?? []).find((one) => one.name === name);
+        const held = holder(read, (manifest) => declaring(manifest) !== undefined);
+        const declared = held === undefined ? undefined : read.get(held);
+        const setting = declared === undefined ? undefined : declaring(declared);
+        if (setting !== undefined) {
+            return [{ name, values: setting.values ?? [] }, true];
         }
         const [first] = unfit;
         if (first !== undefined) {
