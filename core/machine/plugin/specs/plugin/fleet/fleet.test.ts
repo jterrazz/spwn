@@ -14,7 +14,7 @@ import { bunInstaller, rootOf, served } from '../__setup__/world.adapter.ts';
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main at 6c791695a8b175b097a2a79a106fce07e8e8a4ab that `@fleet/linux-dev` reads:
+// value: the files of studio-fleet's main at 2a62675681d0e45ca69e1121054a6a72002ef066 that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
@@ -198,6 +198,14 @@ describe('fleet', () => {
                 'run the install script of @fleet/gate-host',
             ],
         ]);
+        const shell = prepared.steps
+            .filter((step) => step.does().includes('@fleet/guest-shell'))
+            .map((step) => [step.does(), step.root()]);
+        expect([
+            shell,
+            does.indexOf('run the install script of @fleet/guest-shell') >
+                does.findIndex((one) => one.includes('for @spwn/docker')),
+        ]).toStrictEqual([[['run the install script of @fleet/guest-shell', true]], true]);
         const installer = does.findIndex((one) =>
             one.startsWith('run the install script of @spwn/bun'),
         );
@@ -208,10 +216,31 @@ describe('fleet', () => {
             installer !== -1,
             browser > installer,
             dev.ran.indexOf('bun pm view agent-browser --json') >
-                dev.ran.indexOf(`bash -c ${served(bunInstaller)}`),
+                dev.ran.indexOf(`/bin/bash -c ${served(bunInstaller)}`),
             dev.held.has('bun'),
             dev.held.has('bun:agent-browser@1.0.0'),
         ]).toStrictEqual([true, true, true, true, true]);
+    });
+
+    // invariant: the fleet's guest-shell adds its user to the group docker, so planned alone it installs Docker first,
+    // which makes that group, then runs as root (plan amendment 204 (b)).
+    test('the guest shell planned alone installs Docker first, then runs as root', async () => {
+        // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins
+        const dev = inWorld('linux', { beside: filesOf('plugins'), store: true });
+
+        // When - the guest shell alone is planned on it
+        const [exit, answered, refused] = await planOf(dev, '@fleet/guest-shell');
+
+        // Then - Docker's install comes before the guest shell's script, the last step of the plan
+        const does = [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map(
+            (one) => one.groups?.does ?? '',
+        );
+        expect([
+            exit,
+            refused,
+            does.some((one) => one.endsWith('for @spwn/docker')),
+            does.at(-1),
+        ]).toStrictEqual([0, '', true, 'run the install script of @fleet/guest-shell']);
     });
 
     // invariant: the gate host's root part reaches root only as the admin step its `needs: sudo` makes it; the same

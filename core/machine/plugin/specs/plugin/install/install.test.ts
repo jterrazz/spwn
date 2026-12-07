@@ -75,7 +75,12 @@ describe('install', () => {
         const after = await dev.command(...updating('tool'));
 
         // Then - refused twice before anything ran; named again it runs, records the new source, and updates
-        expect([updated, reached, asked, refusedRan.includes('sh -c install-it')]).toStrictEqual([
+        expect([
+            updated,
+            reached,
+            asked,
+            refusedRan.includes('/bin/sh -c install-it'),
+        ]).toStrictEqual([
             [2, '', 'plugins.source-changed: tool'],
             [2, '', 'plugins.source-changed: tool'],
             1,
@@ -218,7 +223,7 @@ describe('install', () => {
         // When - the script is installed bare, with --yes, then with its name typed again
         const bare = await dev.command('plugins', 'install', '--on', 'dev', 'script');
         const yes = await dev.command('plugins', 'install', '--on', 'dev', 'script', '--yes');
-        const unran = dev.ran.includes('sh -c install-it');
+        const unran = dev.ran.includes('/bin/sh -c install-it');
         const [exit, answered] = await dev.command(...installing('script'));
 
         // Then - the first two are refused and ran nothing; the third ran it and says why its writes are unknown
@@ -231,7 +236,7 @@ describe('install', () => {
         ]);
         expect([
             exit,
-            dev.ran.includes('sh -c install-it'),
+            dev.ran.includes('/bin/sh -c install-it'),
             answered.includes('"unknown":"it runs a script, whose writes are not declared"'),
         ]).toStrictEqual([0, true, true]);
     });
@@ -245,7 +250,11 @@ describe('install', () => {
         const told = await dev.command(...installing('climber'));
 
         // Then - it is refused, root was not asked, and no shell ran
-        expect([told, root.asked, dev.ran.filter((line) => line.startsWith('sh '))]).toStrictEqual([
+        expect([
+            told,
+            root.asked,
+            dev.ran.filter((line) => line.startsWith('/bin/sh ')),
+        ]).toStrictEqual([
             [2, '', 'plugins.escalates: climber: run the install script of climber'],
             [],
             [],

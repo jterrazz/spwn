@@ -12,8 +12,9 @@ type State = {
     readonly system: 'linux' | 'macos';
 };
 
-// value: the folder a run starts in: the root of the guest, as `tart exec` starts every command, or the user's home,
-// once the guest's shell was asked to move there.
+// value: the folder a run starts in: the root of the guest, stricter than a guest of `tart exec`, which starts a
+// command in its user's home (`pwd` in the guest, MF day M1), so a step that relies on where it starts is caught; or
+// the user's home, once the guest's shell was asked to move there.
 type Where = '/' | '~';
 
 // value: the words the engine asks the guest's shell to run a command in the user's home with, as a setting's steps
@@ -130,8 +131,14 @@ function git(where: Where, argv: readonly string[]): Ran | undefined {
         : undefined;
 }
 
-// value: what Bun answers once it is on the guest: its registry's one package of the name asked, at 1.0.0, and an
-// install, which puts the package on it; with no Bun, a shell finds no program `bun`.
+// value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07).
+function bunList(packages: readonly string[]): string {
+    const head = `/home/admin/.bun/install/global node_modules (${String(packages.length)} installed)\n`;
+    return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
+}
+
+// value: what Bun answers once it is on the guest: its registry's one package of the name asked, at 1.0.0, an install,
+// which puts the package on it, and the list of its global packages; with no Bun, a shell finds no program `bun`.
 function bun(state: State, argv: readonly string[]): Ran | undefined {
     if (argv[0] !== 'bun') {
         return undefined;
@@ -140,6 +147,10 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
         return { exit: 127, output: 'bun: command not found\n' };
     }
     const [, verb, ...rest] = argv;
+    if (verb === 'pm' && rest.join(' ') === 'ls -g') {
+        const listed = state.held.filter((one) => one.startsWith('bun:'));
+        return { exit: 0, output: bunList(listed.map((one) => one.slice('bun:'.length))) };
+    }
     if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
         return { exit: 0, output: `{"name":"${rest[1]}","version":"1.0.0"}\n` };
     }
@@ -170,7 +181,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 // puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
 // it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
 function script(state: State, argv: readonly string[]): Ran | undefined {
-    const [program, ...args] = argv;
+    const [named, ...args] = argv;
+    const program = named?.replace(/^\/bin\//u, '');
     if (program === 'curl' && args.length === 5 && args[3] === '=https') {
         return { exit: 0, output: served(args[4] ?? '') };
     }
@@ -226,15 +238,19 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
 }
 
 // invariant: a program of the emulated guest answers from the state the run before it left, and writes the state it
-// leaves; a run as root comes through `sudo -n --`. Every run starts in the root of the guest, as `tart exec` starts
-// it, unless the guest's shell is asked to move to the user's home first (`atHome`), written down `home:`. A run it
+// leaves; a run as root comes through `sudo -n --`. Every run starts in the root of the guest, where no step may rely
+// on starting, unless the guest's shell is asked to move to the user's home first (`atHome`), written down `home:`. A run it
 // has no answer for is written down as refused and answers as a program the guest lacks, so the proof sees every run
 // the engine asked that no fresh guest would answer so.
 const [kept = '', program = '', ...args] = process.argv.slice(2);
 const state = JSON.parse(readFileSync(kept, 'utf8')) as State;
 const root = program === 'sudo' && args[0] === '-n' && args[1] === '--';
 const asked = root ? args.slice(2) : [program, ...args];
-const homed = asked[0] === 'sh' && asked[1] === '-c' && asked[2] === atHome && asked[3] === 'sh';
+const homed =
+    (asked[0] === 'sh' || asked[0] === '/bin/sh') &&
+    asked[1] === '-c' &&
+    asked[2] === atHome &&
+    asked[3] === 'sh';
 const argv = homed ? asked.slice(4) : asked;
 const where: Where = homed ? '~' : '/';
 const words = argv.join(' ');

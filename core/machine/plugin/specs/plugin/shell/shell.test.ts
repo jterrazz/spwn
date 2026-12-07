@@ -38,7 +38,7 @@ describe('shell', () => {
         const { dev, root } = bench();
         root.library.set('fetched', bashPlugin);
         serve(dev, body);
-        dev.answer('', 0, 'bash', '-c', body);
+        dev.answer('', 0, '/bin/bash', '-c', body);
         dev.ran.splice(0);
 
         // When - it is installed on the owner's word
@@ -49,10 +49,35 @@ describe('shell', () => {
             told[0],
             told[2],
             dev.ran.filter((line) => line.startsWith('curl ')).length,
-            dev.ran.includes(`bash -c ${body}`),
-            dev.ran.includes(`sh -c ${body}`),
+            dev.ran.includes(`/bin/bash -c ${body}`),
+            dev.ran.some((line) => line.endsWith(`sh -c ${body}`) && !line.startsWith('/bin/bash')),
             dev.ran.some((line) => line.includes('| bash') || line.includes('| sh')),
         ]).toStrictEqual([0, '', 1, true, false, false]);
+    });
+
+    test('a script runs by its shell named from the root, /bin/sh or /bin/bash, never a shell found on a PATH (plan amendment 204)', async () => {
+        // Given - two machines, one whose plugin runs its fetched script by sh and one by bash
+        const bySh = bench();
+        bySh.root.library.set('fetched', fetchedPlugin);
+        serve(bySh.dev, 'echo installed\n');
+        const byBash = bench();
+        byBash.root.library.set('fetched', bashPlugin);
+        serve(byBash.dev, body);
+        byBash.dev.answer('', 0, '/bin/bash', '-c', body);
+
+        // When - both are installed on the owner's word
+        const sh = await bySh.dev.command(...installing('fetched'));
+        const bash = await byBash.dev.command(...installing('fetched'));
+
+        // Then - each ran its shell by its absolute path, and no bare shell ran
+        const shells = [...bySh.dev.ran, ...byBash.dev.ran].filter((line) =>
+            /^(?:\/bin\/)?(?:sh|bash) -c /u.test(line),
+        );
+        expect([sh[0], bash[0], shells]).toStrictEqual([
+            0,
+            0,
+            ['/bin/sh -c echo installed\n', `/bin/bash -c ${body}`],
+        ]);
     });
 
     test('a script fetched from its address that declares no shell runs by sh, as before (plan amendment 203 (a))', async () => {
@@ -69,8 +94,8 @@ describe('shell', () => {
         expect([
             told[0],
             told[2],
-            dev.ran.includes('sh -c echo installed\n'),
-            dev.ran.some((line) => line.startsWith('bash ')),
+            dev.ran.includes('/bin/sh -c echo installed\n'),
+            dev.ran.some((line) => line.startsWith('/bin/bash ')),
         ]).toStrictEqual([0, '', true, false]);
     });
 
@@ -81,7 +106,7 @@ describe('shell', () => {
         const byBash = bench();
         byBash.root.library.set('fetched', bashPlugin);
         serve(byBash.dev, body);
-        byBash.dev.answer('', 0, 'bash', '-c', body);
+        byBash.dev.answer('', 0, '/bin/bash', '-c', body);
 
         // When - both are planned, and the bash one is installed handed the digest of the sh plan
         const [shDigest, shSteps] = planOf(await bySh.dev.command(...planning('fetched')));
@@ -100,7 +125,7 @@ describe('shell', () => {
         expect([
             crossed[0],
             crossed[2],
-            byBash.dev.ran.some((line) => line.startsWith('bash ')),
+            byBash.dev.ran.some((line) => line.startsWith('/bin/bash ')),
         ]).toStrictEqual([2, `plugins.plan-changed: ${shDigest}`, false]);
     });
 
@@ -128,7 +153,7 @@ describe('shell', () => {
             expect([
                 told[0],
                 told[2].startsWith('plugins.unfit: evil: '),
-                dev.ran.some((line) => /^(?:curl|sh|bash) /u.test(line)),
+                dev.ran.some((line) => /^(?:curl|(?:\/bin\/)?(?:sh|bash)) /u.test(line)),
             ]).toStrictEqual([2, true, false]);
         },
     );

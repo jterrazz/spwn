@@ -13,9 +13,18 @@ import { answers, homed, inTree, opened, placed, soon, told } from '../../__setu
 import type { Place } from '../../__setup__/homes.ts';
 import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
 
-// value: the files of studio-fleet's main at 6c791695a8b175b097a2a79a106fce07e8e8a4ab, copied as they are, its READMEs
+// value: the files of studio-fleet's main at 2a62675681d0e45ca69e1121054a6a72002ef066, copied as they are, its READMEs
 // left out: its Machinefiles, its packs and its plugins.
 const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
+
+// value: the Library name of every file of the fleet, `@fleet/<name>`, its Machinefiles, its packs and its plugins.
+export function fleetNames(): readonly string[] {
+    return ['machinefiles', 'packs', 'plugins'].flatMap((folder) =>
+        readdirSync(join(fleet, folder))
+            .filter((file) => file.endsWith('.yaml'))
+            .map((file) => `@fleet/${file.slice(0, -'.yaml'.length)}`),
+    );
+}
 
 // value: the program every program of an emulated guest runs, by its name.
 const guestProgram = join(import.meta.dir, '../__fixtures__/guest.ts');
@@ -178,6 +187,22 @@ export function readBy(stdout: string, openings: readonly string[]): readonly st
         typeof step === 'object' && step !== null ? String(Reflect.get(step, 'does')) : '',
     );
     return openings.filter((opening) => does.some((one) => one.startsWith(opening)));
+}
+
+// value: each Machinefile a listing answered: its file, whether the machine matches it, and why not when its plan was
+// refused.
+export function followedBy(stdout: string): readonly unknown[] {
+    const files = dataOf(stdout, 'files');
+    return (Array.isArray(files) ? files : []).map((one: unknown) => {
+        const field = (name: string): unknown =>
+            typeof one === 'object' && one !== null ? Reflect.get(one, name) : undefined;
+        const refused = field('refused');
+        return {
+            file: field('file'),
+            matches: field('matches'),
+            ...(refused === undefined ? {} : { refused }),
+        };
+    });
 }
 
 // value: the digest a plan or an apply answered, read from its document.

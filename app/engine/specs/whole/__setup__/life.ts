@@ -45,8 +45,9 @@ export function ownTart(place: Place, source: string): void {
 // the run too, so none outlives the engine that started it; a delete of a running guest is refused, the
 // guest's host key and address are fixed, and a program asked inside a running guest is the script of its name in
 // `programs` under TART_HOME, when there is one, asked bare or through the guest's own shell as the engine asks it on
-// a Mac (`inGuest`), and started in the root of the computer, as `tart exec` starts a command in the root of the
-// guest (plan amendment 203 (b)); every run is written down, word by word, in the file given.
+// a Mac (`inGuest`), and started in the root of the computer, stricter than `tart exec`, which starts a command in its
+// user's home, so a step that relies on where it starts is caught (plan amendments 203 (b) and 204); every run is
+// written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
         "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",

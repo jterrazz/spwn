@@ -1,0 +1,32 @@
+kind: plugin
+summary: 'The shell of a Linux guest''s user, run elevated by the engine: mise''s shims and Bun''s global commands on every login PATH of that user, through /etc/profile.d/spwn-paths.sh, and that user in the group docker.'
+requires:
+    - '@spwn/docker'
+app:
+    methods:
+        - family: linux
+          needs:
+              - sudo
+          script:
+              run: |
+                  set -eu
+                  U=${SUDO_USER:?guest-shell: the user the engine runs it for is not named}
+                  case "$U" in root|-*|*[!a-z0-9_-]*) echo "guest-shell: $U is no user it sets a shell for" >&2; exit 1 ;; esac
+                  H=$(getent passwd "$U" | cut -d: -f6)
+                  case "$H" in /*) ;; *) echo "guest-shell: $U has no home" >&2; exit 1 ;; esac
+                  case "$H" in *[!A-Za-z0-9/._-]*) echo "guest-shell: the home of $U is no plain path" >&2; exit 1 ;; esac
+                  getent group docker >/dev/null || { echo 'guest-shell: no group docker, which @spwn/docker makes' >&2; exit 1; }
+                  t=$(mktemp /etc/profile.d/.spwn-paths.XXXXXX)
+                  cat > "$t" <<PATHS
+                  if [ "\$(id -un)" = '$U' ]; then
+                    for spwn_path in '$H/.bun/bin' '$H/.local/share/mise/shims'; do
+                      case ":\$PATH:" in *":\$spwn_path:"*) ;; *) PATH="\$spwn_path:\$PATH" ;; esac
+                    done
+                    unset spwn_path
+                    export PATH
+                  fi
+                  PATHS
+                  chmod 0644 "$t"
+                  mv -f "$t" /etc/profile.d/spwn-paths.sh
+                  id -nG "$U" | tr ' ' '\n' | grep -qx docker || usermod -aG docker "$U"
+                  echo "guest-shell: /etc/profile.d/spwn-paths.sh for $U, $U in docker"

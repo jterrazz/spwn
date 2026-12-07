@@ -79,7 +79,7 @@ describe('begun', () => {
         const benched = bench();
         const { root, shelf } = benched;
         root.library.set('rooted', rooted);
-        root.unsupervised = 'sh -c install-it';
+        root.unsupervised = '/bin/sh -c install-it';
         const killed = await carriedByKey(benched, '["rooted"]');
         const begun = await recordOf(shelf, context, 'rooted');
         root.unsupervised = '';
@@ -91,12 +91,12 @@ describe('begun', () => {
 
         // Then - begun after the kill; then the script ran again as root, and the record is settled
         expect([killed?.message, begun?.begun]).toStrictEqual([
-            'plugins.root-unsupervised: dev: system.root-unsupervised: sh',
+            'plugins.root-unsupervised: dev: system.root-unsupervised: /bin/sh',
             true,
         ]);
         expect([failed, root.ran, record?.begun, record?.names]).toStrictEqual([
             undefined,
-            ['sh -c install-it'],
+            ['/bin/sh -c install-it'],
             undefined,
             ['install-it'],
         ]);

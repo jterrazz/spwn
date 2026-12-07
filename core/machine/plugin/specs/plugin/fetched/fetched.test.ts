@@ -77,8 +77,8 @@ describe('fetched', () => {
         // Then - the confined script is refused by the sandbox, kept no record, and its bare words never ran
         expect([
             script,
-            scriptRan.has('sh -c install-it'),
-            scriptRan.has(confine(['sh', '-c', 'install-it']).join(' ')),
+            scriptRan.has('/bin/sh -c install-it'),
+            scriptRan.has(confine(['/bin/sh', '-c', 'install-it']).join(' ')),
             rows.has('script on mac'),
         ]).toStrictEqual([
             [1, '', 'plugins.step-failed: script: run the install script of script (exit 126)'],
@@ -117,7 +117,7 @@ describe('fetched', () => {
             told[0],
             told[2],
             curls(dev.ran),
-            dev.ran.includes(`sh -c ${body}`),
+            dev.ran.includes(`/bin/sh -c ${body}`),
             dev.ran.some(
                 (line) =>
                     line.startsWith('cat ') || line.startsWith('mktemp') || line.startsWith('sh /'),
@@ -132,7 +132,7 @@ describe('fetched', () => {
         root.library.set('fetched', fetchedPlugin);
         const [first, swapped] = ['echo first\n', 'echo swapped\n'];
         serve(dev, first);
-        dev.answer('', 0, 'sh', '-c', swapped);
+        dev.answer('', 0, '/bin/sh', '-c', swapped);
         root.authorizing = () => {
             dev.answer(swapped, 0, ...fetching);
         };
@@ -148,8 +148,8 @@ describe('fetched', () => {
             told[2],
             root.asked.length,
             curls(dev.ran),
-            dev.ran.includes(`sh -c ${first}`),
-            dev.ran.includes(`sh -c ${swapped}`),
+            dev.ran.includes(`/bin/sh -c ${first}`),
+            dev.ran.includes(`/bin/sh -c ${swapped}`),
             record?.body,
         ]).toStrictEqual([0, '', 1, 1, true, false, bodyDigest(first)]);
     });
@@ -169,7 +169,7 @@ describe('fetched', () => {
         expect([
             told,
             root.asked,
-            dev.ran.some((line) => line.startsWith('sh ')),
+            dev.ran.some((line) => line.startsWith('/bin/sh ')),
             record,
         ]).toStrictEqual([
             [
@@ -201,10 +201,10 @@ describe('fetched', () => {
             [],
         ]);
         expect([
-            firstRan.includes('sh -c echo first\n'),
+            firstRan.includes('/bin/sh -c echo first\n'),
             firstRan.some((line) => line.includes('| sh')),
             same[0],
-            dev.ran.includes('sh -c echo first\n'),
+            dev.ran.includes('/bin/sh -c echo first\n'),
         ]).toStrictEqual([true, false, 0, false]);
     });
 
@@ -217,7 +217,7 @@ describe('fetched', () => {
         // When - it is updated, reached without its name, named again, then updated
         const updated = await dev.command(...updating('fetched'));
         const reached = await dev.command(...installing('needs-fetched'));
-        const refusedRan = dev.ran.includes('sh -c echo second\n');
+        const refusedRan = dev.ran.includes('/bin/sh -c echo second\n');
         const named = await dev.command(...installing('fetched'));
         const again = await recordOf(shelf, context, 'fetched');
         const after = await dev.command(...updating('fetched'));
@@ -230,7 +230,7 @@ describe('fetched', () => {
         ]);
         expect([
             named[0],
-            dev.ran.includes('sh -c echo second\n'),
+            dev.ran.includes('/bin/sh -c echo second\n'),
             again?.body,
             after[0],
             after[2],

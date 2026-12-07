@@ -1,4 +1,4 @@
-import { accept, effect, named } from '../setting.ts';
+import { accept, atHome, effect, named } from '../setting.ts';
 
 function refusal(run: () => void): string {
     try {
@@ -58,5 +58,15 @@ describe('setting', () => {
             ...sound.map(() => ''),
             ...unsound.map((one) => `settings.unknown-setting: ${one}`),
         ]);
+    });
+
+    test("a setting's step is handed to the machine's /bin/sh by its absolute path, never a sh found on a PATH (plan amendment 204)", () => {
+        // Given - the words of a step
+
+        // When - they are made the words a machine runs
+        const [shell, ...rest] = atHome(['git', 'config', 'x']);
+
+        // Then - the shell is named from the root, the step's words last and untouched
+        expect([shell, rest.slice(-3)]).toStrictEqual(['/bin/sh', ['git', 'config', 'x']]);
     });
 });

@@ -129,7 +129,7 @@ describe('guards', () => {
             '=https',
             'https://bun.sh/install',
         );
-        dev.answer('', 0, 'sh', '-c', unlit);
+        dev.answer('', 0, '/bin/sh', '-c', unlit);
 
         // When - it is shown, then installed
         const shown = await dev.command('plugins', 'show', '--on', 'dev', 'fine');
@@ -267,7 +267,7 @@ describe('guards', () => {
         // Then - refused before anything ran or was recorded
         expect([
             carried?.[1]?.message,
-            dev.ran.includes('sh -c install-it'),
+            dev.ran.includes('/bin/sh -c install-it'),
             [...rows.keys()],
         ]).toStrictEqual([
             'plugins.unknown-writes: script: run the install script of script: it runs a script, whose writes are not declared',

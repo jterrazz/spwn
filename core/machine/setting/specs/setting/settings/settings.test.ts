@@ -137,6 +137,23 @@ describe('settings', () => {
         ]).toStrictEqual([0, 0, true, true, false]);
     });
 
+    test("a step its shell ends 70, as it ends one whose user has no home to enter, is refused in words that name the user's HOME (plan amendment 204)", async () => {
+        // Given - a machine whose shell ends the step 70, as it does when the user's HOME is unset or no folder
+        const store = new Store({ name: 'timezone', values: ['utc'] });
+        const part = over(store, store, undefined, [wallpaper]);
+        const dev = newMachine('dev', part).answer('', 70, ...atHome('paint', 'blue'));
+
+        // When - the wallpaper is set on it
+        const set = await dev.command('settings', 'set', '--on', 'dev', 'wallpaper', 'blue');
+
+        // Then - refused as not applied, the exit said with what it means
+        expect(set).toStrictEqual([
+            1,
+            '',
+            "settings.not-applied: wallpaper: paint the wall blue (exit 70: the shell ends a step so, before it runs, when the user's HOME is unset or names no folder it can enter)",
+        ]);
+    });
+
     test('testTheBrickConformsToTheAPI: every concept of the API says nothing against the brick', async () => {
         // Given - the brick over the files of an empty project, with no setting given by code
         const part = compose(await filesAt(folder()), [], {});

@@ -8,6 +8,19 @@ import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
 
+// value: the names of the global packages Bun holds, as `bun pm ls -g` prints them, asked as the user through the
+// guest's fixed folders, Bun's own among them: each line after the branch of its tree read as `name@version`, a scoped
+// `@scope/name` whole; none when Bun cannot answer (plan amendment 204 (c)).
+async function bunGlobals(context: Context, machine: Machine): Promise<readonly string[]> {
+    const listed = await machine.run(context, 'bun', 'pm', 'ls', '-g').catch(() => undefined);
+    const lines = listed?.exit === 0 ? listed.output.split('\n') : [];
+    return lines.flatMap((line) => {
+        const entry = /^[└├]── (?<entry>\S+)$/u.exec(line.trim())?.groups?.entry ?? '';
+        const at = entry.lastIndexOf('@');
+        return at > 0 ? [entry.slice(0, at)] : [];
+    });
+}
+
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
 // the Library gave of it.
 type Apped = {
@@ -45,7 +58,9 @@ function deferred(one: Apped, by: string, asking: readonly string[]): readonly A
 // invariant: a plugin's acts each name their package at the version its manager answers at plan time, unless that
 // manager is one an earlier plugin of the same plan installs (`brought`), which may not be on the machine yet: those
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
-// on a machine, so its names are always asked at plan time, whatever a plugin says it installs.
+// on a machine, so its names are always asked at plan time, whatever a plugin says it installs. A plugin by Bun, which
+// keeps no record, has no act once Bun's global packages hold each name it asks (plan amendment 204 (c)), so a machine
+// that installed it matches what wants it.
 export async function actsOf(
     context: Context,
     machine: Machine,
@@ -60,6 +75,12 @@ export async function actsOf(
     const asking = managed(one.method);
     if (by !== 'apt' && asking.length > 0 && against.brought.has(by)) {
         return deferred(one, by, asking);
+    }
+    if (by === 'bun' && asking.length > 0) {
+        const globals = await bunGlobals(context, machine);
+        if (asking.every((name) => globals.includes(name))) {
+            return [];
+        }
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
