@@ -24,6 +24,7 @@ const guestProgram = join(import.meta.dir, '../__fixtures__/guest.ts');
 const emulated: readonly string[] = [
     'apt-cache',
     'apt-get',
+    'bash',
     'brew',
     'bun',
     'curl',
