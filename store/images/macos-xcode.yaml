@@ -1,0 +1,6 @@
+kind: image
+summary: 'macOS · arm64 · with Xcode 27.2.'
+system:
+    os: macos
+    arch: arm64
+cooked: []

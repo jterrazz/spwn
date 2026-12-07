@@ -2,8 +2,10 @@ import { Key } from '../../../../../extension/key.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { keyOf } from '../../../composition.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { keyOf, locks, pinned } from '../../../composition.ts';
 import { noRecipe } from '../../../contract/modes.ts';
+import { fetched, find, recipeOf } from '../../../internal/domain/image.ts';
 import { base, code, from } from '../__setup__/images.ts';
 
 const context = background();
@@ -122,5 +124,48 @@ describe('key', () => {
 
         // Then - it is refused, saying what to write instead
         expect(refused?.message.includes(instead)).toBe(true);
+    });
+
+    test('testTheXcodeImageIsFetchedByItsDigestAndLockedDownAsMacOSIs', async () => {
+        // Given - what the machines read of an image, over an empty memory, and a Machinefile that would build macos-xcode
+        const lockdown = locks(inProcess());
+        const vm = `{"image":{"from":"${base}"}}`;
+
+        // When - the Xcode image is found among the images this build fetches, read for its lockdown, and built
+        const found = find(fetched, 'macos-xcode');
+        const locked = await lockdown(context, 'macos-xcode');
+        const built = await code(
+            Promise.resolve().then(() => recipeOf('@spwn/macos-xcode', vm, '')),
+        );
+
+        // Then - fetched by the digest of Xcode 27.2, locked down, updated by a fetch alone, never built from a file
+        expect([found, locked, pinned.includes('macos-xcode'), built]).toStrictEqual([
+            {
+                lockdown: true,
+                name: 'macos-xcode',
+                source: 'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317',
+                system: 'macos',
+            },
+            true,
+            true,
+            noRecipe.code,
+        ]);
+    });
+
+    // invariant: every macOS image this build fetches comes from the one publisher, by a digest, and is locked down
+    // before it reaches the network, its admin handled as the lockdown handles macos's.
+    test('testEveryFetchedMacOSImageHasThePublisherAndTheDigestRuleOfMacOS', () => {
+        // Given - the images this build fetches
+        const macs = fetched.filter((one) => one.system === 'macos');
+
+        // When - each is read against the publisher, the digest rule and the lockdown
+        const off = macs.filter(
+            (one) =>
+                !one.lockdown ||
+                !/^ghcr\.io\/cirruslabs\/macos-tahoe-[a-z]+@sha256:[0-9a-f]{64}$/u.test(one.source),
+        );
+
+        // Then - both macOS images are there, and none breaks the rule
+        expect([macs.map((one) => one.name), off]).toStrictEqual([['macos', 'macos-xcode'], []]);
     });
 });

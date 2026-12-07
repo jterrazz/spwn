@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -12,6 +12,7 @@ import {
     storeOut,
     unfrozen,
 } from '../../__setup__/store.ts';
+import { frozenAt } from '../../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const made: string[] = [];
@@ -145,6 +146,41 @@ describe('store', () => {
         expect(copied).toStrictEqual(frozen.map((one) => one.path).toSorted());
         expect(
             frozen.filter(
+                (one) => gitBlob(readFileSync(join(clone, oracle, one.path))) !== one.blob,
+            ),
+        ).toStrictEqual([]);
+    }, 120_000);
+
+    test('make oracle-shared copies the images of the frozen store alone into the oracle, at their frozen bytes, an image added after the freeze left out', () => {
+        // Given - a clone of this tree at its commit, whose store holds an image added after the freeze beside its own
+        const clone = cloned();
+        writeFileSync(
+            join(clone, 'store/images/late.yaml'),
+            'kind: image\nsummary: Added after.\n',
+        );
+
+        // When - the oracle's data is copied, by this tree's Makefile run in the clone
+        const run = shared(clone);
+        const copied = readdirSync(join(clone, oracle, 'store/images')).toSorted();
+        const images = Bun.spawnSync(['git', 'ls-tree', '-r', frozenAt, '--', 'store/images/'], {
+            cwd: clone,
+        })
+            .stdout.toString()
+            .split('\n')
+            .filter((one) => one !== '')
+            .map((one) => {
+                const [head = '', path = ''] = one.split('\t');
+                return { blob: head.split(' ')[2] ?? '', path };
+            });
+
+        // Then - the oracle holds the images of the frozen store alone, each at its frozen bytes, macos among them
+        expect(run.code === 0 ? '' : run.err).toBe('');
+        expect(copied).toStrictEqual(
+            images.map((one) => one.path.slice('store/images/'.length)).toSorted(),
+        );
+        expect(copied).toContain('macos.yaml');
+        expect(
+            images.filter(
                 (one) => gitBlob(readFileSync(join(clone, oracle, one.path))) !== one.blob,
             ),
         ).toStrictEqual([]);

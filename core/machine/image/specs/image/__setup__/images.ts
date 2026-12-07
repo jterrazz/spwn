@@ -15,6 +15,8 @@ import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
 
 export const pinned =
     'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd';
+export const xcode =
+    'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317';
 export const older =
     'ghcr.io/cirruslabs/macos-tahoe-base@sha256:1111111111111111111111111111111111111111111111111111111111111111';
 export const base =

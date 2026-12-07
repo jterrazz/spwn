@@ -109,7 +109,7 @@ describe('build', () => {
                 state: here,
                 system: 'linux',
             },
-            ['macos', 'dev'],
+            ['macos', 'macos-xcode', 'dev'],
         ]);
     });
 
@@ -331,7 +331,7 @@ describe('build', () => {
         expect([built, technology.asked(), listed.images.map((one) => one.name)]).toStrictEqual([
             { built: [], current: [] },
             [],
-            ['macos'],
+            ['macos', 'macos-xcode'],
         ]);
     });
 
@@ -360,7 +360,7 @@ describe('build', () => {
             technology.asked().slice(before),
             listed.images.map((one) => one.name),
             shown,
-        ]).toStrictEqual([{ built: [], current: [] }, [], ['macos'], noImage.code]);
+        ]).toStrictEqual([{ built: [], current: [] }, [], ['macos', 'macos-xcode'], noImage.code]);
     });
 
     test('testAMachinefilePathWithANulIsRefusedBeforeAnything', async () => {

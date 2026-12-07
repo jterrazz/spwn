@@ -4,8 +4,10 @@ export const embedded: Readonly<Record<string, string>> = {
         'IyBhZ2VudHMKCkFuIGFnZW50IHRvIHN0YXJ0IGZyb206IGl0cyByb2xlLCBpdHMgc2tpbGxzLCB3aGF0IGl0IG1heSByZWFjaC4K',
     'images/README.md':
         'IyBpbWFnZXMKCldoYXQgYSBtYWNoaW5lIHN0YXJ0cyBmcm9tOiBhIHN5c3RlbSwgYW5kIHdoYXQgaXMgY29va2VkIGluIGl0LgoKV2hhdCBhbiBpbWFnZSBpcywgYW5kIGhvdyBhIG1hY2hpbmUgYm9vdHMgZnJvbSBvbmUsIGlzIHRoZSBjb25jZXB0IG9mIGBjb3JlL21hY2hpbmUvaW1hZ2VgOyB0aGlzIGZvbGRlciBob2xkcyB0aGUgaXRlbXMuCg==',
+    'images/macos-xcode.yaml':
+        'a2luZDogaW1hZ2UKc3VtbWFyeTogJ21hY09TIMK3IGFybTY0IMK3IHdpdGggWGNvZGUgMjcuMi4nCnN5c3RlbToKICAgIG9zOiBtYWNvcwogICAgYXJjaDogYXJtNjQKY29va2VkOiBbXQo=',
     'images/macos.yaml':
-        'a2luZDogaW1hZ2UKc3VtbWFyeTogJ21hY09TIMK3IGFybTY0IMK3IHdpdGggWGNvZGUuJwpzeXN0ZW06CiAgICBvczogbWFjb3MKICAgIGFyY2g6IGFybTY0CmNvb2tlZDoKICAgIC0geGNvZGUK',
+        'a2luZDogaW1hZ2UKc3VtbWFyeTogJ21hY09TIMK3IGFybTY0IMK3IGJhcmUsIHRoZSBDb21tYW5kIExpbmUgVG9vbHMgYWxvbmUuJwpzeXN0ZW06CiAgICBvczogbWFjb3MKICAgIGFyY2g6IGFybTY0CmNvb2tlZDogW10K',
     'images/ubuntu-24.04.yaml':
         'a2luZDogaW1hZ2UKc3VtbWFyeTogJ1VidW50dSAyNC4wNCDCtyBhcm02NCDCtyBiYXJlLicKc3lzdGVtOgogICAgb3M6IHVidW50dQogICAgdmVyc2lvbjogJzI0LjA0JwogICAgYXJjaDogYXJtNjQKZnJvbTogZ2hjci5pby9jaXJydXNsYWJzL3VidW50dUBzaGEyNTY6YWNiMzM1MTc1ZTJhZjk5ZDUwYTU3ZDU3ZDE4ZTEzNjlhOTBlZGZmM2U3ZTZiYWRiMDk3YjVlODRjZmUzYWNkOApjb29rZWQ6IFtdCg==',
     'packs/README.md':
