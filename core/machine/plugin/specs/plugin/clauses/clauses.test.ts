@@ -61,7 +61,7 @@ describe('clauses', () => {
         // Then - refused as escalating; nothing ran as the user and nothing was recorded
         expect([
             failed?.message,
-            dev.ran.filter((line) => line.startsWith('sh ')),
+            dev.ran.filter((line) => line.startsWith('/bin/sh ')),
             [...rows.keys()],
         ]).toStrictEqual(['plugins.escalates: climber: run the install script of climber', [], []]);
     });
@@ -84,7 +84,7 @@ describe('clauses', () => {
         expect([
             told,
             root.ran.length,
-            dev.ran.includes('sh -c install-it'),
+            dev.ran.includes('/bin/sh -c install-it'),
             await recordOf(shelf, context, 'tool'),
         ]).toStrictEqual([
             [2, '', 'plugins.source-changed: tool: it now installs by script'],

@@ -75,7 +75,7 @@ describe('planned', () => {
         ]);
         expect([
             root.asked,
-            dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('sh ')),
+            dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('/bin/sh ')),
             record,
         ]).toStrictEqual([[], [archiveRead.update], undefined]);
     });
@@ -141,7 +141,7 @@ describe('planned', () => {
         ]).toStrictEqual([2, '', true]);
         expect([
             root.asked,
-            dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('sh ')),
+            dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('/bin/sh ')),
             record,
         ]).toStrictEqual([[], [archiveRead.update, archiveRead.update], undefined]);
     });
@@ -172,7 +172,7 @@ describe('planned', () => {
         // Then - its one step says why its writes are unknown, and the script never ran
         expect([told[0], told[2]]).toStrictEqual([0, '']);
         expect(told[1]).toContain('"unknown":"it runs a script, whose writes are not declared"');
-        expect(dev.ran).not.toContain('sh -c install-it');
+        expect(dev.ran).not.toContain('/bin/sh -c install-it');
     });
 
     test('a plan of a fetched script names its address and the plugin sum, and runs nothing on the machine, not even the fetch', async () => {
@@ -210,7 +210,7 @@ describe('planned', () => {
         expect(stepsOf(carried[1])).toStrictEqual(stepsOf(shown[1]));
         expect([
             dev.ran.filter((line) => line.startsWith('curl ')).length,
-            dev.ran.includes('sh -c echo fetched-body'),
+            dev.ran.includes('/bin/sh -c echo fetched-body'),
         ]).toStrictEqual([1, true]);
     });
 

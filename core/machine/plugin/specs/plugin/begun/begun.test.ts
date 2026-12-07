@@ -79,7 +79,7 @@ describe('begun', () => {
         const benched = bench();
         const { root, shelf } = benched;
         root.library.set('rooted', rooted);
-        root.unsupervised = 'sh -c install-it';
+        root.unsupervised = '/bin/sh -c install-it';
         const killed = await carriedByKey(benched, '["rooted"]');
         const begun = await recordOf(shelf, context, 'rooted');
         root.unsupervised = '';
@@ -96,7 +96,7 @@ describe('begun', () => {
         ]);
         expect([failed, root.ran, record?.begun, record?.names]).toStrictEqual([
             undefined,
-            ['sh -c install-it'],
+            ['/bin/sh -c install-it'],
             undefined,
             ['install-it'],
         ]);

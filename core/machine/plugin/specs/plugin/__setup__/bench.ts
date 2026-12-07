@@ -184,7 +184,7 @@ export function bench(): Bench {
     });
     const dev = readsTheArchive(newMachine('dev', part))
         .answer('Linux\n', 0, 'uname', '-s')
-        .answer('', 0, 'sh', '-c', 'install-it');
+        .answer('', 0, '/bin/sh', '-c', 'install-it');
     root.machine = dev;
     archived(dev, 'tool', 'tool-data', 'git', 'plain', 'other');
     root.hold('git', true);
@@ -232,11 +232,11 @@ export function aMac(
         .answer('', 0, 'brew', 'list', '--cask')
         .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
         .answer('', 0, ...brewing, 'install', '--cask', 'zed')
-        .answer('', 0, 'sh', '-c', 'install-it')
+        .answer('', 0, '/bin/sh', '-c', 'install-it')
         .answer(
             'sh: /usr/bin/osascript: Operation not permitted\n',
             126,
-            ...confine(['sh', '-c', 'install-it']),
+            ...confine(['/bin/sh', '-c', 'install-it']),
         );
     return [machine, shelf];
 }
@@ -276,7 +276,7 @@ export function serve(dev: Machine, body: string): void {
     dev.answer(body, 0, 'curl', '-fsSL', '--globoff', '--proto', '=https', address).answer(
         '',
         0,
-        'sh',
+        '/bin/sh',
         '-c',
         body,
     );

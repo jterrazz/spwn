@@ -73,21 +73,37 @@ export type System = 'bare macos' | 'linux' | 'macos';
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
 // value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a
-// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, and whether it is a
-// Mac that had no Homebrew.
+// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, the exit Bun reads
+// its global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
+    readonly listExit: number;
     readonly bare: boolean;
 };
 
-// value: what Bun answers, once it is on the machine: its registry's one package of the name asked, and an install
-// at a version, which puts the package on the machine. With no Bun, a shell finds no program `bun`.
+// value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07):
+// the folder they are kept in and their count, then each `name@version` after the branch of a tree.
+function bunList(packages: readonly string[]): string {
+    const head = `/home/admin/.bun/install/global node_modules (${String(packages.length)} installed)\n`;
+    return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
+}
+
+// value: what Bun answers, once it is on the machine: its registry's one package of the name asked, an install at a
+// version, which puts the package on the machine, and the list of its global packages, read with the exit the state
+// gives. With no Bun, a shell finds no program `bun`.
 function bunAnswers(state: Held, argv: readonly string[]): Ran {
     if (!state.held.has('bun')) {
         return { exit: 127, output: 'bun: command not found\n' };
     }
     const [, verb, ...rest] = argv;
+    if (verb === 'pm' && rest.join(' ') === 'ls -g') {
+        const listed = [...state.held].filter((one) => one.startsWith('bun:'));
+        return {
+            exit: state.listExit,
+            output: bunList(listed.map((one) => one.slice('bun:'.length))),
+        };
+    }
     if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
         const name = rest[1];
         return {
@@ -121,14 +137,18 @@ function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: what a script answers: fetched from an address, the installer it serves; run by `sh` or `bash`, it ends well,
-// and Bun's own installer puts Bun on the machine.
+// value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
+// ends well, and Bun's own installer puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'curl' && args.length === 5 && args[3] === '=https') {
         return { exit: 0, output: served(args[4] ?? '') };
     }
-    if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
+    if (
+        (program === '/bin/sh' || program === '/bin/bash') &&
+        args[0] === '-c' &&
+        args.length === 2
+    ) {
         const installer = installers.get(args[1] ?? '');
         if (installer !== undefined) {
             state.held.add(installer);
@@ -194,6 +214,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 export class World extends Machine {
     readonly registry = new Map<string, string>();
     readonly held = new Set<string>();
+    listExit = 0;
     readonly bare: boolean;
 
     constructor(name: string, of: Extension, os: System) {

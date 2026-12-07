@@ -54,10 +54,11 @@ export const wallpaper = new Effect({
 });
 
 // value: the words a step of a setting runs as on a machine: through the machine's own shell, moved to the home of its
-// user first, which a home it does not say or cannot enter refuses with 70 (plan amendment 203 (b)).
+// user first, which a home it does not say or cannot enter refuses with 70 (plan amendment 203 (b)), the shell named
+// by its absolute path (plan amendment 204).
 export function atHome(...words: readonly string[]): readonly string[] {
     return [
-        'sh',
+        '/bin/sh',
         '-c',
         'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"',
         'sh',

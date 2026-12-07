@@ -51,8 +51,8 @@ function bunRan(world: World, from = 0): readonly string[] {
             (line) =>
                 line.startsWith('bun ') ||
                 line.startsWith('curl ') ||
-                line.startsWith('sh -c') ||
-                line.startsWith('bash -c'),
+                line.startsWith('/bin/sh -c') ||
+                line.startsWith('/bin/bash -c'),
         );
 }
 
@@ -63,11 +63,18 @@ function globals(world: World): readonly string[] {
 
 const installerRan = [
     `curl -fsSL --globoff --proto =https ${bunInstaller}`,
-    `bash -c ${served(bunInstaller)}`,
+    `/bin/bash -c ${served(bunInstaller)}`,
 ];
 
-function installOf(digest: string): readonly string[] {
-    return ['plugins', 'install', '--on', 'dev', browser, '--seen', digest, '--confirm', browser];
+function installOf(digest: string, named = browser): readonly string[] {
+    return ['plugins', 'install', '--on', 'dev', named, '--seen', digest, '--confirm', named];
+}
+
+// value: the machine given, once the store's `@spwn/bun` alone was planned and installed on it.
+async function withBun(world: World): Promise<void> {
+    const bun = '@spwn/bun';
+    const [, planned] = await planOf(world, bun);
+    await world.command(...installOf(digestOf(planned), bun));
 }
 
 // value: the key `plugins` of a Machinefile, prepared for the plugins wanted on the machine and carried out as a
@@ -164,10 +171,9 @@ describe('later', () => {
     // invariant: a manager the machine holds and the plan does not install is asked at plan time, as before: the plan
     // names the package at the version it answers, and a name it does not hold exactly refuses the plan.
     test('with Bun installed before, agent-browser is asked of Bun at plan time, and a name it does not hold refuses the plan', async () => {
-        // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
+        // Given - a fresh Ubuntu on which Bun alone was installed
         const dev = inWorld('linux');
-        const [, first] = await planOf(dev, browser);
-        await dev.command(...installOf(digestOf(first)));
+        await withBun(dev);
         const ran = dev.ran.length;
 
         // When - it is planned again, then planned while Bun's registry answers another package
@@ -184,6 +190,56 @@ describe('later', () => {
         expect(dev.ran.slice(ran, between)).toContain('bun pm view agent-browser --json');
         expect(told).toStrictEqual([2, '', refusal]);
     });
+
+    // invariant: a plugin by Bun keeps no record, so what Bun holds is read from Bun itself, as the user: once Bun's
+    // global packages list that very name, the plugin plans nothing, and the machine matches what wants it (plan
+    // amendment 204 (c), MF day M1); a list that does not name it, or a Bun that cannot answer, plans its install.
+    test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step (plan amendment 204)', async () => {
+        // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
+        const dev = inWorld('linux');
+        const [, first] = await planOf(dev, browser);
+        await dev.command(...installOf(digestOf(first)));
+        const ran = dev.ran.length;
+
+        // When - it is planned again, then planned once Bun's list no longer holds it
+        const [exit, answered, refused] = await planOf(dev, browser);
+        const between = dev.ran.length;
+        dev.held.delete('bun:agent-browser@1.0.0');
+        const [, again] = await planOf(dev, browser);
+
+        // Then - Bun's list was read, nothing is planned while it holds agent-browser, its install once it does not
+        expect([exit, refused, doesOf(answered)]).toStrictEqual([0, '', []]);
+        expect(dev.ran.slice(ran, between)).toContain('bun pm ls -g');
+        expect(doesOf(again)).toStrictEqual([
+            'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
+        ]);
+    });
+
+    // invariant: a package of another name, one whose name only begins or ends as the asked one, or a list Bun could
+    // not read is never taken for the package asked (plan amendment 204 (c)).
+    test.each([
+        ['another package', 'bun:agent-browser-cli@2.0.0', 0],
+        ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
+        ['a list Bun could not read', 'bun:agent-browser@1.0.0', 1],
+    ])(
+        'a plugin by Bun is planned when Bun lists %s',
+        async (_what, listed, exit) => {
+            // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
+            const dev = inWorld('linux');
+            await withBun(dev);
+            dev.held.add(listed);
+            dev.listExit = exit;
+
+            // When - agent-browser is planned
+            const [planExit, answered] = await planOf(dev, browser);
+
+            // Then - its install is planned
+            expect([planExit, doesOf(answered)]).toStrictEqual([
+                0,
+                ['install agent-browser (1.0.0) with bun for @spwn/agent-browser'],
+            ]);
+        },
+    );
 
     // invariant: a Machinefile's key carries the same plan, at an apply and at night alike: the check runs just before
     // the step, and a refusal stops the carry there, saying what ran.
@@ -248,9 +304,9 @@ describe('later', () => {
         ]);
         const brewing = mac.ran
             .slice(ran)
-            .filter((line) => / sh -c |brew info|brew install/u.test(line));
+            .filter((line) => / \/bin\/sh -c |brew info|brew install/u.test(line));
         expect(brewing).toStrictEqual([
-            `/usr/bin/sandbox-exec -p profile sh -c ${served(brewInstaller)}`,
+            `/usr/bin/sandbox-exec -p profile /bin/sh -c ${served(brewInstaller)}`,
             'brew info --formula --json=v2 tool',
             'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --formula tool',
         ]);

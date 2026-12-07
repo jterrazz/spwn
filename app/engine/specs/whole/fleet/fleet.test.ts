@@ -3,6 +3,7 @@ import {
     cloned,
     dataOf,
     digestOf,
+    followedBy,
     keptBy,
     openedOver,
     outcome,
@@ -52,7 +53,8 @@ describe('fleet', () => {
     // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day (MF day
     // M1, plan amendment 201): a throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu
     // follows @fleet/linux-dev, plans it, and applies the plan it read by its digest; every key of the file, the
-    // settings @fleet/base gives among them, reaches a brick that reads the Library the source added.
+    // settings @fleet/base gives among them, reaches a brick that reads the Library the source added; once applied, the
+    // machine matches the file it follows, agent-browser seen among Bun's global packages (plan amendment 204 (c)).
     test('testTheFleetsLinuxBenchPlansAndAppliesThroughTheProgram: sources add --clone, follow, plan and apply --seen of @fleet/linux-dev on a fresh Ubuntu', async () => {
         // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
         const { engine, place, state } = await openedOver('linux');
@@ -74,6 +76,7 @@ describe('fleet', () => {
             '--yes',
             '--json',
         ]);
+        const listed = said(place, ['machinefile', 'list', '--on', 'dev', '--json']);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
         const guest = keptBy(state);
@@ -99,6 +102,10 @@ describe('fleet', () => {
         ]).toStrictEqual([true, true, true, true, true, ['dev@<made>.json']]);
         expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
         expect(readBy(planned.stdout, runByBash)).toStrictEqual(runByBash);
+        expect([outcome(listed), followedBy(listed.stdout)]).toStrictEqual([
+            [0, ''],
+            [{ file: '@fleet/linux-dev', matches: true }],
+        ]);
     }, 240_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its

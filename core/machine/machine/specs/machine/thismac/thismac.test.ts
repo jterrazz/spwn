@@ -9,9 +9,10 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
 
-// value: the folders a guest's programs are found in: the user's own and Bun's first, the package managers, the system.
+// value: the folders a guest's programs are found in: the user's own, mise's shims and Bun's first (plan amendment 204),
+// the package managers, the system.
 const guestFolders =
-    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+    '$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
 // value: the words a guest's shell is handed before the command, as a reader checks them by eye.
 const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
@@ -232,6 +233,33 @@ describe('this Mac', () => {
                 { exit: 127, output: '' },
                 { exit: 125, output: '' },
                 { exit: 0, output: "$(id)|*|it's|" },
+            ]);
+        } finally {
+            rmSync(home, { force: true, recursive: true });
+        }
+    });
+
+    test("a guest's shell finds what mise and Bun install for the user, Bun's global commands and the mise shims they run by, which the agent's PATH lacks (plan amendment 204)", () => {
+        // Given - a home whose mise shims hold a node, and whose Bun holds agent-browser, a command written for node
+        const home = madeHome();
+        try {
+            const shims = join(home, '.local', 'share', 'mise', 'shims');
+            const bun = join(home, '.bun', 'bin');
+            mkdirSync(shims, { recursive: true });
+            mkdirSync(bun, { recursive: true });
+            writeFileSync(join(shims, 'node'), '#!/bin/sh\necho "node of mise ran $1"\n');
+            writeFileSync(join(bun, 'agent-browser'), '#!/usr/bin/env node\n');
+            chmodSync(join(shims, 'node'), 0o755);
+            chmodSync(join(bun, 'agent-browser'), 0o755);
+
+            // When - node, then agent-browser, are run as the guest's agent runs a command
+            const node = asTheAgent(home, ['node', 'x/y']);
+            const browser = asTheAgent(home, ['agent-browser', '--version']);
+
+            // Then - mise's node answers both, agent-browser through it
+            expect([node, browser]).toStrictEqual([
+                { exit: 0, output: 'node of mise ran x/y\n' },
+                { exit: 0, output: `node of mise ran ${join(bun, 'agent-browser')}\n` },
             ]);
         } finally {
             rmSync(home, { force: true, recursive: true });

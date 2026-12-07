@@ -9,9 +9,9 @@ export const devAndLab: readonly Laid[] = [
 ];
 
 // value: the words a guest's own shell is asked to run a command from the home of its user with, as a setting's step
-// runs (plan amendment 203 (b)).
+// runs (plan amendment 203 (b)), named by its absolute path (plan amendment 204).
 const fromHome = [
-    'sh',
+    '/bin/sh',
     '-c',
     'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"',
     'sh',
