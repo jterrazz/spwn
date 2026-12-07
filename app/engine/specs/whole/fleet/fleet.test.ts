@@ -185,14 +185,33 @@ const readOnAMac: readonly string[] = [
     'set git-identity to ',
 ];
 
-// value: the openings given a step of the document answered opens with, in their order.
-function readBy(stdout: string, openings: readonly string[]): readonly string[] {
-    return openings.filter((opening) => stdout.includes(`"does":"${opening}`));
+// value: a field of what a command answered with `--json` under `data`, read from its document; none when it answered
+// no document.
+function dataOf(stdout: string, name: string): unknown {
+    let read: unknown;
+    try {
+        read = JSON.parse(stdout);
+    } catch {
+        return undefined;
+    }
+    const data: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'data') : undefined;
+    return typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined;
 }
 
-// value: the digest a plan answered, read from its document.
+// value: the openings given that a step of the plan or the apply answered opens its `does` with, in their order.
+function readBy(stdout: string, openings: readonly string[]): readonly string[] {
+    const steps = dataOf(stdout, 'steps');
+    const does = (Array.isArray(steps) ? steps : []).map((step: unknown) =>
+        typeof step === 'object' && step !== null ? String(Reflect.get(step, 'does')) : '',
+    );
+    return openings.filter((opening) => does.some((one) => one.startsWith(opening)));
+}
+
+// value: the digest a plan or an apply answered, read from its document.
 function digestOf(stdout: string): string {
-    return /"digest":"(?<digest>[^"]+)"/u.exec(stdout)?.groups?.digest ?? '';
+    const digest = dataOf(stdout, 'digest');
+    return typeof digest === 'string' ? digest : '';
 }
 
 describe('fleet', () => {
@@ -233,7 +252,7 @@ describe('fleet', () => {
             outcome(planned),
             digest === '',
             outcome(applied),
-            applied.stdout.includes(`"digest":"${digest}"`),
+            digestOf(applied.stdout) === digest,
             guest.refused,
             ended,
         ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [0, ''], true, [], 0]);
@@ -299,9 +318,9 @@ describe('fleet', () => {
             made,
             outcome(set),
             outcome(shown),
-            shown.stdout.includes('"value":"utc"'),
+            dataOf(shown.stdout, 'value'),
             existsSync(values) ? readFileSync(values, 'utf8') : '',
             ended,
-        ]).toStrictEqual([[true, true], [0, ''], [0, ''], true, '{\n  "timezone": "utc"\n}\n', 0]);
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], 'utc', '{\n  "timezone": "utc"\n}\n', 0]);
     }, 120_000);
 });
