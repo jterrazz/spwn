@@ -51,7 +51,9 @@ describe('batch', () => {
         ];
 
         // Then - each is refused, saying why
-        expect(told.map((error) => (error instanceof Error ? error.message : 'read'))).toStrictEqual([
+        expect(
+            told.map((error) => (error instanceof Error ? error.message : 'read')),
+        ).toStrictEqual([
             `system.failed: git answered no object: ${blob} missing`,
             `system.failed: git answered an object cut short: ${blob}`,
         ]);
