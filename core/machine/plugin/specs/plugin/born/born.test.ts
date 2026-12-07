@@ -14,7 +14,7 @@ function install(machine: string): Install {
         machine,
         names: ['zed'],
         plugin: '@spwn/zed',
-        source: 'a'.repeat(64),
+        source: `sha256:${'a'.repeat(64)}`,
         way: 'cask',
     };
 }
