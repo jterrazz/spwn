@@ -6,8 +6,8 @@ import AppKit
 // invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
 // invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
 // invariant: its eye while an operation runs; dimmed and slashed when no engine answers. Each form is drawn at 18 pt,
-// invariant: the bar's, lowered by `drop` on an 18 x 20 pt image, and 16 pt, the panel's, square, and the stories hold
-// invariant: each to the renders of its SVG at 1x and 2x (plan amendments 161, 165 and 172).
+// invariant: the bar's, and 16 pt, the panel's, and the stories hold each to the renders of its SVG at 1x and 2x (plan
+// invariant: amendments 161, 165 and 172).
 public enum Glyph {
     public enum Form: String, CaseIterable {
         case plain = "spwn.ghost"
@@ -18,13 +18,6 @@ public enum Glyph {
 
     public static let side: CGFloat = 18
     public static let panel: CGFloat = 16
-
-    // value: how far the bar's mark sits below its box's centre. The bar centres each item's image, and every item of
-    // value: the owner's bar has its box on that one line; the ghost's dome and high eye pull its look up and its hem's
-    // value: notches lighten its foot, so its visible middle reads about 0.85 pt above its box's (the owner, 2026-12-07:
-    // value: "trop centré vers le haut"). The image grows twice the drop of room above the ghost: a whole pixel at 1x
-    // value: and 2x, the shape and the need dot's place on it unchanged.
-    public static let drop: CGFloat = 1
 
     // value: the wave's three dots lit in turn, each a hole knocked out of the body to that level: at phase 0 the left
     // value: dot is the faintest and the right one fully open, and each phase moves the open dot one place to the right.
@@ -74,12 +67,11 @@ public enum Glyph {
 
     // value: a dimmed mark is the form drawn whole, then its ink cut to `dimmed`: the engine may be alive and silent.
     public static func image(
-        _ form: Form, side: CGFloat = side, drop: CGFloat = 0, phase: Int = 0, dimmed: Bool = false, label: String
+        _ form: Form, side: CGFloat = side, phase: Int = 0, dimmed: Bool = false, label: String
     ) -> NSImage {
-        let image = NSImage(size: NSSize(width: side, height: side + 2 * drop), flipped: true) { _ in
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             context.saveGState()
-            context.translateBy(x: 0, y: 2 * drop)
             context.scaleBy(x: side / Glyph.side, y: side / Glyph.side)
             context.setAlpha(dimmed ? Glyph.dimmed : 1)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
