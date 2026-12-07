@@ -38,4 +38,30 @@ describe('pinned', () => {
             'ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8',
         );
     });
+
+    // invariant: an image of the store that names no base is one this build fetches, pinned by its digest in the
+    // engine, and its file says what that base holds and cooks nothing in it: the macOS base has the Command Line Tools
+    // alone, and Xcode is the Xcode image's (MACHINEFILES MF-7).
+    test('the images of the store that name no base are the two macOS images, the base without Xcode and the Xcode image with Xcode 27.2', () => {
+        // Given - the images of the store, and the base each says it starts from
+        const said = bases();
+        const files = readdirSync(folder).filter((name) => name.endsWith('.yaml'));
+
+        // When - the ones that name no base are read
+        const unbased = files.filter((file) => !said.has(file)).toSorted();
+        const read = unbased.map((file) => {
+            const lines = readFileSync(join(folder, file), 'utf8').split('\n');
+            return [
+                file,
+                lines.find((one) => one.startsWith('summary:')),
+                lines.find((one) => one.startsWith('cooked:')),
+            ];
+        });
+
+        // Then - macos says no Xcode, macos-xcode says Xcode 27.2, and neither cooks anything
+        expect(read).toStrictEqual([
+            ['macos-xcode.yaml', "summary: 'macOS · arm64 · with Xcode 27.2.'", 'cooked: []'],
+            ['macos.yaml', "summary: 'macOS · arm64 · bare, the Command Line Tools alone.'", 'cooked: []'],
+        ]);
+    });
 });
