@@ -55,7 +55,7 @@ describe('shell', () => {
         ]).toStrictEqual([0, '', 1, true, false, false]);
     });
 
-    test('a script runs by its shell named from the root, `/bin/sh` or `/bin/bash`, never a shell found on a PATH (plan amendment 204)', async () => {
+    test('a script runs by its shell named from the root, /bin/sh or /bin/bash, never a shell found on a PATH (plan amendment 204)', async () => {
         // Given - two machines, one whose plugin runs its fetched script by sh and one by bash
         const bySh = bench();
         bySh.root.library.set('fetched', fetchedPlugin);

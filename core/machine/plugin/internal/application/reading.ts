@@ -74,10 +74,22 @@ export async function systemOf(context: Context, machine: Machine): Promise<Syst
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
+// value: the names of the global packages `bun pm ls -g` printed, each line after the branch of its tree read as
+// `name@version`, a scoped `@scope/name` whole.
+function bunGlobals(output: string): readonly string[] {
+    return output.split('\n').flatMap((line) => {
+        const entry = /^[└├]── (?<entry>\S+)$/u.exec(line.trim())?.groups?.entry ?? '';
+        const at = entry.lastIndexOf('@');
+        return at > 0 ? [entry.slice(0, at)] : [];
+    });
+}
+
 // value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
 // order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
 // never one it knows of with none. Homebrew holds a cask or a formula its list of that way names, every formula poured
-// for another among them. A list of Homebrew that cannot be read rejects.
+// for another among them. A list of Homebrew that cannot be read rejects. Bun, which keeps no record, holds a name its
+// list of global packages names as that very package, read as the user through the guest's folders, Bun's own among
+// them (plan amendment 204 (c)); a list it cannot read holds none.
 export async function heldOf(
     context: Context,
     machine: Machine,
@@ -88,6 +100,11 @@ export async function heldOf(
         const listed = await machine.run(context, 'brew', 'list', `--${given}`);
         const kegs = listed.output.split(/\s+/u);
         return (name) => kegs.includes(name);
+    }
+    if (given === 'bun') {
+        const listed = await machine.run(context, 'bun', 'pm', 'ls', '-g').catch(() => undefined);
+        const globals = listed?.exit === 0 ? bunGlobals(listed.output) : [];
+        return (name) => globals.includes(name);
     }
     const held = new Set<string>();
     if (given === 'apt') {

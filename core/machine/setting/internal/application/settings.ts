@@ -14,7 +14,7 @@ import {
     unknownSetting,
 } from '../../contract/errors.ts';
 import type { Applied, Cleared, NameInput, SetInput, Setting } from '../../contract/settings.ts';
-import { accept, atHome, effect, named } from '../domain/setting.ts';
+import { accept, atHome, effect, homeless, named } from '../domain/setting.ts';
 import type { Declared } from '../domain/setting.ts';
 import { land, takeBack, undo } from './blocks.ts';
 import type { Homes, Shelf, Values } from './gateway/contract.ts';
@@ -31,7 +31,8 @@ export function here(machine: Machine, given: Effect | undefined): void {
 }
 
 // invariant: the steps run in order, on the machine, through the handle, each in the home of its user (`atHome`); the
-// first that does not succeed stops the rest, and nothing is kept.
+// first that does not succeed stops the rest, and nothing is kept. Its exit is said, and an exit of 70 with what it
+// means: the user's HOME could not be entered (plan amendment 204).
 async function run(
     context: Context,
     machine: Machine,
@@ -47,7 +48,11 @@ async function run(
             throw notApplied.because(name, error);
         }
         if (ran.exit !== 0) {
-            throw notApplied.of(`${name}: ${step.does()} (exit ${String(ran.exit)})`);
+            const means =
+                ran.exit === homeless
+                    ? ": the shell ends a step so, before it runs, when the user's HOME is unset or names no folder it can enter"
+                    : '';
+            throw notApplied.of(`${name}: ${step.does()} (exit ${String(ran.exit)}${means})`);
         }
         did.push(step.does());
     }

@@ -62,6 +62,10 @@ function brewing(does: string, verb: string, given: string, pkg: string): Step {
     return writing(does, [...unrefreshed, 'brew', verb, `--${given}`, pkg], ...written(given));
 }
 
+// value: the shell a script runs by, named from the root, so no `sh` or `bash` found earlier on a PATH runs in its place
+// (plan amendment 204).
+const shells = { bash: '/bin/bash', sh: '/bin/sh' } as const;
+
 // value: the most bytes a fetched script's body may hold: Linux takes no word of a command longer than 128 KiB.
 export const mostBody = 128 * 1024;
 
@@ -101,7 +105,8 @@ function exact(pkg: string, held: ReadonlyMap<string, string>): string {
 // invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
 // cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
 // address runs the very bytes that were fetched and hashed, handed whole to `-c` of the shell its plugin names (`sh`
-// or `bash`, plan amendment 203 (a)), never piped, never fetched or read again. A
+// or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never piped, never fetched or
+// read again. A
 // method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
 // that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package,
 // and asks apt and Bun for that very version (`<name>=<version>`, `<name>@<version>`), so a list refreshed before it
@@ -153,7 +158,7 @@ export function installs(
             steps.push(
                 writesUnknown(
                     scripted(name, method, source),
-                    [shellOf(method), '-c', run === '' ? body : run],
+                    [shells[shellOf(method)], '-c', run === '' ? body : run],
                     'it runs a script, whose writes are not declared',
                 ),
             );

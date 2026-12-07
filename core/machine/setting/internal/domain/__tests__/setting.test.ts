@@ -79,7 +79,7 @@ describe('setting', () => {
         ]);
     });
 
-    test("a setting's step is handed to the machine's /bin/sh by its absolute path, never a `sh` found on a PATH (plan amendment 204)", () => {
+    test("a setting's step is handed to the machine's /bin/sh by its absolute path, never a sh found on a PATH (plan amendment 204)", () => {
         // Given - the words of a step
 
         // When - they are made the words a machine runs

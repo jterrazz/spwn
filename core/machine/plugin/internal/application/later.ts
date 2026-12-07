@@ -7,6 +7,7 @@ import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
+import { heldOf } from './reading.ts';
 
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
 // the Library gave of it.
@@ -45,7 +46,9 @@ function deferred(one: Apped, by: string, asking: readonly string[]): readonly A
 // invariant: a plugin's acts each name their package at the version its manager answers at plan time, unless that
 // manager is one an earlier plugin of the same plan installs (`brought`), which may not be on the machine yet: those
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
-// on a machine, so its names are always asked at plan time, whatever a plugin says it installs.
+// on a machine, so its names are always asked at plan time, whatever a plugin says it installs. A plugin by Bun, which
+// keeps no record, has no act once Bun's global packages hold each name it asks (plan amendment 204 (c)), so a machine
+// that installed it matches what wants it.
 export async function actsOf(
     context: Context,
     machine: Machine,
@@ -60,6 +63,12 @@ export async function actsOf(
     const asking = managed(one.method);
     if (by !== 'apt' && asking.length > 0 && against.brought.has(by)) {
         return deferred(one, by, asking);
+    }
+    if (by === 'bun' && asking.length > 0) {
+        const holds = await heldOf(context, machine, by, asking);
+        if (asking.every(holds)) {
+            return [];
+        }
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
