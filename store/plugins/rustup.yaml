@@ -1,10 +1,12 @@
 kind: plugin
-summary: 'rustup, the installer of Rust and its toolchains, in the home.'
+summary: 'rustup, the installer of Rust and its toolchains.'
 provides:
     - rustup
     - cargo
 app:
     methods:
-        - family: linux
-          script:
-              run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - rustup
