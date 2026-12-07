@@ -1,0 +1,13 @@
+kind: plugin
+summary: 'Claude Code, the agent of the command line, by its own installer, in the home.'
+provides:
+    - claude
+app:
+    updates: self
+    methods:
+        - os: macos
+          script:
+              url: https://claude.ai/install.sh
+        - family: linux
+          script:
+              url: https://claude.ai/install.sh

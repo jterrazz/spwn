@@ -1,0 +1,6 @@
+kind: machinefile
+summary: 'The macOS build machine, made from the Xcode image: the macOS shell and the agents.'
+extends: '@fleet/base'
+packs:
+    - '@fleet/macos-shell'
+    - '@fleet/agent-ready'
