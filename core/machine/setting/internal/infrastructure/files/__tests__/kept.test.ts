@@ -4,18 +4,41 @@ import { join } from 'node:path';
 
 import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Data } from '../../../application/gateway/contract.ts';
 import { forgotten, Kept } from '../kept.ts';
 
-// value: a fresh data folder of an engine, and its files.
-async function data(): Promise<{
-    readonly at: string;
-    readonly files: Awaited<ReturnType<typeof filesAt>>;
-}> {
+// value: a fresh data folder of an engine that stands, and its files, opened and made alike.
+async function data(): Promise<{ readonly at: string; readonly files: Data }> {
     const at = mkdtempSync(join(tmpdir(), 'setting-kept-'));
     process.once('exit', () => {
         rmSync(at, { force: true, recursive: true });
     });
-    return { at, files: await filesAt(at) };
+    const files = await filesAt(at);
+    return {
+        at,
+        files: {
+            made: async () => await Promise.resolve(files),
+            open: async () => await Promise.resolve(files),
+        },
+    };
+}
+
+// value: a data folder not made yet, which a write makes below a fresh folder, and whether it was made.
+async function unmade(): Promise<{ readonly at: string; readonly files: Data }> {
+    const { at } = await data();
+    const below = await filesAt(at);
+    let made: Awaited<ReturnType<typeof filesAt>> | undefined;
+    return {
+        at: join(at, 'data'),
+        files: {
+            made: async (context) => {
+                await below.private(context, 'data');
+                made = await filesAt(join(at, 'data'));
+                return made;
+            },
+            open: async () => await Promise.resolve(made),
+        },
+    };
 }
 
 // value: the creation each machine's record says, by its name, as the test sets it; a name no record holds rejects.
@@ -93,5 +116,25 @@ describe('kept', () => {
             readdirSync(join(at, 'settings')),
             existsSync(join(empty.at, 'settings')),
         ]).toStrictEqual([['dev-2@20261207T100000Z.json'], false]);
+    });
+
+    // invariant: a data folder not made yet holds no values and forgets nothing, and is made by the first value written.
+    test('a data folder not made yet reads no value and forgets nothing, then is made by the first value set', async () => {
+        // Given - an engine whose data folder is not made yet
+        const { at, files } = await unmade();
+        const values = new Kept(files, records(new Map([['dev', 'dev@20261207T100000Z']])));
+
+        // When - a value is read and the machine forgotten, then a value set
+        const before = await values.get('dev', 'timezone');
+        await forgotten(files, background(), 'dev');
+        const unmadeThen = existsSync(at);
+        await values.set('dev', 'timezone', 'utc');
+
+        // Then - nothing was read nor made before the set, and the set made the folder with the value's file
+        expect([before, unmadeThen, readdirSync(join(at, 'settings'))]).toStrictEqual([
+            ['', false],
+            false,
+            ['dev@20261207T100000Z.json'],
+        ]);
     });
 });

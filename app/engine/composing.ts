@@ -1,10 +1,14 @@
+import type { Grounds } from '@spwn/core';
 import { channels, fileConfiguration } from '@spwn/core/engine/engine';
 import type { Core, Sections } from '@spwn/core/engine/engine';
+import { noFolder } from '@spwn/core/engine/system';
+import type { Files } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
 import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { sep } from 'node:path';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { FailureError, held } from '@spwn/core/kernel/failure/failure';
+import { isAbsolute, relative, sep } from 'node:path';
 
 import { foreign } from './modes.ts';
 import { composedOr } from './opening.ts';
@@ -28,20 +32,45 @@ export async function configured(
 
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the values of
 // the settings of its machines in its data folder, below `settings`, never in `/` (plan amendment 202); an engine
-// started in a project keeps them in the project, as the oracle does. A data folder the door cannot open refuses the
-// start, naming the folder: it never falls back to `/`.
+// started in a project keeps them in the project, as the oracle does. A data folder not made yet is made through the
+// door of the home, closed to others, when a value is first written; one that stands and that the door cannot open, or
+// one outside the home, refuses the start, naming the folder: it never falls back to `/`.
 export async function settingsOf(
     local: Pick<Local, 'files'>,
-    at: { readonly data: string; readonly project: string },
-): Promise<Awaited<ReturnType<Local['files']>> | FailureError | undefined> {
+    at: { readonly data: string; readonly home: string; readonly project: string },
+): Promise<FailureError | NonNullable<Grounds['settings']> | undefined> {
     if (at.project !== sep) {
         return undefined;
     }
+    const below = relative(at.home, at.data);
+    if (at.home === '' || below === '' || below.startsWith('..') || isAbsolute(below)) {
+        return foreign.of(at.data);
+    }
+    const open = async (): Promise<Files | undefined> => {
+        try {
+            return await local.files(at.data);
+        } catch (error) {
+            if (held(error)?.mode.code !== noFolder.code) {
+                throw error;
+            }
+            return undefined;
+        }
+    };
     try {
-        return await local.files(at.data);
+        await open();
     } catch (error) {
         return foreign.because(at.data, error);
     }
+    const made = async (context: Context): Promise<Files> => {
+        const opened = await open();
+        if (opened !== undefined) {
+            return opened;
+        }
+        const home = await local.files(at.home);
+        await home.private(context, below);
+        return await local.files(at.data);
+    };
+    return { made, open };
 }
 
 // invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels,

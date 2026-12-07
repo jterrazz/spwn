@@ -82,7 +82,7 @@ export type Grounds = {
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
     // value: the data folder of an engine with no project, its settings' values kept there (plan amendment 202).
-    readonly settings?: Files;
+    readonly settings?: Parameters<typeof forgetting>[0];
     readonly state: string;
     readonly stores?: readonly Store[];
     readonly system: System;

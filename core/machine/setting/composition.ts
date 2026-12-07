@@ -9,6 +9,7 @@ import type { Effect } from '../../plugin/plugin.ts';
 import { get, set, unset } from './contract/settings.ts';
 import type {
     Born,
+    Data,
     Homes,
     Plugins,
     Shelf,
@@ -23,6 +24,7 @@ import { Library } from './internal/infrastructure/library/library.ts';
 
 export type {
     Born,
+    Data,
     Homes,
     Plugins,
     Shelf,
@@ -83,7 +85,7 @@ export function compose(
     given: readonly Effect[],
     library: { readonly [Each in keyof Plugins]?: Plugins[Each] | undefined } & {
         readonly born?: Born | undefined;
-        readonly data?: Files | undefined;
+        readonly data?: Data | undefined;
     },
 ): Extension {
     const store = new Store(project);
@@ -96,7 +98,7 @@ export function compose(
 
 // value: the forgetting of the values an engine with no project kept in its data folder for every creation of a
 // machine, by its id, which the program asks once the machine is deleted (plan amendment 202).
-export function forgetting(data: Files): (context: Context, id: string) => Promise<void> {
+export function forgetting(data: Data): (context: Context, id: string) => Promise<void> {
     return async (context, id) => {
         await forgotten(data, context, id);
     };

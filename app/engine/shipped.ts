@@ -198,7 +198,8 @@ export async function composing(
         return sections;
     }
     const guests = await shippedOnce;
-    const settings = await settingsOf(opened.local, { data: place.data, project: project.path });
+    const at = { data: place.data, home, project: project.path };
+    const settings = await settingsOf(opened.local, at);
     if (settings instanceof FailureError) {
         return settings;
     }
@@ -254,7 +255,7 @@ function groundsOf(
             readonly files: Awaited<ReturnType<Local['files']>>;
             readonly path: string;
         };
-        readonly settings: Awaited<ReturnType<Local['files']>> | undefined;
+        readonly settings: Grounds['settings'];
     },
 ): Grounds {
     const { home, kernel } = given;

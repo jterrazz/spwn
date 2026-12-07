@@ -1,4 +1,5 @@
-import { realKernel } from '@spwn/core/engine/system';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import {
     chmodSync,
@@ -7,6 +8,7 @@ import {
     mkdtempSync,
     realpathSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -122,10 +124,12 @@ describe('composing', () => {
         // When - the folder of the values of the settings is asked of each
         const alone = await settingsOf(shut, {
             data: '/home/owner/.local/share/spwn-next',
+            home: '/home/owner',
             project: '/',
         });
         const project = await settingsOf(shut, {
             data: '/home/owner/.local/share/spwn-next',
+            home: '/home/owner',
             project: '/srv/work',
         });
 
@@ -136,6 +140,34 @@ describe('composing', () => {
                 alone.message.includes('/home/owner/.local/share/spwn-next'),
             project,
         ]).toStrictEqual(['engine.foreign', true, undefined]);
+    });
+
+    // invariant: the data folder of a fresh home is not made before a value is kept in it: the engine starts all the
+    // same, reads no value, and makes the folder, closed to others, when a value is first written (plan amendment 202).
+    test('an engine with no project whose data folder is not made yet starts, and makes it closed to others when a value is first written', async () => {
+        // Given - a fresh home, its door opened as the engine opens it, and no data folder in it
+        const home = homed();
+        const told = await createSystem(kernel).opened(join(home, 'state'), home);
+        const data = join(home, '.local', 'share', 'spwn-next');
+        const kept =
+            'refused' in told
+                ? told.refused
+                : await settingsOf(told.local, { data, home, project: '/' });
+
+        // When - the folder is read before any value, then made as a value is written
+        const usable =
+            typeof kept === 'object' && !(kept instanceof FailureError) ? kept : undefined;
+        const before = await usable?.open(background());
+        const unmade = existsSync(data);
+        await usable?.made(background());
+
+        // Then - nothing was read nor made before, and the folder stands after, closed to others
+        expect([
+            usable === undefined ? 'refused' : 'kept',
+            before,
+            unmade,
+            existsSync(data) ? statSync(data).mode % 0o1000 : 0,
+        ]).toStrictEqual(['kept', undefined, false, 0o700]);
     });
 
     test('internal root-plan is the child of one plan: it reads the engine on its input, ends with it, and opens no engine', () => {

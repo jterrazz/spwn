@@ -26,6 +26,13 @@ export type Plugins = {
 // which a machine made again under the same name never shares; a machine no record holds rejects.
 export type Born = (context: Context, machine: string) => Promise<string>;
 
+// value: the data folder of an engine with no project, which the values are kept in: opened as it stands, none while
+// it is not made, and made at need, when a value is first written.
+export type Data = {
+    readonly made: (context: Context) => Promise<Files>;
+    readonly open: (context: Context) => Promise<Files | undefined>;
+};
+
 // value: the value each setting has on each machine: the one writer of what a setting is set to.
 export type Values = {
     readonly get: (
