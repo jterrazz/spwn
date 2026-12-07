@@ -1,6 +1,6 @@
 import { background } from '../../confirmation/context.ts';
 import { Document, label, nonEmpty, object, required, string } from '../../schema/schema.ts';
-import { forgotten, isCreation } from '../forgotten.ts';
+import { forgettingEach, forgotten, isCreation } from '../forgotten.ts';
 import { inProcess } from '../process.ts';
 import { declare, kept, refillable } from '../record.ts';
 
@@ -73,6 +73,36 @@ describe('forgotten', () => {
             'probe.installs zed on dev@20261201T000000Z',
             'probe.installs zed on lab@20261207T145131Z',
             'probe.sources dev@20261207T145131Z',
+        ]);
+    });
+
+    test('each forgetting is tried whatever the others did, and every cause is thrown once', async () => {
+        // Given - three forgettings, the first and the last refusing, and none for a brick that keeps nothing
+        const asked: string[] = [];
+        const refusing = (cause: string) => async (_context: unknown, creation: string) => {
+            asked.push(`${cause} ${creation}`);
+            await Promise.reject(new Error(cause));
+        };
+        const keeping = async (_context: unknown, creation: string) => {
+            asked.push(`kept ${creation}`);
+            await Promise.resolve();
+        };
+        const forget = forgettingEach([refusing('settings'), undefined, keeping, refusing('memory')]);
+
+        // When - a creation is forgotten
+        const thrown = await forget(background(), 'dev@20261207T145131Z').then(
+            () => '',
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        );
+
+        // Then - all three were asked, in order, and both causes are named
+        expect([asked, thrown]).toStrictEqual([
+            [
+                'settings dev@20261207T145131Z',
+                'kept dev@20261207T145131Z',
+                'memory dev@20261207T145131Z',
+            ],
+            'settings; memory',
         ]);
     });
 });

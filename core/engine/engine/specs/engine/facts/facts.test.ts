@@ -223,6 +223,39 @@ describe('facts', () => {
         ]);
     });
 
+    test('what a machine says is kept under its creation, so a machine made again under its name reads none of it', async () => {
+        // Given - a Debian guest `dev` made at 09:00, then made again at 10:00 and silent, each read by a new engine
+        const context = background();
+        const shelf = inProcess();
+        let creation = 'dev@20261207T090000Z';
+        let answering = true;
+        const engine = (): Known =>
+            new Known({
+                creation: async () => await Promise.resolve(creation),
+                recorded: async () => await Promise.resolve('linux'),
+                run: async () => {
+                    if (!answering) {
+                        throw new Error('the machine does not answer');
+                    }
+                    return await Promise.resolve({ exit: 0, output: debian });
+                },
+                shelf: () => shelf,
+            });
+
+        // When - the first is asked, then the one made again
+        await engine().of(context, 'dev');
+        creation = 'dev@20261207T100000Z';
+        answering = false;
+        const again = await engine().of(context, 'dev');
+        const rows = await shelf.all(context);
+
+        // Then - the row is the first creation's, and the one made again says its record alone
+        expect([rows.map((row) => `${row.store} ${row.key}`), again.distro]).toStrictEqual([
+            ['engine.facts dev@20261207T090000Z'],
+            '',
+        ]);
+    });
+
     test('what the machines say is kept in a store a reset empties, since each is asked again', () => {
         // Given - the store the engine keeps what each machine said in
 
