@@ -222,6 +222,27 @@ describe('fleet', () => {
         ]).toStrictEqual([true, true, true, true, true]);
     });
 
+    // invariant: the fleet's guest-shell adds its user to the group docker, so planned alone it installs Docker first,
+    // which makes that group, then runs as root (plan amendment 204 (b)).
+    test('the guest shell planned alone installs Docker first, then runs as root', async () => {
+        // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins
+        const dev = inWorld('linux', { beside: filesOf('plugins'), store: true });
+
+        // When - the guest shell alone is planned on it
+        const [exit, answered, refused] = await planOf(dev, '@fleet/guest-shell');
+
+        // Then - Docker's install comes before the guest shell's script, the last step of the plan
+        const does = [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map(
+            (one) => one.groups?.does ?? '',
+        );
+        expect([
+            exit,
+            refused,
+            does.findIndex((one) => one.endsWith('for @spwn/docker')) >= 0,
+            does.at(-1),
+        ]).toStrictEqual([0, '', true, 'run the install script of @fleet/guest-shell']);
+    });
+
     // invariant: the gate host's root part reaches root only as the admin step its `needs: sudo` makes it; the same
     // script run as the user refuses the whole apply before any step runs, as every step that is no admin step is
     // judged (plan amendment 200).
