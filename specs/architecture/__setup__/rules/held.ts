@@ -84,7 +84,8 @@ function recordOf(file: string, imported: Imported, described: ts.Expression): s
 }
 
 // value: the descriptions a store of the engine's memory is declared with, each as `<file>.<name>`: the third
-// argument of a call to the record brick's `declare`, by a file of the product.
+// argument of a call to the record brick's `declare`, by a file of the product, with or without the fourth, what its
+// keys are about.
 function memoryRecords(tree: Tree): ReadonlySet<string> {
     const kept = new Set<string>();
     for (const file of zoneScripts(tree).filter((each) => !proof(tree, each))) {
@@ -94,7 +95,7 @@ function memoryRecords(tree: Tree): ReadonlySet<string> {
             const described = ts.isCallExpression(node) ? node.arguments[2] : undefined;
             const record =
                 ts.isCallExpression(node) &&
-                node.arguments.length === 3 &&
+                [3, 4].includes(node.arguments.length) &&
                 described !== undefined &&
                 isImported(node.expression, imported, 'declare')
                     ? recordOf(file, imported, described)

@@ -11,12 +11,9 @@ needs:
     - core/kernel/schema
     - core/kernel/step
 handed:
+    - besides
     - confine
     - escalates
-    - file
-    - pack
-    - plugin
-    - plugins
     - root
     - shelf
 publishes:
