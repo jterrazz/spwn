@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { oracleFile } from '../../__setup__/oracle.ts';
 import { facts, judged } from '../__setup__/layer.ts';
-import { oracleFile } from '../__setup__/oracle.ts';
 import { passed } from '../__setup__/report.ts';
 import type { Case } from '../__setup__/report.ts';
 import { junit, lay } from './__setup__/junit.ts';
