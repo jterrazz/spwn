@@ -192,7 +192,8 @@ function spaced(grounds: Grounds): Spaces {
             const ported = port(given.made);
             const { file, library, pack, plugin: reader, plugins: names } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(grounds.settings ?? project, given.effects, besides(given));
+            const kept = grounds.settings ?? project;
+            const settings = setting(kept, given.effects, { plugin: reader, plugins: names });
             const plugins = plugin({
                 confine: confined,
                 escalates,

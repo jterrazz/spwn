@@ -11,7 +11,9 @@ needs:
     - core/kernel/step
 handed:
     - effects
-    - project
+    - kept
+    - plugin
+    - plugins
 publishes:
     calls:
         - settings.set
