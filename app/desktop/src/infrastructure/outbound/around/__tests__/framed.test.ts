@@ -145,7 +145,7 @@ describe('framed', () => {
         ]);
         expect(actions(engine)[0]).toMatchObject({
             label: 'Check',
-            waits: 'Asking waits until this window reads the permissions',
+            waits: 'Checking waits until this window reads the permissions',
         });
     });
 

@@ -16,7 +16,17 @@ export type Step = (rows: Rows) => void;
 // the first, the step that brings the memory of the release before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
-// invariant: an install's record only gained the way `formula` (amendment 187): no row of the switch is rewritten.
+// invariant: the step of `fleet-source` (FLEET-SOURCE), where a shared source may name the clone the owner keeps: a
+// source the switch's memory holds names none, and the new shape leaves an absent clone out of its document exactly
+// as the switch's wrote it, so every row is brought forward as it is and none is rewritten.
+
+function asTheyAre(rows: Rows): void {
+    rows.list('sources.followed');
+}
+
+// invariant: the step of `formula` (amendment 187): an install's record only gained the way `formula`, so every record
+// of fleet-source's memory reads in the new shape and none is rewritten.
+
 function widened(rows: Rows): void {
     rows.list('plugins.installs');
 }
@@ -27,7 +37,8 @@ function widened(rows: Rows): void {
 // with its step, never a stamp rewritten (`make memory-released`).
 export const releases: readonly Release[] = [
     { release: 'switch', stamp: 379_964_600 },
-    { release: 'second', stamp: 791_207_448, step: widened },
+    { release: 'fleet-source', stamp: 731_968_855, step: asTheyAre },
+    { release: 'formula', stamp: 1, step: widened },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

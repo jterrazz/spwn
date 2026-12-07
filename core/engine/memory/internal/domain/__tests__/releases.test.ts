@@ -89,34 +89,51 @@ describe('releases', () => {
         expect(releases[0]).toStrictEqual({ release: 'switch', stamp: 379_964_600 });
     });
 
-    test('the step after the switch rewrites no row of its memory: the record of an install only gained the way formula', () => {
-        // Given - the memory of the switch, one row of each store, read by the rows a step is handed
+    test("the switch's memory is brought to the head with every row as it was, a source that names no clone and an install's record kept whole", () => {
+        // Given - the rows of a memory of the switch: a shared source copied by the program, an install, and a machine
+        const source = new TextEncoder().encode(
+            '{"kind":"source","name":"acme","address":"https://github.com/acme/tools.git","commit":"c"}',
+        );
         const rows = new Map([
-            [
-                'plugins.installs',
-                [{ document: new Uint8Array([1]), key: 'zed on mac', store: 'plugins.installs' }],
-            ],
-            [
-                'machine.machines',
-                [{ document: new Uint8Array([2]), key: 'dev', store: 'machine.machines' }],
-            ],
+            ['sources.followed acme', source],
+            ['plugins.installs zed', new TextEncoder().encode('{"kind":"install","way":"cask"}')],
+            ['machine.machines dev', new TextEncoder().encode('{"kind":"machine"}')],
         ]);
         const written: string[] = [];
 
-        // When - the steps from the switch to the head run over them
+        // When - every step from the switch's stamp runs over them
         for (const step of stepsFrom(379_964_600, releases)) {
             step({
                 delete: (store, key) => {
                     written.push(`delete ${store} ${key}`);
                 },
-                list: (store) => rows.get(store) ?? [],
+                list: (store) =>
+                    [...rows]
+                        .filter(([at]) => at.startsWith(`${store} `))
+                        .map(([at, bytes]) => ({
+                            document: bytes,
+                            key: at.split(' ')[1] ?? '',
+                            store,
+                        })),
                 put: (store, key) => {
                     written.push(`put ${store} ${key}`);
                 },
             });
         }
 
-        // Then - one step ran, and it wrote and deleted nothing
-        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([1, []]);
+        // Then - the steps of fleet-source and formula ran, and they wrote and deleted nothing
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([2, []]);
+    });
+
+    test('the step of formula follows fleet-source and rewrites no row: the record of an install only gained the way formula', () => {
+        // Given - the ledger after fleet-source
+        const after = releases.map((one) => one.release);
+
+        // When - the steps from fleet-source's stamp are read
+        const steps = stepsFrom(731_968_855, releases);
+
+        // Then - formula is appended after fleet-source, with its one step
+        expect(after.slice(-2)).toStrictEqual(['fleet-source', 'formula']);
+        expect(steps).toHaveLength(1);
     });
 });

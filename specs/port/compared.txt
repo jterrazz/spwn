@@ -432,8 +432,8 @@ skills.list dropped by a decision
 skills.show dropped by a decision
 sources.add compared
   refusal {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn"}}
-  unaccepted {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn"}}
-  refused {"call":"sources.add","input":{"folder":"spwn","name":"spwn","url":"spwn","undeclared":true}}
+  unaccepted {"call":"sources.add","input":{"clone":"spwn","folder":"spwn","name":"spwn","url":"spwn"}}
+  refused {"call":"sources.add","input":{"clone":"spwn","folder":"spwn","name":"spwn","url":"spwn","undeclared":true}}
 sources.list compared
   accepted {"call":"sources.list","input":{}}
   refused {"call":"sources.list","input":{"undeclared":true}}

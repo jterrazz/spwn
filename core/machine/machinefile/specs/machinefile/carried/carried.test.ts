@@ -2,13 +2,23 @@ import { settled } from '@spwn/test/double';
 
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { historyOf } from '../../../../../extension/bind.ts';
+import { keeps, recording } from '../../../../../extension/filed.ts';
+import { defineKey } from '../../../../../extension/key.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { applied, applies, record } from '../../../contract/documents.ts';
 import { Carrier } from '../__setup__/carrier.ts';
-import { machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
+import {
+    eachWord,
+    listOfWords,
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+    words,
+} from '../__setup__/proofs.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 async function applying(
@@ -198,6 +208,49 @@ describe('carried', () => {
 
         // Then - its letters are taken back, and its record keeps what its plan answered once the file left it
         expect([exit, kept.at(-1)]).toStrictEqual([0, { carried: ['kept'], words: ['hi'] }]);
+    });
+
+    test('a key that keeps its own record, that the file no longer holds and that takes nothing back, drops its record as its plan answered', async () => {
+        // Given - a key keeping its words, taking nothing back, answering no record once unheld, applied once
+        const project = await projectOf({ Machinefile: 'words: [hi]\ncarried: [ab]\n' });
+        const quiet = keeps(
+            defineKey({
+                name: 'carried',
+                wanted: listOfWords,
+                items: () => [],
+                prepare: async (_context, _machine, wanted) =>
+                    await Promise.resolve(
+                        recording(
+                            { removes: [], steps: [] },
+                            wanted === undefined ? '' : JSON.stringify(wanted),
+                        ),
+                    ),
+            }),
+            (raw) => eachWord(strict(raw, listOfWords)),
+        );
+        const dev = machineOf('dev', compose(project.files, [words, quiet], undefined));
+        await approved(dev);
+        const before = await recorded(dev);
+
+        // When - the file no longer holds the key, and is applied asked to remove
+        project.lay('Machinefile', 'words: [hi]\n');
+        const shown = refusedOf(await applying(dev, '--remove', '--confirm', 'dev'));
+        const [exit] = await applying(
+            dev,
+            '--remove',
+            '--confirm',
+            'dev',
+            '--seen',
+            shownDigest(shown),
+        );
+        const kept = await recorded(dev);
+
+        // Then - the record held the key's words, and holds nothing of the key once its plan answered none
+        expect([before.at(-1), exit, kept.at(-1)]).toStrictEqual([
+            { carried: ['ab'], words: ['hi'] },
+            0,
+            { words: ['hi'] },
+        ]);
     });
 
     test('testACarriedKeyThatWouldTakeBackWhatTheRecordDoesNotListIsRefused: nothing is carried', async () => {

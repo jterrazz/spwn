@@ -112,6 +112,31 @@ describe('rules', () => {
         );
     });
 
+    // invariant: an address carries no secret by any other form: a query or a fragment, which may hold a token, and an
+    // ssh user other than `git`, which may be one, are each refused as a sign-in, and the refusal never says what they
+    // carried.
+    test('an address with a query, a fragment or an ssh user other than git is refused as a sign-in, unsaid', () => {
+        // Given - addresses that carry a token after a `?`, after a `#`, or as the user of either ssh form
+        const signed = [
+            'https://github.com/acme/fleet.git?token=T0KEN',
+            'https://github.com/acme/fleet.git?T0KEN',
+            'https://github.com/acme/fleet.git#T0KEN',
+            'ssh://git@github.com/acme/fleet.git?T0KEN',
+            'git@github.com:acme/fleet.git?T0KEN',
+            'git@github.com:acme/fleet.git#T0KEN',
+            'T0KEN@github.com:acme/fleet.git',
+            'ssh://T0KEN@github.com/acme/fleet.git',
+        ];
+
+        // When - each is checked
+        const told = signed.map((written) => refusal(() => addressed(written)) ?? 'accepted');
+
+        // Then - each is refused as a sign-in, and no refusal says the token
+        expect(told.filter((one) => !one.startsWith('library.signed-address'))).toStrictEqual([]);
+        expect(told.filter((one) => one.includes('T0KEN'))).toStrictEqual([]);
+        expect(refusal(() => addressed('ssh://github.com/acme/fleet.git'))).toBeUndefined();
+    });
+
     // invariant: the folder of a shared source is a path inside its repository as it is written: one that climbs is
     // refused, never clamped to the root of the repository.
     test('a folder of a source that climbs is refused, never clamped', () => {

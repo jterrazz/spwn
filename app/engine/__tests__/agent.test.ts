@@ -18,8 +18,9 @@ afterEach(() => {
 });
 
 // value: what a peer of the agent's socket reads back from one connection: the agent's one answered byte, or nothing
-// when the connection is closed unanswered, how many times the agent served, and whether the log said it closed one.
-async function answered(peer: Peer | undefined): Promise<readonly [string, number, boolean]> {
+// when the connection is closed unanswered, how many times the agent served, and the line of the log that said why it
+// closed one, none when it closed none.
+async function answered(peer: Peer | undefined): Promise<readonly [string, number, string]> {
     const g = await grounded();
     process.chdir(g.p.state);
     let served = 0;
@@ -46,9 +47,9 @@ async function answered(peer: Peer | undefined): Promise<readonly [string, numbe
     return [
         read,
         served,
-        [unanswered, unreadable(1), unreadAll].some((line) =>
-            log.lines().includes(`\tengine\t${agentSocket}: ${line}\n`),
-        ),
+        [unanswered, unreadable(1), unreadAll]
+            .filter((line) => log.lines().includes(`\tengine\t${agentSocket}: ${line}\n`))
+            .join('|'),
     ];
 }
 
@@ -130,23 +131,23 @@ describe('agent', () => {
         const told = await answered(async () => await Promise.resolve({ value: user }));
 
         // Then - it reads the agent's answer, served once, and the log closed none
-        expect(told).toStrictEqual(['y', 1, false]);
+        expect(told).toStrictEqual(['y', 1, '']);
     });
 
     test('testTheAgentClosesAPeerOfAnotherUserUnanswered', async () => {
         // Given - a connection whose peer is read as another user
         const told = await answered(async () => await Promise.resolve({ value: user + 1 }));
 
-        // Then - it reads nothing, the agent never served, and the log says the connection was closed unanswered
-        expect(told).toStrictEqual(['', 0, true]);
+        // Then - it reads nothing, the agent never served, and the log says it was a user other than the engine's
+        expect(told).toStrictEqual(['', 0, unanswered]);
     });
 
     test('testTheAgentClosesAPeerWhoseUserCannotBeReadUnanswered', async () => {
         // Given - a connection whose peer the kernel cannot read
         const told = await answered(async () => await Promise.resolve({ errno: 1 }));
 
-        // Then - it reads nothing, and the log says the connection was closed unanswered
-        expect(told).toStrictEqual(['', 0, true]);
+        // Then - it reads nothing, and the log says the kernel could not read it, with its errno
+        expect(told).toStrictEqual(['', 0, unreadable(1)]);
     });
 
     test('the agent socket is bound for its owner alone, at mode 0600', async () => {
@@ -183,7 +184,7 @@ describe('agent', () => {
         // Given - an agent handed no reader of a peer
         const told = await answered(undefined);
 
-        // Then - no connection is answered, and the log says so
-        expect(told).toStrictEqual(['', 0, true]);
+        // Then - no connection is answered, and the log says this engine reads no peer
+        expect(told).toStrictEqual(['', 0, unreadAll]);
     });
 });

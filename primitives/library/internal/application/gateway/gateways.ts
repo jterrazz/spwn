@@ -19,9 +19,12 @@ export type Yours = {
     readonly where: (file: string) => string;
 };
 
-// value: a shared source as it is followed.
+export const errMoved = new Error('the HEAD of the clone is not the commit its record holds');
+
+// value: a shared source as it is followed: a clone the owner keeps by its absolute path, none for a copy.
 export type Source = {
     readonly address: string;
+    readonly clone?: string;
     readonly commit: string;
     readonly folder: string;
     readonly name: string;
@@ -40,10 +43,34 @@ export type Followed = {
 // value: the three sources a use case reads: the owner's own files, what ships with the program, and the shared
 // sources this Mac follows, with their copies.
 export type Sources = {
+    readonly clones: Clones;
     readonly copies: Copies;
     readonly followed: Followed;
     readonly shipped: Filesystem;
     readonly yours: Yours;
+};
+
+// value: the clones the owner keeps, each by its absolute path, read through git's objects alone: none is ever
+// fetched, checked out or written. A clone that is a link, another user's or written by others is errForeign. What
+// changed from a commit the clone no longer holds is every file of the commit it moved to.
+export type Clones = {
+    readonly changed: (
+        context: Context,
+        clone: string,
+        from: string,
+        to: string,
+    ) => Promise<readonly string[]>;
+    readonly head: (context: Context, clone: string) => Promise<string>;
+    readonly origin: (context: Context, clone: string) => Promise<string>;
+    // invariant: a clone is read only while its HEAD is the commit its record holds, errMoved otherwise, and only at
+    // that commit, through its objects: the files laid in its folder are never read, and a link or a submodule in the
+    // commit's tree fails the whole read.
+    readonly tree: (
+        context: Context,
+        clone: string,
+        folder: string,
+        commit: string,
+    ) => Promise<Filesystem>;
 };
 
 // value: the copies of the shared sources this Mac holds, each by the name it is followed under.

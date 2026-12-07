@@ -5,8 +5,11 @@ import type { Kept, Record } from '../../../contract/ports.ts';
 import { errTaken } from '../../application/gateway/gateways.ts';
 import type { Followed as Following, Source } from '../../application/gateway/gateways.ts';
 
+// invariant: a source is read as the record keeps it, the clone it names included, so a clone is never read as a copy.
 function source(kept: Kept): Source {
-    return { address: kept.address, commit: kept.commit, folder: kept.folder, name: kept.name };
+    const { address, commit, folder, name } = kept;
+    const clone = kept.clone === undefined || kept.clone === '' ? {} : { clone: kept.clone };
+    return { address, commit, folder, name, ...clone };
 }
 
 // value: the shared sources as the record the program hands keeps them.

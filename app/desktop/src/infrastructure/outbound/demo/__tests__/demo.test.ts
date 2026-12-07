@@ -391,8 +391,9 @@ describe('demo', () => {
         ]);
         expect(steps?.on.needed).toBe('Step 3 of 6 · needed to reach your machines');
         expect(steps?.on.actions).toMatchObject([
-            { call: 'permissions.ask', kind: 'call', target: 'Local Network' },
-            { kind: 'open', page: 'around/guide/this-mac' },
+            { kind: 'open', label: 'Next', page: 'around/guide/this-mac' },
+            { call: 'permissions.ask', kind: 'call', label: 'Check', target: 'Local Network' },
+            { kind: 'open', label: 'Skip', page: 'around/guide/this-mac' },
         ]);
         expect(answered('around/guide/moon', 'drawn')).toStrictEqual({ state: 'absent' });
     });

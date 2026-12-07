@@ -6,20 +6,22 @@ import { changed, present } from '../../contract/documents.ts';
 import type { Given, Row, Step as Shown, Value } from '../../contract/documents.ts';
 import { planChanged, unseen } from '../../contract/modes.ts';
 import { digested, told, under } from '../domain/machinefile.ts';
+import type { Pin } from './chain.ts';
 import { flat, shown, summed } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
 // update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
-// differ in any word or in where a word ends never share it, and an apply's digest is never an update's.
+// differ in any word or in where a word ends never share it, and an apply's digest is never an update's. Each shared
+// source the chain read is summed by the commit it was read at.
 export function digest(
-    machine: string,
-    file: string,
+    of: { readonly machine: string; readonly file: string },
     steps: readonly Planned[],
     what: 'plan' | 'update',
+    pins: readonly Pin[] = [],
 ): string {
     return createHash('sha256')
-        .update(digested(machine, file, what, summed(steps)))
+        .update(digested({ ...of, what }, summed(steps), pins))
         .digest('hex')
         .slice(0, 16);
 }
@@ -37,13 +39,13 @@ export type Read = {
 // digest that is no longer the plan's is refused, before any step and before the rights are asked.
 export function seenOf(
     machine: Machine,
-    read: Pick<Read, 'file' | 'keys'>,
+    read: Pick<Read, 'file' | 'keys'> & { readonly pins: readonly Pin[] },
     seen: null | string,
     what: 'plan' | 'update',
 ): Read {
     const every = flat(read.keys);
     const said = shown(every);
-    const named = digest(machine.name(), read.file, every, what);
+    const named = digest({ machine: machine.name(), file: read.file }, every, what, read.pins);
     if (seen === null) {
         throw unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
