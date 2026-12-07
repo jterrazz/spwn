@@ -16,20 +16,37 @@ function texted(): Text {
 }
 
 // value: what a program says, kept to its bound in all, its two streams together; past it, `over` is said once, and
-// what follows is read and dropped. Once the streams are let go, what still comes is dropped too.
+// what follows is read and dropped. Once the streams are let go, what still comes is dropped too. Asked for its
+// bytes, it keeps its output's chunks as read too, within the same bound.
 export class Said {
     readonly #streams = { errors: texted(), output: texted() };
+    readonly #chunks: Uint8Array[] | undefined;
     over = false;
     closed = false;
     #kept = 0;
     readonly #most: number;
 
-    constructor(most: number) {
+    constructor(most: number, bytes = false) {
         this.#most = most;
+        this.#chunks = bytes ? [] : undefined;
     }
 
     text(stream: 'errors' | 'output'): string {
         return this.#streams[stream].text();
+    }
+
+    // value: the output as the bytes it said, none when they were not asked for.
+    bytes(): Uint8Array | undefined {
+        if (this.#chunks === undefined) {
+            return undefined;
+        }
+        const whole = new Uint8Array(this.#chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+        let at = 0;
+        for (const chunk of this.#chunks) {
+            whole.set(chunk, at);
+            at += chunk.length;
+        }
+        return whole;
     }
 
     // invariant: a chunk is kept whole or not at all, so what is kept never passes the bound; the first chunk past it
@@ -52,6 +69,9 @@ export class Said {
                 continue;
             }
             this.#kept += chunk.length;
+            if (into === 'output') {
+                this.#chunks?.push(chunk.slice());
+            }
             const piece = this.#streams[into].add(chunk);
             if (heard !== undefined && piece !== '') {
                 toldTo(heard, piece);

@@ -52,11 +52,21 @@ export type Validated = { readonly checked: number };
 
 export const validated = wire.document('Validated', { checked: wire.integer() });
 
+// value: what a clone's answer says of the files of its work tree that differ from its HEAD: they are never read, and
+// never counted, since counting them would run what the clone's own configuration names.
+export const notCounted = 'not counted';
+
 // value: a shared source this Mac follows: its name, its address, the folder of the repository its files are under,
-// and the commit its copy stands at.
+// and the commit its copy stands at; for a clone the owner keeps, its path, whether its HEAD has moved from that
+// commit, and that the files of its work tree that differ are not counted; or, for a clone that could not be read, the
+// code of the failure that a read of it is refused with, in place of the two.
 export type Followed = {
+    readonly clone?: string;
     readonly commit: string;
+    readonly dirty?: string;
+    readonly fault?: string;
     readonly folder: string;
+    readonly moved?: boolean;
     readonly name: string;
     readonly url: string;
 };
@@ -66,6 +76,10 @@ export const followed = wire.document('Followed', {
     url: wire.text(),
     folder: wire.text(),
     commit: wire.text(),
+    clone: wire.sometimes(wire.text()),
+    moved: wire.sometimes(wire.bool()),
+    dirty: wire.sometimes(wire.text()),
+    fault: wire.sometimes(wire.text()),
 });
 
 export type Sources = { readonly sources: readonly Followed[] };
@@ -80,9 +94,11 @@ export const removed = wire.document('Removed', {
     pointed: wire.list(wire.text()),
 });
 
-// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now.
+// value: what a source moved by, file by file, from the commit its copy stood at to the one it stands at now; a
+// clone's move also says that the files of its work tree that differ from that HEAD are not counted.
 export type Moved = {
     readonly changed: readonly string[];
+    readonly dirty?: string;
     readonly from: string;
     readonly name: string;
     readonly to: string;
@@ -93,6 +109,7 @@ export const moved = wire.document('Moved', {
     from: wire.text(),
     to: wire.text(),
     changed: wire.list(wire.text()),
+    dirty: wire.sometimes(wire.text()),
 });
 
 export type Updated = { readonly sources: readonly Moved[] };

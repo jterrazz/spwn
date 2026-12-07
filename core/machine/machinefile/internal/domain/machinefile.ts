@@ -269,14 +269,15 @@ export type Sum = {
 // invariant: the digest names one plan: the machine, whether it is a plan or an update, the file and every step in its
 // order, each by its key, its words, its command as a list of words and whether it runs as root. Two plans that differ
 // in any of them never share it, and the same plan read twice gives it twice. These are the bytes it is the sum of.
+// Each shared source the chain read is summed by its commit, so a plan shown at one commit never runs at another.
 
 export function digested(
-    machine: string,
-    file: string,
-    what: 'plan' | 'update',
+    plan: { readonly machine: string; readonly file: string; readonly what: 'plan' | 'update' },
     steps: readonly Sum[],
+    sources: readonly { readonly source: string; readonly commit: string }[] = [],
 ): string {
-    return marshal({ machine, file, what, steps });
+    const { machine, file, what } = plan;
+    return marshal({ machine, file, what, steps, ...(sources.length > 0 ? { sources } : {}) });
 }
 
 // invariant: a plan is told in one line, each step in its order by its key, its words and its exact command, an admin

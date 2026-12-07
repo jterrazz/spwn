@@ -338,7 +338,7 @@ describe('launch', () => {
                 reads += 1;
                 return await Promise.resolve({
                     login: 'granted',
-                    notifications: reads > 1 ? 'granted' : 'not-asked',
+                    notifications: reads > 2 ? 'granted' : 'not-asked',
                     'touch-id': 'granted',
                 });
             },
@@ -365,11 +365,11 @@ describe('launch', () => {
         await work.settled();
         close();
 
-        // Then - the step was read again and says what macOS now says; a closed page listens no more
+        // Then - the step was read again and says what macOS now says; a closed page listens no more, the window does
         expect([before, badge]).toStrictEqual([
             { text: 'Not asked', tone: 'plain' },
             { text: 'Granted', tone: 'ok' },
         ]);
-        expect([reads, returns.size]).toStrictEqual([2, 0]);
+        expect([reads, returns.size]).toStrictEqual([4, 1]);
     });
 });

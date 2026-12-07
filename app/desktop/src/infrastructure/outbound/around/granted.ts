@@ -47,6 +47,9 @@ export const UNREAD: State = ['plain', 'Not read'];
 // value: what a step that asks macOS says while the window does not read the permissions, its Ask drawn closed.
 export const WAITS = 'Asking waits until this window reads the permissions';
 
+// value: what the step that checks Local Network says while its Check is drawn closed.
+export const CHECK_WAITS = 'Checking waits until this window reads the permissions';
+
 // value: the target the buttons of Local Network name, and the argument that makes one open its pane of System
 // value: Settings rather than try.
 export const NETWORK = 'Local Network';
@@ -107,7 +110,7 @@ const TRIED: Readonly<
     untried: [
         UNTRIED,
         undefined,
-        'macOS gives Spwn no read of it, and no button of Spwn makes it ask: Check tries one connection to a machine that runs on this Mac and says what macOS let through.',
+        'macOS gives Spwn no read of it. Check tries one connection and says what macOS let through.',
     ],
 };
 

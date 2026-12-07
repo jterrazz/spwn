@@ -2,7 +2,7 @@ import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Browser, Document } from '@spwn/core/extension';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
@@ -25,6 +25,16 @@ const kernel = realKernel((code) => {
 async function shippedRead(page: string): Promise<readonly [string, readonly string[]]> {
     const home = realpathSync(mkdtempSync('/tmp/l'));
     homes.push(home);
+    return await shippedAsk(home, 'pages.read', { page });
+}
+
+// value: one call asked of the engine as it ships, composed in the home handed, as a face asks it: what it answered,
+// or the code it was refused with, and the acts it lets a face make.
+async function shippedAsk(
+    home: string,
+    call: string,
+    input: Readonly<Record<string, string>>,
+): Promise<readonly [string, readonly string[]]> {
     const shipping = { cwd: home, executable: join(home, 'spwn-next'), home, kernel, mac: false };
     const made = anew(shipping);
     const core = await composing(shipping, made, made.world, Promise.resolve([]));
@@ -42,8 +52,12 @@ async function shippedRead(page: string): Promise<readonly [string, readonly str
     }
     const forget = await core.remember(folder, told.local.uid);
     try {
-        const pages = core.calls.find((one) => one.meta().name === 'pages.read');
-        const read = await pages?.invoke(background(), JSON.stringify({ page }));
+        const asked = core.calls.find((one) => one.meta().name === call);
+        const read = await asked
+            ?.invoke(background(), JSON.stringify(input))
+            .catch((error: unknown) =>
+                error instanceof FailureError ? error.mode.code : 'failed',
+            );
         return [typeof read === 'string' ? read : JSON.stringify(read), core.acts];
     } finally {
         await forget();
@@ -304,5 +318,34 @@ describe('library', () => {
             ].map((one) => read.includes(one)),
         ).toStrictEqual([true, true, true, true]);
         expect(acts).toContain('library.copy');
+    });
+
+    // invariant: the engine as it ships refuses a clone under the data of any channel of the program, the other
+    // channel's included, where that channel checks out and cleans its copies.
+    test("the engine as it ships refuses a clone under the other channel's data", async () => {
+        // Given - a fresh home whose release channel's data holds a clone of the owner's, its origin over ssh
+        const home = realpathSync(mkdtempSync('/tmp/l'));
+        homes.push(home);
+        const clone = join(home, '.local', 'share', 'spwn', 'kept', 'fleet');
+        mkdirSync(join(clone, 'plugins'), { mode: 0o755, recursive: true });
+        writeFileSync(join(clone, 'plugins', 'lint.yaml'), "kind: plugin\nsummary: 'Lint.'\n");
+        for (const args of [
+            ['init', '-q'],
+            ['add', '-A'],
+            ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', 'one'],
+            ['remote', 'add', 'origin', 'git@github.com:acme/fleet.git'],
+        ]) {
+            Bun.spawnSync(['git', '-C', clone, ...args], {
+                env: { HOME: home, PATH: '/usr/bin:/bin' },
+            });
+        }
+        chmodSync(clone, 0o755);
+        chmodSync(join(clone, '.git'), 0o755);
+
+        // When - the engine of this channel is asked to follow it
+        const [said] = await shippedAsk(home, 'sources.add', { clone, name: 'fleet' });
+
+        // Then - it is refused as no clone it may read
+        expect(said).toBe('library.unreadable');
     });
 });

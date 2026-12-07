@@ -11,7 +11,7 @@ import { fileOf, references, summary } from '../domain/layout.ts';
 import { Name, named, resolved } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { all, found, sourced, textOf, treeOf } from './reading.ts';
+import { all, found, pinnedOf, sourced, textOf } from './reading.ts';
 import type { Read } from './reading.ts';
 
 const decoder = new TextDecoder();
@@ -107,14 +107,15 @@ async function walk(
 
 // invariant: an entry is read whole as its file and the folder beside it, each file through its source's tree: a
 // folder that cannot be read, a link among them, fails the whole read, and nothing of it is answered. A file is
-// answered as its bytes, and nothing of it ever runs.
+// answered as its bytes, and nothing of it ever runs; beside it, the commit a shared source's record holds, none for
+// the owner's files and what ships.
 export async function entryOf(
     sources: Sources,
     context: Context,
     written: string,
-): Promise<ReadonlyMap<string, Uint8Array>> {
+): Promise<readonly [ReadonlyMap<string, Uint8Array>, string]> {
     const { entry, name, raw } = await found(sources, context, written);
-    const tree = await treeOf(sources, context, name);
+    const [tree, commit] = await pinnedOf(sources, context, name);
     const files = new Map([[fileOf(entry), raw]]);
     const folder = `${entry.kind.folder}/${entry.base}`;
     const held = await tree.stat(context, folder).catch((error: unknown): 'nothing' => {
@@ -132,5 +133,5 @@ export async function entryOf(
     } catch (error) {
         throw unreadable.because(written, error);
     }
-    return files;
+    return [files, commit];
 }
