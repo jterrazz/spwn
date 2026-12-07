@@ -82,6 +82,8 @@ export type Grounds = {
     readonly mac?: boolean;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
+    // value: the folder the values of the settings are kept in, below `.spwn/settings`; the project's when none.
+    readonly settings?: Files;
     readonly state: string;
     readonly stores?: readonly Store[];
     readonly system: System;
@@ -190,7 +192,7 @@ function spaced(grounds: Grounds): Spaces {
             const ported = port(given.made);
             const { file, library, pack, plugin: reader, plugins: names } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(project, given.effects);
+            const settings = setting(grounds.settings ?? project, given.effects, besides(given));
             const plugins = plugin({
                 confine: confined,
                 escalates,

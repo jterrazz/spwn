@@ -17,7 +17,7 @@ Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn s
 1. `contract/settings.ts`, `errors.ts`: three calls and the ways they fail. None names a machine: the core reads it first.
 2. `internal/domain/setting.ts`: the rule: a setting that lists its values takes no other. `block.ts`: a marked block, the only part of a file Spwn writes; `merge.ts`: a JSON fragment merged into the owner's file and taken back, read by `json.ts`, which keeps the owner's keys in their order; `diff.ts`: a diff of two texts, drawn both ways.
 3. `internal/application/settings.ts`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order; `blocks.ts` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
-4. `internal/application/gateway/contract.ts`: the shelf and the values; the adapter `files/` and the store in memory of `specs/setting/__setup__/shelf.adapter.ts` pass the one suite of `specs/setting/gateways/`.
+4. `internal/application/gateway/contract.ts`: the shelf and the values; the adapter `files/` and the store in memory of `specs/setting/__setup__/shelf.adapter.ts` pass the one suite of `specs/setting/gateways/`. The adapter `library/` is the shelf of the composed engine: the plugins of the Library, read as the plugin brick reads them.
 5. `composition.ts`: the brick gives its calls, and the key `settings` of a Machinefile, as an `Extension`, the form every part of the program takes. `internal/application/key.ts`: the key, a map of setting names to values, set and taken back through `set` and `unset` alone, one step per setting naming the files it writes; a setting whose kept value is the one the file says plans nothing, and only a setting whose value is kept for the machine is taken back.
 6. `specs/setting/settings/settings.test.ts`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 
@@ -49,7 +49,7 @@ Adding either leaves this brick untouched.
 
 ## What is a seed here
 
-- The entries are read by this brick's own adapter, until `primitives/library` opens.
+- A composition handed no Library reads the entries of its project's `store/plugins/` through this brick's own adapter, as the oracle does; the shipped engine hands it the Library.
 
 ## Still false
 

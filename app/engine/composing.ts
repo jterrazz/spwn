@@ -4,6 +4,7 @@ import type { Local } from '@spwn/core/engine/system/contract';
 import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { sep } from 'node:path';
 
 import { composedOr } from './opening.ts';
 
@@ -22,6 +23,20 @@ export async function configured(
             error,
         );
     }
+}
+
+// invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the values of
+// the settings of its machines in its data folder, never in `/`, as it keeps the owner's own files of the Library
+// there (plan amendments 138 (Q1) and 201); an engine started in a project keeps them in the project, as the oracle
+// does. A data folder the door cannot open keeps the project's.
+export async function settingsOf(
+    local: Pick<Local, 'files'>,
+    at: { readonly data: string; readonly project: string },
+): Promise<Awaited<ReturnType<Local['files']>> | undefined> {
+    if (at.project !== sep || at.data === '') {
+        return undefined;
+    }
+    return await local.files(at.data).catch(() => undefined);
 }
 
 // invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels,

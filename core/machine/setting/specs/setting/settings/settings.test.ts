@@ -120,7 +120,7 @@ describe('settings', () => {
 
     test('testTheBrickConformsToTheAPI: every concept of the API says nothing against the brick', async () => {
         // Given - the brick over the files of an empty project, with no setting given by code
-        const part = compose(await filesAt(folder()), []);
+        const part = compose(await filesAt(folder()), [], {});
 
         // When - each concept of the API is run on it
         const said: string[] = [];

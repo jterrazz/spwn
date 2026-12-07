@@ -12,6 +12,16 @@ export type Shelf = {
     readonly setting: (name: string) => Promise<readonly [declared: Declared, found: boolean]>;
 };
 
+// value: the plugins of the Library, as the program hands them: a plugin's file by its name, its bytes and whether a
+// source holds it, and the name of every plugin.
+export type Plugins = {
+    readonly plugin: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+    readonly plugins: (context: Context) => Promise<readonly string[]>;
+};
+
 // value: the value each setting has on each machine: the one writer of what a setting is set to.
 export type Values = {
     readonly get: (
