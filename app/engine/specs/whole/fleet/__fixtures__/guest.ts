@@ -129,6 +129,20 @@ function script(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: what root answers of the four runs a start on a Mac makes to place its device key in the guest's admin
+// account: each is done, and the guest holds the key after.
+function placing(state: State, argv: readonly string[]): Ran | undefined {
+    const [program = '', ...args] = argv;
+    const placed = ['/bin/chmod', '/bin/chown', '/bin/mkdir', '/bin/sh', '/usr/sbin/chown'].includes(
+        program,
+    );
+    if (!placed || !args.some((one) => one.includes('/admin/.ssh'))) {
+        return undefined;
+    }
+    state.held.push('key');
+    return done;
+}
+
 function answered(state: State, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
     const told = fixed(state).get(line) ?? bun(state, argv) ?? apt(state, argv) ?? git(argv);
@@ -157,7 +171,7 @@ const root = program === 'sudo' && args[0] === '-n' && args[1] === '--';
 const argv = root ? args.slice(2) : [program, ...args];
 const words = argv.join(' ');
 state.ran.push(root ? `root: ${words}` : words);
-const ran = answered(state, argv);
+const ran = (root ? placing(state, argv) : undefined) ?? answered(state, argv);
 if (ran === undefined) {
     state.refused.push(words);
 }
