@@ -1,10 +1,11 @@
-import { chmodSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
     answers,
     endedWithin,
     homed,
+    inTree,
     opened,
     placed,
     soon,
@@ -73,12 +74,12 @@ function cloned(home: string): string {
         ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', 'fleet'],
         ['remote', 'add', 'origin', 'https://github.com/jterrazz/studio-fleet.git'],
     ]) {
-        const ran = Bun.spawnSync(
+        const ran = inTree(
             ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            { env: { HOME: home, PATH: '/usr/bin:/bin' } },
+            { HOME: home, PATH: '/usr/bin:/bin' },
         );
-        if (ran.exitCode !== 0) {
-            throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString()}`);
+        if (ran.exit !== 0) {
+            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
         }
     }
     chmodSync(clone, 0o755);
@@ -133,8 +134,12 @@ async function started(place: Place): Promise<readonly boolean[]> {
     return made;
 }
 
+// value: the most a command of the proof may take: an apply of the whole bench runs some two hundred programs of the
+// emulated guest, each a process of its own.
+const within = 90_000;
+
 function said(place: Place, args: readonly string[]): Said {
-    return told(place.home, args, adds);
+    return told(place.home, args, adds, { within });
 }
 
 // value: how a command ended, as the proof compares it: its exit, and, when it failed, all it said.
@@ -158,6 +163,31 @@ function keptBy(state: string): Kept {
         return value;
     };
     return { held: field('held'), ran: field('ran'), refused: field('refused') };
+}
+
+// value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words
+// its `does` opens with: a plugin of the store and one of the fleet through the plugin brick, a plugin only a pack of
+// the fleet names (`@fleet/dev-apt`, through `@fleet/linux-bench`), and the setting `@fleet/base` gives, which the
+// Machinefile reads through `extends`. No file of the fleet names an image.
+const readByEveryBrick: readonly string[] = [
+    'install git (1.0) with apt for @spwn/git',
+    'run the install script of @fleet/gate-host',
+    'install pkg-config (1.0) with apt for @fleet/dev-apt',
+    'set git-identity to ',
+];
+
+// value: the same on the build Mac's plan: a plugin of the fleet, one of the store, the Bun package of a plugin of the
+// store only the fleet's pack `@fleet/agent-ready` names, and the setting of `@fleet/base`.
+const readOnAMac: readonly string[] = [
+    'run the install script of @fleet/claude-code',
+    'run the install script of @spwn/bun',
+    'install agent-browser with bun for @spwn/agent-browser',
+    'set git-identity to ',
+];
+
+// value: the openings given a step of the document answered opens with, in their order.
+function readBy(stdout: string, openings: readonly string[]): readonly string[] {
+    return openings.filter((opening) => stdout.includes(`"does":"${opening}`));
 }
 
 // value: the digest a plan answered, read from its document.
@@ -210,8 +240,10 @@ describe('fleet', () => {
         expect([
             ...['apt:git', 'bun', 'bun:agent-browser@1.0.0'].map((one) => guest.held.includes(one)),
             guest.ran.some((one) => one.startsWith(identityWritten)),
-        ]).toStrictEqual([true, true, true, true]);
-    }, 120_000);
+            existsSync(join(place.data, '.spwn', 'settings', 'dev.json')),
+        ]).toStrictEqual([true, true, true, true, true]);
+        expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
+    }, 240_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
     // settings, its packs and the plugins of the store they name are each read from the Library the source added.
@@ -244,5 +276,32 @@ describe('fleet', () => {
             keptBy(state).refused,
             ended,
         ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [], 0]);
+        expect(readBy(planned.stdout, readOnAMac)).toStrictEqual(readOnAMac);
+    }, 120_000);
+
+    // invariant: a setting a plugin of the store declares as data alone, with no effect, is found by the composed
+    // engine in the Library, whatever folder it was started in, and its value is kept in the engine's data folder when
+    // it has no project, never in `/` (plan amendments 138 (Q1) and 201).
+    test('testASettingTheStoreDeclaresIsSetThroughTheProgram: the timezone of @spwn/system is set on a fresh Ubuntu by an engine with no project', async () => {
+        // Given - an engine opened in the root of the computer, whose own tart holds a fresh Ubuntu
+        const { engine, place } = await openedOver('linux');
+        const made = await started(place);
+
+        // When - the timezone of the machine is set, then read back
+        const set = said(place, ['settings', 'set', 'timezone', 'utc', '--on', 'dev']);
+        const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        const values = join(place.data, '.spwn', 'settings', 'dev.json');
+
+        // Then - both answered, the value read back, and kept in the engine's data folder
+        expect([
+            made,
+            outcome(set),
+            outcome(shown),
+            shown.stdout.includes('"value":"utc"'),
+            existsSync(values) ? readFileSync(values, 'utf8') : '',
+            ended,
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], true, '{\n  "timezone": "utc"\n}\n', 0]);
     }, 120_000);
 });

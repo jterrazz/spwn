@@ -93,7 +93,9 @@ describe('channels', () => {
                 made.push(reply.startsWith('{"answer"'));
             }
         }
-        const fleets = both.map(({ channel }) => told(home, ['machines', 'list'], adds, channel));
+        const fleets = both.map(({ channel }) =>
+            told(home, ['machines', 'list'], adds, { channel }),
+        );
         const locks = places.map((place) => pidOf(place));
         const included = places.map((place) =>
             readFileSync(join(place.state, 'ssh', 'included'), 'utf8'),
@@ -173,7 +175,7 @@ describe('channels', () => {
                 const reply = await call(place, line);
                 made.push(reply.startsWith('{"answer"'));
             }
-            const fleet = told(home, ['machines', 'list'], adds, channel);
+            const fleet = told(home, ['machines', 'list'], adds, { channel });
             await engine.stdin.end();
             const ended = await endedWithin(engine);
             const written = moved(
