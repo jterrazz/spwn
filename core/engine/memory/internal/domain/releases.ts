@@ -49,18 +49,22 @@ function fieldsOf(document: Uint8Array): Readonly<Record<string, unknown>> | und
     }
 }
 
-// value: the creation of every machine the memory holds a record of, by its id: the id, an `@`, then the digits of
+// invariant: the creation of every machine the memory holds a record of, by its id and by its name, the name winning,
+// since a record was keyed by the name the machine bore, carried at each rename: the id, an `@`, then the digits of
 // when its record was written; This Mac's own, by its name.
 function creations(rows: Rows): ReadonlyMap<string, string> {
-    const found = new Map<string, string>([['This Mac', 'this-mac']]);
+    const born: (readonly [id: string, name: string, creation: string])[] = [];
     for (const row of rows.list('machine.machines')) {
-        const fields = fieldsOf(row.document);
-        const { id, made } = fields ?? {};
-        if (typeof id === 'string' && typeof made === 'string') {
-            found.set(id, `${id}@${made.replaceAll(/[^0-9TZ]/gu, '')}`);
+        const { id, made, name } = fieldsOf(row.document) ?? {};
+        if (typeof id === 'string' && typeof made === 'string' && typeof name === 'string') {
+            born.push([id, name, `${id}@${made.replaceAll(/[^0-9TZ]/gu, '')}`]);
         }
     }
-    return found;
+    return new Map([
+        ...born.map(([id, , creation]) => [id, creation] as const),
+        ...born.map(([, name, creation]) => [name, creation] as const),
+        ['This Mac', 'this-mac'],
+    ]);
 }
 
 // value: where a row of a store about machines names its machine, and the key and the document it takes under the
@@ -98,16 +102,7 @@ function bornIn(document: Uint8Array, creation: string): Uint8Array {
     if (fields === undefined) {
         return document;
     }
-    return encoder.encode(
-        marshal(
-            Object.fromEntries(
-                Object.entries(fields).map(([name, value]) => [
-                    name,
-                    name === 'machine' ? creation : value,
-                ]),
-            ),
-        ),
-    );
+    return encoder.encode(marshal({ ...fields, machine: creation }));
 }
 
 // invariant: the step of `forget-on-delete` (plan amendment 206): every record the memory keeps about a machine, an

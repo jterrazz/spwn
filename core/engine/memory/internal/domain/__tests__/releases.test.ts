@@ -1,5 +1,6 @@
+import type { Row } from '../../../../../kernel/record/record.ts';
 import { released, releases, stepsFrom, verdict } from '../releases.ts';
-import type { Release, Step } from '../releases.ts';
+import type { Release, Rows, Step } from '../releases.ts';
 
 const second: Step = () => undefined;
 const third: Step = () => undefined;
@@ -12,6 +13,72 @@ const ledger: readonly Release[] = [
 ];
 
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
+
+// value: a memory of formula shaped like the owner's, `<store>\t<key>` to its document: `dev` made at 14:51:31, `lab`
+// renamed `work`, the records of `old`, deleted, This Mac's history, and rows about no machine.
+const formulaMemory: readonly (readonly [string, string])[] = [
+    [
+        'machine.machines\tdev',
+        '{"kind":"machine-record","id":"dev","name":"dev","image":"base","system":"linux","made":"2026-12-07T14:51:31Z"}',
+    ],
+    [
+        'machine.machines\tlab',
+        '{"kind":"machine-record","id":"lab","name":"work","image":"base","system":"linux","made":"2026-12-01T08:00:00Z"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on dev',
+        '{"kind":"install","machine":"dev","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on old',
+        '{"kind":"install","machine":"old","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    [
+        'plugins.installs\t@spwn/zed on work',
+        '{"kind":"install","machine":"work","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+    ],
+    ['extensions.switches\tdev/ports', '{"kind":"switch","on":false}'],
+    ['extensions.switches\told/ports', '{"kind":"switch","on":true}'],
+    ['engine.facts\tdev', '{"kind":"facts","system":"linux"}'],
+    ['engine.facts\twork', '{"kind":"facts","system":"linux"}'],
+    [
+        'machinefile.follows\tdev',
+        String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/linux-dev\"}"]}`,
+    ],
+    [
+        'machinefile.follows\told',
+        String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/base\"}"]}`,
+    ],
+    ['awake.lid\tThis Mac', '{"kind":"history","documents":[]}'],
+    ['sources.followed\tfleet', '{"kind":"source","name":"fleet"}'],
+    ['vault.book\tbook', '{"kind":"vault-book","secrets":[]}'],
+];
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function rowOf(at: string, text: string): Row {
+    const [store = '', key = ''] = at.split('\t');
+    return { document: encoder.encode(text), key, store };
+}
+
+// value: the rows a step rewrites, over a map of `<store>\t<key>` to its document, which each write changes.
+function rowsOver(kept: Map<string, string>): Rows {
+    return {
+        all: () =>
+            [...kept].toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([at, text]) => rowOf(at, text)),
+        delete: (store, key) => {
+            kept.delete(`${store}\t${key}`);
+        },
+        list: (store) =>
+            [...kept]
+                .filter(([at]) => at.startsWith(`${store}\t`))
+                .map(([at, text]) => rowOf(at, text)),
+        put: (store, key, document) => {
+            kept.set(`${store}\t${key}`, decoder.decode(document));
+        },
+    };
+}
 
 describe('releases', () => {
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
@@ -139,60 +206,26 @@ describe('releases', () => {
     });
 
     test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted', () => {
-        // Given - a memory of formula: `dev` made at 14:51:31, its install, switch, facts and followed Machinefile,
-        // This Mac's history, the records of `old`, deleted, and rows about no machine
-        const encoder = new TextEncoder();
-        const decoder = new TextDecoder();
-        const kept = new Map<string, string>([
-            [
-                'machine.machines\tdev',
-                '{"kind":"machine-record","id":"dev","name":"dev","image":"base","system":"linux","made":"2026-12-07T14:51:31Z"}',
-            ],
-            [
-                'plugins.installs\t@spwn/zed on dev',
-                '{"kind":"install","machine":"dev","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
-            ],
-            [
-                'plugins.installs\t@spwn/zed on old',
-                '{"kind":"install","machine":"old","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
-            ],
-            ['extensions.switches\tdev/ports', '{"kind":"switch","on":false}'],
-            ['engine.facts\tdev', '{"kind":"facts","system":"linux"}'],
-            ['machinefile.follows\tdev', '{"kind":"history","documents":["{\\"file\\":\\"@fleet/linux-dev\\"}"]}'],
-            ['machinefile.follows\told', '{"kind":"history","documents":["{\\"file\\":\\"@fleet/base\\"}"]}'],
-            ['awake.lid\tThis Mac', '{"kind":"history","documents":[]}'],
-            ['sources.followed\tfleet', '{"kind":"source","name":"fleet"}'],
-            ['vault.book\tbook', '{"kind":"vault-book","secrets":[]}'],
-        ]);
-        const rowOf = (at: string, text: string) => {
-            const [store = '', key = ''] = at.split('\t');
-            return { document: encoder.encode(text), key, store };
-        };
-        const rows = {
-            all: () => [...kept].toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([at, text]) => rowOf(at, text)),
-            delete: (store: string, key: string) => {
-                kept.delete(`${store}\t${key}`);
-            },
-            list: (store: string) =>
-                [...kept].filter(([at]) => at.startsWith(`${store}\t`)).map(([at, text]) => rowOf(at, text)),
-            put: (store: string, key: string, document: Uint8Array) => {
-                kept.set(`${store}\t${key}`, decoder.decode(document));
-            },
-        };
+        // Given - a memory shaped like the owner's: machines alive, one renamed, one deleted, and rows about none
+        const kept = new Map(formulaMemory);
+        const rows = rowsOver(kept);
 
         // When - the step of forget-on-delete runs over them
         for (const step of stepsFrom(1_238_457_447, releases)) {
             step(rows);
         }
 
-        // Then - `dev`'s records are under its creation, the install naming it too, `old`'s are gone, and the rest stand
+        // Then - each live machine's records are under its creation, the renamed one's too, and `old`'s are gone
         expect([...kept.keys()].toSorted()).toStrictEqual([
             'awake.lid\tthis-mac',
             'engine.facts\tdev@20261207T145131Z',
+            'engine.facts\tlab@20261201T080000Z',
             'extensions.switches\tdev@20261207T145131Z/ports',
             'machine.machines\tdev',
+            'machine.machines\tlab',
             'machinefile.follows\tdev@20261207T145131Z',
             'plugins.installs\t@spwn/zed on dev@20261207T145131Z',
+            'plugins.installs\t@spwn/zed on lab@20261201T080000Z',
             'sources.followed\tfleet',
             'vault.book\tbook',
         ]);
@@ -200,7 +233,7 @@ describe('releases', () => {
             '{"kind":"install","machine":"dev@20261207T145131Z","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
         );
         expect(kept.get('machinefile.follows\tdev@20261207T145131Z')).toBe(
-            '{"kind":"history","documents":["{\\"file\\":\\"@fleet/linux-dev\\"}"]}',
+            String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/linux-dev\"}"]}`,
         );
     });
 });
