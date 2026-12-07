@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { scriptTooLarge, sourceChanged, stepFailed, widens } from '../../contract/modes.ts';
+import { scriptTooLarge, sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
@@ -15,8 +15,6 @@ import {
     names,
     removes,
     removesAsRoot,
-    simulation,
-    widened,
 } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -25,6 +23,7 @@ import type { Exact } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { simulated } from './simulated.ts';
 import { bodyOf } from './source.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
@@ -235,29 +234,6 @@ async function manifestOf(
         return manifest;
     } catch {
         return undefined;
-    }
-}
-
-// invariant: a removal never widens: what the manager's simulation would take besides the names refuses it first.
-async function simulated(
-    context: Context,
-    machine: Machine,
-    record: Install,
-    taken: readonly string[],
-): Promise<void> {
-    const simulating = simulation(record.way, taken);
-    if (simulating.length === 0) {
-        return;
-    }
-    const ran = await machine.run(context, ...simulating).catch(() => undefined);
-    if (ran?.exit !== 0) {
-        throw stepFailed.of(
-            `${record.plugin}: ${simulating.join(' ')} (exit ${String(ran?.exit ?? 0)})`,
-        );
-    }
-    const wider = widened(ran.output, taken);
-    if (wider.length > 0) {
-        throw widens.of(`${record.plugin}: ${wider.join(', ')}`);
     }
 }
 

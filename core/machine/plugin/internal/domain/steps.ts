@@ -5,15 +5,14 @@ import type { App, Method, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { brewed, way } from './method.ts';
 
-// invariant: a step of Homebrew, a cask's or a formula's, runs with Homebrew's own refresh off, so it installs from the
-// metadata Homebrew last answered, the version the plan showed, and never one a refresh before the install moved it to
-// (plan amendment 109).
-const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1'];
-
-// invariant: the removal of a formula runs with Homebrew's own removal of the dependencies nothing needs off
-// (`HOMEBREW_NO_AUTOREMOVE`, which `brew uninstall` reads, Homebrew 7.0.19): it takes the formula recorded and never
-// what Homebrew poured with it, as apt's removal never removes what its packages pulled in.
-const kept = ['env', 'HOMEBREW_NO_AUTOREMOVE=1'];
+// invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
+// Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
+// never one a refresh before the install moved it to (plan amendment 109); and with its autoremove off
+// (`HOMEBREW_NO_AUTOREMOVE`), which both `brew uninstall` and the periodic `brew cleanup` an install or an upgrade runs
+// once it is due read (Homebrew 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the
+// name its record holds and never a keg Homebrew poured for another that no formula needs any more, as apt's removal
+// never removes what its packages pulled in.
+const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
 
 // value: the manager a way is known by to the owner, as `--manager` and `--to` name it.
 export function manager(given: string): string {
@@ -230,6 +229,21 @@ export function simulation(given: string, taken: readonly string[]): readonly st
     return given === 'apt' && taken.length > 0 ? ['apt-get', '-s', 'remove', ...taken] : [];
 }
 
+// value: what a formula's removal asks Homebrew first, as the user: which formulae and casks the machine holds need
+// the formula it takes (`brew uses --installed`); nothing for every other way.
+export function users(given: string, taken: readonly string[]): readonly string[] {
+    return given === 'formula' && taken.length === 1 ? ['brew', 'uses', '--installed', ...taken] : [];
+}
+
+// value: the formulae and casks `brew uses --installed` answered, one a line; a line that is no name, a warning
+// Homebrew printed, is none.
+export function needing(answered: string): readonly string[] {
+    return answered
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => /^[\w@+.-]+$/u.test(line));
+}
+
 // invariant: a removal never widens: every program the simulation would remove that is not one of the names is
 // named, and one named refuses the removal before anything runs.
 export function widened(simulated: string, taken: readonly string[]): readonly string[] {
@@ -288,7 +302,7 @@ export function removes(
             steps.push(
                 writing(
                     `remove the ${given} ${pkg} for ${name}`,
-                    [...(given === 'formula' ? kept : []), 'brew', 'uninstall', `--${given}`, pkg],
+                    [...unrefreshed, 'brew', 'uninstall', `--${given}`, pkg],
                     ...written(given),
                 ),
             );

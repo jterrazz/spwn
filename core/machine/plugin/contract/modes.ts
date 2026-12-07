@@ -127,6 +127,13 @@ export const widens = new Mode({
     when: "the manager would remove more than the plugin's install added, so nothing was removed",
 });
 
+export const stillRequired = new Mode({
+    code: 'plugins.still-required',
+    repair: 'remove the formulae and casks named above first, if you want them gone, then remove the plugin again',
+    type: refused,
+    when: 'a formula the removal would take is needed by a formula or a cask the machine holds, so nothing was removed',
+});
+
 export const notInstalled = new Mode({
     code: 'plugins.not-installed',
     repair: 'run `spwn plugins list` to read what the machine carries',
