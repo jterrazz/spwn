@@ -39,8 +39,10 @@ type Bridged = {
     readonly told: readonly [number, string, string];
 };
 
-// value: a Mac whose image `base` runs macOS and declares a lockdown, whose guest dev holds this build's program, over
-// the hypervisor's own sequence on a technology held in memory: its neighbour tables the ones given, the first read
+// value: a Mac whose image `base` runs macOS and declares a lockdown, whose guest dev holds this build's program and
+// powers off when its shutdown runs, over the hypervisor's own sequence on a technology held in memory, opened once as
+// the engine opens it: its neighbour
+// tables the ones given, the first read
 // at its boot onto the network, a dial on the network answered only at the fresh address once its sshd listens after
 // the refusals given, and the window a start onto the network waits within; dev is made, started, then listed.
 async function started(
@@ -51,13 +53,18 @@ async function started(
         .mac('base')
         .leases('dev', 'behind', behind)
         .tables('dev', ...tables);
-    technology.inside = async (_name, command) =>
-        await Promise.resolve(
+    technology.inside = async (name, command) => {
+        if (command.includes('/sbin/shutdown')) {
+            technology.halt(name);
+        }
+        return await Promise.resolve(
             command.includes('/bin/cat')
                 ? { exit: 0, output: `${hostKey} root@guest\n` }
                 : { exit: 0, output: '' },
         );
+    };
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.2.0'));
+    const hypervisor = fake(technology);
     const dialed: string[] = [];
     let refusals = given.refusals ?? 0;
     const [device] = deviceLine();
@@ -65,7 +72,7 @@ async function started(
         clock: () => made,
         key: lined(device),
         locks: async (_context: Context, image: string) => await Promise.resolve(image === 'base'),
-        open: async () => await Promise.resolve(fake(technology)),
+        open: async () => await Promise.resolve(hypervisor),
         programs: new Map([['macos', shippedOf('0.2.0')]]),
         reach: async (_context, address) => {
             dialed.push(address);
