@@ -5,7 +5,7 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { confine, escalates, Shelf } from './bench.ts';
-import { World } from './world.adapter.ts';
+import { rootOf, World } from './world.adapter.ts';
 
 const encoder = new TextEncoder();
 
@@ -75,16 +75,26 @@ export function readers(library: Library = theStore): Readers {
     };
 }
 
-// value: a machine of the world named dev, on the system given, which plans through the brick over the Library, as the
-// program composes it.
-export function inWorld(os: 'linux' | 'macos', library: Library = theStore): World {
+// value: a machine of the world named dev, on the system given, which plans and installs through the brick over the
+// Library and the packs given, as the program composes it, root reached as in a guest; and the shelf of its records.
+export function inWorld(
+    os: 'linux' | 'macos',
+    library: Library = theStore,
+    packs: ReadonlyMap<string, string> = new Map(),
+): World & { readonly shelf: Shelf; readonly part: Extension } {
+    const shelf = new Shelf();
     const part: Extension = compose({
         confine,
         escalates,
         ...readers(library),
-        shelf: new Shelf(),
+        pack: async (_context, name) => {
+            const raw = packs.get(name);
+            return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
+        },
+        root: rootOf,
+        shelf,
     });
-    return new World('dev', part, os);
+    return Object.assign(new World('dev', part, os), { part, shelf });
 }
 
 // value: the plan of the plugins named on dev, as the command line asks it: its exit, its answer and its refusal.

@@ -1,8 +1,14 @@
 import { settled } from '@spwn/test/double';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Admin } from '../../../../../engine/system/contract/root.ts';
+import { withDocuments } from '../../../../../extension/filed.ts';
+import type { Carried, Prepared } from '../../../../../extension/key.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
+import { rootOf } from '../__setup__/world.adapter.ts';
 
 // value: the files of studio-fleet's main at 67e065ab8f180a7345f9c037f71c602d5dce1e05 that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
@@ -61,6 +67,55 @@ function storePluginsOf(machinefile: string): readonly string[] {
     return [...found].toSorted();
 }
 
+// value: every file of a folder of the fleet, by its Library name, `@fleet/<name>`, and its text.
+function filesOf(folder: string): ReadonlyMap<string, string> {
+    return new Map(
+        readdirSync(join(fleet, folder))
+            .filter((file) => file.endsWith('.yaml'))
+            .map((file) => [
+                `@fleet/${file.slice(0, -'.yaml'.length)}`,
+                readFileSync(join(fleet, folder, file), 'utf8'),
+            ]),
+    );
+}
+
+// value: the admin steps of a plan, each with its exact command, as the Machinefile asks the rights for them.
+function adminOf(prepared: Prepared): readonly Admin[] {
+    return prepared.steps
+        .filter((step) => step.root())
+        .map((step) => {
+            const [program = '', ...args] = step.run();
+            return { command: { args, program }, does: step.does() };
+        });
+}
+
+// value: the key `packs` of a Machinefile, prepared for the packs it names on a machine of the world and carried out as
+// the Machinefile carries it, the rights for its admin steps asked once: the plan, what ran, and the failure that
+// stopped it.
+async function applied(
+    world: ReturnType<typeof inWorld>,
+    packs: readonly string[],
+): Promise<readonly [Prepared, readonly Carried[], Error | undefined]> {
+    const key = (world.part.keys ?? []).find((one) => one.name === 'packs');
+    if (key?.prepare === undefined) {
+        throw new Error('the brick gives no key `packs` that carries out its own steps');
+    }
+    const prepared = await key.prepare(
+        withDocuments(background(), new Map(), new Map()),
+        world,
+        JSON.stringify(packs),
+        [],
+    );
+    const port = await rootOf(background(), world);
+    const authorized = await port.authorize(background(), adminOf(prepared));
+    const [done, failed] = (await prepared.carry?.(given(background()), async (ran, step) => {
+        const [program = '', ...args] = step.run();
+        const answer = await authorized.run(ran, { args, program });
+        return { exit: answer.exit, output: answer.output };
+    })) ?? ([[], undefined] as const);
+    return [prepared, done, failed];
+}
+
 describe('fleet', () => {
     afterEach(settled);
 
@@ -103,6 +158,32 @@ describe('fleet', () => {
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(named.filter((name) => !answered.includes(name))).toStrictEqual([
             '@spwn/git-identity',
+        ]);
+    });
+
+    // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and
+    // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment
+    // 199, EXACT-LATER).
+    test('the packs of @fleet/linux-dev plan and apply on a fresh Ubuntu with no Bun', async () => {
+        // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins and packs
+        const dev = inWorld(
+            'linux',
+            { beside: filesOf('plugins'), store: true },
+            filesOf('packs'),
+        );
+
+        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
+        const [prepared, done, failed] = await applied(
+            dev,
+            readOf('machinefiles/linux-dev.yaml').packs ?? [],
+        );
+
+        // Then - every step ran, agent-browser's after Bun's installer, and agent-browser is on the machine
+        expect(failed).toBeUndefined();
+        expect(done.map((step) => step.does)).toHaveLength(prepared.steps.length);
+        expect([dev.held.has('bun'), dev.held.has('bun:agent-browser@1.0.0')]).toStrictEqual([
+            true,
+            true,
         ]);
     });
 });
