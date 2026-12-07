@@ -91,9 +91,9 @@ describe('kept', () => {
         expect(renamed).toStrictEqual(['utc', true]);
     });
 
-    // invariant: a machine deleted has the values of every creation of its id forgotten, and no other machine's (plan
-    // amendment 202); a data folder that never kept a value forgets nothing.
-    test('a machine forgotten loses the values of each of its creations, and no other machine its own', async () => {
+    // invariant: a creation deleted has its own values forgotten, and no other creation's, of its id or of another
+    // machine (plan amendment 206); a bare id forgets nothing, and a data folder that never kept a value forgets nothing.
+    test('a creation forgotten loses its own values, and no other creation of its id nor any other machine its own', async () => {
         // Given - values kept for two creations of `dev` and for `dev-2`, and a data folder that kept none
         const { at, files } = await data();
         const creations = new Map([
@@ -107,15 +107,16 @@ describe('kept', () => {
         await values.set('dev', 'timezone', 'europe/paris');
         const empty = await data();
 
-        // When - `dev` is forgotten in both
+        // When - the second creation of `dev` is forgotten in both, then the bare id `dev`
+        await forgotten(files, background(), 'dev@20261207T110000Z');
+        await forgotten(empty.files, background(), 'dev@20261207T110000Z');
         await forgotten(files, background(), 'dev');
-        await forgotten(empty.files, background(), 'dev');
 
-        // Then - only `dev-2` keeps its values, and the empty folder holds nothing
+        // Then - the first creation of `dev` and `dev-2` keep their values, and the empty folder holds nothing
         expect([
-            readdirSync(join(at, 'settings')),
+            readdirSync(join(at, 'settings')).toSorted(),
             existsSync(join(empty.at, 'settings')),
-        ]).toStrictEqual([['dev-2@20261207T100000Z.json'], false]);
+        ]).toStrictEqual([['dev-2@20261207T100000Z.json', 'dev@20261207T100000Z.json'], false]);
     });
 
     // invariant: a data folder not made yet holds no values and forgets nothing, and is made by the first value written.
