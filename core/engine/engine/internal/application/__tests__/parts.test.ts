@@ -122,6 +122,7 @@ function handing(
             follow: async () => {
                 await Promise.resolve();
             },
+            forget: async () => await Promise.resolve(0),
             homed: undefined,
             now: () => new Date(0),
             own: async () => await Promise.reject(new Error('no device key in this proof')),

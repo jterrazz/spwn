@@ -15,7 +15,9 @@ import { store as factsStore } from './facts.ts';
 
 // value: the store of the switches, one row per machine and extension turned by its owner; a machine and an
 // extension with no row is on. Only the owner can turn one again, so a reset never reaches it.
-export const store = declare('extensions.switches', keeping, switchDocument);
+export const store = declare('extensions.switches', keeping, switchDocument, (key) =>
+    key.slice(0, Math.max(0, key.indexOf('/'))),
+);
 
 // value: the stores of what the engine keeps by machine for the extensions: the switches, and what each machine says it
 // is, which the extensions' adapters resolve on.
@@ -60,6 +62,7 @@ function word(on: boolean): string {
 // reads a file.
 export type Given = {
     readonly book: () => Book<Switch>;
+    readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly declared: Declared;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: readonly string[];
@@ -136,7 +139,9 @@ export class Switches {
         if (said !== undefined) {
             return said;
         }
-        const [switched, found] = await this.#given.book().get(context, kept(machine, name));
+        const [switched, found] = await this.#given
+            .book()
+            .get(context, kept(await this.#creation(context, machine), name));
         return found && switched !== undefined ? switched.on : !this.#given.opted.includes(name);
     }
 
@@ -182,8 +187,16 @@ export class Switches {
         const document = new TextEncoder().encode(
             JSON.stringify({ kind: switchDocument.kind, on }),
         );
-        await this.#given.book().put(context, kept(machine, name), document);
+        await this.#given
+            .book()
+            .put(context, kept(await this.#creation(context, machine), name), document);
         return ['', true];
+    }
+
+    // invariant: a switch is kept under the creation of its machine, so a machine made again under its name finds none
+    // its owner turned on the one deleted (plan amendment 206); with no creation handed, under the word.
+    async #creation(context: Context, machine: string): Promise<string> {
+        return (await this.#given.creation?.(context, machine)) ?? machine;
     }
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a

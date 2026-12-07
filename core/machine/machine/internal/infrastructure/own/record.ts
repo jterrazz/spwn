@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { declare, kept, open } from '../../../../../kernel/record/record.ts';
+import { declare, kept, open, thisMacCreation } from '../../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
@@ -135,7 +135,7 @@ export function creationOf(shelf: Shelf): (context: Context, machine: string) =>
     const book = open(store, document, shelf);
     return async (context, machine) => {
         if (machine === thisMac) {
-            return 'this-mac';
+            return thisMacCreation;
         }
         const [rows] = await book.list(context);
         const found = rows
@@ -144,8 +144,13 @@ export function creationOf(shelf: Shelf): (context: Context, machine: string) =>
         if (found === undefined) {
             throw noMachine.of(machine);
         }
-        return `${found.id}@${found.made.replaceAll(/[^0-9TZ]/gu, '')}`;
+        return creationIn(found);
     };
+}
+
+// value: the creation a record says: its id, an `@`, then the digits of when it was made.
+export function creationIn(one: Pick<Record, 'id' | 'made'>): string {
+    return `${one.id}@${one.made.replaceAll(/[^0-9TZ]/gu, '')}`;
 }
 
 // invariant: a build guest's record names its base by digest, as `marked` writes it; an image's name holds no `@`.

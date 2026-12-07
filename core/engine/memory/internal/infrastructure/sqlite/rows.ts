@@ -51,6 +51,7 @@ export function named(rows: readonly Kept[]): Row[] {
 // value: the rows of the memory read and written on one connection, inside whatever step it is in.
 export function rowsOf(database: Database): Rows {
     return {
+        all: () => named(database.query<Kept, []>(statements.all).all()),
         delete: (store, key) => {
             database.run(statements.delete, [store, key]);
         },

@@ -36,7 +36,11 @@ const install = object(
     'an install record',
     "What one install of a plugin's app asked of its manager, and what of it the machine did not hold before.",
     {
-        machine: required(name, 'the machine the plugin is installed on', label),
+        machine: required(
+            name,
+            'the creation of the machine the plugin is installed on: its id, an @, then when it was made',
+            label,
+        ),
         plugin: required(name, 'the plugin, by its Library name', label),
         way: required(recorded, 'the way its method installs by', label),
         names: required(

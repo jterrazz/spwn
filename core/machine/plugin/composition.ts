@@ -23,23 +23,30 @@ import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
 import type { Kept, Names, Read } from './internal/infrastructure/library/library.ts';
-import { carried as carriedOf, installs } from './internal/infrastructure/memory/installs.ts';
+import {
+    aboutInstall,
+    carried as carriedOf,
+    installs,
+} from './internal/infrastructure/memory/installs.ts';
+import type { Born } from './internal/infrastructure/memory/installs.ts';
 import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
 
 export type { Root } from './internal/application/gateway/gateway.ts';
 
 // value: the store of the install records, which the engine keeps in its memory: only the owner's installs could
 // fill it again, so a reset never empties it.
-export const store = declare('plugins.installs', kept, installDocument);
+export const store = declare('plugins.installs', kept, installDocument, aboutInstall);
 
 // value: what a machine renamed takes of the install records: each of its own, under its new name.
 export const carried: Carry = carriedOf(store.name);
 
 // value: what the brick is handed: a plugin's file of the Library by its name, the names of every plugin, the bytes of
-// a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the port of root of each machine,
+// a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the
+// creation of the machine a word names, which every record is kept under, the port of root of each machine,
 // the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
 // script that is no admin step runs under on a Mac.
 export type Given = {
+    readonly born?: Born | undefined;
     readonly plugin?: Read | undefined;
     readonly plugins?: Names | undefined;
     readonly file?: Kept | undefined;
@@ -96,7 +103,7 @@ export function compose(given: Given): Extension {
         confine: given.confine,
         escalates: given.escalates,
         library: files(given.plugin, given.plugins, given.file, given.pack),
-        records: installs(open(store, installDocument, given.shelf)),
+        records: installs(open(store, installDocument, given.shelf), given.born),
         root: given.root,
     };
     const plugins = new Plugins(handed);

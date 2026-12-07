@@ -194,6 +194,7 @@ function spaced(grounds: Grounds): Spaces {
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
             const plugins = plugin({
+                born: besides(given).born,
                 confine: confined,
                 escalates,
                 file,
@@ -225,6 +226,30 @@ function spaced(grounds: Grounds): Spaces {
     };
 }
 
+// invariant: a machine deleted has every record the program keeps about its creation forgotten: the values of its
+// settings in the data folder, then every row of the memory about it, each tried whatever the other did; what could
+// not be forgotten is thrown once, every cause named, for the delete to tell as a warning (plan amendment 206).
+function forgottenBy(
+    grounds: Grounds,
+    reach: Reach,
+): (context: Context, creation: string) => Promise<void> {
+    const settings = grounds.settings === undefined ? undefined : forgetting(grounds.settings);
+    return async (context, creation) => {
+        const causes: string[] = [];
+        for (const [what, forget] of [
+            ['the values of its settings', settings],
+            ['its records in the memory', reach.forget],
+        ] as const) {
+            await forget?.(context, creation).catch((error: unknown) => {
+                causes.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+            });
+        }
+        if (causes.length > 0) {
+            throw new Error(causes.join('; '));
+        }
+    };
+}
+
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
@@ -238,7 +263,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         clock: reach.now,
-        ...(grounds.settings === undefined ? {} : { forget: forgetting(grounds.settings) }),
+        forget: forgottenBy(grounds, reach),
         home,
         key: reach.own,
         locks: locks(reach.shelf),
@@ -250,6 +275,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
+        warn: reach.tell,
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
@@ -275,6 +301,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         building: async (context, name) =>
             name !== thisMac && (await fleet.building(context, name)),
         calls: [...fleet.calls, ...built, ...macCalls(macs)],
+        creation: creationOf(reach.shelf),
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: marked.names,

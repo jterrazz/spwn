@@ -6,7 +6,8 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import type { Shelf } from '../../kernel/record/record.ts';
+import { forgotten } from '../../kernel/record/record.ts';
+import type { Shelf, Store } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
 import {
@@ -239,16 +240,18 @@ function holding(
         readonly forgetting: ReturnType<typeof forgettingOf>;
         readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
         readonly peers: Router;
-        readonly reach: Omit<Reach, 'pages' | 'shelf'>;
+        readonly reach: Omit<Reach, 'forget' | 'pages' | 'shelf'>;
     },
 ): { readonly held: Parts; readonly remembered: Memory } {
-    const memory: { histories?: Histories; remembered?: Memory } = {};
+    const memory: { histories?: Histories; remembered?: Memory; stores?: readonly Store[] } = {};
     const shelf = (): Shelf => {
         if (memory.remembered === undefined) {
             throw new TypeError('the memory is read before the engine composed it');
         }
         return memory.remembered.shelf;
     };
+    const forget = async (context: Context, creation: string): Promise<number> =>
+        await forgotten(memory.stores ?? [], shelf(), context, creation);
     const held = composeParts({
         effects: world.effects ?? [],
         extensions,
@@ -259,15 +262,16 @@ function holding(
         needs: given.needs,
         peers: given.peers,
         process: world.started.pid,
-        reach: given.reach,
+        reach: { ...given.reach, forget },
         shelf,
         spaces,
     });
     const owned = [...stores, ...(spaces?.stores ?? [])];
     const kept = historyStores(held.parts, owned);
+    memory.stores = [...owned, ...kept];
     const remembered = composeMemory({
         driver: disk,
-        stores: [...owned, ...kept],
+        stores: memory.stores,
         ...given.forgetting,
     });
     memory.remembered = remembered;

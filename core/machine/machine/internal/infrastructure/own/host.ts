@@ -20,7 +20,16 @@ import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { fingerprint, hostKey, lockdown, lockedFor, sealed } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
+import {
+    creationIn,
+    document,
+    notMade,
+    seen,
+    store,
+    systemOf,
+    unread,
+    written,
+} from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -47,7 +56,10 @@ export class Host {
     readonly boot: number;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
-    forget: ((context: Context, id: string) => Promise<void>) | undefined;
+    // value: every record the program keeps about a creation of a machine forgotten; none forgets nothing.
+    forget: ((context: Context, creation: string) => Promise<void>) | undefined;
+    // value: a warning told the owner, its title and its line; none tells nothing.
+    warn: ((title: string, body: string) => void) | undefined;
     // value: the owner's home, the only place a machine shares a folder of, and the folders of it no machine shares.
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
@@ -199,10 +211,12 @@ export class Host {
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
     // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
-    // its make is stopped. Then what else the program keeps of it is forgotten, by its id (plan amendment 202).
+    // its make is stopped. Then every record the program keeps about its creation is forgotten (plan amendments 202 and
+    // 206); a failure to forget is told the owner as a warning, never a failed delete, since the machine is gone.
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
+        const [kept] = await this.book.get(context, machine.id);
         if (machine.state === 'not-made') {
             await unclaimed(context, this.book, machine.id);
         } else {
@@ -212,7 +226,17 @@ export class Host {
             });
             await this.book.delete(context, name);
         }
-        await this.forget?.(context, machine.id);
+        if (kept === undefined) {
+            return;
+        }
+        try {
+            await this.forget?.(context, creationIn(kept));
+        } catch (error) {
+            this.warn?.(
+                `${machine.name} deleted, some of its records kept`,
+                `what Spwn kept about it could not all be forgotten: ${String(error instanceof Error ? error.message : error)}`,
+            );
+        }
     }
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {

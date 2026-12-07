@@ -41,10 +41,9 @@ export class Kept implements Values {
     };
 }
 
-// invariant: a machine deleted has the values of every creation of its id forgotten, `<id>@<made>.json` each, read
-// and removed through the door as they were read; a creation is its id, an `@`, then when it was made, and an id holds
-// no `@`, so no other machine's values are reached. A data folder not made, or that kept no values, forgets nothing.
-export async function forgotten(data: Data, context: Context, id: string): Promise<void> {
+// invariant: a creation deleted has its values forgotten, `<creation>.json`, read and removed through the door as it
+// was read, and no other file (plan amendment 206). A data folder not made, or that kept no values, forgets nothing.
+export async function forgotten(data: Data, context: Context, creation: string): Promise<void> {
     const opened = await data.open(context);
     if (opened === undefined) {
         return;
@@ -58,7 +57,7 @@ export async function forgotten(data: Data, context: Context, id: string): Promi
         }
         throw error;
     }
-    for (const name of names.filter((one) => one.startsWith(`${id}@`) && one.endsWith('.json'))) {
+    for (const name of names.filter((one) => one === `${creation}.json`)) {
         const path = `${folder}/${name}`;
         const read = await opened.read(context, path, most);
         await opened.remove(context, path, read.seen);

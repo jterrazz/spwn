@@ -1,5 +1,8 @@
 import type { Extension } from '../../../../extension/extension.ts';
+import { thisMac } from '../../../../extension/machine.ts';
 import type { Home } from '../../../../extension/machine.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { thisMacCreation } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { noMachine, scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
@@ -30,14 +33,24 @@ export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fle
 // nothing of Spwn did not make.
 // `locate` is the one lookup of a machine by a word typed, and it refuses a build guest as no machine, so no caller by
 // name reaches one; `locateBuilding` alone reaches it, and only the engine's own opener asks it (LA-L9E).
-export function reachedOf(
-    fleet: () => Fleet,
-): Reached & { readonly locateBuilding: Reached['locate']; readonly made: Made } {
+// The creation of This Mac is its own, and a fleet that says none keys a machine by its word.
+export function reachedOf(fleet: () => Fleet): Reached & {
+    readonly creation: (context: Context, machine: string) => Promise<string>;
+    readonly locateBuilding: Reached['locate'];
+    readonly made: Made;
+} {
     const locateBuilding: Reached['locate'] = async (context, machine) =>
         await (fleet().locate ?? noFleet.locate)(context, machine);
     return {
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
+        creation: async (context, machine) => {
+            if (machine === thisMac) {
+                return thisMacCreation;
+            }
+            const creation = fleet().creation;
+            return creation === undefined ? machine : await creation(context, machine);
+        },
         locate: async (context, machine) => {
             const found = await locateBuilding(context, machine);
             if (await (fleet().building?.(context, found) ?? Promise.resolve(false))) {
@@ -67,6 +80,7 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
         async (context, word) => {
             const machine = await locate(context, word);
             return handle({
+                creation: await reached.creation(context, machine),
                 facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,
                 histories: given.histories(),
