@@ -1,7 +1,6 @@
 kind: image
-summary: 'macOS · arm64 · with Xcode.'
+summary: 'macOS · arm64 · bare, the Command Line Tools alone.'
 system:
     os: macos
     arch: arm64
-cooked:
-    - xcode
+cooked: []

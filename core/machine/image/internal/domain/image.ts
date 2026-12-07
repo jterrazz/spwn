@@ -16,12 +16,19 @@ export type Known = {
 
 // invariant: an image fetched from a third party names its source by digest, and the digest moves only by a commit
 // (docs/decisions, "An image fetched from a third party is pinned by digest"). A machine made from a macOS image
-// fetched so is locked down before it reaches the network.
+// fetched so is locked down before it reaches the network. The macOS images come from one publisher: `macos` its base,
+// with the Command Line Tools alone, and `macos-xcode` its image with Xcode 27.2 (MACHINEFILES MF-7).
 export const fetched: readonly Known[] = [
     {
         lockdown: true,
         name: 'macos',
         source: 'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd',
+        system: 'macos',
+    },
+    {
+        lockdown: true,
+        name: 'macos-xcode',
+        source: 'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317',
         system: 'macos',
     },
 ];
