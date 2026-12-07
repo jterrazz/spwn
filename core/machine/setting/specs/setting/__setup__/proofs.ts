@@ -53,14 +53,26 @@ export const wallpaper = new Effect({
     undo: [writes('strip the wall', ['strip'], '.wall')],
 });
 
+// value: the words a step of a setting runs as on a machine: through the machine's own shell, moved to the home of its
+// user first, which a home it does not say or cannot enter refuses with 70 (plan amendment 203 (b)).
+export function atHome(...words: readonly string[]): readonly string[] {
+    return [
+        'sh',
+        '-c',
+        'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"',
+        'sh',
+        ...words,
+    ];
+}
+
 // value: a machine of the proofs that has `paint`, a program the proofs make up for `wallpaper`: it paints the wall
 // a colour it has, and has no red, which it refuses with exit 1; and `strip`, which takes the colour back, and refuses
-// a paper that is glued, with exit 1.
+// a paper that is glued, with exit 1. It answers each only from the home of its user, as a step of a setting runs.
 export function painted(name: string, part: Extension, glued = false): Proved {
     return newMachine(name, part)
-        .answer('', 0, 'paint', 'blue')
-        .answer('paint: no red paint\n', 1, 'paint', 'red')
-        .answer(glued ? 'strip: the paper is glued\n' : '', glued ? 1 : 0, 'strip');
+        .answer('', 0, ...atHome('paint', 'blue'))
+        .answer('paint: no red paint\n', 1, ...atHome('paint', 'red'))
+        .answer(glued ? 'strip: the paper is glued\n' : '', glued ? 1 : 0, ...atHome('strip'));
 }
 
 // value: values that refuse every read and every write.

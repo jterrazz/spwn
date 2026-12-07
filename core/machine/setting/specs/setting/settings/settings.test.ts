@@ -7,7 +7,7 @@ import type { Machine } from '../../../../../engine/specs/extensiontest/__setup_
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { compose, over } from '../../../composition.ts';
-import { folder, full, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
+import { atHome, folder, full, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
 import { Store } from '../__setup__/shelf.adapter.ts';
 
 const unknown = 'settings.unknown-setting: volume';
@@ -116,6 +116,25 @@ describe('settings', () => {
             rows.map((row) => [...row.slice(0, 2), ...row.slice(4)]),
             [],
         ]);
+    });
+
+    test("a setting's steps run in the home of the user they are for, its set and its undo alike, never where the machine starts a command (plan amendment 203 (b))", async () => {
+        // Given - a machine that paints and strips from its user's home alone
+        const store = new Store({ name: 'timezone', values: ['utc'] });
+        const dev = painted('dev', over(store, store, undefined, [wallpaper]));
+
+        // When - the wallpaper is set, then taken back
+        const set = await dev.command('settings', 'set', '--on', 'dev', 'wallpaper', 'blue');
+        const unset = await dev.command('settings', 'unset', '--on', 'dev', 'wallpaper', '--yes');
+
+        // Then - both ran their steps through the shell moved to the home, and never bare
+        expect([
+            set[0],
+            unset[0],
+            dev.ran.includes(atHome('paint', 'blue').join(' ')),
+            dev.ran.includes(atHome('strip').join(' ')),
+            dev.ran.some((line) => line === 'paint blue' || line === 'strip'),
+        ]).toStrictEqual([0, 0, true, true, false]);
     });
 
     test('testTheBrickConformsToTheAPI: every concept of the API says nothing against the brick', async () => {
