@@ -17,7 +17,6 @@ import type { Reaching } from './internal/application/reaching.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
-import { listened } from './internal/infrastructure/own/boot.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
@@ -179,6 +178,7 @@ export type Owned = {
     readonly pages?: readonly Page[];
     readonly programs?: ReadonlyMap<string, Program>;
     readonly reach?: (context: Context, address: string, fingerprint: string) => Promise<Shell>;
+    readonly reached?: number;
     readonly root?: Root;
     readonly shelf: Shelf;
     readonly ssh?: SSH;
@@ -203,7 +203,8 @@ export { creationOf, store } from './internal/infrastructure/own/record.ts';
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
-// the guest's sshd within its boot; with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
+// the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
+// the boot within `reached` milliseconds after it, 90 s when none is given (plan amendment 210); with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
 // files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
@@ -230,8 +231,7 @@ export function own(given: Owned): OwnFleet {
     };
     const fleet = over(host, given.pages ?? [], {
         booted: {
-            dial: async (context, name, print) =>
-                await listened(context, host, async () => await host.dial(context, name, print)),
+            dial: async (context, name, print) => await host.reached(context, name, print),
             pinned,
         },
         guests: {

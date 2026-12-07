@@ -15,7 +15,16 @@ import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed, macOS } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
-import { keyBehind, pin, pinBehind, rooted } from './boot.ts';
+import {
+    keyBehind,
+    listened,
+    onNetwork,
+    pin,
+    pinBehind,
+    reachedOnNetwork,
+    rooted,
+    unseen,
+} from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
@@ -45,6 +54,10 @@ export class Host {
     readonly grace: number;
     readonly look: number;
     readonly boot: number;
+    // value: in milliseconds, zero the default: how long after its boot onto the network a machine is waited for.
+    readonly reached: number;
+    // value: the machines this host booted onto the network at their last start, each with the moment its wait ends.
+    readonly #onNetwork = new Map<string, number>();
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
     forget: Forgetting | undefined;
@@ -69,6 +82,7 @@ export class Host {
         readonly grace?: number;
         readonly look?: number;
         readonly open: (context: Context) => Promise<Hypervisor>;
+        readonly reached?: number;
         readonly root?: Root;
         readonly shelf: Shelf;
     }) {
@@ -78,6 +92,7 @@ export class Host {
         this.grace = given.grace ?? 0;
         this.look = given.look ?? 0;
         this.boot = given.boot ?? 0;
+        this.reached = given.reached ?? 0;
         this.root = given.root;
         this.shelf = given.shelf;
     }
@@ -103,9 +118,24 @@ export class Host {
         const opened = await this.open(context);
         const address = await opened.located(context, name);
         if (address === '') {
-            throw new Error('no address of it was found');
+            throw new Error(this.#onNetwork.has(name) ? unseen : 'no address of it was found');
         }
         return address;
+    }
+
+    // value: a machine just started, dialed under the print handed: one booted onto the network within the window after
+    // its boot, at an address of its own newer than the boot; any other while its sshd refuses within its boot.
+    async reached(context: Context, name: string, print: string): Promise<Shell> {
+        const ends = this.#onNetwork.get(name);
+        const dial = async (): Promise<Shell> => await this.dial(context, name, print);
+        if (ends === undefined) {
+            return await listened(context, this, dial);
+        }
+        return await reachedOnNetwork(context, { ends, span: this.#span() }, dial);
+    }
+
+    #span(): number {
+        return this.reached === 0 ? onNetwork : this.reached;
     }
 
     // invariant: the fleet is the guests that hold a record, in the order of the ids: a guest of the folder with no
@@ -144,6 +174,7 @@ export class Host {
         const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
+        this.#onNetwork.delete(name);
         if (locked) {
             await opened
                 .start(context, name, {
@@ -156,6 +187,7 @@ export class Host {
                         ? unlocked.because(name, error)
                         : error;
                 });
+            this.#onNetwork.set(name, Date.now() + this.#span());
             await still(context, shared, at);
             return;
         }
@@ -174,6 +206,7 @@ export class Host {
     }
 
     async stop(context: Context, name: string): Promise<void> {
+        this.#onNetwork.delete(name);
         await stopped(context, this, { name, opened: await this.open(context) });
     }
 

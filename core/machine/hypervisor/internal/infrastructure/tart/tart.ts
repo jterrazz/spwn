@@ -6,6 +6,7 @@ import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
 import { halted, missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
+import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { Names } from './lock.ts';
@@ -13,7 +14,8 @@ import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
-import { listed, sizeOf, systemOf } from './system.ts';
+import { neighboursOf, octets } from './neighbours.ts';
+import { hardwareOf, listed, sizeOf, systemOf } from './system.ts';
 
 // value: how many looks a boot takes before it is late, and how long a stop is given, in seconds.
 const looks = 300;
@@ -278,6 +280,23 @@ export class Tart implements Technology {
             throw halted.of(name);
         }
         return { exit: ran.exit, output: ran.output };
+    }
+
+    // invariant: a guest's neighbours are the entries of the Mac's own table on the interface given for the hardware
+    // address its configuration holds; a table the system's `arp` cannot read, or an address that is none, is a
+    // failure that says why.
+    async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
+        const hardware = await hardwareOf(context, this.#consoles.files, name);
+        if (octets(hardware) === '') {
+            throw new Error(`tart get ${name}: its hardware address is no address: ${hardware}`);
+        }
+        const ran = await this.#runs.neighbours(context, onto);
+        if (ran.exit !== 0) {
+            throw new Error(
+                `arp -anl -i ${onto} exited ${String(ran.exit)}: ${ran.errors.trim()}`,
+            );
+        }
+        return neighboursOf(ran.output, hardware);
     }
 
     // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has

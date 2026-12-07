@@ -23,6 +23,8 @@ import {
     unstopped,
 } from '../../contract/modes.ts';
 import { meaningful } from '../domain/console.ts';
+import { fresh } from '../domain/fresh.ts';
+import type { Neighbour } from '../domain/fresh.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
 import { pinned, shared } from '../domain/source.ts';
@@ -38,11 +40,16 @@ const stopTries = 3;
 // value: a start onto the network once its interface is read and its run counted.
 type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
 
+// value: a boot onto the network as the engine made it: the interface, the entries of the guest's own hardware address
+// the table of neighbours held as it booted, and when that table was read, in milliseconds of the clock.
+type Booted = { readonly at: number; readonly atBoot: readonly Neighbour[]; readonly onto: string };
+
 // value: the guests of this Mac as the engine runs them, and the proofs of lockdown it read, held in its memory alone.
 export class Hypervisor implements Contract {
     readonly technology: Technology;
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
+    readonly #booted = new Map<string, Booted>();
 
     constructor(technology: Technology) {
         this.technology = technology;
@@ -76,7 +83,22 @@ export class Hypervisor implements Contract {
             this.#drop(name);
             throw error;
         }
+        const atBoot = await this.#neighbours(context, name, onto);
+        const at = Date.now();
         await this.#onNetwork(context, name, { onto, run, shares });
+        this.#booted.set(name, { at, atBoot, onto });
+    }
+
+    // invariant: the table of neighbours is read for the guest's own hardware address just before it boots onto the
+    // network, while it runs nowhere, so every entry it holds is of an earlier boot; a table that cannot be read leaves
+    // the guest stopped, its proof dropped, never booted onto the network.
+    async #neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
+        try {
+            return await this.technology.neighbours(context, name, onto);
+        } catch (error) {
+            this.#drop(name);
+            throw unbridged.because(name, error);
+        }
     }
 
     async #onto(context: Context, name: string): Promise<string> {
@@ -186,7 +208,16 @@ export class Hypervisor implements Contract {
         return await this.technology.exec(context, name, command);
     }
 
+    // invariant: a guest this engine booted onto the network is located only at an entry of its own hardware address
+    // newer than that boot, read again at each asking, never at an entry that stood at the boot nor at the lease its run
+    // behind the Mac left (plan amendment 210); none yet is no address. Any other guest is located on the network where
+    // it runs there, else behind the Mac.
     async located(context: Context, name: string): Promise<string> {
+        const booted = this.#booted.get(name);
+        if (booted !== undefined) {
+            const now = await this.technology.neighbours(context, name, booted.onto);
+            return fresh(booted.atBoot, now, (Date.now() - booted.at) / 1000);
+        }
         for (const network of [bridged, behind]) {
             const found = await this.technology.address(context, name, network, foundWait);
             if (found !== '') {
@@ -265,6 +296,7 @@ export class Hypervisor implements Contract {
 
     #next(name: string): number {
         this.#proofs.delete(name);
+        this.#booted.delete(name);
         const run = (this.#runs.get(name) ?? 0) + 1;
         this.#runs.set(name, run);
         return run;
@@ -278,5 +310,6 @@ export class Hypervisor implements Contract {
 
     #drop(name: string): void {
         this.#proofs.delete(name);
+        this.#booted.delete(name);
     }
 }

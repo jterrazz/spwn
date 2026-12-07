@@ -8,6 +8,7 @@ import type {
     Size,
     Sized,
 } from '../../../contract/hypervisor.ts';
+import type { Neighbour } from '../../domain/fresh.ts';
 import type { Proof } from '../../domain/proof.ts';
 
 // value: what the guest wrote on its serial console in its last run, then what the hypervisor said of that run.
@@ -43,6 +44,8 @@ export type Bridged = {
 //   there, or whose size cannot be read, is a failure.
 // - `exec`: runs a command in a running guest; a guest that is not there is `missing`.
 // - `interface`: the Mac's default network interface, empty when it has none.
+// - `neighbours`: the entries of the Mac's table of neighbours on the interface given for the guest's own hardware
+//   address, each with the seconds it has left; a table or an address that cannot be read is a failure.
 export type Technology = {
     readonly address: (
         context: Context,
@@ -59,6 +62,11 @@ export type Technology = {
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
+    readonly neighbours: (
+        context: Context,
+        name: string,
+        onto: string,
+    ) => Promise<readonly Neighbour[]>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;

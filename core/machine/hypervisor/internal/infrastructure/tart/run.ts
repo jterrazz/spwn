@@ -6,7 +6,7 @@ import type {
     Runner,
 } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { environment, route } from './home.ts';
+import { environment, neighbour, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
 import { refusal } from './said.ts';
@@ -75,6 +75,16 @@ export class Runs {
             args: ['-n', 'get', 'default'],
             env: environment(this.folder),
             program: route,
+        });
+    }
+
+    // value: what the Mac's table of neighbours says on one interface, numbers alone, with the time each entry has left,
+    // by the system's own program.
+    async neighbours(context: Context, onto: string): Promise<Ran> {
+        return await this.#runner.run(context, {
+            args: ['-anl', '-i', onto],
+            env: environment(this.folder),
+            program: neighbour,
         });
     }
 }

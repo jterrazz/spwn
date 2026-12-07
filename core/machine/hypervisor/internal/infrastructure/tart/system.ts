@@ -89,6 +89,25 @@ export async function sizeOf(
     };
 }
 
+// invariant: a guest's hardware address is read at each asking from the configuration `tart` wrote for it, its
+// `macAddress`, the one `tart set --random-mac` drew; a configuration that holds none is a failure, never a guess.
+export async function hardwareOf(
+    context: Context,
+    files: Files | undefined,
+    name: string,
+): Promise<string> {
+    if (files === undefined) {
+        throw new Error(`tart get ${name}: no folder of data to read its hardware address in`);
+    }
+    const config = await written(context, files, name, 'get');
+    const address: unknown =
+        typeof config === 'object' && config !== null ? Reflect.get(config, 'macAddress') : undefined;
+    if (typeof address !== 'string' || address === '') {
+        throw new Error(`tart get ${name}: its configuration holds no hardware address`);
+    }
+    return address;
+}
+
 // invariant: a guest's system is read from the configuration `tart` wrote for it in the engine's own folder of guests,
 // `vms/<name>/config.json` inside the folder of machines; a system that cannot be read, or one this build does not
 // run, is a failure, never a guess.
