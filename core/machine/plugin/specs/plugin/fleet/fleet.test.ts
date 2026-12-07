@@ -14,7 +14,7 @@ import { bunInstaller, rootOf, served } from '../__setup__/world.adapter.ts';
 const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
-// value: the files of studio-fleet's main at 67e065ab8f180a7345f9c037f71c602d5dce1e05 that `@fleet/linux-dev` reads:
+// value: the files of studio-fleet's main at aaebca6bc2f94390793d4b7402a507c5fe9fd295 that `@fleet/linux-dev` reads:
 // the Machinefile, its packs and the plugins of the fleet they name, copied as they are.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
@@ -166,11 +166,12 @@ describe('fleet', () => {
         ]);
     });
 
-    // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans on a
-    // fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment 199,
-    // EXACT-LATER); its apply is refused whole, before any step runs, by the one script of the fleet that calls sudo
-    // itself, as every step that is no admin step is judged.
-    test('the packs of @fleet/linux-dev plan on a fresh Ubuntu with no Bun, and gate-host, which calls sudo, refuses the apply before anything runs', async () => {
+    // invariant: the whole Machinefile of the fleet's Linux bench, its packs and the fleet's plugins they name, plans and
+    // applies on a fresh Ubuntu of the world, which holds no Bun until the plan's own step installs it (plan amendment
+    // 199, EXACT-LATER): agent-browser's name is asked of Bun once the plan's own step installed it, and installed at
+    // the version it answered; the gate host's root part runs through the one port of root, as the admin step the
+    // plan authorized, before its user part runs as the user (plan amendment 200).
+    test('the whole of @fleet/linux-dev plans and applies on a fresh Ubuntu with no Bun', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds the store and the fleet's plugins and packs
         const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, filesOf('packs'));
 
@@ -180,37 +181,19 @@ describe('fleet', () => {
             readOf('machinefiles/linux-dev.yaml').packs ?? [],
         );
 
-        // Then - the plan holds agent-browser's step checked once Bun is installed; the apply ran nothing
+        // Then - every step ran in order, the gate host's two parts among them, agent-browser's after Bun's installer
+        // and at the version Bun answered
         expect(prepared.steps.map((step) => step.does())).toContain(checkedLater);
-        expect([failed?.message, done, [...dev.held]]).toStrictEqual([
-            'plugins.escalates: @fleet/gate-host: run the install script of @fleet/gate-host',
-            [],
-            [],
-        ]);
-    });
-
-    // invariant: every other plugin of the fleet's Linux bench applies on a fresh Ubuntu of the world with no Bun:
-    // agent-browser's name is asked of Bun once the plan's own step installed it, and installed at the version it
-    // answered (plan amendment 199, EXACT-LATER).
-    test('the packs of @fleet/linux-dev but gate-host plan and apply on a fresh Ubuntu with no Bun', async () => {
-        // Given - a fresh Ubuntu of the world, its Library the store and the fleet, the bench's pack without gate-host
-        const packs = new Map(filesOf('packs'));
-        packs.set(
-            '@fleet/linux-bench',
-            (packs.get('@fleet/linux-bench') ?? '').replace("    - '@fleet/gate-host'\n", ''),
-        );
-        const dev = inWorld('linux', { beside: filesOf('plugins'), store: true }, packs);
-
-        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
-        const [prepared, done, failed] = await applied(
-            dev,
-            readOf('machinefiles/linux-dev.yaml').packs ?? [],
-        );
-
-        // Then - every step ran in order, agent-browser's after Bun's installer and at the version Bun answered
         const does = done.map((step) => step.does);
         expect([failed, does.length]).toStrictEqual([undefined, prepared.steps.length]);
-        expect(does.some((one) => one.includes('gate-host'))).toBe(false);
+        const root = prepared.steps.filter((step) => step.does().includes('gate-host'));
+        expect(root.map((step) => [step.does(), step.root()])).toStrictEqual([
+            ['run the install script of @fleet/gate-host-root', true],
+            ['run the install script of @fleet/gate-host', false],
+        ]);
+        expect(
+            does.indexOf('run the install script of @fleet/gate-host-root'),
+        ).toBeLessThan(does.indexOf('run the install script of @fleet/gate-host'));
         const installer = does.findIndex((one) =>
             one.startsWith('run the install script of @spwn/bun'),
         );
@@ -224,6 +207,35 @@ describe('fleet', () => {
         expect([dev.held.has('bun'), dev.held.has('bun:agent-browser@1.0.0')]).toStrictEqual([
             true,
             true,
+        ]);
+    });
+
+    // invariant: the gate host's root part reaches root only as the admin step its `needs: sudo` makes it; the same
+    // script run as the user refuses the whole apply before any step runs, as every step that is no admin step is
+    // judged (plan amendment 200).
+    test('the gate host root part run as the user refuses the apply of @fleet/linux-dev before anything runs', async () => {
+        // Given - the fleet's plugins, gate-host-root's method without its `needs: sudo`
+        const plugins = new Map(filesOf('plugins'));
+        plugins.set(
+            '@fleet/gate-host-root',
+            (plugins.get('@fleet/gate-host-root') ?? '').replace(
+                '          needs:\n              - sudo\n',
+                '',
+            ),
+        );
+        const dev = inWorld('linux', { beside: plugins, store: true }, filesOf('packs'));
+
+        // When - the key `packs` of @fleet/linux-dev is prepared and carried out on it
+        const [, done, failed] = await applied(
+            dev,
+            readOf('machinefiles/linux-dev.yaml').packs ?? [],
+        );
+
+        // Then - the apply is refused by the escalation guard; nothing ran, the machine holds nothing
+        expect([failed?.message, done, [...dev.held]]).toStrictEqual([
+            'plugins.escalates: @fleet/gate-host-root: run the install script of @fleet/gate-host-root',
+            [],
+            [],
         ]);
     });
 });
