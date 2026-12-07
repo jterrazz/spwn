@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'The pinned languages every gate needs, through mise: Go 1.27.3, Node 24.22.2, Bun 1.4.4 and Rust 1.100.1 (rustup brings no toolchain of its own).'
+summary: 'The pinned languages every gate needs, through mise, on Linux and on macOS: Go 1.27.3, Node 24.22.2, Bun 1.4.5 and Rust 1.100.1 with the aarch64-apple-darwin target (rustup brings no toolchain of its own).'
 requires:
     - '@spwn/mise'
     - '@spwn/rustup'
@@ -15,9 +15,25 @@ app:
                   go_set_gobin = false
 
                   [tools]
-                  bun = "1.4.4"
+                  bun = "1.4.5"
                   go = "1.27.3"
                   node = "24.22.2"
-                  rust = "1.100.1"
+                  rust = { version = "1.100.1", targets = "aarch64-apple-darwin" }
+                  TOML
+                  "$HOME/.local/bin/mise" install -y
+        - os: macos
+          script:
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.config/mise"
+                  cat > "$HOME/.config/mise/config.toml" <<'TOML'
+                  [settings]
+                  go_set_gobin = false
+
+                  [tools]
+                  bun = "1.4.5"
+                  go = "1.27.3"
+                  node = "24.22.2"
+                  rust = { version = "1.100.1", targets = "aarch64-apple-darwin" }
                   TOML
                   "$HOME/.local/bin/mise" install -y

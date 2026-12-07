@@ -29,10 +29,18 @@ const fromRelease: ReadonlyMap<string, string> = new Map([
     ['uv', 'https://github.com/astral-sh/uv/releases/download/0.13.13/'],
 ]);
 
+// value: the generic tools a Mac installs in the home from a release of their own makers, for Apple's arm64, each
+// fetched from exactly this release and checked by its sha256 (plan amendment 210).
+const onAMac: ReadonlyMap<string, string> = new Map([
+    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-macos-arm64.tar.gz'],
+    ['rustup', 'https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init'],
+]);
+
 // value: what the spec reads of a method of a plugin: its system, its needs and its way.
 type Method = {
     readonly apt?: readonly string[];
     readonly family?: string;
+    readonly os?: string;
     readonly needs?: readonly string[];
     readonly script?: { readonly run?: string; readonly url?: string };
 };
@@ -82,7 +90,9 @@ describe('generic', () => {
             name,
             refusals,
             manifest?.internal ?? false,
-            manifest?.app?.methods.map((method) => [method.family, method.needs, method.apt]),
+            manifest?.app?.methods
+                .filter((method) => method.os === undefined)
+                .map((method) => [method.family, method.needs, method.apt]),
         ]);
 
         // Then - none is refused, none is plumbing, and each names its packages alone
@@ -103,9 +113,9 @@ describe('generic', () => {
         // Given - each generic tool a release installs, read from the store
         const read = [...fromRelease.keys()].map((name) => [name, readOf(name)] as const);
 
-        // When - each one's methods are read
+        // When - each one's methods for Linux are read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = manifest?.app?.methods ?? [];
+            const methods = (manifest?.app?.methods ?? []).filter((method) => method.os === undefined);
             const [first] = methods;
             const script = first?.script ?? {};
             return [
@@ -122,6 +132,35 @@ describe('generic', () => {
         // Then - none is refused, and each has one Linux method, its release written in it, run as the user
         expect(said).toStrictEqual(
             [...fromRelease.keys()].map((name) => [name, [], 1, 'linux', [], undefined, true]),
+        );
+    });
+
+    // invariant: the generic tools a Mac's gates need in the home, mise and rustup, each install on macOS its maker's
+    // release for Apple's arm64 alone, written in the method, fetched from that exact release and checked by its sha256
+    // before anything is written, never as root (plan amendment 210: the build Mac's gate toolchain).
+    test('every generic tool a Mac installs in the home installs a release of its maker for arm64 written in its method, checked by its sum, never as root', () => {
+        // Given - mise and rustup, read from the store
+        const read = [...onAMac.keys()].map((name) => [name, readOf(name)] as const);
+
+        // When - each one's macOS method is read
+        const said = read.map(([name, { manifest, refusals }]) => {
+            const methods = (manifest?.app?.methods ?? []).filter((method) => method.os === 'macos');
+            const run = methods[0]?.script?.run ?? '';
+            return [
+                name,
+                refusals,
+                methods.length,
+                methods[0]?.needs ?? [],
+                methods[0]?.script?.url,
+                run.includes(onAMac.get(name) ?? ' '),
+                run.includes('shasum -a 256'),
+                /want=[0-9a-f]{64}\b/u.test(run),
+            ];
+        });
+
+        // Then - one macOS method each, its release and its sum written in it, run as the user
+        expect(said).toStrictEqual(
+            [...onAMac.keys()].map((name) => [name, [], 1, [], undefined, true, true, true]),
         );
     });
 });

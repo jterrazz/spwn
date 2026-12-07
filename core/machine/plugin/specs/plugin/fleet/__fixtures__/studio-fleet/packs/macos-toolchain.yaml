@@ -1,0 +1,5 @@
+kind: pack
+summary: 'The gate toolchain of a macOS machine: the pinned languages through mise (Rust with its darwin target, Node, Bun) and pnpm.'
+plugins:
+    - '@fleet/mise-toolchain'
+    - '@fleet/pnpm-corepack'
