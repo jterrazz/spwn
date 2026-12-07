@@ -8,11 +8,28 @@ export const devAndLab: readonly Laid[] = [
     { name: 'lab', running: false },
 ];
 
-// value: guests whose `motd` says its word of welcome, as the oracle's machines answer it; any other command is one
-// the guest does not have.
+// value: the words a guest's own shell is asked to run a command from the home of its user with, as a setting's step
+// runs (plan amendment 203 (b)).
+const fromHome = [
+    'sh',
+    '-c',
+    'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"',
+    'sh',
+];
+
+function homeless(command: readonly string[]): readonly string[] {
+    return fromHome.every((word, at) => command[at] === word)
+        ? command.slice(fromHome.length)
+        : command;
+}
+
+// value: guests whose `motd` says its word of welcome, as the oracle's machines answer it, asked bare or from the home
+// through the guest's shell; any other command is one the guest does not have.
 export const welcoming: Guests = {
     answers: (_name, command) =>
-        command.join(' ') === 'motd' ? { errors: '', exit: 0, output: 'welcome\n' } : undefined,
+        homeless(command).join(' ') === 'motd'
+            ? { errors: '', exit: 0, output: 'welcome\n' }
+            : undefined,
 };
 
 // value: a command told, and what it ended on, wrote and refused.
