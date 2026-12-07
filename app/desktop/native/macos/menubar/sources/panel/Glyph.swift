@@ -1,7 +1,8 @@
 import AppKit
 
-// invariant: the item's mark is M2 Plein, the silhouette of the Dock icon B Écho filled with its eye knocked out, drawn
-// invariant: from the SVGs of `icons/source/` point for point in an 18 pt frame, black on alpha, a template macOS tints
+// invariant: the item's mark is S3b's front silhouette, the Dock icon of round 15 filled with its eye knocked out, its
+// invariant: cloth hem's waves deepened to read at 16 px (the owner's pick of 2026-12-07), drawn from the SVGs of
+// invariant: `icons/source/` point for point in an 18 pt frame, black on alpha, a template macOS tints
 // invariant: for the bar it sits in. It has four forms and never a number: the ghost alone; with a dot at its bottom
 // invariant: right corner when something needs you, whatever the count; with three dots knocked out in turn in place of
 // invariant: its eye while an operation runs; dimmed and slashed when no engine answers. Each form is drawn at 18 pt,
@@ -26,16 +27,32 @@ public enum Glyph {
     static let waveRow: CGFloat = 7.772
     static let waveRadius: CGFloat = 1.48
 
-    // value: the ghost on the 18 pt frame: its head's two cubics from the left wall to the right, and the hem of three
-    // value: lobes and two notches of one radius.
-    static let wall = (left: CGFloat(1.594), right: CGFloat(16.406), foot: CGFloat(15.519), shoulder: CGFloat(8.606))
-    static let crown = (top: CGFloat(1.2), reach: CGFloat(3.866), lean: CGFloat(4.26), lean2: CGFloat(13.74))
-    static let hem: CGFloat = 1.481
+    enum Edge {
+        case line(NSPoint)
+        case curve(NSPoint, NSPoint, NSPoint)
+    }
+
+    // value: the ghost on the 18 pt frame, from its left foot: up the flared left wall, the head's two cubics, down the
+    // value: right wall, then the hem from right to left, each cubic `(to, control 1, control 2)`: the right foot's lobe,
+    // value: two notches and two lobes growing toward the back, and the left foot curling up into the wall.
+    static let foot = NSPoint(x: 1.044, y: 14.39)
+    static let outline: [Edge] = [
+        .line(NSPoint(x: 1.778, y: 7.687)),
+        .curve(NSPoint(x: 9, y: 1.2), NSPoint(x: 1.778, y: 3.795), NSPoint(x: 4.667, y: 1.2)),
+        .curve(NSPoint(x: 16.222, y: 7.687), NSPoint(x: 13.333, y: 1.2), NSPoint(x: 16.222, y: 3.795)),
+        .line(NSPoint(x: 16.999, y: 14.39)),
+        .curve(NSPoint(x: 16.173, y: 15.646), NSPoint(x: 17.095, y: 15.212), NSPoint(x: 16.752, y: 15.646)),
+        .curve(NSPoint(x: 12.657, y: 13.561), NSPoint(x: 14.893, y: 15.646), NSPoint(x: 13.937, y: 13.561)),
+        .curve(NSPoint(x: 9.141, y: 16.323), NSPoint(x: 11.377, y: 13.561), NSPoint(x: 10.421, y: 16.323)),
+        .curve(NSPoint(x: 5.624, y: 13.41), NSPoint(x: 7.861, y: 16.323), NSPoint(x: 6.904, y: 13.41)),
+        .curve(NSPoint(x: 2.108, y: 17), NSPoint(x: 4.345, y: 13.41), NSPoint(x: 3.388, y: 17)),
+        .curve(NSPoint(x: 1.044, y: 14.39), NSPoint(x: 1.023, y: 17), NSPoint(x: 0.875, y: 15.931)),
+    ]
     // value: how far a curve may stray from its true line when flattened, in points: the default 0.6 cuts a corner of
     // value: a 16 px mark by a quarter of a pixel.
     static let flatness: CGFloat = 0.01
-    static let eye = NSPoint(x: 10.876, y: 7.372)
-    static let eyeRadius: CGFloat = 2.814
+    static let eye = NSPoint(x: 10.903, y: 6.822)
+    static let eyeRadius: CGFloat = 2.508
 
     // value: the need's dot at the ghost's bottom right corner, and the room cut around it so it reads apart from the body.
     static let dot = NSPoint(x: 15.1, y: 14.9)
@@ -103,25 +120,15 @@ public enum Glyph {
     }
 
     static func ghost(eye: Bool) {
-        let middle: CGFloat = 9
         let body = NSBezierPath()
-        body.move(to: NSPoint(x: wall.left, y: wall.foot))
-        body.line(to: NSPoint(x: wall.left, y: wall.shoulder))
-        body.curve(
-            to: NSPoint(x: middle, y: crown.top), controlPoint1: NSPoint(x: wall.left, y: crown.reach),
-            controlPoint2: NSPoint(x: crown.lean, y: crown.top)
-        )
-        body.curve(
-            to: NSPoint(x: wall.right, y: wall.shoulder), controlPoint1: NSPoint(x: crown.lean2, y: crown.top),
-            controlPoint2: NSPoint(x: wall.right, y: crown.reach)
-        )
-        body.line(to: NSPoint(x: wall.right, y: wall.foot))
-        let hemCenters: [CGFloat] = [14.925, 11.9625, 9, 6.0375, 3.075]
-        for (at, center) in hemCenters.enumerated() {
-            let lobe = at % 2 == 0
-            body.appendArc(
-                withCenter: NSPoint(x: center, y: wall.foot), radius: hem, startAngle: 0, endAngle: 180, clockwise: !lobe
-            )
+        body.move(to: foot)
+        for edge in outline {
+            switch edge {
+            case let .line(to):
+                body.line(to: to)
+            case let .curve(to, first, second):
+                body.curve(to: to, controlPoint1: first, controlPoint2: second)
+            }
         }
         body.close()
         body.flatness = flatness
