@@ -339,7 +339,9 @@ describe('pinned', () => {
         // Then - refused by name, and Homebrew installed nothing
         expect([
             told,
-            mac.ran.includes('env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --cask zed'),
+            mac.ran.includes(
+                'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --cask zed',
+            ),
         ]).toStrictEqual([
             [
                 2,

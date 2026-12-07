@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
-import { needing, simulation, users, widened } from '../domain/steps.ts';
+import { needing, simulation, users, widened } from '../domain/simulation.ts';
 
 async function asked(
     context: Context,
@@ -12,7 +12,9 @@ async function asked(
 ): Promise<string> {
     const ran = await machine.run(context, ...words).catch(() => undefined);
     if (ran?.exit !== 0) {
-        throw stepFailed.of(`${record.plugin}: ${words.join(' ')} (exit ${String(ran?.exit ?? 0)})`);
+        throw stepFailed.of(
+            `${record.plugin}: ${words.join(' ')} (exit ${String(ran?.exit ?? 0)})`,
+        );
     }
     return ran.output;
 }

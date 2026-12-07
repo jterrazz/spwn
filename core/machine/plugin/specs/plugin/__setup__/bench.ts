@@ -203,6 +203,9 @@ export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
 }
 
+// value: the words every step of Homebrew starts with: its refresh and its autoremove off.
+export const brewing = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew'];
+
 export const zed =
     "kind: plugin\nsummary: 'An editor.'\napp:\n    methods:\n        - os: macos\n          cask: zed\n";
 
@@ -228,7 +231,7 @@ export function aMac(
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
         .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
-        .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew', 'install', '--cask', 'zed')
+        .answer('', 0, ...brewing, 'install', '--cask', 'zed')
         .answer('', 0, 'sh', '-c', 'install-it')
         .answer(
             'sh: /usr/bin/osascript: Operation not permitted\n',

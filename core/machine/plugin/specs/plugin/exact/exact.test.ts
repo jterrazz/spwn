@@ -9,6 +9,7 @@ import {
     aptAnswers,
     archived,
     bench,
+    brewing,
     bunned,
     cask,
     confine,
@@ -197,7 +198,9 @@ describe('exact', () => {
             expect([
                 told,
                 [...rows.keys()],
-                mac.ran.includes('env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --cask zed'),
+                mac.ran.includes(
+                    'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --cask zed',
+                ),
             ]).toStrictEqual([
                 [2, '', 'plugins.no-such-package: zed: Homebrew holds no cask named exactly "zed"'],
                 [],
@@ -243,7 +246,7 @@ describe('exact', () => {
         // Given - a Mac whose Homebrew holds zed, recorded as installed by its cask
         const [mac, shelf] = aMac(confine);
         mac.answer('zed\n', 0, 'brew', 'list', '--cask')
-            .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew', 'upgrade', '--cask', 'zed')
+            .answer('', 0, ...brewing, 'upgrade', '--cask', 'zed')
             .answer('', 0, 'brew', 'upgrade', '--cask', 'zed');
         shelf.lay(
             'zed on mac',
