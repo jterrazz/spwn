@@ -89,7 +89,7 @@ describe('fetched', () => {
         expect([
             cask[0],
             cask[2],
-            machine.ran.includes('env HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask zed'),
+            machine.ran.includes('env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --cask zed'),
             machine.ran.some((line) => line.startsWith('/usr/bin/sandbox-exec')),
         ]).toStrictEqual([0, '', true, false]);
         expect([unconfined, bare.ran.some((line) => line.includes('install-it'))]).toStrictEqual([

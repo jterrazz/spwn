@@ -6,23 +6,40 @@ import type { Ran } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { named } from '../../../internal/domain/places.ts';
-import { confine, escalates, recordOf, Shelf } from '../__setup__/bench.ts';
+import { cask, confine, escalates, recordOf, Shelf, zed } from '../__setup__/bench.ts';
 
 const context = background();
 const encoder = new TextEncoder();
 
-const install = 'env HOMEBREW_NO_AUTO_UPDATE=1 brew install --formula ';
-const uninstall = 'brew uninstall --formula ';
-const kept = 'env HOMEBREW_NO_AUTOREMOVE=1 ';
+const brewing = 'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew ';
 const done: Ran = { exit: 0, output: '' };
 
-// value: a Mac of the proofs whose Homebrew holds formulae as kegs, as Homebrew 7.0.19 does (read on the macOS VM,
-// 2026-12-06): `brew list --formula` lists every keg, one a line; an install of a formula it holds pours nothing, and
-// of one it lacks pours it and each dependency it lacks, those marked as poured for another; an uninstall removes the
-// formula, then every keg poured for another, unless `HOMEBREW_NO_AUTOREMOVE` is set (`cmd/uninstall.rb:168`). Every
-// other command answers as it was told.
+// value: a step of Homebrew as the double reads it: the variables it runs with, its verb, a cask or a formula, a name.
+const stepped =
+    /^(?:env (?<env>(?:HOMEBREW_\w+=1 )+))?brew (?<verb>install|upgrade|uninstall) --(?<kind>cask|formula) (?<name>\S+)$/u;
+
+// value: what `brew list` prints of what it holds, one name a line.
+function listed(held: ReadonlySet<string>): Ran {
+    return {
+        exit: 0,
+        output: [...held]
+            .toSorted()
+            .map((one) => `${one}\n`)
+            .join(''),
+    };
+}
+
+// value: a Mac of the proofs whose Homebrew holds formulae as kegs and casks, as Homebrew 7.0.19 does (read on the
+// macOS VM, 2026-12-06 and 2026-12-07): `brew list --formula` and `brew list --cask` list them, one a line; an install
+// of a formula it holds pours nothing, and of one it lacks pours it and each dependency it lacks, those marked as
+// poured for another; `brew uses --installed` lists the kegs that need one; an uninstall of a formula another keg needs
+// is refused (`uninstall.rb`, `DependentsMessage`); and every install, upgrade or uninstall ends by removing each keg
+// poured for another that no keg needs any more, unless `HOMEBREW_NO_AUTOREMOVE` is set: the uninstall's own autoremove
+// (`cmd/uninstall.rb:168`), or the periodic `brew cleanup` an install or an upgrade runs once it is due
+// (`install.rb:351`, `cleanup.rb:466`), due on this Mac. Every other command answers as it was told.
 class Brewed extends Machine {
     readonly kegs = new Set<string>();
+    readonly casks = new Set<string>();
     readonly #poured = new Set<string>();
     readonly #needs = new Map<string, readonly string[]>();
 
@@ -49,31 +66,66 @@ class Brewed extends Machine {
         return this;
     }
 
+    // value: a keg Homebrew poured for a formula since removed, which no keg needs any more.
+    orphan(keg: string): this {
+        this.kegs.add(keg);
+        this.#poured.add(keg);
+        return this;
+    }
+
     #brewed(line: string): Ran | undefined {
         if (line === 'brew list --formula') {
-            return {
-                exit: 0,
-                output: [...this.kegs]
-                    .toSorted()
-                    .map((keg) => `${keg}\n`)
-                    .join(''),
-            };
+            return listed(this.kegs);
         }
-        if (line.startsWith(install)) {
-            this.#pour(line.slice(install.length));
-            return done;
+        if (line === 'brew list --cask') {
+            return listed(this.casks);
         }
-        const at = line.indexOf(uninstall);
-        if (at === -1) {
+        const used = /^brew uses --installed (?<keg>\S+)$/u.exec(line)?.groups?.keg;
+        if (used !== undefined) {
+            return listed(new Set(this.#users(used)));
+        }
+        const step = stepped.exec(line)?.groups;
+        if (step === undefined) {
             return undefined;
         }
-        this.kegs.delete(line.slice(at + uninstall.length));
-        if (!line.startsWith(kept)) {
-            for (const keg of this.#poured) {
+        const { env = '', kind = '', name = '', verb = '' } = step;
+        const users = this.#users(name);
+        if (kind === 'formula' && verb === 'uninstall' && users.length > 0) {
+            return {
+                exit: 1,
+                output: `Error: Refusing to uninstall /opt/homebrew/Cellar/${name}/1.8.2\nbecause it is required by ${users.join(' and ')}, which is currently installed.\n`,
+            };
+        }
+        this.#stepped(kind, verb, name);
+        if (!env.includes('HOMEBREW_NO_AUTOREMOVE=1')) {
+            this.#autoremove();
+        }
+        return done;
+    }
+
+    #stepped(kind: string, verb: string, name: string): void {
+        const held = kind === 'cask' ? this.casks : this.kegs;
+        if (verb === 'uninstall') {
+            held.delete(name);
+            return;
+        }
+        if (kind === 'cask') {
+            this.casks.add(name);
+            return;
+        }
+        this.#pour(name);
+    }
+
+    #users(keg: string): readonly string[] {
+        return [...this.kegs].filter((one) => (this.#needs.get(one) ?? []).includes(keg)).toSorted();
+    }
+
+    #autoremove(): void {
+        for (const keg of this.#poured) {
+            if (this.#users(keg).length === 0) {
                 this.kegs.delete(keg);
             }
         }
-        return done;
     }
 
     #pour(keg: string): void {
@@ -103,35 +155,38 @@ function formula(name: string, full = name, stable = '1.8.2'): string {
 }
 
 const asked = ['brew', 'info', '--formula', '--json=v2', 'jq'] as const;
-const poured = 'env HOMEBREW_NO_AUTO_UPDATE=1 brew install --formula jq';
-const removed = 'env HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula jq';
+const poured = `${brewing}install --formula jq`;
+const removed = `${brewing}uninstall --formula jq`;
 
-// value: a Mac of the proofs with Homebrew, whose one plugin `jq` installs the formula jq, which pours oniguruma with
-// it; scripts run there confined.
+const manifests = new Map([
+    ['jq', jq],
+    ['zed', zed],
+]);
+
+// value: a Mac of the proofs with Homebrew, whose plugin `jq` installs the formula jq, which pours oniguruma with it,
+// and whose plugin `zed` installs the cask zed; scripts run there confined.
 function aMac(): readonly [Brewed, Shelf] {
     const shelf = new Shelf();
     const part = compose({
         confine,
         escalates,
-        plugin: async (_context, name) =>
-            await Promise.resolve(
-                name === 'jq'
-                    ? ([encoder.encode(jq), true] as const)
-                    : ([new Uint8Array(), false] as const),
-            ),
-        plugins: async () => await Promise.resolve(['jq']),
+        plugin: async (_context, name) => {
+            const raw = manifests.get(name);
+            return await Promise.resolve([encoder.encode(raw ?? ''), raw !== undefined] as const);
+        },
+        plugins: async () => await Promise.resolve([...manifests.keys()]),
         shelf,
     });
     const mac = new Brewed('mac', part)
         .pours('jq', 'oniguruma')
         .answer('Darwin\n', 0, 'uname', '-s')
-        .answer('', 0, 'brew', 'list', '--cask')
+        .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
         .answer(formula('jq'), 0, ...asked);
     return [mac, shelf];
 }
 
-function on(verb: string): readonly string[] {
-    return ['plugins', verb, '--on', 'mac', 'jq', '--confirm', 'jq'];
+function on(verb: string, plugin = 'jq'): readonly string[] {
+    return ['plugins', verb, '--on', 'mac', plugin, '--confirm', plugin];
 }
 
 describe('formula', () => {
@@ -294,16 +349,87 @@ describe('formula', () => {
         // Given - jq installed on a Mac
         const [mac] = aMac();
         await mac.command(...on('install'));
-        mac.answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'upgrade', '--formula', 'jq');
 
         // When - jq is updated
         const [exit, , told] = await mac.command(...on('update'));
 
-        // Then - the upgrade asked the formula, with Homebrew's auto-update off
+        // Then - the upgrade asked the formula, with Homebrew's auto-update and its autoremove off
         expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([
             0,
             '',
-            ['env HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade --formula jq'],
+            [`${brewing}upgrade --formula jq`],
+        ]);
+    });
+
+    // invariant: no step of Homebrew removes a keg its record does not hold: every install, upgrade and uninstall runs
+    // with Homebrew's autoremove off, so neither the uninstall's own nor the periodic `brew cleanup` an install or an
+    // upgrade runs once it is due takes a keg the owner keeps that no formula needs any more.
+    test('an install and an update of a formula leave a keg no formula needs, which the cleanup Homebrew runs after them would autoremove', async () => {
+        // Given - a Mac that holds libyaml, poured once for a formula since removed, whose periodic cleanup is due
+        const [mac] = aMac();
+        mac.orphan('libyaml');
+
+        // When - jq is installed, then updated
+        const [installed] = await mac.command(...on('install'));
+        const [updated] = await mac.command(...on('update'));
+
+        // Then - libyaml is still there
+        expect([installed, updated, [...mac.kegs].toSorted()]).toStrictEqual([
+            0,
+            0,
+            ['jq', 'libyaml', 'oniguruma'],
+        ]);
+    });
+
+    test("a cask's install and removal leave a keg no formula needs: Homebrew's autoremove is off for a cask's steps too", async () => {
+        // Given - a Mac that holds libyaml, poured once for a formula since removed
+        const [mac] = aMac();
+        mac.orphan('libyaml');
+
+        // When - zed is installed, then removed
+        const [installed] = await mac.command(...on('install', 'zed'));
+        const [taken] = await mac.command(...on('remove', 'zed'));
+
+        // Then - the cask came and went with the autoremove off, and libyaml stayed
+        expect([
+            installed,
+            taken,
+            mac.ran.filter((line) => line.includes(' --cask zed') && !line.includes(' info ')),
+            [...mac.casks],
+            [...mac.kegs],
+        ]).toStrictEqual([
+            0,
+            0,
+            [`${brewing}install --cask zed`, `${brewing}uninstall --cask zed`],
+            [],
+            ['libyaml'],
+        ]);
+    });
+
+    // invariant: a formula's removal asks Homebrew first which formulae and casks the machine holds need it (`brew uses
+    // --installed`); one that another needs is refused before any step, by the names of those that need it, and its
+    // record is kept, since Homebrew would refuse the uninstall itself.
+    test('a formula another formula has come to need is not removed: the refusal names the formula that needs it, and nothing runs', async () => {
+        // Given - jq installed by its plugin, then yq, the owner's, which needs jq
+        const [mac, shelf] = aMac();
+        await mac.command(...on('install'));
+        mac.pours('yq', 'jq').kegs.add('yq');
+
+        // When - jq is removed on the owner's word
+        const told = await mac.command(...on('remove'));
+        const record = await recordOf(shelf, context, 'jq', 'mac');
+
+        // Then - refused by the name of yq; nothing was uninstalled, and the record still holds jq
+        expect([
+            told,
+            mac.ran.some((line) => line.includes('uninstall')),
+            [...mac.kegs].toSorted(),
+            record?.names,
+        ]).toStrictEqual([
+            [2, '', 'plugins.still-required: jq: jq is required by yq, which the machine holds'],
+            false,
+            ['jq', 'oniguruma', 'yq'],
+            ['jq'],
         ]);
     });
 });

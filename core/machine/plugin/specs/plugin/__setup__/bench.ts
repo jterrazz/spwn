@@ -228,7 +228,7 @@ export function aMac(
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
         .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
-        .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'install', '--cask', 'zed')
+        .answer('', 0, 'env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew', 'install', '--cask', 'zed')
         .answer('', 0, 'sh', '-c', 'install-it')
         .answer(
             'sh: /usr/bin/osascript: Operation not permitted\n',
