@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { oracle } from '../../__setup__/oracle.ts';
-import { frozenAt } from '../../__setup__/sum.ts';
 import {
     addedOf,
     frozenStore,
@@ -13,6 +12,7 @@ import {
     storeOut,
     unfrozen,
 } from '../../__setup__/store.ts';
+import { frozenAt } from '../../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const made: string[] = [];
@@ -154,7 +154,10 @@ describe('store', () => {
     test('make oracle-shared copies the images of the frozen store alone into the oracle, at their frozen bytes, an image added after the freeze left out', () => {
         // Given - a clone of this tree at its commit, whose store holds an image added after the freeze beside its own
         const clone = cloned();
-        writeFileSync(join(clone, 'store/images/late.yaml'), 'kind: image\nsummary: Added after.\n');
+        writeFileSync(
+            join(clone, 'store/images/late.yaml'),
+            'kind: image\nsummary: Added after.\n',
+        );
 
         // When - the oracle's data is copied, by this tree's Makefile run in the clone
         const run = shared(clone);
