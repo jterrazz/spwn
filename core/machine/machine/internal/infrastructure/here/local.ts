@@ -19,12 +19,10 @@ const npmQuiet = 'NPM_CONFIG_UPDATE_NOTIFIER=false';
 const unfound = 127;
 
 // value: the folders a program of a guest is found in, fixed and never read from the guest's environment, as This Mac's
-// are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, mise's shims and Bun's
-// global commands among them, since a command Bun installs is written for the node mise gives (plan amendment 204),
-// then the package managers, then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds
-// none of the user's own.
+// are (plan amendment 159): the user's own and the ones Spwn's plugins install into first, then the package managers,
+// then the system's. `tart exec` hands a command the PATH of the guest's agent, which holds none of the user's own.
 const guestFolders =
-    '$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
+    '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.

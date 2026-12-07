@@ -91,7 +91,7 @@ describe('begun', () => {
 
         // Then - begun after the kill; then the script ran again as root, and the record is settled
         expect([killed?.message, begun?.begun]).toStrictEqual([
-            'plugins.root-unsupervised: dev: system.root-unsupervised: sh',
+            'plugins.root-unsupervised: dev: system.root-unsupervised: /bin/sh',
             true,
         ]);
         expect([failed, root.ran, record?.begun, record?.names]).toStrictEqual([

@@ -7,7 +7,19 @@ import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
-import { heldOf } from './reading.ts';
+
+// value: the names of the global packages Bun holds, as `bun pm ls -g` prints them, asked as the user through the
+// guest's fixed folders, Bun's own among them: each line after the branch of its tree read as `name@version`, a scoped
+// `@scope/name` whole; none when Bun cannot answer (plan amendment 204 (c)).
+async function bunGlobals(context: Context, machine: Machine): Promise<readonly string[]> {
+    const listed = await machine.run(context, 'bun', 'pm', 'ls', '-g').catch(() => undefined);
+    const lines = listed?.exit === 0 ? listed.output.split('\n') : [];
+    return lines.flatMap((line) => {
+        const entry = /^[└├]── (?<entry>\S+)$/u.exec(line.trim())?.groups?.entry ?? '';
+        const at = entry.lastIndexOf('@');
+        return at > 0 ? [entry.slice(0, at)] : [];
+    });
+}
 
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
 // the Library gave of it.
@@ -65,8 +77,8 @@ export async function actsOf(
         return deferred(one, by, asking);
     }
     if (by === 'bun' && asking.length > 0) {
-        const holds = await heldOf(context, machine, by, asking);
-        if (asking.every(holds)) {
+        const globals = await bunGlobals(context, machine);
+        if (asking.every((name) => globals.includes(name))) {
             return [];
         }
     }

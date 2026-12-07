@@ -75,7 +75,12 @@ describe('install', () => {
         const after = await dev.command(...updating('tool'));
 
         // Then - refused twice before anything ran; named again it runs, records the new source, and updates
-        expect([updated, reached, asked, refusedRan.includes('/bin/sh -c install-it')]).toStrictEqual([
+        expect([
+            updated,
+            reached,
+            asked,
+            refusedRan.includes('/bin/sh -c install-it'),
+        ]).toStrictEqual([
             [2, '', 'plugins.source-changed: tool'],
             [2, '', 'plugins.source-changed: tool'],
             1,
@@ -245,7 +250,11 @@ describe('install', () => {
         const told = await dev.command(...installing('climber'));
 
         // Then - it is refused, root was not asked, and no shell ran
-        expect([told, root.asked, dev.ran.filter((line) => line.startsWith('/bin/sh '))]).toStrictEqual([
+        expect([
+            told,
+            root.asked,
+            dev.ran.filter((line) => line.startsWith('/bin/sh ')),
+        ]).toStrictEqual([
             [2, '', 'plugins.escalates: climber: run the install script of climber'],
             [],
             [],

@@ -221,25 +221,22 @@ describe('later', () => {
         ['another package', 'bun:agent-browser-cli@2.0.0', 0],
         ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
         ['a list Bun could not read', 'bun:agent-browser@1.0.0', 1],
-    ])(
-        'a plugin by Bun is planned when Bun lists %s',
-        async (_what, listed, exit) => {
-            // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
-            const dev = inWorld('linux');
-            await withBun(dev);
-            dev.held.add(listed);
-            dev.listExit = exit;
+    ])('a plugin by Bun is planned when Bun lists %s', async (_what, listed, exit) => {
+        // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
+        const dev = inWorld('linux');
+        await withBun(dev);
+        dev.held.add(listed);
+        dev.listExit = exit;
 
-            // When - agent-browser is planned
-            const [planExit, answered] = await planOf(dev, browser);
+        // When - agent-browser is planned
+        const [planExit, answered] = await planOf(dev, browser);
 
-            // Then - its install is planned
-            expect([planExit, doesOf(answered)]).toStrictEqual([
-                0,
-                ['install agent-browser (1.0.0) with bun for @spwn/agent-browser'],
-            ]);
-        },
-    );
+        // Then - its install is planned
+        expect([planExit, doesOf(answered)]).toStrictEqual([
+            0,
+            ['install agent-browser (1.0.0) with bun for @spwn/agent-browser'],
+        ]);
+    });
 
     // invariant: a Machinefile's key carries the same plan, at an apply and at night alike: the check runs just before
     // the step, and a refusal stops the carry there, saying what ran.
