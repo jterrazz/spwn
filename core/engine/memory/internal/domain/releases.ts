@@ -49,22 +49,19 @@ function fieldsOf(document: Uint8Array): Readonly<Record<string, unknown>> | und
     }
 }
 
-// invariant: the creation of every machine the memory holds a record of, by its id, which formula keyed its records
-// by, and by its name, for a row a rename carried under it; an id wins over another machine's name: the id, an `@`,
-// then the digits of when its record was written; This Mac's own, by its name.
+// invariant: the creation of every machine the memory holds a record of, by its id alone, which formula keyed every
+// record by, since a rename writes the name in the machine's record alone: the id, an `@`, then the digits of when
+// its record was written; This Mac's own, by its name. A name is never a way in, so a row of a machine deleted is
+// never handed to a live machine that took its name.
 function creations(rows: Rows): ReadonlyMap<string, string> {
-    const born: (readonly [id: string, name: string, creation: string])[] = [];
+    const born: (readonly [id: string, creation: string])[] = [];
     for (const row of rows.list('machine.machines')) {
-        const { id, made, name } = fieldsOf(row.document) ?? {};
-        if (typeof id === 'string' && typeof made === 'string' && typeof name === 'string') {
-            born.push([id, name, `${id}@${made.replaceAll(/[^0-9TZ]/gu, '')}`]);
+        const { id, made } = fieldsOf(row.document) ?? {};
+        if (typeof id === 'string' && typeof made === 'string') {
+            born.push([id, `${id}@${made.replaceAll(/[^0-9TZ]/gu, '')}`]);
         }
     }
-    return new Map([
-        ...born.map(([, name, creation]) => [name, creation] as const),
-        ...born.map(([id, , creation]) => [id, creation] as const),
-        ['This Mac', 'this-mac'],
-    ]);
+    return new Map([...born, ['This Mac', 'this-mac']]);
 }
 
 // value: where a row of a store about machines names its machine, and the key and the document it takes under the
