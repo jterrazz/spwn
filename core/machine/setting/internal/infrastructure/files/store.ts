@@ -11,13 +11,13 @@ import type { Shelf, Values } from '../../application/gateway/contract.ts';
 import type { Declared } from '../../domain/setting.ts';
 
 // value: the most bytes a declaration or a file of values is read at.
-const most = 1_048_576;
+export const most = 1_048_576;
 
 // value: the folder the values of each machine are kept in.
 const folder = '.spwn/settings';
 
 // value: whether the door said the name is not there, the file or a folder on its way.
-function missing(error: unknown): boolean {
+export function missing(error: unknown): boolean {
     const code = held(error)?.mode.code;
     return code === noFile.code || code === noFolder.code;
 }
@@ -111,12 +111,15 @@ function valuesIn(read: Uint8Array): Map<string, string> {
 
 // value: the settings of a project folder, read and written through the door of its files: the ones the plugins of
 // its store hold, each declared in the `store/plugins/<plugin>.yaml` of the plugin that holds it, and the values
-// kept in `.spwn/settings/<machine>.json`.
+// kept in `.spwn/settings/<machine>.json`, or in the folder given below the files, each machine by the word it is
+// handed.
 export class Store implements Shelf, Values {
     readonly #files: Files;
+    readonly #folder: string;
 
-    constructor(files: Files) {
+    constructor(files: Files, kept: string = folder) {
         this.#files = files;
+        this.#folder = kept;
     }
 
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
@@ -171,7 +174,7 @@ export class Store implements Shelf, Values {
     };
 
     #file(machine: string): string {
-        return `${folder}/${machine}.json`;
+        return `${this.#folder}/${machine}.json`;
     }
 
     async #values(machine: string): Promise<readonly [Map<string, string>, Seen]> {
@@ -201,7 +204,7 @@ export class Store implements Shelf, Values {
             );
         }
         const context = background();
-        await this.#files.make(context, folder);
+        await this.#files.make(context, this.#folder);
         await this.#files.write(context, this.#file(machine), { data, mode: 0o644, seen });
     }
 }

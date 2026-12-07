@@ -199,6 +199,9 @@ export async function composing(
     }
     const guests = await shippedOnce;
     const settings = await settingsOf(opened.local, { data: place.data, project: project.path });
+    if (settings instanceof FailureError) {
+        return settings;
+    }
     const grounds = groundsOf(given, made, { guests, local: opened.local, project, settings });
     return joined(
         composedOr(() =>

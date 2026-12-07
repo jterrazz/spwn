@@ -6,6 +6,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { sep } from 'node:path';
 
+import { foreign } from './modes.ts';
 import { composedOr } from './opening.ts';
 
 // invariant: the configuration of the engine is the configuration.yaml of the folder it starts in, read through that
@@ -26,17 +27,21 @@ export async function configured(
 }
 
 // invariant: an engine with no project, started in the root of the computer as the app starts it, keeps the values of
-// the settings of its machines in its data folder, never in `/`, as it keeps the owner's own files of the Library
-// there (plan amendments 138 (Q1) and 201); an engine started in a project keeps them in the project, as the oracle
-// does. A data folder the door cannot open keeps the project's.
+// the settings of its machines in its data folder, below `settings`, never in `/` (plan amendment 202); an engine
+// started in a project keeps them in the project, as the oracle does. A data folder the door cannot open refuses the
+// start, naming the folder: it never falls back to `/`.
 export async function settingsOf(
     local: Pick<Local, 'files'>,
     at: { readonly data: string; readonly project: string },
-): Promise<Awaited<ReturnType<Local['files']>> | undefined> {
-    if (at.project !== sep || at.data === '') {
+): Promise<Awaited<ReturnType<Local['files']>> | FailureError | undefined> {
+    if (at.project !== sep) {
         return undefined;
     }
-    return await local.files(at.data).catch(() => undefined);
+    try {
+        return await local.files(at.data);
+    } catch (error) {
+        return foreign.because(at.data, error);
+    }
 }
 
 // invariant: the link of this Mac is joined once the engine is composed, on every call it answers and their channels,

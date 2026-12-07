@@ -22,6 +22,7 @@ import { store as images, keyOf, locks, own as ownImages } from './machine/image
 import {
     behindTheMarker,
     computerNamed,
+    creationOf,
     homeOf,
     isUnmarked,
     listedFirst,
@@ -46,16 +47,14 @@ import {
 import { compose as overview } from './machine/overview/composition.ts';
 import { store as installs, compose as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { lead, compose as setting } from './machine/setting/composition.ts';
+import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
 import { here, owning, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for.
-export { type Guest, identified, login, reaches } from './machine/machine/composition.ts';
-
-// value: what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is
-// built in; and the images fetched alone, which no clash of a make's id may name.
-export { idOf } from './machine/machine/composition.ts';
+// value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for; and
+// what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is built in,
+// and the images fetched alone, which no clash of a make's id may name.
+export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
@@ -82,7 +81,7 @@ export type Grounds = {
     readonly mac?: boolean;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
-    // value: the folder the values of the settings are kept in, below `.spwn/settings`; the project's when none.
+    // value: the data folder of an engine with no project, its settings' values kept there (plan amendment 202).
     readonly settings?: Files;
     readonly state: string;
     readonly stores?: readonly Store[];
@@ -153,11 +152,12 @@ type Builds = {
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
-// invariant: the program's besides are asked once, with what every part gave.
-function besideOf(grounds: Grounds): (given: Given) => Besides {
-    let held: Besides | undefined;
+// invariant: the program's besides are asked once, with what every part gave, and what the setting brick keeps by.
+function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<typeof setting>[2] {
+    let held: ReturnType<ReturnType<typeof besideOf>> | undefined;
     return (given) => {
-        held ??= grounds.beside?.(given) ?? {};
+        const born = creationOf(given.shelf);
+        held ??= { ...grounds.beside?.(given), born, data: grounds.settings };
         return held;
     };
 }
@@ -192,8 +192,7 @@ function spaced(grounds: Grounds): Spaces {
             const ported = port(given.made);
             const { file, library, pack, plugin: reader, plugins: names } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const kept = grounds.settings ?? project;
-            const settings = setting(kept, given.effects, { plugin: reader, plugins: names });
+            const settings = setting(project, given.effects, besides(given));
             const plugins = plugin({
                 confine: confined,
                 escalates,
@@ -239,6 +238,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = behindTheMarker(home, opener(tartOf(grounds)));
     const owned = own({
         clock: reach.now,
+        ...(grounds.settings === undefined ? {} : { forget: forgetting(grounds.settings) }),
         home,
         key: reach.own,
         locks: locks(reach.shelf),

@@ -3,17 +3,31 @@ import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { defineKey } from '../../extension/key.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { get, set, unset } from './contract/settings.ts';
-import type { Homes, Plugins, Shelf, Values } from './internal/application/gateway/contract.ts';
+import type {
+    Born,
+    Homes,
+    Plugins,
+    Shelf,
+    Values,
+} from './internal/application/gateway/contract.ts';
 import { named, prepare } from './internal/application/key.ts';
 import { Settings } from './internal/application/settings.ts';
 import { lead as led, take } from './internal/domain/block.ts';
+import { forgotten, Kept } from './internal/infrastructure/files/kept.ts';
 import { Store } from './internal/infrastructure/files/store.ts';
 import { Library } from './internal/infrastructure/library/library.ts';
 
-export type { Homes, Plugins, Shelf, Values } from './internal/application/gateway/contract.ts';
+export type {
+    Born,
+    Homes,
+    Plugins,
+    Shelf,
+    Values,
+} from './internal/application/gateway/contract.ts';
 
 // value: the brick over the gateways it is handed: the door of each machine's home is asked of homes, and no homes is
 // a fleet whose homes have none.
@@ -58,20 +72,34 @@ export function over(
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every
 // plugin of the store that has one; it reaches for neither, and names none. A setting is found in the plugins of the
-// Library when the program hands them, as the plugin brick finds a plugin, and else in the store of the project; the
-// values are read and written through the door it is handed, below that folder alone. No door reaches the home of a
-// machine of the fleet yet, so a setting that keeps blocks is refused there, having written nothing.
+// Library when the program hands them, as the plugin brick finds a plugin, and else in the store of the project. The
+// values are kept in the data folder of an engine with no project when the program hands it, by the creation of each
+// machine (plan amendment 202), and else in the project's `.spwn/settings`, by its name, as the oracle keeps them;
+// each through the door it is handed, below that folder alone. No door reaches the home of a machine of the fleet yet,
+// so a setting that keeps blocks is refused there, having written nothing.
 
 export function compose(
     project: Files,
     given: readonly Effect[],
-    library: { readonly [Each in keyof Plugins]?: Plugins[Each] | undefined },
+    library: { readonly [Each in keyof Plugins]?: Plugins[Each] | undefined } & {
+        readonly born?: Born | undefined;
+        readonly data?: Files | undefined;
+    },
 ): Extension {
     const store = new Store(project);
-    const { plugin, plugins } = library;
+    const { born, data, plugin, plugins } = library;
     const shelf =
         plugin === undefined || plugins === undefined ? store : new Library({ plugin, plugins });
-    return over(shelf, store, undefined, given);
+    const values = data === undefined || born === undefined ? store : new Kept(data, born);
+    return over(shelf, values, undefined, given);
+}
+
+// value: the forgetting of the values an engine with no project kept in its data folder for every creation of a
+// machine, by its id, which the program asks once the machine is deleted (plan amendment 202).
+export function forgetting(data: Files): (context: Context, id: string) => Promise<void> {
+    return async (context, id) => {
+        await forgotten(data, context, id);
+    };
 }
 
 // value: a marked block of a space of the program led first in a text, and taken back from it, as a setting's block

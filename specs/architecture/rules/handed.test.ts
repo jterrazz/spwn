@@ -8,11 +8,11 @@ const core = fileURLToPath(new URL('../../../core/', import.meta.url));
 const composers: Readonly<Record<string, readonly string[]>> = {
     hypervisor: ['opener'],
     image: ['ownImages'],
-    machine: ['own', 'pairedMacs'],
+    machine: ['own', 'pairedMacs', 'creationOf'],
     machinefile: ['machinefile', 'baked', 'declared'],
     overview: ['overview'],
     plugin: ['plugin'],
-    setting: ['setting'],
+    setting: ['setting', 'forgetting'],
     setup: ['setup', 'here'],
 };
 

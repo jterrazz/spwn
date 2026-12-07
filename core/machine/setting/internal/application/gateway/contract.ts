@@ -22,6 +22,10 @@ export type Plugins = {
     readonly plugins: (context: Context) => Promise<readonly string[]>;
 };
 
+// value: the creation of a machine, by the name it is called now: a word its record keeps for as long as it lives,
+// which a machine made again under the same name never shares; a machine no record holds rejects.
+export type Born = (context: Context, machine: string) => Promise<string>;
+
 // value: the value each setting has on each machine: the one writer of what a setting is set to.
 export type Values = {
     readonly get: (

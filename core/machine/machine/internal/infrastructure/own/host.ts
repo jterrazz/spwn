@@ -47,6 +47,7 @@ export class Host {
     readonly boot: number;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
+    forget: ((context: Context, id: string) => Promise<void>) | undefined;
     // value: the owner's home, the only place a machine shares a folder of, and the folders of it no machine shares.
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
@@ -198,19 +199,20 @@ export class Host {
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
     // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
-    // its make is stopped.
+    // its make is stopped. Then what else the program keeps of it is forgotten, by its id (plan amendment 202).
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
         if (machine.state === 'not-made') {
             await unclaimed(context, this.book, machine.id);
-            return;
+        } else {
+            const opened = await this.open(context);
+            await opened.delete(context, name).catch((error: unknown) => {
+                throw is(error, guestRunning) ? running.of(name) : error;
+            });
+            await this.book.delete(context, name);
         }
-        const opened = await this.open(context);
-        await opened.delete(context, name).catch((error: unknown) => {
-            throw is(error, guestRunning) ? running.of(name) : error;
-        });
-        await this.book.delete(context, name);
+        await this.forget?.(context, machine.id);
     }
 
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
