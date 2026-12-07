@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { oracleFile } from '../../__setup__/oracle.ts';
 import { document, field } from './differential.ts';
-import { oracleFile } from './oracle.ts';
 
 // value: the file the desktop replays the engine from, which the oracle's `app/specs/recorded_test.go` writes and pins:
 // one line of the desktop each, as it asks it, beside the line the Go engine wrote back.

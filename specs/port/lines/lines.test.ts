@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { oracleFile } from '../../__setup__/oracle.ts';
 import { built } from '../__setup__/built.ts';
 import {
     askedUnanswered,
@@ -13,7 +14,6 @@ import {
     writtenAskings,
 } from '../__setup__/lines.ts';
 import type { Asking } from '../__setup__/lines.ts';
-import { oracleFile } from '../__setup__/oracle.ts';
 import { compact, recordings } from '../__setup__/recordings.ts';
 import type { Recorded } from '../__setup__/recordings.ts';
 import { writtenInputs } from '../__setup__/written.ts';

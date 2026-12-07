@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path';
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
+import { sumsOf, unmoved } from '../../__setup__/sum.ts';
 import { commandBy, held, owed } from '../__setup__/owing.ts';
-import { sumsOf, unmoved } from '../__setup__/sum.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const port = join(root, 'specs/port');

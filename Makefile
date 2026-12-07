@@ -20,6 +20,14 @@ export GOWORK := off
 # the oracle, so the Go reads the root's bytes and git keeps one copy.
 SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitignore)))
 
+# invariant: the oracle's store is `store/plugins` as git holds it at the commit the oracle is frozen at, which
+# `specs/__setup__/sum.ts` names alone (plan amendment 197): `oracle-shared` copies that set of files alone into
+# the oracle, so a plugin added to the store after the freeze is no file the oracle embeds, and a file the port changed
+# is kept at its frozen bytes under $(LEGACY_GO); the differential reads both engines without the added plugins
+# (`specs/__setup__/store.ts`).
+FROZEN_AT    := $(shell grep "^export const frozenAt = '" specs/__setup__/sum.ts | cut -d"'" -f2)
+FROZEN_STORE := $(CURDIR)/.artifacts/oracle-store.txt
+
 # invariant: the data of `specs/systems` the Go reads is owned by the package that plays it, `packages/test/systems`: the
 # Go embeds it from the same path under $(LEGACY_GO), and the copy takes it from its home, byte for byte, before every
 # build and every test of the oracle.
@@ -543,9 +551,15 @@ sshd-story: oracle-shared ## A guest reached under its pinned host key, its prog
 oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
 	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
 	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
+	mkdir -p $(dir $(FROZEN_STORE))
+	git ls-tree -r --name-only $(FROZEN_AT) -- store/plugins/ | LC_ALL=C sort > $(FROZEN_STORE)
+	test -s $(FROZEN_STORE) || { echo "refused: the store at the frozen commit $(FROZEN_AT) was not read" >&2; exit 2; }
 	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
 	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
 	find $(LEGACY_GO)/store -name '*.ts' -delete
+	cd $(LEGACY_GO) && find store/plugins -type f | LC_ALL=C sort | LC_ALL=C comm -23 - $(FROZEN_STORE) | tr '\n' '\0' | xargs -0r rm -f --
+	find $(LEGACY_GO)/store/plugins -type d -empty -delete
+	rm -f $(FROZEN_STORE)
 	rm -rf $(LEGACY_GO)/specs/systems/programs/git/cases/__fixtures__/identified
 	git ls-files -z -- $(addprefix $(LEGACY_GO)/,$(SHARED)) | xargs -0r git checkout --
 
