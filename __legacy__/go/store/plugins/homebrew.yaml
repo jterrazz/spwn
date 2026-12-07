@@ -1,0 +1,15 @@
+kind: plugin
+summary: 'What installs the others on macOS.'
+internal: true
+provides:
+    - brew
+app:
+    installs:
+        - cask
+    needs:
+        - sudo
+    methods:
+        - os: macos
+          path:
+              - /opt/homebrew/bin
+              - /usr/local/bin
