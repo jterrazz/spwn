@@ -47,11 +47,12 @@ async function building(): Promise<{ readonly on: Fleet; readonly rooted: string
     return { on, rooted };
 }
 
-// value: the record of the plugins installed on a machine, as the memory keeps it.
+// value: the record of the plugins installed on a machine, as the memory keeps it, under its creation (plan amendment
+// 206): its id, an `@`, then when it was made.
 async function installed(on: Fleet, machine: string): Promise<string> {
     const rows = await on.rows();
     const row = rows.find(
-        (one) => one.store === 'plugins.installs' && one.key === `tool on ${machine}`,
+        (one) => one.store === 'plugins.installs' && one.key.startsWith(`tool on ${machine}@`),
     );
     return row === undefined ? '' : decoder.decode(row.document);
 }

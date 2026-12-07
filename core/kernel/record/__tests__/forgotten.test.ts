@@ -87,7 +87,12 @@ describe('forgotten', () => {
             asked.push(`kept ${creation}`);
             await Promise.resolve();
         };
-        const forget = forgettingEach([refusing('settings'), undefined, keeping, refusing('memory')]);
+        const forget = forgettingEach([
+            refusing('settings'),
+            undefined,
+            keeping,
+            refusing('memory'),
+        ]);
 
         // When - a creation is forgotten
         const thrown = await forget(background(), 'dev@20261207T145131Z').then(

@@ -25,12 +25,16 @@ const mode = new Effect({
 
 const encoder = new TextEncoder();
 
-// value: two greetings of the specimen kept on dev, as its job leaves them.
+// value: two greetings of the specimen kept on dev, as its job leaves them, under dev's creation (plan amendment 206).
 const history = JSON.stringify({
     documents: ['{"at":"1970-01-01T00:01:00Z"}', '{"at":"1970-01-01T00:02:00Z"}'],
     kind: 'history',
 });
-const kept = { document: encoder.encode(history), key: 'dev', store: 'example.greetings' };
+const kept = {
+    document: encoder.encode(history),
+    key: 'dev@20261130T000000Z',
+    store: 'example.greetings',
+};
 
 // value: the entries of the tree for dev, welcomed, and for lab, stopped, which needs nothing of its owner while it is
 // value: (plan amendment 140 (c)).
@@ -97,7 +101,7 @@ const paged: readonly Step[] = [
     [['pages', 'read', 'machine/dev/moon'], 0, '{"state":"absent"}', ''],
 ];
 
-const greetings = String.raw`{"rows":[{"store":"example.greetings","key":"dev","document":"{\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"],\"kind\":\"history\"}"}]}`;
+const greetings = String.raw`{"rows":[{"store":"example.greetings","key":"dev@20261130T000000Z","document":"{\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"],\"kind\":\"history\"}"}]}`;
 const brief =
     '{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}';
 
