@@ -41,13 +41,12 @@ type Bridged = {
 
 // value: a Mac whose image `base` runs macOS and declares a lockdown, whose guest dev holds this build's program and
 // powers off when its shutdown runs, over the hypervisor's own sequence on a technology held in memory, opened once as
-// the engine opens it: its neighbour
-// tables the ones given, the first read
-// at its boot onto the network, a dial on the network answered only at the fresh address once its sshd listens after
-// the refusals given, and the window a start onto the network waits within; dev is made, started, then listed.
+// the engine opens it: its neighbour tables the ones given, the first read at its boot onto the network, a dial on the
+// network answered only at the fresh address once its sshd listens after the refusals given, or refused there by the
+// failure given, and the window a start onto the network waits within; dev is made, started, then listed.
 async function started(
     tables: readonly (readonly { address: string; expires: number }[])[],
-    given: { readonly refusals?: number; readonly reached?: number } = {},
+    given: { readonly failure?: Error; readonly refusals?: number; readonly reached?: number } = {},
 ): Promise<Bridged> {
     const technology = new Technology({ disk: 300, name: 'base' })
         .mac('base')
@@ -81,6 +80,9 @@ async function started(
             }
             if (address !== fresh) {
                 throw timedOut(address);
+            }
+            if (given.failure !== undefined) {
+                throw given.failure;
             }
             if (refusals > 0) {
                 refusals -= 1;
@@ -166,5 +168,23 @@ describe('bridged', () => {
             dialed.filter((one) => one !== fresh),
             dialed.length > 2,
         ]).toStrictEqual([1, true, true, [behind], true]);
+    });
+
+    test('a fresh address answered by a host key other than the one pinned ends the start at once, never dialed again within the window', async () => {
+        // Given - a fresh entry at once, a dial there answered by another host key, and the whole 90 s window
+        const tables = [[left], [left, { address: fresh, expires: 1200 }]];
+        const failure = new Error('the guest answered with another host key');
+
+        // When - dev is started
+        const { dialed, listed, told } = await started(tables, { failure });
+
+        // Then - unreached on that answer alone, stopped, the fresh address dialed once
+        expect([
+            told[0],
+            told[2].includes('the guest answered with another host key'),
+            told[2].includes('waited'),
+            listed.includes('"state":"stopped"'),
+            dialed,
+        ]).toStrictEqual([1, true, false, true, [behind, fresh]]);
     });
 });
