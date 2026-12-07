@@ -88,11 +88,25 @@ export type Program = {
     readonly stores: readonly Store[];
 };
 
+// value: the folder of the store a plugin keeps its files in, by the name the Library gives it: `@spwn/<name>`, the
+// source the store the program carries is, or its bare name; none for a plugin of another source.
+function folderOf(plugin: string): string | undefined {
+    if (!plugin.includes('/')) {
+        return plugin;
+    }
+    return /^@spwn\/(?<name>[^/]+)$/u.exec(plugin)?.groups?.name;
+}
+
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
-// folder, from the store the program carries, as the bytes it holds; one the store does not hold is none.
+// folder, from the store the program carries, as the bytes it holds; one the store does not hold is none, and so is
+// one of a plugin of another source, which this store keeps no file for.
 function storeFile(store: Carried | undefined): Beside['file'] {
-    return async (_context, plugin, from) =>
-        await Promise.resolve(store?.get(carried(`plugins/${plugin}/${from}`)));
+    return async (_context, plugin, from) => {
+        const folder = folderOf(plugin);
+        return await Promise.resolve(
+            folder === undefined ? undefined : store?.get(carried(`plugins/${folder}/${from}`)),
+        );
+    };
 }
 
 // invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is

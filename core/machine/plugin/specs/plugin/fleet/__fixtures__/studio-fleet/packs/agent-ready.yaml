@@ -1,0 +1,6 @@
+kind: pack
+summary: 'What an agent works with: Claude Code, the token-lean proxy, and a browser it drives.'
+plugins:
+    - '@fleet/claude-code'
+    - '@fleet/rtk'
+    - '@spwn/agent-browser'

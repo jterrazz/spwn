@@ -1,0 +1,23 @@
+kind: plugin
+summary: 'The pinned languages every gate needs, through mise: Go 1.27.3, Node 24.22.2, Bun 1.4.4 and Rust 1.100.1 (rustup brings no toolchain of its own).'
+requires:
+    - '@spwn/mise'
+    - '@spwn/rustup'
+app:
+    methods:
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.config/mise"
+                  cat > "$HOME/.config/mise/config.toml" <<'TOML'
+                  [settings]
+                  go_set_gobin = false
+
+                  [tools]
+                  bun = "1.4.4"
+                  go = "1.27.3"
+                  node = "24.22.2"
+                  rust = "1.100.1"
+                  TOML
+                  "$HOME/.local/bin/mise" install -y

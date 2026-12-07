@@ -1,0 +1,13 @@
+kind: pack
+summary: 'The shell done right on a Linux machine: git and its identity, GitHub, search, listing, a multiplexer.'
+plugins:
+    - '@spwn/git'
+    - '@spwn/git-identity'
+    - '@spwn/gh'
+    - '@spwn/ripgrep'
+    - '@spwn/fd'
+    - '@spwn/bat'
+    - '@spwn/eza'
+    - '@spwn/tmux'
+    - '@spwn/zstd'
+    - '@spwn/jq'

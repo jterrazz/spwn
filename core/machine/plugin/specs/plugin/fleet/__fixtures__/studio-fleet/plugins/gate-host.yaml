@@ -1,0 +1,83 @@
+kind: plugin
+summary: 'What makes a Linux guest a gate host: reserved ports, inotify room, the heavy-run lock, the loopback-only runner, the hourly pruner, a swapfile, /tmp and /gates in RAM, sized from the guest''s memory unless /etc/gate-host/sizes says otherwise.'
+requires:
+    - '@fleet/dev-apt'
+    - '@fleet/pnpm-corepack'
+app:
+    methods:
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  U=$(id -un); G=$(id -gn); UID_=$(id -u); GID_=$(id -g)
+                  sudo tee /etc/sysctl.d/60-development.conf >/dev/null <<'CONF'
+                  net.ipv4.ip_local_reserved_ports = 40000-42999
+                  fs.inotify.max_user_instances = 1024
+                  fs.inotify.max_user_watches = 1048576
+                  CONF
+                  sudo sysctl -q --system
+                  printf 'f /run/lock/heavy-run 0666 root root -\nd /gates/spwn-gates 0755 %s %s -\n' "$U" "$G" | sudo tee /etc/tmpfiles.d/heavy-run.conf >/dev/null
+                  sudo systemd-tmpfiles --create /etc/tmpfiles.d/heavy-run.conf
+                  sudo tee /usr/local/bin/netns-run >/dev/null <<'RUN'
+                  #!/bin/bash
+                  # usage: netns-run <command...>  runs the command as the calling user in a fresh network namespace that has only loopback: lo up, ports 40000-42999 reserved (the sysctl is per namespace)
+                  [ $# -gt 0 ] || { echo "usage: netns-run <command...>" >&2; exit 2; }
+                  exec sudo --preserve-env unshare -n -- /bin/bash -c 'ip link set lo up && sysctl -qw net.ipv4.ip_local_reserved_ports=40000-42999 || exit 70; u=$1 g=$2 p=$3 h=$4; shift 4; exec setpriv --reuid="$u" --regid="$g" --init-groups -- env PATH="$p" HOME="$h" USER="$(id -un "$u")" LOGNAME="$(id -un "$u")" "$@"' netns-run "$(id -u)" "$(id -g)" "$PATH" "$HOME" "$@"
+                  RUN
+                  sudo chmod 0755 /usr/local/bin/netns-run
+                  mkdir -p "$HOME/.local/bin"
+                  cat > "$HOME/.local/bin/heavy-run-excl" <<'RUN'
+                  #!/bin/bash
+                  # usage: heavy-run-excl <wait-seconds> <command...>  the cold gate: announce (marker), take the lock exclusive, run, unannounce by trap.
+                  m=${HEAVY_MARKER:-/var/lock/heavy-run.exclusive-wanted}; lock=${HEAVY_LOCK:-/var/lock/heavy-run}; t=$1; shift
+                  echo "$USER ${HEAVY_OWNER:-$(basename "$PWD")} pid=$$ start=$(date +%FT%T)" > "$m" && chmod 666 "$m" 2>/dev/null
+                  trap 'rm -f "$m"' EXIT; trap 'exit 143' INT TERM HUP
+                  flock -w "$t" -x "$lock" "$@"
+                  RUN
+                  cat > "$HOME/.local/bin/heavy-run-wait" <<'RUN'
+                  #!/bin/bash
+                  # Shared launchers call this before `flock -s`: wait while an exclusive gate has announced itself.
+                  m=${HEAVY_MARKER:-/var/lock/heavy-run.exclusive-wanted}; cap=${HEAVY_MARKER_CAP:-10800}; max=${HEAVY_WAIT_MAX:-5400}; step=${HEAVY_WAIT_STEP:-30}; w=0
+                  while [ -e "$m" ]; do
+                    age=$(( $(date +%s) - $(stat -c %Y "$m" 2>/dev/null || date +%s) ))
+                    [ "$age" -ge "$cap" ] && { echo "heavy-run-wait: stale marker ($age s), ignored"; break; }
+                    [ "$w" -ge "$max" ] && { echo "heavy-run-wait: gave up after $w s"; break; }
+                    [ "$w" = 0 ] && echo "heavy-run-wait: exclusive gate wanted ($(cat "$m" 2>/dev/null)), waiting $(date +%T)"
+                    sleep "$step"; w=$((w+step))
+                  done
+                  exit 0
+                  RUN
+                  cat > "$HOME/.local/bin/development-prune" <<'RUN'
+                  #!/bin/bash
+                  # The VM's one pruner (cron, hourly): stale build caches, stories TMPDIRs, compile caches and gate clones; go-build capped at 8 GB.
+                  find ~/.cache/go-build -type f -mmin +720 -delete 2>/dev/null
+                  find /tmp -maxdepth 1 -name 'sp-*' -user "$(id -un)" -mmin +1440 -exec rm -rf {} + 2>/dev/null
+                  [ -d /tmp/node-compile-cache ] && find /tmp/node-compile-cache -type f -mmin +360 -delete 2>/dev/null
+                  [ -d /gates ] && find /gates -mindepth 2 -maxdepth 2 -user "$(id -un)" -mmin +720 -exec rm -rf {} + 2>/dev/null
+                  cap=$((8*1024*1024*1024)); keep=$((6*1024*1024*1024))
+                  size=$(du -sb ~/.cache/go-build 2>/dev/null | cut -f1)
+                  if [ "${size:-0}" -gt $cap ]; then
+                    find ~/.cache/go-build -type f -mmin +60 -printf '%T@ %s %p\n' | sort -n | awk -v over=$((size - keep)) '{ if (freed < over) { print $3; freed += $2 } }' | xargs -r rm -f
+                  fi
+                  exit 0
+                  RUN
+                  chmod 0755 "$HOME/.local/bin/heavy-run-excl" "$HOME/.local/bin/heavy-run-wait" "$HOME/.local/bin/development-prune"
+                  { { crontab -l 2>/dev/null || true; } | { grep -vF '/.local/bin/development-prune' || true; }; echo '17 * * * * $HOME/.local/bin/development-prune'; } | crontab -
+                  if [ ! -e /swapfile ]; then sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap -q /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null && sudo swapon /swapfile; fi
+                  sudo sed -i 's/\tdiscard,commit=30/\tcommit=30/' /etc/fstab
+                  mib=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
+                  TMP_SIZE=$(( mib * 2 / 5 < 16384 ? mib * 2 / 5 : 16384 ))M
+                  GATES_SIZE=$(( mib * 3 / 10 < 12288 ? mib * 3 / 10 : 12288 ))M
+                  if [ -r /etc/gate-host/sizes ]; then
+                    set_tmp=$(sed -n 's/^TMP_SIZE=\([1-9][0-9]*[KMG]\)$/\1/p' /etc/gate-host/sizes)
+                    set_gates=$(sed -n 's/^GATES_SIZE=\([1-9][0-9]*[KMG]\)$/\1/p' /etc/gate-host/sizes)
+                    TMP_SIZE=${set_tmp:-$TMP_SIZE}; GATES_SIZE=${set_gates:-$GATES_SIZE}
+                  fi
+                  echo "gate-host: /tmp $TMP_SIZE, /gates $GATES_SIZE in RAM"
+                  grep -qP '^tmpfs\t/tmp\t' /etc/fstab || printf 'tmpfs\t/tmp\ttmpfs\tsize=%s,mode=1777,nosuid,nodev\t0 0\n' "$TMP_SIZE" | sudo tee -a /etc/fstab >/dev/null
+                  grep -qP '^tmpfs\t/gates\t' /etc/fstab || printf 'tmpfs\t/gates\ttmpfs\tsize=%s,mode=0755,uid=%s,gid=%s,nosuid,nodev\t0 0\n' "$GATES_SIZE" "$UID_" "$GID_" | sudo tee -a /etc/fstab >/dev/null
+                  sudo sed -i -E "s#^(tmpfs\t/tmp\t.*size=)[^,]+#\1$TMP_SIZE#; s#^(tmpfs\t/gates\t.*size=)[^,]+#\1$GATES_SIZE#" /etc/fstab
+                  sudo mkdir -p /gates
+                  [ -e "$HOME/spwn-gates" ] || ln -s /gates/spwn-gates "$HOME/spwn-gates"
+                  sudo systemctl enable --now fstrim.timer >/dev/null 2>&1
+                  echo PROVISIONED

@@ -103,15 +103,24 @@ export async function heldOf(
     return (name) => held.has(name);
 }
 
-async function allOf(context: Context, library: Library): Promise<ReadonlyMap<string, Manifest>> {
-    const all = new Map<string, Manifest>();
+type Listing = { readonly read: ReadonlyMap<string, Manifest>; readonly unread: readonly Error[] };
+
+// invariant: the search for the plugin that brings a way reads every plugin of the Library and sets apart each it
+// cannot read, which fails a plan only when no plugin read brings the way, as it may be the one that would (MF day M1).
+async function allOf(context: Context, library: Library): Promise<Listing> {
+    const held = new Map<string, Manifest>();
+    const unread: Error[] = [];
     for (const name of await library.plugins(context)) {
-        const [manifest, found] = await library.plugin(context, name);
-        if (found && manifest !== undefined) {
-            all.set(name, manifest);
+        try {
+            const [manifest, found] = await library.plugin(context, name);
+            if (found && manifest !== undefined) {
+                held.set(name, manifest);
+            }
+        } catch (error) {
+            unread.push(errorOf(error));
         }
     }
-    return all;
+    return { read: held, unread };
 }
 
 // value: one plugin as the Library gave it: none held, a failure in reading it or choosing its method, or its
@@ -156,7 +165,7 @@ function joined(failures: readonly Error[]): Error {
 }
 
 type Walk = {
-    readonly all: Error | ReadonlyMap<string, Manifest> | undefined;
+    readonly all: Error | Listing | undefined;
     readonly loads: ReadonlyMap<string, Loaded>;
     readonly requiring: boolean;
     readonly system: System;
@@ -193,7 +202,11 @@ function bringing(
         walking.failures.push(walk.all);
         return [];
     }
-    return brings(one.method, walk.system, walk.all);
+    const giving = brings(one.method, walk.system, walk.all.read);
+    if (giving.length === 0) {
+        walking.failures.push(...walk.all.unread);
+    }
+    return giving;
 }
 
 function requiresOf(
@@ -260,7 +273,7 @@ export async function read(
 ): Promise<readonly Chosen[]> {
     const system = await systemOf(context, machine);
     const loads = new Map<string, Loaded>();
-    let all: Error | ReadonlyMap<string, Manifest> | undefined;
+    let all: Error | Listing | undefined;
     for (;;) {
         const [walking, ordered] = walked(asked.wanted, {
             all,
