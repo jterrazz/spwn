@@ -38,7 +38,7 @@ function widened(rows: Rows): void {
 export const releases: readonly Release[] = [
     { release: 'switch', stamp: 379_964_600 },
     { release: 'fleet-source', stamp: 731_968_855, step: asTheyAre },
-    { release: 'formula', stamp: 1, step: widened },
+    { release: 'formula', stamp: 1_238_457_447, step: widened },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and
