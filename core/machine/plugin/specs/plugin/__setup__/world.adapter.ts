@@ -42,6 +42,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --formula', { exit: 0, output: '' }],
         ]),
     ],
+    ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
 ]);
 
 // value: the address Bun's own installer is served at, which the store's `@spwn/bun` fetches.
@@ -52,14 +53,32 @@ export function served(address: string): string {
     return `echo the installer served at ${address}\n`;
 }
 
+// value: the address Homebrew's installer is served at, for a plugin of the proofs that installs it on a Mac.
+export const brewInstaller = 'https://brew.example/install.sh';
+
+// value: the program each installer of the world puts on the machine once it ran, by the script it served.
+const installers = new Map([
+    [served(bunInstaller), 'bun'],
+    [served(brewInstaller), 'brew'],
+]);
+
+// value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
+const confined = '/usr/bin/sandbox-exec';
+
+// value: the systems of the world: a fresh Ubuntu, a fresh Mac whose Homebrew holds nothing, and a Mac with no
+// Homebrew at all.
+export type System = 'bare macos' | 'linux' | 'macos';
+
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
-// value: the state a machine of the world holds: the programs and packages on it, and what Bun's registry answers of
-// a name, by that name, where it answers otherwise than the one package of that very name at 1.0.0.
+// value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a
+// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, and whether it is a
+// Mac that had no Homebrew.
 type Held = {
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
+    readonly bare: boolean;
 };
 
 // value: what Bun answers, once it is on the machine: its registry's one package of the name asked, and an install
@@ -110,9 +129,33 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         return { exit: 0, output: served(args[4] ?? '') };
     }
     if (program === 'sh' && args[0] === '-c' && args.length === 2) {
-        if (args[1] === served(bunInstaller)) {
-            state.held.add('bun');
+        const installer = installers.get(args[1] ?? '');
+        if (installer !== undefined) {
+            state.held.add(installer);
         }
+        return { exit: 0, output: '' };
+    }
+    return undefined;
+}
+
+// value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and
+// formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
+function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
+    if (!state.bare || brewed[0] !== 'brew') {
+        return undefined;
+    }
+    if (!state.held.has('brew')) {
+        return { exit: 127, output: '' };
+    }
+    const [, verb, kind = '', name = ''] = brewed;
+    const of = `${kind.slice('--'.length)}:`;
+    if (verb === 'list') {
+        const listed = [...state.held].filter((one) => one.startsWith(of));
+        return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
+    }
+    if (verb === 'install') {
+        state.held.add(`${of}${name}`);
         return { exit: 0, output: '' };
     }
     return undefined;
@@ -124,10 +167,13 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     if (fixed !== undefined) {
         return fixed;
     }
+    if (argv[0] === confined) {
+        return answered(state, told, argv.slice(3));
+    }
     if (argv[0] === 'bun') {
         return bunAnswers(state, argv);
     }
-    const acted = aptAnswers(state, argv) ?? scriptAnswers(state, argv);
+    const acted = brewAnswers(state, argv) ?? aptAnswers(state, argv) ?? scriptAnswers(state, argv);
     if (acted !== undefined) {
         return acted;
     }
@@ -148,9 +194,11 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 export class World extends Machine {
     readonly registry = new Map<string, string>();
     readonly held = new Set<string>();
+    readonly bare: boolean;
 
-    constructor(name: string, of: Extension, os: 'linux' | 'macos') {
+    constructor(name: string, of: Extension, os: System) {
         super(name, of);
+        this.bare = os === 'bare macos';
         const told = said.get(os) ?? new Map<string, Ran>();
         Object.defineProperty(this, 'run', {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {

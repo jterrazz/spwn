@@ -12,7 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
-import { actsOf, holding } from './later.ts';
+import { actsOf } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { simulated } from './simulated.ts';
@@ -120,7 +120,7 @@ async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
-    held: { readonly at: Install | undefined; readonly digest: string; readonly later: boolean },
+    held: { readonly at: Install | undefined; readonly digest: string },
 ): Promise<Install | undefined> {
     const by = way(one.method);
     const base = {
@@ -139,11 +139,7 @@ async function begun(
     if (asking.length === 0) {
         return undefined;
     }
-    const record = begin(
-        one.name,
-        asking,
-        await holding(context, machine, by, { asking, ...held }),
-    );
+    const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
     const whole = held.at === undefined ? record : again(recordOf(held.at), record);
     return { ...base, added: whole.added, names: whole.names };
 }
@@ -173,8 +169,8 @@ async function plannedOne(
     if (at !== undefined && at.way !== way(one.method)) {
         throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}`);
     }
-    const [acts, later] = await actsOf(context, machine, one, { ...against, body });
-    return [acts, await begun(context, machine, one, { at, digest, later })];
+    const acts = await actsOf(context, machine, one, { ...against, body });
+    return [acts, await begun(context, machine, one, { at, digest })];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and

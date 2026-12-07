@@ -6,6 +6,7 @@ import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import { confine, escalates, Shelf } from './bench.ts';
 import { rootOf, World } from './world.adapter.ts';
+import type { System } from './world.adapter.ts';
 
 const encoder = new TextEncoder();
 
@@ -78,7 +79,7 @@ export function readers(library: Library = theStore): Readers {
 // value: a machine of the world named dev, on the system given, which plans and installs through the brick over the
 // Library and the packs given, as the program composes it, root reached as in a guest; and the shelf of its records.
 export function inWorld(
-    os: 'linux' | 'macos',
+    os: System,
     library: Library = theStore,
     packs: ReadonlyMap<string, string> = new Map(),
 ): World & { readonly shelf: Shelf; readonly part: Extension } {

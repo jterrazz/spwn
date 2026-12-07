@@ -7,7 +7,6 @@ import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
-import { heldOf } from './reading.ts';
 
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
 // the Library gave of it.
@@ -46,7 +45,7 @@ function deferred(one: Apped, by: string, asking: readonly string[]): readonly A
 // invariant: a plugin's acts each name their package at the version its manager answers at plan time, unless that
 // manager is one an earlier plugin of the same plan installs (`brought`), which may not be on the machine yet: those
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
-// on a machine, so its names are always asked at plan time. The flag says the acts are deferred.
+// on a machine, so its names are always asked at plan time, whatever a plugin says it installs.
 export async function actsOf(
     context: Context,
     machine: Machine,
@@ -56,11 +55,11 @@ export async function actsOf(
         readonly brought: ReadonlySet<string>;
         readonly body: string;
     },
-): Promise<readonly [readonly Acted[], boolean]> {
+): Promise<readonly Acted[]> {
     const by = way(one.method);
     const asking = managed(one.method);
     if (by !== 'apt' && asking.length > 0 && against.brought.has(by)) {
-        return [deferred(one, by, asking), true];
+        return deferred(one, by, asking);
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
@@ -71,17 +70,5 @@ export async function actsOf(
         names: asking,
         way: by,
     });
-    return [acts, false];
-}
-
-// value: which names the machine holds now, as their manager confirms it; a manager the plan itself installs that
-// cannot answer yet holds none of them.
-export async function holding(
-    context: Context,
-    machine: Machine,
-    by: string,
-    given: { readonly asking: readonly string[]; readonly later: boolean },
-): Promise<(name: string) => boolean> {
-    const answer = heldOf(context, machine, by, given.asking);
-    return given.later ? await answer.catch(() => () => false) : await answer;
+    return acts;
 }

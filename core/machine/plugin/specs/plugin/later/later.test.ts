@@ -6,10 +6,21 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { bunInstaller, served } from '../__setup__/world.adapter.ts';
+import { brewInstaller, bunInstaller, served } from '../__setup__/world.adapter.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
+
+// value: a plugin of the proofs that installs Homebrew on a Mac by its installer, and a formula that needs it.
+const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    installs: [cask, formula]\n    methods:\n        - os: macos\n          script:\n              url: ${brewInstaller}\n`;
+const formula =
+    "kind: plugin\nsummary: 'A formula.'\napp:\n    methods:\n        - os: macos\n          formula: tool\n";
+
+// value: a plugin of the proofs that says it installs apt, and a plugin by apt that requires it.
+const apter =
+    "kind: plugin\nsummary: 'Apt.'\napp:\n    installs: [apt]\n    methods:\n        - os: any\n          script:\n              run: install-apt\n";
+const plain =
+    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    methods:\n        - family: debian\n          apt: [plain]\n";
 
 // value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
 // machine.
@@ -191,5 +202,78 @@ describe('later', () => {
         ]);
         expect([oddFailed?.message, oddDone.length]).toStrictEqual([refusal, done.length - 1]);
         expect([globals(dev), globals(odd)]).toStrictEqual([['bun:agent-browser@1.0.0'], []]);
+    });
+
+    // invariant: Homebrew installed by an earlier step of the same plan is asked for a formula only once it is installed,
+    // just before the formula's step.
+    test('a formula plans on a Mac with no Homebrew, which the plan installs: its name is asked of Homebrew just before its step', async () => {
+        // Given - a Mac with no Homebrew, whose Library holds a plugin that installs it and a formula that needs it
+        const mac = inWorld('bare macos', {
+            beside: new Map([
+                ['@fleet/brewer', brewer],
+                ['@fleet/tool', formula],
+            ]),
+            store: false,
+        });
+
+        // When - the formula is planned, then installed under the plan's digest
+        const [planExit, planned, planRefused] = await planOf(mac, '@fleet/tool');
+        const ran = mac.ran.length;
+        const named = '@fleet/tool';
+        const [exit, answered, refused] = await mac.command(
+            'plugins',
+            'install',
+            '--on',
+            'dev',
+            named,
+            '--seen',
+            digestOf(planned),
+            '--confirm',
+            named,
+        );
+
+        // Then - the plan named the step as checked once Homebrew is installed; the carry asked Homebrew just before it
+        expect([planExit, planRefused, doesOf(planned).at(-1)]).toStrictEqual([
+            0,
+            '',
+            'install the formula tool for @fleet/tool, checked once Homebrew is installed',
+        ]);
+        expect([exit, refused, doesOf(answered).at(-1)]).toStrictEqual([
+            0,
+            '',
+            'install the formula tool (1.0) for @fleet/tool',
+        ]);
+        const brewing = mac.ran
+            .slice(ran)
+            .filter((line) => / sh -c |brew info|brew install/u.test(line));
+        expect(brewing).toStrictEqual([
+            `/usr/bin/sandbox-exec -p profile sh -c ${served(brewInstaller)}`,
+            'brew info --formula --json=v2 tool',
+            'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --formula tool',
+        ]);
+        expect(mac.ran.slice(0, ran).some((line) => line.startsWith('brew info'))).toBe(false);
+        expect(mac.held.has('formula:tool')).toBe(true);
+    });
+
+    // invariant: apt is on every machine, so its names are asked at plan time even after a plugin that says it installs
+    // apt.
+    test('a name of apt is asked at plan time, even after a plugin of the same plan that says it installs apt', async () => {
+        // Given - a fresh Ubuntu whose Library holds a plugin that says it installs apt, and one by apt that needs it
+        const dev = inWorld('linux', {
+            beside: new Map([
+                ['@fleet/apter', apter],
+                ['@fleet/plain', plain],
+            ]),
+            store: false,
+        });
+
+        // When - the plugin by apt is planned
+        const [exit, answered] = await planOf(dev, '@fleet/plain');
+
+        // Then - its step names the version apt answered at plan time
+        expect([exit, doesOf(answered).at(-1)]).toStrictEqual([
+            0,
+            'install plain (1.0) with apt for @fleet/plain',
+        ]);
     });
 });
