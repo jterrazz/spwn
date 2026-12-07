@@ -61,7 +61,11 @@ describe('pinned', () => {
         // Then - macos says no Xcode, macos-xcode says Xcode 27.2, and neither cooks anything
         expect(read).toStrictEqual([
             ['macos-xcode.yaml', "summary: 'macOS · arm64 · with Xcode 27.2.'", 'cooked: []'],
-            ['macos.yaml', "summary: 'macOS · arm64 · bare, the Command Line Tools alone.'", 'cooked: []'],
+            [
+                'macos.yaml',
+                "summary: 'macOS · arm64 · bare, the Command Line Tools alone.'",
+                'cooked: []',
+            ],
         ]);
     });
 });

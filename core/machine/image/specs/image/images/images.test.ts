@@ -16,7 +16,17 @@ import {
 import { hostFailed, noImage, running } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
-import { bookOn, clock, code, images, older, pinned, plant, plantAt } from '../__setup__/images.ts';
+import {
+    bookOn,
+    clock,
+    code,
+    images,
+    older,
+    pinned,
+    plant,
+    plantAt,
+    xcode,
+} from '../__setup__/images.ts';
 
 const context = background();
 
@@ -40,7 +50,12 @@ describe('images', () => {
 
         // Then - macos was absent, was fetched once by its pinned digest, and is here and current after
         expect([listed, updated, shown, again, technology.asked()]).toStrictEqual([
-            { images: [{ name: 'macos', source: pinned, state: absent, system: 'macos' }] },
+            {
+                images: [
+                    { name: 'macos', source: pinned, state: absent, system: 'macos' },
+                    { name: 'macos-xcode', source: xcode, state: absent, system: 'macos' },
+                ],
+            },
             { current: [], fetched: ['macos'] },
             {
                 fetched: '2026-11-30T09:00:00Z',
@@ -276,7 +291,13 @@ describe('images', () => {
                 deleted,
                 listed.images.map((one) => one.name),
                 technology.asked(),
-            ]).toStrictEqual([noImage.code, noImage.code, noImage.code, ['macos'], []]);
+            ]).toStrictEqual([
+                noImage.code,
+                noImage.code,
+                noImage.code,
+                ['macos', 'macos-xcode'],
+                [],
+            ]);
         },
     );
 

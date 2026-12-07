@@ -82,11 +82,11 @@ describe('fetching', () => {
         await updated;
         const after = await stateOf(images);
 
-        // Then - absent, fetching while its fetch runs, here after
+        // Then - absent, fetching while its fetch runs, here after, and macos-xcode, never fetched, absent throughout
         expect([before, during, after]).toStrictEqual([
-            [absent, absent],
-            [fetching, fetching],
-            [here, here],
+            [absent, absent, absent],
+            [fetching, absent, fetching],
+            [here, absent, here],
         ]);
     });
 
@@ -104,9 +104,9 @@ describe('fetching', () => {
 
         // Then - fetching while it ran, a failure, and absent after
         expect([during, failed === '', after]).toStrictEqual([
-            [fetching, fetching],
+            [fetching, absent, fetching],
             false,
-            [absent, absent],
+            [absent, absent, absent],
         ]);
     });
 });

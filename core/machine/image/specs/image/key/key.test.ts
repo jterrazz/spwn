@@ -134,10 +134,11 @@ describe('key', () => {
         // When - the Xcode image is found among the images this build fetches, read for its lockdown, and built
         const found = find(fetched, 'macos-xcode');
         const locked = await lockdown(context, 'macos-xcode');
-        const built = await code(Promise.resolve().then(() => recipeOf('@spwn/macos-xcode', vm, '')));
+        const built = await code(
+            Promise.resolve().then(() => recipeOf('@spwn/macos-xcode', vm, '')),
+        );
 
-        // Then - it is fetched from the publisher of macos by the digest of Xcode 27.2, locked down as macos is, its
-        // update a fetch alone, and never built from a file
+        // Then - fetched by the digest of Xcode 27.2, locked down, updated by a fetch alone, never built from a file
         expect([found, locked, pinned.includes('macos-xcode'), built]).toStrictEqual([
             {
                 lockdown: true,
