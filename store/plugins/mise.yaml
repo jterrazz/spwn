@@ -25,10 +25,12 @@ app:
           script:
               run: |
                   set -eu
-                  [ "$(uname -m)" = arm64 ] || { echo "mise: only the arm64 build of v2026.12.5 is pinned for macOS" >&2; exit 1; }
-                  want=9cef44fe9ea5941a6374e189cecfc805c0017ddf871fea138bb0e6f658e3978a
+                  case "$(uname -s)-$(uname -m)" in
+                    Darwin-arm64) target=macos-arm64; want=9cef44fe9ea5941a6374e189cecfc805c0017ddf871fea138bb0e6f658e3978a ;;
+                    *) echo "mise: no build of v2026.12.5 is pinned for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+                  esac
                   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-                  curl -fsSL -o "$tmp/mise.tar.gz" "https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-macos-arm64.tar.gz"
+                  curl -fsSL -o "$tmp/mise.tar.gz" "https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-$target.tar.gz"
                   got=$(shasum -a 256 "$tmp/mise.tar.gz")
                   [ "${got%% *}" = "$want" ] || { echo "mise: the archive is not the one pinned" >&2; exit 1; }
                   tar -xzf "$tmp/mise.tar.gz" -C "$tmp" mise/bin/mise

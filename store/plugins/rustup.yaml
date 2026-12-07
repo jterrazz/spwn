@@ -14,10 +14,12 @@ app:
           script:
               run: |
                   set -eu
-                  [ "$(uname -m)" = arm64 ] || { echo "rustup: only the arm64 rustup-init of 1.29.3 is pinned for macOS" >&2; exit 1; }
-                  want=63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f
+                  case "$(uname -s)-$(uname -m)" in
+                    Darwin-arm64) target=aarch64-apple-darwin; want=63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f ;;
+                    *) echo "rustup: no rustup-init of 1.29.3 is pinned for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+                  esac
                   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-                  curl -fsSL -o "$tmp/rustup-init" "https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init"
+                  curl -fsSL -o "$tmp/rustup-init" "https://static.rust-lang.org/rustup/archive/1.29.3/$target/rustup-init"
                   got=$(shasum -a 256 "$tmp/rustup-init")
                   [ "${got%% *}" = "$want" ] || { echo "rustup: rustup-init is not the one pinned" >&2; exit 1; }
                   chmod 0755 "$tmp/rustup-init"

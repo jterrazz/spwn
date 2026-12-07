@@ -30,17 +30,26 @@ const fromRelease: ReadonlyMap<string, string> = new Map([
 ]);
 
 // value: the generic tools a Mac installs in the home from a release of their own makers, for Apple's arm64, each
-// fetched from exactly this release and checked by its sha256 (plan amendment 210).
+// fetched from exactly this release, its build for a Mac on arm64 named, and checked by its sha256 (plan amendment
+// 210).
 const onAMac: ReadonlyMap<string, string> = new Map([
-    [
-        'mise',
-        'https://github.com/jdx/mise/releases/download/v2026.12.5/mise-v2026.12.5-macos-arm64.tar.gz',
-    ],
-    [
-        'rustup',
-        'https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init',
-    ],
+    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/'],
+    ['rustup', 'https://static.rust-lang.org/rustup/archive/1.29.3/'],
 ]);
+const macTargets: ReadonlyMap<string, string> = new Map([
+    ['mise', 'Darwin-arm64) target=macos-arm64;'],
+    ['rustup', 'Darwin-arm64) target=aarch64-apple-darwin;'],
+]);
+
+// value: whether a macOS method's body names its release, its build for arm64, the sum it checks and how it sums.
+function judged(name: string, run: string): readonly boolean[] {
+    return [
+        run.includes(onAMac.get(name) ?? ' '),
+        run.includes(macTargets.get(name) ?? ' '),
+        run.includes('shasum -a 256'),
+        /want=[0-9a-f]{64}\b/u.test(run),
+    ];
+}
 
 // value: what the spec reads of a method of a plugin: its system, its needs and its way.
 type Method = {
@@ -155,22 +164,20 @@ describe('generic', () => {
             const methods = (manifest?.app?.methods ?? []).filter(
                 (method) => method.os === 'macos',
             );
-            const run = methods[0]?.script?.run ?? '';
+            const [method] = methods;
             return [
                 name,
                 refusals,
                 methods.length,
-                methods[0]?.needs ?? [],
-                methods[0]?.script?.url,
-                run.includes(onAMac.get(name) ?? ' '),
-                run.includes('shasum -a 256'),
-                /want=[0-9a-f]{64}\b/u.test(run),
+                method?.needs ?? [],
+                method?.script?.url,
+                ...judged(name, method?.script?.run ?? ''),
             ];
         });
 
-        // Then - one macOS method each, its release and its sum written in it, run as the user
+        // Then - one macOS method each, its release, its build for arm64 and its sum written in it, run as the user
         expect(said).toStrictEqual(
-            [...onAMac.keys()].map((name) => [name, [], 1, [], undefined, true, true, true]),
+            [...onAMac.keys()].map((name) => [name, [], 1, [], undefined, true, true, true, true]),
         );
     });
 });
