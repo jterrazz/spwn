@@ -39,7 +39,7 @@ const retiredNumber =
     '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line';
 const retiredName =
     '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line';
-const ways = '[apt cask bun script path]';
+const ways = '[apt cask formula bun script path]';
 const system = '6:11: the method 1 of its app names one system, by `os` or by `family`';
 const cookies = '    cookies:\n        domains: [notes.example]\n        names: [session]\n';
 const method = '    methods:\n        - os: macos\n          cask: editor\n';

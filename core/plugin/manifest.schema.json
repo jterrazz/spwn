@@ -16,7 +16,7 @@
                 "installs": {
                     "description": "The ways this app gives the methods of the other plugins once it is installed.",
                     "items": {
-                        "enum": ["apt", "cask", "bun", "script", "path"],
+                        "enum": ["apt", "cask", "formula", "bun", "script", "path"],
                         "type": "string"
                     },
                     "type": "array",
@@ -45,6 +45,9 @@
                                     },
                                     {
                                         "required": ["cask"]
+                                    },
+                                    {
+                                        "required": ["formula"]
                                     },
                                     {
                                         "required": ["bun"]
@@ -85,6 +88,12 @@
                             "family": {
                                 "description": "The family of systems the method is for.",
                                 "enum": ["debian", "linux"],
+                                "type": "string",
+                                "x-spwn-role": "effect"
+                            },
+                            "formula": {
+                                "description": "A way: the formula asked of Homebrew, a command of its core installed with what it depends on.",
+                                "minLength": 1,
                                 "type": "string",
                                 "x-spwn-role": "effect"
                             },

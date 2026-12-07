@@ -20,7 +20,10 @@ const digest = string(pattern('^sha256:[0-9a-f]{64}$', 'a sha256 digest'));
 const name = string(nonEmpty());
 
 const recorded = string(
-    pattern('^(apt|cask|script)$', 'a way that keeps a record: apt, cask or script'),
+    pattern(
+        '^(apt|cask|formula|script)$',
+        'a way that keeps a record: apt, cask, formula or script',
+    ),
 );
 
 const asked = list(name, atLeast(1), unique());

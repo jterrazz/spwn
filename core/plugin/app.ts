@@ -27,6 +27,7 @@ export type Method = {
     readonly needs?: readonly 'sudo'[];
     readonly apt?: readonly string[];
     readonly cask?: string;
+    readonly formula?: string;
     readonly bun?: string;
     readonly script?: Script;
     readonly path?: readonly string[];
@@ -36,7 +37,7 @@ export type Method = {
 export type App = {
     readonly bundle?: string;
     readonly updates?: 'self' | undefined;
-    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'path' | 'script')[];
+    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[];
     readonly needs?: readonly 'sudo'[];
     readonly methods: readonly Method[];
 };
@@ -65,6 +66,12 @@ const method: Type<Method> = object('a method', 'How an app is installed on one 
     needs: optional(needs, 'What this method asks of the machine.', effect),
     apt: arm(one, some, 'A way: the names asked of apt.', effect),
     cask: arm(one, filled, 'A way: the cask asked of Homebrew.', effect),
+    formula: arm(
+        one,
+        filled,
+        'A way: the formula asked of Homebrew, a command of its core installed with what it depends on.',
+        effect,
+    ),
     bun: arm(
         one,
         filled,

@@ -136,6 +136,36 @@ describe('domain', () => {
         expect([bare, brewed, onUbuntu]).toStrictEqual([['@spwn/homebrew'], [], []]);
     });
 
+    test('a formula is a way of its own: on a Mac with no Homebrew it brings the plugin that installs formulae, which a Mac with Homebrew has', () => {
+        // Given - a Library where Homebrew gives casks and formulae, and an app installed by a formula on macOS
+        const plugins = new Map<string, Manifest>([
+            [
+                '@spwn/homebrew',
+                {
+                    app: { installs: ['cask', 'formula'], methods: [] },
+                    internal: false,
+                    summary: 'brew',
+                },
+            ],
+            [
+                '@spwn/casks',
+                { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'casks' },
+            ],
+        ]);
+        const jq = choose('jq', { methods: [{ formula: 'jq', os: 'macos' }] }, mac);
+
+        // When - the method is asked what it brings, on a Mac with no Homebrew and on one with it
+        const bare = brings(jq, mac, plugins);
+        const brewed = brings(
+            jq,
+            { families: [], os: 'macos', ways: ['cask', 'formula'] },
+            plugins,
+        );
+
+        // Then - its way is the formula, and only the Mac without Homebrew needs the plugin that gives formulae
+        expect([way(jq), bare, brewed]).toStrictEqual(['formula', ['@spwn/homebrew'], []]);
+    });
+
     test('testAnInstallRecordsOnlyWhatTheMachineDidNotHold: git, which the image of Ubuntu holds, is the owner, and the install added only tool', async () => {
         // Given - a fresh Ubuntu of the doubled systems, read by dpkg-query
         const machine = newMachine('ubuntu', compose({ shelf: new Shelf() })).on(

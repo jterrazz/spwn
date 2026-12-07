@@ -122,8 +122,12 @@ describe('plugin', () => {
         // Given - every value the two files of the port export
         const given = { ...(await import('../block.ts')), ...(await import('../plugin.ts')) };
 
-        // Then - the number is the one api.txt says, and each name plugin.go declares is declared there
-        expect([number, api.includes(`const API = ${String(number)}\n`)]).toStrictEqual([7, true]);
+        // Then - the number is its api.txt's, one past the Go's 7, and each name plugin.go declares is the Go's
+        expect([
+            number,
+            readFileSync(join(zone, 'api.txt'), 'utf8').startsWith(`api: ${String(number)}\n`),
+            api.includes('const API = 7\n'),
+        ]).toStrictEqual([8, true, true]);
         expect(ported.filter((name) => declared(name) === '')).toStrictEqual([]);
 
         // Then - the values are those names in camelCase, a struct written as a class, and the type is given again

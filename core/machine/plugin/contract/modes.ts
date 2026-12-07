@@ -59,7 +59,7 @@ export const sourceChanged = new Mode({
 
 export const noSuchPackage = new Mode({
     code: 'plugins.no-such-package',
-    repair: "read the name in the plugin's file against `apt-cache show`, `brew info --cask` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old",
+    repair: "read the name in the plugin's file against `apt-cache show`, `brew info --cask`, `brew info --formula` or `bun pm view` on the machine, and write the package's own name; run `apt-get update` first if the machine's lists are old",
     type: refused,
     when: 'a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran',
 });
@@ -125,6 +125,13 @@ export const widens = new Mode({
     repair: 'remove the programs named above yourself, if you want them gone, then remove the plugin again',
     type: refused,
     when: "the manager would remove more than the plugin's install added, so nothing was removed",
+});
+
+export const stillRequired = new Mode({
+    code: 'plugins.still-required',
+    repair: 'remove the formulae and casks named above first, if you want them gone, then remove the plugin again',
+    type: refused,
+    when: 'a formula the removal would take is needed by a formula or a cask the machine holds, so nothing was removed',
 });
 
 export const notInstalled = new Mode({

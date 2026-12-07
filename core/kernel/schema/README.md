@@ -14,7 +14,7 @@ var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/referenc
 
 ```text
 zed.yaml:3:1: `sumary` is no key of a plugin; the nearest is `summary`
-zed.yaml:8:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
+zed.yaml:8:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask formula bun script path]
 every key it reads: docs/reference/plugin-manifest.md
 ```
 

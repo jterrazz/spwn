@@ -19,6 +19,7 @@ import {
     stepFailed,
     unknownWrites,
 } from '../../contract/modes.ts';
+import { brewed } from '../domain/method.ts';
 import { still } from './exact.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
@@ -139,10 +140,10 @@ export function doneOf(act: Act): Done {
     };
 }
 
-// invariant: a step of Homebrew, which installs no cask at a version, asks Homebrew again just before it runs: a cask
-// no longer held at the version the plan named refuses it, and nothing runs after it.
+// invariant: a step of Homebrew, which installs no cask nor formula at a version, asks Homebrew again just before it
+// runs: a cask or a formula no longer held at the version the plan named refuses it, and nothing runs after it.
 async function stillHeld(context: Context, machine: Machine, act: Act): Promise<Error | undefined> {
-    if (act.exact?.way !== 'cask') {
+    if (!brewed(act.exact?.way ?? '')) {
         return undefined;
     }
     try {

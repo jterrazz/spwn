@@ -54,7 +54,7 @@ describe('manifest', () => {
                 'zed.yaml:1:1: `format` is no key of a plugin\n' +
                 'zed.yaml:3:1: `sumary` is no key of a plugin; the nearest is `summary`\n' +
                 'zed.yaml:5:5: `app.format` is no key of an app\n' +
-                'zed.yaml:8:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]\n' +
+                'zed.yaml:8:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask formula bun script path]\n' +
                 'zed.yaml:9:11: `app.methods[0].cak` is no key of a method; the nearest is `cask`\n' +
                 'zed.yaml:10:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`\n' +
                 'zed.yaml:11:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line\n' +

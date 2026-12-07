@@ -57,10 +57,10 @@ plugin app.methods.apt wrong-type
 plugin app.methods.apt absent
 plugin app.methods.apt empty-text
 plugin app.methods.apt effect
-plugin app.methods.cask wrong-type
 plugin app.methods.cask absent
 plugin app.methods.cask empty-text
 plugin app.methods.cask effect
+plugin app.methods.formula effect
 plugin app.methods.bun accepted
 plugin app.methods.bun wrong-type
 plugin app.methods.bun absent

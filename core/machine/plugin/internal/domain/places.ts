@@ -117,6 +117,16 @@ function casked(name: string): boolean {
     return token.test(name);
 }
 
+// invariant: Homebrew is asked for the name of one formula alone: lower-case letters, digits, `-` and `+`, from a
+// letter or a digit to a letter, a digit or `+` (`gtk+3`, `libsigc++`), with at most one `@version` after them
+// (`python@3.12`). Never an option, a tap (`owner/tap/formula`, the core's own written whole), a path or a file of
+// Ruby, an address, or a pattern: Homebrew reads each of them as more than the name of a formula of its core.
+const formulaName = /^[a-z0-9](?:[a-z0-9+-]*[a-z0-9+])?(?:@[a-z0-9]+(?:[.-][a-z0-9]+)*)?$/u;
+
+function formulated(name: string): boolean {
+    return formulaName.test(name);
+}
+
 const part = '[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?';
 
 // invariant: Bun is asked for the name of one package of the registry alone, `name` or `@scope/name`, each from and
@@ -138,6 +148,9 @@ export function named(way: string, name: string): boolean {
         }
         case 'cask': {
             return casked(name);
+        }
+        case 'formula': {
+            return formulated(name);
         }
         case 'bun': {
             return registered(name);
@@ -199,10 +212,15 @@ function namesSaid(method: Method): readonly string[] {
             (name) =>
                 `its method asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
         );
-    const { bun, cask } = method;
+    const { bun, cask, formula } = method;
     if (cask !== undefined && !casked(cask)) {
         said.push(
             `its method asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
+        );
+    }
+    if (formula !== undefined && !formulated(formula)) {
+        said.push(
+            `its method asks Homebrew for ${quoted(formula)}, which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
         );
     }
     if (bun !== undefined && !registered(bun)) {

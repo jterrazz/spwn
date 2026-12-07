@@ -46,7 +46,7 @@ export const fixturesS08: readonly Fixture[] = [
         },
         says: refused(
             '9:36',
-            'the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]',
+            'the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask formula bun script path]',
         ),
     },
     {

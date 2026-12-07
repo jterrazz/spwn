@@ -128,6 +128,53 @@
                     run: make install
               - os: any
                 path: [/usr/bin]
+- does: 'an app installed by a formula of Homebrew, and the plugin that gives the way'
+  proves:
+      - 'app.methods.formula accepted'
+      - 'app.installs word.formula'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installs: [cask, formula]
+          methods:
+              - os: macos
+                formula: tool
+- does: 'a method with no formula, by another way'
+  proves: ['app.methods.formula absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, cask: tool}
+- does: 'a formula written as a list'
+  proves: ['app.methods.formula wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, formula: [tool]}
+  says: ['5:32: `app.methods[0].formula` is a list, where text is expected']
+- does: 'a cask written as a list'
+  proves: ['app.methods.cask wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, cask: [tool]}
+  says: ['5:29: `app.methods[0].cask` is a list, where text is expected']
+- does: 'an empty formula'
+  proves: ['app.methods.formula empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, formula: ''}
+  says: ['5:32: `app.methods[0].formula` is empty']
 - does: 'no kind'
   proves: ['. no-kind']
   given: |
@@ -204,7 +251,7 @@
               - {os: macos, cask: tool, bun: tool}
   says:
       [
-          '5:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]',
+          '5:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask formula bun script path]',
       ]
 - does: 'a method with no way'
   proves: ['app.methods none.way']
@@ -216,7 +263,7 @@
               - {os: macos}
   says:
       [
-          '5:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]',
+          '5:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask formula bun script path]',
       ]
 - does: 'an apt method that asks apt for no name'
   proves: ['app.methods.apt too-few']
@@ -254,7 +301,10 @@
           installs: [snap]
           methods:
               - {os: macos, cask: tool}
-  says: ['4:16: its app installs "snap", which is no way of a method: [apt cask bun script path]']
+  says:
+      [
+          '4:16: its app installs "snap", which is no way of a method: [apt cask formula bun script path]',
+      ]
 - does: 'a permission the machine does not have'
   proves: ['permissions no-word']
   given: |

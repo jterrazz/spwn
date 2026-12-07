@@ -57,6 +57,17 @@ function brewHolds(name: string, output: string): string {
     return text(one, 'full_token') === name ? text(one, 'version') : '';
 }
 
+// value: the stable version Homebrew holds a formula at, when it answers exactly one formula whose full name is that
+// very name: an alias answers the formula it stands for, an old name the new one, and one of another tap the full name
+// `owner/tap/formula`.
+function formulaHolds(name: string, output: string): string {
+    const formulae: unknown = Reflect.get(printed(output) ?? {}, 'formulae');
+    const listed: readonly unknown[] = Array.isArray(formulae) ? formulae : [];
+    const one = listed.length === 1 ? held(listed[0]) : undefined;
+    const versions = one === undefined ? undefined : held(Reflect.get(one, 'versions'));
+    return text(one, 'full_name') === name ? text(versions, 'stable') : '';
+}
+
 // value: the version Bun's registry holds a package at, when the package it answers is named that very name.
 function bunHolds(name: string, output: string): string {
     const one = printed(output);
@@ -89,6 +100,15 @@ const managers = new Map<string, Manager>([
             asks: (name) => ['brew', 'info', '--cask', '--json=v2', name],
             holds: brewHolds,
             one: 'cask',
+            says: 'Homebrew',
+        },
+    ],
+    [
+        'formula',
+        {
+            asks: (name) => ['brew', 'info', '--formula', '--json=v2', name],
+            holds: formulaHolds,
+            one: 'formula',
             says: 'Homebrew',
         },
     ],

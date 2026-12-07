@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'A proxy for the shell that keeps what a command prints short.'
+provides:
+    - rtk
+app:
+    methods:
+        - os: macos
+          formula: rtk

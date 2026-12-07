@@ -24,6 +24,13 @@ function asTheyAre(rows: Rows): void {
     rows.list('sources.followed');
 }
 
+// invariant: the step of `formula` (amendment 187): an install's record only gained the way `formula`, so every record
+// of fleet-source's memory reads in the new shape and none is rewritten.
+
+function widened(rows: Rows): void {
+    rows.list('plugins.installs');
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
@@ -31,6 +38,7 @@ function asTheyAre(rows: Rows): void {
 export const releases: readonly Release[] = [
     { release: 'switch', stamp: 379_964_600 },
     { release: 'fleet-source', stamp: 731_968_855, step: asTheyAre },
+    { release: 'formula', stamp: 1_238_457_447, step: widened },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and
