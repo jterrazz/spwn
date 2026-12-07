@@ -1,0 +1,34 @@
+kind: plugin
+summary: 'rtk, the token-lean shell proxy every agent of a machine calls, at the tag v1.3.0, checked by its sum before anything is written, in ~/.local/bin.'
+provides:
+    - rtk
+app:
+    methods:
+        - os: macos
+          script:
+              run: |
+                  set -eu
+                  [ "$(uname -m)" = arm64 ] || { echo "rtk: only the arm64 build of v1.3.0 is pinned on macOS" >&2; exit 1; }
+                  want=f815ede4d19294150fb4d5cd6be337a2007ac621b8d3f669f5c9dce7996ef134
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/rtk.tar.gz" https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-aarch64-apple-darwin.tar.gz
+                  [ "$(shasum -a 256 "$tmp/rtk.tar.gz" | cut -d' ' -f1)" = "$want" ] || { echo "rtk: the archive is not the one pinned" >&2; exit 1; }
+                  tar -xzf "$tmp/rtk.tar.gz" -C "$tmp" rtk
+                  mkdir -p "$HOME/.local/bin"
+                  install -m 0755 "$tmp/rtk" "$HOME/.local/bin/rtk"
+                  "$HOME/.local/bin/rtk" --version
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  case "$(uname -m)" in
+                    aarch64 | arm64) target=aarch64-unknown-linux-musl; want=82c3f2e3e60dc11f7e2c55656ca262fd52108ebe521f5cd3cae90c6a17691dc9 ;;
+                    *) echo "rtk: only the arm64 build of v1.3.0 is pinned on Linux" >&2; exit 1 ;;
+                  esac
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/rtk.tar.gz" "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-$target.tar.gz"
+                  [ "$(sha256sum "$tmp/rtk.tar.gz" | cut -d' ' -f1)" = "$want" ] || { echo "rtk: the archive is not the one pinned" >&2; exit 1; }
+                  tar -xzf "$tmp/rtk.tar.gz" -C "$tmp" rtk
+                  mkdir -p "$HOME/.local/bin"
+                  install -m 0755 "$tmp/rtk" "$HOME/.local/bin/rtk"
+                  "$HOME/.local/bin/rtk" --version

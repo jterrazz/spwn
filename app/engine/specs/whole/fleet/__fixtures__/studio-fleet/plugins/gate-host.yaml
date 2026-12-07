@@ -1,0 +1,52 @@
+kind: plugin
+summary: 'The user part of a Linux gate host, after its root part: the heavy-run launchers, the hourly pruner and its crontab line, and ~/spwn-gates in /gates.'
+requires:
+    - '@fleet/gate-host-root'
+    - '@fleet/dev-apt'
+    - '@fleet/pnpm-corepack'
+app:
+    methods:
+        - family: linux
+          script:
+              run: |
+                  set -eu
+                  mkdir -p "$HOME/.local/bin"
+                  cat > "$HOME/.local/bin/heavy-run-excl" <<'RUN'
+                  #!/bin/bash
+                  # usage: heavy-run-excl <wait-seconds> <command...>  the cold gate: announce (marker), take the lock exclusive, run, unannounce by trap.
+                  m=${HEAVY_MARKER:-/var/lock/heavy-run.exclusive-wanted}; lock=${HEAVY_LOCK:-/var/lock/heavy-run}; t=$1; shift
+                  echo "$USER ${HEAVY_OWNER:-$(basename "$PWD")} pid=$$ start=$(date +%FT%T)" > "$m" && chmod 666 "$m" 2>/dev/null
+                  trap 'rm -f "$m"' EXIT; trap 'exit 143' INT TERM HUP
+                  flock -w "$t" -x "$lock" "$@"
+                  RUN
+                  cat > "$HOME/.local/bin/heavy-run-wait" <<'RUN'
+                  #!/bin/bash
+                  # Shared launchers call this before `flock -s`: wait while an exclusive gate has announced itself.
+                  m=${HEAVY_MARKER:-/var/lock/heavy-run.exclusive-wanted}; cap=${HEAVY_MARKER_CAP:-10800}; max=${HEAVY_WAIT_MAX:-5400}; step=${HEAVY_WAIT_STEP:-30}; w=0
+                  while [ -e "$m" ]; do
+                    age=$(( $(date +%s) - $(stat -c %Y "$m" 2>/dev/null || date +%s) ))
+                    [ "$age" -ge "$cap" ] && { echo "heavy-run-wait: stale marker ($age s), ignored"; break; }
+                    [ "$w" -ge "$max" ] && { echo "heavy-run-wait: gave up after $w s"; break; }
+                    [ "$w" = 0 ] && echo "heavy-run-wait: exclusive gate wanted ($(cat "$m" 2>/dev/null)), waiting $(date +%T)"
+                    sleep "$step"; w=$((w+step))
+                  done
+                  exit 0
+                  RUN
+                  cat > "$HOME/.local/bin/development-prune" <<'RUN'
+                  #!/bin/bash
+                  # The VM's one pruner (cron, hourly): stale build caches, stories TMPDIRs, compile caches and gate clones; go-build capped at 8 GB.
+                  find ~/.cache/go-build -type f -mmin +720 -delete 2>/dev/null
+                  find /tmp -maxdepth 1 -name 'sp-*' -user "$(id -un)" -mmin +1440 -exec rm -rf {} + 2>/dev/null
+                  [ -d /tmp/node-compile-cache ] && find /tmp/node-compile-cache -type f -mmin +360 -delete 2>/dev/null
+                  [ -d /gates ] && find /gates -mindepth 2 -maxdepth 2 -user "$(id -un)" -mmin +720 -exec rm -rf {} + 2>/dev/null
+                  cap=$((8*1024*1024*1024)); keep=$((6*1024*1024*1024))
+                  size=$(du -sb ~/.cache/go-build 2>/dev/null | cut -f1)
+                  if [ "${size:-0}" -gt $cap ]; then
+                    find ~/.cache/go-build -type f -mmin +60 -printf '%T@ %s %p\n' | sort -n | awk -v over=$((size - keep)) '{ if (freed < over) { print $3; freed += $2 } }' | xargs -r rm -f
+                  fi
+                  exit 0
+                  RUN
+                  chmod 0755 "$HOME/.local/bin/heavy-run-excl" "$HOME/.local/bin/heavy-run-wait" "$HOME/.local/bin/development-prune"
+                  { { crontab -l 2>/dev/null || true; } | { grep -vF '/.local/bin/development-prune' || true; }; echo '17 * * * * $HOME/.local/bin/development-prune'; } | crontab -
+                  [ -e "$HOME/spwn-gates" ] || ln -s /gates/spwn-gates "$HOME/spwn-gates"
+                  echo PROVISIONED

@@ -13,8 +13,9 @@ type Home = {
 // invariant: the grounds of the shipped core are the composition root's alone: the kernel and the system it made, the
 // folders of the program's data and state, this very program, the home the engine opened once, the folder it runs in as
 // the project, each folder opened through the one door of the system opened for the state, the guest programs this
-// build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, and what the program
-// composes beside the core with the stores it keeps. The account
+// build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, the folder the values
+// of the settings are kept in when it is not the project, and what the program composes beside the core with the stores
+// it keeps. The account
 // a share is held to is the home the system's list of users gives the engine's account, read through the same door
 // each time the home is opened, so a HOME set above it shares nothing of it.
 export function grounded(
@@ -28,6 +29,7 @@ export function grounded(
         readonly lists?: NonNullable<Grounds['lists']>;
         readonly mac: boolean;
         readonly project: Grounds['project'];
+        readonly settings?: NonNullable<Grounds['settings']>;
         readonly state: string;
         readonly stores?: NonNullable<Grounds['stores']>;
         readonly system: System;
@@ -58,6 +60,7 @@ export function grounded(
         mac: given.mac,
         project: given.project,
         self: given.kernel.self.executable,
+        ...(given.settings === undefined ? {} : { settings: given.settings }),
         state: given.state,
         ...(given.stores === undefined ? {} : { stores: given.stores }),
         system: given.system,

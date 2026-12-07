@@ -17,14 +17,9 @@ const tree = fileURLToPath(new URL('../../../../../', import.meta.url));
 const made: string[] = [];
 const running = new Set<Bun.Subprocess>();
 
-async function hungAfter(milliseconds: number): Promise<'hung'> {
-    await Bun.sleep(milliseconds);
-    return 'hung';
-}
-
 // value: the code a run ended with, or `hung` when it did not end within the milliseconds given.
 async function endedIn(run: Bun.Subprocess, milliseconds: number): Promise<'hung' | number> {
-    return await Promise.race([run.exited, hungAfter(milliseconds)]);
+    return await Promise.race([run.exited, Bun.sleep(milliseconds).then(() => 'hung' as const)]);
 }
 
 // invariant: a run never outlives its proof: one still running when the proof's file ends, an engine held open and
@@ -112,11 +107,13 @@ function spawned<Out extends 'ignore' | 'pipe'>(
     return run;
 }
 
-// value: what a run said, its stdin closed at once, with the environment `apart` writes, refused by `homeless` first.
+// value: what a run said, its stdin closed at once, with the environment `apart` writes, refused by `homeless` first,
+// killed past the milliseconds given, twenty seconds unless a proof says more.
 function toldBy(
     argv: readonly string[],
     home: string,
     adds: Readonly<Record<string, string>>,
+    within = 20_000,
 ): { exit: number; stderr: string; stdout: string } {
     const env = apart(home, adds);
     const refused = homeless(env);
@@ -127,7 +124,7 @@ function toldBy(
         cwd: '/',
         env: variables(env),
         stdin: 'ignore',
-        timeout: 20_000,
+        timeout: within,
     });
     return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
 }
@@ -150,14 +147,14 @@ export function opened(
     return spawned(as(channel, entry), home, adds, { cwd: project, stdout: 'ignore' });
 }
 
-// value: what the command line said when asked in a home.
+// value: what the command line said when asked in a home, as the channel given, within the milliseconds given.
 export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
-    channel: Channel = 'next',
+    how: { readonly channel?: Channel; readonly within?: number } = {},
 ): { exit: number; stderr: string; stdout: string } {
-    return toldBy([...as(channel, cli), ...args], home, adds);
+    return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how.within);
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.

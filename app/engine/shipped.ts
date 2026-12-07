@@ -8,9 +8,10 @@ import type { Local } from '@spwn/core/engine/system/contract';
 import { channelOf, channels } from '@spwn/core/kernel/configuration/channels';
 import { data, loginKeychain, placeOf, socket, state } from '@spwn/core/kernel/configuration/place';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { effects } from '@spwn/store';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 
-import { configured, joined } from './composing.ts';
+import { configured, joined, settingsOf } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions } from './extensions.ts';
@@ -113,8 +114,9 @@ export function placesOf(home: string): {
 }
 
 // value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
-// keychain and the device key read through it, the world they are composed in, the time the run opened, and the keep
-// of the run's journal, which keeps nothing until the composition hands it the journal's (`kept`).
+// keychain and the device key read through it, the world they are composed in, the effects of the store's plugins
+// among it (Go `program.go:142`), the time the run opened, and the keep of the run's journal, which keeps nothing
+// until the composition hands it the journal's (`kept`).
 export function anew(given: Shipping) {
     const { home, kernel, mac } = given;
     const place = placesOf(home);
@@ -139,6 +141,7 @@ export function anew(given: Shipping) {
         operations: deferred(() => operated),
         system,
         world: {
+            effects,
             faces,
             home: homed,
             programs: system.programs,
@@ -195,7 +198,12 @@ export async function composing(
         return sections;
     }
     const guests = await shippedOnce;
-    const grounds = groundsOf(given, made, { guests, local: opened.local, project });
+    const at = { data: place.data, home, project: project.path };
+    const settings = await settingsOf(opened.local, at);
+    if (settings instanceof FailureError) {
+        return settings;
+    }
+    const grounds = groundsOf(given, made, { guests, local: opened.local, project, settings });
     return joined(
         composedOr(() =>
             compose({ ...installed, configuration: sections }, grounds, ...extensions),
@@ -247,11 +255,12 @@ function groundsOf(
             readonly files: Awaited<ReturnType<Local['files']>>;
             readonly path: string;
         };
+        readonly settings: Grounds['settings'];
     },
 ): Grounds {
     const { home, kernel } = given;
     const place = placesOf(home);
-    const { local, project } = run;
+    const { local, project, settings } = run;
     const composed = programOf({
         channels: place.channels,
         clock: () => new Date(kernel.clock.now()),
@@ -275,6 +284,7 @@ function groundsOf(
         lists: composed.lists,
         mac: given.mac,
         project,
+        ...(settings === undefined ? {} : { settings }),
         state: place.state,
         stores: composed.stores,
         system: made.system,

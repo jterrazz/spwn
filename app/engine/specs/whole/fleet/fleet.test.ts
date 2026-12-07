@@ -1,0 +1,160 @@
+import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
+import {
+    cloned,
+    dataOf,
+    digestOf,
+    keptBy,
+    openedOver,
+    outcome,
+    readBy,
+    said,
+    started,
+    valuesOf,
+    valuesOfDev,
+} from './__setup__/fleet.ts';
+
+afterAll(async () => {
+    await unmade();
+});
+
+// value: the run of the identity's effect that writes the address of @fleet/base's `git-identity`, its value left out.
+const identityWritten = 'git config --file .config/git/spwn-identity user.email ';
+
+// value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words
+// its `does` opens with: a plugin of the store and one of the fleet through the plugin brick, a plugin only a pack of
+// the fleet names (`@fleet/dev-apt`, through `@fleet/linux-bench`), and the setting `@fleet/base` gives, which the
+// Machinefile reads through `extends`. No file of the fleet names an image.
+const readByEveryBrick: readonly string[] = [
+    'install git (1.0) with apt for @spwn/git',
+    'run the install script of @fleet/gate-host',
+    'install pkg-config (1.0) with apt for @fleet/dev-apt',
+    'set git-identity to ',
+];
+
+// value: the same on the build Mac's plan: a plugin of the fleet, one of the store, the Bun package of a plugin of the
+// store only the fleet's pack `@fleet/agent-ready` names, and the setting of `@fleet/base`.
+const readOnAMac: readonly string[] = [
+    'run the install script of @fleet/claude-code',
+    'run the install script of @spwn/bun',
+    'install agent-browser with bun for @spwn/agent-browser',
+    'set git-identity to ',
+];
+
+describe('fleet', () => {
+    // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day (MF day
+    // M1, plan amendment 201): a throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu
+    // follows @fleet/linux-dev, plans it, and applies the plan it read by its digest; every key of the file, the
+    // settings @fleet/base gives among them, reaches a brick that reads the Library the source added.
+    test('testTheFleetsLinuxBenchPlansAndAppliesThroughTheProgram: sources add --clone, follow, plan and apply --seen of @fleet/linux-dev on a fresh Ubuntu', async () => {
+        // Given - an engine whose own tart holds a fresh Ubuntu, and a clone of the fleet in the owner's home
+        const { engine, place, state } = await openedOver('linux');
+        const made = await started(place);
+        const clone = cloned(homed());
+
+        // When - the fleet is added, followed, planned and applied by the digest of the plan
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const followed = said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', 'dev']);
+        const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        const digest = digestOf(planned.stdout);
+        const applied = said(place, [
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            digest,
+            '--yes',
+            '--json',
+        ]);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        const guest = keptBy(state);
+
+        // Then - each answered; the plan was the one applied, and the guest holds what the bench installs
+        expect([
+            made,
+            outcome(added),
+            outcome(followed),
+            outcome(planned),
+            digest === '',
+            outcome(applied),
+            digestOf(applied.stdout) === digest,
+            guest.refused,
+            ended,
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [0, ''], true, [], 0]);
+        expect([
+            ...['apt:git', 'bun', 'bun:agent-browser@1.0.0'].map((one) => guest.held.includes(one)),
+            guest.ran.some((one) => one.startsWith(identityWritten)),
+            valuesOf(place),
+        ]).toStrictEqual([true, true, true, true, ['dev@<made>.json']]);
+        expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
+    }, 240_000);
+
+    // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
+    // settings, its packs and the plugins of the store they name are each read from the Library the source added.
+    test('testTheFleetsMacBuildMachinePlansThroughTheProgram: sources add --clone, follow and plan of @fleet/macos-build on a fresh Mac', async () => {
+        // Given - an engine whose own tart holds a fresh Mac, and a clone of the fleet in the owner's home
+        const { engine, place, state } = await openedOver('macos');
+        const made = await started(place);
+        const clone = cloned(homed());
+
+        // When - the fleet is added, the Mac follows its build machine, and the plan is asked
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const followed = said(place, [
+            'machinefile',
+            'follow',
+            '@fleet/macos-build',
+            '--on',
+            'dev',
+        ]);
+        const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - each answered, the plan with a digest, and the guest was asked nothing it would not answer
+        expect([
+            made,
+            outcome(added),
+            outcome(followed),
+            outcome(planned),
+            digestOf(planned.stdout) === '',
+            keptBy(state).refused,
+            ended,
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [], 0]);
+        expect(readBy(planned.stdout, readOnAMac)).toStrictEqual(readOnAMac);
+    }, 120_000);
+
+    // invariant: a setting a plugin of the store declares as data alone, with no effect, is found by the composed
+    // engine in the Library, whatever folder it was started in, and its value is kept in the engine's data folder when
+    // it has no project, never in `/` (plan amendments 138 (Q1) and 201).
+    test('testASettingTheStoreDeclaresIsSetThroughTheProgram: the timezone of @spwn/system is set on a fresh Ubuntu by an engine with no project', async () => {
+        // Given - an engine opened in the root of the computer, whose own tart holds a fresh Ubuntu
+        const { engine, place } = await openedOver('linux');
+        const made = await started(place);
+
+        // When - the timezone of the machine is set, then read back
+        const set = said(place, ['settings', 'set', 'timezone', 'utc', '--on', 'dev']);
+        const shown = said(place, ['settings', 'show', 'timezone', '--on', 'dev', '--json']);
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - both answered, the value read back, and kept in the engine's data folder under the machine's creation
+        expect([
+            made,
+            outcome(set),
+            outcome(shown),
+            dataOf(shown.stdout, 'value'),
+            valuesOf(place),
+            valuesOfDev(place),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            [0, ''],
+            [0, ''],
+            'utc',
+            ['dev@<made>.json'],
+            '{\n  "timezone": "utc"\n}\n',
+            0,
+        ]);
+    }, 120_000);
+});

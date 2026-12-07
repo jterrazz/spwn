@@ -1,4 +1,7 @@
-import { declare, kept } from '../../../../../kernel/record/record.ts';
+import { thisMac } from '../../../../../extension/machine.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { declare, kept, open } from '../../../../../kernel/record/record.ts';
+import type { Shelf } from '../../../../../kernel/record/record.ts';
 import {
     bool,
     Document,
@@ -14,6 +17,7 @@ import {
     unique,
 } from '../../../../../kernel/schema/schema.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
+import { noMachine } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 
@@ -123,6 +127,26 @@ export function written(one: Record): Uint8Array {
 // value: the store of the machines the engine made, kept: a reset never reaches it, since a machine Spwn made is
 // known as such only by its record.
 export const store = declare('machine.machines', kept, document);
+
+// invariant: the creation of a machine the engine made, by its name or its id: its id, an `@`, then the digits of when
+// its record was written, which a machine made again under the same name never shares and a rename keeps (plan
+// amendment 202). This Mac, which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
+export function creationOf(shelf: Shelf): (context: Context, machine: string) => Promise<string> {
+    const book = open(store, document, shelf);
+    return async (context, machine) => {
+        if (machine === thisMac) {
+            return 'this-mac';
+        }
+        const [rows] = await book.list(context);
+        const found = rows
+            .map((row) => row.document)
+            .find((one) => one.name === machine || one.id === machine);
+        if (found === undefined) {
+            throw noMachine.of(machine);
+        }
+        return `${found.id}@${found.made.replaceAll(/[^0-9TZ]/gu, '')}`;
+    };
+}
 
 // invariant: a build guest's record names its base by digest, as `marked` writes it; an image's name holds no `@`.
 export function building(one: Record): boolean {

@@ -38,6 +38,7 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 
 - The one description of a manifest, and everything derived from it: its reading, its refusals, its page, its JSON Schema, the proofs it owes.
 - The rules across the keys of a manifest: it holds something, and a service provides its command.
+- The one rule across manifests, `held.ts`: of several plugins of the Library that declare one name, a setting or the way an app is installed by, the first by name holds it, whatever source holds each (plan amendment 202). The brick that owns settings and the brick that owns apps both ask it; it is no part of the surface `api.txt` says.
 - The types an effect is written with, and the number `API` of that surface.
 
 ## Never

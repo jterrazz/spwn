@@ -1,4 +1,5 @@
-import { realKernel } from '@spwn/core/engine/system';
+import { createSystem, realKernel } from '@spwn/core/engine/system';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import {
     chmodSync,
@@ -7,10 +8,12 @@ import {
     mkdtempSync,
     realpathSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { settingsOf } from '../composing.ts';
 import { anew, composing } from '../shipped.ts';
 import { endedWithin, entry, startedIn, stateOf } from './__setup__/entry.ts';
 
@@ -109,6 +112,64 @@ async function taken(path: string): Promise<boolean> {
 // invariant: the engine as engine.bin.ts composes it: the child of one plan when started as one, the configuration
 // file of the folder it starts in read, and its link joined, so its ssh agent answers.
 describe('composing', () => {
+    // invariant: an engine with no project keeps the values of the settings in its data folder alone: a data folder its
+    // door cannot open refuses the start, naming the folder, and never falls back to `/` (plan amendment 202).
+    test('an engine with no project whose data folder its door cannot open refuses its start, naming the folder', async () => {
+        // Given - a door that opens no folder, and an engine started in `/` and in a project
+        const shut = {
+            files: async (folder: string) =>
+                await Promise.reject(new Error(`${folder}: permission denied`)),
+        };
+
+        // When - the folder of the values of the settings is asked of each
+        const alone = await settingsOf(shut, {
+            data: '/home/owner/.local/share/spwn-next',
+            home: '/home/owner',
+            project: '/',
+        });
+        const project = await settingsOf(shut, {
+            data: '/home/owner/.local/share/spwn-next',
+            home: '/home/owner',
+            project: '/srv/work',
+        });
+
+        // Then - the engine with no project is refused, naming its data folder; the one in a project keeps the project's
+        expect([
+            alone instanceof FailureError ? alone.mode.code : 'opened',
+            alone instanceof FailureError &&
+                alone.message.includes('/home/owner/.local/share/spwn-next'),
+            project,
+        ]).toStrictEqual(['engine.foreign', true, undefined]);
+    });
+
+    // invariant: the data folder of a fresh home is not made before a value is kept in it: the engine starts all the
+    // same, reads no value, and makes the folder, closed to others, when a value is first written (plan amendment 202).
+    test('an engine with no project whose data folder is not made yet starts, and makes it closed to others when a value is first written', async () => {
+        // Given - a fresh home, its door opened as the engine opens it, and no data folder in it
+        const home = homed();
+        const told = await createSystem(kernel).opened(join(home, 'state'), home);
+        const data = join(home, '.local', 'share', 'spwn-next');
+        const kept =
+            'refused' in told
+                ? told.refused
+                : await settingsOf(told.local, { data, home, project: '/' });
+
+        // When - the folder is read before any value, then made as a value is written
+        const usable =
+            typeof kept === 'object' && !(kept instanceof FailureError) ? kept : undefined;
+        const before = await usable?.open(background());
+        const unmade = existsSync(data);
+        await usable?.made(background());
+
+        // Then - nothing was read nor made before, and the folder stands after, closed to others
+        expect([
+            usable === undefined ? 'refused' : 'kept',
+            before,
+            unmade,
+            existsSync(data) ? statSync(data).mode % 0o1000 : 0,
+        ]).toStrictEqual(['kept', undefined, false, 0o700]);
+    });
+
     test('internal root-plan is the child of one plan: it reads the engine on its input, ends with it, and opens no engine', () => {
         // Given - the entry run as `internal root-plan` in a home, its input ended at once
         const home = homed();

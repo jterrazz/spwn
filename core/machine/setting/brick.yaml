@@ -10,8 +10,10 @@ needs:
     - core/kernel/schema
     - core/kernel/step
 handed:
+    - besides
     - effects
     - project
+    - settings
 publishes:
     calls:
         - settings.set

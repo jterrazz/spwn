@@ -1,0 +1,18 @@
+kind: plugin
+summary: 'The system libraries and tools the gates of a Linux bench build and run with: WebKit for the desktop, OCR, images.'
+app:
+    methods:
+        - family: debian
+          needs:
+              - sudo
+          apt:
+              - imagemagick
+              - libayatana-appindicator3-dev
+              - librsvg2-dev
+              - libssl-dev
+              - libwebkit2gtk-4.1-dev
+              - libxdo-dev
+              - pkg-config
+              - python3-venv
+              - tesseract-ocr
+              - unzip

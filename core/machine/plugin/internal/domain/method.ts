@@ -1,3 +1,4 @@
+import { holder } from '../../../../plugin/held.ts';
 import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
 import { noMethod } from '../../contract/modes.ts';
 
@@ -51,7 +52,8 @@ export function brewed(given: string): boolean {
 
 // invariant: what the chosen method requires besides the plugin's own `requires`: the plugin whose app gives its way,
 // when the machine does not already have that way. A way the system gives (apt on Debian, a script, the folders it
-// holds) requires nothing; the plugins are the Library's, by name.
+// holds) requires nothing; the plugins are the Library's, by name, and of several that give the way, the one `holder`
+// picks gives it, as the setting brick picks the plugin of a setting.
 export function brings(
     method: Method,
     system: System,
@@ -61,9 +63,8 @@ export function brings(
     if (given === 'script' || given === 'path' || system.ways.includes(given)) {
         return [];
     }
-    const giving = [...library]
-        .filter(([, manifest]) => (manifest.app?.installs ?? []).some((one) => one === given))
-        .map(([name]) => name)
-        .toSorted();
-    return giving.slice(0, 1);
+    const giving = holder(library, (manifest) =>
+        (manifest.app?.installs ?? []).some((one) => one === given),
+    );
+    return giving === undefined ? [] : [giving];
 }

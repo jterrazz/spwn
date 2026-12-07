@@ -12,6 +12,27 @@ export type Shelf = {
     readonly setting: (name: string) => Promise<readonly [declared: Declared, found: boolean]>;
 };
 
+// value: the plugins of the Library, as the program hands them: a plugin's file by its name, its bytes and whether a
+// source holds it, and the name of every plugin.
+export type Plugins = {
+    readonly plugin: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+    readonly plugins: (context: Context) => Promise<readonly string[]>;
+};
+
+// value: the creation of a machine, by the name it is called now: a word its record keeps for as long as it lives,
+// which a machine made again under the same name never shares; a machine no record holds rejects.
+export type Born = (context: Context, machine: string) => Promise<string>;
+
+// value: the data folder of an engine with no project, which the values are kept in: opened as it stands, none while
+// it is not made, and made at need, when a value is first written.
+export type Data = {
+    readonly made: (context: Context) => Promise<Files>;
+    readonly open: (context: Context) => Promise<Files | undefined>;
+};
+
 // value: the value each setting has on each machine: the one writer of what a setting is set to.
 export type Values = {
     readonly get: (

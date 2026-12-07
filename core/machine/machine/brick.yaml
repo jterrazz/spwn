@@ -16,6 +16,7 @@ needs:
     - core/machine/hypervisor
 handed:
     - clock
+    - forget
     - home
     - key
     - locks

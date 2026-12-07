@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Tailscale, the private network every Mac of the fleet reaches the others by.'
+app:
+    bundle: Tailscale
+    updates: self
+    methods:
+        - os: macos
+          cask: tailscale-app
