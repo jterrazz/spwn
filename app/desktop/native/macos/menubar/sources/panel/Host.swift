@@ -45,7 +45,7 @@ public enum Hanging {
 extension Item {
     @MainActor
     public func dress(_ button: NSButton) {
-        button.image = Glyph.image(form, dimmed: dimmed, label: label)
+        button.image = Glyph.image(form, drop: Glyph.drop, dimmed: dimmed, label: label)
         button.title = ""
         button.setAccessibilityLabel(label)
         button.toolTip = label
