@@ -106,14 +106,16 @@ describe('generic', () => {
         // When - each one's methods are read
         const said = read.map(([name, { manifest, refusals }]) => {
             const methods = manifest?.app?.methods ?? [];
+            const [first] = methods;
+            const script = first?.script ?? {};
             return [
                 name,
                 refusals,
                 methods.length,
-                methods[0]?.family,
-                methods[0]?.needs ?? [],
-                methods[0]?.script?.url,
-                methods[0]?.script?.run?.includes(fromRelease.get(name) ?? '') ?? false,
+                first?.family,
+                first?.needs ?? [],
+                script.url,
+                (script.run ?? '').includes(fromRelease.get(name) ?? ' '),
             ];
         });
 

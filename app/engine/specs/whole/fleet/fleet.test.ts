@@ -3,6 +3,7 @@ import {
     cloned,
     dataOf,
     digestOf,
+    doesOf,
     fleetNames,
     followedBy,
     keptBy,
@@ -23,11 +24,14 @@ afterAll(async () => {
 // in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
 const identityWritten = 'home: git config --file .config/git/spwn-identity user.email ';
 
-// value: the steps of the installers of bash the bench fetches, each run by the shell its plugin declares (plan
-// amendment 203 (a)): Claude Code's, which the fleet declares, and Bun's, which the store declares.
-const runByBash: readonly string[] = [
-    'run the install script of @fleet/claude-code, fetched from https://claude.ai/install.sh as the install runs and run by bash, of the plugin sha256:',
-    'run the install script of @spwn/bun, fetched from https://bun.sh/install as the install runs and run by bash, of the plugin sha256:',
+// value: the steps of the bench that once fetched their makers' moving installers, each now a script written in its
+// plugin that installs a release pinned by its sha256 (plan amendment 205): Claude Code's, which the fleet declares,
+// and Bun's, mise's and uv's, which the store declares. Sorted, as a plan's order is the brick's.
+const pinnedInstalls: readonly string[] = [
+    'run the install script of @fleet/claude-code',
+    'run the install script of @spwn/bun',
+    'run the install script of @spwn/mise',
+    'run the install script of @spwn/uv',
 ];
 
 // value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words
@@ -102,7 +106,12 @@ describe('fleet', () => {
             valuesOf(place),
         ]).toStrictEqual([true, true, true, true, true, ['dev@<made>.json']]);
         expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
-        expect(readBy(planned.stdout, runByBash)).toStrictEqual(runByBash);
+        expect([
+            doesOf(planned.stdout)
+                .filter((one) => pinnedInstalls.includes(one))
+                .toSorted(),
+            doesOf(planned.stdout).filter((one) => one.includes(', fetched from ')),
+        ]).toStrictEqual([[...pinnedInstalls], []]);
         expect([outcome(listed), followedBy(listed.stdout)]).toStrictEqual([
             [0, ''],
             [{ file: '@fleet/linux-dev', matches: true }],

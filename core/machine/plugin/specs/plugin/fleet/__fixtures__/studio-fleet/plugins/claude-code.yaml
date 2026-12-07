@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'Claude Code, the agent of the command line, by its own installer, in the home.'
+summary: 'Claude Code, the agent of the command line, at 2.1.332, its maker''s binary checked by its sum before anything is written, in ~/.local/share/claude/versions and linked from ~/.local/bin.'
 provides:
     - claude
 app:
@@ -7,9 +7,30 @@ app:
     methods:
         - os: macos
           script:
-              url: https://claude.ai/install.sh
-              shell: bash
+              run: |
+                  set -eu
+                  [ "$(uname -m)" = arm64 ] || { echo "claude-code: only the arm64 build of 2.1.332 is pinned on macOS" >&2; exit 1; }
+                  want=5b8214f8f082f3187420b27b4063b9b4f4d9412cd66ea436d6d1966ad582700f
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/claude" https://downloads.claude.ai/claude-code-releases/2.1.332/darwin-arm64/claude
+                  [ "$(shasum -a 256 "$tmp/claude" | cut -d' ' -f1)" = "$want" ] || { echo "claude-code: the binary is not the one pinned" >&2; exit 1; }
+                  mkdir -p "$HOME/.local/share/claude/versions" "$HOME/.local/bin"
+                  install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
+                  ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
+                  "$HOME/.local/bin/claude" --version
         - family: linux
           script:
-              url: https://claude.ai/install.sh
-              shell: bash
+              run: |
+                  set -eu
+                  case "$(uname -m)" in
+                    aarch64 | arm64) platform=linux-arm64; want=50c305fcb8912851ce774429131d94ed6f84edbe3d8d0ed7a59dade5d893acc0 ;;
+                    x86_64 | amd64) platform=linux-x64; want=a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026 ;;
+                    *) echo "claude-code: no build of 2.1.332 is pinned for $(uname -m)" >&2; exit 1 ;;
+                  esac
+                  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+                  curl -fsSL -o "$tmp/claude" "https://downloads.claude.ai/claude-code-releases/2.1.332/$platform/claude"
+                  [ "$(sha256sum "$tmp/claude" | cut -d' ' -f1)" = "$want" ] || { echo "claude-code: the binary is not the one pinned" >&2; exit 1; }
+                  mkdir -p "$HOME/.local/share/claude/versions" "$HOME/.local/bin"
+                  install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
+                  ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
+                  "$HOME/.local/bin/claude" --version

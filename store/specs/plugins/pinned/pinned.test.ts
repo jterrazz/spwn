@@ -35,11 +35,12 @@ const piped = /\|\s*(?:\/bin\/)?(?:ba)?sh\b/u;
 // value: the architectures a method must pin an archive for, each by the word its body tells it apart with and the
 // name a refusal gives it: arm64 and x86-64 on Linux, by `uname -m`; arm64 on a Mac, by `uname -s` and `uname -m`
 // joined, as a method for both systems tells them apart.
-const linuxArchitectures = [
+type Architecture = readonly [word: string, label: string];
+const linuxArchitectures: readonly Architecture[] = [
     ['aarch64', 'Linux on arm64'],
     ['x86_64', 'Linux on x86-64'],
-] as const;
-const macArchitectures = [['Darwin-arm64', 'macOS on arm64']] as const;
+];
+const macArchitectures: readonly Architecture[] = [['Darwin-arm64', 'macOS on arm64']];
 
 // invariant: a document of keys is read as a plugin's, whose keys the spec then holds to what it expects.
 function isRead(value: unknown): value is Read {
@@ -54,29 +55,12 @@ function systemsOf(method: Method): readonly ('linux' | 'macos')[] {
     return method.os === 'macos' ? ['macos'] : ['linux'];
 }
 
-// value: what is wrong with one script of a plugin that fetches anything: an address served by its maker as it is
-// today, never pinned; an address of no version; no sum written, or none checked before the first write; a fetched
-// body piped to a shell; an architecture the method installs on without an archive pinned for it.
-function refusalsOfMethod(name: string, method: Method): readonly string[] {
-    const script = method.script;
-    if (script === undefined) {
-        return [];
-    }
-    if (script.url !== undefined) {
-        return [
-            `${name}: its script is fetched from ${script.url} as the install runs, a body no version and no sum of the plugin pin`,
-        ];
-    }
-    const body = script.run ?? '';
-    const fetched = body.match(address) ?? [];
-    if (fetched.length === 0) {
-        return [];
-    }
-    const refusals = fetched
-        .filter((one) => !versioned.test(one))
-        .map((one) => `${name}: it fetches ${one}, an address that names no version`);
+// value: what is wrong with how a body that fetches checks what it fetched: no sum written, none checked, or a write
+// before the check; and a fetched body piped to a shell.
+function refusalsOfCheck(name: string, body: string): readonly string[] {
     const checked = check.exec(body)?.index;
     const written = write.exec(body)?.index;
+    const refusals: string[] = [];
     if (!sum.test(body) || checked === undefined) {
         refusals.push(`${name}: it fetches an archive and checks no sha256 of it`);
     } else if (written !== undefined && written < checked) {
@@ -85,13 +69,36 @@ function refusalsOfMethod(name: string, method: Method): readonly string[] {
     if (piped.test(body)) {
         refusals.push(`${name}: it pipes what it fetches to a shell`);
     }
+    return refusals;
+}
+
+// value: what is wrong with one script of a plugin that fetches anything: an address served by its maker as it is
+// today, never pinned; an address of no version; a sum missing or checked too late; a fetched body piped to a shell;
+// an architecture the method installs on without an archive pinned for it.
+function refusalsOfMethod(name: string, method: Method): readonly string[] {
+    const { script } = method;
+    if (script?.url !== undefined) {
+        return [
+            `${name}: its script is fetched from ${script.url} as the install runs, a body no version and no sum of the plugin pin`,
+        ];
+    }
+    const body = script?.run ?? '';
+    const fetched = body.match(address) ?? [];
+    if (fetched.length === 0) {
+        return [];
+    }
     const architectures = systemsOf(method).flatMap((system) =>
         system === 'linux' ? linuxArchitectures : macArchitectures,
     );
-    for (const [, label] of architectures.filter(([word]) => !body.includes(word))) {
-        refusals.push(`${name}: it pins no archive for ${label}`);
-    }
-    return refusals;
+    return [
+        ...fetched
+            .filter((one) => !versioned.test(one))
+            .map((one) => `${name}: it fetches ${one}, an address that names no version`),
+        ...refusalsOfCheck(name, body),
+        ...architectures
+            .filter(([word]) => !body.includes(word))
+            .map(([, label]) => `${name}: it pins no archive for ${label}`),
+    ];
 }
 
 // value: what is wrong with a plugin, by its name and the text of its manifest.
@@ -202,7 +209,11 @@ describe('pinned', () => {
             manifestOf('os: any', pinnedBody),
             ['proof: it pins no archive for macOS on arm64'],
         ],
-        ['the pinned archive of each Linux architecture', manifestOf('family: linux', pinnedBody), []],
+        [
+            'the pinned archive of each Linux architecture',
+            manifestOf('family: linux', pinnedBody),
+            [],
+        ],
     ])('the judge of a pin answers %s', (_what, text, refusals) => {
         // Given - a manifest of the proofs
 

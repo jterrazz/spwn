@@ -6,7 +6,7 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { brewInstaller, bunInstaller, served } from '../__setup__/world.adapter.ts';
+import { brewInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
@@ -43,6 +43,10 @@ function digestOf(answered: string): string {
     return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
 }
 
+// value: the line that stands for the store's script of Bun among what the machine ran: its pinned archive, fetched and
+// checked by the script itself, never a body the engine fetched (plan amendment 205).
+const installerRan = 'the script of @spwn/bun, which places Bun';
+
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran
@@ -53,6 +57,9 @@ function bunRan(world: World, from = 0): readonly string[] {
                 line.startsWith('curl ') ||
                 line.startsWith('/bin/sh -c') ||
                 line.startsWith('/bin/bash -c'),
+        )
+        .map((line) =>
+            line.startsWith('/bin/sh -c ') && line.includes(bunPlaced) ? installerRan : line,
         );
 }
 
@@ -60,11 +67,6 @@ function bunRan(world: World, from = 0): readonly string[] {
 function globals(world: World): readonly string[] {
     return [...world.held].filter((one) => one.startsWith('bun:'));
 }
-
-const installerRan = [
-    `curl -fsSL --globoff --proto =https ${bunInstaller}`,
-    `/bin/bash -c ${served(bunInstaller)}`,
-];
 
 function installOf(digest: string, named = browser): readonly string[] {
     return ['plugins', 'install', '--on', 'dev', named, '--seen', digest, '--confirm', named];
@@ -133,10 +135,10 @@ describe('later', () => {
         // When - it is installed under that digest, on the owner's word
         const [exit, answered, refused] = await dev.command(...installOf(digestOf(planned)));
 
-        // Then - Bun's installer ran, Bun was asked for agent-browser, and agent-browser was installed at 1.0.0
+        // Then - Bun was placed with no fetch by the engine, asked for agent-browser, which it installed at 1.0.0
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
-            ...installerRan,
+            installerRan,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
         ]);
@@ -159,10 +161,7 @@ describe('later', () => {
 
         // Then - the plan answered, the apply is refused by name once Bun is installed, and agent-browser never installed
         expect([planExit, told]).toStrictEqual([0, [2, '', refusal]]);
-        expect(bunRan(dev, ran)).toStrictEqual([
-            ...installerRan,
-            'bun pm view agent-browser --json',
-        ]);
+        expect(bunRan(dev, ran)).toStrictEqual([installerRan, 'bun pm view agent-browser --json']);
         expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);
         const record = await recordOf(dev.shelf, context, '@spwn/bun');
         expect([record?.way, record?.begun]).toStrictEqual(['script', undefined]);
