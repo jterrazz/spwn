@@ -15,8 +15,8 @@ const ledger: readonly Release[] = [
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
 
 // value: a memory of formula shaped like the owner's, `<store>\t<key>` to its document: `dev` made at 14:51:31, `lab`
-// renamed `work` with a row carried under that name, `ci` named `lab`, the records of `old`, deleted, This Mac's
-// history, and rows about no machine.
+// renamed `work`, `ci` named `lab`, `new` renamed `old`, the records of `old`, deleted, This Mac's history, and rows
+// about no machine.
 const formulaMemory: readonly (readonly [string, string])[] = [
     [
         'machine.machines\tdev',
@@ -31,6 +31,10 @@ const formulaMemory: readonly (readonly [string, string])[] = [
         '{"kind":"machine-record","id":"ci","name":"lab","image":"base","system":"linux","made":"2026-12-02T08:00:00Z"}',
     ],
     [
+        'machine.machines\tnew',
+        '{"kind":"machine-record","id":"new","name":"old","image":"base","system":"linux","made":"2026-12-05T10:00:00Z"}',
+    ],
+    [
         'plugins.installs\t@spwn/zed on dev',
         '{"kind":"install","machine":"dev","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
     ],
@@ -39,13 +43,14 @@ const formulaMemory: readonly (readonly [string, string])[] = [
         '{"kind":"install","machine":"old","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
     ],
     [
-        'plugins.installs\t@spwn/zed on work',
-        '{"kind":"install","machine":"work","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+        'plugins.installs\t@spwn/zed on lab',
+        '{"kind":"install","machine":"lab","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
     ],
     ['extensions.switches\tdev/ports', '{"kind":"switch","on":false}'],
     ['extensions.switches\told/ports', '{"kind":"switch","on":true}'],
     ['engine.facts\tdev', '{"kind":"facts","system":"linux"}'],
     ['engine.facts\tlab', '{"kind":"facts","system":"linux"}'],
+    ['engine.facts\told', '{"kind":"facts","system":"macos"}'],
     [
         'machinefile.follows\tdev',
         String.raw`{"kind":"history","documents":["{\"file\":\"@fleet/linux-dev\"}"]}`,
@@ -210,8 +215,8 @@ describe('releases', () => {
         expect(steps).toHaveLength(2);
     });
 
-    test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted', () => {
-        // Given - a memory shaped like the owner's: machines alive, one renamed, one deleted, and rows about none
+    test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted, even where a live machine took its name', () => {
+        // Given - a memory shaped like the owner's: `old` deleted, its name taken by `new`, and rows about none
         const kept = new Map(formulaMemory);
         const rows = rowsOver(kept);
 
@@ -220,7 +225,7 @@ describe('releases', () => {
             step(rows);
         }
 
-        // Then - each live machine's records are under its creation, an id before a name, and `old`'s are gone
+        // Then - every live machine's records are under its id's creation; `old`'s are forgotten, not inherited by `new`
         expect([...kept.keys()].toSorted()).toStrictEqual([
             'awake.lid\tthis-mac',
             'engine.facts\tdev@20261207T145131Z',
@@ -229,12 +234,14 @@ describe('releases', () => {
             'machine.machines\tci',
             'machine.machines\tdev',
             'machine.machines\tlab',
+            'machine.machines\tnew',
             'machinefile.follows\tdev@20261207T145131Z',
             'plugins.installs\t@spwn/zed on dev@20261207T145131Z',
             'plugins.installs\t@spwn/zed on lab@20261201T080000Z',
             'sources.followed\tfleet',
             'vault.book\tbook',
         ]);
+        expect([...kept.keys()].filter((key) => key.includes('new@'))).toStrictEqual([]);
         expect(kept.get('plugins.installs\t@spwn/zed on dev@20261207T145131Z')).toBe(
             '{"kind":"install","machine":"dev@20261207T145131Z","plugin":"@spwn/zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
         );
