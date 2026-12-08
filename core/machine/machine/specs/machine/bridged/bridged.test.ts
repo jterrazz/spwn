@@ -212,10 +212,14 @@ describe('bridged', () => {
         ];
 
         // When - dev is started
-        const { dialed, told } = await started(tables);
+        const { dialed, technology, told } = await started(tables);
 
-        // Then - it started, dialed at that address once, after its refresh
-        expect([told[0], dialed]).toStrictEqual([0, [behind, fresh]]);
+        // Then - it started, dialed at that address once, after its refresh: the table read at the boot and twice after
+        expect([told[0], dialed, technology.near.reads().length]).toStrictEqual([
+            0,
+            [behind, fresh],
+            3,
+        ]);
     });
 
     test('a machine whose kept address aged out of the table is dialed there later, after one probe of it, under its pinned host key', async () => {
