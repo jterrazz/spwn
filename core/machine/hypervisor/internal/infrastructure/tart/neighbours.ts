@@ -59,6 +59,28 @@ export async function neighboursIn(
     return neighboursOf(ran.output, hardware);
 }
 
+// value: how long a probe waits for its echo, in seconds, and the status `ping` ends with when none came back.
+const probeFor = 2;
+const unanswered = 2;
+
+// invariant: a probe asks one echo of an address of four numbers out of an interface named by letters and digits
+// alone, so no word reaches `ping` as an option, and ends within its seconds; an echo or none is no failure, a `ping`
+// that ended otherwise is one that says why.
+export async function probed(
+    context: Context,
+    runs: Runs,
+    onto: string,
+    address: string,
+): Promise<void> {
+    if (!/^[a-z][a-z0-9]*$/u.test(onto) || !/^\d{1,3}(?:\.\d{1,3}){3}$/u.test(address)) {
+        throw new Error(`a probe of ${address} out of ${onto}: no address out of no interface`);
+    }
+    const ran = await runs.echo(context, onto, address, probeFor);
+    if (ran.exit !== 0 && ran.exit !== unanswered) {
+        throw new Error(`ping ${address} exited ${String(ran.exit)}: ${ran.errors.trim()}`);
+    }
+}
+
 // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has none.
 export async function routedOnto(context: Context, runs: Runs): Promise<string> {
     const ran = await runs.route(context);

@@ -46,6 +46,8 @@ export type Bridged = {
 // - `interface`: the Mac's default network interface, empty when it has none.
 // - `neighbours`: the entries of the Mac's table of neighbours on the interface given for the guest's own hardware
 //   address, each with the seconds it has left; a table or an address that cannot be read is a failure.
+// - `probe`: asks the address once out of the interface given, bounded, so the Mac's table holds it again if it
+//   answers; no answer is no failure, a probe that could not be asked is.
 export type Technology = {
     readonly address: (
         context: Context,
@@ -67,6 +69,7 @@ export type Technology = {
         name: string,
         onto: string,
     ) => Promise<readonly Neighbour[]>;
+    readonly probe: (context: Context, onto: string, address: string) => Promise<void>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;

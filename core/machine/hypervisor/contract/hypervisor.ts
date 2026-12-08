@@ -94,7 +94,8 @@ export type Start = {
 // could not run there. The address a guest that runs is reached at is the one on the network when it runs there, else
 // behind the Mac, empty when it leased none; it proves nothing of who answers at it. A guest this engine booted onto
 // the network is reached only at an address of its own hardware address newer than that boot, empty until one is seen,
-// never at one an earlier boot left (plan amendment 210). The address a share reaches is the
+// never at one an earlier boot left (plan amendment 210), and the first one seen is kept while that boot runs, probed
+// once at an asking where the Mac's table no longer holds it (plan amendment 212). The address a share reaches is the
 // lease list's alone, for a guest that runs, never the wire's.
 //
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
