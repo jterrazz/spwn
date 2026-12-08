@@ -27,7 +27,12 @@ export function sized(disk: number): Size {
 
 // value: a guest of the fake as a proof hands it: running or not, of the disk given, behind the Mac, on Linux.
 export function heldOf(guest: Partial<Guest>): Held {
-    return { onto: '', running: guest.running === true, size: sized(guest.disk ?? 0), system: linux };
+    return {
+        onto: '',
+        running: guest.running === true,
+        size: sized(guest.disk ?? 0),
+        system: linux,
+    };
 }
 
 // value: a size given over another, each part that is zero left as it was.

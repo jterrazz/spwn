@@ -134,18 +134,24 @@ describe('neighbours', () => {
         await unanswered.probe(context, 'en1', '192.168.1.42');
 
         // Then - one echo, numbers alone, two seconds at most, bound to en1; the system's ping, by its path, on a bare PATH
-        expect([words(runner.asked()), runner.asked().map((command) => command.env)]).toStrictEqual([
-            [['/sbin/ping', '-n', '-q', '-c', '1', '-t', '2', '-b', 'en1', '192.168.1.42']],
-            [['PATH=/usr/bin:/bin:/usr/sbin:/sbin', `TART_HOME=${guests}`]],
-        ]);
+        expect([words(runner.asked()), runner.asked().map((command) => command.env)]).toStrictEqual(
+            [
+                [['/sbin/ping', '-n', '-q', '-c', '1', '-t', '2', '-b', 'en1', '192.168.1.42']],
+                [['PATH=/usr/bin:/bin:/usr/sbin:/sbin', `TART_HOME=${guests}`]],
+            ],
+        );
     });
 
     test('a probe of a word that is no address is refused before anything runs, and a ping that could not run as asked is a failure that says why', async () => {
         // Given - a Mac whose ping refuses its words, and one whose ping would answer
-        const { technology: refusing } = await mac(() => ({ errors: '', exit: 0, output: '' }), undefined, {
-            exits: 64,
-            fails: 'ping: invalid option -- b\n',
-        });
+        const { technology: refusing } = await mac(
+            () => ({ errors: '', exit: 0, output: '' }),
+            undefined,
+            {
+                exits: 64,
+                fails: 'ping: invalid option -- b\n',
+            },
+        );
         const { runner, technology } = await mac(() => ({ errors: '', exit: 0, output: '' }));
 
         // When - the first probes an address, the second words that are none

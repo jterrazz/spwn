@@ -218,7 +218,7 @@ describe('bridged', () => {
         expect([told[0], dialed]).toStrictEqual([0, [behind, fresh]]);
     });
 
-    test("a machine whose kept address aged out of the table is dialed there later, after one probe of it, under its pinned host key", async () => {
+    test('a machine whose kept address aged out of the table is dialed there later, after one probe of it, under its pinned host key', async () => {
         // Given - dev started at its fresh address, then a table that holds only the entry the last boot left
         const { dialed, fleet, probed, technology } = await started([
             [left],
@@ -235,12 +235,7 @@ describe('bridged', () => {
             dialed,
             probed,
             technology.asked().filter((one) => one.startsWith('probe ')),
-        ]).toStrictEqual([
-            'dialed',
-            [behind, fresh, fresh],
-            [0, 0, 1],
-            [`probe en0 ${fresh}`],
-        ]);
+        ]).toStrictEqual(['dialed', [behind, fresh, fresh], [0, 0, 1], [`probe en0 ${fresh}`]]);
     });
 
     test('a machine stopped after its start onto the network is no longer waited for: a dial says no address of it was found', async () => {
