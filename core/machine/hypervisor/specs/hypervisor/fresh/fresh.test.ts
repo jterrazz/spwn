@@ -134,6 +134,81 @@ describe('fresh', () => {
         ]).toStrictEqual([unbridged.code, false, '']);
     });
 
+    test("a guest booted onto the network keeps its first fresh address for the boot's life: a table that no longer holds it alive answers it still, after one probe of it", async () => {
+        // Given - a fresh 10.0.0.5 after the boot, then a table that lost it, one that holds it expired, one alive again
+        const technology = guest(
+            [],
+            [{ address: '10.0.0.5', expires: 1200 }],
+            [],
+            [{ address: '10.0.0.5', expires: 0 }],
+            [{ address: '10.0.0.5', expires: 1100 }],
+        );
+        const hypervisor = over(technology);
+        await hypervisor.start(context, 'dev', locking());
+        const before = technology.asked().length;
+
+        // When - it is located four times
+        const located = [
+            await hypervisor.located(context, 'dev'),
+            await hypervisor.located(context, 'dev'),
+            await hypervisor.located(context, 'dev'),
+            await hypervisor.located(context, 'dev'),
+        ];
+
+        // Then - 10.0.0.5 each time, probed on en0 once where the table lost it and once where it held it expired
+        expect([located, technology.asked().slice(before)]).toStrictEqual([
+            ['10.0.0.5', '10.0.0.5', '10.0.0.5', '10.0.0.5'],
+            ['probe en0 10.0.0.5', 'probe en0 10.0.0.5'],
+        ]);
+    });
+
+    test('a guest booted onto the network keeps its first fresh address though a newer one appears later in the boot', async () => {
+        // Given - a fresh 10.0.0.5, then 10.0.0.7 too, with more time left
+        const technology = guest(
+            [],
+            [{ address: '10.0.0.5', expires: 1200 }],
+            [
+                { address: '10.0.0.5', expires: 1100 },
+                { address: '10.0.0.7', expires: 1200 },
+            ],
+        );
+        const hypervisor = over(technology);
+        await hypervisor.start(context, 'dev', locking());
+
+        // When - it is located twice
+        const located = [
+            await hypervisor.located(context, 'dev'),
+            await hypervisor.located(context, 'dev'),
+        ];
+
+        // Then - the first, both times
+        expect(located).toStrictEqual(['10.0.0.5', '10.0.0.5']);
+    });
+
+    test('a start onto the network again forgets the address the last boot kept, and keeps the fresh one of the new boot', async () => {
+        // Given - a boot that kept 10.0.0.5, then a start again whose boot leaves 10.0.0.5 expired and answers at 10.0.0.7
+        const technology = guest(
+            [],
+            [{ address: '10.0.0.5', expires: 1200 }],
+            [{ address: '10.0.0.5', expires: 0 }],
+            [
+                { address: '10.0.0.5', expires: 0 },
+                { address: '10.0.0.7', expires: 1200 },
+            ],
+        );
+        const hypervisor = over(technology);
+        await hypervisor.start(context, 'dev', locking());
+        const first = await hypervisor.located(context, 'dev');
+        await hypervisor.stop(context, 'dev');
+        await hypervisor.start(context, 'dev', locking());
+
+        // When - it is located after the new boot
+        const located = await hypervisor.located(context, 'dev');
+
+        // Then - 10.0.0.5 for the first boot, 10.0.0.7 for the second
+        expect([first, located]).toStrictEqual(['10.0.0.5', '10.0.0.7']);
+    });
+
     test('a guest started behind the Mac is located at its lease there, as before any boot onto the network', async () => {
         // Given - a guest booted onto the network once, then started behind the Mac
         const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }]);

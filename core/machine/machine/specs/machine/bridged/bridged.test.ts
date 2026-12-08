@@ -5,7 +5,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../composition.ts';
-import type { Shell } from '../../../composition.ts';
+import type { OwnFleet, Shell } from '../../../composition.ts';
 import { programPath } from '../../../internal/domain/program.ts';
 import { fingerprint } from '../../../internal/infrastructure/own/lockdown.ts';
 import { built, Guest, shippedOf } from '../__setup__/guest.ts';
@@ -35,15 +35,20 @@ const login: Shell = {
 
 type Bridged = {
     readonly dialed: string[];
+    readonly fleet: OwnFleet;
     readonly listed: string;
+    readonly probed: number[];
+    readonly technology: Technology;
     readonly told: readonly [number, string, string];
+    readonly words: Words;
 };
 
 // value: a Mac whose image `base` runs macOS and declares a lockdown, whose guest dev holds this build's program and
 // powers off when its shutdown runs, over the hypervisor's own sequence on a technology held in memory, opened once as
 // the engine opens it: its neighbour tables the ones given, the first read at its boot onto the network, a dial on the
 // network answered only at the fresh address once its sshd listens after the refusals given, or refused there by the
-// failure given, and the window a start onto the network waits within; dev is made, started, then listed.
+// failure given, and the window a start onto the network waits within; dev is made, started, then listed. Each dial
+// says how many probes the technology was asked before it.
 async function started(
     tables: readonly (readonly { address: string; expires: number }[])[],
     given: { readonly failure?: Error; readonly refusals?: number; readonly reached?: number } = {},
@@ -65,6 +70,7 @@ async function started(
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.2.0'));
     const hypervisor = fake(technology);
     const dialed: string[] = [];
+    const probed: number[] = [];
     let refusals = given.refusals ?? 0;
     const [device] = deviceLine();
     const fleet = own({
@@ -75,6 +81,7 @@ async function started(
         programs: new Map([['macos', shippedOf('0.2.0')]]),
         reach: async (_context, address) => {
             dialed.push(address);
+            probed.push(technology.asked().filter((one) => one.startsWith('probe ')).length);
             if (address === behind) {
                 return await Promise.resolve(login);
             }
@@ -98,7 +105,15 @@ async function started(
     await words.told(context, ['machines', 'create', 'dev', '--image', 'base']);
     const told = await words.told(context, ['machines', 'start', 'dev']);
     const [, listed] = await words.told(context, ['machines', 'list']);
-    return { dialed, listed, told: [told[0], told[1], told[2]] };
+    return { dialed, fleet, listed, probed, technology, told: [told[0], told[1], told[2]], words };
+}
+
+// value: what a later dial of dev says: `dialed`, or the failure's words.
+async function dialedLater(fleet: OwnFleet): Promise<string> {
+    return await fleet.guests.dial(context, 'dev', fingerprint(hostKey)).then(
+        () => 'dialed',
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
 }
 
 // value: the entry the guest's last boot onto the network left, expired, as the mini's table held it on 2026-12-07.
@@ -186,5 +201,74 @@ describe('bridged', () => {
             listed.includes('"state":"stopped"'),
             dialed,
         ]).toStrictEqual([1, true, false, true, [behind, fresh]]);
+    });
+
+    test('a machine whose own entry stood alive at its boot and is refreshed late at the same address is dialed there only once refreshed, and starts', async () => {
+        // Given - its address alive at the boot, read aged once, then answered again
+        const tables = [
+            [{ address: fresh, expires: 300 }],
+            [{ address: fresh, expires: 299 }],
+            [{ address: fresh, expires: 1200 }],
+        ];
+
+        // When - dev is started
+        const { dialed, told } = await started(tables);
+
+        // Then - it started, dialed at that address once, after its refresh
+        expect([told[0], dialed]).toStrictEqual([0, [behind, fresh]]);
+    });
+
+    test("a machine whose kept address aged out of the table is dialed there later, after one probe of it, under its pinned host key", async () => {
+        // Given - dev started at its fresh address, then a table that holds only the entry the last boot left
+        const { dialed, fleet, probed, technology } = await started([
+            [left],
+            [left, { address: fresh, expires: 1200 }],
+            [left],
+        ]);
+
+        // When - dev is dialed later
+        const later = await dialedLater(fleet);
+
+        // Then - dialed at its kept address, once probed on en0 before that dial and never before the start's
+        expect([
+            later,
+            dialed,
+            probed,
+            technology.asked().filter((one) => one.startsWith('probe ')),
+        ]).toStrictEqual([
+            'dialed',
+            [behind, fresh, fresh],
+            [0, 0, 1],
+            [`probe en0 ${fresh}`],
+        ]);
+    });
+
+    test('a machine stopped after its start onto the network is no longer waited for: a dial says no address of it was found', async () => {
+        // Given - dev started onto the network, then stopped
+        const { fleet, words } = await started([[left], [left, { address: fresh, expires: 1200 }]]);
+        const [stop] = await words.told(context, ['machines', 'stop', 'dev', '--yes']);
+
+        // When - dev is dialed
+        const later = await dialedLater(fleet);
+
+        // Then - stopped, and no address, never the words of a wait after a boot
+        expect([stop, later]).toStrictEqual([0, 'no address of it was found']);
+    });
+
+    test('a start onto the network that fails before its boot leaves no window of the last start open: a dial says no address of it was found', async () => {
+        // Given - dev started onto the network, powered off by itself, then started again on a table that cannot be read
+        const { fleet, technology, words } = await started([
+            [left],
+            [left, { address: fresh, expires: 1200 }],
+        ]);
+        technology.halt('dev');
+        technology.near.unread('dev');
+        const [again] = await words.told(context, ['machines', 'start', 'dev']);
+
+        // When - dev is dialed
+        const later = await dialedLater(fleet);
+
+        // Then - the start refused, and no address, never the words of a wait after a boot
+        expect([again, later]).toStrictEqual([1, 'no address of it was found']);
     });
 });
