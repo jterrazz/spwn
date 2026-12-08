@@ -6,7 +6,7 @@ import type {
     Runner,
 } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { environment, neighbour, route } from './home.ts';
+import { echo, environment, neighbour, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
 import { refusal } from './said.ts';
@@ -85,6 +85,16 @@ export class Runs {
             args: ['-anl', '-i', onto],
             env: environment(this.folder),
             program: neighbour,
+        });
+    }
+
+    // value: one echo asked of an address out of one interface, numbers alone, that ends within the seconds given, by
+    // the system's own program.
+    async echo(context: Context, onto: string, address: string, seconds: number): Promise<Ran> {
+        return await this.#runner.run(context, {
+            args: ['-n', '-q', '-c', '1', '-t', String(seconds), '-b', onto, address],
+            env: environment(this.folder),
+            program: echo,
         });
     }
 }

@@ -2,6 +2,7 @@ import type { Command, Ran } from '../../../../../engine/system/contract/local.t
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import { Runner, words } from '../../__setup__/runner.adapter.ts';
+import type { Program } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { binary, configured, data, guests } from '../__setup__/places.ts';
 import { hosting } from '../__setup__/told.ts';
@@ -24,10 +25,18 @@ const table = [
     '',
 ].join('\n');
 
-// value: a Mac whose `arp` answers what it is told, and whose `tart` lists nothing; a guest dev whose configuration
-// holds the hardware address given.
-async function mac(arp: (command: Command) => Ran, address = 'be:ef:c2:fe:54:e8') {
-    const runner = new Runner({ [binary]: { says: '[]' }, '/usr/sbin/arp': { answers: arp } });
+// value: a Mac whose `arp` answers what it is told, whose `ping` ends as it is told, and whose `tart` lists nothing; a
+// guest dev whose configuration holds the hardware address given.
+async function mac(
+    arp: (command: Command) => Ran,
+    address = 'be:ef:c2:fe:54:e8',
+    ping: Program = {},
+) {
+    const runner = new Runner({
+        [binary]: { says: '[]' },
+        '/sbin/ping': ping,
+        '/usr/sbin/arp': { answers: arp },
+    });
     const folder = await disk();
     const technology = createTart(runner, data, binary, hosting).reads(
         folder.lay(configured('dev'), `{"os":"darwin","macAddress":"${address}"}`, 0o600).files,
@@ -109,5 +118,64 @@ describe('neighbours', () => {
             said[0]?.includes('arp: interface nosuch does not exist'),
             said[1]?.includes('hardware address'),
         ]).toStrictEqual([true, true]);
+    });
+
+    test("a probe of a kept address is one ping of the system's own, bounded, out of the interface the guest is bridged onto: an answer or none is no failure", async () => {
+        // Given - a Mac whose ping is answered, and one whose ping hears no answer
+        const { runner, technology } = await mac(() => ({ errors: '', exit: 0, output: table }));
+        const { technology: unanswered } = await mac(
+            () => ({ errors: '', exit: 0, output: table }),
+            undefined,
+            { exits: 2 },
+        );
+
+        // When - each probes 192.168.1.42 on en1
+        await technology.probe(context, 'en1', '192.168.1.42');
+        await unanswered.probe(context, 'en1', '192.168.1.42');
+
+        // Then - one echo, numbers alone, two seconds at most, bound to en1; the system's ping, by its path, on a bare PATH
+        expect([words(runner.asked()), runner.asked().map((command) => command.env)]).toStrictEqual(
+            [
+                [['/sbin/ping', '-n', '-q', '-c', '1', '-t', '2', '-b', 'en1', '192.168.1.42']],
+                [['PATH=/usr/bin:/bin:/usr/sbin:/sbin', `TART_HOME=${guests}`]],
+            ],
+        );
+    });
+
+    test('a probe of a word that is no address is refused before anything runs, and a ping that could not run as asked is a failure that says why', async () => {
+        // Given - a Mac whose ping refuses its words, and one whose ping would answer
+        const { technology: refusing } = await mac(
+            () => ({ errors: '', exit: 0, output: '' }),
+            undefined,
+            {
+                exits: 64,
+                fails: 'ping: invalid option -- b\n',
+            },
+        );
+        const { runner, technology } = await mac(() => ({ errors: '', exit: 0, output: '' }));
+
+        // When - the first probes an address, the second words that are none
+        const said = await Promise.all(
+            [
+                refusing.probe(context, 'en1', '192.168.1.42'),
+                technology.probe(context, 'en1', '-f'),
+                technology.probe(context, 'en1', '192.168.1.42 -f'),
+                technology.probe(context, '-f', '192.168.1.42'),
+            ].map(
+                async (probe) =>
+                    await probe.then(
+                        () => 'probed',
+                        (error: unknown) =>
+                            error instanceof Error ? error.message : String(error),
+                    ),
+            ),
+        );
+
+        // Then - each refused, the first with what ping said; nothing run for the words that are none
+        expect([
+            said[0]?.includes('ping: invalid option -- b'),
+            said.slice(1).every((one) => one !== 'probed'),
+            runner.asked(),
+        ]).toStrictEqual([true, true, []]);
     });
 });

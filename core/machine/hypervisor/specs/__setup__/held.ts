@@ -1,4 +1,5 @@
-import type { Ran, Share, Size, System } from '../../contract/hypervisor.ts';
+import { linux } from '../../contract/hypervisor.ts';
+import type { Guest, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
@@ -22,6 +23,16 @@ export function moved<Value>(held: Map<string, Value>, from: string, to: string)
 
 export function sized(disk: number): Size {
     return { cpus: 0, disk, memory: 0 };
+}
+
+// value: a guest of the fake as a proof hands it: running or not, of the disk given, behind the Mac, on Linux.
+export function heldOf(guest: Partial<Guest>): Held {
+    return {
+        onto: '',
+        running: guest.running === true,
+        size: sized(guest.disk ?? 0),
+        system: linux,
+    };
 }
 
 // value: a size given over another, each part that is zero left as it was.

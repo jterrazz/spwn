@@ -1,5 +1,4 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { linux } from '../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import {
     halted,
@@ -18,7 +17,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { hostKey, moved, Neighbourhood, resized, shared, sized } from './held.ts';
+import { heldOf, hostKey, moved, Neighbourhood, resized, shared, sized } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -45,12 +44,7 @@ export class Technology implements Port {
 
     constructor(...guests: readonly Partial<Guest>[]) {
         for (const guest of guests) {
-            const held = {
-                onto: '',
-                running: guest.running === true,
-                size: sized(guest.disk ?? 0),
-            };
-            this.#guests.set(guest.name ?? '', { ...held, system: linux });
+            this.#guests.set(guest.name ?? '', heldOf(guest));
         }
     }
 
@@ -198,6 +192,11 @@ export class Technology implements Port {
         const guest = this.#found(name);
         const on = guest.running && guest.onto === onto;
         return await this.near.read(name, onto, on ? this.#leases.get(name)?.get('bridged') : '');
+    }
+
+    async probe(_context: Context, onto: string, address: string): Promise<void> {
+        this.#asked.push(`probe ${onto} ${address}`);
+        await Promise.resolve();
     }
 
     async address(_context: Context, name: string, network: Network): Promise<string> {

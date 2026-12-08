@@ -10,7 +10,7 @@ import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { Names } from './lock.ts';
-import { neighboursIn, routedOnto } from './neighbours.ts';
+import { neighboursIn, probed, routedOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
@@ -285,6 +285,10 @@ export class Tart implements Technology {
     async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
         const at = { files: this.#consoles.files, runs: this.#runs };
         return await neighboursIn(context, at, name, onto);
+    }
+
+    async probe(context: Context, onto: string, address: string): Promise<void> {
+        await probed(context, this.#runs, onto, address);
     }
 
     async interface(context: Context): Promise<string> {
