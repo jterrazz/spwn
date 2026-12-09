@@ -1,3 +1,5 @@
+import { copiedFrom, heldIn } from '@spwn/test/copied';
+import type { Copied } from '@spwn/test/copied';
 import {
     chmodSync,
     cpSync,
@@ -13,9 +15,19 @@ import { answers, homed, inTree, opened, placed, soon, told } from '../../__setu
 import type { Place } from '../../__setup__/homes.ts';
 import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
 
-// value: the files of studio-fleet's main at 0cf638088bb2942e8ffb6d6cf356900d02996553, copied as they are, its READMEs
-// left out: its Machinefiles, its packs and its plugins.
+// value: the files of studio-fleet's main at the commit whose object and tree are recorded beside them, copied as they
+// are, its READMEs left out: its Machinefiles, its packs and its plugins.
 const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
+
+// value: the fixture held to the commit of studio-fleet it was copied from, by that commit's object and the listing of
+// its tree recorded beside it.
+export function fleetCopied(): Copied {
+    return copiedFrom(
+        heldIn(fleet),
+        readFileSync(`${fleet}.commit`),
+        readFileSync(`${fleet}.tree`, 'utf8'),
+    );
+}
 
 // value: the Library name of every file of the fleet, `@fleet/<name>`, its Machinefiles, its packs and its plugins.
 export function fleetNames(): readonly string[] {
