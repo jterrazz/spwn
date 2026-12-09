@@ -51,10 +51,19 @@ function letterOf(letter: string, escapeHTML: boolean): string {
     return isLone(letter) ? replacement : letter;
 }
 
+// value: whether a text holds a letter `letterOf` writes other than itself: a control letter, a quote, a backslash,
+// U+2028, U+2029, half of a surrogate pair, and `<`, `>` and `&` unless HTML escaping is off. A text with none is
+// quoted whole, letter for letter as the loop would, with no text made for each letter (plan amendment 214).
+const escapedAny = /[\u0000-\u001F"\\<>&\u2028\u2029\uD800-\uDFFF]/u;
+const escapedAnyButHTML = /[\u0000-\u001F"\\\u2028\u2029\uD800-\uDFFF]/u;
+
 // invariant: a text is quoted as Go's encoding/json quotes it: `\b`, `\f`, `\n`, `\r`, `\t` short, every other
 // control letter, U+2028 and U+2029 by their number, `<`, `>` and `&` too unless HTML escaping is off, and a lone
 // surrogate, which Go holds as invalid UTF-8, as U+FFFD.
 export function quote(text: string, escapeHTML = true): string {
+    if (!(escapeHTML ? escapedAny : escapedAnyButHTML).test(text)) {
+        return `"${text}"`;
+    }
     let quoted = '"';
     for (const letter of text) {
         quoted += letterOf(letter, escapeHTML);
@@ -264,14 +273,17 @@ export function items(raw: string): readonly string[] | undefined {
     return read;
 }
 
+const upper = /[A-Z]/gu;
+
+function lower(letter: string): string {
+    return letter.toLowerCase();
+}
+
 // invariant: two keys name one input when they are equal in any case, as Go's encoding/json matches a key to a field
 // by `bytes.EqualFold`: ASCII letters fold, and so do the two letters Unicode folds into ASCII, the Kelvin sign into
 // `k` and the long s into `s`.
 export function fold(key: string): string {
-    return key
-        .replaceAll(kelvin, 'k')
-        .replaceAll(longS, 's')
-        .replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
+    return key.replaceAll(kelvin, 'k').replaceAll(longS, 's').replaceAll(upper, lower);
 }
 
 // value: the first key of a document that names an input a key before it already named, in any case; none when each

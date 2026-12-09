@@ -21,8 +21,10 @@ const decoder = new TextDecoder();
 
 export const encoder = new TextEncoder();
 
+const blanks = /^[\t\n\r ]*$/u;
+
 function blank(line: string): boolean {
-    return /^[\t\n\r ]*$/u.test(line);
+    return blanks.test(line);
 }
 
 function joined(parts: readonly Uint8Array[]): Uint8Array {
