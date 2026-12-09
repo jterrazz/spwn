@@ -127,6 +127,34 @@ describe('forgotten', () => {
         ]);
     });
 
+    test('a document rewritten is read again as it is rewritten: a grant written since it was listed is kept', async () => {
+        // Given - a book naming dev and lab, into which ci is written once the forgetting first read it
+        const shelf = inProcess();
+        const context = background();
+        let reads = 0;
+        const named: Unnamed = {
+            row: (key, document, id) => {
+                reads += 1;
+                if (reads === 1) {
+                    shelf.plant('probe.grants', key, encoder.encode('dev,lab,ci'));
+                }
+                const said = decoder.decode(document).split(',');
+                return said.includes(id)
+                    ? encoder.encode(said.filter((one) => one !== id).join(','))
+                    : undefined;
+            },
+            store: 'probe.grants',
+        };
+        shelf.plant(named.store, 'book', encoder.encode('dev,lab'));
+
+        // When - the creation of `dev` is forgotten
+        await unnamedIn([named], shelf, context, 'dev@20261207T145131Z');
+        const [book] = await shelf.get(context, named.store, 'book');
+
+        // Then - dev went, and ci, written meanwhile, stays
+        expect(decoder.decode(book)).toBe('lab,ci');
+    });
+
     test('each forgetting is tried whatever the others did, and every cause is thrown once', async () => {
         // Given - three forgettings, the first and the last refusing, and none for a brick that keeps nothing
         const asked: string[] = [];
