@@ -1,5 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
 import { declare, kept, open as opened } from '../../../../kernel/record/record.ts';
 import type { Book as Kept, Move, Shelf } from '../../../../kernel/record/record.ts';
 import { clearanceDocument } from '../../contract/findings.ts';
@@ -82,6 +83,17 @@ export function carriedBy(identify: Identify, from: string, to: string): Move {
         store: clearedStore.name,
     };
 }
+
+// invariant: a machine of this Mac deleted loses every clear of a need this Mac read of it, so a machine made again
+// under its id finds none of them cleared (FORGET-NAMED-DOCS). A clear of another machine, of another Mac's need, or
+// one that cannot be read, is left.
+export const unnamed: Unnamed = {
+    row: (_key, document, id) => {
+        const clearance = clearanceOf(document);
+        return clearance?.from === thisMac && clearance.machine === id ? null : undefined;
+    },
+    store: clearedStore.name,
+};
 
 // value: the ids the owner cleared at this Mac, kept in the memory, so a clear outlives the engine.
 export class Cleared {

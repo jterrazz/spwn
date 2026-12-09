@@ -11,28 +11,38 @@ export type Forgetting = {
     readonly warn?: ((title: string, body: string) => void) | undefined;
 };
 
-// invariant: the creation is read from the machine's record before the machine is deleted, and forgotten once it is gone
-// (plan amendments 202 and 206); a failure to forget is told the owner as a warning and never thrown, since the machine
-// is gone. A machine with no record, or a host with no forgetting, forgets nothing.
+// invariant: the creation of a record whose machine is gone is forgotten (plan amendments 202 and 206); a failure to
+// forget is told the owner as a warning and never thrown, since the machine is gone. No record, or a host with no
+// forgetting, forgets nothing.
+export async function forgetOf(
+    context: Context,
+    kept: Record | undefined,
+    given: Forgetting | undefined,
+): Promise<void> {
+    if (kept === undefined || given === undefined) {
+        return;
+    }
+    try {
+        await given.forget(context, creationIn(kept));
+    } catch (error) {
+        const cause = error instanceof Error ? error.message : String(error);
+        given.warn?.(
+            `${kept.name} deleted, some of its records kept`,
+            `what Spwn kept about it could not all be forgotten: ${cause}`,
+        );
+    }
+}
+
+// invariant: the creation is read from the machine's record before the machine is deleted, and forgotten once it is
+// gone, as `forgetOf` says.
 export async function forgettable(
     context: Context,
     book: Book<Record>,
-    machine: Pick<Machine, 'id' | 'name'>,
+    machine: Pick<Machine, 'id'>,
     given: Forgetting | undefined,
 ): Promise<() => Promise<void>> {
     const [kept] = await book.get(context, machine.id);
     return async () => {
-        if (kept === undefined || given === undefined) {
-            return;
-        }
-        try {
-            await given.forget(context, creationIn(kept));
-        } catch (error) {
-            const cause = error instanceof Error ? error.message : String(error);
-            given.warn?.(
-                `${machine.name} deleted, some of its records kept`,
-                `what Spwn kept about it could not all be forgotten: ${cause}`,
-            );
-        }
+        await forgetOf(context, kept, given);
     };
 }

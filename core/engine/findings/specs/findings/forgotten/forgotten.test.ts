@@ -5,7 +5,13 @@ const encoder = new TextEncoder();
 // value: a clear as the store keeps it, of a need read at that Mac on that machine.
 function clearOf(from: string, machine: string): Uint8Array {
     return encoder.encode(
-        JSON.stringify({ kind: 'clearance', says: 'it is down', from, machine, check: 'example.check' }),
+        JSON.stringify({
+            kind: 'clearance',
+            says: 'it is down',
+            from,
+            machine,
+            check: 'example.check',
+        }),
     );
 }
 

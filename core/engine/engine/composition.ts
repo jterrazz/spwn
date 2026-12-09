@@ -6,7 +6,7 @@ import type { Connection } from '../../kernel/command/lines.ts';
 import type { Section } from '../../kernel/configuration/configuration.ts';
 import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { forgotten } from '../../kernel/record/forgotten.ts';
+import { forgotten, unnamedIn } from '../../kernel/record/forgotten.ts';
 import type { Shelf, Store } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
@@ -42,7 +42,7 @@ import { composeParts } from './internal/application/parts.ts';
 import type { Parts } from './internal/application/parts.ts';
 import { peered } from './internal/application/peers.ts';
 import { homed } from './internal/application/preferences.ts';
-import { reachOf, ready } from './internal/application/reach.ts';
+import { reachOf, ready, unnamings } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
 import { reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
@@ -251,7 +251,8 @@ function holding(
         return memory.remembered.shelf;
     };
     const forget: Reach['forget'] = async (context, creation) =>
-        await forgotten(memory.stores ?? [], shelf(), context, creation);
+        (await forgotten(memory.stores ?? [], shelf(), context, creation)) +
+        (await unnamedIn(unnamings, shelf(), context, creation));
     const held = composeParts({
         effects: world.effects ?? [],
         extensions,

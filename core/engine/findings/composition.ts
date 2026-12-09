@@ -25,6 +25,9 @@ export { store } from './internal/application/tried.ts';
 // value: the store the clears are kept in, which the engine opens with the memory.
 export { clearedStore } from './internal/application/cleared.ts';
 
+// value: what a machine deleted takes of the clears: every need this Mac read of it and the owner cleared.
+export { unnamed } from './internal/application/cleared.ts';
+
 // value: what a machine renamed takes of the clears: every need this Mac read of it and the owner cleared, under the
 // id the same need has under the new name.
 export function carried(from: string, to: string): Move {

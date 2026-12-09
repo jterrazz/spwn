@@ -42,6 +42,9 @@ export { store } from './internal/application/store.ts';
 // value: what a machine renamed takes of the book: every grant it held, under its new name.
 export { carried } from './internal/application/carried.ts';
 
+// value: what a machine deleted takes of the book: every grant it held.
+export { unnamed } from './internal/application/carried.ts';
+
 // value: the keychain of this Mac in the file at path, a whole path, reached through the door's keychain acts it is
 // handed, which reach the program's items alone and never draw a prompt: the login keychain the engine opens, or a
 // keychain a proof made for itself.

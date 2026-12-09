@@ -34,7 +34,10 @@ describe('forgotten', () => {
         ];
 
         // Then - the book is rewritten, dev holds no grant, lab and dev-2 keep theirs, and nothing else is touched
-        expect([unnamed.store, forgotten instanceof Uint8Array]).toStrictEqual(['vault.book', true]);
+        expect([unnamed.store, forgotten instanceof Uint8Array]).toStrictEqual([
+            'vault.book',
+            true,
+        ]);
         expect(listing.secrets.map((one) => [one.name, one.granted])).toStrictEqual([
             ['deploy-token', ['lab']],
             ['npm', []],

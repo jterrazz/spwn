@@ -54,8 +54,7 @@ describe('recreated', () => {
     afterEach(released);
 
     test('a machine deleted and made again under its name holds no grant of the vault and no cleared need; lab keeps both', async () => {
-        // Given - the core over dev and lab, both stopped, and the image base; a secret granted to both, a need of
-        // each cleared
+        // Given - the core over dev and lab, stopped, the image base, a secret granted to both and a need of each cleared
         const on = await fleet(
             [
                 { name: 'dev', running: false, whole: true },

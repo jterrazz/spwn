@@ -1,6 +1,6 @@
 import { background } from '../../confirmation/context.ts';
 import { Document, label, nonEmpty, object, required, string } from '../../schema/schema.ts';
-import { forgettingEach, forgotten, isCreation } from '../forgotten.ts';
+import { forgettingEach, forgotten, isCreation, unnamedIn } from '../forgotten.ts';
 import type { Unnamed } from '../forgotten.ts';
 import { inProcess } from '../process.ts';
 import { declare, kept, refillable } from '../record.ts';
@@ -91,7 +91,9 @@ describe('forgotten', () => {
                     return null;
                 }
                 const left = said.split(',').filter((one) => one !== id);
-                return left.length === said.split(',').length ? undefined : encoder.encode(left.join(','));
+                return left.length === said.split(',').length
+                    ? undefined
+                    : encoder.encode(left.join(','));
             },
             store: 'probe.grants',
         };
@@ -104,14 +106,12 @@ describe('forgotten', () => {
         }
 
         // When - the creation of `dev` is forgotten, then This Mac and a bare name
-        const counts = [
-            await forgotten([sources], shelf, context, 'dev@20261207T145131Z', [named]),
-        ];
+        const counts = [await unnamedIn([named], shelf, context, 'dev@20261207T145131Z')];
         const askedOfDev = [...new Set(asked)];
         asked.splice(0);
         counts.push(
-            await forgotten([sources], shelf, context, 'this-mac', [named]),
-            await forgotten([sources], shelf, context, 'dev', [named]),
+            await unnamedIn([named], shelf, context, 'this-mac'),
+            await unnamedIn([named], shelf, context, 'dev'),
         );
         const rows = await shelf.all(context);
 

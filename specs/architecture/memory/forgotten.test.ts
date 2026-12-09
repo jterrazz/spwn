@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
-import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
 import { unnamings } from '../../../core/engine/engine/internal/application/reach.ts';
+import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
@@ -85,10 +85,9 @@ describe('forgotten', () => {
                 !unnamings.some((one) => one.store === name) &&
                 aboutNone[name] === undefined,
         );
-        const gone = [
-            ...Object.keys(aboutNone),
-            ...unnamings.map((one) => one.store),
-        ].filter((name) => !stores.has(name));
+        const gone = [...Object.keys(aboutNone), ...unnamings.map((one) => one.store)].filter(
+            (name) => !stores.has(name),
+        );
 
         // Then - none is left unjudged, no store judged is gone from the code, and the named ones are these two
         expect([unjudged, gone, unnamings.map((one) => one.store).toSorted()]).toStrictEqual([
@@ -114,7 +113,7 @@ describe('forgotten', () => {
         });
 
         // Then - the clear is deleted, and the book keeps lab's grant alone
-        expect(read.toSorted()).toStrictEqual([
+        expect(read).toStrictEqual([
             ['findings.cleared', null],
             [
                 'vault.book',

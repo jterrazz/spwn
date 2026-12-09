@@ -1,10 +1,14 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
+import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
 import type { Device } from '../../../device/composition.ts';
 import { unknown as unknownDevice } from '../../../device/contract/modes.ts';
 import type { Findings } from '../../../findings/composition.ts';
-import { carried as findingsCarried } from '../../../findings/composition.ts';
-import { carried as vaultCarried } from '../../../vault/composition.ts';
+import {
+    carried as findingsCarried,
+    unnamed as findingsUnnamed,
+} from '../../../findings/composition.ts';
+import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault/composition.ts';
 import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
 import type { composeNotices } from './notices.ts';
@@ -18,6 +22,10 @@ export type Late = {
     needs?: Findings;
     notices?: ReturnType<typeof composeNotices>;
 };
+
+// value: the stores of the engine whose documents name machines inside them, each with what it takes out of a row
+// once a machine is deleted: the clears of the needs and the grants of the vault (FORGET-NAMED-DOCS).
+export const unnamings: readonly Unnamed[] = [findingsUnnamed, vaultUnnamed];
 
 export function ready<T>(brick: T | undefined): T {
     if (brick === undefined) {
