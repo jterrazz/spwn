@@ -64,8 +64,9 @@ describe('build', () => {
 
     // invariant: an image built from a Machinefile that bakes a plugin holds it: its image phase, carried out on the build
     // guest, installs it through the path of `plugins install`, its admin step run through the port of root of a guest
-    // Spwn made, and the install is recorded for that guest, with the digest of its app.
-    test('testAnImageBuiltFromAMachinefileThatBakesGitHoldsGitRecorded: the image phase installs what the file bakes as root on the build guest, and records it', async () => {
+    // Spwn made; the record of that install is the build guest's creation's, forgotten once the guest is unmarked, as
+    // every record about a machine deleted is (FORGET-NAMED-DOCS, FORGET-ON-DELETE read finding 4).
+    test('testAnImageBuiltFromAMachinefileThatBakesGitHoldsGitRecorded: the image phase installs what the file bakes as root on the build guest, and its record goes with the guest', async () => {
         // Given - the composed core, and a project whose machines/dev.yaml bakes the Library's plugin `tool`
         const { on, rooted } = await building();
         lay(
@@ -76,13 +77,13 @@ describe('build', () => {
         // When - the owner builds it
         const [exit, out, told] = await on.run('images', 'build', 'machines/dev.yaml');
 
-        // Then - dev is built, its guest installed tool by apt as root, and the install is recorded for that guest
+        // Then - dev is built, its guest installed tool by apt as root, and no record of that guest is left
         const record = await installed(on, 'build-dev');
         expect([exit, told, out.includes('dev')]).toStrictEqual([0, '', true]);
         expect(
             rooted.some((line) => line.startsWith('build-dev: ') && line.includes('apt-get')),
         ).toBe(true);
-        expect([record.includes('tool'), record.includes('sha256:')]).toStrictEqual([true, true]);
+        expect(record).toBe('');
     });
 
     // invariant: a build takes a Library name where it takes a path: the Machinefile of a shared source and one of the
@@ -90,7 +91,7 @@ describe('build', () => {
     // finds them current; a name the Library does not hold is no recipe.
     test('testAnImageIsBuiltFromAMachinefileOfTheLibraryByItsName: a shared and an own Library name are built, a bare build finds both current, and a name no source holds is image.no-recipe', async () => {
         // Given - the composed core, whose Library holds `@studio/base` and `kit`
-        const { on } = await building();
+        const { on, rooted } = await building();
 
         // When - both are built by their names, then a bare build, then a name the Library does not hold
         const [built, said] = await on.run('images', 'build', '@studio/base', 'kit');
@@ -99,9 +100,12 @@ describe('build', () => {
         const current = JSON.stringify(await bare?.invoke(background(), '{}'));
         const [none, , refused] = await on.run('images', 'build', '@studio/none');
 
-        // Then - both are built, base's bake went through the plugins key, both are current, an unheld name no recipe
+        // Then - both built, base's bake ran apt as root and left no record, both current, an unheld name no recipe
         expect([built, said.includes('base'), said.includes('kit')]).toStrictEqual([0, true, true]);
-        expect(recorded).toContain('tool');
+        expect([
+            rooted.some((line) => line.startsWith('build-base: ') && line.includes('apt-get')),
+            recorded,
+        ]).toStrictEqual([true, '']);
         expect(current).toBe('{"built":[],"current":["base","kit"]}');
         expect([none, refused.startsWith('image.no-recipe')]).toStrictEqual([2, true]);
     });
