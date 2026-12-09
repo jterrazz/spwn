@@ -25,9 +25,8 @@ export default defineConfig({
             },
         },
         roots: {
-            case: "the readers of the package's own data: the one file that reads its cases, rows and ledgers, and the reader of the kernel cases",
+            case: "the readers of the package's own data and of a proof's ground: the one file that reads its cases, rows and ledgers, the reader of the kernel cases, and the reader that holds a fixture copied from a commit of git to that commit's recorded object and tree",
             cell: "tier R's harness: the cell a test of real programs runs in, and the init it starts a subject under, in Rust, built by make real alone",
-            copied: 'the proof that a fixture copied from a commit of git is that commit byte for byte, held to the commit object and the tree listing recorded beside it, with no clone and no network',
             double: 'the emulator: the systems a machine runs, in memory and on a PATH, every answer held to what a real run attested',
             route: 'what make test, make real and make mac-real run: it reads the tier of each suite from the services its specification declares, and enters one cell per test name of a cell suite',
             specification:

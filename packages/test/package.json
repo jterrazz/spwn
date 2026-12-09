@@ -7,7 +7,7 @@
     "exports": {
         "./cases": "./double/src/cases.ts",
         "./cell": "./cell/src/index.ts",
-        "./copied": "./copied/copied.ts",
+        "./copied": "./case/copied.ts",
         "./data": "./case/own.ts",
         "./double": "./double/src/index.ts",
         "./kernel": "./case/kernel.ts",
