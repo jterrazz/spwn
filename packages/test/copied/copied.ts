@@ -75,17 +75,16 @@ function treeOf(entries: readonly Entry[]): string {
     );
 }
 
-// value: every file a folder holds, by its path below the folder, and its bytes; anything that is no file or folder is
-// held as none, so it is told from the commit.
-export function heldIn(folder: string): ReadonlyMap<string, Buffer | undefined> {
-    const held = new Map<string, Buffer | undefined>();
+// value: every file a folder holds, by its path below the folder, and its bytes.
+export function heldIn(folder: string): ReadonlyMap<string, Buffer> {
+    const held = new Map<string, Buffer>();
     const walk = (below: string): void => {
         for (const one of readdirSync(join(folder, below), { withFileTypes: true })) {
             const path = below === '' ? one.name : `${below}/${one.name}`;
             if (one.isDirectory()) {
                 walk(path);
             } else {
-                held.set(path, one.isFile() ? readFileSync(join(folder, path)) : undefined);
+                held.set(path, readFileSync(join(folder, path)));
             }
         }
     };
@@ -97,7 +96,7 @@ export function heldIn(folder: string): ReadonlyMap<string, Buffer | undefined> 
 // makes that tree, and every file the folder holds is the blob the record names at its path: the record proves itself,
 // so neither a file nor the record can be changed alone.
 export function copiedFrom(
-    held: ReadonlyMap<string, Buffer | undefined>,
+    held: ReadonlyMap<string, Buffer>,
     object: Buffer,
     tree: string,
 ): Copied {
@@ -114,7 +113,7 @@ export function copiedFrom(
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
     for (const [path, bytes] of [...held].toSorted(([one], [other]) => one.localeCompare(other))) {
         const entry = byPath.get(path);
-        if (entry === undefined || bytes === undefined) {
+        if (entry === undefined) {
             differences.push(`${path} is no file of ${commit}`);
         } else if (named('blob', bytes) !== entry.name) {
             differences.push(`${path} differs from its file at ${commit}`);

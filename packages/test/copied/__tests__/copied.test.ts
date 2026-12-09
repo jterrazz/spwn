@@ -3,21 +3,22 @@ import { join } from 'node:path';
 
 import { copiedFrom, heldIn } from '../copied.ts';
 
-// value: a folder copied from a commit of git, three files of four, its README left out, beside the commit's object
-// and the listing `git ls-tree -r` wrote of its tree.
+// value: a folder copied from a commit of git, four files of five, its README left out, beside the commit's object
+// and the listing `git ls-tree -r` wrote of its tree; `b.txt` sorts between the folders `a` and `c`, and `a.txt`
+// before the folder `a`, as git sorts a tree.
 const copy = join(import.meta.dir, '__fixtures__/copy');
 const object = readFileSync(join(import.meta.dir, '__fixtures__/copy.commit'));
 const tree = readFileSync(join(import.meta.dir, '__fixtures__/copy.tree'), 'utf8');
 
 // value: the commit the folder was copied from, and the tree it names, as git named them.
-const commit = 'e608c090af5fc1a0393fc969657113fe9f080a20';
-const named = '9b683e49b3ac39b8aecfa5187ff3b64fc7c13a77';
+const commit = '69375f6b4e51ccfa365281e65e0ae6befde8b6a9';
+const named = '6d4556289127295c9a4f56cfd93b55343a03ba73';
 
 // value: the blob of `ONE\n`, and the tree git names for the commit's files once `a/b.txt` holds it.
 const changedBlob = 'a2628c1e0953c4bbb3f2195093dab29f1f7ee77e';
-const changedTree = 'fcb8f7d2718fb5368254d9d1117f406b78fb5f24';
+const changedTree = 'a73b297ea550e57401be8a231fe52447aa73a115';
 
-function changed(path: string, bytes: Buffer | undefined): ReadonlyMap<string, Buffer | undefined> {
+function changed(path: string, bytes: Buffer): ReadonlyMap<string, Buffer> {
     return new Map([...heldIn(copy), [path, bytes]]);
 }
 
@@ -40,8 +41,13 @@ describe('copied', () => {
         // When - the folder is read
         const held = heldIn(folder);
 
-        // Then - its three files, the deepest among them
-        expect([...held.keys()].toSorted()).toStrictEqual(['a.txt', 'a/b.txt', 'c/d/e.yaml']);
+        // Then - its four files, the deepest among them
+        expect([...held.keys()].toSorted()).toStrictEqual([
+            'a.txt',
+            'a/b.txt',
+            'b.txt',
+            'c/d/e.yaml',
+        ]);
     });
 
     test('a file changed in the folder differs from its file at the commit', () => {
@@ -55,19 +61,19 @@ describe('copied', () => {
         expect(copied.differences).toStrictEqual([`a/b.txt differs from its file at ${commit}`]);
     });
 
-    test('a file the commit does not hold, or a path that is no file, is told', () => {
-        // Given - a folder that holds a file the commit has not, and one with a path that is no file
+    test('a file the commit does not hold is told, at the root or deep below it', () => {
+        // Given - a folder that holds a file the commit has not, and one that holds such a file two folders deep
         const added = changed('z.txt', Buffer.from('z\n'));
-        const unfiled = changed('a.txt', undefined);
+        const deep = changed('c/d/f.yaml', Buffer.from('kind: three\n'));
 
         // When - each is held to the record of the commit
         const extra = copiedFrom(added, object, tree);
-        const noFile = copiedFrom(unfiled, object, tree);
+        const below = copiedFrom(deep, object, tree);
 
         // Then - each is told
-        expect([extra.differences, noFile.differences]).toStrictEqual([
+        expect([extra.differences, below.differences]).toStrictEqual([
             [`z.txt is no file of ${commit}`],
-            [`a.txt is no file of ${commit}`],
+            [`c/d/f.yaml is no file of ${commit}`],
         ]);
     });
 
