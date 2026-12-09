@@ -127,7 +127,10 @@ describe('state', () => {
             const interrupted = made('web', 'interrupted');
 
             // Then - its row and its progress name the app
-            expect([notMade(interrupted, undefined, app), standing(interrupted, undefined, app)]).toStrictEqual([
+            expect([
+                notMade(interrupted, undefined, app),
+                standing(interrupted, undefined, app),
+            ]).toStrictEqual([
                 `Not made: ${app} restarted while it was being made`,
                 `Stopped when ${app} restarted`,
             ]);

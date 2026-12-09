@@ -104,9 +104,7 @@ describe('refusals', () => {
         const { app, leaf } = channels[channel];
 
         // Then - the three that name the app name it, and its command by its leaf
-        expect(
-            ['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says),
-        ).toStrictEqual([
+        expect(['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says)).toStrictEqual([
             `${app} is not open. Open it: ${leaf} open`,
             `${app} is opening. ${leaf} status says when it is open.`,
             `${app} could not be opened`,
