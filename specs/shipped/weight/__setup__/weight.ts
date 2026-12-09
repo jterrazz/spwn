@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 
 import { budgetsFile, budgetsOf, judged, systems } from './budgets.ts';
 import type { System } from './budgets.ts';
-import { megabytes, memory } from './memory.ts';
+import { kept, megabytes, memory } from './memory.ts';
 
 const [system = '', given = '', called = '', bundled = ''] = process.argv.slice(2);
 const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path) =>
@@ -23,12 +23,14 @@ const [engine = '', cli = '', bundle = ''] = [given, called, bundled].map((path)
 const tree = resolve(import.meta.dir, '../../../..');
 
 // value: how the engine is weighed, as `specs/acceptance/beside-today/weight.sh` weighs it: memory 5 s after it first
-// answers, after 300 s idle, under 100 calls a second for 30 s sampled every half second, and 30 s after the load; the
-// command line's time the median of 50 warm runs after 5 not counted.
+// answers, after 300 s idle, what it kept of 100 calls a second for 30 s (the least read over the 2 s after the load,
+// plan amendment 214; the most read under it, every half second, is said beside as information), and 30 s after the
+// load; the command line's time the median of 50 warm runs after 5 not counted.
 const settle = 5000;
 const idle = 300_000;
 const pace = 100;
 const loaded = 30_000;
+const keeping = 2000;
 const after = 30_000;
 const runs = 50;
 const warmups = 5;
@@ -148,14 +150,15 @@ async function answered(socket: string): Promise<boolean> {
     return false;
 }
 
-// value: the most memory the engine held while it was asked 100 lines a second for 30 s, or nothing when one line
-// went unanswered, since a load the engine did not carry weighs nothing.
+// value: the memory the engine kept of a load, read over the 2 s after it ended as `kept` says, and the most it held
+// while it was asked 100 lines a second for 30 s; nothing for either when one line went unanswered, since a load the
+// engine did not carry weighs nothing.
 async function underLoad(
     on: System,
     pid: number,
     socket: string,
     home: string,
-): Promise<number | undefined> {
+): Promise<{ readonly kept: number | undefined; readonly most: number | undefined }> {
     let most = 0;
     const load = { sampling: true };
     const sampler = (async (): Promise<void> => {
@@ -177,9 +180,19 @@ async function underLoad(
     const all = await Promise.all(asked);
     load.sampling = false;
     await sampler;
+    const readings: (number | undefined)[] = [];
+    const ended = performance.now();
+    while (performance.now() - ended < keeping) {
+        readings.push(await held(on, pid, home));
+        await Bun.sleep(100);
+    }
     const failed = all.filter((one) => !one).length;
-    process.stdout.write(`load: ${String(all.length)} lines asked, ${String(failed)} unanswered\n`);
-    return failed === 0 && most > 0 ? most : undefined;
+    process.stdout.write(
+        `load: ${String(all.length)} lines asked, ${String(failed)} unanswered; read after it: ${readings.map((one) => (one === undefined ? 'nothing' : one.toFixed(1))).join(' ')} MB\n`,
+    );
+    return failed === 0 && most > 0
+        ? { kept: kept(readings), most }
+        : { kept: undefined, most: undefined };
 }
 
 // invariant: the engine runs from `/` in a home of its own made for the run and removed after, with an environment of
@@ -210,8 +223,12 @@ async function weighEngine(on: System, measured: Map<string, number | undefined>
         measured.set('cli-status', timed([cli, 'status'], home));
         await Bun.sleep(idle);
         measured.set(named('idle'), await held(on, started.pid, home));
-        measured.set(named('load'), await underLoad(on, started.pid, socket, home));
-        await Bun.sleep(after);
+        const load = await underLoad(on, started.pid, socket, home);
+        measured.set(named('load'), load.kept);
+        process.stdout.write(
+            `information, no budget: ${named('load')} most under the load ${load.most === undefined ? 'nothing' : load.most.toFixed(1)} MB\n`,
+        );
+        await Bun.sleep(after - keeping);
         const last = await memory(on, started.pid, home);
         measured.set(named('after-load'), last.now);
         if (on === 'macos') {

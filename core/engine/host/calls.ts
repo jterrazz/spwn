@@ -104,14 +104,12 @@ function hereOf(names: (raw: string) => boolean): (raw: string) => boolean {
     };
 }
 
-function metaOf(e: Extension, bound: Call): Meta {
-    const own = bound(nowhere).meta();
-    const names = own.here;
+function metaOf(e: Extension, own: Meta): Meta {
     return {
         ...own,
         errors: [...own.errors, noMachine, unreachable],
         far: own.far || commandsOf(e).some((one) => one.call === own.name && (one.far ?? false)),
-        here: names === undefined ? undefined : hereOf(names),
+        here: own.here === undefined ? undefined : hereOf(own.here),
         inputs: [
             {
                 argument: false,
@@ -250,15 +248,19 @@ async function reaching(
 
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
 // extension never reads the machine itself, and never reaches more than its grants.
+// invariant: a call's declaration is read once, when first asked, though the engine asks it for every line it answers.
 function onMachine(
     e: Extension,
     bound: Call,
     open: Open | undefined,
     here: Here | undefined,
 ): Handler {
+    let declared: Meta | undefined;
+    let meta: Meta | undefined;
+    const ownOf = (): Meta => (declared ??= bound(nowhere).meta());
     return {
         invoke: async (context, raw, each) => {
-            const own = bound(nowhere).meta();
+            const own = ownOf();
             const [written, rest] = split(own.name, raw);
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
@@ -284,7 +286,7 @@ function onMachine(
                 throw reached(error);
             }
         },
-        meta: () => metaOf(e, bound),
+        meta: () => (meta ??= metaOf(e, ownOf())),
     };
 }
 

@@ -51,10 +51,18 @@ function letterOf(letter: string, escapeHTML: boolean): string {
     return isLone(letter) ? replacement : letter;
 }
 
+// value: the letters `letterOf` may write other than themselves: a control letter, a quote, a backslash, `<`, `>`, `&`,
+// U+2028, U+2029 and half of a surrogate pair. A text with none is quoted whole, as the loop would write it letter for
+// letter, with no text made for each letter (plan amendment 214).
+const escapable = /[\p{Cc}\p{Cs}"\\<>&\u2028\u2029]/u;
+
 // invariant: a text is quoted as Go's encoding/json quotes it: `\b`, `\f`, `\n`, `\r`, `\t` short, every other
 // control letter, U+2028 and U+2029 by their number, `<`, `>` and `&` too unless HTML escaping is off, and a lone
 // surrogate, which Go holds as invalid UTF-8, as U+FFFD.
 export function quote(text: string, escapeHTML = true): string {
+    if (!escapable.test(text)) {
+        return `"${text}"`;
+    }
     let quoted = '"';
     for (const letter of text) {
         quoted += letterOf(letter, escapeHTML);
@@ -264,6 +272,8 @@ export function items(raw: string): readonly string[] | undefined {
     return read;
 }
 
+const upper = /[A-Z]/gu;
+
 // invariant: two keys name one input when they are equal in any case, as Go's encoding/json matches a key to a field
 // by `bytes.EqualFold`: ASCII letters fold, and so do the two letters Unicode folds into ASCII, the Kelvin sign into
 // `k` and the long s into `s`.
@@ -271,7 +281,7 @@ export function fold(key: string): string {
     return key
         .replaceAll(kelvin, 'k')
         .replaceAll(longS, 's')
-        .replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
+        .replaceAll(upper, (letter) => letter.toLowerCase());
 }
 
 // value: the first key of a document that names an input a key before it already named, in any case; none when each

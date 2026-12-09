@@ -48,6 +48,13 @@ async function footprint(
         : undefined;
 }
 
+// value: what the engine kept of a load, the least of its readings once the load ended, never the garbage not yet
+// collected under the load (plan amendment 214); nothing when no reading answered a number above 0.
+export function kept(readings: readonly (number | undefined)[]): number | undefined {
+    const read = readings.filter((one): one is number => one !== undefined && one > 0);
+    return read.length === 0 ? undefined : Math.min(...read);
+}
+
 // value: the engine's memory in megabytes at this moment, in the figure its system's budgets count: the resident size
 // on Linux, the physical footprint on macOS; and, on macOS, the most the footprint ever reached.
 export async function memory(
