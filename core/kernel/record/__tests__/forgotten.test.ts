@@ -1,6 +1,7 @@
 import { background } from '../../confirmation/context.ts';
 import { Document, label, nonEmpty, object, required, string } from '../../schema/schema.ts';
 import { forgettingEach, forgotten, isCreation } from '../forgotten.ts';
+import type { Unnamed } from '../forgotten.ts';
 import { inProcess } from '../process.ts';
 import { declare, kept, refillable } from '../record.ts';
 
@@ -13,6 +14,7 @@ const described = new Document({
 });
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 // value: a store about machines keyed `<thing> on <creation>`, one keyed by the creation alone, and one about none.
 const installs = declare('probe.installs', kept, described, (key) =>
@@ -73,6 +75,55 @@ describe('forgotten', () => {
             'probe.installs zed on dev@20261201T000000Z',
             'probe.installs zed on lab@20261207T145131Z',
             'probe.sources dev@20261207T145131Z',
+        ]);
+    });
+
+    test('a creation forgotten has the id it was made under taken out of every document that names it inside, each row as its store says: rewritten, deleted or left', async () => {
+        // Given - a store whose documents name machines inside them, rows naming `dev`, `lab` and `dev-2`
+        const shelf = inProcess();
+        const context = background();
+        const asked: string[] = [];
+        const named: Unnamed = {
+            row: (key, document, id) => {
+                asked.push(`${key} ${id}`);
+                const said = decoder.decode(document);
+                if (said === id) {
+                    return null;
+                }
+                const left = said.split(',').filter((one) => one !== id);
+                return left.length === said.split(',').length ? undefined : encoder.encode(left.join(','));
+            },
+            store: 'probe.grants',
+        };
+        for (const [key, document] of [
+            ['book', 'dev,lab,dev-2'],
+            ['dev', 'dev'],
+            ['lab', 'lab'],
+        ] as const) {
+            await shelf.put(context, named.store, key, encoder.encode(document));
+        }
+
+        // When - the creation of `dev` is forgotten, then This Mac and a bare name
+        const counts = [
+            await forgotten([sources], shelf, context, 'dev@20261207T145131Z', [named]),
+        ];
+        const askedOfDev = [...new Set(asked)];
+        asked.splice(0);
+        counts.push(
+            await forgotten([sources], shelf, context, 'this-mac', [named]),
+            await forgotten([sources], shelf, context, 'dev', [named]),
+        );
+        const rows = await shelf.all(context);
+
+        // Then - the book lost `dev` alone, dev's row went, lab's is left; This Mac and a name are asked of no row
+        expect([counts, askedOfDev, asked]).toStrictEqual([
+            [2, 0, 0],
+            ['book dev', 'dev dev', 'lab dev'],
+            [],
+        ]);
+        expect(rows.map((row) => `${row.key} ${decoder.decode(row.document)}`)).toStrictEqual([
+            'book lab,dev-2',
+            'lab lab',
         ]);
     });
 
