@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 
 import { onBase } from '../../__setup__/branch.ts';
 import { budgetsFile, budgetsOf, judged, risen, unbudgeted } from './__setup__/budgets.ts';
+import { kept } from './__setup__/memory.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 
@@ -159,5 +160,14 @@ describe('weight', () => {
             'budgets.txt:7: engine-size macos is written twice',
         ]);
         expect(read.budgets.map((one) => one.measure)).toStrictEqual(['engine-size']);
+    });
+
+    test('a load weighs what the engine kept once it ended: the least memory read after it, never the most under it', () => {
+        // Given - the readings of the 2 s after a load, the first before the engine collected, one that read nothing,
+        // one of 0, and readings that answered nothing at all
+        const after = [131.6, 58.3, undefined, 0, 58.9, 61];
+
+        // Then - the load weighs the least reading, and nothing read is no weight
+        expect([kept(after), kept([undefined, 0]), kept([])]).toStrictEqual([58.3, undefined, undefined]);
     });
 });
