@@ -44,8 +44,20 @@ fn a_session_and_a_command_are_the_words_of_the_command_line() {
     assert_eq!(exec_words("-o", &words(&["uname"])), Err(String::from("-o is no name of a machine of this Mac")));
     assert_eq!(
         exec_words("dev", &words(&["a\0b"])),
-        Err(String::from("the command holds a word Spwn cannot pass on"))
+        Err(format!("the command holds a word {} cannot pass on", env!("SPWN_APP")))
     );
+}
+
+// invariant: a refusal of the window's reach names the app as its channel's build names it, which the proofs build as
+// next: never the product's word alone.
+#[test]
+fn a_refusal_of_the_reach_names_the_app_of_the_build() {
+    assert_eq!(env!("SPWN_APP"), "Spwn Next");
+    assert_eq!(
+        exec_words("dev", &words(&["a\0b"])),
+        Err(String::from("the command holds a word Spwn Next cannot pass on"))
+    );
+    assert_eq!(crate::next::UNSAID, "what Spwn Next runs now: the engine did not say in time");
 }
 
 // invariant: a terminal and a command on a machine run the bundle's command line, `bin/spwn` under its resources, never

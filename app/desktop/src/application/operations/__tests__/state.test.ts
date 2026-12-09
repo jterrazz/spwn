@@ -118,6 +118,22 @@ describe('state', () => {
         ]);
     });
 
+    // invariant: a restart that stopped an operation is said of the app the window is drawn in, by the name its
+    // channel's build gives it: the release's Spwn, next's Spwn Next (plan amendment 191).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: an operation stopped by a restart names the app that restarted',
+        (app) => {
+            // Given - a make of web that was interrupted
+            const interrupted = made('web', 'interrupted');
+
+            // Then - its row and its progress name the app
+            expect([notMade(interrupted, undefined, app), standing(interrupted, undefined, app)]).toStrictEqual([
+                `Not made: ${app} restarted while it was being made`,
+                `Stopped when ${app} restarted`,
+            ]);
+        },
+    );
+
     test('an operation told running after it ended never undoes its end', () => {
         // Given - a make that ended failed, then a late line of it running
         const late = heard(fed(made('web', 'failed')), {

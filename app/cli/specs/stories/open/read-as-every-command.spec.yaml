@@ -21,7 +21,7 @@ runs:
     - command: open --background=
       exit: 0
       stdout: |
-          Spwn is opening. spwn-next status says when it is open.
+          Spwn{{any}} is opening. spwn-next status says when it is open.
       stderr: ''
     - command: open now
       exit: 2

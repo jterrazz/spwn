@@ -1,3 +1,5 @@
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
+import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 
@@ -20,10 +22,11 @@ export class Written {
     }
 }
 
-// value: the sentences of the command line's own list, `messages.yaml`, for the program `spwn-next`.
-export function sayings(): Readonly<Record<string, Message>> {
+// value: the sentences of the command line's own list, `messages.yaml`, for the program of a channel, the sources'
+// own, `next`, unless another is named.
+export function sayings(channel: Channel = 'next'): Readonly<Record<string, Message>> {
     const { messages: list } = listed();
-    return messages(list, 'spwn-next');
+    return messages(list, placeOf(channel));
 }
 
 // value: an engine that answers every question with one error.

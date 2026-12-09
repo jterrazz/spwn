@@ -71,7 +71,8 @@ function escaped(text: string): string {
 }
 
 // value: the sentence of the message `not-open` in the command line's messages, its slot `{program}` standing for any
-// name a program answers to.
+// name a program answers to, and `{app}` for the product's word and what follows it in an app's name, as a program
+// says it or as a story holds it, `Spwn` then any text.
 export function notOpenSentence(messages: string): RegExp {
     const parsed: unknown = Bun.YAML.parse(messages);
     const listed = field(parsed, 'messages');
@@ -81,7 +82,12 @@ export function notOpenSentence(messages: string): RegExp {
     if (typeof says !== 'string' || says === '') {
         throw new Error('the messages of the command line hold no sentence for `not-open`');
     }
-    return new RegExp(escaped(says).replace(String.raw`\{program\}`, '[a-z][a-z0-9-]*'), 'u');
+    return new RegExp(
+        escaped(says)
+            .replace(String.raw`\{program\}`, '[a-z][a-z0-9-]*')
+            .replace(String.raw`\{app\}`, String.raw`Spwn[^.\n]*?`),
+        'u',
+    );
 }
 
 // invariant: a run that prints "Spwn is not open" tells nothing but `not-open`, whatever it typed or exits with.

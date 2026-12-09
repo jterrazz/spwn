@@ -161,12 +161,14 @@ describe('bundle', () => {
     );
 
     // invariant: the command line of a bundle was baked as its channel: closed, it sends the owner to its own command,
-    // never to another channel's (SPACES-3 read, finding 3). It is run once, in a home made for the run.
+    // never to another channel's (SPACES-3 read, finding 3), and names its app by the name the bundle was built with,
+    // the release `Spwn` and next `Spwn Next` (plan amendment 191). It is run once, in a home made for the run.
     test.each(all)(
-        "%s: the bundle's command line, asked with its app closed, says to open the channel's own command",
+        "%s: the bundle's command line, asked with its app closed, names the bundle's app and says to open the channel's own command",
         (channel) => {
-            // Given - the command line of the channel's bundle, and a home of the run where no engine answers
-            const { commandLine } = bundleOf(channel);
+            // Given - the bundle's command line, its app's name in its Info.plist, and a home where no engine answers
+            const { bundled, commandLine } = bundleOf(channel);
+            const name = stringOf(readFileSync(bundled, 'utf8'), 'CFBundleName');
             const home = mkdtempSync(join(tmpdir(), 'spwn-bundle-'));
 
             // When - it is asked the status
@@ -175,11 +177,42 @@ describe('bundle', () => {
             });
             rmSync(home, { force: true, recursive: true });
 
-            // Then - it says the app is not open, and to open it by the channel's leaf
+            // Then - it says the app of that name is not open, and to open it by the channel's leaf
+            expect(name).toBe(channels[channel].app);
             expect({ exit: asked.exitCode, stderr: asked.stderr.toString() }).toStrictEqual({
                 exit: 3,
-                stderr: `Spwn is not open. Open it: ${channels[channel].leaf} open\n`,
+                stderr: `${name} is not open. Open it: ${channels[channel].leaf} open\n`,
             });
+        },
+    );
+
+    // invariant: the doctor of a bundle, which answers with its app closed, names the app by the name the bundle was
+    // built with, and its command by the channel's leaf (plan amendment 191).
+    test.each(all)(
+        "%s: the bundle's doctor, asked with its app closed, names the bundle's app",
+        (channel) => {
+            // Given - the bundle's command line, its app's name in its Info.plist, and a home where no engine answers
+            const { bundled, commandLine } = bundleOf(channel);
+            const name = stringOf(readFileSync(bundled, 'utf8'), 'CFBundleName');
+            const home = mkdtempSync(join(tmpdir(), 'spwn-bundle-'));
+
+            // When - it is asked the doctor on a pipe, which reads it as data, with no program of it on PATH
+            const asked = Bun.spawnSync([commandLine, 'doctor'], {
+                env: { HOME: home, PATH: '/usr/bin:/bin' },
+            });
+            rmSync(home, { force: true, recursive: true });
+
+            // Then - it says no terminal runs that app, the channel's leaf on no PATH, and that app is not open
+            const said = asked.stdout.toString();
+            expect({
+                closed: said.includes(
+                    `"says":"${name} is not open, so the program that runs its machines`,
+                ),
+                installed: said.includes(
+                    `no program named ${channels[channel].leaf} is on PATH, so a terminal cannot run ${name}"`,
+                ),
+                name,
+            }).toStrictEqual({ closed: true, installed: true, name: channels[channel].app });
         },
     );
 

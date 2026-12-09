@@ -6,7 +6,7 @@ runs:
     - command: storage erase --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
       files:
           .home/.npm/_cacache/index:
               equals: |
@@ -14,7 +14,7 @@ runs:
     - command: storage move --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
       files:
           .home/.npm/_cacache/index:
               equals: |

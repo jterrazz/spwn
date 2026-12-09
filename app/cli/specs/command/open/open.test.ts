@@ -129,7 +129,7 @@ describe('open', () => {
             expect(front).toStrictEqual({
                 err: '',
                 exit: 0,
-                out: 'Spwn is opening. spwn-next status says when it is open.\n',
+                out: 'Spwn Next is opening. spwn-next status says when it is open.\n',
             });
             expect(frontAsked).toBe(`-b\n${bundle}\n`);
             expect(back.exit).toBe(0);
@@ -165,7 +165,7 @@ describe('open', () => {
             // Then - nothing ran, and the refusal names the key and the value
             expect(said.exit).toBe(1);
             expect(said.err).toBe(
-                `Spwn could not be opened: cli.desktop names "${name}", which is no path from the root: name the program by its whole path\n`,
+                `Spwn Next could not be opened: cli.desktop names "${name}", which is no path from the root: name the program by its whole path\n`,
             );
             expect(existsSync(join(project, 'asked'))).toBe(false);
         },
@@ -202,7 +202,7 @@ describe('open', () => {
 
         // Then - the open failed with the program's words
         expect(said).toStrictEqual({
-            err: 'Spwn could not be opened: the app was not found\n',
+            err: 'Spwn Next could not be opened: the app was not found\n',
             exit: 1,
             out: '',
         });

@@ -6,5 +6,5 @@ runs:
     - command: doctor
       exit: 0
       stdout: |
-          {"data":{"findings":[{"check":"path","says":"another program comes first on PATH under the name of Spwn, so a terminal runs it instead: {{any}}/called/spwn-next","repair":"remove that program, or put the folder of this Spwn before its folder on PATH"}]},"citation":null,"machine":null}
+          {"data":{"findings":[{"check":"path","says":"another program comes first on PATH under the name of Spwn{{any}}, so a terminal runs it instead: {{any}}/called/spwn-next","repair":"remove that program, or put the folder of this Spwn{{any}} before its folder on PATH"}]},"citation":null,"machine":null}
       stderr: ''

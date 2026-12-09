@@ -9,4 +9,4 @@ runs:
       stderr: |
           this terminal used build, now named forge
           on forge (spwn-next use)
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open

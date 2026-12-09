@@ -7,14 +7,14 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application Spwn Next, asked in front
+          Spwn{{any}} could not be opened: Unable to find application Spwn Next, asked in front
     - command: open --background
       exit: 1
       stdout: ''
       stderr: |
-          Spwn could not be opened: Unable to find application Spwn Next, asked in the background
+          Spwn{{any}} could not be opened: Unable to find application Spwn Next, asked in the background
     - command: open --json
       exit: 1
       stdout: |
-          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn could not be opened","repair":"","cause":"Unable to find application Spwn Next, asked in front"}}
+          {"error":{"code":"not-opened","type":"failed","subject":"","when":"Spwn{{any}} could not be opened","repair":"","cause":"Unable to find application Spwn Next, asked in front"}}
       stderr: ''

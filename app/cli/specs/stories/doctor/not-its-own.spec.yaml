@@ -6,5 +6,5 @@ runs:
     - command: doctor
       exit: 0
       stdout: |
-          {"data":{"findings":[{"check":"state","says":"the folder of Spwn's state is not its own: {{path}}/.local/state/spwn-next: not yours alone with mode 0700","repair":"move aside what stands at that place, then open Spwn: its engine makes its own folder there"},{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null,"machine":null}
+          {"data":{"findings":[{"check":"state","says":"the folder of Spwn{{any}}'s state is not its own: {{path}}/.local/state/spwn-next: not yours alone with mode 0700","repair":"move aside what stands at that place, then open Spwn{{any}}: its engine makes its own folder there"},{"check":"open","says":"Spwn{{any}} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn{{any}}, then run doctor again"}]},"citation":null,"machine":null}
       stderr: ''

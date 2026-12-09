@@ -1,3 +1,5 @@
+import { channels } from '@spwn/core/kernel/configuration/channels';
+import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { followsAnother, noFile } from '@spwn/core/machine/machinefile/contract/modes';
@@ -31,6 +33,8 @@ const followsRepair =
     'apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`';
 const followsWhen =
     'the machine follows another file, and only the file it follows is applied to it';
+
+const all = Object.keys(channels).filter((one): one is Channel => one in channels);
 
 describe('refusals', () => {
     // invariant: one refusal is said three ways and says the same thing: a person reads its sentence in red, then the
@@ -81,13 +85,31 @@ describe('refusals', () => {
                 `{"error":{"code":"machinefile.follows-another","type":"refused","subject":"Machinefile","when":"${followsWhen}","repair":"${followsRepair}"}}\n`,
                 '',
             ],
-            [3, '', '\u001B[31mSpwn is not open. Open it: spwn-next open\u001B[0m\n'],
-            [3, '', 'Spwn is not open. Open it: spwn-next open\n'],
+            [3, '', '\u001B[31mSpwn Next is not open. Open it: spwn-next open\u001B[0m\n'],
+            [3, '', 'Spwn Next is not open. Open it: spwn-next open\n'],
             [
                 3,
-                '{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn is not open. Open it: spwn-next open","repair":""}}\n',
+                '{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn Next is not open. Open it: spwn-next open","repair":""}}\n',
                 '',
             ],
+        ]);
+    });
+
+    // invariant: the sentences the command line says of its app name that app as its channel names it, and its command
+    // by the channel's program: the release says Spwn and `spwn`, next says Spwn Next and `spwn-next` (plan amendment
+    // 191).
+    test.each(all)('%s: the command line names its channel’s app and its program', (channel) => {
+        // Given - the sentences of the command line built as the channel
+        const said = sayings(channel);
+        const { app, leaf } = channels[channel];
+
+        // Then - the three that name the app name it, and its command by its leaf
+        expect(
+            ['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says),
+        ).toStrictEqual([
+            `${app} is not open. Open it: ${leaf} open`,
+            `${app} is opening. ${leaf} status says when it is open.`,
+            `${app} could not be opened`,
         ]);
     });
 
@@ -116,7 +138,7 @@ describe('refusals', () => {
             },
             drawn: data,
             name: 'spwn-next',
-            notOpened: { exit: 1, id: 'not-opened', says: 'Spwn could not be opened' },
+            notOpened: { exit: 1, id: 'not-opened', says: 'Spwn Next could not be opened' },
         });
         const exit = await run.do(background(), ['open', '--json']);
 
