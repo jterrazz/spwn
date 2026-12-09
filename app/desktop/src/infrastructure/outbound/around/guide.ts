@@ -1,5 +1,6 @@
 import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
+import { named, product } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
 import { checked, hypervised } from './checked.ts';
@@ -148,7 +149,7 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     }
     if (id === 'ready') {
         return [
-            opening('Open Spwn', first('machine'), 'primary'),
+            opening(`Open ${given.app ?? product}`, first('machine'), 'primary'),
             ...proposedAtEnd(granting('login', given)),
             opening('Open Permissions', AROUND.settings),
         ];
@@ -228,9 +229,11 @@ function walked(walk: Walk, given: Guided): Walk {
 
 /**
  * The Guide of the first launch on the step a page names, as the reference draws it, with this Mac checked from what
- * the shell read and the permissions as `given` says them; none for a step it has not.
+ * the shell read and the permissions as `given` says them, each of its sentences said in the name of the app `given`
+ * names, the product's word where it names none; none for a step it has not.
  */
 export function guided(page: string, given: Guided): PageDocument | undefined {
+    const app = given.app ?? product;
     const all = walkOf(WALK, given.machines);
     const walk = all.map((one) => walked(one, given));
     const at = walk.findIndex(([id]) => stepped(id) === page);
@@ -238,14 +241,15 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
     if (on === undefined) {
         return undefined;
     }
-    const [id, label, says, detail] = on;
+    const [id, label] = on;
+    const [says, detail] = [named(on[2], app), named(on[3], app)];
     const [tone, text] = on[5];
     const needed = on[6];
     const counted = `Step ${String(at + 1)} of ${String(all.length)}`;
     return {
         blocks: [
             {
-                foot: 'Nothing here is forced: skip any step and Spwn still runs.',
+                foot: named('Nothing here is forced: skip any step and Spwn still runs.', app),
                 kind: 'steps',
                 on: {
                     actions: leading(on, stepped(all[at + 1]?.[0] ?? id), given),
@@ -273,7 +277,7 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
                     opens: stepped(one[0]),
                     ...(place < at && one[4] !== undefined ? { tone: one[4] } : {}),
                 })),
-                title: 'Welcome to Spwn',
+                title: `Welcome to ${app}`,
             },
         ],
         says: 'The first launch, one step at a time',

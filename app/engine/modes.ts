@@ -3,7 +3,7 @@ import { Mode } from '@spwn/core/kernel/failure/mode';
 
 export const held = new Mode({
     code: 'engine.held',
-    repair: 'quit the Spwn that holds it, or wait for it to end, then open it again',
+    repair: 'quit the app that holds it, or wait for it to end, then open it again',
     type: refused,
     when: 'another engine answers on this socket',
 });

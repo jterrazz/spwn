@@ -1,6 +1,11 @@
 // value: the name the window says of the app where no process names it: the product's word, which names no channel.
 export const product = 'Spwn';
 
+// invariant: each `Spwn` that stands as a word of a sentence becomes the name of the app the window is drawn in.
+export function named(text: string, app: string): string {
+    return text.replaceAll(/\bSpwn\b/gv, app);
+}
+
 /**
  * What the Guide checks of the Mac the desktop runs on, as its process reads it: whether its chip is Apple silicon,
  * which every machine needs, how many bytes are free on the disk of its home, where the machines are kept, and the

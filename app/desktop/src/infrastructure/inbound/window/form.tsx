@@ -1,5 +1,5 @@
 import type { Block, Setting } from '@spwn/core/extension/display';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import {
@@ -9,11 +9,13 @@ import {
     Segment,
     Sheet,
 } from '../../../../../../ui/components/package/src/index.ts';
+import { named } from '../../../application/gateway/shell.ts';
 import type { Freshened, Shell } from '../../../application/gateway/shell.ts';
 import { unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import type { Hands } from './cells.tsx';
 import { beside, switched } from './drawn.tsx';
+import { Named, useNamed } from './engine-line.ts';
 import type { Freshen } from './freshened.ts';
 
 // invariant: a setting is changed only by the buttons its document declares: an option of a choice makes its own,
@@ -93,6 +95,7 @@ export function freshSaid(done: Freshened): string {
  */
 export function Fresh({ fresh }: { readonly fresh: Freshen }): ReactElement {
     const [stage, staged] = useState<Freshening>({ state: 'none' });
+    const asking = useNamed(FRESH.asking);
     if (stage.state === 'aside') {
         return (
             <div className="fresh">
@@ -119,7 +122,7 @@ export function Fresh({ fresh }: { readonly fresh: Freshen }): ReactElement {
     }
     return (
         <div aria-label={FRESH.ask} className="fresh" role="group">
-            <span>{FRESH.asking}</span>
+            <span>{asking}</span>
             <Button
                 busy={stage.state === 'moving'}
                 label={FRESH.yes}
@@ -200,12 +203,12 @@ export const QUITTING = {
     wait: 'Wait',
 } as const;
 
-/** The sentence of the question, naming each operation that runs, in the engine's labels. */
-export function quittingSaid(running: readonly string[]): string {
-    const named = running.join(', ');
+/** The sentence of the question, naming each operation that runs, in the engine's labels, and the app that quits. */
+export function quittingSaid(running: readonly string[], app: string): string {
+    const listed = running.join(', ');
     return running.length === 1
-        ? `${named} is in progress. Quitting now cancels it; if you wait, Spwn quits by itself once it finishes.`
-        : `${String(running.length)} operations are in progress: ${named}. Quitting now cancels them; if you wait, Spwn quits by itself once they finish.`;
+        ? `${listed} is in progress. Quitting now cancels it; if you wait, ${app} quits by itself once it finishes.`
+        : `${String(running.length)} operations are in progress: ${listed}. Quitting now cancels them; if you wait, ${app} quits by itself once they finish.`;
 }
 
 // invariant: a quit the owner chose to wait for stays asked while anything runs, and is handed to the shell once the
@@ -238,6 +241,7 @@ export function Quitting({
     readonly shell: Shell;
 }): ReactElement | undefined {
     const [running, asked] = useState<readonly string[] | undefined>(undefined);
+    const app = useContext(Named);
     const { quit, quitting } = shell;
     useEffect(() => quitting?.(asked), [quitting]);
     const waits = useWaited(count, quit);
@@ -267,9 +271,9 @@ export function Quitting({
                     />
                 </>
             }
-            detail={quittingSaid(running)}
+            detail={quittingSaid(running, app)}
             leave={leave}
-            title={QUITTING.title}
+            title={named(QUITTING.title, app)}
         />
     );
 }

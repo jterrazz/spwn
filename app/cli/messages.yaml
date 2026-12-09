@@ -1,7 +1,7 @@
 messages:
-    - { id: not-open, exit: 3, says: 'Spwn is not open. Open it: {program} open' }
-    - { id: opening, exit: 0, says: 'Spwn is opening. {program} status says when it is open.' }
-    - { id: not-opened, exit: 1, says: 'Spwn could not be opened' }
+    - { id: not-open, exit: 3, says: '{app} is not open. Open it: {program} open' }
+    - { id: opening, exit: 0, says: '{app} is opening. {program} status says when it is open.' }
+    - { id: not-opened, exit: 1, says: '{app} could not be opened' }
     - {
           id: unknown-command,
           exit: 2,

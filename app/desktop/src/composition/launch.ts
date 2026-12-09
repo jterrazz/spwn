@@ -158,6 +158,7 @@ function permittedBy(
             shell.allow();
             answer(answered);
         },
+        ...(shell.app === undefined ? {} : { app: shell.app }),
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: async () => {

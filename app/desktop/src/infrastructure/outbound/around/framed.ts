@@ -6,12 +6,13 @@ import type {
     Hypervisor,
     HypervisorRead,
 } from '../../../application/gateway/engine.ts';
+import { product } from '../../../application/gateway/shell.ts';
 import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
 import type { Guided } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
-import { LOGIN, switching } from './login.ts';
+import { LOGIN, namedOutcome, switching } from './login.ts';
 import { SetUp } from './marked.ts';
 import { settings } from './settings.ts';
 
@@ -19,10 +20,12 @@ import { settings } from './settings.ts';
  * What the shell lets the pages of the desktop's own do with the permissions of macOS: `read` them, each time a page
  * that says them is opened, none when nothing could be read; `allow`, which has macOS ask the owner whether the app
  * may post notifications, and calls `answered` once macOS says he answered its prompt; `reach`, which tries Local
- * Network once and answers what it found; and `open`, which opens System Settings on the pane of Local Network.
+ * Network once and answers what it found; `open`, which opens System Settings on the pane of Local Network; and the
+ * `app` the shell is, Tauri's product name, which the pages it permits name.
  */
 export type Permitted = {
     readonly allow: (answered: () => void) => void;
+    readonly app?: string;
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
@@ -91,8 +94,12 @@ type Known = {
     readonly shown: Hypervisor | undefined;
 };
 
-// value: what the desktop holds of the engine's answers to its own acts: the setup step's state and the name kept.
-type Held = { readonly machines: Guided['machines']; readonly named: string | undefined };
+// value: the app the desktop is drawn in, the setup step's state, and the name the engine kept for this Mac.
+type Held = {
+    readonly app: string;
+    readonly machines: Guided['machines'];
+    readonly named: string | undefined;
+};
 
 // value: the page of the desktop's own a name opens, drawn from what was read so far, "not read" while none answered,
 // value: and the name the engine kept for this Mac once the Guide saved one.
@@ -104,6 +111,7 @@ function own(
 ): PageDocument | undefined {
     const permissions = known.permissions ?? 'unread';
     const given: Guided = {
+        app: known.app,
         hypervisor: known.shown ?? 'unread',
         mac,
         permissions,
@@ -137,9 +145,10 @@ function drawsPermissions(page: string, asked: Asked): boolean {
     return page !== AROUND.settings || asked.tabs !== 'hypervisor';
 }
 
-// value: the name the engine kept for this Mac once the Guide saved one, the setup step of a home with no marker, and
-// value: the open pages of the desktop's own, each drawn again when one of them changes.
+// value: the name the engine kept for this Mac once the Guide saved one, the setup step of a home with no marker, the
+// value: open pages of the desktop's own, each drawn again when one of them changes, and the app they are drawn in.
 type Naming = {
+    readonly app: string;
     named: string | undefined;
     readonly drawnAgain: Set<() => void>;
     readonly setUp: SetUp;
@@ -152,8 +161,9 @@ function redrawn(naming: Naming): void {
 }
 
 // value: nothing named yet, and the setup step drawing every open page of the desktop's own again when it changes.
-function namingOf(): Naming {
+function namingOf(app: string): Naming {
     const naming: Naming = {
+        app,
         drawnAgain: new Set(),
         named: undefined,
         setUp: new SetUp(() => {
@@ -164,11 +174,11 @@ function namingOf(): Naming {
 }
 
 function heldBy(naming: Naming): Held {
-    return { machines: naming.setUp.machines(), named: naming.named };
+    return { app: naming.app, machines: naming.setUp.machines(), named: naming.named };
 }
 
-// invariant: the window answers the permissions' buttons through the shell and every other call through the engine;
-// invariant: a name the engine kept is held and every open page of the desktop's own drawn again with it.
+// invariant: the window answers the permissions' buttons through the shell, in the name of its app, and every other call
+// invariant: through the engine; a name the engine kept is held and every open page of the desktop's own drawn again.
 function acting(
     engine: Engine,
     permitted: Permitted | undefined,
@@ -176,9 +186,12 @@ function acting(
     naming: Naming,
 ): Engine['act'] {
     return async (call, begun) => {
+        const answered =
+            permitted === undefined ? undefined : await permitting(call, permitted, rereadAll);
         const outcome =
-            (permitted === undefined ? undefined : await permitting(call, permitted, rereadAll)) ??
-            (await engine.act(call, begun));
+            answered === undefined
+                ? await engine.act(call, begun)
+                : namedOutcome(answered, naming.app);
         const kept = keptName(call, outcome);
         if (kept !== undefined) {
             naming.named = kept;
@@ -197,7 +210,8 @@ function acting(
  * System Settings are handed to the shell; every other
  * page, every call and every line are the engine's. A page closed is drawn no more. The Guide learns the owner's
  * marker from the tree the window reads and nothing else: while the tree's machines carry the engine's remedy
- * `setup.own`, it walks through its setup step, whose button is that remedy (QA-FIX-8 ruling).
+ * `setup.own`, it walks through its setup step, whose button is that remedy (QA-FIX-8 ruling). The Guide and the
+ * window's own answers name the app the shell `permitted` is, the product's word where none is.
  */
 export function framed(
     engine: Engine,
@@ -206,7 +220,7 @@ export function framed(
     permitted?: Permitted,
 ): Engine {
     const open = new Set<() => void>();
-    const naming = namingOf();
+    const naming = namingOf(permitted?.app ?? product);
     const rereadAll = (): void => {
         for (const reread of open) {
             reread();

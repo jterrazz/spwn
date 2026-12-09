@@ -1,0 +1,71 @@
+messages:
+    - { id: not-open, exit: 3, says: 'Spwn is not open. Open it: {program} open' }
+    - { id: opening, exit: 0, says: 'Spwn is opening. {program} status says when it is open.' }
+    - { id: not-opened, exit: 1, says: 'Spwn could not be opened' }
+    - {
+          id: unknown-command,
+          exit: 2,
+          owed: 'that no command has this name, and the one it meant when one is near',
+      }
+    - {
+          id: bad-input,
+          exit: 2,
+          owed: 'which input is missing, unknown or said twice, and the usage of the command',
+      }
+    - {
+          id: needs-terminal,
+          exit: 2,
+          says: 'this needs a person at a terminal, and none is here: run it in a terminal of your own',
+      }
+    - {
+          id: needs-confirmation,
+          exit: 2,
+          owed: 'what would be lost, and the option that confirms it',
+      }
+    - { id: declined, exit: 1, owed: 'that nothing was changed, since the answer was no' }
+    - {
+          id: one-machine-or-all,
+          exit: 2,
+          owed: 'that a command runs on one machine or on all of them, never both',
+      }
+    - {
+          id: working-on,
+          exit: 0,
+          says: '▸ on {machine} · chosen by {program} use at {at} · {program} use - comes back',
+      }
+    - { id: working-on-plain, exit: 0, says: 'on {machine} ({program} use)' }
+    - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
+words:
+    - {
+          id: repair,
+          says: 'repair',
+          leads: 'The repair of a refusal, in both forms a person reads.',
+      }
+exits:
+    - { code: 0, means: 'Done; or a read, even one that found things that need its owner.' }
+    - {
+          code: 1,
+          means: 'It ran and failed, a machine did not answer, or the answer to a question was no.',
+      }
+    - { code: 2, means: 'Refused before any effect.' }
+    - { code: 3, means: 'Spwn is not open.' }
+    - { code: 130, means: 'Interrupted: nothing more is printed, and what finished stays done.' }
+tones:
+    - { name: ok, means: 'It is as it should be.' }
+    - { name: warn, means: 'It needs a look, and nothing is broken yet.' }
+    - { name: error, means: 'It is broken, or it was refused.' }
+    - { name: muted, means: 'It matters less than the rows around it.' }
+    - { name: strong, means: 'It is what the answer is about.' }
+    - { name: accent, means: 'Where the command runs, said before its answer.' }
+envelope:
+    - { key: data, holds: 'The document the call answered, as its contract declares it.' }
+    - {
+          key: citation,
+          holds: 'Where a person reads the same thing: the command that answers it again, and its page when one shows it; null until one is printed.',
+          empty: true,
+      }
+    - {
+          key: machine,
+          holds: 'The machine the command answered for, as --on or spwn use named it; null when none was named, and the command ran on this Mac.',
+          empty: true,
+      }

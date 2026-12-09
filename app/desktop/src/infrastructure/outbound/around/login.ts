@@ -1,6 +1,7 @@
 import type { Action, Outcome } from '@spwn/core/extension/display';
 
 import type { Call } from '../../../application/gateway/engine.ts';
+import { named } from '../../../application/gateway/shell.ts';
 import type { Granting, Switched } from '../../../application/gateway/shell.ts';
 import { call, opening } from '../demo/cells.ts';
 
@@ -69,4 +70,11 @@ export async function switching(
     return switched.login === 'unavailable'
         ? { state: 'refused', why: UNSWITCHED }
         : { says: SAID[switched.login], state: 'done' };
+}
+
+/** What a press the window answers itself says, in the name of the app it is drawn in. */
+export function namedOutcome(outcome: Outcome, app: string): Outcome {
+    return outcome.state === 'done'
+        ? { ...outcome, says: named(outcome.says, app) }
+        : { ...outcome, why: named(outcome.why, app) };
 }

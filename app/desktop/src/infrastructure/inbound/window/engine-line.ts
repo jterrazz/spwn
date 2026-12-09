@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { EngineLine } from '../../../application/gateway/engine.ts';
-import { product } from '../../../application/gateway/shell.ts';
+import { named, product } from '../../../application/gateway/shell.ts';
 
 // value: a whole commit in a version, forty letters nobody reads: its first seven are said.
 const SHA = /(?<short>[0-9a-f]{7})[0-9a-f]{33}/u;
@@ -53,4 +53,9 @@ export function said(line: EngineLine, app: string): string {
 /** The sentence of a state of the engine, said in the window of the app it is drawn in. */
 export function useSaid(line: EngineLine): string {
     return said(line, useContext(Named));
+}
+
+/** A sentence of the window, said in the name of the app it is drawn in. */
+export function useNamed(text: string): string {
+    return named(text, useContext(Named));
 }

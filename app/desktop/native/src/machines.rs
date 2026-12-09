@@ -75,7 +75,7 @@ pub fn exec_words(machine: &str, command: &[String]) -> Result<Vec<String>, Stri
         return Err(String::from("a command to run was not typed"));
     }
     if command.len() > WORDS || command.iter().any(|word| word.contains('\0')) {
-        return Err(String::from("the command holds a word Spwn cannot pass on"));
+        return Err(String::from(concat!("the command holds a word ", env!("SPWN_APP"), " cannot pass on")));
     }
     let mut words = vec![String::from("machines"), String::from("exec"), machine.to_owned(), String::from("--")];
     words.extend(command.iter().cloned());

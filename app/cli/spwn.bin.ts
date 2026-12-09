@@ -8,7 +8,13 @@ import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
-import { program as named, socket, state, version } from '@spwn/core/kernel/configuration/place';
+import {
+    here as channelled,
+    program as named,
+    socket,
+    state,
+    version,
+} from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
@@ -134,7 +140,7 @@ const composedOnce = once(() => {
         lists,
         program: new Program({ calls: [...declared, ...bindings], excepted, name: named }),
         reached: reaches(),
-        said: messages(lists.messages, named),
+        said: messages(lists.messages, channelled),
     };
 });
 

@@ -1,7 +1,8 @@
 import type { Message } from '../../../application/gateway/output.ts';
 
-// value: the slot of a sentence that stands for the name the program answers to.
+// value: the slots of a sentence that stand for the name the program answers to and for the name of its app.
 const programSlot = '{program}';
+const appSlot = '{app}';
 
 function entries(declared: unknown, key: string): readonly unknown[] {
     if (typeof declared !== 'object' || declared === null) {
@@ -24,16 +25,21 @@ function whole(entry: unknown, key: string): number {
 }
 
 // value: the sentences the command line says by itself and the words it draws inside them, read from its one list,
-// `messages.yaml`, by their id, the slot `{program}` filled with the name the program answers to. A word exits with
-// nothing of its own.
-export function messages(declared: unknown, program: string): Readonly<Record<string, Message>> {
+// `messages.yaml`, by their id, the slot `{program}` filled with the name the program answers to and `{app}` with the
+// name of its app, both its channel's. A word exits with nothing of its own.
+export function messages(
+    declared: unknown,
+    names: { readonly app: string; readonly program: string },
+): Readonly<Record<string, Message>> {
     const said: Record<string, Message> = {};
     for (const entry of [...entries(declared, 'messages'), ...entries(declared, 'words')]) {
         const id = text(entry, 'id');
         said[id] = {
             exit: whole(entry, 'exit'),
             id,
-            says: text(entry, 'says').replaceAll(programSlot, program),
+            says: text(entry, 'says')
+                .replaceAll(programSlot, names.program)
+                .replaceAll(appSlot, names.app),
         };
     }
     return said;
