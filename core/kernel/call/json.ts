@@ -51,17 +51,16 @@ function letterOf(letter: string, escapeHTML: boolean): string {
     return isLone(letter) ? replacement : letter;
 }
 
-// value: whether a text holds a letter `letterOf` writes other than itself: a control letter, a quote, a backslash,
-// U+2028, U+2029, half of a surrogate pair, and `<`, `>` and `&` unless HTML escaping is off. A text with none is
-// quoted whole, letter for letter as the loop would, with no text made for each letter (plan amendment 214).
-const escapedAny = /[\u0000-\u001F"\\<>&\u2028\u2029\uD800-\uDFFF]/u;
-const escapedAnyButHTML = /[\u0000-\u001F"\\\u2028\u2029\uD800-\uDFFF]/u;
+// value: the letters `letterOf` may write other than themselves: a control letter, a quote, a backslash, `<`, `>`, `&`,
+// U+2028, U+2029 and half of a surrogate pair. A text with none is quoted whole, as the loop would write it letter for
+// letter, with no text made for each letter (plan amendment 214).
+const escapable = /[\p{Cc}\p{Cs}"\\<>&\u2028\u2029]/u;
 
 // invariant: a text is quoted as Go's encoding/json quotes it: `\b`, `\f`, `\n`, `\r`, `\t` short, every other
 // control letter, U+2028 and U+2029 by their number, `<`, `>` and `&` too unless HTML escaping is off, and a lone
 // surrogate, which Go holds as invalid UTF-8, as U+FFFD.
 export function quote(text: string, escapeHTML = true): string {
-    if (!(escapeHTML ? escapedAny : escapedAnyButHTML).test(text)) {
+    if (!escapable.test(text)) {
         return `"${text}"`;
     }
     let quoted = '"';

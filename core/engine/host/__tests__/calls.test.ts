@@ -28,8 +28,6 @@ describe('calls', () => {
         expect(handlers.length).toBeGreaterThan(0);
         expect(bound.times).toBe(handlers.length);
         expect(again).toEqual(first.flatMap((meta) => [meta, meta]));
-        again.forEach((meta, at) => {
-            expect(meta).toBe(first[Math.floor(at / 2)]);
-        });
+        expect(again.every((meta, at) => meta === first[Math.floor(at / 2)])).toBe(true);
     });
 });
