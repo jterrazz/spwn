@@ -105,12 +105,11 @@ function hereOf(names: (raw: string) => boolean): (raw: string) => boolean {
 }
 
 function metaOf(e: Extension, own: Meta): Meta {
-    const names = own.here;
     return {
         ...own,
         errors: [...own.errors, noMachine, unreachable],
         far: own.far || commandsOf(e).some((one) => one.call === own.name && (one.far ?? false)),
-        here: names === undefined ? undefined : hereOf(names),
+        here: own.here === undefined ? undefined : hereOf(own.here),
         inputs: [
             {
                 argument: false,
@@ -249,9 +248,7 @@ async function reaching(
 
 // invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
 // extension never reads the machine itself, and never reaches more than its grants.
-// invariant: a call's declaration is read from it once, bound to `nowhere`, the first time it is asked, and is the same
-// document ever after: the engine asks every call's for each line it answers, and a declaration read anew each time
-// was the most of what one line allocated (plan amendment 214).
+// invariant: a call's declaration is read once, when first asked, though the engine asks it for every line it answers.
 function onMachine(
     e: Extension,
     bound: Call,

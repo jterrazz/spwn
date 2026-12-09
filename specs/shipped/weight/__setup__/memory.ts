@@ -48,11 +48,8 @@ async function footprint(
         : undefined;
 }
 
-// value: what the engine kept of a load, read as the least of its memory over the readings taken from the moment the
-// load ended (plan amendment 214): under load the engine's memory is mostly garbage its collector has not reached yet,
-// so the most read then says when it last collected, and swung from 40 to 138 MB on one commit; the least read once
-// the load ended is what a collection left, with no call of the engine's own to force one. Nothing when no reading
-// answered a number above 0.
+// value: what the engine kept of a load, the least of its readings once the load ended, never the garbage not yet
+// collected under the load (plan amendment 214); nothing when no reading answered a number above 0.
 export function kept(readings: readonly (number | undefined)[]): number | undefined {
     const read = readings.filter((one): one is number => one !== undefined && one > 0);
     return read.length === 0 ? undefined : Math.min(...read);

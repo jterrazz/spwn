@@ -27,7 +27,7 @@ describe('calls', () => {
         // Then - each call was bound once, and every asking answered the very declaration the first one did
         expect(handlers.length).toBeGreaterThan(0);
         expect(bound.times).toBe(handlers.length);
-        expect(again).toEqual(first.flatMap((meta) => [meta, meta]));
+        expect(again).toStrictEqual(first.flatMap((meta) => [meta, meta]));
         expect(again.every((meta, at) => meta === first[Math.floor(at / 2)])).toBe(true);
     });
 });

@@ -69,15 +69,18 @@ describe('json', () => {
             [String.fromCodePoint(0xdc_00), coded('fffd'), coded('fffd')],
         ];
 
-        // Then - each is escaped alone and between plain letters, `<`, `>` and `&` only with HTML escaping on, and
-        // a text with none of them, a pair of surrogates and a delete among them, is written as it is
-        for (const [letter, html, plain] of escapes) {
-            expect([quote(letter), quote(`a${letter}b`), quote(`a${letter}b`, false)]).toStrictEqual([
-                `"${html}"`,
-                `"a${html}b"`,
-                `"a${plain}b"`,
-            ]);
-        }
+        // Then - each is escaped alone and between plain letters, `<`, `>` and `&` with HTML escaping on alone
+        expect(
+            escapes.map(([letter]) => [
+                quote(letter),
+                quote(`a${letter}b`),
+                quote(`a${letter}b`, false),
+            ]),
+        ).toStrictEqual(
+            escapes.map(([, html, plain]) => [`"${html}"`, `"a${html}b"`, `"a${plain}b"`]),
+        );
+
+        // Then - a text with none of them, a pair of surrogates and a delete among them, is written as it is
         const pair = String.fromCodePoint(0x1_f6_00);
         const plainText = `/home/a b/.local/state/spwn-next/engine.sock ${pair} é ${String.fromCodePoint(0x7f)}`;
         expect([quote(plainText), quote(plainText, false), quote('')]).toStrictEqual([

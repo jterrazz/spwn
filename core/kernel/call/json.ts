@@ -274,15 +274,14 @@ export function items(raw: string): readonly string[] | undefined {
 
 const upper = /[A-Z]/gu;
 
-function lower(letter: string): string {
-    return letter.toLowerCase();
-}
-
 // invariant: two keys name one input when they are equal in any case, as Go's encoding/json matches a key to a field
 // by `bytes.EqualFold`: ASCII letters fold, and so do the two letters Unicode folds into ASCII, the Kelvin sign into
 // `k` and the long s into `s`.
 export function fold(key: string): string {
-    return key.replaceAll(kelvin, 'k').replaceAll(longS, 's').replaceAll(upper, lower);
+    return key
+        .replaceAll(kelvin, 'k')
+        .replaceAll(longS, 's')
+        .replaceAll(upper, (letter) => letter.toLowerCase());
 }
 
 // value: the first key of a document that names an input a key before it already named, in any case; none when each
