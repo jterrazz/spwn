@@ -130,12 +130,12 @@ describe('fleet', () => {
     // commit recorded beside it, and it leaves out only the READMEs and the files neither Machinefile reads (plan
     // amendment 207, FLEET-FIXTURE-SYNC).
     test('the fleet of the proof is studio-fleet at the commit it records, byte for byte', () => {
+        // Given - the commit's object and the listing of its tree, recorded beside the fixture
+        const object = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.commit'));
+        const tree = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.tree'), 'utf8');
+
         // When - the fixture is held to the commit it records
-        const copied = copiedFrom(
-            heldIn(fleet),
-            readFileSync(`${fleet}.commit`),
-            readFileSync(`${fleet}.tree`, 'utf8'),
-        );
+        const copied = copiedFrom(heldIn(fleet), object, tree);
 
         // Then - it is that commit, and differs in nothing
         expect(copied).toStrictEqual({

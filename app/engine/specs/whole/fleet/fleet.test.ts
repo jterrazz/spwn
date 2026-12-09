@@ -65,8 +65,11 @@ describe('fleet', () => {
     // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
     // commit recorded beside it, and it leaves out the READMEs alone (plan amendment 207, FLEET-FIXTURE-SYNC).
     test('the fleet of the proof is studio-fleet at the commit it records, its READMEs alone left out', () => {
+        // Given - the fixture of the fleet, and the commit's object and tree listing recorded beside it
+        const held = fleetCopied;
+
         // When - the fixture is held to the commit it records
-        const copied = fleetCopied();
+        const copied = held();
 
         // Then - it is that commit, and differs in nothing
         expect(copied).toStrictEqual({

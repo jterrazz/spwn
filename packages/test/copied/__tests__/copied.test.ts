@@ -5,10 +5,9 @@ import { copiedFrom, heldIn } from '../copied.ts';
 
 // value: a folder copied from a commit of git, three files of four, its README left out, beside the commit's object
 // and the listing `git ls-tree -r` wrote of its tree.
-const fixtures = join(import.meta.dir, '__fixtures__');
-const copy = join(fixtures, 'copy');
-const object = readFileSync(join(fixtures, 'copy.commit'));
-const tree = readFileSync(join(fixtures, 'copy.tree'), 'utf8');
+const copy = join(import.meta.dir, '__fixtures__/copy');
+const object = readFileSync(join(import.meta.dir, '__fixtures__/copy.commit'));
+const tree = readFileSync(join(import.meta.dir, '__fixtures__/copy.tree'), 'utf8');
 
 // value: the commit the folder was copied from, and the tree it names, as git named them.
 const commit = 'e608c090af5fc1a0393fc969657113fe9f080a20';
@@ -24,33 +23,46 @@ function changed(path: string, bytes: Buffer | undefined): ReadonlyMap<string, B
 
 describe('copied', () => {
     test('a folder copied whole from a commit is that commit, the files it leaves out named', () => {
+        // Given - a folder copied from a commit, and the record of that commit
+        const held = heldIn(copy);
+
         // When - the folder is held to the record of its commit
-        const copied = copiedFrom(heldIn(copy), object, tree);
+        const copied = copiedFrom(held, object, tree);
 
         // Then - it names the commit, differs in nothing, and leaves the README out
         expect(copied).toStrictEqual({ commit, differences: [], left: ['README.md'] });
     });
 
     test('every file below the folder is held, by its path, whatever its depth', () => {
+        // Given - a folder whose files lie one, two and three folders deep
+        const folder = copy;
+
         // When - the folder is read
-        const held = heldIn(copy);
+        const held = heldIn(folder);
 
         // Then - its three files, the deepest among them
         expect([...held.keys()].toSorted()).toStrictEqual(['a.txt', 'a/b.txt', 'c/d/e.yaml']);
     });
 
     test('a file changed in the folder differs from its file at the commit', () => {
-        // When - a file of the folder holds other bytes
-        const copied = copiedFrom(changed('a/b.txt', Buffer.from('ONE\n')), object, tree);
+        // Given - a file of the folder that holds other bytes
+        const held = changed('a/b.txt', Buffer.from('ONE\n'));
+
+        // When - the folder is held to the record of its commit
+        const copied = copiedFrom(held, object, tree);
 
         // Then - that file is told
         expect(copied.differences).toStrictEqual([`a/b.txt differs from its file at ${commit}`]);
     });
 
     test('a file the commit does not hold, or a path that is no file, is told', () => {
-        // When - the folder holds a file the commit has not, and a path that is no file
-        const extra = copiedFrom(changed('z.txt', Buffer.from('z\n')), object, tree);
-        const noFile = copiedFrom(changed('a.txt', undefined), object, tree);
+        // Given - a folder that holds a file the commit has not, and one with a path that is no file
+        const added = changed('z.txt', Buffer.from('z\n'));
+        const unfiled = changed('a.txt', undefined);
+
+        // When - each is held to the record of the commit
+        const extra = copiedFrom(added, object, tree);
+        const noFile = copiedFrom(unfiled, object, tree);
 
         // Then - each is told
         expect([extra.differences, noFile.differences]).toStrictEqual([
@@ -85,8 +97,11 @@ describe('copied', () => {
     });
 
     test('a record that is no listing of git ls-tree -r is refused', () => {
-        // Then - a line with no blob name is refused
-        expect(() => copiedFrom(heldIn(copy), object, '100644 blob nothing\ta.txt\n')).toThrow(
+        // Given - a record of the tree whose line names no blob
+        const forged = '100644 blob nothing\ta.txt\n';
+
+        // Then - it is refused
+        expect(() => copiedFrom(heldIn(copy), object, forged)).toThrow(
             'the record of the tree holds a line git ls-tree -r writes not: 100644 blob nothing\ta.txt',
         );
     });

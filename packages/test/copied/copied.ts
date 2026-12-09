@@ -29,21 +29,29 @@ function entriesOf(tree: string): readonly Entry[] {
         .map((line) => {
             const found = listed.exec(line)?.groups;
             if (found?.mode === undefined || found.name === undefined || found.path === undefined) {
-                throw new Error(`the record of the tree holds a line git ls-tree -r writes not: ${line}`);
+                throw new Error(
+                    `the record of the tree holds a line git ls-tree -r writes not: ${line}`,
+                );
             }
             return { mode: found.mode, name: found.name, path: found.path };
         });
+}
+
+// value: a row of a tree as git writes it, and the key git sorts it by: its name, a folder's with a `/` after it.
+type Row = { readonly key: Buffer; readonly row: Buffer };
+
+function row(mode: string, name: string, object: string, after: string): Row {
+    return {
+        key: Buffer.from(`${name}${after}`),
+        row: Buffer.concat([Buffer.from(`${mode} ${name}\0`), Buffer.from(object, 'hex')]),
+    };
 }
 
 // invariant: a tree is named as git names it: its rows sorted by their names' bytes, a folder's name read with a `/`
 // after it, so a record whose files are not the commit's tree is told from it.
 function treeOf(entries: readonly Entry[]): string {
     const below = new Map<string, Entry[]>();
-    const rows: { readonly key: Buffer; readonly row: Buffer }[] = [];
-    const row = (mode: string, name: string, object: string, after: string) => ({
-        key: Buffer.from(`${name}${after}`),
-        row: Buffer.concat([Buffer.from(`${mode} ${name}\0`), Buffer.from(object, 'hex')]),
-    });
+    const rows: Row[] = [];
     for (const entry of entries) {
         const slash = entry.path.indexOf('/');
         if (slash === -1) {
@@ -99,7 +107,9 @@ export function copiedFrom(
     const said = /^tree (?<tree>[0-9a-f]{40})\n/u.exec(object.toString('utf8'))?.groups?.tree;
     const made = treeOf(entries);
     if (said !== made) {
-        differences.push(`commit ${commit} names the tree ${said ?? 'none'}, its record makes ${made}`);
+        differences.push(
+            `commit ${commit} names the tree ${said ?? 'none'}, its record makes ${made}`,
+        );
     }
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
     for (const [path, bytes] of [...held].toSorted(([one], [other]) => one.localeCompare(other))) {

@@ -24,8 +24,8 @@ const fleet = join(import.meta.dir, '../__fixtures__/studio-fleet');
 export function fleetCopied(): Copied {
     return copiedFrom(
         heldIn(fleet),
-        readFileSync(`${fleet}.commit`),
-        readFileSync(`${fleet}.tree`, 'utf8'),
+        readFileSync(join(import.meta.dir, '../__fixtures__/studio-fleet.commit')),
+        readFileSync(join(import.meta.dir, '../__fixtures__/studio-fleet.tree'), 'utf8'),
     );
 }
 
