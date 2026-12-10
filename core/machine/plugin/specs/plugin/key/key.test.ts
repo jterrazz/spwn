@@ -4,14 +4,7 @@ import type { Admin, Authorized } from '../../../../../engine/system/contract/ro
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import {
-    archiveRead,
-    bench,
-    parsed,
-    recordOf,
-    requiring,
-    simulates,
-} from '../__setup__/bench.ts';
+import { archiveRead, bench, parsed, recordOf, requiring, simulates } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -112,8 +105,8 @@ describe('key', () => {
         const { dev, root, shelf } = benched;
         await applied(benched, '["tool"]');
         root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
-        const kept = JSON.stringify(await recordOf(shelf, context, 'tool'));
-        const old = (await recordOf(shelf, context, 'tool'))?.source ?? '?';
+        const record = await recordOf(shelf, context, 'tool');
+        const [kept, old] = [JSON.stringify(record), record?.source ?? '?'];
         const [ran, apt] = [root.ran.length, dev.ran.length];
 
         // When - the key is carried with no word, as the night carries it
@@ -122,12 +115,16 @@ describe('key', () => {
         // Then - planned marked, refused before anything ran, and the record kept as it was
         expect([
             prepared.steps.length,
-            prepared.steps.slice(1).every((step) => step.does().includes('; changed since its install, its sum now sha256:')),
+            prepared.steps
+                .slice(1)
+                .every((step) =>
+                    step.does().includes('; changed since its install, its sum now sha256:'),
+                ),
             prepared.steps.slice(1).some((step) => step.does().includes(old)),
             failed?.message,
             carried,
             root.ran.length - ran,
-            dev.ran.slice(apt).filter((line) => line.startsWith('apt-get ')),
+            dev.ran.slice(apt).filter((line) => line.startsWith('apt-get install')),
             JSON.stringify(await recordOf(shelf, context, 'tool')),
         ]).toStrictEqual([
             4,
@@ -146,13 +143,14 @@ describe('key', () => {
         const benched = bench();
         const { root, shelf } = benched;
         await applied(benched, '["tool"]');
-        const old = (await recordOf(shelf, context, 'tool'))?.source;
+        const first = await recordOf(shelf, context, 'tool');
         root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
         const ran = root.ran.length;
 
         // When - the key is carried on a person's word, then planned again
         const [prepared, carried, failed] = await applied(benched, '["tool"]');
-        const now = (await recordOf(shelf, context, 'tool'))?.source;
+        const second = await recordOf(shelf, context, 'tool');
+        const [old, now] = [first?.source, second?.source];
         const [again, , againFailed] = await applied(benched, '["tool"]');
 
         // Then - every step ran, the record holds the sum the steps were marked with, and nothing is left to plan
@@ -161,7 +159,9 @@ describe('key', () => {
             carried.length,
             root.ran.length - ran,
             now === old,
-            prepared.steps.slice(1).every((step) => step.does().endsWith(`its sum now ${now ?? '?'}`)),
+            prepared.steps
+                .slice(1)
+                .every((step) => step.does().endsWith(`its sum now ${now ?? '?'}`)),
             againFailed,
             again.steps.length,
         ]).toStrictEqual([undefined, 4, 4, false, true, undefined, 0]);

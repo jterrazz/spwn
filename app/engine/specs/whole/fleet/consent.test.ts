@@ -39,7 +39,7 @@ function appliedOn(place: Place, machine: string): readonly [Said, Said] {
 
 describe('consent', () => {
     // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the day's apply of
-    // the plan that shows it (DECISIONS "2026-12-10 — FLEET-CONSENT: the day's apply --seen is the consent"): after
+    // the plan that shows it (DECISIONS of 2026-12-10, FLEET-CONSENT: the day's apply --seen is the consent): after
     // `sources update`, each machine's plan marks its steps "changed since its install" with its new sum, the digest
     // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`.
     test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
@@ -71,8 +71,7 @@ describe('consent', () => {
             outcome(added),
             first.map(([planned, applied]) => [outcome(planned), outcome(applied)]),
             outcome(updated),
-            stale.exit,
-            stale.stderr.includes('machinefile.plan-changed'),
+            outcome(stale),
             ended,
         ]).toStrictEqual([
             [true, true, true, true],
@@ -88,13 +87,14 @@ describe('consent', () => {
                 ],
             ],
             [0, ''],
-            2,
-            true,
+            [2, expect.stringContaining('the plan is no longer the one you read')],
             0,
         ]);
         expect(
             second.map(([planned, applied]) => {
-                const devApt = doesOf(planned.stdout).filter((one) => one.includes(' for @fleet/dev-apt'));
+                const devApt = doesOf(planned.stdout).filter((one) =>
+                    one.includes(' for @fleet/dev-apt'),
+                );
                 return [
                     outcome(planned),
                     devApt.length,

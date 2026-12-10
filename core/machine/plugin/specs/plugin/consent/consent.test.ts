@@ -34,7 +34,8 @@ function markedOver(prepared: Prepared, recorded: string): string {
 // key's plan read as marked, or its refusal.
 async function answers(benched: Bench, ran: number): Promise<readonly unknown[]> {
     const { dev, part, root, shelf } = benched;
-    const recorded = (await recordOf(shelf, context, 'tool'))?.source ?? '';
+    const record = await recordOf(shelf, context, 'tool');
+    const recorded = record?.source ?? '';
     const updated = await dev.command(...updating('tool'));
     const keyed = await part.keys?.[0]?.prepare?.(context, dev, '["tool"]', []).then(
         (prepared) => markedOver(prepared, recorded),
@@ -134,10 +135,10 @@ describe('consent', () => {
         const sums = [permission, required];
 
         // Then - each a sum, and not the same
-        expect([sums.every((one) => one.startsWith('sha256:')), permission === required]).toStrictEqual([
-            true,
-            false,
-        ]);
+        expect([
+            sums.every((one) => one.startsWith('sha256:')),
+            permission === required,
+        ]).toStrictEqual([true, false]);
     });
 
     test('a plugin that declares a file the store does not hold is refused as unfit before anything runs, since its bytes cannot be consented to', async () => {
