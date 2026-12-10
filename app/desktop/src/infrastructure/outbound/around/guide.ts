@@ -243,7 +243,8 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
     }
     const [id, label] = on;
     const [says, detail] = [named(on[2], app), named(on[3], app)];
-    const [tone, text] = on[5];
+    const [tone, stated] = on[5];
+    const text = named(stated, app);
     const needed = on[6];
     const counted = `Step ${String(at + 1)} of ${String(all.length)}`;
     return {

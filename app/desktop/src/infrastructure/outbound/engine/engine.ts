@@ -8,6 +8,7 @@ import type {
     EngineLine,
     Space,
 } from '../../../application/gateway/engine.ts';
+import { product } from '../../../application/gateway/shell.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import { operationOf } from './operation.ts';
 import { fedOf } from './operations.ts';
@@ -194,19 +195,21 @@ function wordOf(call: Call): Word {
 
 // invariant: the Guide's name step is done only on the name the engine says it kept, which the window says; an answer
 // invariant: that holds none is said not saved, never "Done" for nothing (QA-FINAL's R9).
-function namedOf(answer: unknown): Acted {
+function namedOf(answer: unknown, app: string): Acted {
     const name = isObject(answer) && typeof answer.name === 'string' ? answer.name : '';
-    return name === '' ? { state: 'refused', why: UNSAVED } : { says: named(name), state: 'done' };
+    return name === ''
+        ? { state: 'refused', why: UNSAVED }
+        : { says: named(name, app), state: 'done' };
 }
 
-// value: what a call became, as the engine told it: done, in the window's words; refused, in the window's sentence
-// value: and what it is about; or not made, when no engine answered it.
-function outcomeOf(call: Call, told: Told): Acted {
+// value: what a call became, as the engine told it: done, in the window's words, in the name of the app the window is
+// value: drawn in; refused, in the window's sentence and what it is about; or not made, when no engine answered it.
+function outcomeOf(call: Call, told: Told, app: string): Acted {
     switch (told.kind) {
         case 'answer': {
             return call.call === NAMING
-                ? namedOf(told.answer)
-                : { says: done(call), state: 'done' };
+                ? namedOf(told.answer, app)
+                : { says: done(call, app), state: 'done' };
         }
         case 'failure': {
             const { field, why: said } = refusedOf(told.failure);
@@ -249,12 +252,13 @@ async function acked(
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
  * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
- * owner gave, and what it became is the engine's; the plan a call would carry is asked once, as a read.
+ * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
+ * call would carry is asked once, as a read.
  */
-export function nextEngine(transport: Transport, timer: Timer): Engine {
+export function nextEngine(transport: Transport, timer: Timer, app: string = product): Engine {
     const link = { timer, transport };
     return {
-        act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun)),
+        act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun), app),
         follow: (heard) => following(link, heard),
         operations: (heard) => fedOf(link, heard),
         list: (heard) =>

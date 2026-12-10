@@ -1,7 +1,7 @@
-import type { Ask } from '@spwn/core/extension/display';
+import type { Ask, Question } from '@spwn/core/extension/display';
 
 import type { Engine } from '../application/gateway/engine.ts';
-import { product } from '../application/gateway/shell.ts';
+import { named, product } from '../application/gateway/shell.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';
@@ -22,6 +22,23 @@ export type Desktop = {
     readonly system: Shell['system'];
 };
 
+/**
+ * The question each call that asks says before it runs, as its declaration writes it, in the name of the `app` the
+ * window is drawn in (plan amendment 191); none for a call that asks none.
+ */
+export function questionsOf(app: string): (call: string) => Question | undefined {
+    return (call) => {
+        const question = questions[call];
+        return question === undefined
+            ? undefined
+            : {
+                  detail: named(question.detail, app),
+                  loses: named(question.loses, app),
+                  title: named(question.title, app),
+              };
+    };
+}
+
 /** A work that failed is reported to the webview, as an error no code caught, in the one log the desktop has. */
 export function failed(error: unknown): void {
     globalThis.reportError(error);
@@ -34,22 +51,23 @@ export function failed(error: unknown): void {
  * begins with no code to await it is begun in the one `work` the entry hands in.
  */
 export function compose(shell: Shell, work: Work, engine?: Engine): Desktop {
+    const app = shell.app ?? product;
     let reached = engine;
     const reach = (): Engine => {
-        reached ??= nextEngine(tauriTransport(work), windowTimer);
+        reached ??= nextEngine(tauriTransport(work), windowTimer, app);
         return reached;
     };
     return {
         follow: (heard) =>
             reach().follow((line) => {
-                heard(said(line, shell.app ?? product));
+                heard(said(line, app));
                 shell.drawn();
             }),
         machine,
         open: (page) => {
             const root = page?.querySelector<HTMLElement>('#desktop');
             return root
-                ? open(root, { engine: reach(), shell, work }, (call) => questions[call])
+                ? open(root, { engine: reach(), shell, work }, questionsOf(app))
                 : () => undefined;
         },
         system: shell.system,

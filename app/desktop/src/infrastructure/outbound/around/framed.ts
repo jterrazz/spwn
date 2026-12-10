@@ -120,7 +120,7 @@ function own(
     };
     return (
         guided(page, given) ??
-        (page === AROUND.settings ? settings(asked, permissions, known.shown) : undefined)
+        (page === AROUND.settings ? settings(asked, permissions, known) : undefined)
     );
 }
 

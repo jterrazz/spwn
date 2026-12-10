@@ -1,4 +1,5 @@
 import type { Chooses, Engine } from '../application/gateway/engine.ts';
+import { product } from '../application/gateway/shell.ts';
 import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
@@ -109,7 +110,7 @@ export function chosen(
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
     const around = framed(
-        nextEngine(transport, windowTimer),
+        nextEngine(transport, windowTimer, shell.app ?? product),
         shell.mac,
         hypervisorOf(transport),
         permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),

@@ -54,6 +54,11 @@ test -x "$app/Contents/Resources/bin/spwn-engine"
 test -x "$app/Contents/Resources/bin/spwn-supervise"
 test -x "$app/Contents/Resources/bin/spwn"
 
+# invariant: macOS shows the Local Network prompt in the name of the channel's app: the template's sentence, its first
+# word the product's, is said by the app's name in the bundle before it is signed (plan amendment 191).
+sentence=$(plutil -extract NSLocalNetworkUsageDescription raw -o - native/Info.plist)
+plutil -replace NSLocalNetworkUsageDescription -string "$SPWN_APP${sentence#Spwn}" "$app/Contents/Info.plist"
+
 # invariant: the application is signed whole by the identity the engine inside it is signed by, never left ad hoc
 # around a signed engine (plan amendment 125).
 (cd "$root" && make -s sign-app APP="$app" CHANNEL="$SPWN_CHANNEL")
