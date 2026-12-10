@@ -89,11 +89,11 @@ describe('forgotten', () => {
             (name) => !stores.has(name),
         );
 
-        // Then - none is left unjudged, no store judged is gone from the code, and the named ones are these two
-        expect([unjudged, gone, unnamings.map((one) => one.store).toSorted()]).toStrictEqual([
+        // Then - none is left unjudged, no store judged is gone from the code, and the named ones are these two, the vault's first
+        expect([unjudged, gone, unnamings.map((one) => one.store)]).toStrictEqual([
             [],
             [],
-            ['findings.cleared', 'vault.book'],
+            ['vault.book', 'findings.cleared'],
         ]);
     });
 
@@ -114,11 +114,11 @@ describe('forgotten', () => {
 
         // Then - the clear is deleted, and the book keeps lab's grant alone
         expect(read).toStrictEqual([
-            ['findings.cleared', null],
             [
                 'vault.book',
                 '{"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["lab"]}]}',
             ],
+            ['findings.cleared', null],
         ]);
     });
 

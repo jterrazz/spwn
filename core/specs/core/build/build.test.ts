@@ -7,8 +7,7 @@ import { debian, imaged, kitted, library, otherBase, shelving } from '../__setup
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import type { Guests } from '../__setup__/tart.ts';
-
-const decoder = new TextDecoder();
+import { installed, recordedOf } from './__setup__/installs.ts';
 
 // value: the image of a registry the Machinefiles of the proofs start from, held to its digest.
 const base =
@@ -47,16 +46,6 @@ async function building(): Promise<{ readonly on: Fleet; readonly rooted: string
     return { on, rooted };
 }
 
-// value: the record of the plugins installed on a machine, as the memory keeps it, under its creation (plan amendment
-// 206): its id, an `@`, then when it was made.
-async function installed(on: Fleet, machine: string): Promise<string> {
-    const rows = await on.rows();
-    const row = rows.find(
-        (one) => one.store === 'plugins.installs' && one.key.startsWith(`tool on ${machine}@`),
-    );
-    return row === undefined ? '' : decoder.decode(row.document);
-}
-
 afterEach(settled);
 
 describe('build', () => {
@@ -73,17 +62,21 @@ describe('build', () => {
             join(on.project, 'machines/dev.yaml'),
             `vm:\n    image:\n        from: ${base}\n        bake: [tool]\n`,
         );
+        const written = recordedOf(on);
 
         // When - the owner builds it
         const [exit, out, told] = await on.run('images', 'build', 'machines/dev.yaml');
 
-        // Then - dev is built, its guest installed tool by apt as root, and no record of that guest is left
+        // Then - dev is built, its guest installed tool by apt as root, recorded with its app's digest until the guest went
         const record = await installed(on, 'build-dev');
         expect([exit, told, out.includes('dev')]).toStrictEqual([0, '', true]);
         expect(
             rooted.some((line) => line.startsWith('build-dev: ') && line.includes('apt-get')),
         ).toBe(true);
-        expect(record).toBe('');
+        expect([
+            written.some((one) => one.startsWith('tool on build-dev@') && one.includes('sha256:')),
+            record,
+        ]).toStrictEqual([true, '']);
     });
 
     // invariant: a build takes a Library name where it takes a path: the Machinefile of a shared source and one of the
@@ -92,6 +85,7 @@ describe('build', () => {
     test('testAnImageIsBuiltFromAMachinefileOfTheLibraryByItsName: a shared and an own Library name are built, a bare build finds both current, and a name no source holds is image.no-recipe', async () => {
         // Given - the composed core, whose Library holds `@studio/base` and `kit`
         const { on, rooted } = await building();
+        const written = recordedOf(on);
 
         // When - both are built by their names, then a bare build, then a name the Library does not hold
         const [built, said] = await on.run('images', 'build', '@studio/base', 'kit');
@@ -100,12 +94,13 @@ describe('build', () => {
         const current = JSON.stringify(await bare?.invoke(background(), '{}'));
         const [none, , refused] = await on.run('images', 'build', '@studio/none');
 
-        // Then - both built, base's bake ran apt as root and left no record, both current, an unheld name no recipe
+        // Then - both built, base's bake ran apt as root and recorded tool until its guest went, both current, none no recipe
         expect([built, said.includes('base'), said.includes('kit')]).toStrictEqual([0, true, true]);
         expect([
             rooted.some((line) => line.startsWith('build-base: ') && line.includes('apt-get')),
+            written.some((one) => one.startsWith('tool on build-base@') && one.includes('sha256:')),
             recorded,
-        ]).toStrictEqual([true, '']);
+        ]).toStrictEqual([true, true, '']);
         expect(current).toBe('{"built":[],"current":["base","kit"]}');
         expect([none, refused.startsWith('image.no-recipe')]).toStrictEqual([2, true]);
     });

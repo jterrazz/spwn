@@ -1,6 +1,6 @@
 import { background } from '../../confirmation/context.ts';
 import { Document, label, nonEmpty, object, required, string } from '../../schema/schema.ts';
-import { forgettingEach, forgotten, isCreation, unnamedIn } from '../forgotten.ts';
+import { forgettingAll, forgettingEach, forgotten, isCreation, unnamedIn } from '../forgotten.ts';
 import type { Unnamed } from '../forgotten.ts';
 import { inProcess } from '../process.ts';
 import { declare, kept, refillable } from '../record.ts';
@@ -22,6 +22,22 @@ const installs = declare('probe.installs', kept, described, (key) =>
 );
 const histories = declare('probe.histories', refillable, described, (key) => key);
 const sources = declare('probe.sources', kept, described);
+
+// value: a Mac with no machine there.
+async function none(): Promise<readonly string[]> {
+    return await Promise.resolve([]);
+}
+
+// value: a store of grants, each row the machines it names, comma-separated, and what a forget takes out of it.
+const grants: Unnamed = {
+    row: (_key, document, id) => {
+        const said = decoder.decode(document).split(',');
+        return said.includes(id)
+            ? encoder.encode(said.filter((one) => one !== id).join(','))
+            : undefined;
+    },
+    store: 'probe.grants',
+};
 
 describe('forgotten', () => {
     test('a creation is an id, an @, then when it was made, or This Mac: a name or a bare id is none', () => {
@@ -106,12 +122,14 @@ describe('forgotten', () => {
         }
 
         // When - the creation of `dev` is forgotten, then This Mac and a bare name
-        const counts = [await unnamedIn([named], shelf, context, 'dev@20261207T145131Z')];
+        const counts = [
+            await unnamedIn({ held: none, shelf, unnamed: named }, context, 'dev@20261207T145131Z'),
+        ];
         const askedOfDev = [...new Set(asked)];
         asked.splice(0);
         counts.push(
-            await unnamedIn([named], shelf, context, 'this-mac'),
-            await unnamedIn([named], shelf, context, 'dev'),
+            await unnamedIn({ held: none, shelf, unnamed: named }, context, 'this-mac'),
+            await unnamedIn({ held: none, shelf, unnamed: named }, context, 'dev'),
         );
         const rows = await shelf.all(context);
 
@@ -148,11 +166,50 @@ describe('forgotten', () => {
         shelf.plant(named.store, 'book', encoder.encode('dev,lab'));
 
         // When - the creation of `dev` is forgotten
-        await unnamedIn([named], shelf, context, 'dev@20261207T145131Z');
+        await unnamedIn({ held: none, shelf, unnamed: named }, context, 'dev@20261207T145131Z');
         const [book] = await shelf.get(context, named.store, 'book');
 
         // Then - dev went, and ci, written meanwhile, stays
         expect(decoder.decode(book)).toBe('lab,ci');
+    });
+
+    test('a forget that finds a machine there again under the id takes nothing: a make that took the id back keeps its grants', async () => {
+        // Given - a book naming dev and lab, a dev made again under the id and granted since the delete
+        const shelf = inProcess();
+        const context = background();
+        shelf.plant(grants.store, 'book', encoder.encode('dev,lab'));
+        let asked = 0;
+        const there = async (): Promise<readonly string[]> => {
+            asked += 1;
+            return await Promise.resolve(['dev', 'lab']);
+        };
+
+        // When - the creation of the first dev is forgotten, then once the id is free again
+        const counts = [
+            await unnamedIn(
+                { held: there, shelf, unnamed: grants },
+                context,
+                'dev@20261207T145131Z',
+            ),
+        ];
+        const [whileThere] = await shelf.get(context, grants.store, 'book');
+        const keptRead = decoder.decode(whileThere);
+        counts.push(
+            await unnamedIn(
+                { held: none, shelf, unnamed: grants },
+                context,
+                'dev@20261207T145131Z',
+            ),
+        );
+        const [book] = await shelf.get(context, grants.store, 'book');
+
+        // Then - the book is left while dev is there, the machines read once, and dev goes once it is gone
+        expect([counts, asked, keptRead, decoder.decode(book)]).toStrictEqual([
+            [0, 1],
+            1,
+            'dev,lab',
+            'lab',
+        ]);
     });
 
     test('each forgetting is tried whatever the others did, and every cause is thrown once', async () => {
@@ -187,6 +244,38 @@ describe('forgotten', () => {
                 'memory dev@20261207T145131Z',
             ],
             'settings; memory',
+        ]);
+    });
+
+    test('each counted forgetting is tried whatever the others did, in order: the rows of those that answered are summed', async () => {
+        // Given - three counted forgettings, the first refusing
+        const asked: string[] = [];
+        const counting = (name: string, count: number) => async () => {
+            asked.push(name);
+            return await Promise.resolve(count);
+        };
+        const forget = forgettingAll([
+            async () => {
+                asked.push('vault');
+                return await Promise.reject(new Error('the machines could not be listed'));
+            },
+            counting('needs', 1),
+            counting('stores', 2),
+        ]);
+        const sole = forgettingAll([counting('needs', 1), counting('stores', 2)]);
+
+        // When - a creation is forgotten by each
+        const thrown = await forget(background(), 'dev@20261207T145131Z').then(
+            String,
+            (error: unknown) => (error instanceof Error ? error.message : String(error)),
+        );
+        const count = await sole(background(), 'dev@20261207T145131Z');
+
+        // Then - every one was asked in order, the refusal thrown, and the counts of those that answered summed
+        expect([asked, thrown, count]).toStrictEqual([
+            ['vault', 'needs', 'stores', 'needs', 'stores'],
+            'the machines could not be listed',
+            3,
         ]);
     });
 });
