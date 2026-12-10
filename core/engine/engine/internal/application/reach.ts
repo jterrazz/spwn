@@ -1,6 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
-import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
+import { forgettingAll, forgotten, unnamedIn } from '../../../../kernel/record/forgotten.ts';
+import type { Counted, Unnamed } from '../../../../kernel/record/forgotten.ts';
+import type { Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Device } from '../../../device/composition.ts';
 import { unknown as unknownDevice } from '../../../device/contract/modes.ts';
 import type { Findings } from '../../../findings/composition.ts';
@@ -8,6 +10,7 @@ import {
     carried as findingsCarried,
     unnamed as findingsUnnamed,
 } from '../../../findings/composition.ts';
+import type { Memory } from '../../../memory/composition.ts';
 import { carried as vaultCarried, unnamed as vaultUnnamed } from '../../../vault/composition.ts';
 import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
@@ -24,8 +27,44 @@ export type Late = {
 };
 
 // value: the stores of the engine whose documents name machines inside them, each with what it takes out of a row
-// once a machine is deleted: the clears of the needs and the grants of the vault (FORGET-NAMED-DOCS).
-export const unnamings: readonly Unnamed[] = [findingsUnnamed, vaultUnnamed];
+// once a machine is deleted, in the order a delete forgets them: the grants of the vault first, then the clears of the
+// needs (FORGET-NAMED-DOCS).
+export const unnamings: readonly Unnamed[] = [vaultUnnamed, findingsUnnamed];
+
+// invariant: a machine deleted is forgotten by every store whatever the others did: each of `unnamings` in its order,
+// the vault's through the vault itself, under its own change, then every store keyed by the creation; the machines
+// there are read under each forget (FORGET-NAMED-DOCS).
+export function forgettingAt(given: {
+    readonly machines: (context: Context) => Promise<readonly string[]>;
+    readonly shelf: () => Shelf;
+    readonly stores: () => readonly Store[];
+    readonly vault: Counted;
+}): Reach['forget'] {
+    return forgettingAll([
+        ...unnamings.map((one): Counted =>
+            one === vaultUnnamed
+                ? given.vault
+                : async (context, creation) =>
+                      await unnamedIn(
+                          { held: given.machines, shelf: given.shelf(), unnamed: one },
+                          context,
+                          creation,
+                      ),
+        ),
+        async (context, creation) =>
+            await forgotten(given.stores(), given.shelf(), context, creation),
+    ]);
+}
+
+// invariant: the shelf of the memory is read at each use, and refuses until the engine composed the memory.
+export function shelfOf(memory: { readonly remembered?: Memory }): () => Shelf {
+    return () => {
+        if (memory.remembered === undefined) {
+            throw new TypeError('the memory is read before the engine composed it');
+        }
+        return memory.remembered.shelf;
+    };
+}
 
 export function ready<T>(brick: T | undefined): T {
     if (brick === undefined) {

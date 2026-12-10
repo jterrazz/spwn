@@ -1,6 +1,7 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Book as Stored } from '../../../../kernel/record/record.ts';
+import { unnamedIn } from '../../../../kernel/record/forgotten.ts';
+import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
@@ -28,6 +29,7 @@ import type {
     Row,
 } from '../../contract/vault.ts';
 import { Book, fromDocument, held, item, kind, named } from '../domain/book.ts';
+import { unnamed } from './carried.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
@@ -41,6 +43,7 @@ export type Given = {
     readonly keychain: Keychain;
     readonly machines: ((context: Context) => Promise<readonly string[]>) | undefined;
     readonly presence: Presence;
+    readonly shelf: Shelf;
     readonly signIns: SignIns;
 };
 
@@ -261,6 +264,17 @@ export class Vault {
                 throw noKeychain.because('the items of Spwn', error);
             }
         });
+    }
+
+    // invariant: a machine deleted loses its grants in one change of the vault, so a grant asked before the delete and
+    // waiting on the owner is written before they go, never after; the machines of this Mac are read inside that change,
+    // as a grant reads them, and one there again under the id keeps the book as it is (FORGET-NAMED-DOCS).
+    async unnamed(context: Context, creation: string): Promise<number> {
+        const { machines, shelf } = this.#given;
+        const there =
+            machines ?? (async (): Promise<readonly string[]> => await Promise.resolve([]));
+        const naming = { held: there, shelf, unnamed };
+        return await this.#alone(async () => await unnamedIn(naming, context, creation));
     }
 
     // invariant: a secret is delivered to a machine of this Mac alone, asked by this Mac's own engine, and only while the
