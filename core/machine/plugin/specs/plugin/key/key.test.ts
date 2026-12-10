@@ -7,7 +7,6 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     archiveRead,
     bench,
-    installing,
     parsed,
     recordOf,
     requiring,
@@ -34,11 +33,13 @@ function adminOf(prepared: Prepared): readonly Admin[] {
 }
 
 // value: the key `plugins` as a Machinefile carries it out: one plan prepared, the rights asked once for every admin
-// step of it, then the act it prepared, handed that one authorization, on the owner's word.
+// step of it, then the act it prepared, handed that one authorization, on the owner's word, or with no word, as the
+// night carries it.
 async function applied(
     benched: Bench,
     wanted: string,
     gone: readonly string[] = [],
+    word = true,
 ): Promise<Applied> {
     const { dev, part, root } = benched;
     const key = (part.keys ?? []).find((one) => one.name === 'plugins');
@@ -53,16 +54,18 @@ async function applied(
     }
     const admin = adminOf(prepared);
     const authorized = admin.length > 0 ? await root.authorize(context, admin) : undefined;
-    const [carried, failed] = await carriedWith(prepared, authorized);
+    const [carried, failed] = await carriedWith(prepared, authorized, word);
     return [prepared, carried, failed];
 }
 
-// value: a prepared plan carried out on the owner's word, its admin steps through the one authorization asked.
+// value: a prepared plan carried out on the owner's word, or with none, its admin steps through the one authorization
+// asked.
 async function carriedWith(
     prepared: Prepared,
     authorized: Authorized | undefined,
+    word = true,
 ): Promise<readonly [readonly Carried[], Error | undefined]> {
-    const carried = await prepared.carry?.(given(context), async (ran, step) => {
+    const carried = await prepared.carry?.(word ? given(context) : context, async (ran, step) => {
         const [program = '', ...args] = step.run();
         if (authorized === undefined) {
             throw new Error('no authorization was asked for an admin step');
@@ -103,35 +106,88 @@ describe('key', () => {
         expect([againFailed, again.steps.length]).toStrictEqual([undefined, 0]);
     });
 
-    test('testTheKeyRefusesAChangedSourceUntilItIsNamedAgain: a changed app refuses the whole plan of the key, and the owner names it again by an install', async () => {
-        // Given - tool applied, then its app changed
+    test('a plugin whose file changed since its install is planned again by the key, each step marked with its new sum, and carried with no word it answers source-changed: nothing runs and its record stays byte for byte', async () => {
+        // Given - tool applied, then its file changed in the Library
         const benched = bench();
-        const { dev, root } = benched;
+        const { dev, root, shelf } = benched;
         await applied(benched, '["tool"]');
-        const changed = (root.library.get('tool') ?? '').replace(
-            'app:\n',
-            'app:\n    needs: [sudo]\n',
-        );
-        root.library.set('tool', changed);
+        root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
+        const kept = JSON.stringify(await recordOf(shelf, context, 'tool'));
+        const old = (await recordOf(shelf, context, 'tool'))?.source ?? '?';
+        const [ran, apt] = [root.ran.length, dev.ran.length];
+
+        // When - the key is carried with no word, as the night carries it
+        const [prepared, carried, failed] = await applied(benched, '["tool"]', [], false);
+
+        // Then - planned marked, refused before anything ran, and the record kept as it was
+        expect([
+            prepared.steps.length,
+            prepared.steps.slice(1).every((step) => step.does().includes('; changed since its install, its sum now sha256:')),
+            prepared.steps.slice(1).some((step) => step.does().includes(old)),
+            failed?.message,
+            carried,
+            root.ran.length - ran,
+            dev.ran.slice(apt).filter((line) => line.startsWith('apt-get ')),
+            JSON.stringify(await recordOf(shelf, context, 'tool')),
+        ]).toStrictEqual([
+            4,
+            true,
+            false,
+            'plugins.source-changed: tool: it changed since its install, and its new steps run only on the word of a person who read the plan',
+            [],
+            0,
+            [],
+            kept,
+        ]);
+    });
+
+    test("a plugin whose file changed since its install is carried on a person's word: its steps run, its record holds the new sum, and the next plan of the key is empty", async () => {
+        // Given - tool applied, then its file changed in the Library
+        const benched = bench();
+        const { root, shelf } = benched;
+        await applied(benched, '["tool"]');
+        const old = (await recordOf(shelf, context, 'tool'))?.source;
+        root.library.set('tool', `${root.library.get('tool') ?? ''}# one byte more\n`);
         const ran = root.ran.length;
 
-        // When - the key is applied, then the owner names it again, then the key is applied again
-        const refusedApply = await applied(benched, '["tool"]');
-        const refused = refusedApply[2];
-        const [ranAfter, askedAfter] = [root.ran.length, root.asked.length];
-        const named = await dev.command(...installing('tool'));
+        // When - the key is carried on a person's word, then planned again
+        const [prepared, carried, failed] = await applied(benched, '["tool"]');
+        const now = (await recordOf(shelf, context, 'tool'))?.source;
         const [again, , againFailed] = await applied(benched, '["tool"]');
 
-        // Then - refused before anything ran, named again by the owner, then the key plans nothing
-        expect([refused?.message, ranAfter, askedAfter]).toStrictEqual([
-            'plugins.source-changed: tool',
-            ran,
-            1,
-        ]);
-        expect([named[0], named[2], againFailed, again.steps.length]).toStrictEqual([
-            0,
-            '',
-            undefined,
+        // Then - every step ran, the record holds the sum the steps were marked with, and nothing is left to plan
+        expect([
+            failed,
+            carried.length,
+            root.ran.length - ran,
+            now === old,
+            prepared.steps.slice(1).every((step) => step.does().endsWith(`its sum now ${now ?? '?'}`)),
+            againFailed,
+            again.steps.length,
+        ]).toStrictEqual([undefined, 4, 4, false, true, undefined, 0]);
+    });
+
+    test('a plugin whose way changed is still refused by the key, word given or not, and the refusal names the exact command that confirms it', async () => {
+        // Given - tool applied by apt, then its file installs it by a script
+        const benched = bench();
+        const { root } = benched;
+        await applied(benched, '["tool"]');
+        root.library.set(
+            'tool',
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n",
+        );
+        const ran = root.ran.length;
+
+        // When - the key is carried on a person's word, then with none
+        const worded = await applied(benched, '["tool"]');
+        const unworded = await applied(benched, '["tool"]', [], false);
+
+        // Then - both refused whole before anything ran, naming the command
+        const said =
+            'plugins.source-changed: tool: it now installs by script; run `spwn plugins install tool --on dev --confirm tool`';
+        expect([worded[2]?.message, unworded[2]?.message, root.ran.length - ran]).toStrictEqual([
+            said,
+            said,
             0,
         ]);
     });

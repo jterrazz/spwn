@@ -1,0 +1,109 @@
+import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
+import type { Place } from '../__setup__/homes.ts';
+import {
+    cloned,
+    digestOf,
+    doesOf,
+    edited,
+    openedOver,
+    outcome,
+    said,
+    started,
+} from './__setup__/fleet.ts';
+import type { Said } from './__setup__/fleet.ts';
+
+afterAll(async () => {
+    await unmade();
+});
+
+// value: the step of the fleet's plugin `@fleet/dev-apt` as a plan shows it once its file changed since its install:
+// its words, then the mark and the plugin's sum now.
+const changedStep =
+    /^install \S+ \(1\.0\) with apt for @fleet\/dev-apt; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+
+// value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
+function appliedOn(place: Place, machine: string): readonly [Said, Said] {
+    const planned = said(place, ['machinefile', 'plan', '--on', machine, '--json']);
+    const applied = said(place, [
+        'machinefile',
+        'apply',
+        '--on',
+        machine,
+        '--seen',
+        digestOf(planned.stdout),
+        '--yes',
+        '--json',
+    ]);
+    return [planned, applied];
+}
+
+describe('consent', () => {
+    // invariant: a plugin the owner changes in his clone of the fleet is consented to per machine by the day's apply of
+    // the plan that shows it (DECISIONS "2026-12-10 — FLEET-CONSENT: the day's apply --seen is the consent"): after
+    // `sources update`, each machine's plan marks its steps "changed since its install" with its new sum, the digest
+    // read before the update no longer applies, and the new one carries it, with no `plugins install --confirm`.
+    test("a plugin of the fleet changed in the owner's clone is planned again on two machines, marked, and applied by each machine's apply --seen; the digest read before the change runs nothing", async () => {
+        // Given - two fresh Ubuntu machines that follow @fleet/linux-dev, each applied once
+        const { engine, place } = await openedOver('linux');
+        const made = [...(await started(place)), ...(await started(place, 'ci'))];
+        const clone = cloned(homed());
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const first = ['dev', 'ci'].map((machine) => {
+            said(place, ['machinefile', 'follow', '@fleet/linux-dev', '--on', machine]);
+            return appliedOn(place, machine);
+        });
+        const old = digestOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
+
+        // When - the owner edits a plugin in his clone and updates the source, then each machine plans and applies
+        edited(clone, 'dev-apt', '# a byte more\n');
+        const updated = said(place, ['sources', 'update', 'fleet']);
+        const stale = said(place, ['machinefile', 'apply', '--on', 'dev', '--seen', old, '--yes']);
+        const second = ['dev', 'ci'].map((machine) => appliedOn(place, machine));
+        const after = ['dev', 'ci'].map((machine) =>
+            doesOf(said(place, ['machinefile', 'plan', '--on', machine, '--json']).stdout),
+        );
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - each answered; the old digest refused, each plan marked, each apply ran it, and nothing is left
+        expect([
+            made,
+            outcome(added),
+            first.map(([planned, applied]) => [outcome(planned), outcome(applied)]),
+            outcome(updated),
+            stale.exit,
+            stale.stderr.includes('machinefile.plan-changed'),
+            ended,
+        ]).toStrictEqual([
+            [true, true, true, true],
+            [0, ''],
+            [
+                [
+                    [0, ''],
+                    [0, ''],
+                ],
+                [
+                    [0, ''],
+                    [0, ''],
+                ],
+            ],
+            [0, ''],
+            2,
+            true,
+            0,
+        ]);
+        expect(
+            second.map(([planned, applied]) => {
+                const devApt = doesOf(planned.stdout).filter((one) => one.includes(' for @fleet/dev-apt'));
+                return [
+                    outcome(planned),
+                    devApt.length,
+                    devApt.every((one) => changedStep.test(one)),
+                    outcome(applied),
+                    doesOf(applied.stdout).filter((one) => changedStep.test(one)).length,
+                ];
+            }),
+        ).toStrictEqual(['dev', 'ci'].map(() => [[0, ''], 10, true, [0, ''], 10]));
+        expect(after).toStrictEqual([[], []]);
+    }, 240_000);
+});

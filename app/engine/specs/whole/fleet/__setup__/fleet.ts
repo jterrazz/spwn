@@ -88,6 +88,25 @@ export function cloned(home: string): string {
     return clone;
 }
 
+// value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
+// written at its end.
+export function edited(clone: string, plugin: string, added: string): void {
+    const file = join(clone, 'plugins', `${plugin}.yaml`);
+    writeFileSync(file, `${readFileSync(file, 'utf8')}${added}`);
+    for (const args of [
+        ['add', '-A'],
+        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],
+    ]) {
+        const ran = inTree(
+            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
+            { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
+        );
+        if (ran.exit !== 0) {
+            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
+        }
+    }
+}
+
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
 // the guest's state, and the engine, its stdin held.
@@ -122,12 +141,12 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
     return { engine, place, state };
 }
 
-// value: the machine `dev` made from the image `base` and started, each answered.
-export async function started(place: Place): Promise<readonly boolean[]> {
+// value: the machine named, `dev` by default, made from the image `base` and started, each answered.
+export async function started(place: Place, name = 'dev'): Promise<readonly boolean[]> {
     const made: boolean[] = [];
     for (const line of [
-        '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
-        '{"call":"machines.start","input":{"name":"dev"}}',
+        `{"call":"machines.create","input":{"name":"${name}","image":"base"}}`,
+        `{"call":"machines.start","input":{"name":"${name}"}}`,
     ]) {
         const answered = await call(place, line);
         made.push(answered.startsWith('{"answer"'));
