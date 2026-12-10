@@ -1,0 +1,51 @@
+kind: plugin
+summary: 'The login PATH of a macOS machine''s user, run elevated by the engine: that user''s ~/.local/bin, mise''s shims, ~/.bun/bin and ~/.cargo/bin first on every login PATH of theirs, through one marked block in /etc/zlogin (read last by a login zsh) and at the end of that user''s ~/.zprofile (read by a login bash through ~/.profile), so the image''s Homebrew lines run before it.'
+app:
+    methods:
+        - os: macos
+          needs:
+              - sudo
+          script:
+              run: |
+                  set -eu
+                  U=${SUDO_USER:?macos-shell-path: the user the engine runs it for is not named}
+                  case "$U" in root|-*|*[!a-z0-9_-]*) echo "macos-shell-path: $U is no user it sets a PATH for" >&2; exit 1 ;; esac
+                  H=$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')
+                  case "$H" in /*) ;; *) echo "macos-shell-path: $U has no home" >&2; exit 1 ;; esac
+                  case "$H" in *[!A-Za-z0-9/._-]*) echo "macos-shell-path: the home of $U is no plain path" >&2; exit 1 ;; esac
+                  P="$H/.zprofile"
+                  if [ -L "$P" ]; then echo "macos-shell-path: $P is a link, not a file it writes in" >&2; exit 1; fi
+                  if [ -e "$P" ] && [ "$(stat -f %Su "$P")" != "$U" ]; then echo "macos-shell-path: $P is not owned by $U" >&2; exit 1; fi
+                  block=$(mktemp /tmp/spwn-macos-shell-path.XXXXXX)
+                  cat > "$block" <<PATHS
+                  # >>> spwn macos-shell-path >>>
+                  if [ "\$(id -un)" = '$U' ]; then
+                    spwn_rest=\$PATH
+                    for spwn_path in '$H/.local/bin' '$H/.local/share/mise/shims' '$H/.bun/bin' '$H/.cargo/bin'; do
+                      spwn_rest=\$(printf '%s\n' ":\$spwn_rest:" | sed "s#:\$spwn_path:#:#g; s#^:*##; s#:*\\\$##")
+                    done
+                    PATH="$H/.local/bin:$H/.local/share/mise/shims:$H/.bun/bin:$H/.cargo/bin\${spwn_rest:+:\$spwn_rest}"
+                    unset spwn_rest spwn_path
+                    export PATH
+                  fi
+                  # <<< spwn macos-shell-path <<<
+                  PATHS
+                  write() {
+                    t=$(mktemp "$1.spwn.XXXXXX")
+                    if [ -e "$1" ]; then
+                      awk '/^# >>> spwn macos-shell-path >>>$/ { skip = 1 } !skip { print } /^# <<< spwn macos-shell-path <<<$/ { skip = 0 }' "$1"
+                    fi > "$t"
+                    [ "$4" = keep ] || cat "$block" >> "$t"
+                    chown "$2" "$t"
+                    chmod "$3" "$t"
+                    mv -f "$t" "$1"
+                  }
+                  if [ -e "$P" ]; then owner=$(stat -f %u:%g "$P"); mode=$(stat -f %Lp "$P"); else owner=$U:$(id -g "$U"); mode=644; fi
+                  write "$P" "$owner" "$mode" add
+                  if [ -e /etc/zlogin ]; then mode=$(stat -f %Lp /etc/zlogin); else mode=444; fi
+                  write /etc/zlogin root:wheel "$mode" add
+                  for f in /etc/zprofile /etc/profile; do
+                    if grep -qx '# >>> spwn macos-shell-path >>>' "$f" 2>/dev/null; then write "$f" root:wheel "$(stat -f %Lp "$f")" keep; fi
+                  done
+                  rm -f "$block"
+                  echo "macos-shell-path: /etc/zlogin and $P for $U"

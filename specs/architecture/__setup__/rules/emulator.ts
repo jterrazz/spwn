@@ -19,10 +19,12 @@ import type { Tree } from '../tree.ts';
 
 // value: the name the emulator is imported by, the name of its member.
 export const emulatorName = '@spwn/test/double';
-// value: every name the package exposes of the emulator: its API, its cases, its data and its shim.
+// value: every name the package exposes of the emulator: its API, its cases, its data, its shim, and the reader that
+// holds a fixture to the commit of git it was copied from.
 const emulatorFaces = new Set([
     emulatorName,
     '@spwn/test/cases',
+    '@spwn/test/copied',
     '@spwn/test/data',
     '@spwn/test/kernel',
     '@spwn/test/bin',

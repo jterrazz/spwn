@@ -1,5 +1,6 @@
 kind: pack
-summary: 'The shell of a macOS machine: git and its identity, the tools of the store that have a macOS method today.'
+summary: 'The shell of a macOS machine: git and its identity, the tools of the store that have a macOS method today, and the user''s tools first on the login PATH.'
 plugins:
     - '@spwn/git'
     - '@spwn/git-identity'
+    - '@fleet/macos-shell-path'

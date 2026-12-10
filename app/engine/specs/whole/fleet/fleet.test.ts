@@ -4,6 +4,7 @@ import {
     dataOf,
     digestOf,
     doesOf,
+    fleetCopied,
     fleetNames,
     followedBy,
     keptBy,
@@ -57,9 +58,33 @@ const readOnAMac: readonly string[] = [
     'run the install script of @spwn/rustup',
     'run the install script of @fleet/mise-toolchain',
     'run the install script of @fleet/pnpm-corepack',
+    'run the install script of @fleet/macos-shell-path',
 ];
 
 describe('fleet', () => {
+    // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
+    // commit recorded beside it, and it leaves out the READMEs alone (plan amendment 207, FLEET-FIXTURE-SYNC).
+    test('the fleet of the proof is studio-fleet at the commit it records, its READMEs alone left out', () => {
+        // Given - the fixture of the fleet, and the commit's object and tree listing recorded beside it
+        const held = fleetCopied;
+
+        // When - the fixture is held to the commit it records
+        const copied = held();
+
+        // Then - it is that commit, and differs in nothing
+        expect(copied).toStrictEqual({
+            commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
+            differences: [],
+            left: [
+                '.gitignore',
+                'README.md',
+                'machinefiles/README.md',
+                'packs/README.md',
+                'plugins/README.md',
+            ],
+        });
+    });
+
     // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day (MF day
     // M1, plan amendment 201): a throwaway clone of the fleet is followed by `sources add --clone`, then a fresh Ubuntu
     // follows @fleet/linux-dev, plans it, and applies the plan it read by its digest; every key of the file, the
@@ -147,7 +172,7 @@ describe('fleet', () => {
             names.includes('@fleet/guest-shell'),
             names.length,
             ended,
-        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 22, 0]);
+        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 23, 0]);
     }, 120_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
