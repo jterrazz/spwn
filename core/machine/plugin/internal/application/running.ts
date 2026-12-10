@@ -16,6 +16,7 @@ import {
     rootKept,
     rootRefused,
     rootUnsupervised,
+    sourceChanged,
     stepFailed,
     unknownWrites,
 } from '../../contract/modes.ts';
@@ -40,8 +41,16 @@ export function command(step: Step): Command {
     return { args, program };
 }
 
-// invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
+// invariant: a plan that holds a step whose writes cannot be said, or a step of a plugin planned again since its file
+// changed, runs only once a person gave the word for it; the night never gives it, so there a changed plugin is
+// `plugins.source-changed` and nothing of the plan runs (DECISIONS "2026-12-10 — FLEET-CONSENT").
 export function asked(context: Context, acts: readonly Act[]): void {
+    const changed = acts.find((act) => act.changed !== undefined);
+    if (changed !== undefined && !isGiven(context)) {
+        throw sourceChanged.of(
+            `${changed.plugin}: it changed since its install, and its new steps run only on the word of a person who read the plan`,
+        );
+    }
     for (const act of acts) {
         const [why, unknown] = act.step.unknown();
         if (unknown && !isGiven(context)) {

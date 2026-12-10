@@ -80,12 +80,20 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
 
 // value: what an install's steps are built from besides its method: the body a script fetched, none for every other
 // way or for a plan, which fetches nothing; the version its manager holds each name at, as the manager itself
-// answered; and the sum of the plugin, which names a fetched script beside its address.
+// answered; the sum of the plugin, which names a fetched script beside its address; and, for a plugin a Machinefile's
+// key plans again since its file changed, its sum now.
 export type Confirmed = {
     readonly body: string;
     readonly held: ReadonlyMap<string, string>;
     readonly source: string;
+    readonly changed?: string;
 };
+
+// invariant: a step of a plugin planned again since its file changed says so in its words, with the plugin's whole sum
+// now, so the digest of a plan names the very bytes a person consents to, a byte that changes no other word included.
+function marked(does: string, changed: string | undefined): string {
+    return changed === undefined ? does : `${does}; changed since its install, its sum now ${changed}`;
+}
 
 // value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
 // step may ask a manager for a package at a version the plan did not show.
@@ -118,14 +126,14 @@ export function installs(
     method: Method,
     confirmed: Confirmed,
 ): readonly Step[] {
-    const { body, held, source } = confirmed;
+    const { body, changed, held, source } = confirmed;
     const steps: Step[] = [];
     switch (way(method)) {
         case 'apt': {
             for (const pkg of method.apt ?? []) {
                 steps.push(
                     writing(
-                        `install ${exact(pkg, held)} with apt for ${name}`,
+                        marked(`install ${exact(pkg, held)} with apt for ${name}`, changed),
                         ['apt-get', 'install', '-y', '-qq', `${pkg}=${versionOf(pkg, held)}`],
                         ...written('apt'),
                     ),
@@ -138,7 +146,12 @@ export function installs(
             const one = way(method);
             const [pkg = ''] = names(method);
             steps.push(
-                brewing(`install the ${one} ${exact(pkg, held)} for ${name}`, 'install', one, pkg),
+                brewing(
+                    marked(`install the ${one} ${exact(pkg, held)} for ${name}`, changed),
+                    'install',
+                    one,
+                    pkg,
+                ),
             );
             break;
         }
@@ -146,7 +159,7 @@ export function installs(
             const bun = method.bun ?? '';
             steps.push(
                 writing(
-                    `install ${exact(bun, held)} with bun for ${name}`,
+                    marked(`install ${exact(bun, held)} with bun for ${name}`, changed),
                     ['bun', 'add', '-g', `${bun}@${versionOf(bun, held)}`],
                     ...written('bun'),
                 ),
@@ -157,7 +170,7 @@ export function installs(
             const run = method.script?.run ?? '';
             steps.push(
                 writesUnknown(
-                    scripted(name, method, source),
+                    marked(scripted(name, method, source), changed),
                     [shells[shellOf(method)], '-c', run === '' ? body : run],
                     'it runs a script, whose writes are not declared',
                 ),
@@ -175,13 +188,25 @@ export function installs(
 // plan shows it: it names its package, checked once that manager is installed, and runs only as the step `installs`
 // builds then, at the version the manager answers just before it (plan amendment 199, EXACT-LATER). apt is always on
 // a machine, so its names are always asked at plan time.
-export function later(name: string, app: App, method: Method, says: string): readonly Step[] {
-    const checked = `, checked once ${says} is installed`;
+export function later(
+    name: string,
+    app: App,
+    method: Method,
+    by: { readonly says: string; readonly changed?: string },
+): readonly Step[] {
+    const checked = `, checked once ${by.says} is installed`;
     const given = way(method);
     if (brewed(given)) {
         const [pkg = ''] = names(method);
         return rooted(
-            [brewing(`install the ${given} ${pkg} for ${name}${checked}`, 'install', given, pkg)],
+            [
+                brewing(
+                    marked(`install the ${given} ${pkg} for ${name}${checked}`, by.changed),
+                    'install',
+                    given,
+                    pkg,
+                ),
+            ],
             root(app, method),
         );
     }
@@ -189,7 +214,7 @@ export function later(name: string, app: App, method: Method, says: string): rea
     return rooted(
         [
             writing(
-                `install ${pkg} with bun for ${name}${checked}`,
+                marked(`install ${pkg} with bun for ${name}${checked}`, by.changed),
                 ['bun', 'add', '-g', pkg],
                 ...written('bun'),
             ),

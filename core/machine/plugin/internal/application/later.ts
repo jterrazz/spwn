@@ -42,14 +42,20 @@ type Acted = {
 
 // value: the acts of a plugin whose manager an earlier step of the same plan installs: each step as the plan shows it,
 // and the step its install runs once that manager answered the version it holds the name at.
-function deferred(one: Apped, by: string, asking: readonly string[]): readonly Acted[] {
-    return later(one.name, one.app, one.method, managerOf(by)).map((step, index) => {
+function deferred(
+    one: Apped,
+    by: string,
+    asking: readonly string[],
+    changed: { readonly changed?: string },
+): readonly Acted[] {
+    return later(one.name, one.app, one.method, { says: managerOf(by), ...changed }).map((step, index) => {
         const name = asking[index] ?? '';
         const build = (version: string): Step =>
             installing(one.name, one.app, one.method, {
                 body: '',
                 held: new Map(asking.map((each) => [each, version])),
                 source: one.source,
+                ...changed,
             })[index] ?? step;
         return { fetched: false, later: { build, name, way: by }, plugin: one.name, step };
     });
@@ -60,7 +66,8 @@ function deferred(one: Apped, by: string, asking: readonly string[]): readonly A
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
 // on a machine, so its names are always asked at plan time, whatever a plugin says it installs. A plugin by Bun, which
 // keeps no record, has no act once Bun's global packages hold each name it asks (plan amendment 204 (c)), so a machine
-// that installed it matches what wants it.
+// that installed it matches what wants it. A plugin a Machinefile's key plans again since its file changed has every
+// step marked with its sum now (`changed`).
 export async function actsOf(
     context: Context,
     machine: Machine,
@@ -69,12 +76,14 @@ export async function actsOf(
         readonly lists: Lists;
         readonly brought: ReadonlySet<string>;
         readonly body: string;
+        readonly changed?: string;
     },
 ): Promise<readonly Acted[]> {
     const by = way(one.method);
     const asking = managed(one.method);
+    const changed = against.changed === undefined ? {} : { changed: against.changed };
     if (by !== 'apt' && asking.length > 0 && against.brought.has(by)) {
-        return deferred(one, by, asking);
+        return deferred(one, by, asking, changed);
     }
     if (by === 'bun' && asking.length > 0) {
         const globals = await bunGlobals(context, machine);
@@ -84,7 +93,7 @@ export async function actsOf(
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
-    const confirmed = { body, held, source: one.source };
+    const confirmed = { body, held, source: one.source, ...changed };
     const acts = acted(one.name, installing(one.name, one.app, one.method, confirmed), {
         fetched: body !== '',
         held,

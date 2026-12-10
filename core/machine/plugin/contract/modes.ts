@@ -52,9 +52,9 @@ export const escalates = new Mode({
 
 export const sourceChanged = new Mode({
     code: 'plugins.source-changed',
-    repair: 'run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first',
+    repair: "planned by a Machinefile, read the machine's `spwn machinefile plan` and apply it yourself with `--seen` and its digest; otherwise run `spwn plugins show` on it to read what it runs now, then the command the refusal names, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`; if its way changed, remove it first",
     type: refused,
-    when: "the plugin's file in the Library, a file it takes from the store, or the body its script fetches, is no longer the one its install ran, and it was not named again, so nothing ran",
+    when: "the plugin's file in the Library, a file it takes from the store, or the body its script fetches, is no longer the one its install ran, and it was not named again, or a Machinefile planned it again and no person gave the word for that plan, so nothing ran",
 });
 
 export const noSuchPackage = new Mode({
