@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
-import { RowBone } from '../../../../../../ui/components/package/src/index.ts';
 import { measured, notMade, standing, unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import { Named } from './engine-line.ts';
@@ -98,26 +97,12 @@ export function Progress({
     );
 }
 
-/**
- * The skeleton row of a machine being made, under its `label`: where its make stands while it runs, then "Not made"
- * with why, a restart named by the app the window is drawn in.
- */
-export function Making({
-    label,
-    making,
-    why,
-}: {
-    readonly label: string;
-    readonly making: Operation;
-    readonly why?: string | undefined;
-}): ReactElement {
-    const app = useContext(Named);
-    const runs = unended(making);
-    return (
-        <RowBone
-            busy={runs}
-            label={label}
-            said={runs ? `Making · ${standing(making)}` : notMade(making, why, app)}
-        />
-    );
+/** What the row of a machine being made says, a restart named by the app `app` the window is drawn in. */
+export function boned(
+    making: Operation,
+    why: string | undefined,
+    app: string,
+): { readonly busy: boolean; readonly said: string } {
+    const busy = unended(making);
+    return { busy, said: busy ? `Making · ${standing(making)}` : notMade(making, why, app) };
 }
