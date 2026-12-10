@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { compose, failed } from '../compose.ts';
+import { compose, failed, questionsOf } from '../compose.ts';
 import { unplacedIn } from '../launch.ts';
+import { questions } from '../questions.generated.ts';
 
 const work = working(failed);
 
@@ -101,6 +102,33 @@ describe('compose', () => {
             ],
         ]);
     });
+
+    // invariant: the question a call asks before it runs reaches the window in the name of the app the window is drawn
+    // invariant: in: the release's Spwn says each as its declaration writes it, next's Spwn Next names itself (plan
+    // invariant: amendment 191).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: the questions the calls ask name the app the window is drawn in',
+        (app) => {
+            // Given - the questions as the window of the channel's app is handed them
+            const asked = questionsOf(app);
+
+            // When - every question the declarations write is asked
+            const said = JSON.stringify(Object.keys(questions).map(asked));
+
+            // Then - quitting and uninstalling name the app, and no question names the product's word apart from it
+            expect({
+                quit: asked('engine.quit')?.title,
+                uninstall: asked('engine.uninstall')?.title,
+                unnamed: app === 'Spwn' ? false : /\bSpwn\b(?! Next)/v.test(said),
+                unknown: asked('no.such-call'),
+            }).toStrictEqual({
+                quit: `Quit ${app}?`,
+                uninstall: `Uninstall ${app}?`,
+                unnamed: false,
+                unknown: undefined,
+            });
+        },
+    );
 
     test('says no engine answers, and where, when none is there', () => {
         // Given - no engine answering at the place the desktop asks

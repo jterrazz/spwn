@@ -52,14 +52,18 @@ describe('bundle', () => {
         },
     );
 
+    // invariant: the sentence macOS shows in the Local Network prompt names the app of the bundle: the release's Spwn
+    // invariant: says the template's sentence as written, next's Spwn Next names itself (plan amendment 191).
     test.each(all)(
-        '%s: a built bundle carries the Local Network usage sentence of its template',
+        "%s: a built bundle carries the Local Network usage sentence of its template, in its app's name",
         (channel) => {
             // Given - the Info.plist of the app the channel's script built
             const plist = readFileSync(bundleOf(channel).bundled, 'utf8');
 
-            // Then - the sentence was merged into the bundle's own
-            expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(sentence);
+            // Then - the template's sentence was merged into the bundle's own, naming the channel's app
+            expect(stringOf(plist, 'NSLocalNetworkUsageDescription')).toBe(
+                sentence.replace(/^Spwn\b/v, channels[channel].app),
+            );
         },
     );
 

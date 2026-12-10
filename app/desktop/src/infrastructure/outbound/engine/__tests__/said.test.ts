@@ -86,6 +86,32 @@ describe('said', () => {
         expect(said).toBe('Nothing was done on lab: the engine did not answer (no such file).');
     });
 
+    // invariant: what the window says of a call it did names the app the window is drawn in: the release's Spwn says
+    // invariant: each sentence as written, next's Spwn Next names itself (plan amendment 191).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: the setup of this Mac and the name saved are said in the name of the app the window is drawn in',
+        async (app) => {
+            // Given - the engine of the channel's app, the name of this Mac saved and answered kept
+            const on = holding();
+            const engine = nextEngine(on.transport, { after: () => () => undefined }, app);
+            const saved = engine.act({
+                arguments: { name: 'qaf-mini' },
+                call: 'setup.init',
+                confirmed: { kind: 'none' },
+            });
+
+            // When - the engine answers the name, and the setup of this Mac is said done
+            on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
+            const own = done(yes('setup.own'), app);
+
+            // Then - both name the app
+            expect([own, await saved]).toStrictEqual([
+                `Set up: ${app} runs machines of its own in this account.`,
+                { says: `This Mac is named qaf-mini in ${app}.`, state: 'done' },
+            ]);
+        },
+    );
+
     // invariant: the Guide's Save the name says the name the engine kept, never "Done" for nothing: an answer that
     // holds no name the engine kept is said not saved (QA-FINAL's R9).
     test('saving the name says the name the engine kept, and an answer that holds none says it was not saved', async () => {
