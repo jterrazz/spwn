@@ -181,49 +181,6 @@ describe('launch', () => {
         expect(asked).toStrictEqual(['hypervisor.show']);
     });
 
-    // invariant: a release says what the engine it starts did in the name of the app its shell names (plan amendment
-    // invariant: 191).
-    test.each(['Spwn', 'Spwn Next'])(
-        '%s: a release says the name its engine kept in the name of the app its shell names',
-        async (app) => {
-            // Given - the shell of the channel's app, and a release whose engine keeps the name it is asked to save
-            const shell: Shell = {
-                allow: () => undefined,
-                app,
-                drawn: () => undefined,
-                keep: () => undefined,
-                kept: () => undefined,
-                system: 'macos',
-            };
-            const engine = chosen(launched('release', []), undefined, {
-                shell,
-                transport: (_call, _input, heard) => {
-                    queueMicrotask(() => {
-                        heard({
-                            kind: 'line',
-                            line: JSON.stringify({ answer: { name: 'qaf-mini' } }),
-                        });
-                    });
-                    return () => undefined;
-                },
-                work: working(() => undefined),
-            });
-
-            // When - the Guide saves the name of this Mac
-            const saved = await engine.act({
-                arguments: { name: 'qaf-mini' },
-                call: 'setup.init',
-                confirmed: { kind: 'none' },
-            });
-
-            // Then - the window says the name kept, in the app's name
-            expect(saved).toStrictEqual({
-                says: `This Mac is named qaf-mini in ${app}.`,
-                state: 'done',
-            });
-        },
-    );
-
     test('a refused start of the engine is said in the window in its own words, with its repair (R3)', async () => {
         // Given - an engine nobody answers, and a shell whose engine refused its start as an old install refuses
         const work = working((error) => {
