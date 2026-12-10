@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { scriptTooLarge, sourceChanged, stepFailed } from '../../contract/modes.ts';
+import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
@@ -12,6 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
+import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -98,51 +99,8 @@ type Against = {
     readonly records: readonly Install[];
     readonly named: readonly string[];
     readonly fetches: boolean;
-    readonly marks?: true;
+    readonly marks?: boolean;
 };
-
-// value: the command that names a plugin again on a machine, which a refusal of the key says as its repair.
-function confirming(plugin: string, machine: string): string {
-    return `run \`spwn plugins install ${plugin} --on ${machine} --confirm ${plugin}\``;
-}
-
-// invariant: a recorded plugin is planned against what changed since its install: nothing changed, a settled record
-// plans nothing; its file (a byte of it, or of a file it takes from the store) changed, a Machinefile's key plans it
-// again, each step marked with its sum now, which runs only on a person's word (`asked`), and an install that does not
-// name it refuses the whole plan; the body its script fetches changed while its file did not, or its way changed, the
-// whole plan is refused unless an install named it, the key's refusal saying the command that names it.
-function judged(
-    machine: Machine,
-    one: Apped,
-    against: Against & { readonly at: Install | undefined; readonly digest: string },
-): { readonly plans: boolean; readonly changed?: string } {
-    const { at } = against;
-    const file = at?.source === one.source;
-    const body = (at?.body ?? '') === against.digest;
-    if (at === undefined) {
-        return { plans: true };
-    }
-    if (file && body) {
-        return { plans: at.begun === true };
-    }
-    const named = against.named.includes(one.name);
-    if (!named && against.marks !== true) {
-        throw sourceChanged.of(one.name);
-    }
-    const repair = against.marks === true ? `; ${confirming(one.name, machine.name())}` : '';
-    if (at.way !== way(one.method)) {
-        throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}${repair}`);
-    }
-    if (named) {
-        return { plans: true };
-    }
-    if (file) {
-        throw sourceChanged.of(
-            `${one.name}: the body its script fetches changed while its file did not${repair}`,
-        );
-    }
-    return { changed: one.source, plans: true };
-}
 
 // value: the body a script fetched from its address, and its digest; none for every other way. A plan that fetches
 // nothing reads the body as the one its record ran, so it shows what an install whose script is served unchanged
@@ -194,8 +152,8 @@ async function begun(
 // invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for one whose settled
 // record holds the app and body it would run, every step again for one whose record is still begun or that was named
 // again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
-// the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method asks, and
-// the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
+// the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
+// asks, and the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
 // an earlier plugin of the same plan installs (`brought`) is not asked yet, since it may not be on the machine: its
 // step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199).
 async function plannedOne(
@@ -206,7 +164,12 @@ async function plannedOne(
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const at = against.records.find((record) => record.plugin === one.name);
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
-    const { changed, plans } = judged(machine, one, { ...against, at, digest });
+    const { changed, plans } = judged(at, one, {
+        digest,
+        machine: machine.name(),
+        marks: against.marks ?? false,
+        named: against.named,
+    });
     if (!plans) {
         return [[], undefined];
     }

@@ -4,6 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnwritten } from '../../contract/modes.ts';
 import { still } from './exact.ts';
+import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
@@ -62,7 +63,8 @@ async function begin(
     }
 }
 
-// invariant: the plan carried as an install and a removal carry theirs: the guards first, then the refresh of apt's
+// invariant: the plan carried as an install and a removal carry theirs: the guards first, a plugin changed since its
+// install refused with no person's word (`consented`) among them, then the refresh of apt's
 // lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
 // version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun
 // written before a manager runs, each read again after, then the removals, which a failure of the installs never
@@ -75,6 +77,7 @@ async function carriedOut(
     plan: Plan & { readonly root: AsRoot },
 ): Promise<readonly [readonly Done[], Error | undefined]> {
     const [refresh, rest] = lists(plan.installs);
+    consented(context, rest);
     asked(context, rest);
     const acts = [...plan.installs, ...plan.removes];
     asUser(handed, acts);
@@ -155,7 +158,7 @@ type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] }
 // and name no plugin again. A recorded plugin whose file, or a file it takes from the store, changed since its install
 // is planned again, each step saying "changed since its install" and its sum now, so the plan's digest names those
 // bytes; its carry runs only on a person's word for that plan, never at night, where it is `plugins.source-changed`
-// and nothing of the key runs (DECISIONS "2026-12-10 — FLEET-CONSENT"). A fetched body that changed while the
+// and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT). A fetched body that changed while the
 // plugin's file did not, and a changed way, refuse the whole plan, which names the command that confirms the plugin
 // again by name, `plugins install --confirm`. The two are one
 // union in order: `plugins` first, then the plugins of the packs it does not install; neither plans a plugin the
