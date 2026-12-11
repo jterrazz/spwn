@@ -20,9 +20,7 @@ export async function beforeBoot(
     }
 }
 
-// invariant: a boot is carried to an engine opened later by the technology's keeping alone, so a boot that could not be
-// kept or forgotten there fails no start and no stop: the engine that made it still holds it, and a boot kept past its
-// end is forgotten at the first asking that finds its guest stopped, or replaced at the guest's next start.
+// invariant: a boot the technology could not keep or forget fails nothing: the engine still holds it in its memory.
 async function carried(keeping: Promise<void>): Promise<void> {
     await keeping.catch(() => undefined);
 }
@@ -34,7 +32,9 @@ function alive(now: readonly { address: string; expires: number }[], address: st
 
 // value: the boots onto the network the engine made, one per guest, the last: held in its memory and kept by the
 // technology, so an engine opened again over a guest an earlier engine booted onto the network locates it as that one
-// did (BRIDGED-FIND, 2026-12-12: the mini's engine opened again lost a guest it had not booted itself).
+// did (BRIDGED-FIND, 2026-12-12: the mini's engine opened again lost a guest it had not booted itself). A boot the
+// technology could not keep or forget fails no start and no stop; one kept past its end is forgotten at the first
+// asking that finds its guest stopped, or replaced at the guest's next start.
 export class Booted {
     readonly #boots = new Map<string, Boot>();
     readonly #onNetwork = new Set<string>();

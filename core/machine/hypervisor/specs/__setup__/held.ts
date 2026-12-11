@@ -1,6 +1,7 @@
+import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { linux } from '../../contract/hypervisor.ts';
 import type { Guest, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
-import type { Neighbour } from '../../internal/domain/fresh.ts';
+import type { Boot, Neighbour } from '../../internal/domain/fresh.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
 export type Held = { onto: string; running: boolean; size: Size; system: System };
@@ -90,6 +91,26 @@ export class Neighbourhood {
         }
         return await Promise.resolve((tables.length > 1 ? tables.shift() : tables[0]) ?? []);
     }
+}
+
+// value: the boots onto the network the fake is handed to keep, which outlive every hypervisor opened over it, as the
+// engine's folder of data does.
+export function keeping(): {
+    readonly keep: (context: Context, name: string, boot: Boot | undefined) => Promise<void>;
+    readonly kept: (context: Context, name: string) => Promise<Boot | undefined>;
+} {
+    const boots = new Map<string, Boot>();
+    return {
+        keep: async (_context, name, boot) => {
+            if (boot === undefined) {
+                boots.delete(name);
+            } else {
+                boots.set(name, boot);
+            }
+            await Promise.resolve();
+        },
+        kept: async (_context, name) => await Promise.resolve(boots.get(name)),
+    };
 }
 
 // value: the shares of a boot as the fake says them: ` share <folder> <tag>`, then ` ro` when the guest only reads it.

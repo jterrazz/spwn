@@ -38,8 +38,7 @@ const stopTries = 3;
 // value: a start onto the network once its interface is read and its run counted.
 type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
 
-// value: the guests of this Mac as the engine runs them, and the proofs of lockdown it read, held in its memory alone;
-// the boots onto the network it made, held there and kept by the technology for an engine opened later.
+// value: the guests of this Mac as the engine runs them; the proofs of lockdown it read stay in its memory alone.
 export class Hypervisor implements Contract {
     readonly technology: Technology;
     readonly #runs = new Map<string, number>();
@@ -61,7 +60,7 @@ export class Hypervisor implements Contract {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
         if (network === behind && lockdown === undefined) {
-            await this.#drop(context,name);
+            await this.#drop(context, name);
             await boots(name, this.technology.boot(context, name, shares));
             return;
         }
@@ -80,7 +79,7 @@ export class Hypervisor implements Contract {
         try {
             await this.#halt(context, name);
         } catch (error) {
-            await this.#drop(context,name);
+            await this.#drop(context, name);
             throw error;
         }
         const boot = await beforeBoot(context, this.technology, { name, onto }).catch(
@@ -151,7 +150,7 @@ export class Hypervisor implements Contract {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        await this.#drop(context,name);
+        await this.#drop(context, name);
         return await this.technology.fetch(context, name, source);
     }
 
@@ -163,27 +162,27 @@ export class Hypervisor implements Contract {
     // invariant: a stop drops any proof the guest holds, is asked again while the guest still runs, and is said done
     // only once the hypervisor lists the guest stopped.
     async stop(context: Context, name: string): Promise<void> {
-        await this.#drop(context,name);
+        await this.#drop(context, name);
         await this.#halt(context, name);
     }
 
     // invariant: a guest made under a name holds no proof, whatever a guest of that name once held.
     async create(context: Context, name: string, from: string): Promise<Made> {
-        await this.#drop(context,name);
+        await this.#drop(context, name);
         return await this.technology.create(context, name, from);
     }
 
     // invariant: a guest deleted holds no proof, so a guest made again under its name is locked again.
     async delete(context: Context, name: string): Promise<void> {
-        await this.#drop(context,name);
+        await this.#drop(context, name);
         await this.technology.delete(context, name);
     }
 
     // invariant: a guest renamed holds no proof, under the name it leaves or the one it takes, so it is locked again at
     // its next start onto the network.
     async rename(context: Context, from: string, to: string): Promise<void> {
-        await this.#drop(context,from);
-        await this.#drop(context,to);
+        await this.#drop(context, from);
+        await this.#drop(context, to);
         await this.technology.rename(context, from, to);
     }
 

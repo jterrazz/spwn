@@ -31,20 +31,15 @@ function entryOf(raw: unknown): Neighbour | undefined {
 // interface named by letters and digits alone, an address kept that is none or of four numbers, and entries each of
 // four numbers with a whole time left; anything else is none, never a guess, so no word read back reaches `ping`.
 export function bootOf(written: string): Boot | undefined {
-    let raw: unknown;
-    try {
-        raw = JSON.parse(written);
-    } catch {
-        return undefined;
-    }
-    if (typeof raw !== 'object' || raw === null) {
+    const raw = parsed(written);
+    if (raw === undefined) {
         return undefined;
     }
     const at: unknown = Reflect.get(raw, 'at');
-    const atBoot: unknown = Reflect.get(raw, 'atBoot');
     const kept: unknown = Reflect.get(raw, 'kept');
     const onto: unknown = Reflect.get(raw, 'onto');
-    if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0) {
+    const atBoot = entriesOf(Reflect.get(raw, 'atBoot'));
+    if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0 || atBoot === undefined) {
         return undefined;
     }
     if (typeof onto !== 'string' || !named.test(onto)) {
@@ -53,19 +48,30 @@ export function bootOf(written: string): Boot | undefined {
     if (typeof kept !== 'string' || (kept !== '' && !dotted.test(kept))) {
         return undefined;
     }
-    if (!Array.isArray(atBoot) || atBoot.length > entriesAtMost) {
+    return { at, atBoot, kept, onto };
+}
+
+function parsed(written: string): object | undefined {
+    try {
+        const raw: unknown = JSON.parse(written);
+        return typeof raw === 'object' && raw !== null ? raw : undefined;
+    } catch {
         return undefined;
     }
-    const entries = atBoot.map((one: unknown) => entryOf(one));
-    if (!entries.every((one) => one !== undefined)) {
+}
+
+function entriesOf(raw: unknown): readonly Neighbour[] | undefined {
+    if (!Array.isArray(raw) || raw.length > entriesAtMost) {
         return undefined;
     }
-    return { at, atBoot: entries, kept, onto };
+    const entries = raw.map((one: unknown) => entryOf(one));
+    return entries.every((one): one is Neighbour => one !== undefined) ? entries : undefined;
 }
 
 async function seenOf(context: Context, files: Files, name: string): Promise<Seen> {
     try {
-        return (await files.read(context, name, bootBound)).seen;
+        const read = await files.read(context, name, bootBound);
+        return read.seen;
     } catch (error) {
         if (absent(error)) {
             return nothing;

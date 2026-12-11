@@ -315,8 +315,7 @@ describe('bridged', () => {
     });
 
     test('a machine started onto the network by an engine that ended is dialed by the engine opened again at the address its boot kept, after one probe of it, once the table lost it', async () => {
-        // Given - dev started at its fresh address, the engine opened again, then a table that holds only the entry the
-        // last boot left
+        // Given - dev started at its fresh address, the engine opened again, then a table holding the last boot's entry
         const { dialed, fleet, reopen, technology } = await started([
             [left],
             [left, { address: fresh, expires: 1200 }],

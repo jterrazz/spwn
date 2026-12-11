@@ -6,9 +6,9 @@ import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
-import type { Boot, Neighbour } from '../../domain/fresh.ts';
-import { keptIn, recalledIn } from './boots.ts';
+import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
+import { keptIn, recalledIn } from './boots.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { Names } from './lock.ts';
@@ -31,6 +31,12 @@ export class Tart implements Technology {
 
     // value: how often a boot looks whether its guest runs yet, in milliseconds.
     poll = 100;
+
+    readonly keep: Technology['keep'] = async (context, name, boot) => {
+        await keptIn(context, this.#consoles.files, name, boot);
+    };
+    readonly kept: Technology['kept'] = async (context, name) =>
+        await recalledIn(context, this.#consoles.files, name);
 
     constructor(runs: Runs, data: string) {
         this.#runs = runs;
@@ -282,14 +288,6 @@ export class Tart implements Technology {
 
     async probe(context: Context, onto: string, address: string): Promise<void> {
         await probed(context, this.#runs, onto, address);
-    }
-
-    async keep(context: Context, name: string, boot: Boot | undefined): Promise<void> {
-        await keptIn(context, this.#consoles.files, name, boot);
-    }
-
-    async kept(context: Context, name: string): Promise<Boot | undefined> {
-        return await recalledIn(context, this.#consoles.files, name);
     }
 
     async interface(context: Context): Promise<string> {

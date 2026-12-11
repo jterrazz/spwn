@@ -219,10 +219,7 @@ describe('fresh', () => {
 
         // When - the engine opened again locates it twice
         const again = over(technology);
-        const located = [
-            await again.located(context, 'dev'),
-            await again.located(context, 'dev'),
-        ];
+        const located = [await again.located(context, 'dev'), await again.located(context, 'dev')];
 
         // Then - 10.0.0.5 each time, each after one probe of it on en0, and no address asked of the hypervisor
         expect([first, located, technology.asked().slice(before)]).toStrictEqual([
@@ -244,10 +241,7 @@ describe('fresh', () => {
 
         // When - the engine opened again locates it twice
         const again = over(technology);
-        const located = [
-            await again.located(context, 'dev'),
-            await again.located(context, 'dev'),
-        ];
+        const located = [await again.located(context, 'dev'), await again.located(context, 'dev')];
 
         // Then - none while the entry only aged, then 10.0.0.5; no lease and no address asked of the hypervisor
         expect([located, technology.asked().slice(before)]).toStrictEqual([['', '10.0.0.5'], []]);
