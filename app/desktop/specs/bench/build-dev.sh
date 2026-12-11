@@ -28,6 +28,12 @@ test -x "$app/Contents/Resources/bin/spwn-engine"
 test -x "$app/Contents/Resources/bin/spwn-supervise"
 test -x "$app/Contents/Resources/bin/spwn"
 
+# invariant: macOS shows the Local Network prompt in the name of the build of development, as build-app.sh does for
+# each channel's app: the template's sentence, its first word the product's, said by the bundle's name before it is
+# signed (plan amendment 191).
+sentence=$(plutil -extract NSLocalNetworkUsageDescription raw -o - native/Info.plist)
+plutil -replace NSLocalNetworkUsageDescription -string "$name${sentence#Spwn}" "$app/Contents/Info.plist"
+
 (cd "$root" && make -s sign-app APP="$app" CHANNEL=next)
 codesign --verify --deep --strict "$app"
 echo "built: $app"

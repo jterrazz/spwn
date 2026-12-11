@@ -17,6 +17,7 @@ import {
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';
+import { shell as quiet } from './wired.ts';
 
 // value: the work the proofs begin in: a work that fails fails the proof that began it.
 const work = working((error) => {
@@ -128,13 +129,11 @@ function shelled(): { readonly kept: string[]; readonly shell: Shell } {
     return {
         kept,
         shell: {
-            allow: () => undefined,
-            drawn: () => undefined,
+            ...quiet,
             keep: (next) => {
                 kept.push(next);
             },
             kept: () => kept.at(-1),
-            system: 'macos',
         },
     };
 }

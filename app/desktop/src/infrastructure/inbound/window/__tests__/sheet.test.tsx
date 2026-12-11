@@ -40,6 +40,7 @@ function quiet(calls: Call[]): Engine {
 }
 
 const shell: Shell = {
+    app: 'Spwn',
     allow: () => undefined,
     drawn: () => undefined,
     keep: () => undefined,

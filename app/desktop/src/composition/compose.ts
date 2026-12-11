@@ -1,7 +1,7 @@
 import type { Ask, Question } from '@spwn/core/extension/display';
 
 import type { Engine } from '../application/gateway/engine.ts';
-import { named, product } from '../application/gateway/shell.ts';
+import { named } from '../application/gateway/shell.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';
@@ -51,7 +51,7 @@ export function failed(error: unknown): void {
  * begins with no code to await it is begun in the one `work` the entry hands in.
  */
 export function compose(shell: Shell, work: Work, engine?: Engine): Desktop {
-    const app = shell.app ?? product;
+    const { app } = shell;
     let reached = engine;
     const reach = (): Engine => {
         reached ??= nextEngine(tauriTransport(work), windowTimer, app);

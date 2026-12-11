@@ -4,7 +4,7 @@ import type {
     NavigationPlace,
     PageRead,
 } from '@spwn/core/extension/display';
-import { memo, useContext, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { Badge, Loading } from '../../../../../../ui/components/package/src/index.ts';
@@ -23,7 +23,7 @@ import { showing, unanswering } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import { Named } from './engine-line.ts';
+import { useApp } from './engine-line.ts';
 import { rooted } from './frame.tsx';
 import type { Freshen } from './freshened.ts';
 import { Icon } from './icons.tsx';
@@ -165,7 +165,7 @@ function Opened({
     readonly hands: Hands;
     readonly shown: Shown;
 }): ReactElement {
-    const app = useContext(Named);
+    const app = useApp();
     if (entry === undefined) {
         const [title, detail] = unlisted(shown, app);
         return (

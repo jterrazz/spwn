@@ -139,7 +139,7 @@ The build of the application never holds `proof.html`.
 
 ## The Linux entry, said plainly
 
-Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has one entry per system and one composition: it composes the same window with a Linux shell, and no build is declared for it. What it would be is a desktop on a Linux computer that runs no virtual machine itself and drives the Macs it is paired with.
+Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has one entry per system and one composition: it composes the same window with a Linux shell, in the name of the app its caller hands it, as every shell names the app its channel's build gives it, and no build is declared for it. What it would be is a desktop on a Linux computer that runs no virtual machine itself and drives the Macs it is paired with.
 
 ## Owns
 

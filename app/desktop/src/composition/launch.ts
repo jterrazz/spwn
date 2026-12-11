@@ -1,5 +1,4 @@
 import type { Chooses, Engine } from '../application/gateway/engine.ts';
-import { product } from '../application/gateway/shell.ts';
 import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { AROUND } from '../application/navigation/state.ts';
@@ -83,7 +82,7 @@ export function firstOpened(launch: Launch, kept: string | undefined): Launch {
  * The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for, which
  * reaches `allow` when the owner presses Allow for the notifications, and whose Guide says the `mac` the shell read.
  */
-export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>) => Engine;
+export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'app' | 'mac'>) => Engine;
 
 /**
  * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
@@ -110,8 +109,8 @@ export function chosen(
     }
     const transport = reached.transport ?? tauriTransport(reached.work);
     const around = framed(
-        nextEngine(transport, windowTimer, shell.app ?? product),
-        shell.mac,
+        nextEngine(transport, windowTimer, shell.app),
+        shell,
         hypervisorOf(transport),
         permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
     );
@@ -159,7 +158,6 @@ function permittedBy(
             shell.allow();
             answer(answered);
         },
-        ...(shell.app === undefined ? {} : { app: shell.app }),
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: async () => {

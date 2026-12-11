@@ -39,6 +39,7 @@ const engine: Engine = {
 };
 
 const shell: Shell = {
+    app: 'Spwn',
     allow: () => undefined,
     drawn: () => undefined,
     keep: () => undefined,

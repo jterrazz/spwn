@@ -32,9 +32,13 @@ function unasked(): void {
 
 function answered(page: string, asked: Asked = {}): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine('drawn', LISTED, STOOD, { allow: unasked }).read(page, asked, (read) => {
-        heard = read;
-    });
+    demoEngine('drawn', LISTED, STOOD, { app: 'Spwn', allow: unasked }).read(
+        page,
+        asked,
+        (read) => {
+            heard = read;
+        },
+    );
     return heard;
 }
 
@@ -89,9 +93,11 @@ describe('navigation', () => {
     test('the tree of a machine lists only the extensions on there', () => {
         // Given - the navigation of the demo
         let heard: Navigation<Space> | undefined;
-        demoEngine('drawn', LISTED, STOOD, { allow: unasked }).navigate((navigation) => {
-            heard = navigation;
-        });
+        demoEngine('drawn', LISTED, STOOD, { app: 'Spwn', allow: unasked }).navigate(
+            (navigation) => {
+                heard = navigation;
+            },
+        );
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
 
         // Then - its group of extensions holds the one on, under its title

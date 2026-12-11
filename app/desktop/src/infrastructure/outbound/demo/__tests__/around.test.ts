@@ -10,7 +10,7 @@ function read(page: string, asked: Asked, mac?: Mac): PageRead {
         'drawn',
         [],
         {},
-        { allow: () => undefined, ...(mac === undefined ? {} : { mac }) },
+        { app: 'Spwn', allow: () => undefined, ...(mac === undefined ? {} : { mac }) },
     ).read(page, asked, (answer) => {
         heard = answer;
     });
@@ -96,6 +96,7 @@ describe('around', () => {
             [],
             {},
             {
+                app: 'Spwn',
                 allow: () => {
                     asked += 1;
                 },

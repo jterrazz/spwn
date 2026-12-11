@@ -6,7 +6,6 @@ import type {
     Hypervisor,
     HypervisorRead,
 } from '../../../application/gateway/engine.ts';
-import { product } from '../../../application/gateway/shell.ts';
 import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
@@ -20,12 +19,10 @@ import { settings } from './settings.ts';
  * What the shell lets the pages of the desktop's own do with the permissions of macOS: `read` them, each time a page
  * that says them is opened, none when nothing could be read; `allow`, which has macOS ask the owner whether the app
  * may post notifications, and calls `answered` once macOS says he answered its prompt; `reach`, which tries Local
- * Network once and answers what it found; `open`, which opens System Settings on the pane of Local Network; and the
- * `app` the shell is, Tauri's product name, which the pages it permits name.
+ * Network once and answers what it found; and `open`, which opens System Settings on the pane of Local Network.
  */
 export type Permitted = {
     readonly allow: (answered: () => void) => void;
-    readonly app?: string;
     readonly login?: (on: boolean) => Promise<Switched>;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
@@ -203,7 +200,7 @@ function acting(
 
 /**
  * The engine of this tree, framed by the pages of the desktop's own: the Guide, its step This Mac checked from the
- * `mac` the shell read, and Settings, each drawn at once; the step This Mac and the tab Hypervisor are drawn again
+ * `mac` the `shell` read, and Settings, each drawn at once; the step This Mac and the tab Hypervisor are drawn again
  * once `hypervisor` answered the hypervisor the engine read of its own copy, its one read of the engine; the steps
  * that ask macOS and the tab Permissions are drawn again once the shell `permitted` read them, and say they were not
  * read until then, or where no shell reads them. Allow for the notifications, Local Network's Ask and its button to
@@ -211,16 +208,16 @@ function acting(
  * page, every call and every line are the engine's. A page closed is drawn no more. The Guide learns the owner's
  * marker from the tree the window reads and nothing else: while the tree's machines carry the engine's remedy
  * `setup.own`, it walks through its setup step, whose button is that remedy (QA-FIX-8 ruling). The Guide and the
- * window's own answers name the app the shell `permitted` is, the product's word where none is.
+ * window's own answers name the `app` the shell names, whether or not it permits anything.
  */
 export function framed(
     engine: Engine,
-    mac: Mac | undefined,
+    shell: { readonly app: string; readonly mac?: Mac },
     hypervisor: HypervisorRead,
     permitted?: Permitted,
 ): Engine {
     const open = new Set<() => void>();
-    const naming = namingOf(permitted?.app ?? product);
+    const naming = namingOf(shell.app);
     const rereadAll = (): void => {
         for (const reread of open) {
             reread();
@@ -236,14 +233,14 @@ export function framed(
             }),
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
-            const first = own(page, asked, mac, { ...known, ...heldBy(naming) });
+            const first = own(page, asked, shell.mac, { ...known, ...heldBy(naming) });
             if (first === undefined) {
                 return engine.read(page, asked, heard);
             }
             heard(drawn(first));
             const again = (now: Known): void => {
                 known = now;
-                const document = own(page, asked, mac, { ...known, ...heldBy(naming) });
+                const document = own(page, asked, shell.mac, { ...known, ...heldBy(naming) });
                 if (document !== undefined) {
                     heard(drawn(document));
                 }

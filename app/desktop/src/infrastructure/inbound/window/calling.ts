@@ -120,14 +120,15 @@ function cancelledOf(
 // invariant: page, which says what was made in place of the window. A call whose sheet typed what it is made with,
 // invariant: refused before any ack while the desktop stayed on its page and no other sheet asks, is asked again in
 // invariant: its sheet, what was typed kept and the refusal drawn there, so nothing is typed twice (plan amendment 135,
-// invariant: N6); an operation refused once begun keeps the engine's words as its failure's.
+// invariant: N6); an operation refused once begun keeps the engine's words as its failure's. What it became is said
+// invariant: in the window of the app the holding names, `app`.
 export async function calling(
     engine: Engine,
     act: Act,
     made: Made,
-    holding: Holding,
+    holding: Holding & { readonly app: string },
 ): Promise<void> {
-    const { hold, now } = holding;
+    const { app, hold, now } = holding;
     const name = called(made.action);
     const { page } = now().state;
     hold({
@@ -165,7 +166,9 @@ export async function calling(
     hold({ ...now(), operations, pending });
     telling(
         holding,
-        cancelled === undefined ? settled(outcome) : { says: standing(cancelled), state: 'done' },
+        cancelled === undefined
+            ? settled(outcome)
+            : { says: standing(cancelled, undefined, app), state: 'done' },
     );
     const to = openedBy(made.action, outcome);
     if (to !== undefined) {

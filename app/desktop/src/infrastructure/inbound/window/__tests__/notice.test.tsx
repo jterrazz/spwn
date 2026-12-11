@@ -18,8 +18,10 @@ const freshened: Freshen = (said) => {
     said({ aside: 'memory.db.shape-7.20251206T101500Z.bak', state: 'aside' });
 };
 
-async function drawn(line: EngineLine, fresh?: Freshen): Promise<string> {
-    const result = await component.render(createElement(Notice, { fresh, line }));
+async function drawn(line: EngineLine, fresh?: Freshen, app = 'Spwn'): Promise<string> {
+    const result = await component.render(
+        createElement(Named.Provider, { value: app }, createElement(Notice, { fresh, line })),
+    );
     return result.html.text;
 }
 
@@ -51,29 +53,28 @@ describe('notice', () => {
         },
     );
 
-    test('a stopped engine is said with the name of the app the window is named in, the product where none is', async () => {
+    // invariant: a part of the window says the name of the app its window names, and no name of its own: drawn outside
+    // invariant: a window that names its app, it is refused (NEXT-NAMES read finding 2, no product default).
+    test('a stopped engine is said with the name of the app the window is named in, and nowhere else', async () => {
         // Given - a stopped engine
         const line: EngineLine = { state: 'stopped' };
 
-        // When - the notice is drawn in the window named Spwn Next, and in one named by no process
-        const named = await component.render(
-            createElement(
-                Named.Provider,
-                { value: 'Spwn Next' },
-                createElement(Notice, { fresh: undefined, line }),
-            ),
+        // When - the notice is drawn in the window of each channel's app, and outside any window
+        const named = await Promise.all(
+            ['Spwn Next', 'Spwn'].map(async (app) => await drawn(line, undefined, app)),
         );
-        const unnamed = await drawn(line);
+        const unnamed = component.render(createElement(Notice, { fresh: undefined, line }));
 
-        // Then - each says to reopen the app it is named in
+        // Then - each says to reopen the app it is named in, and the one outside a window is refused
         expect(
-            [named.html.text, unnamed].map(
-                (html) => /<span>Engine stopped\. [^<]*<\/span>/u.exec(html)?.[0],
-            ),
+            named.map((html) => /<span>Engine stopped\. [^<]*<\/span>/u.exec(html)?.[0]),
         ).toStrictEqual([
             '<span>Engine stopped. Quit and reopen Spwn Next to start it.</span>',
             '<span>Engine stopped. Quit and reopen Spwn to start it.</span>',
         ]);
+        await expect(unnamed).rejects.toThrow(
+            'a part of the window is drawn outside a window that names its app',
+        );
     });
 
     test('what a fresh memory became is said in the window: the name it took, or why nothing moved', () => {

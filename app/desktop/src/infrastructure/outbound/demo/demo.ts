@@ -34,7 +34,7 @@ import type { Variant } from './variant.ts';
 type Written = (asked: Asked) => PageDocument | undefined;
 
 // value: what the demo remembers of the calls made on it, the pages a copy has just made, and the Mac it was handed.
-type Memory = { readonly fresh: Set<string>; readonly mac: Mac | undefined };
+type Memory = { readonly app: string; readonly fresh: Set<string>; readonly mac: Mac | undefined };
 
 const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
 
@@ -99,7 +99,7 @@ function written(
 ): undefined | Written {
     const opening: Readonly<Record<string, undefined | Written>> = {
         [AROUND.devices]: () => PAIRED,
-        [AROUND.settings]: (asked) => settings(asked, 'reference'),
+        [AROUND.settings]: (asked) => settings(asked, 'reference', { app: memory.app }),
         'agent/overview': () => WORKFORCE,
         'agent/sandboxes': () => SANDBOXES,
         'machine/overview': () => overview(needed(contributions)),
@@ -111,7 +111,7 @@ function written(
     if (shelved !== undefined) {
         return (asked) => library(shelved, page, asked, memory.fresh);
     }
-    const walked = guided(page, { mac: memory.mac, permissions: 'reference' });
+    const walked = guided(page, { app: memory.app, mac: memory.mac, permissions: 'reference' });
     if (walked !== undefined) {
         return () => walked;
     }
@@ -254,15 +254,15 @@ function listed(contributions: readonly Contribution[], standIns: StandIns): Lis
  * reads of their pages what `standIns` says, by the name each is handed under, and answers each page it writes
  * in the `variant` asked, under what is asked of it. A call is acknowledged a moment later, or refused in the
  * variant that refuses, and does nothing, but Allow for the notifications, which reaches the shell's `allow`. Its
- * Guide says the `mac` the shell read, or that it was not read.
+ * Guide says the `mac` the shell read, or that it was not read, and its pages name the `app` the shell names.
  */
 export function demoEngine(
     variant: Variant,
     contributions: readonly Contribution[],
     standIns: StandIns,
-    { allow, mac }: Pick<Shell, 'allow' | 'mac'>,
+    { allow, app, mac }: Pick<Shell, 'allow' | 'app' | 'mac'>,
 ): Engine {
-    const memory: Memory = { fresh: new Set(), mac };
+    const memory: Memory = { app, fresh: new Set(), mac };
     return {
         act: async (asked) => await acknowledged(asked, variant, memory, allow),
         follow: (heard) => {
@@ -281,7 +281,9 @@ export function demoEngine(
         read: (page, asked, heard) => {
             const document = written(page, contributions, standIns, memory)?.(asked);
             const how =
-                guided(page, { mac, permissions: 'reference' }) === undefined ? variant : 'drawn';
+                guided(page, { app, mac, permissions: 'reference' }) === undefined
+                    ? variant
+                    : 'drawn';
             heard(document === undefined ? { state: 'absent' } : varied(document, how));
             return () => undefined;
         },

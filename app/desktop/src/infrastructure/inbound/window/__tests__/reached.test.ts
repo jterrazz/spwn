@@ -43,6 +43,7 @@ function engineOf(line: EngineLine, calls: Call[]): Engine {
 // value: the shell of a proof, with what it can reach of a machine.
 function shellOf(reach: Pick<Shell, 'exec' | 'terminal'>): Shell {
     return {
+        app: 'Spwn',
         allow: () => undefined,
         drawn: () => undefined,
         keep: () => undefined,

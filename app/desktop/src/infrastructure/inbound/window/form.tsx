@@ -1,5 +1,5 @@
 import type { Block, Setting } from '@spwn/core/extension/display';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import {
@@ -15,7 +15,7 @@ import { unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import type { Hands } from './cells.tsx';
 import { beside, switched } from './drawn.tsx';
-import { Named, useNamed } from './engine-line.ts';
+import { useApp, useNamed } from './engine-line.ts';
 import type { Freshen } from './freshened.ts';
 
 // invariant: a setting is changed only by the buttons its document declares: an option of a choice makes its own,
@@ -241,7 +241,7 @@ export function Quitting({
     readonly shell: Shell;
 }): ReactElement | undefined {
     const [running, asked] = useState<readonly string[] | undefined>(undefined);
-    const app = useContext(Named);
+    const app = useApp();
     const { quit, quitting } = shell;
     useEffect(() => quitting?.(asked), [quitting]);
     const waits = useWaited(count, quit);

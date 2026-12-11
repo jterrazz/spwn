@@ -105,6 +105,7 @@ describe('launch', () => {
         // Given - a shell that kept a page and a width, started on another page
         const kept = JSON.stringify({ page: 'machine/overview', width: 300 });
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
@@ -128,6 +129,7 @@ describe('launch', () => {
         // Given - a shell that read an Apple silicon Mac, and a demo that keeps what it is handed
         const mac: Mac = { chip: 'apple', free: 64_000_000_000 };
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
@@ -138,7 +140,7 @@ describe('launch', () => {
         const handed: (Mac | undefined)[] = [];
         const demo: Demo = (_variant, read) => {
             handed.push(read.mac);
-            return demoEngine('drawn', [], {}, { allow: () => undefined });
+            return demoEngine('drawn', [], {}, { app: 'Spwn', allow: () => undefined });
         };
 
         // When - a build of development is launched on the demo
@@ -151,6 +153,7 @@ describe('launch', () => {
     test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {
         // Given - a shell that read a Mac short of room, and a release reaching its process by a silent double
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
@@ -200,7 +203,7 @@ describe('launch', () => {
         };
 
         // When - the line of the engine is followed, and the shell has read the refusal
-        refusedIn(absent, { refused }, work).follow((line) => {
+        refusedIn(absent, { app: 'Spwn', refused }, work).follow((line) => {
             lines.push(line);
         });
         await work.settled();
@@ -225,6 +228,7 @@ describe('launch', () => {
         });
         let reads = 0;
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
@@ -300,6 +304,7 @@ describe('launch', () => {
         refusedIn(
             placed,
             {
+                app: 'Spwn',
                 refused: async () => {
                     asked += 1;
                     return await Promise.resolve({ said: 'other' });
@@ -323,6 +328,7 @@ describe('launch', () => {
         let reads = 0;
         const returns = new Set<() => void>();
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             focused: (heard) => {

@@ -30,8 +30,8 @@ import { refusing } from './refusals.ts';
 const work = working(failed);
 
 // value: the Mac a proof's shell says it read, since a browser has no process to read one: Apple silicon, with the
-// room of the reference's This Mac free.
-const mac = macosShell(work, { mac: { chip: 'apple', free: 182_000_000_000 } });
+// value: room of the reference's This Mac free; and the app it names, the release's, which no process names here.
+const mac = macosShell(work, { app: 'Spwn', mac: { chip: 'apple', free: 182_000_000_000 } });
 
 // value: the shell of the proof: the Mac's, whose engine refused its start as `?refused=` names, when it names one.
 function shellOf(asked: URLSearchParams): Shell {
@@ -51,7 +51,7 @@ async function asking(asked: URLSearchParams, launch: Launch, shell: Shell): Pro
         return recordingEngine();
     }
     if (asked.has('lost')) {
-        return nextEngine(lostTransport, windowTimer);
+        return nextEngine(lostTransport, windowTimer, shell.app);
     }
     if (asked.has('unmarked')) {
         return chosen(launch, undefined, { shell, transport: unmarkedTransport, work });
@@ -59,7 +59,11 @@ async function asking(asked: URLSearchParams, launch: Launch, shell: Shell): Pro
     if (asked.has('refused')) {
         return chosen(launch, undefined, { shell, transport: absentTransport, work });
     }
-    return nextEngine(asked.has('older') ? olderTransport : recordedTransport, windowTimer);
+    return nextEngine(
+        asked.has('older') ? olderTransport : recordedTransport,
+        windowTimer,
+        shell.app,
+    );
 }
 
 // invariant: what a proof's page asks is read as the words of a launch: `?variant=empty&page=machine/overview

@@ -79,6 +79,7 @@ describe('refused', () => {
             const work = working(thrown);
             const lines: EngineLine[] = [];
             const shell = {
+                app: 'Spwn',
                 refused: async () => await Promise.resolve(refusal),
                 ...(sets ? { fresh: freshened } : {}),
             };
@@ -128,6 +129,7 @@ describe('refused', () => {
         const lines: EngineLine[] = [];
         const down = nobody();
         const shell = {
+            app: 'Spwn',
             fresh: freshened,
             refused: async () => await Promise.resolve(OTHER_SHAPED),
         };
@@ -162,6 +164,7 @@ describe('refused', () => {
         let read = 0;
         const waits: { readonly ms: number; readonly run: () => void }[] = [];
         const shell = {
+            app: 'Spwn',
             fresh: freshened,
             refused: async () => {
                 read += 1;
@@ -218,6 +221,7 @@ describe('refused', () => {
             };
         };
         const shell = {
+            app: 'Spwn',
             refused: async (): Promise<undefined> => {
                 reads += 1;
                 await Promise.resolve();
@@ -246,7 +250,12 @@ describe('refused', () => {
         const later = (): (() => void) => () => {
             cancelled += 1;
         };
-        const stop = refusedIn(nobody().engine, { refused: unread }, work, later).follow(nothing);
+        const stop = refusedIn(
+            nobody().engine,
+            { app: 'Spwn', refused: unread },
+            work,
+            later,
+        ).follow(nothing);
         await work.settled();
 
         // When - the line is no longer followed

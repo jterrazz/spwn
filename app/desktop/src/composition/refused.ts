@@ -1,5 +1,4 @@
 import type { Engine, EngineLine } from '../application/gateway/engine.ts';
-import { product } from '../application/gateway/shell.ts';
 import type { Refusal, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 
@@ -40,7 +39,7 @@ function knownBy(
 ): () => Promise<Known> {
     return async (): Promise<Known> => {
         const said = await refused();
-        const why = said === undefined ? undefined : refusalSaid(said.said, shell.app ?? product);
+        const why = said === undefined ? undefined : refusalSaid(said.said, shell.app);
         if (why === undefined) {
             return {};
         }

@@ -18,6 +18,7 @@ function answeringAt(answeredAt: number): {
         allowed: () => allowed,
         reads: () => reads,
         shell: {
+            app: 'Spwn',
             allow: () => {
                 allowed += 1;
             },

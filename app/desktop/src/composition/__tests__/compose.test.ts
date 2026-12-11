@@ -33,12 +33,12 @@ function saying(...lines: EngineLine[]): Engine {
     };
 }
 
-function followed(engine: Engine, app?: string): Followed {
+function followed(engine: Engine, app = 'Spwn'): Followed {
     let drawn = 0;
     const said: string[] = [];
     const shell: Shell = {
-        ...(app === undefined ? {} : { app }),
         allow: () => undefined,
+        app,
         drawn: () => {
             drawn += 1;
         },
@@ -75,26 +75,21 @@ describe('compose', () => {
         );
     });
 
-    test("says the app by the name its process gives, and the product's where no process names it", () => {
+    test('says the app by the name its process gives', () => {
         // Given - one engine that answers and judges nothing yet, then one with no engine installed, in each window
         const lines: EngineLine[] = [{ state: 'judging' }, { at: undefined, state: 'absent' }];
 
-        // When - the window of each channel's app, and one no process names, follow them
+        // When - the window of each channel's app follows them
         const said = [
             followed(saying(...lines), 'Spwn Next'),
             followed(saying(...lines), 'Spwn'),
-            followed(saying(...lines)),
         ].map((desktop) => desktop.said());
 
-        // Then - each says the name it was given, and the product's word when none was
+        // Then - each says the name it was given
         expect(said).toStrictEqual([
             [
                 'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.',
                 'No engine is installed on this Mac. Open Spwn Next to install it.',
-            ],
-            [
-                'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
-                'No engine is installed on this Mac. Open Spwn to install it.',
             ],
             [
                 'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
@@ -173,6 +168,47 @@ describe('compose', () => {
         },
     );
 
+    // invariant: a release says what the engine it starts did in the name of the app its shell names, through the
+    // invariant: engine's act and never beside it: setting this Mac up names Spwn Next on next (NEXT-NAMES read
+    // invariant: finding 2).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: a release says the setup its engine made in the name of the app its shell names',
+        async (app) => {
+            // Given - the shell of the channel's app, and a release whose engine answers the setup
+            const shell: Shell = {
+                allow: () => undefined,
+                app,
+                drawn: () => undefined,
+                keep: () => undefined,
+                kept: () => undefined,
+                system: 'macos',
+            };
+            const engine = chosen(launched('release', []), undefined, {
+                shell,
+                transport: (_call, _input, heard) => {
+                    queueMicrotask(() => {
+                        heard({ kind: 'line', line: JSON.stringify({ answer: {} }) });
+                    });
+                    return () => undefined;
+                },
+                work,
+            });
+
+            // When - Set up this Mac is pressed
+            const setUp = await engine.act({
+                arguments: {},
+                call: 'setup.own',
+                confirmed: { kind: 'yes' },
+            });
+
+            // Then - the window says the setup in the app's name
+            expect(setUp).toStrictEqual({
+                says: `Set up: ${app} runs machines of its own in this account.`,
+                state: 'done',
+            });
+        },
+    );
+
     test('says no engine answers, and where, when none is there', () => {
         // Given - no engine answering at the place the desktop asks
         const desktop = followed(saying({ at: '/Users/you/engine.sock', state: 'absent' }));
@@ -241,6 +277,7 @@ describe('compose', () => {
         // Given - the desktop composed outside a page, as a proof loads it
         let drawn = 0;
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => {
                 drawn += 1;

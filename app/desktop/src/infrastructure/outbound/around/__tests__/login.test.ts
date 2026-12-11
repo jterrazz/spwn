@@ -75,10 +75,15 @@ async function tried(engine: Engine): Promise<void> {
 describe('login', () => {
     test('settings offers Turn on for a login item not registered and Turn off for one registered', async () => {
         // Given - Settings over a login item not registered, then one registered
-        const off = framed(asking().engine, undefined, unknown, switching(NONE, []).permitted);
+        const off = framed(
+            asking().engine,
+            { app: 'Spwn' },
+            unknown,
+            switching(NONE, []).permitted,
+        );
         const on = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(logged('granted'), []).permitted,
         );
@@ -105,13 +110,13 @@ describe('login', () => {
         // Given - a login item held for approval, and one this build has not
         const held = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(logged('denied'), []).permitted,
         );
         const none = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(logged('unavailable'), []).permitted,
         );
@@ -127,10 +132,15 @@ describe('login', () => {
 
     test('the Guide’s step proposes Turn on first, and goes on by Next once it is on', async () => {
         // Given - the Guide's step Open at login over a login item not registered, then one registered
-        const off = framed(asking().engine, undefined, unknown, switching(NONE, []).permitted);
+        const off = framed(
+            asking().engine,
+            { app: 'Spwn' },
+            unknown,
+            switching(NONE, []).permitted,
+        );
         const on = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(logged('granted'), []).permitted,
         );
@@ -152,13 +162,13 @@ describe('login', () => {
         // Given - Ready with Local Network allowed, the login item off, then on
         const off = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(NONE, [], ['allowed']).permitted,
         );
         const on = framed(
             asking().engine,
-            undefined,
+            { app: 'Spwn' },
             unknown,
             switching(logged('granted'), [], ['allowed']).permitted,
         );
@@ -189,7 +199,7 @@ describe('login', () => {
             { login: 'denied', state: 'switched' },
             { login: 'not-asked', state: 'switched' },
         ]);
-        const engine = framed(asking().engine, undefined, unknown, shell.permitted);
+        const engine = framed(asking().engine, { app: 'Spwn' }, unknown, shell.permitted);
         const turnOn = pressing(actions(await readSettled(engine, 'around/guide'))[0]);
         const turnOff = { ...turnOn, arguments: { login: 'off' } };
 
@@ -218,7 +228,7 @@ describe('login', () => {
             { state: 'refused', why: 'SMAppServiceErrorDomain 1: Operation not permitted' },
             { login: 'unavailable', state: 'switched' },
         ]);
-        const engine = framed(asking().engine, undefined, unknown, shell.permitted);
+        const engine = framed(asking().engine, { app: 'Spwn' }, unknown, shell.permitted);
         const turnOn = pressing(actions(await readSettled(engine, 'around/guide'))[0]);
 
         // When - it is pressed twice

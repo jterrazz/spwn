@@ -1,9 +1,9 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { measured, notMade, standing, unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
-import { Named } from './engine-line.ts';
+import { useApp } from './engine-line.ts';
 
 // value: how often the time an operation has run is said again while it runs, in milliseconds.
 const TICK = 1000;
@@ -60,7 +60,7 @@ export function Progress({
     readonly why?: string | undefined;
 }): ReactElement {
     const elapsed = useElapsed(operation);
-    const app = useContext(Named);
+    const app = useApp();
     const runs = unended(operation);
     const share = measured(operation.steps.find((step) => step.state === 'running'));
     return (
@@ -104,5 +104,8 @@ export function boned(
     app: string,
 ): { readonly busy: boolean; readonly said: string } {
     const busy = unended(making);
-    return { busy, said: busy ? `Making · ${standing(making)}` : notMade(making, why, app) };
+    return {
+        busy,
+        said: busy ? `Making · ${standing(making, undefined, app)}` : notMade(making, why, app),
+    };
 }

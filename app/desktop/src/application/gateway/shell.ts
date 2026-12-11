@@ -1,6 +1,3 @@
-// value: the name the window says of the app where no process names it: the product's word, which names no channel.
-export const product = 'Spwn';
-
 // invariant: each `Spwn` that stands as a word of a sentence becomes the name of the app the window is drawn in.
 export function named(text: string, app: string): string {
     return text.replaceAll(/\bSpwn\b/gv, app);
@@ -109,10 +106,11 @@ export type Freshened =
  * its switch; it is there only where a process holds a login item. `quitting` hears each Quit Spwn that waits because
  * operations run, with their labels, and `quit` is the owner's yes to quit anyway, which cancels them; both are there
  * only where a process holds the engine (plan amendment 162). `app` is the name of the app the window says, Tauri's
- * product name as its process gives it, so each channel's window names itself; none where no process names it.
+ * product name as its process gives it, so each channel's window names itself; every shell names one, and no part of
+ * the window says a name of its own in its place.
  */
 export type Shell = {
-    readonly app?: string;
+    readonly app: string;
     readonly quit?: () => void;
     readonly quitting?: (heard: (running: readonly string[]) => void) => () => void;
     readonly allow: () => void;

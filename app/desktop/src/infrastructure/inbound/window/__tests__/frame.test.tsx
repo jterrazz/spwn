@@ -7,7 +7,11 @@ import { describe, expect, test } from 'vitest';
 import type { Space } from '../../../../application/gateway/engine.ts';
 import { AROUND, opened, START } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
+import { Named } from '../engine-line.ts';
 import { Foot, Switch, Tree } from '../frame.tsx';
+
+// value: the window of the release's app, which every part of the window is drawn in.
+const inWindow = component.wrap((ui) => createElement(Named.Provider, { value: 'Spwn' }, ui));
 
 const NAVIGATION: Navigation<Space> = {
     agent: [
@@ -45,7 +49,7 @@ async function tree(navigation: Navigation<Space>, state: Navigated): Promise<st
 }
 
 async function rendered(drawn: ReactElement): Promise<string> {
-    const result = await component.render(drawn);
+    const result = await inWindow.render(drawn);
     return result.html.text;
 }
 

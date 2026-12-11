@@ -1,7 +1,7 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
-import { named, product } from '../../../application/gateway/shell.ts';
+import { named } from '../../../application/gateway/shell.ts';
 import type {
     Granting,
     Permission,
@@ -282,14 +282,14 @@ function readPage(permissions: Permissions, app: string): PageDocument {
 /**
  * Settings under the tab asked: Permissions as first asked, the reference's, not read, or as the shell read them, as
  * `permissions` says, or the hypervisor, as the engine read it when it answered `shown`; in the name of the `app` the
- * window is drawn in, the product's word where it names none (plan amendment 191).
+ * window is drawn in (plan amendment 191).
  */
 export function settings(
     asked: Asked,
     permissions: 'reference' | 'unread' | Permissions,
-    around: { readonly app?: string; readonly shown?: Hypervisor | undefined } = {},
+    around: { readonly app: string; readonly shown?: Hypervisor | undefined },
 ): PageDocument {
-    const { app = product, shown } = around;
+    const { app, shown } = around;
     if (asked.tabs === 'hypervisor') {
         return hypervisorPage(shown, app);
     }

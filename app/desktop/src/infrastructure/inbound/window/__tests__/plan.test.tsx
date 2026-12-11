@@ -66,6 +66,7 @@ function planning(calls: Call[], plans: CallLine[], planned: Planned): Engine {
 }
 
 const shell: Shell = {
+    app: 'Spwn',
     allow: () => undefined,
     drawn: () => undefined,
     keep: () => undefined,

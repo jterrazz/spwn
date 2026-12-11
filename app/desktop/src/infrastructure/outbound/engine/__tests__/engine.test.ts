@@ -65,7 +65,7 @@ describe('nextEngine', () => {
         // Given - an engine followed, answering its status, then its verdict, then gone, then refusing
         const on = bench();
         const lines: EngineLine[] = [];
-        nextEngine(on.transport, on.timer).follow((said) => {
+        nextEngine(on.transport, on.timer, 'Spwn').follow((said) => {
             lines.push(said);
         });
         const status = (): Held | undefined =>
@@ -114,7 +114,7 @@ describe('nextEngine', () => {
         const followed = verdicts.map((verdict) => {
             const on = bench();
             const heard: EngineLine[] = [];
-            nextEngine(on.transport, on.timer).follow((said) => {
+            nextEngine(on.transport, on.timer, 'Spwn').follow((said) => {
                 heard.push(said);
             });
             const first = on.asked[0];
@@ -143,7 +143,7 @@ describe('nextEngine', () => {
         // Given - a page read, then lost in the middle of its next read
         const on = bench();
         const reads: PageRead[] = [];
-        nextEngine(on.transport, on.timer).read(
+        nextEngine(on.transport, on.timer, 'Spwn').read(
             'machine/load',
             { scope: 'all', span: '1h' },
             (read) => {
@@ -178,7 +178,7 @@ describe('nextEngine', () => {
     test('a watch the engine broke on waits 2 s on a second break with no out, and 1 s again after an out', () => {
         // Given - a navigation that breaks twice in a row, answers, then breaks again
         const on = bench();
-        nextEngine(on.transport, on.timer).navigate(() => undefined);
+        nextEngine(on.transport, on.timer, 'Spwn').navigate(() => undefined);
         on.asked[0]?.tell({ at: '/s', kind: 'absent', said: 'refused' });
         on.move(1000);
         on.asked[1]?.tell({ at: '/s', kind: 'absent', said: 'refused' });
@@ -206,7 +206,7 @@ describe('nextEngine', () => {
     test('a page never read is unread with its reason when the engine is lost, or answers a shape this desktop cannot read', () => {
         // Given - a page asked of an engine that is lost, and one asked of an engine that answers an older shape
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
+        const engine = nextEngine(on.transport, on.timer, 'Spwn');
         const lost: PageRead[] = [];
         const unreadable: PageRead[] = [];
         engine.read('machine/load', {}, (read) => {
@@ -234,7 +234,7 @@ describe('nextEngine', () => {
     test('a refused page is unread by its code and sentence, and a page never read keeps nothing', () => {
         // Given - a page the engine refuses, and one it never answers
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
+        const engine = nextEngine(on.transport, on.timer, 'Spwn');
         const refused: PageRead[] = [];
         const unanswered: PageRead[] = [];
         engine.read('machine/files', {}, (read) => {
@@ -272,7 +272,7 @@ describe('nextEngine', () => {
     test('a call is made once as its document declared it, with its target and the word given, and becomes what the engine said', async () => {
         // Given - the engine of this tree, and an apply, a delete with a name typed, a stop and a start its pages declare
         const on = bench();
-        const engine = nextEngine(on.transport, on.timer);
+        const engine = nextEngine(on.transport, on.timer, 'Spwn');
         const applied = engine.act({
             arguments: { seen: '6f5fd6b874e3a3ad' },
             call: 'machinefile.apply',
@@ -349,7 +349,7 @@ describe('nextEngine', () => {
     test('a name typed for a call made on nothing named is its argument and its word', async () => {
         // Given - a move whose plugin's name was typed in its sheet
         const on = bench();
-        const moved = nextEngine(on.transport, on.timer).act({
+        const moved = nextEngine(on.transport, on.timer, 'Spwn').act({
             arguments: { machine: 'dev', plugin: 'npm' },
             call: 'shelf.move',
             confirmed: { kind: 'name', name: 'npm' },
@@ -369,7 +369,7 @@ describe('nextEngine', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();
         const lists: unknown[] = [];
-        const stop = nextEngine(on.transport, on.timer).list((pages) => {
+        const stop = nextEngine(on.transport, on.timer, 'Spwn').list((pages) => {
             lists.push(pages);
         });
         on.asked[0]?.tell(line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }));

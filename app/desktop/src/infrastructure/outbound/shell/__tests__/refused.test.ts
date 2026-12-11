@@ -30,9 +30,9 @@ describe('refused', () => {
 
         // Then - each as the window reads it
         expect([
-            freshenedOf('memory.db.shape-7.20251206T101500Z.bak'),
-            freshenedOf(undefined, 'the engine holds its memory now, so nothing was moved'),
-            freshenedOf(undefined, new Error('closed')),
+            freshenedOf('memory.db.shape-7.20251206T101500Z.bak', undefined, 'Spwn'),
+            freshenedOf(undefined, 'the engine holds its memory now, so nothing was moved', 'Spwn'),
+            freshenedOf(undefined, new Error('closed'), 'Spwn'),
             freshenedOf(undefined, new Error('closed'), 'Spwn Next'),
         ]).toStrictEqual([
             { aside: 'memory.db.shape-7.20251206T101500Z.bak', state: 'aside' },
