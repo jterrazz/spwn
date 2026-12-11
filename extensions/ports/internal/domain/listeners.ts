@@ -18,16 +18,16 @@ export class Listener {
     }
 }
 
-// value: what a machine prints of its listeners, by the program that lists them on its kernel: `ss -Hltn` on Linux,
+// value: what a machine prints of its listeners, by the program that lists them on its system: `ss -Hltn` on Linux,
 // `lsof -nP -iTCP -sTCP:LISTEN -Fn` on a Mac.
 export const lists: Readonly<Record<string, readonly string[]>> = {
-    Darwin: ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'],
-    Linux: ['ss', '-Hltn'],
+    linux: ['ss', '-Hltn'],
+    macos: ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'],
 };
 
 // value: the address and port a line of a listing names, none for a line that names no listener.
-function localOf(kernel: string, line: string): string | undefined {
-    if (kernel === 'Linux') {
+function localOf(system: string, line: string): string | undefined {
+    if (system === 'linux') {
         const fields = line.split(/\s+/u).filter(Boolean);
         if (fields.length === 0) {
             return undefined;
@@ -37,10 +37,10 @@ function localOf(kernel: string, line: string): string | undefined {
         }
         return fields[3];
     }
-    if (kernel === 'Darwin') {
+    if (system === 'macos') {
         return line.startsWith('n') ? line.slice(1) : undefined;
     }
-    throw new Error(`no program lists the listeners of a kernel ${kernel}`);
+    throw new Error(`no program lists the listeners of a system ${system}`);
 }
 
 function addressOf(local: string): readonly [address: string, listened: number] {
@@ -66,10 +66,10 @@ function byBytes(one: string, other: string): number {
 // opens with `n`. An address in brackets loses them, one with a zone loses its zone, and every interface, `0.0.0.0`,
 // `::` or `*`, is written `*`. The ports come in their order, each address once; a line that names no port is an
 // error, never a port that does not listen.
-export function listeners(kernel: string, output: string): readonly Listener[] {
+export function listeners(system: string, output: string): readonly Listener[] {
     const at = new Map<number, string[]>();
     for (const line of output.split('\n').map((one) => one.trim())) {
-        const local = localOf(kernel, line);
+        const local = localOf(system, line);
         if (local === undefined) {
             continue;
         }

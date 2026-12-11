@@ -1,6 +1,6 @@
 import { background, newMachine, refusal } from '@spwn/core/engine/extensiontest';
 import type { Machine, System } from '@spwn/core/engine/extensiontest';
-import { systemsOf } from '@spwn/core/engine/extensiontest/systems';
+import { macos, systemsOf } from '@spwn/core/engine/extensiontest/systems';
 import type { Machine as Handle } from '@spwn/core/extension';
 
 import type { Ports as Answered } from '../../../contract/ports.ts';
@@ -39,7 +39,7 @@ function flaky(machine: Machine): Flaky {
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
-        facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
+        facts: machine.facts,
         guest: machine.guest,
         history: machine.history,
         home: machine.home,
@@ -66,7 +66,13 @@ function on(system: System | undefined): Flaky {
     if (system === undefined) {
         throw new Error('the harness has no such system');
     }
-    return flaky(newMachine('box', declared({ bound: unbounded, drawn })).on(system));
+    return flaky(
+        newMachine(
+            'box',
+            declared({ bound: unbounded, drawn }),
+            system.name === macos.name ? 'macos' : 'linux',
+        ).on(system),
+    );
 }
 
 function systems(

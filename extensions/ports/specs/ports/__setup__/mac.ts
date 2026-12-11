@@ -131,7 +131,7 @@ function lsof(listening: ReadonlySet<number>): string {
 
 // value: This Mac signed in to a tailnet that serves what `served` holds.
 export function signedInMac(): Mac {
-    const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }));
+    const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }), 'macos');
     const served = new Map<number, Served>();
     const listening = new Set<number>();
     const guests = new Map([
@@ -142,9 +142,6 @@ export function signedInMac(): Mac {
     let out = false;
     const run: Handle['run'] = async (_context, ...command) => {
         ran.push(command.join(' '));
-        if (command[0] === 'uname') {
-            return await Promise.resolve(said('Darwin\n'));
-        }
         if (command[0] === 'ifconfig') {
             return await Promise.resolve(said(interfaces));
         }
@@ -163,7 +160,7 @@ export function signedInMac(): Mac {
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
-        facts: () => ({ arch: '', distro: '', like: [], role: 'host', system: '', version: '' }),
+        facts: machine.facts,
         guest: () => false,
         history: machine.history,
         home: machine.home,
@@ -203,9 +200,8 @@ export function servedBy(mac: Mac): readonly string[] {
 // value: a Linux guest of the Mac, where nothing listens, with no Tailscale of its own unless `own` says what its own
 // answers to `tailscale status`; where it runs is its Mac's to say.
 export function guestOf(name: string, own?: Ran): Machine {
-    const guest = newMachine(name, declared({ bound: unbounded, drawn }))
+    const guest = newMachine(name, declared({ bound: unbounded, drawn }), 'linux')
         .hosted()
-        .answer('Linux\n', 0, 'uname', '-s')
         .answer('', 0, 'ss', '-Hltn');
     return own === undefined ? guest : guest.answer(own.output, own.exit, 'tailscale', 'status');
 }

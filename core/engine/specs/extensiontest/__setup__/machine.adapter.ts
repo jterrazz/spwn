@@ -51,7 +51,7 @@ export class Machine implements Handle {
     #unplugged = false;
     #engine = 0;
     #guest = false;
-    #says = '';
+    readonly #says: string;
     #called = '';
     #turned: boolean | undefined;
     #declared: boolean | undefined;
@@ -63,9 +63,10 @@ export class Machine implements Handle {
     #fails: Error | undefined;
     #port: RootPort | undefined;
 
-    constructor(name: string, of: Extension) {
+    constructor(name: string, of: Extension, says = '') {
         this.#name = name;
         this.#of = of;
+        this.#says = says;
     }
 
     // value: the name This Mac's first run gave it, for a machine of the proofs named This Mac: the name a call that
@@ -125,13 +126,6 @@ export class Machine implements Handle {
     // value: the machine the engine runs on, as that process; a machine of the kit is one it does not run on until told.
     hosting(engine: number): this {
         this.#engine = engine;
-        return this;
-    }
-
-    // value: the system the machine said it is when the engine last read it, as its facts name it; a machine of the kit
-    // names none until told, as one the engine never read and whose record holds none.
-    says(system: string): this {
-        this.#says = system;
         return this;
     }
 
@@ -300,6 +294,7 @@ export class Machine implements Handle {
     }
 }
 
-export function newMachine(name: string, of: Extension): Machine {
-    return new Machine(name, of);
+// value: a machine of the kit whose facts name the system it says, as the engine read it; none unless told.
+export function newMachine(name: string, of: Extension, says = ''): Machine {
+    return new Machine(name, of, says);
 }

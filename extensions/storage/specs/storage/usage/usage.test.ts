@@ -26,13 +26,13 @@ describe('usage', () => {
         const images = new Images({
             folders: { '.spwn/images': [3 * 1024 * 1024, 1], '/elsewhere': [1] },
         });
-        const dev = newMachine('dev', configured).on(bootable(ubuntu));
+        const dev = newMachine('dev', configured, 'linux').on(bootable(ubuntu));
 
         // When - the default folder, a configured one, and the closed place are read
         const usage = new Disk({ bound: open, images });
         const byDefault = await said(usage.usage(context, dev));
         const system = bootable(ubuntu);
-        const elsewhere = newMachine('dev', configured)
+        const elsewhere = newMachine('dev', configured, 'linux')
             .on(system)
             .configure('images', '/elsewhere');
         const configuredFolder = await said(usage.usage(context, elsewhere));
@@ -57,7 +57,7 @@ describe('usage', () => {
         // Given - a host whose folder of images keeps 4 MB, one whose folder is closed, and a virtual machine of each
         const kept = new Images({ folders: { '.spwn/images': [4 * 1024 * 1024] } });
         const closed = new Images({ broken: true });
-        const guest = newMachine('dev', configured).on(bootable(ubuntu)).hosted();
+        const guest = newMachine('dev', configured, 'linux').on(bootable(ubuntu)).hosted();
 
         // When - the virtual machine is read beside each host
         const beside = await said(new Disk({ bound: open, images: kept }).usage(context, guest));

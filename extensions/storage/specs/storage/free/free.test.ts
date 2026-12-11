@@ -21,8 +21,7 @@ const half =
 
 // value: a machine of that name, told what its disk holds and that the free it runs ends well.
 function answered(name: string): Machine {
-    return newMachine(name, storage())
-        .answer('Linux\n', 0, 'uname', '-s')
+    return newMachine(name, storage(), 'linux')
         .answer(half, 0, 'df', '-Pk', '/')
         .answer(
             '',
@@ -88,7 +87,7 @@ describe('free', () => {
         const freed = {
             answer: '{"machine":"This Mac","free":5120}\n',
             exit: 0,
-            ran: [macLine, 'uname -s', 'df -Pk /'],
+            ran: [macLine, 'df -Pk /'],
             refused: '',
         };
         const refused = { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' };
@@ -115,7 +114,7 @@ describe('free', () => {
         const freed = {
             answer: '{"machine":"dev","free":5120}\n',
             exit: 0,
-            ran: [line, 'uname -s', 'df -Pk /'],
+            ran: [line, 'df -Pk /'],
             refused: '',
         };
         expect(said).toStrictEqual([
