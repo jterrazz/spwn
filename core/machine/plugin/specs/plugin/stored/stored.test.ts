@@ -4,10 +4,12 @@ import { join } from 'node:path';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
-import { systemOf } from '../../../internal/application/reading.ts';
+import { noSystem } from '../../../contract/modes.ts';
+import { systemOf } from '../../../internal/application/system.ts';
 import { brings, choose, way } from '../../../internal/domain/method.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
@@ -67,5 +69,43 @@ describe('stored', () => {
 
         // Then - the Mac with Homebrew has both ways, the other none
         expect(systems.map((one) => one.ways)).toStrictEqual([['cask', 'formula'], []]);
+    });
+
+    // invariant: a machine's system is the one its facts name, its record's where it never answered, never the guess a
+    // probe makes: a Mac at its login window, whose agent answers no command, is a Mac (amendment 221, open item).
+    test('a Mac whose facts name it a Mac is a Mac, though it answers no command', async () => {
+        // Given - a Mac whose record names it so, at its login window: no command answers, uname among them
+        const part = compose({ shelf: new Shelf() });
+        const silent = newMachine('mac', part).answer('', 1, 'uname', '-s');
+        const mac = { ...silent, facts: () => ({ ...silent.facts(), system: 'macos' }) };
+
+        // When - it is read for the plan
+        const system = await systemOf(background(), mac);
+
+        // Then - a Mac, with no way of Homebrew it could not read
+        expect([system.os, system.ways]).toStrictEqual(['macos', []]);
+    });
+
+    // invariant: a machine whose facts name no system and that does not say its kernel is refused by name, never read
+    // as Linux (amendment 221, open item).
+    test('a machine that names no system and says no kernel is refused, never read as Linux', async () => {
+        // Given - a machine whose facts name no system, whose uname answers nothing, and one that says Linux
+        const part = compose({ shelf: new Shelf() });
+        const silent = newMachine('dev', part).answer('', 1, 'uname', '-s');
+        const linux = newMachine('box', part).answer('Linux\n', 0, 'uname', '-s');
+
+        // When - each is read for the plan
+        const refused = await systemOf(background(), silent).then(
+            () => undefined,
+            (error: unknown) => held(error),
+        );
+        const read = await systemOf(background(), linux);
+
+        // Then - the silent one refused as no system, by its name; the one that says Linux is Linux
+        expect([refused?.mode.code, refused?.message.includes('dev'), read.os]).toStrictEqual([
+            noSystem.code,
+            true,
+            'linux',
+        ]);
     });
 });

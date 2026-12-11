@@ -223,6 +223,32 @@ describe('facts', () => {
         ]);
     });
 
+    // invariant: a guest that does not answer within its time has its command stopped, and says the system its record
+    // holds, never waits on, never no system: a Mac at its login window answers nothing (amendment 221, open item).
+    test('a guest that answers nothing in its time is stopped, and every part is handed the system its record holds', async () => {
+        // Given - a Mac guest whose command never ends until it is stopped, recorded as a Mac, given 20 ms to answer
+        const stopped: boolean[] = [];
+        const known = new Known({
+            recorded: async () => await Promise.resolve('macos'),
+            run: async (context) =>
+                await new Promise((_resolve, reject) => {
+                    context.signal.addEventListener('abort', () => {
+                        stopped.push(true);
+                        reject(new Error('stopped'));
+                    });
+                }),
+            shelf: inProcess,
+            within: 20,
+        });
+
+        // When - a part that adapts reads it, and one that does not is handed what it is
+        const read = await known.of(background(), 'mac');
+        const handed = await known.seen(background(), 'mac', false);
+
+        // Then - its command was stopped, and both say its record's system, never none
+        expect([stopped, read.system, handed.system]).toStrictEqual([[true], 'macos', 'macos']);
+    });
+
     test('what a machine says is kept under its creation, so a machine made again under its name reads none of it', async () => {
         // Given - a Debian guest `dev` made at 09:00, then made again at 10:00 and silent, each read by a new engine
         const context = background();
