@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Reached } from '../../../../application/gateway/shell.ts';
 import { framed } from '../framed.ts';
+import { guided } from '../guide.ts';
 import {
     actions,
     apple,
@@ -94,6 +95,26 @@ describe('guide', () => {
                 },
                 unnamed: false,
             });
+        },
+    );
+
+    // invariant: the saved line of the name step names the app in the window's words and the Mac as the owner typed it:
+    // invariant: a Mac named Spwn on Spwn Next stays Spwn (NEXT-NAMES read finding 4).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: the name step says the name the owner typed as typed, beside the name of the app',
+        (app) => {
+            // Given - the name step of the channel's app, once this Mac was named with the product's word
+            const step = guided('around/guide/name', {
+                app,
+                mac: undefined,
+                named: 'Spwn',
+                permissions: 'unread',
+            });
+
+            // Then - the app is named by its name, and the Mac by the owner's
+            expect(step === undefined ? undefined : detail({ document: step, state: 'read' })).toBe(
+                `Saved: ${app} calls this Mac Spwn.`,
+            );
         },
     );
 

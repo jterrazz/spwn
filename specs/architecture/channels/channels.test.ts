@@ -237,6 +237,33 @@ describe('channels', () => {
         ).toHaveLength(1);
     });
 
+    // invariant: every bundle a script builds, the build of development included, has macOS show the Local Network
+    // invariant: prompt in its own name, said before it is signed (plan amendment 191, NEXT-NAMES read finding 5).
+    test('each bundle a script builds says the Local Network prompt in its own name before it is signed', () => {
+        // Given - the scripts that build a bundle, each with the name it builds the bundle under
+        const built = [
+            ['build-app.sh', '$SPWN_APP'],
+            ['build-dev.sh', '$name'],
+        ].map(([script, name]) => {
+            const lines = (
+                filesOnDisk(root).read(`app/desktop/specs/bench/${script ?? ''}`) ?? ''
+            ).split('\n');
+            const said = lines.findIndex(
+                (line) =>
+                    line ===
+                    `plutil -replace NSLocalNetworkUsageDescription -string "${name ?? ''}\${sentence#Spwn}" "$app/Contents/Info.plist"`,
+            );
+            const signed = lines.findIndex((line) => line.includes('make -s sign-app'));
+            return [script, said !== -1 && said < signed];
+        });
+
+        // Then - each says it, before its signature
+        expect(built).toStrictEqual([
+            ['build-app.sh', true],
+            ['build-dev.sh', true],
+        ]);
+    });
+
     test("the bundle's names are the channel's, handed by the build, and no file of the app holds them", () => {
         // Given - the configuration of Tauri, read as it is
         const conf: unknown = JSON.parse(

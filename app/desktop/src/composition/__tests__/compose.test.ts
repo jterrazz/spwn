@@ -173,6 +173,47 @@ describe('compose', () => {
         },
     );
 
+    // invariant: a release says what the engine it starts did in the name of the app its shell names, through the
+    // invariant: engine's act and never beside it: setting this Mac up names Spwn Next on next (NEXT-NAMES read
+    // invariant: finding 2).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: a release says the setup its engine made in the name of the app its shell names',
+        async (app) => {
+            // Given - the shell of the channel's app, and a release whose engine answers the setup
+            const shell: Shell = {
+                allow: () => undefined,
+                app,
+                drawn: () => undefined,
+                keep: () => undefined,
+                kept: () => undefined,
+                system: 'macos',
+            };
+            const engine = chosen(launched('release', []), undefined, {
+                shell,
+                transport: (_call, _input, heard) => {
+                    queueMicrotask(() => {
+                        heard({ kind: 'line', line: JSON.stringify({ answer: {} }) });
+                    });
+                    return () => undefined;
+                },
+                work,
+            });
+
+            // When - Set up this Mac is pressed
+            const setUp = await engine.act({
+                arguments: {},
+                call: 'setup.own',
+                confirmed: { kind: 'yes' },
+            });
+
+            // Then - the window says the setup in the app's name
+            expect(setUp).toStrictEqual({
+                says: `Set up: ${app} runs machines of its own in this account.`,
+                state: 'done',
+            });
+        },
+    );
+
     test('says no engine answers, and where, when none is there', () => {
         // Given - no engine answering at the place the desktop asks
         const desktop = followed(saying({ at: '/Users/you/engine.sock', state: 'absent' }));
