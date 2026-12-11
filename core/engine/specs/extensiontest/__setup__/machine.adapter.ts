@@ -51,6 +51,7 @@ export class Machine implements Handle {
     #unplugged = false;
     #engine = 0;
     #guest = false;
+    #says = '';
     #called = '';
     #turned: boolean | undefined;
     #declared: boolean | undefined;
@@ -127,6 +128,13 @@ export class Machine implements Handle {
         return this;
     }
 
+    // value: the system the machine said it is when the engine last read it, as its facts name it; a machine of the kit
+    // names none until told, as one the engine never read and whose record holds none.
+    says(system: string): this {
+        this.#says = system;
+        return this;
+    }
+
     // value: a virtual machine a Mac runs; a machine of the kit is a computer of its own until told.
     hosted(): this {
         this.#guest = true;
@@ -152,7 +160,7 @@ export class Machine implements Handle {
 
     readonly guest = (): boolean => this.#guest;
 
-    readonly facts: Handle['facts'] = () => roleOnly(this.#guest);
+    readonly facts: Handle['facts'] = () => ({ ...roleOnly(this.#guest), system: this.#says });
     readonly address = async (context: Context, machine: string): Promise<string> =>
         await scoped(this.#of, this.#door()).address(context, machine);
 
