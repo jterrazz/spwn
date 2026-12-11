@@ -62,7 +62,7 @@ function quitting(calls: Call[]): Engine {
     };
 }
 
-describe('composed', () => {
+describe('compose', () => {
     // invariant: the window compose opens asks each call's question in the name of the app its shell names: the
     // invariant: release's Spwn asks "Quit Spwn?", next's Spwn Next asks "Quit Spwn Next?" (plan amendment 191,
     // invariant: NEXT-NAMES read finding 1).
