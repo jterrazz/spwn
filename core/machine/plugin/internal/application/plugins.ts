@@ -17,13 +17,14 @@ import { acted, afresh, still } from './exact.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
-import { read, recordsOf, systemOf } from './reading.ts';
+import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, finished, run } from './running.ts';
 import type { Carried } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
 import { cut, movedTo, put, settle } from './settling.ts';
+import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
 function words(given: string): readonly string[] {
@@ -262,7 +263,7 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const to = methodTo(app, input, await systemOf(context, machine));
+        const to = methodTo(app, input, await systemOf(context, machine, this.#handed.wait));
         const by = way(to);
         const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(

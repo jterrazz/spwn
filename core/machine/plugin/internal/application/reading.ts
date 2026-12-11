@@ -8,15 +8,19 @@ import type { System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
 import { named, quoted } from '../domain/places.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
+import { systemOf } from './system.ts';
+import type { Waiting } from './system.ts';
 
 // value: what the brick is handed: the Library, the records, the port of root of each machine, the guard that says
-// whether a program reaches root by itself, and the confinement a script that is no admin step runs under on a Mac.
+// whether a program reaches root by itself, the confinement a script that is no admin step runs under on a Mac, and
+// the kernel's wait a probe of a machine's system is timed by.
 export type Handed = {
     readonly library: Library;
     readonly records: Records;
     readonly root: Root | undefined;
     readonly escalates: ((program: string) => boolean) | undefined;
     readonly confine: ((argv: readonly string[]) => readonly string[]) | undefined;
+    readonly wait: Waiting;
 };
 
 // value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, and the
@@ -57,18 +61,6 @@ export async function recordsOf(
         }
     }
     return records;
-}
-
-// invariant: a machine is a Mac when its kernel says Darwin, and Homebrew's two ways, casks and formulae, are its ways
-// when brew answers; any other is a Linux of the Debian family, the system every guest Spwn makes runs, whose way is
-// apt.
-export async function systemOf(context: Context, machine: Machine): Promise<System> {
-    const ran = await machine.run(context, 'uname', '-s');
-    if (ran.output.trim() !== 'Darwin') {
-        return { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
-    }
-    const listed = await machine.run(context, 'brew', 'list', '--cask').catch(() => undefined);
-    return { families: [], os: 'macos', ways: listed?.exit === 0 ? ['cask', 'formula'] : [] };
 }
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
@@ -271,7 +263,7 @@ export async function read(
     machine: Machine,
     asked: { readonly wanted: readonly string[]; readonly requiring: boolean },
 ): Promise<readonly Chosen[]> {
-    const system = await systemOf(context, machine);
+    const system = await systemOf(context, machine, handed.wait);
     const loads = new Map<string, Loaded>();
     let all: Error | Listing | undefined;
     for (;;) {

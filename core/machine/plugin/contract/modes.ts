@@ -29,6 +29,13 @@ export const noMethod = new Mode({
     when: 'the app of the plugin has no method for the system of the machine',
 });
 
+export const noSystem = new Mode({
+    code: 'plugins.no-system',
+    repair: 'check that `machines list` shows it running and that `machines exec` reaches it, then run it again',
+    type: failed,
+    when: 'the system of the machine is named by none of its facts and it did not say its kernel in time',
+});
+
 export const recordUnreadable = new Mode({
     code: 'plugins.record-unreadable',
     repair: 'run `spwn memory dump` to read the record, then remove the plugin again',

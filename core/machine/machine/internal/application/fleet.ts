@@ -207,7 +207,7 @@ function fleetOf(
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {
             const record = await machines.machine(context, name, true);
-            return record.system ?? '';
+            return record.build === true ? '' : (record.system ?? '');
         },
     };
 }

@@ -200,6 +200,7 @@ function spaced(grounds: Grounds): Spaces {
                 escalates,
                 root: ported,
                 shelf: given.shelf,
+                wait: grounds.hosting.wait,
             });
             // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
             const installing = plugins.keys?.find((key) => key.name === 'plugins');

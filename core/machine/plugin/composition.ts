@@ -44,7 +44,7 @@ export const carried: Carry = carriedOf(store.name);
 // a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the
 // creation of the machine a word names, which every record is kept under, the port of root of each machine,
 // the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
-// script that is no admin step runs under on a Mac.
+// script that is no admin step runs under on a Mac; and the kernel's wait, which times a probe of a machine's system.
 export type Given = {
     readonly born?: Born | undefined;
     readonly plugin?: Read | undefined;
@@ -55,6 +55,7 @@ export type Given = {
     readonly root?: Root | undefined;
     readonly escalates?: ((program: string) => boolean) | undefined;
     readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
+    readonly wait?: ((ms: number, cancelled?: AbortSignal) => Promise<void>) | undefined;
 };
 
 // value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
@@ -105,6 +106,7 @@ export function compose(given: Given): Extension {
         library: files(given.plugin, given.plugins, given.file, given.pack),
         records: installs(open(store, installDocument, given.shelf), given.born),
         root: given.root,
+        wait: given.wait,
     };
     const plugins = new Plugins(handed);
     return {

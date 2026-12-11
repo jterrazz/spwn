@@ -62,7 +62,7 @@ export type Fleet = Partial<Reached> & {
     // amendment 151); none says it holds none.
     readonly sized?: (context: Context, machine: string) => Promise<Sized>;
     // value: the system a machine runs, `linux` or `macos`, as its record holds it: what a machine never read is taken
-    // to run (plan amendment 159); none says the record holds none.
+    // to run (plan amendment 159); none says the record holds none, as a build guest's, whose record never reads it.
     readonly system?: (context: Context, machine: string) => Promise<string>;
     // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
     readonly unled?: (context: Context) => Promise<void>;

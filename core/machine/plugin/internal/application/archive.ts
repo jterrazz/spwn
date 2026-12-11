@@ -24,13 +24,14 @@ async function removed(context: Context, machine: Machine, at: string): Promise<
 }
 
 // value: the folder of a plan's own, made by `mktemp -d` as the user, holding apt's archive refreshed into it; one
-// whose refresh failed is removed before the refusal.
+// whose refresh failed is removed before the refusal. A machine its `mktemp` cannot reach, the first command a plan of
+// a Linux runs there, is said as the run refused it (a stopped machine, `machine.not-running`), never as a step.
 async function made(context: Context, machine: Machine, plugin: string): Promise<string> {
     const said = `${plugin}: apt's archive could not be read as the user`;
-    const ran = await machine.run(context, 'mktemp', '-d').catch(() => undefined);
-    const at = ran?.exit === 0 ? ran.output.trim() : '';
+    const ran = await machine.run(context, 'mktemp', '-d');
+    const at = ran.exit === 0 ? ran.output.trim() : '';
     if (!temporary.test(at) || at.split('/').includes('..')) {
-        throw stepFailed.of(`${said}: mktemp -d (exit ${String(ran?.exit ?? 1)})`);
+        throw stepFailed.of(`${said}: mktemp -d (exit ${String(ran.exit)})`);
     }
     const steps: readonly (readonly string[])[] = [
         ['mkdir', '-p', `${at}/lists/partial`, `${at}/cache/archives/partial`],

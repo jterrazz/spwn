@@ -83,9 +83,16 @@ export function factsOf(role: Role, answer: string, recorded: string): Traits {
     };
 }
 
+// value: how long a guest is given to answer the one command, in milliseconds: one whose agent cannot answer, a Mac at
+// its login window with nobody's session open, has the command stopped then and what it started killed, and keeps what
+// it said last or the system its record holds.
+export const answering = 10_000;
+
 // value: what the facts of a machine are read with: a command run on it, the system its record holds (empty where it
-// holds none), and the memory's shelf, opened once the memory is.
+// holds none), the memory's shelf, opened once the memory is, and how long a guest is given to answer, `answering`
+// unless a proof hands a shorter time.
 export type Reading = {
+    readonly within?: number;
     readonly creation?: (context: Context, machine: string) => Promise<string>;
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
     readonly recorded: (context: Context, machine: string) => Promise<string>;
@@ -161,7 +168,15 @@ export class Known {
 
     async #answer(context: Context, machine: string): Promise<string> {
         if (machine !== thisMac) {
-            const ran = await this.#reading.run(context, machine, asked);
+            const within = this.#reading.within ?? answering;
+            const ran = await this.#reading.run(
+                {
+                    signal: AbortSignal.any([context.signal, AbortSignal.timeout(within)]),
+                    values: context.values,
+                },
+                machine,
+                asked,
+            );
             return ran.output;
         }
         const [kernel, arch, version] = await Promise.all(
@@ -211,9 +226,13 @@ export class Known {
         this.#asked.delete(machine);
     }
 
-    // invariant: a part that adapts is handed what the machine says, read; any other what it said, never asking it.
+    // invariant: a part that adapts is handed what the machine says, read; any other what it said, never asking it, and
+    // where it said nothing while the engine runs, what it said last or the system its record holds, never no system.
     async seen(context: Context, machine: string, adapts: boolean): Promise<Traits> {
-        return adapts ? await this.of(context, machine) : this.held(machine);
+        if (adapts) {
+            return await this.of(context, machine);
+        }
+        return this.#said.get(machine) ?? (await this.#kept(context, machine));
     }
 
     // invariant: what a machine said while the engine runs, never asking it; its role alone where it was not read.
