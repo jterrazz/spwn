@@ -168,6 +168,49 @@ describe('bridged', () => {
         ]).toStrictEqual([1, true, true, true, true, [behind]]);
     });
 
+    test('a machine seen only at a link-local address after its boot is stopped machine.unreached, in words that name it self-assigned, never dialed there', async () => {
+        // Given - a table that holds, after the boot, only the address the guest gave itself, and a window of 1.5 s
+        const tables = [[left], [left, { address: '169.254.6.195', expires: 1200 }]];
+
+        // When - dev is started
+        const { dialed, listed, told } = await started(tables, { reached: 1500 });
+
+        // Then - unreached, naming the self-assigned address after the wait, and stopped; never dialed on the network
+        expect([
+            told[0],
+            told[2].startsWith('machine.unreached: '),
+            told[2].includes('waited 1.5 s after its boot onto the network'),
+            told[2].includes('hypervisor.self-assigned: dev at 169.254.6.195'),
+            listed.includes('"state":"stopped"'),
+            dialed,
+        ]).toStrictEqual([1, true, true, true, true, [behind]]);
+    });
+
+    test('a second machine started onto the Wi-Fi while one runs bridged there is refused machine.crowded, and nothing of it boots', async () => {
+        // Given - dev runs bridged onto en0, which is the Mac's Wi-Fi, and a second machine of the same image
+        const tables = [[left], [left, { address: fresh, expires: 1200 }]];
+        const { technology, words } = await started(tables);
+        technology.near.wifi.add('en0');
+        await words.told(context, ['machines', 'create', 'bench', '--image', 'base']);
+        const before = technology.asked().length;
+
+        // When - bench is started
+        const told = await words.told(context, ['machines', 'start', 'bench']);
+
+        // Then - refused, naming dev and en0; nothing booted, dev still bridged
+        expect([
+            told[0],
+            told[2].startsWith('machine.crowded: '),
+            told[2].includes('dev already runs bridged onto en0'),
+            technology
+                .asked()
+                .slice(before)
+                .filter((one) => / bench/u.test(one) && !one.startsWith('exec ')),
+            technology.where('bench'),
+            technology.where('dev'),
+        ]).toStrictEqual([2, true, true, [], '', 'en0']);
+    });
+
     test('a machine whose fresh address never answers a dial within the window is stopped machine.unreached, saying the last dial', async () => {
         // Given - a fresh entry at once, a guest whose ssh never answers, and a window of 1.5 s
         const tables = [[left], [left, { address: fresh, expires: 1200 }]];

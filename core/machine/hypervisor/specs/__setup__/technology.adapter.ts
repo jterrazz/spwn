@@ -296,4 +296,5 @@ export class Technology implements Port {
     async interface(): Promise<string> {
         return await Promise.resolve(this.#onto);
     }
+    readonly wireless: Port['wireless'] = async (_, onto) => await this.near.wireless(onto);
 }

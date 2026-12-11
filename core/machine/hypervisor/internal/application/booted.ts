@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { unbridged } from '../../contract/modes.ts';
-import { fresh } from '../domain/fresh.ts';
+import { crowded, selfAssigned, unbridged } from '../../contract/modes.ts';
+import { fresh, linkLocal } from '../domain/fresh.ts';
 import type { Neighbour } from '../domain/fresh.ts';
 import type { Technology } from './gateway/technology.ts';
 
@@ -33,13 +33,45 @@ export async function beforeBoot(
 // value: the boots onto the network the engine made, held in its memory alone, one per guest, the last.
 export class Booted {
     readonly #boots = new Map<string, Boot>();
+    readonly #onNetwork = new Set<string>();
 
     made(name: string, boot: Boot): void {
         this.#boots.set(name, boot);
+        this.#onNetwork.add(name);
+    }
+
+    // value: a guest an earlier engine booted onto the network, found running there as this one opened.
+    found(name: string): void {
+        this.#onNetwork.add(name);
     }
 
     forget(name: string): void {
         this.#boots.delete(name);
+        this.#onNetwork.delete(name);
+    }
+
+    // invariant: a Mac on Wi-Fi bridges its guests through one address of its own, and its network leases one guest at
+    // a time through it (2026-12-11: a second guest bridged onto the mini's Wi-Fi only ever gave itself 169.254/16,
+    // and was leased the moment the first stopped). So a guest is refused onto a Wi-Fi interface while another guest
+    // this engine knows on the network runs, before anything boots; an interface that is not Wi-Fi, or whose kind
+    // cannot be read, refuses nothing here.
+    async alone(
+        context: Context,
+        technology: Technology,
+        guest: { readonly name: string; readonly onto: string },
+    ): Promise<void> {
+        const { name, onto } = guest;
+        const others = [...this.#onNetwork].filter((one) => one !== name);
+        if (others.length === 0 || !(await technology.wireless(context, onto))) {
+            return;
+        }
+        const guests = await technology.guests(context);
+        const beside = others.filter((one) =>
+            guests.some((running) => running.name === one && running.running),
+        );
+        if (beside.length > 0) {
+            throw crowded.of(`${name}: ${beside.join(', ')} already runs bridged onto ${onto}`);
+        }
     }
 
     // invariant: a guest this engine booted onto the network is located only at an entry of its own hardware address
@@ -48,7 +80,8 @@ export class Booted {
     // guest is found stopped, by the engine or by its own shutdown; the table is read again at each asking, and where it
     // no longer holds that address alive, the address is probed once before it is answered, so the Mac asks the wire for
     // it again (plan amendment 212). The address proves nothing, the host key that answers at it does. A guest it did
-    // not boot there is undefined.
+    // not boot there is undefined. An entry of 169.254/16 is never that address: a guest newer than its boot only there
+    // leased nothing, and is `self-assigned` until it leases (2026-12-11, the mini's Wi-Fi).
     async located(
         context: Context,
         technology: Technology,
@@ -66,9 +99,23 @@ export class Booted {
         const now = await technology.neighbours(context, name, boot.onto);
         const { kept } = boot;
         if (kept === undefined) {
-            const found = fresh(boot.atBoot, now, (Date.now() - boot.at) / 1000);
+            const since = (Date.now() - boot.at) / 1000;
+            const found = fresh(
+                boot.atBoot,
+                now.filter((entry) => !linkLocal(entry.address)),
+                since,
+            );
             if (found !== '') {
                 boot.kept = found;
+                return found;
+            }
+            const self = fresh(
+                boot.atBoot,
+                now.filter((entry) => linkLocal(entry.address)),
+                since,
+            );
+            if (self !== '') {
+                throw selfAssigned.of(`${name} at ${self}`);
             }
             return found;
         }

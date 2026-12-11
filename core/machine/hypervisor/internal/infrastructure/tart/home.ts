@@ -16,6 +16,9 @@ export const route = '/sbin/route';
 // value: the program that says the Mac's table of neighbours, by its absolute path.
 export const neighbour = '/usr/sbin/arp';
 
+// value: the program that lists the Mac's hardware ports, by its absolute path.
+export const ports = '/usr/sbin/networksetup';
+
 // value: the program that asks an address for an echo, by its absolute path.
 export const echo = '/sbin/ping';
 

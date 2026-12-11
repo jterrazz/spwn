@@ -82,6 +82,26 @@ export async function probed(
 }
 
 // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has none.
+// invariant: an interface is the Mac's Wi-Fi only where `networksetup -listallhardwareports` names it the device of a
+// port called `Wi-Fi`; any other port, or an interface it does not list, is none.
+export function wirelessIn(ports: string, onto: string): boolean {
+    let port = '';
+    for (const line of ports.split('\n').map((one) => one.trim())) {
+        if (line.startsWith('Hardware Port: ')) {
+            port = line.slice('Hardware Port: '.length).trim();
+        } else if (line.startsWith('Device: ') && line.slice('Device: '.length).trim() === onto) {
+            return port === 'Wi-Fi';
+        }
+    }
+    return false;
+}
+
+// value: whether the interface given is the Mac's Wi-Fi; a list of ports the system's program cannot give is none.
+export async function wirelessOnto(context: Context, runs: Runs, onto: string): Promise<boolean> {
+    const ran = await runs.ports(context);
+    return ran.exit === 0 && wirelessIn(ran.output, onto);
+}
+
 export async function routedOnto(context: Context, runs: Runs): Promise<string> {
     const ran = await runs.route(context);
     if (ran.exit !== 0) {

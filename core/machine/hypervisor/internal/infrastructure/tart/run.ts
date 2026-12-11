@@ -6,7 +6,7 @@ import type {
     Runner,
 } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { echo, environment, neighbour, route } from './home.ts';
+import { echo, environment, neighbour, ports, route } from './home.ts';
 import { held } from './installed.ts';
 import type { On } from './installed.ts';
 import { refusal } from './said.ts';
@@ -75,6 +75,15 @@ export class Runs {
             args: ['-n', 'get', 'default'],
             env: environment(this.folder),
             program: route,
+        });
+    }
+
+    // value: the Mac's hardware ports and the device of each, by the system's own program.
+    async ports(context: Context): Promise<Ran> {
+        return await this.#runner.run(context, {
+            args: ['-listallhardwareports'],
+            env: environment(this.folder),
+            program: ports,
         });
     }
 

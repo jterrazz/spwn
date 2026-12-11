@@ -4,12 +4,8 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import {
-    running as guestRunning,
-    unlocked as guestUnlocked,
-    unaddressed,
-} from '../../../../hypervisor/contract/modes.ts';
-import { noMachine, running, unlocked } from '../../../contract/modes.ts';
+import { running as guestRunning } from '../../../../hypervisor/contract/modes.ts';
+import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed } from '../../domain/machine.ts';
@@ -22,6 +18,7 @@ import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { fingerprint, lockdown, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
+import { refusedOnto } from './onto.ts';
 import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
@@ -165,9 +162,7 @@ export class Host {
                     shares: shared.shares,
                 })
                 .catch((error: unknown) => {
-                    throw is(error, guestUnlocked) || is(error, unaddressed)
-                        ? unlocked.because(name, error)
-                        : error;
+                    throw refusedOnto(name, error);
                 });
             this.onNetwork.opened(name);
             await still(context, shared, at);

@@ -6,6 +6,11 @@ export type Neighbour = { readonly address: string; readonly expires: number };
 // answered again.
 const slack = 1;
 
+// invariant: an address of 169.254/16 is one a guest gave itself when no server leased it one, never a lease.
+export function linkLocal(address: string): boolean {
+    return address.startsWith('169.254.');
+}
+
 // invariant: a guest booted onto the network is at an address newer than its boot only where the table read after
 // the boot holds an entry alive for it that the table read at the boot did not hold alive: no entry of that address
 // stood, or the one that stood was expired, or its time left grew past what the one that stood had left less the
