@@ -2,7 +2,6 @@ import { historyOf, remember } from '../../../../extension/bind.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
-import { withheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { follows, night as nightDocument, nights } from '../../contract/documents.ts';
@@ -153,13 +152,11 @@ export class Machinefiles {
     }
 
     // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
-    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), and the night is written
-    // before anything runs, so a night that fails is not run again at the next beat. What it runs is the plan of the
-    // file the machine follows, as `machinefile plan` answers it then, and nothing is taken back; a plan with an admin
-    // step runs nothing at night, since nobody is there to give the rights. Nor is anybody there to give the word: the
-    // night withholds it before it plans, whatever the beat that runs it was given (`engine beat --yes` included).
-    async nightly(beaten: Context, machine: Machine, at: Date): Promise<void> {
-        const context = withheld(beaten);
+    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), the night written before
+    // anything runs, so a night that fails is not run again. It runs the plan of the followed file, as a plan answers
+    // it then, with no word whatever its beat was given (the job withholds it), and takes nothing back; a plan with an
+    // admin step runs nothing at night, since nobody is there to give the rights.
+    async nightly(context: Context, machine: Machine, at: Date): Promise<void> {
         const last = await lastFollowed(context, machine);
         const hour = last.nightly ?? '';
         if (last.file === '' || hour === '') {

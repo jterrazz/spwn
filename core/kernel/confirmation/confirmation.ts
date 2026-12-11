@@ -47,8 +47,7 @@ export function isGiven(context: Context): boolean {
     return value(context, givenKey) === true;
 }
 
-// invariant: a run nobody watches, as the night's, holds no word, whatever the call that started it was given: neither
-// `--yes` nor a name typed again reaches it.
+// invariant: a run nobody watches, as the night's, holds no word, whatever its call was given.
 export function withheld(context: Context): Context {
     return withValue(withValue(context, givenKey, false), namedKey, undefined);
 }
