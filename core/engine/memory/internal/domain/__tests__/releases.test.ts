@@ -200,7 +200,44 @@ describe('releases', () => {
         }
 
         // Then - the steps of fleet-source and formula ran, and they wrote and deleted nothing
-        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([3, []]);
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([4, []]);
+    });
+
+    test('the step of bench-nat follows forget-on-delete and rewrites no row: a machine record that says no network reads bridged as it is', () => {
+        // Given - the rows of a memory of forget-on-delete: a machine made bridged, which its record says nothing of
+        const machine = new TextEncoder().encode(
+            '{"kind":"machine-record","id":"development-macos","name":"development-macos","image":"macos-xcode","system":"macos","made":"2026-12-07T10:00:00Z"}',
+        );
+        const written: string[] = [];
+        const listed: string[] = [];
+
+        // When - every step from forget-on-delete's stamp runs over them
+        const steps = stepsFrom(1_665_863_805, releases);
+        for (const step of steps) {
+            step({
+                all: () => [],
+                delete: (store, key) => {
+                    written.push(`delete ${store} ${key}`);
+                },
+                list: (store) => {
+                    listed.push(store);
+                    return store === 'machine.machines'
+                        ? [{ document: machine, key: 'development-macos', store }]
+                        : [];
+                },
+                put: (store, key) => {
+                    written.push(`put ${store} ${key}`);
+                },
+            });
+        }
+
+        // Then - bench-nat is the head, its one step read the machines and wrote and deleted nothing
+        expect([releases.at(-1)?.release, steps.length, listed, written]).toStrictEqual([
+            'bench-nat',
+            1,
+            ['machine.machines'],
+            [],
+        ]);
     });
 
     test('the step of formula follows fleet-source and rewrites no row: the record of an install only gained the way formula', () => {
@@ -210,9 +247,14 @@ describe('releases', () => {
         // When - the steps from fleet-source's stamp are read
         const steps = stepsFrom(731_968_855, releases);
 
-        // Then - formula is appended after fleet-source, then forget-on-delete, each with its one step
-        expect(after.slice(-3)).toStrictEqual(['fleet-source', 'formula', 'forget-on-delete']);
-        expect(steps).toHaveLength(2);
+        // Then - formula is appended after fleet-source, then forget-on-delete and bench-nat, each with its one step
+        expect(after.slice(-4)).toStrictEqual([
+            'fleet-source',
+            'formula',
+            'forget-on-delete',
+            'bench-nat',
+        ]);
+        expect(steps).toHaveLength(3);
     });
 
     test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted, even where a live machine took its name', () => {

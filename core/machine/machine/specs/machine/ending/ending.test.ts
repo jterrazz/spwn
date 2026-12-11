@@ -63,6 +63,7 @@ const ordered = (name: string, image: string, disk: number, ephemeral = false): 
     image,
     mounts: [],
     name,
+    network: 'nat',
     size: { cpus: 0, disk, memory: 0 },
 });
 

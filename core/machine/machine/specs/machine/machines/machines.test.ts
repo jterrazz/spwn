@@ -142,6 +142,7 @@ const lines = [
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
     'machines.create | machine.bad-size | onHost | machines create box --image base --memory 8X | 2 |  | machine.bad-size: 8X',
     'machines.create | machine.bad-mount | onHost | machines create box --image base --mount .ssh | 2 |  | machine.bad-mount: .ssh',
+    'machines.create | machine.bad-network | onHost | machines create box --image base --network wifi | 2 |  | machine.bad-network: wifi',
     'machines.create | machine.small-disk | onHost | machines create box --image base --disk 10G | 2 |  | machine.small-disk: box: 10G asked, 50G at least',
     'machines.create | done, a throwaway | onHost | machines create tmp --image base --ephemeral | 0 | {"id":"tmp","name":"tmp","state":"stopped","disk":50,"ephemeral":true} | ',
     'machines.edit | done | onHost | machines edit dev --disk 60G | 0 | {"id":"dev","name":"dev","state":"stopped","disk":60} | ',

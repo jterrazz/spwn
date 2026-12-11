@@ -47,8 +47,8 @@ type Bridged = {
 // powers off when its shutdown runs, over the hypervisor's own sequence on a technology held in memory, opened once as
 // the engine opens it: its neighbour tables the ones given, the first read at its boot onto the network, a dial on the
 // network answered only at the fresh address once its sshd listens after the refusals given, or refused there by the
-// failure given, and the window a start onto the network waits within; dev is made, started, then listed. Each dial
-// says how many probes the technology was asked before it.
+// failure given, and the window a start onto the network waits within; dev is made bridged, started, then listed.
+// Each dial says how many probes the technology was asked before it.
 async function started(
     tables: readonly (readonly { address: string; expires: number }[])[],
     given: { readonly failure?: Error; readonly refusals?: number; readonly reached?: number } = {},
@@ -102,7 +102,15 @@ async function started(
         shelf: inProcess(),
     });
     const words = new Words({ calls: fleet.calls, name: 'spwn' });
-    await words.told(context, ['machines', 'create', 'dev', '--image', 'base']);
+    await words.told(context, [
+        'machines',
+        'create',
+        'dev',
+        '--image',
+        'base',
+        '--network',
+        'bridged',
+    ]);
     const told = await words.told(context, ['machines', 'start', 'dev']);
     const [, listed] = await words.told(context, ['machines', 'list']);
     return { dialed, fleet, listed, probed, technology, told: [told[0], told[1], told[2]], words };

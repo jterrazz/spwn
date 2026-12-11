@@ -30,6 +30,7 @@ const order: Order = {
     image,
     mounts: [],
     name: '',
+    network: 'nat',
     size: { cpus: 0, disk: 0, memory: 0 },
 };
 

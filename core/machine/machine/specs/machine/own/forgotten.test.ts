@@ -90,6 +90,7 @@ describe('forgotten', () => {
                 image: 'sequoia',
                 mounts: [],
                 name: 'dev',
+                network: 'nat',
                 size: { cpus: 0, disk: 0, memory: 0 },
             }),
         );

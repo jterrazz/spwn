@@ -23,6 +23,7 @@ const ordered = (shared: readonly string[]): Order => ({
     mounts: shared,
     id: 'dev',
     name: 'dev',
+    network: 'nat',
     size: { cpus: 0, disk: 0, memory: 0 },
 });
 
