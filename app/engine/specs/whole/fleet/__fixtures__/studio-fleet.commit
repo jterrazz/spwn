@@ -1,0 +1,35 @@
+tree 0ff74894652bef59f14c00796c89cdc9a176e361
+parent 17e3aabec835e199806e75bcb822a665b0957096
+author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1796748019 +0100
+committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1796748019 +0100
+gpgsig -----BEGIN PGP SIGNATURE-----
+ 
+ iJEEABYKADkWIQSJWtdMEVth9gkRln+t8RLacFWA9gUCaxgy8xsUgAAAAAAEAA5t
+ YW51MiwyLjUrMS4xMiwwLDMACgkQrfES2nBVgPYwfQEA3gj67kCGowrlJr0lENV7
+ pZEJdIO7yc2OuqqnDarKzTYA/0d6VPM9Y3yEZmQwtAsrygZm0C8s0YCBC2o5jiuG
+ DiYG
+ =peD8
+ -----END PGP SIGNATURE-----
+
+fix(fleet): macos-shell-path writes where it runs after the image's Homebrew lines
+
+On development-macos the blocks in /etc/zprofile and /etc/profile ran
+first, and the image's ~/.zprofile (which ~/.profile links to) then put
+Homebrew ahead again: claude, pnpm and mise answered Homebrew's 2.1.308,
+12.11.2 and 2026.10.24, and node Homebrew's node@24 (spwn plan
+amendment 212, MACOS-SHELL).
+
+- The block goes into /etc/zlogin, which a login zsh reads last, and at
+  the end of the user's ~/.zprofile, which a login bash reads through
+  ~/.profile's link. ~/.zprofile keeps its owner and mode; a link or a
+  file of another user is refused, since the step runs as root in the
+  user's home.
+- The block moves the four folders to the front even when they are
+  already on PATH, so it wins whatever ran before it.
+- The blocks the previous commit wrote in /etc/zprofile and /etc/profile
+  are taken out when found.
+- The same SUDO_USER checks; each file is written again whole at each
+  run, so a second run changes nothing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Qa5E8jmYcrjZRZ4RWPtseG

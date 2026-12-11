@@ -1,3 +1,4 @@
+import { copiedFrom, heldIn } from '@spwn/test/copied';
 import { settled } from '@spwn/test/double';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +16,8 @@ const checkedLater =
     'install agent-browser with bun for @spwn/agent-browser, checked once Bun is installed';
 
 // value: the files of studio-fleet's main that `@fleet/linux-dev` and `@fleet/macos-build` read: the Machinefiles, their
-// packs and the plugins of the fleet they name, copied as they are.
+// packs and the plugins of the fleet they name, copied as they are at the commit whose object and tree are recorded
+// beside them.
 const fleet = join(import.meta.dir, '__fixtures__/studio-fleet');
 
 // value: what the proof reads of a file of the fleet: the packs of a Machinefile, the plugins of a pack, and what a
@@ -123,6 +125,35 @@ async function applied(
 
 describe('fleet', () => {
     afterEach(settled);
+
+    // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
+    // commit recorded beside it, and it leaves out only the READMEs and the files neither Machinefile reads (plan
+    // amendment 207, FLEET-FIXTURE-SYNC).
+    test('the fleet of the proof is studio-fleet at the commit it records, byte for byte', () => {
+        // Given - the commit's object and the listing of its tree, recorded beside the fixture
+        const object = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.commit'));
+        const tree = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.tree'), 'utf8');
+
+        // When - the fixture is held to the commit it records
+        const copied = copiedFrom(heldIn(fleet), object, tree);
+
+        // Then - it is that commit, and differs in nothing
+        expect(copied).toStrictEqual({
+            commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
+            differences: [],
+            left: [
+                '.gitignore',
+                'README.md',
+                'machinefiles/README.md',
+                'machinefiles/base.yaml',
+                'machinefiles/host.yaml',
+                'packs/README.md',
+                'packs/host-base.yaml',
+                'plugins/README.md',
+                'plugins/tailscale.yaml',
+            ],
+        });
+    });
 
     // invariant: every plugin of the store the fleet's Linux bench names plans on a fresh Ubuntu of the world, alone and
     // all together, so `machinefile plan` of `@fleet/linux-dev` is refused by no plugin of the store (MF day M1, plan
