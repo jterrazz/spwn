@@ -24,14 +24,14 @@ import type {
 } from '../../contract/inputs.ts';
 import { hostFailed, noMachine, running } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { clean, disk, find, lines, mounts, room, runs, start } from '../domain/machine.ts';
+import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
 import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { hosting, ordered, shown, sized, sizes } from './shown.ts';
+import { asking, hosting, ordered, shown, sized, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;
@@ -210,14 +210,14 @@ export class Machines {
     async create(context: Context, input: CreateInput): Promise<Shown> {
         const name = named(input.name);
         const size = sized(input.cpus, input.memory, input.disk);
-        const folders = mounts(input.mount, this.unshared);
+        const wanted = asking(input, this.unshared);
         const fleet = await this.fleet(context, name);
         unheld(fleet, name, '');
         const order = {
             ephemeral: input.ephemeral === 'true',
             id: idFor(fleet, [], name),
             image: input.image,
-            mounts: folders,
+            ...wanted,
             name,
             size,
         };

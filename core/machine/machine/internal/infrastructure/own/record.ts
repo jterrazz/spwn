@@ -21,6 +21,8 @@ import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
+import { bridged, nat } from '../../domain/network.ts';
+import type { Networking } from '../../domain/network.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -43,6 +45,11 @@ const systems = enumOf(
     },
 );
 
+const networks = enumOf(
+    { says: 'behind this Mac, reached by the Mac and its other machines alone', value: nat },
+    { says: 'bridged onto the network this Mac is on', value: bridged },
+);
+
 const root = object('a machine record', 'One machine the engine of this Mac made.', {
     id: required(
         anId,
@@ -61,6 +68,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     mounts: optional(
         folders,
         "the folders of the owner's home it shares at each start, each by its path from the home; none when left out",
+        label,
+    ),
+    network: optional(
+        networks,
+        'where it runs once locked down, if its image is: behind this Mac or on its network; bridged when left out, as every machine made before a network was asked',
         label,
     ),
     host_key: optional(
@@ -96,6 +108,7 @@ export type Record = {
     readonly made: string;
     readonly mounts?: readonly string[];
     readonly name: string;
+    readonly network?: Networking;
     readonly operation?: string;
     readonly system: string;
 };
@@ -119,6 +132,7 @@ export function written(one: Record): Uint8Array {
             made: one.made,
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
+            ...filledOr('network', one.network, false),
             ...filledOr('host_key', one.host_key, one.host_key === ''),
             ...filledOr('operation', one.operation, one.operation === ''),
         }),

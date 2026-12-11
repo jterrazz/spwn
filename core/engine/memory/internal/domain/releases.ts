@@ -125,6 +125,14 @@ function created(rows: Rows): void {
     }
 }
 
+// invariant: the step of `bench-nat`: a machine's record only gained the network it runs on once locked down, and a
+// record that says none reads bridged, as every machine of forget-on-delete's memory was made, so every record reads
+// in the new shape as it is and none is rewritten.
+
+function networked(rows: Rows): void {
+    rows.list('machine.machines');
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
@@ -134,6 +142,7 @@ export const releases: readonly Release[] = [
     { release: 'fleet-source', stamp: 731_968_855, step: asTheyAre },
     { release: 'formula', stamp: 1_238_457_447, step: widened },
     { release: 'forget-on-delete', stamp: 1_665_863_805, step: created },
+    { release: 'bench-nat', stamp: 440_048_404, step: networked },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

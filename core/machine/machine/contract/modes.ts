@@ -106,6 +106,13 @@ export const badMount = new Mode({
     when: "a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name",
 });
 
+export const badNetwork = new Mode({
+    code: 'machine.bad-network',
+    repair: 'ask `--network nat`, or `--network bridged` for a machine running macOS',
+    type: refused,
+    when: 'the network asked is neither `nat` nor `bridged`, or is `bridged` for a machine whose image is not locked down before it reaches the network',
+});
+
 export const badLines = new Mode({
     code: 'machine.bad-lines',
     repair: 'ask like `--lines 50`, or `--lines 0` for every line',
