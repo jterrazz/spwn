@@ -16,7 +16,6 @@ import type {
 import {
     missing,
     unaddressed,
-    unbridged,
     unguarded,
     unlocked,
     unpinned,
@@ -28,7 +27,7 @@ import type { Proof } from '../domain/proof.ts';
 import { pinned, shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import type { Technology } from './gateway/technology.ts';
-import { boots, unread, withoutCancel } from './opened.ts';
+import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
 
 // value: how long a guest behind the Mac is given to lease its address and a run found is given on each network, in
 // seconds, and how many times a stop is asked before the guest is said still running.
@@ -60,7 +59,7 @@ export class Hypervisor implements Contract {
     async start(context: Context, name: string, asked: Start): Promise<void> {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
-        if (network === behind) {
+        if (network === behind && lockdown === undefined) {
             this.#drop(name);
             await boots(name, this.technology.boot(context, name, shares));
             return;
@@ -68,7 +67,11 @@ export class Hypervisor implements Contract {
         if (lockdown === undefined) {
             throw unguarded.of(name);
         }
-        const onto = await this.#onto(context, name);
+        if (network === behind) {
+            await this.#behind(context, name, asked, lockdown);
+            return;
+        }
+        const onto = await interfaceOf(this.technology, context, name);
         await this.#booted.alone(context, this.technology, { name, onto });
         const run = this.#next(name);
         await boots(name, this.technology.boot(context, name, []));
@@ -89,17 +92,16 @@ export class Hypervisor implements Contract {
         this.#booted.made(name, boot);
     }
 
-    async #onto(context: Context, name: string): Promise<string> {
-        let onto: string;
-        try {
-            onto = await this.technology.interface(context);
-        } catch (error) {
-            throw unbridged.because(name, error);
+    // invariant: a start behind the Mac with a lockdown runs it on a run with no share, read there, and keeps the guest
+    // there, never onto the network; one handed folders is stopped once read, and booted behind the Mac with them.
+    async #behind(context: Context, name: string, asked: Start, lockdown: Lockdown): Promise<void> {
+        const run = this.#next(name);
+        await boots(name, this.technology.boot(context, name, []));
+        await this.#locked(context, name, run, lockdown);
+        if (asked.shares.length > 0) {
+            await this.#halt(context, name);
+            await boots(name, this.technology.boot(context, name, asked.shares));
         }
-        if (onto === '') {
-            throw unbridged.of(name);
-        }
-        return onto;
     }
 
     // value: the proof of this run, read by the lockdown at the address the guest leased behind the Mac; a guest that

@@ -3,7 +3,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged } from '../../contract/hypervisor.ts';
 import type { Lockdown } from '../../contract/hypervisor.ts';
-import { unbooted } from '../../contract/modes.ts';
+import { unbooted, unbridged } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
 
 // value: how long a run an engine finds is given on each network, in seconds.
@@ -25,6 +25,24 @@ export async function boots(name: string, act: Promise<void>): Promise<void> {
     } catch (error) {
         throw booted(name, error);
     }
+}
+
+// value: the Mac's default interface a guest is bridged onto; a Mac with none, or that cannot say, is `unbridged`.
+export async function interfaceOf(
+    technology: Technology,
+    context: Context,
+    name: string,
+): Promise<string> {
+    let onto: string;
+    try {
+        onto = await technology.interface(context);
+    } catch (error) {
+        throw unbridged.because(name, error);
+    }
+    if (onto === '') {
+        throw unbridged.of(name);
+    }
+    return onto;
 }
 
 async function found(technology: Technology, context: Context, name: string): Promise<string> {
