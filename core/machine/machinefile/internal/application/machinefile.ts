@@ -152,10 +152,10 @@ export class Machinefiles {
     }
 
     // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
-    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), and the night is written
-    // before anything runs, so a night that fails is not run again at the next beat. What it runs is the plan of the
-    // file the machine follows, as `machinefile plan` answers it then, and nothing is taken back; a plan with an admin
-    // step runs nothing at night, since nobody is there to give the rights.
+    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), the night written before
+    // anything runs, so a night that fails is not run again. It runs the plan of the followed file, as a plan answers
+    // it then, with no word whatever its beat was given (the job withholds it), and takes nothing back; a plan with an
+    // admin step runs nothing at night, since nobody is there to give the rights.
     async nightly(context: Context, machine: Machine, at: Date): Promise<void> {
         const last = await lastFollowed(context, machine);
         const hour = last.nightly ?? '';

@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { scriptTooLarge, sourceChanged, stepFailed } from '../../contract/modes.ts';
+import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
@@ -12,6 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import type { Library } from './gateway/gateway.ts';
+import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -20,7 +21,8 @@ import { bodyOf } from './source.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
-// and the version the plan named it at; the step that refreshes a manager's lists says so.
+// and the version the plan named it at; the step that refreshes a manager's lists says so, and a step of a plugin a
+// Machinefile's key plans again since its file changed carries the plugin's sum now (`changed`).
 export type Act = {
     readonly plugin: string;
     readonly step: Step;
@@ -28,6 +30,7 @@ export type Act = {
     readonly exact?: Exact;
     readonly later?: Later;
     readonly refreshes?: true;
+    readonly changed?: string;
 };
 
 // value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
@@ -89,12 +92,14 @@ type Apped = {
     readonly source: string;
 };
 
-// value: the records a plan is read against, the plugins named again, and whether it fetches the scripts it runs:
-// an install does, a plan shown before it never does (plan amendment 150 (c)).
+// value: the records a plan is read against, the plugins named again, whether it fetches the scripts it runs: an
+// install does, a plan shown before it never does (plan amendment 150 (c)); and whether it marks a recorded plugin
+// whose file changed since its install instead of refusing it, as a Machinefile's key does.
 type Against = {
     readonly records: readonly Install[];
     readonly named: readonly string[];
     readonly fetches: boolean;
+    readonly marks?: boolean;
 };
 
 // value: the body a script fetched from its address, and its digest; none for every other way. A plan that fetches
@@ -144,11 +149,11 @@ async function begun(
     return { ...base, added: whole.added, names: whole.names };
 }
 
-// invariant: one plugin's steps and the record it begins: none for one whose settled record holds the app and body it
-// would run, every step again for one whose record is still begun, and a refusal of the whole plan for one whose
-// plugin (a byte of its file, or of a file it takes from the store) or body changed since, unless it was named
-// again. Before a step is planned, its manager says it holds exactly one package of each name the method asks, and
-// the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
+// invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for one whose settled
+// record holds the app and body it would run, every step again for one whose record is still begun or that was named
+// again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
+// the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
+// asks, and the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
 // an earlier plugin of the same plan installs (`brought`) is not asked yet, since it may not be on the machine: its
 // step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199).
 async function plannedOne(
@@ -159,24 +164,28 @@ async function plannedOne(
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const at = against.records.find((record) => record.plugin === one.name);
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
-    const same = at?.source === one.source && (at.body ?? '') === digest;
-    if (same && at?.begun !== true) {
+    const { changed, plans } = judged(at, one, {
+        digest,
+        machine: machine.name(),
+        marks: against.marks ?? false,
+        named: against.named,
+    });
+    if (!plans) {
         return [[], undefined];
     }
-    if (at !== undefined && !same && !against.named.includes(one.name)) {
-        throw sourceChanged.of(one.name);
-    }
-    if (at !== undefined && at.way !== way(one.method)) {
-        throw sourceChanged.of(`${one.name}: it now installs by ${way(one.method)}`);
-    }
-    const acts = await actsOf(context, machine, one, { ...against, body });
-    return [acts, await begun(context, machine, one, { at, digest })];
+    const marked = changed === undefined ? {} : { changed };
+    const acts = await actsOf(context, machine, one, { ...against, body, ...marked });
+    return [
+        acts.map((act) => ({ ...act, ...marked })),
+        await begun(context, machine, one, { at, digest }),
+    ];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
 // the record each begins, read against the records of the machine: a recorded plugin whose source or fetched body is the
 // one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin or
-// body changed since refuses the whole plan unless named holds it. The names answered last are every plugin read, the
+// body changed since refuses the whole plan unless named holds it, or, its file changed, the key marks it (`judged`).
+// The names answered last are every plugin read, the
 // ones required included; apt is asked from an archive read for this plan alone (`reading`).
 export async function installs(
     context: Context,

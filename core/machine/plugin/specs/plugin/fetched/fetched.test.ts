@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import {
     address,
@@ -235,5 +236,60 @@ describe('fetched', () => {
             after[0],
             after[2],
         ]).toStrictEqual([0, true, bodyDigest('echo second\n'), 0, '']);
+    });
+
+    test("a body that moved under an unchanged file is refused by the key whole, a person's word given or not, and the refusal names the exact command that confirms it", async () => {
+        // Given - the fetched plugin installed with its first body, then served another while its file stays
+        const { dev, part } = await installedFirst();
+        serve(dev, 'echo second\n');
+        dev.ran.splice(0);
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the key is prepared for it, on a person's word and with none
+        const refusals = [];
+        for (const asked of [given(context), context]) {
+            refusals.push(
+                await key?.prepare?.(asked, dev, '["fetched"]', []).then(
+                    () => '',
+                    (error: unknown) => (error instanceof Error ? error.message : ''),
+                ),
+            );
+        }
+
+        // Then - both refused before the new body ran
+        const said =
+            'plugins.source-changed: fetched: the body its script fetches changed while its file did not; run `spwn plugins install fetched --on dev --confirm fetched`';
+        expect([refusals, dev.ran.includes('/bin/sh -c echo second\n')]).toStrictEqual([
+            [said, said],
+            false,
+        ]);
+    });
+
+    test("a body that moved while a byte of the file changed too is refused by the key whole, a person's word given or not: the changed file plans no installer nobody announced", async () => {
+        // Given - the fetched plugin installed with its first body, then served another while a byte of its file changed
+        const { dev, part, root } = await installedFirst();
+        serve(dev, 'echo second\n');
+        root.library.set('fetched', `${fetchedPlugin}# one byte more\n`);
+        dev.ran.splice(0);
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the key is prepared for it, on the word and with none
+        const refusals = [];
+        for (const asked of [given(context), context]) {
+            refusals.push(
+                await key?.prepare?.(asked, dev, '["fetched"]', []).then(
+                    () => '',
+                    (error: unknown) => (error instanceof Error ? error.message : ''),
+                ),
+            );
+        }
+
+        // Then - both refused before the new body ran, naming the command that confirms it
+        const said =
+            'plugins.source-changed: fetched: the body its script fetches changed since its install; run `spwn plugins install fetched --on dev --confirm fetched`';
+        expect([refusals, dev.ran.includes('/bin/sh -c echo second\n')]).toStrictEqual([
+            [said, said],
+            false,
+        ]);
     });
 });

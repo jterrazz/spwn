@@ -100,6 +100,25 @@ export function cloned(home: string): string {
     return clone;
 }
 
+// value: a plugin of the fleet's clone changed by a commit of its owner, as he edits a role in his clone: `added`
+// written at its end.
+export function edited(clone: string, plugin: string, added: string): void {
+    const file = join(clone, 'plugins', `${plugin}.yaml`);
+    writeFileSync(file, `${readFileSync(file, 'utf8')}${added}`);
+    for (const args of [
+        ['add', '-A'],
+        ['-c', 'user.name=a', '-c', 'user.email=a@a', 'commit', '-q', '-m', `edit ${plugin}`],
+    ]) {
+        const ran = inTree(
+            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
+            { HOME: join(clone, '..', '..'), PATH: '/usr/bin:/bin' },
+        );
+        if (ran.exit !== 0) {
+            throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
+        }
+    }
+}
+
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
 // the guest's state, and the engine, its stdin held.
@@ -127,19 +146,24 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
             { mode: 0o700 },
         );
     }
-    const engine = opened(place.home, adds);
+    return { engine: await reopened(place), place, state };
+}
+
+// value: the engine of the proof opened in the place given, once it answers, its clock in the time zone given.
+export async function reopened(place: Place, zone?: string): Promise<ReturnType<typeof opened>> {
+    const engine = opened(place.home, zone === undefined ? adds : { ...adds, TZ: zone });
     if (!(await soon(async () => await answers(place.socket)))) {
         throw new Error('the engine of the proof did not open');
     }
-    return { engine, place, state };
+    return engine;
 }
 
-// value: the machine `dev` made from the image `base` and started, each answered.
-export async function started(place: Place): Promise<readonly boolean[]> {
+// value: the machine named, `dev` by default, made from the image `base` and started, each answered.
+export async function started(place: Place, name = 'dev'): Promise<readonly boolean[]> {
     const made: boolean[] = [];
     for (const line of [
-        '{"call":"machines.create","input":{"name":"dev","image":"base"}}',
-        '{"call":"machines.start","input":{"name":"dev"}}',
+        `{"call":"machines.create","input":{"name":"${name}","image":"base"}}`,
+        `{"call":"machines.start","input":{"name":"${name}"}}`,
     ]) {
         const answered = await call(place, line);
         made.push(answered.startsWith('{"answer"'));

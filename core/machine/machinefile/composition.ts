@@ -7,6 +7,7 @@ import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
+import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { applies, follows, nights } from './contract/documents.ts';
 import {
@@ -136,7 +137,7 @@ export function compose(
             {
                 name: 'nightly',
                 run: async (context, machine, at) => {
-                    await machinefiles.nightly(context, machine, at);
+                    await machinefiles.nightly(withheld(context), machine, at);
                 },
             },
         ],
