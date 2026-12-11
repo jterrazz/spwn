@@ -1,6 +1,5 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import { noSystem } from '../../contract/modes.ts';
 import type { System } from '../domain/method.ts';
 
@@ -59,7 +58,8 @@ export async function osOf(
 }
 
 // invariant: a Mac's ways are Homebrew's two, casks and formulae, when brew answers, and none when it answers it has
-// none; a brew that does not answer in its time refuses `plugins.no-system`, never read as a Mac with no Homebrew.
+// none; a brew that does not answer in its time refuses `plugins.no-system`, and one that cannot run is said as its run
+// was refused, never read as a Mac with no Homebrew.
 export async function systemOf(
     context: Context,
     machine: Machine,
@@ -68,14 +68,6 @@ export async function systemOf(
     if ((await osOf(context, machine, within)) === 'linux') {
         return linux;
     }
-    let ways: readonly string[] = [];
-    try {
-        const listed = await probed(context, machine, ['brew', 'list', '--cask'], within);
-        ways = listed.exit === 0 ? ['cask', 'formula'] : [];
-    } catch (error) {
-        if (held(error)?.mode.code === noSystem.code) {
-            throw error;
-        }
-    }
-    return { families: [], os: 'macos', ways };
+    const listed = await probed(context, machine, ['brew', 'list', '--cask'], within);
+    return { families: [], os: 'macos', ways: listed.exit === 0 ? ['cask', 'formula'] : [] };
 }

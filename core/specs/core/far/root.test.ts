@@ -161,13 +161,13 @@ describe('root', () => {
     });
 
     test("a plugin of the Library whose step as the user names sudo is refused plugins.escalates before anything runs, and a script on a Mac runs confined: the core hands the plugins the system's guard and its sandbox", async () => {
-        // Given - a guest that says it runs macOS, and a Library holding a script naming sudo and a plain script
+        // Given - a guest recorded as running macOS, and a Library holding a script naming sudo and a plain script
         const ran: string[] = [];
         const held: ReadonlyMap<string, string> = new Map([
             ['sudoer', scripted('sudo make install')],
             ['plain', scripted('make install')],
         ]);
-        const on = await fleet([{ name: 'mac', running: true }], {
+        const on = await fleet([{ image: 'macos', name: 'mac', running: true }], {
             besides: () => ({
                 plugin: async (_context, name) =>
                     await Promise.resolve([
