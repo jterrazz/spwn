@@ -42,18 +42,22 @@ function unanswered(error: unknown): boolean {
     return false;
 }
 
-// value: the machines a host booted onto the network at their last start, each with the moment its wait ends, and
-// how long that wait is, in milliseconds: zero is 90 s.
+// value: the machines a host booted onto the network, or behind the Mac once locked down, at their last start, each
+// with the moment its wait ends and what that wait is for, and how long a wait is, in milliseconds: zero is 90 s.
 export class Window {
     readonly span: number;
-    readonly #ends = new Map<string, number>();
+    readonly #ends = new Map<string, { readonly ends: number; readonly what: string }>();
 
     constructor(span: number) {
         this.span = span === 0 ? onNetwork : span;
     }
 
-    opened(name: string): void {
-        this.#ends.set(name, Date.now() + this.span);
+    // value: a machine just booted, onto the network unless it was booted behind the Mac.
+    opened(name: string, behind = false): void {
+        const what = behind
+            ? 'after its boot behind the Mac for its ssh to answer'
+            : 'after its boot onto the network for an address of its own newer than the boot, and for its ssh to answer there';
+        this.#ends.set(name, { ends: Date.now() + this.span, what });
     }
 
     closed(name: string): void {
@@ -68,18 +72,20 @@ export class Window {
     // for, and dialed again while no address is seen or nothing answers at it, each wait twice the one before, until
     // the window after its boot ends; it then fails in words that name what was waited for and the last thing met, and
     // the start stops it `machine.unreached`. A host key that is not the one pinned, a key it does not let in, or any
-    // other failure of the dial ends it at once (plan amendment 210). A machine not booted onto the network is dialed
-    // as it is handed.
+    // other failure of the dial ends it at once (plan amendment 210). A machine locked down and kept behind the Mac is
+    // waited for the same way, located again at each dial, so an address its earlier run left is never the only one
+    // tried (BENCH-NAT). Any other machine is dialed as it is handed.
     async dial<T>(
         context: Context,
         name: string,
         dial: () => Promise<T>,
         otherwise: () => Promise<T>,
     ): Promise<T> {
-        const ends = this.#ends.get(name);
-        if (ends === undefined) {
+        const waited = this.#ends.get(name);
+        if (waited === undefined) {
             return await otherwise();
         }
+        const { ends, what } = waited;
         for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
             try {
                 return await dial();
@@ -90,7 +96,7 @@ export class Window {
                 }
                 if (left <= 0) {
                     throw new Error(
-                        `waited ${String(this.span / 1000)} s after its boot onto the network for an address of its own newer than the boot, and for its ssh to answer there: ${error instanceof Error ? error.message : String(error)}`,
+                        `waited ${String(this.span / 1000)} s ${what}: ${error instanceof Error ? error.message : String(error)}`,
                         { cause: error },
                     );
                 }
