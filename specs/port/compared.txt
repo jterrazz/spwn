@@ -212,8 +212,8 @@ machines.cp compared
   refused {"call":"machines.cp","input":{"destination":"spwn","overwrite":"spwn","source":"spwn","undeclared":true}}
 machines.create compared
   refusal {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"}}
-  unaccepted {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn"}}
-  refused {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn","undeclared":true}}
+  unaccepted {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn","network":"spwn"}}
+  refused {"call":"machines.create","input":{"cpus":"spwn","disk":"spwn","ephemeral":"spwn","image":"spwn","memory":"spwn","mount":"spwn","name":"spwn","network":"spwn","undeclared":true}}
 machines.delete compared
   recorded-refusal {"call":"machines.delete","input":{},"target":"lab","confirmed":true}
   recorded-refusal {"call":"machines.delete","input":{},"target":"lab","typed":"dev"}
