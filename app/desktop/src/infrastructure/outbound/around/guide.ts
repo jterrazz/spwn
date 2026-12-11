@@ -243,7 +243,7 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
     }
     const [id, label] = on;
     // invariant: the saved line of the name step holds the name the owner typed, its own words named before it: it is
-    // invariant: never named again, so a Mac named Spwn stays Spwn in Spwn Next.
+    // invariant: never named again, so a Mac the owner named with the product's word keeps it in every channel.
     const typed = id === 'name' && given.named !== undefined;
     const [says, detail] = [named(on[2], app), typed ? on[3] : named(on[3], app)];
     const [tone, stated] = on[5];
