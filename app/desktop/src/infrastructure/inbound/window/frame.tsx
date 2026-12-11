@@ -4,7 +4,6 @@ import type {
     NavigationGroup,
     NavigationPlace,
 } from '@spwn/core/extension/display';
-import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import { Badge, RowBone } from '../../../../../../ui/components/package/src/index.ts';
@@ -21,7 +20,7 @@ import {
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
-import { Named, useSaid } from './engine-line.ts';
+import { useApp, useSaid } from './engine-line.ts';
 import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
@@ -98,7 +97,7 @@ function Row({
     readonly making?: Operation | undefined;
     readonly why?: string | undefined;
 }): ReactElement {
-    const app = useContext(Named);
+    const app = useApp();
     if (making !== undefined) {
         return (
             <button

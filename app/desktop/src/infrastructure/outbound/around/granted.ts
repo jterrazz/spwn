@@ -33,10 +33,10 @@ export type Walk = readonly [
  * reference's, as the demo draws them, not read, as while the shell has not answered, or as the shell read them; and
  * the `machines` of a home whose tree carries the engine's remedy `setup.own`, that remedy while it does, `made` once
  * a tree is read without it, none in a home whose tree never carried it; and the `app` the window is drawn in, which
- * the Guide names, none where no process names it.
+ * the Guide names.
  */
 export type Guided = {
-    readonly app?: string;
+    readonly app: string;
     readonly hypervisor?: 'unread' | Hypervisor;
     readonly mac: Mac | undefined;
     readonly machines?: 'made' | { readonly remedy: Action };

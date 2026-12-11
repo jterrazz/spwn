@@ -15,6 +15,7 @@ export const work = working((error) => {
 });
 
 export const shell: Shell = {
+    app: 'Spwn',
     allow: () => undefined,
     drawn: () => undefined,
     keep: () => undefined,

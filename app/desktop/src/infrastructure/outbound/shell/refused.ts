@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import { product } from '../../../application/gateway/shell.ts';
 import type { Freshened, Refusal } from '../../../application/gateway/shell.ts';
 
 /**
@@ -33,7 +32,7 @@ export async function refused(): Promise<Refusal | undefined> {
 }
 
 /** What the process answered the owner's yes to a fresh memory: the name the memory took, or why nothing moved. */
-export function freshenedOf(answered: unknown, error?: unknown, app: string = product): Freshened {
+export function freshenedOf(answered: unknown, error: unknown, app: string): Freshened {
     if (typeof answered === 'string' && answered !== '') {
         return { aside: answered, state: 'aside' };
     }
@@ -48,7 +47,7 @@ export function freshenedOf(answered: unknown, error?: unknown, app: string = pr
 
 // invariant: the yes is carried to the process, which alone moves the memory and starts the engine again; the window
 // invariant: names no file and moves nothing.
-export async function fresh(app: string = product): Promise<Freshened> {
+export async function fresh(app: string): Promise<Freshened> {
     try {
         return freshenedOf(
             await invoke('window_fresh_memory', { confirmed: true }),

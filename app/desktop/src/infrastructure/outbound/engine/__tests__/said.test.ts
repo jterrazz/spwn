@@ -41,11 +41,11 @@ describe('said', () => {
 
         // When - each is said done
         const said = [
-            done(made('machines.start', 'qa3-linux')),
-            done(made('machines.stop', 'qa3-linux')),
-            done(made('machines.delete', 'qa3-linux')),
-            done(made('machines.create')),
-            done(made('ports.share', 'lab')),
+            done(made('machines.start', 'qa3-linux'), 'Spwn'),
+            done(made('machines.stop', 'qa3-linux'), 'Spwn'),
+            done(made('machines.delete', 'qa3-linux'), 'Spwn'),
+            done(made('machines.create'), 'Spwn'),
+            done(made('ports.share', 'lab'), 'Spwn'),
         ];
 
         // Then - each as the owner reads it, with no word of code
@@ -63,8 +63,8 @@ describe('said', () => {
 
         // When - each is said done, and each said not answered
         const said = [
-            done(yes('setup.own')),
-            done(yes('ports.share')),
+            done(yes('setup.own'), 'Spwn'),
+            done(yes('ports.share'), 'Spwn'),
             unmade(yes('ports.share'), 'no such file'),
         ];
 
@@ -117,7 +117,7 @@ describe('said', () => {
     test('saving the name says the name the engine kept, and an answer that holds none says it was not saved', async () => {
         // Given - the Guide's name saved twice, the engine answering once with the name it kept, once with none
         const on = holding();
-        const engine = nextEngine(on.transport, { after: () => () => undefined });
+        const engine = nextEngine(on.transport, { after: () => () => undefined }, 'Spwn');
         const naming = {
             arguments: { name: 'qaf-mini' },
             call: 'setup.init',

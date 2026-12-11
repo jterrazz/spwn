@@ -1,5 +1,4 @@
 import type { Call } from '../../../application/gateway/engine.ts';
-import { product } from '../../../application/gateway/shell.ts';
 
 // value: what the window says of a call of the core the engine did, in its own words, never the call's name: what it
 // value: became on what it was made on; a call of an extension, which the desktop never names, is said done on what
@@ -25,7 +24,7 @@ function madeOn(call: Call): string | undefined {
 }
 
 /** What the window says of a call the engine did, in its words, in the name of the `app` it is drawn in. */
-export function done(call: Call, app: string = product): string {
+export function done(call: Call, app: string): string {
     const on = madeOn(call);
     const said = DONE[call.call];
     if (said !== undefined) {

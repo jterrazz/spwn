@@ -7,9 +7,13 @@ import type { Space } from '../../../../application/gateway/engine.ts';
 import { START } from '../../../../application/navigation/state.ts';
 import { heard, NO_OPERATIONS } from '../../../../application/operations/state.ts';
 import type { Operation, Operations } from '../../../../application/operations/state.ts';
+import { Named } from '../engine-line.ts';
 import { Page } from '../main.tsx';
 import { cancelling, makingPages, Placed, skeletoned, unlisted } from '../placed.tsx';
 import { Tray } from '../tray.tsx';
+
+// value: the window of the release's app, which every part of the window is drawn in.
+const inWindow = component.wrap((ui) => createElement(Named.Provider, { value: 'Spwn' }, ui));
 
 function made(name: string, state: string): Operation {
     return {
@@ -68,10 +72,10 @@ describe('placed', () => {
         const operations = fed(made('web', 'running'), made('lab', 'failed'));
 
         // When - each one's page is drawn
-        const web = await component.render(
+        const web = await inWindow.render(
             createElement(Placed, { handling: HANDLING, operations, page: 'machine/web' }),
         );
-        const lab = await component.render(
+        const lab = await inWindow.render(
             createElement(Placed, { handling: HANDLING, operations, page: 'machine/lab/overview' }),
         );
 
@@ -104,10 +108,10 @@ describe('placed', () => {
         };
 
         // When - the page is drawn while dev is being made, and with nothing being made
-        const making = await component.render(
+        const making = await inWindow.render(
             createElement(Page, { ...page, making: made('dev', 'running') }),
         );
-        const plain = await component.render(createElement(Page, page));
+        const plain = await inWindow.render(createElement(Page, page));
 
         // Then - the skeleton says the make; without it, the engine's words are said
         expect([
@@ -139,7 +143,7 @@ describe('placed', () => {
         const operations = fed({ ...made('web', 'running'), cancellable: false });
 
         // When - its page is drawn
-        const web = await component.render(
+        const web = await inWindow.render(
             createElement(Placed, { handling: HANDLING, operations, page: 'machine/web' }),
         );
 
@@ -156,7 +160,7 @@ describe('placed', () => {
         const operations = fed(made('web', 'running'), made('lab', 'done'));
 
         // When - the tray is drawn
-        const tray = await component.render(
+        const tray = await inWindow.render(
             createElement(Tray, { handling: HANDLING, operations, show: () => undefined }),
         );
 

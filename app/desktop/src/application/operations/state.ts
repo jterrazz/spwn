@@ -1,5 +1,3 @@
-import { product } from '../gateway/shell.ts';
-
 /**
  * What a step of an operation measured, as its source gave it: a whole percent and the size it is of, bytes counted
  * of a total when one is known, or a count of known steps. A step whose source gives no number carries none.
@@ -222,7 +220,7 @@ export function onPage(
  * Where an operation stands, in the window's words: the step that runs as its place in the steps (`step 2 of 3`), none
  * when it declares no steps; and how it ended, a restart said of the app named `app`.
  */
-export function standing(operation: Operation, why?: string, app: string = product): string {
+export function standing(operation: Operation, why: string | undefined, app: string): string {
     switch (operation.state) {
         case 'queued': {
             return 'Waiting for its turn';
@@ -260,7 +258,7 @@ export function whyOf(operations: Operations, id: string): string | undefined {
  * What the row of a machine whose make ended without it says (LONG-ACTIONS section 5.2: "Not made: <why>"): the
  * engine's words of its failure, or where they are when unheard, or the restart of the app `app` that stopped it.
  */
-export function notMade(operation: Operation, why?: string, app: string = product): string {
+export function notMade(operation: Operation, why: string | undefined, app: string): string {
     if (operation.state === 'interrupted') {
         return `Not made: ${app} restarted while it was being made`;
     }

@@ -58,6 +58,6 @@ function demoContributions(): readonly Contribution[] {
 }
 
 /** The demo in the variant asked, with the program's extensions, their stand-ins, and what the shell hands it. */
-export function demoed(variant: Variant, shell: Pick<Shell, 'allow' | 'mac'>): Engine {
+export function demoed(variant: Variant, shell: Pick<Shell, 'allow' | 'app' | 'mac'>): Engine {
     return demoEngine(variant, demoContributions(), STAND_INS, shell);
 }

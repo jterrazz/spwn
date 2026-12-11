@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
 
-import { product } from '../../../application/gateway/shell.ts';
 import type {
     Granted,
     Granting,
@@ -28,7 +27,7 @@ export type Launched = {
 };
 
 /** Where the shell of a launch stands: the name of its app, the HOME it runs with, and this Mac as it was read. */
-export type Placed = Pick<Launched, 'app' | 'home'> & { readonly mac?: Mac };
+export type Placed = Pick<Launched, 'home'> & { readonly app: string; readonly mac?: Mac };
 
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.
@@ -218,8 +217,8 @@ function kept(store: Store, key: string): string | undefined {
  * What it asks is begun in `work`; `store` is the webview's unless a proof hands one; Local Network is the process's.
  * `app` is the name of the app its process gives, and every sentence the shell says names it.
  */
-export function macosShell(work: Work, at: Placed = {}, store: Store = webview): Shell {
-    const { app = product, home, mac } = at;
+export function macosShell(work: Work, at: Placed, store: Store = webview): Shell {
+    const { app, home, mac } = at;
     const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),

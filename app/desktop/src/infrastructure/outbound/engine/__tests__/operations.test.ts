@@ -68,7 +68,7 @@ describe('operations', () => {
         // Given - New machine asked of the engine
         const on = bench();
         const begun: Operation[] = [];
-        const outcome = nextEngine(on.transport, on.timer).act(
+        const outcome = nextEngine(on.transport, on.timer, 'Spwn').act(
             {
                 arguments: { image: 'ubuntu', name: 'web' },
                 call: 'machines.create',
@@ -102,7 +102,7 @@ describe('operations', () => {
         // Given - New machine asked of the engine
         const on = bench();
         const begun: Operation[] = [];
-        const outcome = nextEngine(on.transport, on.timer).act(
+        const outcome = nextEngine(on.transport, on.timer, 'Spwn').act(
             { arguments: { name: 'web' }, call: 'machines.create', confirmed: { kind: 'none' } },
             (operation) => {
                 begun.push(operation);
@@ -128,7 +128,7 @@ describe('operations', () => {
         const on = bench();
         const fed: Fed[] = [];
         const stop =
-            nextEngine(on.transport, on.timer).operations?.((one) => {
+            nextEngine(on.transport, on.timer, 'Spwn').operations?.((one) => {
                 fed.push(one);
             }) ?? (() => undefined);
 
@@ -157,7 +157,7 @@ describe('operations', () => {
         // Given - the feed followed
         const on = bench();
         const fed: Fed[] = [];
-        nextEngine(on.transport, on.timer).operations?.((one) => {
+        nextEngine(on.transport, on.timer, 'Spwn').operations?.((one) => {
             fed.push(one);
         });
 

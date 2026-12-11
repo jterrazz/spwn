@@ -8,7 +8,6 @@ import type {
     EngineLine,
     Space,
 } from '../../../application/gateway/engine.ts';
-import { product } from '../../../application/gateway/shell.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import { operationOf } from './operation.ts';
 import { fedOf } from './operations.ts';
@@ -255,7 +254,7 @@ async function acked(
  * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
  * call would carry is asked once, as a read.
  */
-export function nextEngine(transport: Transport, timer: Timer, app: string = product): Engine {
+export function nextEngine(transport: Transport, timer: Timer, app: string): Engine {
     const link = { timer, transport };
     return {
         act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun), app),

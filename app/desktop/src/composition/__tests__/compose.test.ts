@@ -33,12 +33,12 @@ function saying(...lines: EngineLine[]): Engine {
     };
 }
 
-function followed(engine: Engine, app?: string): Followed {
+function followed(engine: Engine, app = 'Spwn'): Followed {
     let drawn = 0;
     const said: string[] = [];
     const shell: Shell = {
-        ...(app === undefined ? {} : { app }),
         allow: () => undefined,
+        app,
         drawn: () => {
             drawn += 1;
         },
@@ -75,26 +75,21 @@ describe('compose', () => {
         );
     });
 
-    test("says the app by the name its process gives, and the product's where no process names it", () => {
+    test('says the app by the name its process gives', () => {
         // Given - one engine that answers and judges nothing yet, then one with no engine installed, in each window
         const lines: EngineLine[] = [{ state: 'judging' }, { at: undefined, state: 'absent' }];
 
-        // When - the window of each channel's app, and one no process names, follow them
+        // When - the window of each channel's app follows them
         const said = [
             followed(saying(...lines), 'Spwn Next'),
             followed(saying(...lines), 'Spwn'),
-            followed(saying(...lines)),
         ].map((desktop) => desktop.said());
 
-        // Then - each says the name it was given, and the product's word when none was
+        // Then - each says the name it was given
         expect(said).toStrictEqual([
             [
                 'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.',
                 'No engine is installed on this Mac. Open Spwn Next to install it.',
-            ],
-            [
-                'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
-                'No engine is installed on this Mac. Open Spwn to install it.',
             ],
             [
                 'The engine answers. Spwn shows nothing until the engine says whether it can be read.',
@@ -282,6 +277,7 @@ describe('compose', () => {
         // Given - the desktop composed outside a page, as a proof loads it
         let drawn = 0;
         const shell: Shell = {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => {
                 drawn += 1;

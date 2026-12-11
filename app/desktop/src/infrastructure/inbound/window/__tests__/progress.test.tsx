@@ -3,7 +3,11 @@ import { createElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { Operation } from '../../../../application/operations/state.ts';
+import { Named } from '../engine-line.ts';
 import { elapsedSaid, Progress } from '../progress.tsx';
+
+// value: the window of the release's app, which every part of the window is drawn in.
+const inWindow = component.wrap((ui) => createElement(Named.Provider, { value: 'Spwn' }, ui));
 
 const FETCH: Operation = {
     by: 'owner',
@@ -18,7 +22,7 @@ const FETCH: Operation = {
 };
 
 async function drawn(operation: Operation): Promise<string> {
-    const result = await component.render(createElement(Progress, { operation }));
+    const result = await inWindow.render(createElement(Progress, { operation }));
     return result.html.text;
 }
 

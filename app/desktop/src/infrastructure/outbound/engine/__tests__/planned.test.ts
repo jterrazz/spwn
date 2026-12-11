@@ -50,7 +50,7 @@ describe('planned', () => {
     test('a plan is asked once as a read with no word, and answers its steps, or the refusal in the window words', async () => {
         // Given - the plans of two installs on dev, one of a plugin no source holds
         const on = holding();
-        const engine = nextEngine(on.transport, STILL);
+        const engine = nextEngine(on.transport, STILL, 'Spwn');
         const shown = engine.plan({
             arguments: { machine: 'dev', plugin: '@spwn/git' },
             call: 'plugins.plan',
@@ -101,7 +101,7 @@ describe('planned', () => {
     test('a plan the engine answers in a shape this desktop cannot read, or never answers, is refused', async () => {
         // Given - three plans
         const on = holding();
-        const engine = nextEngine(on.transport, STILL);
+        const engine = nextEngine(on.transport, STILL, 'Spwn');
         const odd = engine.plan({
             arguments: { machine: 'dev', plugin: 'a' },
             call: 'plugins.plan',
@@ -140,7 +140,7 @@ describe('planned', () => {
     test('a plan with no step is a plan: the machine holds it already', async () => {
         // Given - the plan of a plugin the machine carries
         const on = holding();
-        const planned = nextEngine(on.transport, STILL).plan({
+        const planned = nextEngine(on.transport, STILL, 'Spwn').plan({
             arguments: { machine: 'dev', plugin: '@spwn/git' },
             call: 'plugins.plan',
         });

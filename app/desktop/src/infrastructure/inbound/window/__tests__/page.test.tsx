@@ -6,7 +6,11 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine, Space } from '../../../../application/gateway/engine.ts';
 import { START } from '../../../../application/navigation/state.ts';
+import { Named } from '../engine-line.ts';
 import { Page, Top } from '../main.tsx';
+
+// value: the window of the release's app, which every part of the window is drawn in.
+const inWindow = component.wrap((ui) => createElement(Named.Provider, { value: 'Spwn' }, ui));
 
 // value: the line of an engine nobody answers for, at its socket.
 const GONE: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
@@ -33,7 +37,7 @@ const LISTED: Navigation<Space> = {
 const still = (): void => undefined;
 
 async function rendered(drawn: ReactElement): Promise<string> {
-    const result = await component.render(drawn);
+    const result = await inWindow.render(drawn);
     return result.html.text;
 }
 

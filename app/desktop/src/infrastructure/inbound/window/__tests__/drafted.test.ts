@@ -12,6 +12,7 @@ const work = working((error) => {
 });
 
 const SHELL: Shell = {
+    app: 'Spwn',
     allow: () => undefined,
     drawn: () => undefined,
     keep: () => undefined,

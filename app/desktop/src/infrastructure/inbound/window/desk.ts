@@ -53,7 +53,7 @@ export type Desk = {
 /** The line held until the engine says its first: nothing was heard yet. */
 export const WAITING: EngineLine = { state: 'connecting' };
 
-type Holding = Holds<Held>;
+type Holding = Holds<Held> & { readonly app: string };
 
 type Choosing = Chooses & Engine;
 
@@ -175,7 +175,7 @@ export function desk(engine: Choosing, shell: Shell, work: Work, later: Later = 
             told();
         }
     };
-    const holding = { begin: work.begin, hold, later, now: () => held };
+    const holding = { app: shell.app, begin: work.begin, hold, later, now: () => held };
     const { below, reading } = readers(engine, holding);
     held = { ...held, beneath: under(held.state, below) };
     held = { ...held, read: reading.turn(held.state.page, held.asked) };

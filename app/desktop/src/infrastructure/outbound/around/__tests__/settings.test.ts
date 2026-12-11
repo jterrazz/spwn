@@ -92,9 +92,9 @@ async function everyPage(app: string): Promise<string> {
             const shell = permitting(said, tried === undefined ? [] : [tried]);
             const engine = framed(
                 told.engine,
-                apple,
+                { app, mac: apple },
                 showing({ name: 'Tart', trust: 'untrusted', version: '2.42.0' }).read,
-                { ...shell.permitted, app },
+                shell.permitted,
             );
             engine.navigate(() => undefined);
             told.tell(tree(REMEDY));
@@ -113,7 +113,7 @@ async function everyPage(app: string): Promise<string> {
 describe('settings', () => {
     test('the engine path’s Permissions says the command that reads them with no Markdown drawn raw', () => {
         // Given - Settings on the engine path, as its permissions are not read
-        const engine = framed(asking().engine, undefined, unknown);
+        const engine = framed(asking().engine, { app: 'Spwn' }, unknown);
         const text = JSON.stringify(read(engine, 'around/settings'));
 
         // Then - it names the command, and holds no backtick

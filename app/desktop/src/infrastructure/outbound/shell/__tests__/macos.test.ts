@@ -112,9 +112,15 @@ describe('macos', () => {
         const work = { begin: () => undefined, settled: async () => {} };
 
         // When - a run under one HOME keeps its page, then runs under it and under another read what is kept
-        macosShell(work, { home: '/Users/admin' }, store).keep('{"page":"machine/overview"}');
-        const again = macosShell(work, { home: '/Users/admin' }, store).kept();
-        const other = macosShell(work, { home: '/private/tmp/qa/home-open' }, store).kept();
+        macosShell(work, { app: 'Spwn', home: '/Users/admin' }, store).keep(
+            '{"page":"machine/overview"}',
+        );
+        const again = macosShell(work, { app: 'Spwn', home: '/Users/admin' }, store).kept();
+        const other = macosShell(
+            work,
+            { app: 'Spwn', home: '/private/tmp/qa/home-open' },
+            store,
+        ).kept();
 
         // Then - the same HOME reads it back, another reads nothing
         expect([again, other]).toStrictEqual(['{"page":"machine/overview"}', undefined]);

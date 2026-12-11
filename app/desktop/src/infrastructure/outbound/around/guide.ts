@@ -1,6 +1,6 @@
 import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
-import { named, product } from '../../../application/gateway/shell.ts';
+import { named } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { call, opening } from '../demo/cells.ts';
 import { checked, hypervised } from './checked.ts';
@@ -149,7 +149,7 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     }
     if (id === 'ready') {
         return [
-            opening(`Open ${given.app ?? product}`, first('machine'), 'primary'),
+            opening(`Open ${given.app}`, first('machine'), 'primary'),
             ...proposedAtEnd(granting('login', given)),
             opening('Open Permissions', AROUND.settings),
         ];
@@ -218,7 +218,7 @@ function walked(walk: Walk, given: Guided): Walk {
         return read;
     }
     if (id === 'name' && given.named !== undefined) {
-        const saved = `${named('Saved: Spwn calls this Mac', given.app ?? product)} ${given.named}.`;
+        const saved = `${named('Saved: Spwn calls this Mac', given.app)} ${given.named}.`;
         return [id, label, says, saved, 'ok', ['ok', given.named], needed];
     }
     if (given.permissions !== 'reference' && id === 'name') {
@@ -230,10 +230,10 @@ function walked(walk: Walk, given: Guided): Walk {
 /**
  * The Guide of the first launch on the step a page names, as the reference draws it, with this Mac checked from what
  * the shell read and the permissions as `given` says them, each of its sentences said in the name of the app `given`
- * names, the product's word where it names none; none for a step it has not.
+ * names; none for a step it has not.
  */
 export function guided(page: string, given: Guided): PageDocument | undefined {
-    const app = given.app ?? product;
+    const { app } = given;
     const all = walkOf(WALK, given.machines);
     const walk = all.map((one) => walked(one, given));
     const at = walk.findIndex(([id]) => stepped(id) === page);

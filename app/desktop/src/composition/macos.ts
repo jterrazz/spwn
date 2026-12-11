@@ -11,10 +11,17 @@ import type { Demo } from './launch.ts';
  */
 export async function desktop(demo: Demo | undefined): Promise<() => Promise<void>> {
     const { app, dev, home, unplaced, words } = await asked();
+    // invariant: the window says the name of the app its process names, Tauri's product name, which every channel's
+    // invariant: build gives it; a process that names none opens no window, and no name stands in for it.
+    if (app === undefined) {
+        throw new Error(
+            'the process of the desktop named no app, so no window is opened in its name',
+        );
+    }
     const work = working(failed);
     const mac = await measured();
     const shell = macosShell(work, {
-        ...(app === undefined ? {} : { app }),
+        app,
         ...(home === undefined ? {} : { home }),
         ...(mac === undefined ? {} : { mac }),
     });

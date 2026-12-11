@@ -25,7 +25,7 @@ describe('refused', () => {
     test('a Mac paired from the window is refused in the window words, with no flag of the command line and no backticks', async () => {
         // Given - three pairings the engine refuses: a key that is no key, a name it does not take, and a key it holds
         const on = held();
-        const engine = nextEngine(on.transport, still);
+        const engine = nextEngine(on.transport, still, 'Spwn');
         const pairs = ['qa-mac', 'Mini Two', 'mini'].map(
             async (name) =>
                 await engine.act({
@@ -80,7 +80,7 @@ describe('refused', () => {
     test('the refusals of Add a Mac name the field their flag names, and never a word of the code the window does not define', async () => {
         // Given - the pairings the engine refuses: the key, its own key, the keychain, no key, a copy put back
         const on = held();
-        const engine = nextEngine(on.transport, still);
+        const engine = nextEngine(on.transport, still, 'Spwn');
         const refused: readonly (readonly [string, string])[] = [
             [
                 'device.bad-key',

@@ -22,7 +22,7 @@ describe('unread', () => {
         // Given - a navigation followed while nobody answers at the socket
         const on = held();
         const trees: unknown[] = [];
-        nextEngine(on.transport, still).navigate((tree) => {
+        nextEngine(on.transport, still, 'Spwn').navigate((tree) => {
             trees.push(tree);
         });
 

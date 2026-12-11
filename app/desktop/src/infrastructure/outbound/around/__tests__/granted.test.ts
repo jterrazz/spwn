@@ -40,7 +40,7 @@ const STEPS: readonly (readonly [step: string, permission: Permission])[] = [
 async function step(page: string, permission: Permission, state: Granting): Promise<PageRead> {
     const engine = framed(
         asking().engine,
-        apple,
+        { app: 'Spwn', mac: apple },
         unknown,
         permitting(only(permission, state)).permitted,
     );
@@ -50,7 +50,7 @@ async function step(page: string, permission: Permission, state: Granting): Prom
 // value: a page drawn once Local Network was tried, when a try is given, over a shell that read `read`.
 async function afterTry(page: string, read: Granted, tried?: Reached): Promise<PageRead> {
     const shell = permitting(read, tried === undefined ? [] : [tried]);
-    const engine = framed(asking().engine, apple, unknown, shell.permitted);
+    const engine = framed(asking().engine, { app: 'Spwn', mac: apple }, unknown, shell.permitted);
     if (tried !== undefined) {
         await engine.act(TRY);
     }
@@ -112,7 +112,12 @@ describe('granted', () => {
     test('a step whose read has not answered says Not read, then is drawn again once it answered', async () => {
         // Given - Notifications read as granted, the step drawn before the read answered
         const shell = permitting(only('notifications', 'granted'));
-        const engine = framed(asking().engine, apple, unknown, shell.permitted);
+        const engine = framed(
+            asking().engine,
+            { app: 'Spwn', mac: apple },
+            unknown,
+            shell.permitted,
+        );
         const drawings: PageRead[] = [];
         engine.read('around/guide/notifications', {}, (answer) => {
             drawings.push(answer);
@@ -156,7 +161,7 @@ describe('granted', () => {
         // Given - the engine path, its notifications not asked
         const said = asking();
         const shell = permitting(NONE);
-        const engine = framed(said.engine, apple, unknown, shell.permitted);
+        const engine = framed(said.engine, { app: 'Spwn', mac: apple }, unknown, shell.permitted);
 
         // When - Allow for Notifications is pressed
         const outcome = await engine.act({ ...TRY, target: 'Notifications' });
@@ -231,7 +236,12 @@ describe('granted', () => {
 
     test('settings on a shell that reads no permission still says they are not read', async () => {
         // Given - a shell whose read answers nothing
-        const engine = framed(asking().engine, apple, unknown, permitting(undefined).permitted);
+        const engine = framed(
+            asking().engine,
+            { app: 'Spwn', mac: apple },
+            unknown,
+            permitting(undefined).permitted,
+        );
 
         // Then - Permissions names the command that reads them
         expect(JSON.stringify(await readSettled(engine, 'around/settings'))).toContain(

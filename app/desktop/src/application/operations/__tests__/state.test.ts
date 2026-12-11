@@ -108,9 +108,9 @@ describe('state', () => {
 
         // Then - the engine's words, where they are when unheard, and the restart that stopped one
         expect([
-            notMade(failed, 'the image could not be fetched'),
-            notMade(failed),
-            notMade(interrupted),
+            notMade(failed, 'the image could not be fetched', 'Spwn'),
+            notMade(failed, undefined, 'Spwn'),
+            notMade(interrupted, undefined, 'Spwn'),
         ]).toStrictEqual([
             'Not made: the image could not be fetched',
             'Not made: the journal says why',
@@ -255,12 +255,12 @@ describe('state', () => {
 
         // Then - its place in its steps, and the window's words for every other state
         expect([
-            standing(stepped),
-            standing(made('web', 'running')),
-            standing(made('web', 'queued')),
-            standing(made('web', 'interrupted')),
-            standing(made('web', 'failed')),
-            standing(made('web', 'failed'), 'the name web is taken'),
+            standing(stepped, undefined, 'Spwn'),
+            standing(made('web', 'running'), undefined, 'Spwn'),
+            standing(made('web', 'queued'), undefined, 'Spwn'),
+            standing(made('web', 'interrupted'), undefined, 'Spwn'),
+            standing(made('web', 'failed'), undefined, 'Spwn'),
+            standing(made('web', 'failed'), 'the name web is taken', 'Spwn'),
         ]).toStrictEqual([
             'Step 2 of 3',
             'Running',
@@ -309,7 +309,7 @@ describe('state', () => {
             whyOf(held, kept.id),
             whyOf(held, asked.id),
             whyOf(held, bare.id),
-            notMade(kept, whyOf(held, kept.id)),
+            notMade(kept, whyOf(held, kept.id), 'Spwn'),
         ]).toStrictEqual([
             'no image of that name: ubuntu-24.04',
             'this name is taken: lab',

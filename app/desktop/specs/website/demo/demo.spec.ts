@@ -80,7 +80,7 @@ function documented(engine: Engine, page: string): null | Record<string, PageDoc
 // value: then every page a document opens, until none is new; a page the demo writes no document for is null. A page
 // value: of a space left for later is the window's own, never asked of the demo, and is not among them.
 function crawled(): Record<string, null | Record<string, PageDocument>> {
-    const engine = demoed('drawn', { allow: () => undefined });
+    const engine = demoed('drawn', { allow: () => undefined, app: 'Spwn' });
     const queue = new Set<string>(Object.values(AROUND));
     engine.navigate((navigation) => {
         opened(navigation, queue);

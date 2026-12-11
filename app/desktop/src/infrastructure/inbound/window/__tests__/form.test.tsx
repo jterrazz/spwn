@@ -11,6 +11,9 @@ import { Quitting, QUITTING, quittingSaid } from '../form.tsx';
 // release's, then next's.
 const apps = ['Spwn', 'Spwn Next'] as const;
 
+// value: the window of the release's app, which every part of the window is drawn in.
+const inWindow = component.wrap((ui) => createElement(Named.Provider, { value: 'Spwn' }, ui));
+
 function shelled(running: readonly string[] | undefined): {
     readonly quits: () => number;
     readonly shell: Shell;
@@ -19,6 +22,7 @@ function shelled(running: readonly string[] | undefined): {
     return {
         quits: () => quits,
         shell: {
+            app: 'Spwn',
             allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
@@ -42,13 +46,13 @@ describe('form', () => {
     // invariant: nothing until the owner answers (plan amendment 162).
     test('a quit that waits on what runs asks Wait or Cancel them and quit, naming each operation', async () => {
         // Given - a shell that hears a quit while two operations run, and one that hears none
-        const asked = await component.render(
+        const asked = await inWindow.render(
             createElement(Quitting, {
                 running: 2,
                 shell: shelled(['Fetching ubuntu', 'Making web']).shell,
             }),
         );
-        const none = await component.render(
+        const none = await inWindow.render(
             createElement(Quitting, { running: 0, shell: shelled(undefined).shell }),
         );
 
@@ -69,7 +73,7 @@ describe('form', () => {
             // Given - the window of the channel's app, which hears a quit while one operation runs
             const { shell } = shelled(['Making web']);
             const quitting = createElement(Quitting, { running: 1, shell });
-            const asked = await component.render(
+            const asked = await inWindow.render(
                 createElement(Named.Provider, { value: app }, quitting),
             );
 
@@ -112,7 +116,7 @@ describe('form', () => {
         const counts: number[] = [];
 
         // When - Wait is pressed, the operation still runs, then it ends
-        await component.render(
+        await inWindow.render(
             createElement(Quitting, { running: 1, shell: quitting.shell }),
             async (visitor) => {
                 await visitor.click(button(QUITTING.wait));
@@ -139,7 +143,7 @@ describe('form', () => {
         const counts: number[] = [];
 
         // When - Wait is pressed with a running count of 0, and the window is drawn again
-        await component.render(
+        await inWindow.render(
             createElement(Quitting, { running: 0, shell: quitting.shell }),
             async (visitor) => {
                 await visitor.click(button(QUITTING.wait));
@@ -160,7 +164,7 @@ describe('form', () => {
         const quitting = shelled(['Making web']);
 
         // When - the question is left with Escape, then the operation ends
-        await component.render(
+        await inWindow.render(
             createElement(Quitting, { running: 1, shell: quitting.shell }),
             async (visitor) => {
                 await visitor.press('Escape');

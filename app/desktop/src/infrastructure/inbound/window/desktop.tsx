@@ -5,7 +5,6 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { product } from '../../../application/gateway/shell.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import type { Work } from '../../../application/gateway/work.ts';
 import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
@@ -221,7 +220,7 @@ export function Desktop(drawn: {
     readonly shell: Shell;
 }): ReactElement {
     return (
-        <Named.Provider value={drawn.shell.app ?? product}>
+        <Named.Provider value={drawn.shell.app}>
             <Within {...drawn} />
         </Named.Provider>
     );

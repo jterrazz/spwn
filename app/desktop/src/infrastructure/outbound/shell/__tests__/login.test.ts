@@ -32,12 +32,15 @@ describe('login', () => {
 
         // When - each is read
         const said = [
-            refusalOf({
-                code: 'login.not-switched',
-                message: 'SMAppServiceErrorDomain 1: Operation not permitted',
-            }),
-            refusalOf('this build has no login item to switch'),
-            refusalOf(undefined),
+            refusalOf(
+                {
+                    code: 'login.not-switched',
+                    message: 'SMAppServiceErrorDomain 1: Operation not permitted',
+                },
+                'Spwn',
+            ),
+            refusalOf('this build has no login item to switch', 'Spwn'),
+            refusalOf(undefined, 'Spwn'),
             refusalOf(undefined, 'Spwn Next'),
         ];
 

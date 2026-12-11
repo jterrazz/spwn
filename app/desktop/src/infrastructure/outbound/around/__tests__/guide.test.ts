@@ -48,7 +48,7 @@ async function triedOnce(tried: Reached): Promise<{
     readonly shell: Permitting;
 }> {
     const shell = permitting(NONE, [tried]);
-    const engine = framed(asking().engine, apple, unknown, shell.permitted);
+    const engine = framed(asking().engine, { app: 'Spwn', mac: apple }, unknown, shell.permitted);
     let answer: PageRead = { state: 'loading' };
     engine.read(NETWORK, {}, (heard) => {
         answer = heard;
@@ -68,7 +68,7 @@ describe('guide', () => {
         async (app) => {
             // Given - the engine path of the channel's app, where Local Network's try reached a machine
             const shell = permitting(NONE, ['allowed']);
-            const engine = framed(asking().engine, apple, unknown, { ...shell.permitted, app });
+            const engine = framed(asking().engine, { app, mac: apple }, unknown, shell.permitted);
 
             // When - its first step and Ready are read, and Local Network's Ask is pressed
             const login = JSON.stringify(read(engine, 'around/guide'));
@@ -112,7 +112,8 @@ describe('guide', () => {
             });
 
             // Then - the app is named by its name, and the Mac by the owner's
-            expect(step === undefined ? undefined : detail({ document: step, state: 'read' })).toBe(
+            const walk = step?.blocks[0];
+            expect(walk?.kind === 'steps' ? walk.on.detail : undefined).toBe(
                 `Saved: ${app} calls this Mac Spwn.`,
             );
         },
@@ -120,7 +121,7 @@ describe('guide', () => {
 
     test('the engine path says why each Ask of the Guide is closed, and leaves the name it cannot save in no tone', () => {
         // Given - the engine path's steps that ask macOS, its name step, and Ready, behind which the name lies
-        const engine = framed(asking().engine, undefined, unknown);
+        const engine = framed(asking().engine, { app: 'Spwn' }, unknown);
         const asks = ['notifications', 'local-network'].map((step) =>
             detail(read(engine, `around/guide/${step}`)),
         );
@@ -144,7 +145,7 @@ describe('guide', () => {
 
     test('the name step saves on the engine path: Save the name calls setup.init, open, its field empty (R9)', () => {
         // Given - the engine path
-        const engine = framed(asking().engine, undefined, unknown);
+        const engine = framed(asking().engine, { app: 'Spwn' }, unknown);
 
         // When - the step This Mac's name is read
         const text = JSON.stringify(read(engine, 'around/guide/name'));
@@ -159,7 +160,11 @@ describe('guide', () => {
 
     test('the name step proposes the name macOS says of this Mac, as the owner wrote it, until a name is kept (plan amendment 193 (3))', async () => {
         // Given - the engine path on a Mac macOS calls "Mac Mini", an engine that keeps the name typed
-        const engine = framed(asking().engine, { ...apple, name: 'Mac Mini' }, unknown);
+        const engine = framed(
+            asking().engine,
+            { app: 'Spwn', mac: { ...apple, name: 'Mac Mini' } },
+            unknown,
+        );
         let answer: PageRead = { state: 'loading' };
         engine.read('around/guide/name', {}, (heard) => {
             answer = heard;
@@ -177,14 +182,14 @@ describe('guide', () => {
     // engine refused draws nothing saved (QA-FINAL's R9).
     test('the name step, once the engine kept the name, says it is saved, holds it and goes on; a refused name saves nothing', async () => {
         // Given - the engine path open on the name step, an engine that keeps a name and one that refuses it
-        const keeping = framed(asking().engine, apple, unknown);
+        const keeping = framed(asking().engine, { app: 'Spwn', mac: apple }, unknown);
         const refusing = framed(
             {
                 ...asking().engine,
                 act: async () =>
                     await Promise.resolve({ state: 'refused', why: 'Not a name: Qaf Mini' }),
             },
-            apple,
+            { app: 'Spwn', mac: apple },
             unknown,
         );
         const drawn = [keeping, refusing].map((engine) => {
@@ -221,7 +226,12 @@ describe('guide', () => {
     test('the step Local Network before any press offers no Ask, which could not make macOS ask, but Next and a Check (plan amendment 195 (a))', async () => {
         // Given - the permissions read, Local Network never tried
         const answer = await readSettled(
-            framed(asking().engine, apple, unknown, permitting(NONE).permitted),
+            framed(
+                asking().engine,
+                { app: 'Spwn', mac: apple },
+                unknown,
+                permitting(NONE).permitted,
+            ),
             NETWORK,
         );
 
@@ -275,7 +285,12 @@ describe('guide', () => {
     test('the button of a dropped Local Network opens its pane through the shell, and tries nothing again', async () => {
         // Given - the step after a try macOS dropped
         const { answer, shell } = await triedOnce('dropped');
-        const engine = framed(asking().engine, apple, unknown, shell.permitted);
+        const engine = framed(
+            asking().engine,
+            { app: 'Spwn', mac: apple },
+            unknown,
+            shell.permitted,
+        );
 
         // When - its first button is pressed
         const opened = await engine.act(pressing(actions(answer)[0]));

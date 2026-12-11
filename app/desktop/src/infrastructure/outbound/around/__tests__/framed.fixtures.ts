@@ -45,6 +45,10 @@ export function listingOf(images: readonly Image[] | undefined): {
 
 export const apple: Mac = { chip: 'apple', free: 182 * GB };
 
+// value: the shell of the release's window as the frame reads it: one that read nothing of this Mac, one on Apple silicon.
+export const BLIND = { app: 'Spwn' } as const;
+export const ON_APPLE = { app: 'Spwn', mac: apple } as const;
+
 // value: an engine that answers every page it is asked as absent, and remembers the names it was asked.
 export function asking(): { readonly asked: string[]; readonly engine: Engine } {
     const asked: string[] = [];

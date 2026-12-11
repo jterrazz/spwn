@@ -35,14 +35,12 @@ const STOOD: StandIns = {
     },
 };
 
-// value: the shell's ask of the notifications, for a proof that presses no Allow.
-function unasked(): void {
-    return undefined;
-}
+// value: the shell of the release's window, whose ask of the notifications does nothing, for a proof that presses no Allow.
+const UNASKED = { allow: (): void => undefined, app: 'Spwn' };
 
 function answered(page: string, variant: Variant, asked: Asked = {}): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine(variant, LISTED, STOOD, { allow: unasked }).read(page, asked, (read) => {
+    demoEngine(variant, LISTED, STOOD, UNASKED).read(page, asked, (read) => {
         heard = read;
     });
     return heard;
@@ -86,7 +84,7 @@ describe('demo', () => {
     test('the tree lists the pages the program contributes, by their order and under their icons, and writes none of its own', () => {
         // Given - the navigation of the demo handed three contributions, two with a page
         let heard: Navigation<Space> | undefined;
-        demoEngine('drawn', LISTED, STOOD, { allow: unasked }).navigate((navigation) => {
+        demoEngine('drawn', LISTED, STOOD, UNASKED).navigate((navigation) => {
             heard = navigation;
         });
 
@@ -168,8 +166,8 @@ describe('demo', () => {
             target: 'linux-dev',
         } as const;
         const [done, refused] = await Promise.all([
-            demoEngine('drawn', LISTED, STOOD, { allow: unasked }).act(call),
-            demoEngine('refusing', LISTED, STOOD, { allow: unasked }).act(call),
+            demoEngine('drawn', LISTED, STOOD, UNASKED).act(call),
+            demoEngine('refusing', LISTED, STOOD, UNASKED).act(call),
         ]);
 
         // Then - each names the call and what it was made on, and neither did anything
@@ -185,7 +183,7 @@ describe('demo', () => {
 
     test('a name typed to confirm is held against the name of what the call is made on', async () => {
         // Given - a delete confirmed under another name, and one under the name of its machine
-        const demo = demoEngine('drawn', LISTED, STOOD, { allow: unasked });
+        const demo = demoEngine('drawn', LISTED, STOOD, UNASKED);
         const call = { arguments: {}, call: 'machines.delete', target: 'linux-dev' } as const;
         const [wrong, right] = await Promise.all([
             demo.act({ ...call, confirmed: { kind: 'name', name: 'macos-dev' } }),
@@ -203,7 +201,7 @@ describe('demo', () => {
     test('a Mac and a machine each have a tree of their own, its extensions the ones with a line on it', () => {
         // Given - the navigation of the demo handed two contributions, one of which has a page on a machine
         let heard: Navigation<Space> | undefined;
-        demoEngine('drawn', LISTED, STOOD, { allow: unasked }).navigate((navigation) => {
+        demoEngine('drawn', LISTED, STOOD, UNASKED).navigate((navigation) => {
             heard = navigation;
         });
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
@@ -262,7 +260,7 @@ describe('demo', () => {
             answered('machine/at:linux-dev', 'drawn'),
         ];
         let listed: readonly ListedPage[] = [];
-        demoEngine('drawn', LISTED, STOOD, { allow: unasked }).list((pages) => {
+        demoEngine('drawn', LISTED, STOOD, UNASKED).list((pages) => {
             listed = pages;
         });
         const health = first(mac, 'table');
@@ -345,7 +343,7 @@ describe('demo', () => {
 
     test('a copy to Yours answers with the page of the copy, which then says it was copied', async () => {
         // Given - the demo, the page of the copy before any call, then the copy made
-        const demo = demoEngine('drawn', LISTED, STOOD, { allow: unasked });
+        const demo = demoEngine('drawn', LISTED, STOOD, UNASKED);
         const page = 'machine/library/yours/packs/agent-ready';
         const noticed = (): string[] => {
             const heard: PageRead[] = [];

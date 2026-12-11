@@ -78,7 +78,7 @@ const STEP = 'around/guide/machines';
 // value: the window framed over an engine whose tree the proof tells, its tree watched as the window watches it.
 function framing(): { readonly engine: Engine; readonly tell: (said: Navigation<Space>) => void } {
     const told = treed();
-    const engine = framed(told.engine, apple, unknown);
+    const engine = framed(told.engine, { app: 'Spwn', mac: apple }, unknown);
     engine.navigate(() => undefined);
     return { engine, tell: told.tell };
 }
@@ -167,7 +167,7 @@ describe('marked', () => {
                     return () => undefined;
                 },
             },
-            apple,
+            { app: 'Spwn', mac: apple },
             unknown,
         );
 
