@@ -4,6 +4,7 @@ import type { Page, Machine as Shown } from '../../contract/documents.ts';
 import {
     badMount,
     badSize,
+    crowded,
     hostFailed,
     noImage,
     noMachine,
@@ -19,9 +20,18 @@ import type { Machine, Size } from '../domain/machine.ts';
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
 const said = new Set(
-    [taken, noImage, noMachine, running, smallDisk, badMount, unlocked, unpinned, unreached].map(
-        (mode) => mode.code,
-    ),
+    [
+        taken,
+        noImage,
+        noMachine,
+        running,
+        smallDisk,
+        badMount,
+        crowded,
+        unlocked,
+        unpinned,
+        unreached,
+    ].map((mode) => mode.code),
 );
 
 // invariant: a host that refuses in the words of this brick says so in its own words; any other failure of the host

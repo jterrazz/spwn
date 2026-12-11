@@ -44,6 +44,7 @@ export type Bridged = {
 //   there, or whose size cannot be read, is a failure.
 // - `exec`: runs a command in a running guest; a guest that is not there is `missing`.
 // - `interface`: the Mac's default network interface, empty when it has none.
+// - `wireless`: whether the interface given is the Mac's Wi-Fi; one that cannot be read is no Wi-Fi.
 // - `neighbours`: the entries of the Mac's table of neighbours on the interface given for the guest's own hardware
 //   address, each with the seconds it has left; a table or an address that cannot be read is a failure.
 // - `probe`: asks the address once out of the interface given, bounded, so the Mac's table holds it again if it
@@ -64,6 +65,7 @@ export type Technology = {
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
+    readonly wireless: (context: Context, onto: string) => Promise<boolean>;
     readonly neighbours: (
         context: Context,
         name: string,

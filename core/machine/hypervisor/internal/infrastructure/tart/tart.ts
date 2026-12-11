@@ -4,13 +4,14 @@ import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
-import { halted, missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
+import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
+import { execIn } from './exec.ts';
 import { Names } from './lock.ts';
-import { neighboursIn, probed, routedOnto } from './neighbours.ts';
+import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
@@ -269,17 +270,8 @@ export class Tart implements Technology {
         await this.#consoles.forgotten(context, name);
     }
 
-    // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there
-    // is a refusal; any other end is the command's answer.
     async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
-        const ran = await this.#runs.run(context, this.#runs.command(['exec', name, ...command]));
-        if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} does not exist`)) {
-            throw missing.of(name);
-        }
-        if (ran.exit !== 0 && ran.errors.startsWith(`VM ${quoted(name)} is not running`)) {
-            throw halted.of(name);
-        }
-        return { exit: ran.exit, output: ran.output };
+        return await execIn(context, this.#runs, name, command);
     }
 
     async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {
@@ -293,5 +285,9 @@ export class Tart implements Technology {
 
     async interface(context: Context): Promise<string> {
         return await routedOnto(context, this.#runs);
+    }
+
+    async wireless(context: Context, onto: string): Promise<boolean> {
+        return await wirelessOnto(context, this.#runs, onto);
     }
 }

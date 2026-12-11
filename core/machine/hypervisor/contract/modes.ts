@@ -29,6 +29,20 @@ export const unbridged = new Mode({
     when: 'the Mac has no default network interface to put the guest onto',
 });
 
+export const crowded = new Mode({
+    code: 'hypervisor.crowded',
+    repair: 'stop the guest bridged there first, or connect the Mac to its network by Ethernet',
+    type: refused,
+    when: 'the Mac reaches its network by Wi-Fi, whose bridge leases one guest at a time, and another guest already runs bridged onto it, so nothing was booted',
+});
+
+export const selfAssigned = new Mode({
+    code: 'hypervisor.self-assigned',
+    repair: 'stop every other guest bridged onto the same Wi-Fi, or connect the Mac by Ethernet, then start it again',
+    type: failed,
+    when: 'the guest booted onto the network gave itself only a link-local address: no server of the network leased it one',
+});
+
 export const unstopped = new Mode({
     code: 'hypervisor.unstopped',
     repair: 'stop it again; if it still runs, quit Spwn, which stops what it runs',

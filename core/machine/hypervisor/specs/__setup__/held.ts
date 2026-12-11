@@ -57,6 +57,13 @@ export class Neighbourhood {
         return this;
     }
 
+    // value: the interfaces a proof says are the Mac's Wi-Fi.
+    readonly wifi = new Set<string>();
+
+    async wireless(onto: string): Promise<boolean> {
+        return await Promise.resolve(this.wifi.has(onto));
+    }
+
     unread(name: string): this {
         this.#unread.add(name);
         return this;

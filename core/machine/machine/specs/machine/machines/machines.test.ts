@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { copy } from '../../../contract/machines.ts';
-import { noMachine, unpinned, unreached } from '../../../contract/modes.ts';
+import { crowded, noMachine, unpinned, unreached } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
@@ -66,10 +66,12 @@ function hosts() {
     const unkept = new Host(
         { name: 'pinless', state: 'stopped' },
         { name: 'keyless', state: 'stopped' },
+        { name: 'crowd', state: 'stopped' },
     );
     unkept.fails = new Map([
         ['pinless', unpinned],
         ['keyless', unreached],
+        ['crowd', crowded],
     ]);
     const lost = new Host({ name: 'dev', state: 'stopped' });
     lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
@@ -114,6 +116,7 @@ const lines = [
     'machines.start | machine.unlocked | onUnlocked | machines start mac-1 | 1 |  | machine.unlocked: mac-1',
     'machines.start | machine.unpinned | onUnkept | machines start pinless | 2 |  | machine.unpinned: pinless',
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
+    'machines.start | machine.crowded | onUnkept | machines start crowd | 2 |  | machine.crowded: crowd',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--confirm <name>] [--json]',

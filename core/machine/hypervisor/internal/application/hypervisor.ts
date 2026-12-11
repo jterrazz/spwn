@@ -69,6 +69,7 @@ export class Hypervisor implements Contract {
             throw unguarded.of(name);
         }
         const onto = await this.#onto(context, name);
+        await this.#booted.alone(context, this.technology, { name, onto });
         const run = this.#next(name);
         await boots(name, this.technology.boot(context, name, []));
         this.#proofs.set(name, await this.#locked(context, name, run, lockdown));
@@ -257,6 +258,7 @@ export class Hypervisor implements Contract {
             if (!guest.running || !onNetwork.includes(guest.name)) {
                 continue;
             }
+            this.#booted.found(guest.name);
             const why = await unread(this.technology, context, guest.name, lockdown);
             if (why === '') {
                 continue;

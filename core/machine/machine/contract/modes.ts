@@ -120,6 +120,13 @@ export const unlocked = new Mode({
     when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
 });
 
+export const crowded = new Mode({
+    code: 'machine.crowded',
+    repair: 'stop the machine named above first, or connect the Mac to its network by Ethernet, then start it again',
+    type: refused,
+    when: 'the Mac reaches its network by Wi-Fi, whose bridge leases one guest at a time, and another machine already runs on that network, so nothing was started',
+});
+
 export const unpinned = new Mode({
     code: 'machine.unpinned',
     repair: 'start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again',

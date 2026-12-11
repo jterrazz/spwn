@@ -1,4 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { selfAssigned } from '../../../../hypervisor/contract/modes.ts';
 import { joined, paused } from './said.ts';
 
 // value: how long a machine booted onto the network is waited for at an address of its own and for its ssh there, in
@@ -11,8 +13,11 @@ export const unseen =
     'no lease nor neighbour entry of its hardware address newer than its boot was seen';
 
 // value: whether a dial failed for want of an answer at the address, or of an address: nothing listening yet, nothing
-// answering at it, no route to it yet, or no address of the guest's own seen yet.
+// answering at it, no route to it yet, or no address of the guest's own seen yet, a link-local one alone included.
 function unanswered(error: unknown): boolean {
+    if (held(error)?.mode.code === selfAssigned.code) {
+        return true;
+    }
     const codes = new Set([
         'ECONNREFUSED',
         'EHOSTDOWN',
