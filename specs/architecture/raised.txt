@@ -1,4 +1,4 @@
 api 32 raised by PLAN-TS-2026-12-01.md amendment 143 (a): the optional field `emptyWhen` of a page
 api 33 raised by PLAN-TS-2026-12-01.md amendment 149 (a) and amendment 155: the optional field `runsOn` of an extension
 api 34 raised by PLAN-TS-2026-12-01.md amendment 159 and design/EXTENSION-ADAPTERS.md (amendment 158 superseded on M2): `runsOn` removed; `adapters` and `leaves` of an extension, `every` of a job, `facts` of a machine, in one rise
-api 35 raised by PLAN-TS-2026-12-01.md amendment 157 and amendment 160: every answer of `machines.*` carries the machine's `id` beside its `name`
+api 35 raised by PLAN-TS-2026-12-01.md amendment 157 and amendment 160: every answer of `machines.*` carries the machine's `id` beside its `name`; and LA-L2 (amendment 160, JUDGEMENT-2026-12-05 section 1.5, one rise with NAMING's while NAMING is not on the base): the wire's `operation` line kind told by a call declared `lasts: operation`, and the four calls `operations.list`, `operations.watch`, `operations.follow`, `operations.cancel`

@@ -2,7 +2,7 @@ import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '.
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
-import { withCancel } from '../confirmation/context.ts';
+import { value, withCancel, withValue } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
@@ -20,7 +20,27 @@ export type Heard =
     | { readonly answer: unknown; readonly kind: 'answer' }
     | { readonly each: unknown; readonly kind: 'each' }
     | { readonly failure: FailureError; readonly kind: 'failure' }
-    | { readonly kind: 'none' };
+    | { readonly kind: 'none' }
+    | { readonly kind: 'operation'; readonly operation: unknown };
+
+// value: the key of a call's context that holds what tells its operation lines.
+const teller = Symbol('operating');
+
+class Teller {
+    constructor(readonly tell: (operation: unknown) => void) {}
+}
+
+// value: a context that tells each operation document handed to `tell` as a line of the wire.
+export function operatingOn(context: Context, tell: (operation: unknown) => void): Context {
+    return withValue(context, teller, new Teller(tell));
+}
+
+// value: what tells the operation lines of the call this context answers, none for a call that is not declared to
+// last (plan amendment 160, JUDGEMENT-2026-12-05 section 1.5).
+export function operating(context: Context): ((operation: unknown) => void) | undefined {
+    const held = value(context, teller);
+    return held instanceof Teller ? held.tell : undefined;
+}
 
 // invariant: a line answered is written as Go writes its struct: the one field it holds, a document as `marshal`
 // writes it and a failure whole, as `carry` crosses it.
@@ -35,6 +55,9 @@ export function toldLine(line: Heard): string {
         case 'failure': {
             return `{"failure":${marshal(carry(line.failure))}}`;
         }
+        case 'operation': {
+            return `{"operation":${marshal(line.operation)}}`;
+        }
         default: {
             return '{}';
         }
@@ -47,9 +70,9 @@ function parsed(raw: string): unknown {
 }
 
 // invariant: a line answered is read as Go reads it into its struct: a failure first, then an answer, then a document
-// of a watch, each field matched in any case and a key it does not name passed over.
+// of a watch, then an operation, each field matched in any case and a key it does not name passed over.
 export function heardOf(line: string): Heard {
-    const read = fieldsOf(line, ['each', 'answer', 'failure'] as const);
+    const read = fieldsOf(line, ['each', 'answer', 'failure', 'operation'] as const);
     const failure = read.failure === undefined ? undefined : carriedOf(read.failure);
     if (failure !== undefined) {
         return { failure: failureOf(failure), kind: 'failure' };
@@ -57,7 +80,12 @@ export function heardOf(line: string): Heard {
     if (read.answer !== undefined) {
         return { answer: parsed(read.answer), kind: 'answer' };
     }
-    return read.each === undefined ? { kind: 'none' } : { each: parsed(read.each), kind: 'each' };
+    if (read.each !== undefined) {
+        return { each: parsed(read.each), kind: 'each' };
+    }
+    return read.operation === undefined
+        ? { kind: 'none' }
+        : { kind: 'operation', operation: parsed(read.operation) };
 }
 
 function send(connection: Connection, line: string): void {
@@ -181,8 +209,14 @@ export async function serve(
         return;
     }
     const meta = handler.meta();
-    const [asking, gone] =
+    const [watching, gone] =
         meta.watch || meta.follows ? watched(context, reading) : [context, unwatched];
+    const asking =
+        meta.lasts === 'operation'
+            ? operatingOn(watching, (operation) => {
+                  send(connection, toldLine({ kind: 'operation', operation }));
+              })
+            : watching;
     try {
         const each = (document: unknown): void => {
             send(connection, toldLine({ each: document, kind: 'each' }));

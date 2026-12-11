@@ -14,6 +14,8 @@ import { beaten, given, turn, unnamed } from './held.ts';
 import type { Holds, Key } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
+import { operated, started } from './operations.ts';
+import type { Operations } from './operations.ts';
 import { closedOn, write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { stamped } from './stamped.ts';
@@ -26,6 +28,8 @@ export type Guards = Acts &
         readonly bound?: Bound | undefined;
         readonly calls: readonly Handler[];
         readonly keyed?: Holds | undefined;
+        // value: the registry an act that lasts is registered in; none registers nothing.
+        readonly operations?: Operations | undefined;
         readonly turn?: Bound | undefined;
     };
 
@@ -147,6 +151,22 @@ function alone(handler: Handler, one: One, asked: Guards): Handler {
     };
 }
 
+// invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running
+// once it holds them; every other act waits for its keys as it did.
+function acted(handler: Handler, one: One, asked: Guards, watching: Context): Handler {
+    const { operations } = asked;
+    const meta = handler.meta();
+    if (meta.lasts !== 'operation' || operations === undefined) {
+        return alone(handler, one, asked);
+    }
+    const keys = asked.keyed ?? unnamed;
+    return operated(alone(started(handler), one, asked), {
+        engine: watching,
+        keys: (input) => keys(meta.name, input),
+        registry: operations,
+    });
+}
+
 // invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.
 function reads(meta: Meta): boolean {
     return !meta.acts && !meta.confirms && !meta.plans;
@@ -196,7 +216,10 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
-                : logging(reads(meta) ? beside(acting, one) : alone(acting, one, asked), asked);
+                : logging(
+                      reads(meta) ? beside(acting, one) : acted(acting, one, asked, watching),
+                      asked,
+                  );
         return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,

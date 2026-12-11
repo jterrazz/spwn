@@ -61,6 +61,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
         'images.update': (input) => updated(named.pinned, input),
         'machines.create': (input) => made(named.idOf(word(input, 'name')), input),
         'memory.reset': () => [alone, exclusive(images)],
+        'operations.cancel': () => [],
     };
 }
 
