@@ -218,7 +218,7 @@ function walked(walk: Walk, given: Guided): Walk {
         return read;
     }
     if (id === 'name' && given.named !== undefined) {
-        const saved = `Saved: Spwn calls this Mac ${given.named}.`;
+        const saved = `${named('Saved: Spwn calls this Mac', given.app ?? product)} ${given.named}.`;
         return [id, label, says, saved, 'ok', ['ok', given.named], needed];
     }
     if (given.permissions !== 'reference' && id === 'name') {
@@ -242,7 +242,10 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
         return undefined;
     }
     const [id, label] = on;
-    const [says, detail] = [named(on[2], app), named(on[3], app)];
+    // invariant: the saved line of the name step holds the name the owner typed, its own words named before it: it is
+    // invariant: never named again, so a Mac named Spwn stays Spwn in Spwn Next.
+    const typed = id === 'name' && given.named !== undefined;
+    const [says, detail] = [named(on[2], app), typed ? on[3] : named(on[3], app)];
     const [tone, stated] = on[5];
     const text = named(stated, app);
     const needed = on[6];
