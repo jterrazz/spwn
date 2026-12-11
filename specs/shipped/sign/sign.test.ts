@@ -294,6 +294,60 @@ onAMac('sign on a Mac', () => {
         );
     });
 
+    // invariant: with no identity, make sign-app signs the application whole ad hoc after the build's last edit to it, so
+    // a bundle whose Info.plist changed after Tauri's ad hoc signature is one codesign accepts (plan amendment 191,
+    // MAC-BENCH-FIX: a gate host with no Developer ID refused every app build-app.sh made).
+    test('an application edited after its ad hoc signature is signed whole again by make sign-app, where no identity is held', () => {
+        // Given - an application signed ad hoc as Tauri signs it, then its Info.plist edited, in a HOME with no keychain
+        const home = mkdtempSync(join(scratch, 'adhoc-'));
+        const app = join(scratch, 'Edited.app');
+        mkdirSync(join(app, 'Contents/MacOS'), { recursive: true });
+        copyFileSync('/usr/bin/true', join(app, 'Contents/MacOS/Edited'));
+        writeFileSync(
+            join(app, 'Contents/Info.plist'),
+            '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleExecutable</key><string>Edited</string><key>CFBundleIdentifier</key><string>sh.spwn.proof.edited</string><key>NSLocalNetworkUsageDescription</key><string>Spwn reaches machines.</string></dict></plist>\n',
+        );
+        const tauri = Bun.spawnSync(['/usr/bin/codesign', '--force', '-s', '-', app]);
+        const edited = Bun.spawnSync([
+            '/usr/bin/plutil',
+            '-replace',
+            'NSLocalNetworkUsageDescription',
+            '-string',
+            'Spwn Next reaches machines.',
+            join(app, 'Contents/Info.plist'),
+        ]);
+
+        // When - make sign-app signs it, with no identity named, then codesign checks it as build-app.sh does
+        const run = Bun.spawnSync(
+            ['make', '--no-print-directory', '-s', '-C', tree, 'sign-app', `APP=${app}`],
+            { env: { HOME: home, PATH: `${dirname(process.execPath)}:/usr/bin:/bin` } },
+        );
+        const verified = Bun.spawnSync([
+            '/usr/bin/codesign',
+            '--verify',
+            '--deep',
+            '--strict',
+            app,
+        ]);
+
+        // Then - the application is signed whole ad hoc, says so, and verifies
+        expect({ edited: edited.exitCode, tauri: tauri.exitCode }).toStrictEqual({
+            edited: 0,
+            tauri: 0,
+        });
+        expect({
+            exitCode: run.exitCode,
+            told: run.stdout.toString(),
+            verified: verified.exitCode,
+            verifiedSaid: verified.stderr.toString(),
+        }).toStrictEqual({
+            exitCode: 0,
+            told: `ad hoc: ${app} is signed whole ad hoc, by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list\n`,
+            verified: 0,
+            verifiedSaid: '',
+        });
+    });
+
     test('a HOME whose signing keychain opens and holds no Developer ID stops make sign', () => {
         // Given - a HOME whose signing keychain is a real one, opened by the password kept beside it, holding no identity
         const home = mkdtempSync(join(scratch, 'empty-'));
