@@ -199,7 +199,15 @@ describe('bridged', () => {
         const tables = [[left], [left, { address: fresh, expires: 1200 }]];
         const { technology, words } = await started(tables);
         technology.near.wifi.add('en0');
-        await words.told(context, ['machines', 'create', 'bench', '--image', 'base']);
+        await words.told(context, [
+            'machines',
+            'create',
+            'bench',
+            '--image',
+            'base',
+            '--network',
+            'bridged',
+        ]);
         const before = technology.asked().length;
 
         // When - bench is started
