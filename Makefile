@@ -335,11 +335,13 @@ endef
 
 # invariant: the desktop's application is signed whole by the engine's identity, under the hardened runtime and the
 # identifier its Info.plist names, once the engine inside it is signed: with no `--deep`, so each program inside keeps
-# its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it stays as Tauri
-# signed it, ad hoc, and says so. Signed by an identity, the bundle, its engine, its guard and its command line are read
+# its own signature and the bundle's seals them (plan amendments 111 and 125). With no identity it is signed whole ad
+# hoc, the same way with no `--deep`, after the last edit a build made to the bundle (its Info.plist's sentence, plan
+# amendment 191): Tauri's ad hoc signature seals the bundle as Tauri wrote it, so a bundle edited after it is one
+# `codesign --verify` refuses. Signed by an identity, the bundle, its engine, its guard and its command line are read
 # back and each must carry a TeamIdentifier, or the build stops (plan amendment 128 (b), QA-FINAL's N1).
 define app-signed
-@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-engine $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else echo "ad hoc: $(1) is signed by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
+@$(identity); if [ -n "$$identity" ]; then /usr/bin/codesign --force -s "$$identity" --options runtime $(1) || exit 1; for part in $(1) $(1)/Contents/Resources/bin/spwn-engine $(1)/Contents/Resources/bin/spwn-supervise $(1)/Contents/Resources/bin/spwn; do team=$$(/usr/bin/codesign -dv "$$part" 2>&1 | sed -n 's/^TeamIdentifier=//p'); if [ -z "$$team" ] || [ "$$team" = "not set" ]; then echo "refused: $$part carries no TeamIdentifier inside an application signed by $$identity" >&2; exit 1; fi; echo "TeamIdentifier=$$team $$part"; done; else /usr/bin/codesign --force -s - $(1) || exit 1; echo "ad hoc: $(1) is signed whole ad hoc, by no identity; SPWN_SIGNING_IDENTITY names one of the keychain search list"; fi
 endef
 
 sign: ## Sign PROGRAM=<engine built>, as make darwin signs its engine, and DOOR=<door> before an engine embeds it, as make darwin signs its door: by SPWN_SIGNING_IDENTITY on a Mac whose keychain search list holds it, ad hoc otherwise
