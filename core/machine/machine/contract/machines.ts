@@ -111,6 +111,7 @@ export const start: Acts<typeof nameInput, Machine> = {
         alreadyRunning,
         twoMacs,
         crowded,
+        badMount,
         unlocked,
         unpinned,
         unreached,

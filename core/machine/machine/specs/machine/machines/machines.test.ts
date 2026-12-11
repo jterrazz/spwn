@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { copy } from '../../../contract/machines.ts';
-import { crowded, noMachine, unpinned, unreached } from '../../../contract/modes.ts';
+import { badMount, crowded, noMachine, unpinned, unreached } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
@@ -49,7 +49,7 @@ const pages: readonly Page[] = [
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, one
 // unplugged, two macOS running beside a third, a Mac whose start is not read locked down, and machines whose start
-// fails unpinned or unreached, and one whose make finds its record taken by another before its guest.
+// fails unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [{ name: 'dev', state: 'stopped' }];
@@ -67,11 +67,13 @@ function hosts() {
         { name: 'pinless', state: 'stopped' },
         { name: 'keyless', state: 'stopped' },
         { name: 'crowd', state: 'stopped' },
+        { name: 'swapped', state: 'stopped' },
     );
     unkept.fails = new Map([
         ['pinless', unpinned],
         ['keyless', unreached],
         ['crowd', crowded],
+        ['swapped', badMount],
     ]);
     const lost = new Host({ name: 'dev', state: 'stopped' });
     lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
@@ -117,6 +119,7 @@ const lines = [
     'machines.start | machine.unpinned | onUnkept | machines start pinless | 2 |  | machine.unpinned: pinless',
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
     'machines.start | machine.crowded | onUnkept | machines start crowd | 2 |  | machine.crowded: crowd',
+    'machines.start | machine.bad-mount | onUnkept | machines start swapped | 2 |  | machine.bad-mount: swapped',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--confirm <name>] [--json]',
