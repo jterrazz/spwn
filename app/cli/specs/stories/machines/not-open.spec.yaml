@@ -5,4 +5,4 @@ runs:
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open

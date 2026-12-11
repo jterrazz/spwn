@@ -59,6 +59,44 @@ async function triedOnce(tried: Reached): Promise<{
 }
 
 describe('guide', () => {
+    // invariant: the Guide of the engine path names the app the window is drawn in, by the name its channel's build gives
+    // it, in its title, its steps, its last button and what its own presses answer: the release's Spwn says each sentence
+    // as written, next's Spwn Next names itself and never the product's word alone (plan amendment 191).
+    test.each(['Spwn', 'Spwn Next'])(
+        '%s: the Guide and the answers of its own presses name the app the window is drawn in',
+        async (app) => {
+            // Given - the engine path of the channel's app, where Local Network's try reached a machine
+            const shell = permitting(NONE, ['allowed']);
+            const engine = framed(asking().engine, apple, unknown, { ...shell.permitted, app });
+
+            // When - its first step and Ready are read, and Local Network's Ask is pressed
+            const login = JSON.stringify(read(engine, 'around/guide'));
+            const ready = JSON.stringify(read(engine, 'around/guide/ready'));
+            const outcome = await engine.act(TRY);
+
+            // Then - each names the app, and no sentence of the Guide names the product's word apart from it
+            const alone = /\bSpwn\b(?! Next)/v;
+            expect({
+                login: [
+                    login.includes(`"title":"Welcome to ${app}"`),
+                    login.includes(`${app} opens when you log in, in the menu bar.`),
+                    login.includes(`Nothing here is forced: skip any step and ${app} still runs.`),
+                ],
+                ready: ready.includes(`"label":"Open ${app}"`),
+                tried: outcome,
+                unnamed: app === 'Spwn' ? false : alone.test(login) || alone.test(ready),
+            }).toStrictEqual({
+                login: [true, true, true],
+                ready: true,
+                tried: {
+                    says: `Local Network is allowed: ${app} reached a machine that runs on this Mac.`,
+                    state: 'done',
+                },
+                unnamed: false,
+            });
+        },
+    );
+
     test('the engine path says why each Ask of the Guide is closed, and leaves the name it cannot save in no tone', () => {
         // Given - the engine path's steps that ask macOS, its name step, and Ready, behind which the name lies
         const engine = framed(asking().engine, undefined, unknown);

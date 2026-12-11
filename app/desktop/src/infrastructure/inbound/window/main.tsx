@@ -4,7 +4,7 @@ import type {
     NavigationPlace,
     PageRead,
 } from '@spwn/core/extension/display';
-import { memo, useMemo } from 'react';
+import { memo, useContext, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { Badge, Loading } from '../../../../../../ui/components/package/src/index.ts';
@@ -23,6 +23,7 @@ import { showing, unanswering } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
+import { Named } from './engine-line.ts';
 import { rooted } from './frame.tsx';
 import type { Freshen } from './freshened.ts';
 import { Icon } from './icons.tsx';
@@ -164,8 +165,9 @@ function Opened({
     readonly hands: Hands;
     readonly shown: Shown;
 }): ReactElement {
+    const app = useContext(Named);
     if (entry === undefined) {
-        const [title, detail] = unlisted(shown);
+        const [title, detail] = unlisted(shown, app);
         return (
             <div className="empty">
                 <span className="tile">
@@ -183,7 +185,7 @@ function Opened({
         <div className="empty">
             <Tile entry={entry} />
             <b>{entry.label} is not built yet</b>
-            <span>This page comes with a later build of Spwn. Nothing is shown in its place.</span>
+            <span>This page comes with a later build of {app}. Nothing is shown in its place.</span>
         </div>
     );
 }

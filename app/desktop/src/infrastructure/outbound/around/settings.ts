@@ -1,6 +1,7 @@
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
+import { named, product } from '../../../application/gateway/shell.ts';
 import type {
     Granting,
     Permission,
@@ -67,7 +68,7 @@ function tabbed(picked: (typeof SETTINGS)[number]['id']): Pick {
     return { options: SETTINGS, picked };
 }
 
-const PERMITTED: PageDocument = {
+const permittedOf = (app: string): PageDocument => ({
     actions: [opening('Open the Guide', AROUND.guide)],
     blocks: [
         {
@@ -75,18 +76,18 @@ const PERMITTED: PageDocument = {
                 target: 'Local Network',
                 weight: 'primary',
             }),
-            detail: 'Spwn cannot reach the machines it runs. macOS no longer asks: grant it in System Settings.',
+            detail: `${app} cannot reach the machines it runs. macOS no longer asks: grant it in System Settings.`,
             kind: 'notice',
             title: 'Local Network is missing',
             tone: 'warn',
         },
         {
-            columns: ['Permission', 'What it lets Spwn do', 'Needed', 'State', ''],
+            columns: ['Permission', `What it lets ${app} do`, 'Needed', 'State', ''],
             kind: 'table',
             none: 'No permission was read.',
             rows: GRANTS.map(([name, lets, required, tone, state, asks]): Cell[] => [
                 plain(name),
-                quiet(lets),
+                quiet(named(lets, app)),
                 quiet(required ? 'Required' : 'Optional'),
                 badge(tone, state),
                 asks === ''
@@ -102,13 +103,13 @@ const PERMITTED: PageDocument = {
         },
         {
             kind: 'words',
-            text: 'Spwn never asks for Full Disk Access or for the Automation permission of macOS: it is built to work without them. The Guide reopens by itself once per version, and only when a required permission is lost.',
+            text: `${app} never asks for Full Disk Access or for the Automation permission of macOS: it is built to work without them. The Guide reopens by itself once per version, and only when a required permission is lost.`,
             title: '',
         },
     ],
-    says: 'What macOS lets Spwn do · 1 required permission is missing',
+    says: `What macOS lets ${app} do · 1 required permission is missing`,
     tabs: tabbed('permissions'),
-};
+});
 
 type Hypervised = readonly [name: string, runs: string, version: string, state: Cell];
 
@@ -151,7 +152,7 @@ const RESTS: readonly (readonly [part: string, does: string])[] = [
     [unpacker, 'Unpacks it.'],
 ];
 
-function hypervisorPage(shown: Hypervisor | undefined): PageDocument {
+function hypervisorPage(shown: Hypervisor | undefined, app: string): PageDocument {
     return {
         blocks: [
             {
@@ -170,12 +171,15 @@ function hypervisorPage(shown: Hypervisor | undefined): PageDocument {
                 columns: ['Part', 'What it does'],
                 kind: 'table',
                 none: `${technology} rests on nothing that was read.`,
-                rows: RESTS.map(([part, does]): Cell[] => [plain(part), quiet(does)]),
+                rows: RESTS.map(([part, does]): Cell[] => [
+                    plain(named(part, app)),
+                    quiet(named(does, app)),
+                ]),
                 title: `What ${technology} rests on`,
             },
             {
                 kind: 'words',
-                text: 'Spwn runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.',
+                text: `${app} runs its machines with one hypervisor. The others are listed as they come, and cannot be chosen yet.`,
                 title: '',
             },
         ],
@@ -185,18 +189,18 @@ function hypervisorPage(shown: Hypervisor | undefined): PageDocument {
 }
 
 // value: Permissions where nothing read them: no row is claimed, and the page says where they are read.
-const UNPERMITTED: PageDocument = {
+const unpermittedOf = (app: string): PageDocument => ({
     actions: [opening('Open the Guide', AROUND.guide)],
     blocks: [
         {
             kind: 'words',
             text: 'Not read: this window does not read the permissions of this Mac yet. The command spwn permissions list reads them.',
-            title: 'What macOS lets Spwn do',
+            title: `What macOS lets ${app} do`,
         },
     ],
-    says: 'What macOS lets Spwn do · Not read',
+    says: `What macOS lets ${app} do · Not read`,
     tabs: tabbed('permissions'),
-};
+});
 
 // value: each permission macOS gives a read of, by its name in the table, and how its state is said.
 const NAMED: Readonly<Record<string, Permission>> = {
@@ -231,7 +235,7 @@ function networkRow(lets: string, found: Reached): Cell[] {
 
 // invariant: a permission is said as macOS said it, and Local Network as the last try found it; the buttons left are
 // invariant: Allow for Notifications never asked, the switch Open at login (`pressedFor`), and Local Network's.
-function readPage(permissions: Permissions): PageDocument {
+function readPage(permissions: Permissions, app: string): PageDocument {
     const found = permissions['local-network'];
     const missing = found === 'dropped';
     return {
@@ -241,7 +245,7 @@ function readPage(permissions: Permissions): PageDocument {
                 ? [
                       {
                           action: paning('primary'),
-                          detail: `Spwn cannot reach the machines it runs. ${NOT_ALLOWED}.`,
+                          detail: `${app} cannot reach the machines it runs. ${NOT_ALLOWED}.`,
                           kind: 'notice' as const,
                           title: 'Local Network is not allowed',
                           tone: 'warn' as const,
@@ -249,19 +253,19 @@ function readPage(permissions: Permissions): PageDocument {
                   ]
                 : []),
             {
-                columns: ['Permission', 'What it lets Spwn do', 'Needed', 'State', ''],
+                columns: ['Permission', `What it lets ${app} do`, 'Needed', 'State', ''],
                 kind: 'table',
                 none: 'No permission was read.',
                 rows: GRANTS.map(([name, lets, required]): Cell[] => {
                     const permission = NAMED[name];
                     if (permission === undefined) {
-                        return networkRow(lets, found);
+                        return networkRow(named(lets, app), found);
                     }
                     const state = permissions[permission];
                     const [tone, text] = SAID[state];
                     return [
                         plain(name),
-                        quiet(lets),
+                        quiet(named(lets, app)),
                         quiet(required ? 'Required' : 'Optional'),
                         badge(tone, text),
                         pressedFor(permission, state),
@@ -270,25 +274,27 @@ function readPage(permissions: Permissions): PageDocument {
                 title: '',
             },
         ],
-        says: `What macOS lets Spwn do · ${missing ? '1 required permission is missing' : triedAs(found)[1]}`,
+        says: `What macOS lets ${app} do · ${missing ? '1 required permission is missing' : triedAs(found)[1]}`,
         tabs: tabbed('permissions'),
     };
 }
 
 /**
  * Settings under the tab asked: Permissions as first asked, the reference's, not read, or as the shell read them, as
- * `permissions` says, or the hypervisor, as the engine read it when it answered `shown`.
+ * `permissions` says, or the hypervisor, as the engine read it when it answered `shown`; in the name of the `app` the
+ * window is drawn in, the product's word where it names none (plan amendment 191).
  */
 export function settings(
     asked: Asked,
     permissions: 'reference' | 'unread' | Permissions,
-    shown?: Hypervisor,
+    around: { readonly app?: string; readonly shown?: Hypervisor | undefined } = {},
 ): PageDocument {
+    const { app = product, shown } = around;
     if (asked.tabs === 'hypervisor') {
-        return hypervisorPage(shown);
+        return hypervisorPage(shown, app);
     }
     if (permissions === 'reference') {
-        return PERMITTED;
+        return permittedOf(app);
     }
-    return permissions === 'unread' ? UNPERMITTED : readPage(permissions);
+    return permissions === 'unread' ? unpermittedOf(app) : readPage(permissions, app);
 }

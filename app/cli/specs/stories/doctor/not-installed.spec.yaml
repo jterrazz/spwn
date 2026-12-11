@@ -6,5 +6,5 @@ runs:
     - command: doctor
       exit: 0
       stdout: |
-          {"data":{"findings":[{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn's command on PATH, then run doctor again"},{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null,"machine":null}
+          {"data":{"findings":[{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn{{any}}","repair":"put the folder of Spwn{{any}}'s command on PATH, then run doctor again"},{"check":"open","says":"Spwn{{any}} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn{{any}}, then run doctor again"}]},"citation":null,"machine":null}
       stderr: ''

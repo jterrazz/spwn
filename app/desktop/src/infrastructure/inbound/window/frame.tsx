@@ -4,6 +4,7 @@ import type {
     NavigationGroup,
     NavigationPlace,
 } from '@spwn/core/extension/display';
+import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import { Badge, RowBone } from '../../../../../../ui/components/package/src/index.ts';
@@ -19,12 +20,12 @@ import {
     switched,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { notMade, standing, unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
-import { useSaid } from './engine-line.ts';
+import { Named, useSaid } from './engine-line.ts';
 import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
+import { boned } from './progress.tsx';
 
 const NAMES: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machine', os: 'OS' };
 
@@ -97,6 +98,7 @@ function Row({
     readonly making?: Operation | undefined;
     readonly why?: string | undefined;
 }): ReactElement {
+    const app = useContext(Named);
     if (making !== undefined) {
         return (
             <button
@@ -108,11 +110,7 @@ function Row({
                 title={entry.label}
                 type="button"
             >
-                <RowBone
-                    busy={unended(making)}
-                    label={entry.label}
-                    said={unended(making) ? `Making · ${standing(making)}` : notMade(making, why)}
-                />
+                <RowBone {...boned(making, why, app)} label={entry.label} />
             </button>
         );
     }

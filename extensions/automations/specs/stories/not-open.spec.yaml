@@ -4,16 +4,16 @@ runs:
     - command: automations
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: automations list --all
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: automations remove com.example.sync --confirm com.example.sync
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: automations remove com.example.sync --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open

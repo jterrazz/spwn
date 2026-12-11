@@ -4,33 +4,33 @@ runs:
     - command: ports
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports list --all
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports share 3000 --on dev --to public --confirm public
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports share 3000 --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports unshare 3000 --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports declare 8080 --via lan --url https://example.com --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports undeclare 8080 --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: ports https on --plan
       exit: 3
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open

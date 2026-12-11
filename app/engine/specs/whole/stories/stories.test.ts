@@ -33,7 +33,7 @@ function unplaced(subject: string): string {
 }
 
 function held(socket: string, pid: string): string {
-    return `another engine answers on this socket: ${socket}${pid}\n  repair: quit the Spwn that holds it, or wait for it to end, then open it again\n`;
+    return `another engine answers on this socket: ${socket}${pid}\n  repair: quit the app that holds it, or wait for it to end, then open it again\n`;
 }
 
 // value: the subjects the system brick refuses a folder of the start with (`divergences.md`, "The engine's start").

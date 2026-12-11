@@ -36,8 +36,8 @@ describe('doctor', () => {
                 exit: 0,
                 stderr: '',
                 stdout: `{"data":{"findings":[${[
-                    `{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ${place.socket}","repair":"open Spwn: its engine removes a socket that answers nobody before it binds its own"}`,
-                    '{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}',
+                    `{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ${place.socket}","repair":"open Spwn Next: its engine removes a socket that answers nobody before it binds its own"}`,
+                    '{"check":"open","says":"Spwn Next is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn Next, then run doctor again"}',
                 ].join(',')}]},"citation":null,"machine":null}\n`,
             },
             [],

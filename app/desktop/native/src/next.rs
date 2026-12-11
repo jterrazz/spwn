@@ -249,8 +249,9 @@ pub fn unended(line: &str) -> Vec<String> {
 // value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
 pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
 
-// value: what the window names when the engine said nothing of what runs within the patience.
-pub const UNSAID: &str = "what Spwn runs now: the engine did not say in time";
+// value: what the window names when the engine said nothing of what runs within the patience, the app named as its
+// value: channel's build names it.
+pub const UNSAID: &str = concat!("what ", env!("SPWN_APP"), " runs now: the engine did not say in time");
 
 // value: what a quit the owner did not confirm does once the engine was asked: quit, or ask the owner in the window,
 // naming what runs.

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
-import { measured, standing, unended } from '../../../application/operations/state.ts';
+import { measured, notMade, standing, unended } from '../../../application/operations/state.ts';
 import type { Operation } from '../../../application/operations/state.ts';
+import { Named } from './engine-line.ts';
 
 // value: how often the time an operation has run is said again while it runs, in milliseconds.
 const TICK = 1000;
@@ -59,13 +60,14 @@ export function Progress({
     readonly why?: string | undefined;
 }): ReactElement {
     const elapsed = useElapsed(operation);
+    const app = useContext(Named);
     const runs = unended(operation);
     const share = measured(operation.steps.find((step) => step.state === 'running'));
     return (
         <div aria-label={operation.label} className="op" data-state={operation.state} role="group">
             <div className="op-head">
                 <b>{operation.label}</b>
-                <span className="op-said">{standing(operation, why)}</span>
+                <span className="op-said">{standing(operation, why, app)}</span>
                 {runs ? <span className="op-time">{elapsedSaid(elapsed)}</span> : undefined}
             </div>
             {runs ? (
@@ -93,4 +95,14 @@ export function Progress({
             {actions === undefined ? undefined : <div className="op-acts">{actions}</div>}
         </div>
     );
+}
+
+/** What the row of a machine being made says, a restart named by the app `app` the window is drawn in. */
+export function boned(
+    making: Operation,
+    why: string | undefined,
+    app: string,
+): { readonly busy: boolean; readonly said: string } {
+    const busy = unended(making);
+    return { busy, said: busy ? `Making · ${standing(making)}` : notMade(making, why, app) };
 }

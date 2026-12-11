@@ -1,4 +1,4 @@
-import { program } from '../../../../kernel/configuration/place.ts';
+import { app, program } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../kernel/failure/failure.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
@@ -37,8 +37,8 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         return [
             {
                 check: 'install',
-                says: `no program named ${program} is on PATH, so a terminal cannot run Spwn`,
-                repair: "put the folder of Spwn's command on PATH, then run doctor again",
+                says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
+                repair: `put the folder of ${app}'s command on PATH, then run doctor again`,
             },
         ];
     }
@@ -47,8 +47,8 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         : [
               {
                   check: 'path',
-                  says: `another program comes first on PATH under the name of Spwn, so a terminal runs it instead: ${first}`,
-                  repair: 'remove that program, or put the folder of this Spwn before its folder on PATH',
+                  says: `another program comes first on PATH under the name of ${app}, so a terminal runs it instead: ${first}`,
+                  repair: `remove that program, or put the folder of this ${app} before its folder on PATH`,
               },
           ];
 }
@@ -65,13 +65,13 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
                   {
                       check: 'socket',
                       says: `a socket is left at the place of the engine, and no engine answers on it: ${socket}`,
-                      repair: 'open Spwn: its engine removes a socket that answers nobody before it binds its own',
+                      repair: `open ${app}: its engine removes a socket that answers nobody before it binds its own`,
                   },
               ]),
         {
             check: 'open',
-            says: 'Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked',
-            repair: 'open Spwn, then run doctor again',
+            says: `${app} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked`,
+            repair: `open ${app}, then run doctor again`,
         },
     ];
 }
@@ -97,8 +97,8 @@ export async function doctor(
             : [
                   {
                       check: 'state',
-                      says: `the folder of Spwn's state is not its own: ${foreign}`,
-                      repair: 'move aside what stands at that place, then open Spwn: its engine makes its own folder there',
+                      says: `the folder of ${app}'s state is not its own: ${foreign}`,
+                      repair: `move aside what stands at that place, then open ${app}: its engine makes its own folder there`,
                   },
               ]),
         ...(await installed(input.path, running)),

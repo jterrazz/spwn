@@ -153,8 +153,8 @@ describe('reach', () => {
         for (const [args, here, shut, says] of [
             [['machines', 'ssh', 'build'], false, false, 'needs a person'],
             [['machines', 'unlock', 'mini'], false, false, 'needs a person'],
-            [['machines', 'ssh', 'build'], true, true, 'Spwn is not open'],
-            [['machines', 'exec', 'build', '--', 'true'], false, true, 'Spwn is not open'],
+            [['machines', 'ssh', 'build'], true, true, 'Spwn Next is not open'],
+            [['machines', 'exec', 'build', '--', 'true'], false, true, 'Spwn Next is not open'],
             [['machines', 'exec', 'loose', '--', 'true'], false, false, 'loose'],
         ] as const) {
             const asked: string[][] = [];

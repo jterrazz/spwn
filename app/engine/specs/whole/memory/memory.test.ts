@@ -97,7 +97,7 @@ describe('memory', () => {
         // Then - closed it said not open and moved nothing; open, its memory its own, each reset kept, nothing else moved
         expect([closed.exit, closed.stderr, closedMoves]).toStrictEqual([
             3,
-            'Spwn is not open. Open it: spwn-next open\n',
+            'Spwn Next is not open. Open it: spwn-next open\n',
             [],
         ]);
         expect([

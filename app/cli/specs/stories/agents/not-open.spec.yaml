@@ -5,39 +5,39 @@ runs:
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents show neo
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents create neo
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents edit neo --team core
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents delete neo --confirm neo
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents fork neo --as neo-2
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents export neo
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open
     - command: agents import neo.tar.gz
       exit: 3
       stdout: ''
       stderr: |
-          Spwn is not open. Open it: spwn-next open
+          Spwn{{any}} is not open. Open it: spwn-next open

@@ -158,7 +158,7 @@ describe('engine.bin', () => {
         // Then - the Go's sentence, and its exit
         expect(said).toStrictEqual({
             exit: 3,
-            stderr: 'Spwn is not open. Open it: spwn-next open\n',
+            stderr: 'Spwn Next is not open. Open it: spwn-next open\n',
             stdout: '',
         });
     });
