@@ -29,8 +29,9 @@ function confirming(plugin: string, machine: string): string {
 
 // invariant: a recorded plugin of which a byte changed since its install. An install that does not name it refuses the
 // whole plan. A changed way refuses it whole, named or not. A plugin named again is planned. For a Machinefile's key, a
-// body its script fetches that changed while its file did not refuses the whole plan, and a changed file plans it
-// again marked with its sum now, which runs only on a person's word (`asked`); the key's refusal names the command that
+// body its script fetches that is not the one its record ran refuses the whole plan, whether its file changed too or
+// not, since nobody announced that installer; a changed file over the same body plans it again marked with its sum
+// now, which runs only on the word given to the day's apply (`consented`); the key's refusal names the command that
 // confirms the plugin again (DECISIONS of 2026-12-10, FLEET-CONSENT).
 function changedSince(at: Install, one: Read, held: Held): Judged {
     const named = held.named.includes(one.name);
@@ -44,17 +45,19 @@ function changedSince(at: Install, one: Read, held: Held): Judged {
     if (named) {
         return { plans: true };
     }
-    if (at.source === one.source) {
+    if ((at.body ?? '') !== held.digest) {
+        const since = at.source === one.source ? 'while its file did not' : 'since its install';
         throw sourceChanged.of(
-            `${one.name}: the body its script fetches changed while its file did not${repair}`,
+            `${one.name}: the body its script fetches changed ${since}${repair}`,
         );
     }
     return { changed: one.source, plans: true };
 }
 
-// invariant: a step of a plugin planned again since its file changed runs only once a person gave the word for the
-// plan that shows it; the night never gives it, so there a changed plugin is `plugins.source-changed` before anything
-// of the plan runs or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT).
+// invariant: a step of a plugin planned again since its file changed runs only on the word given to the day's apply
+// of the plan that shows it, by whoever drives that apply, a person or an agent, since nothing tells the two apart;
+// the night withholds the word, so there a changed plugin is `plugins.source-changed` before anything of the plan runs
+// or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT).
 export function consented(
     context: Context,
     acts: readonly { readonly plugin: string; readonly changed?: string }[],
@@ -62,7 +65,7 @@ export function consented(
     const changed = acts.find((act) => act.changed !== undefined);
     if (changed !== undefined && !isGiven(context)) {
         throw sourceChanged.of(
-            `${changed.plugin}: it changed since its install, and its new steps run only on the word of a person who read the plan`,
+            `${changed.plugin}: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives`,
         );
     }
 }

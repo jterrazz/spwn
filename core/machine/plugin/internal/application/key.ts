@@ -64,7 +64,7 @@ async function begin(
 }
 
 // invariant: the plan carried as an install and a removal carry theirs: the guards first, a plugin changed since its
-// install refused with no person's word (`consented`) among them, then the refresh of apt's
+// install refused with no word given (`consented`) among them, then the refresh of apt's
 // lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
 // version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun
 // written before a manager runs, each read again after, then the removals, which a failure of the installs never
@@ -157,9 +157,9 @@ type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] }
 // invariant: the keys `plugins` and `packs` of a Machinefile install through the path of `plugins install` alone,
 // and name no plugin again. A recorded plugin whose file, or a file it takes from the store, changed since its install
 // is planned again, each step saying "changed since its install" and its sum now, so the plan's digest names those
-// bytes; its carry runs only on a person's word for that plan, never at night, where it is `plugins.source-changed`
-// and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT). A fetched body that changed while the
-// plugin's file did not, and a changed way, refuse the whole plan, which names the command that confirms the plugin
+// bytes; its carry runs only on the word given to the day's apply of that plan, never at night, where it is
+// `plugins.source-changed` and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT). A fetched body that is
+// not the one its record ran, the plugin's file changed or not, and a changed way, refuse the whole plan, which names the command that confirms the plugin
 // again by name, `plugins install --confirm`. The two are one
 // union in order: `plugins` first, then the plugins of the packs it does not install; neither plans a plugin the
 // other's order holds twice. Each record is written before its manager runs and read again after; a step whose writes
