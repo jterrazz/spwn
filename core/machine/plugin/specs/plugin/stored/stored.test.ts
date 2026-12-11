@@ -2,7 +2,12 @@ import { settled } from '@spwn/test/double';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { roleOnly } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
+import {
+    Machine,
+    newMachine,
+} from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { document } from '../../../../../plugin/manifest.ts';
@@ -14,6 +19,11 @@ import { brings, choose, way } from '../../../internal/domain/method.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../store/plugins');
+
+// value: a machine of the kit whose facts name it a Mac, as a guest's record holds it when it never answered.
+class RecordedMac extends Machine {
+    override readonly facts = (): Traits => ({ ...roleOnly(this.guest()), system: 'macos' });
+}
 
 // value: a plugin of the store, read from its file as the Library reads it.
 function stored(name: string): Manifest {
@@ -76,8 +86,7 @@ describe('stored', () => {
     test('a Mac whose facts name it a Mac is a Mac, though it answers no command', async () => {
         // Given - a Mac whose record names it so, at its login window: no command answers, uname among them
         const part = compose({ shelf: new Shelf() });
-        const silent = newMachine('mac', part).answer('', 1, 'uname', '-s');
-        const mac = { ...silent, facts: () => ({ ...silent.facts(), system: 'macos' }) };
+        const mac = new RecordedMac('mac', part).answer('', 1, 'uname', '-s');
 
         // When - it is read for the plan
         const system = await systemOf(background(), mac);

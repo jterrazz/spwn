@@ -25,6 +25,7 @@ import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists } from './refreshed.ts';
+import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, and whether
 // that failure is a guard of an admin step killed, after which nothing of the machine is read again.
@@ -85,8 +86,7 @@ export async function onMac(
     if (first === undefined) {
         return false;
     }
-    const ran = await machine.run(context, 'uname', '-s');
-    if (ran.output.trim() !== 'Darwin') {
+    if ((await osOf(context, machine)) !== 'macos') {
         return false;
     }
     if (handed.confine === undefined) {
