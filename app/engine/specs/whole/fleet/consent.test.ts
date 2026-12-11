@@ -25,7 +25,8 @@ const changedStep =
     /^install \S+ \(1\.0\) with apt for @fleet\/dev-apt; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install.
-const changedRtk = / for @fleet\/rtk; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+const changedRtk =
+    /^run the install script of @fleet\/rtk; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
 function appliedOn(place: Place, machine: string): readonly [Said, Said] {
@@ -120,7 +121,10 @@ describe('consent', () => {
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
         // Given - an Ubuntu following @fleet/linux-dev at this UTC hour, its night seen an hour ahead, then rtk changed
         const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;
-        const { engine, place, state } = await openedOver('linux', 'Etc/GMT-1');
+        const { engine: opening, place, state } = await openedOver('linux');
+        await opening.stdin.end();
+        const shut = await endedWithin(opening);
+        const engine = await reopened(place, 'Etc/GMT-1');
         const made = await started(place);
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
@@ -147,22 +151,30 @@ describe('consent', () => {
         said(place, ['engine', 'beat', 'dev', '--yes']);
         const ran = keptBy(state).ran.slice(before);
         const plan = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
-        const planned = doesOf(plan.stdout).filter((one) => one.includes(' for @fleet/rtk'));
+        const planned = doesOf(plan.stdout).filter((one) => one.includes('@fleet/rtk'));
         await again.stdin.end();
         const ended = await endedWithin(again);
 
         // Then - the beat ran nothing of rtk's script on the machine, and the plan still holds its steps, marked
         expect([
+            [shut, closed, ended],
             made,
             outcome(added),
             outcome(followed),
             outcome(first),
             outcome(updated),
-            closed,
             restarted.startsWith('{"answer"'),
             outcome(plan),
-            ended,
-        ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], [0, ''], 0, true, [0, ''], 0]);
+        ]).toStrictEqual([
+            [0, 0, 0],
+            [true, true],
+            [0, ''],
+            [0, ''],
+            [0, ''],
+            [0, ''],
+            true,
+            [0, ''],
+        ]);
         expect([
             ran.filter((line) => line.includes('aarch64-unknown-linux-musl')),
             planned.length > 0,
