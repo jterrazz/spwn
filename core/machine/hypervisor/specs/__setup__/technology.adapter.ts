@@ -15,7 +15,7 @@ import type {
     Console,
     Technology as Port,
 } from '../../internal/application/gateway/technology.ts';
-import type { Neighbour } from '../../internal/domain/fresh.ts';
+import type { Boot, Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
 import { heldOf, hostKey, moved, Neighbourhood, resized, shared, sized } from './held.ts';
 import type { Held, Inside } from './held.ts';
@@ -25,7 +25,8 @@ export type { Inside } from './held.ts';
 
 // value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
 // `address dev behind`, `stop dev`. A guest leases the address it was told on a network once it runs there, and a stop
-// the fake was told to refuse leaves its guest running; `near` holds the tables of neighbours a proof lays.
+// the fake was told to refuse leaves its guest running; `near` holds the tables of neighbours a proof lays, and the
+// boots it is handed to keep outlive every hypervisor opened over it, as the engine's folder of data does.
 export class Technology implements Port {
     readonly #guests = new Map<string, Held>();
     readonly #leases = new Map<string, Map<Network, string>>();
@@ -38,6 +39,7 @@ export class Technology implements Port {
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
+    readonly #boots = new Map<string, Boot>();
     readonly near = new Neighbourhood();
     #onto = 'en0';
     inside: Inside | undefined;
@@ -192,6 +194,19 @@ export class Technology implements Port {
         const guest = this.#found(name);
         const on = guest.running && guest.onto === onto;
         return await this.near.read(name, onto, on ? this.#leases.get(name)?.get('bridged') : '');
+    }
+
+    async keep(_context: Context, name: string, boot: Boot | undefined): Promise<void> {
+        if (boot === undefined) {
+            this.#boots.delete(name);
+        } else {
+            this.#boots.set(name, boot);
+        }
+        await Promise.resolve();
+    }
+
+    async kept(_context: Context, name: string): Promise<Boot | undefined> {
+        return await Promise.resolve(this.#boots.get(name));
     }
 
     async probe(_context: Context, onto: string, address: string): Promise<void> {

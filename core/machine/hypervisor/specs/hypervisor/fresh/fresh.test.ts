@@ -209,6 +209,97 @@ describe('fresh', () => {
         expect([first, located]).toStrictEqual(['10.0.0.5', '10.0.0.7']);
     });
 
+    test('an engine opened again over a guest an earlier engine booted onto the network locates it at the address that boot kept, probed directly once the table lost it, never at its lease behind the Mac', async () => {
+        // Given - a boot that kept 10.0.0.5 under one engine, then a table that lost it, read by an engine opened again
+        const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }], []);
+        const earlier = over(technology);
+        await earlier.start(context, 'dev', locking());
+        const first = await earlier.located(context, 'dev');
+        const before = technology.asked().length;
+
+        // When - the engine opened again locates it twice
+        const again = over(technology);
+        const located = [
+            await again.located(context, 'dev'),
+            await again.located(context, 'dev'),
+        ];
+
+        // Then - 10.0.0.5 each time, each after one probe of it on en0, and no address asked of the hypervisor
+        expect([first, located, technology.asked().slice(before)]).toStrictEqual([
+            '10.0.0.5',
+            ['10.0.0.5', '10.0.0.5'],
+            ['probe en0 10.0.0.5', 'probe en0 10.0.0.5'],
+        ]);
+    });
+
+    test('an engine opened again before the boot it inherits was answered at a fresh address still waits for one newer than that boot, never an entry that stood at it', async () => {
+        // Given - 10.0.0.5 alive at the boot under one engine, then aged, then answered again, read by an engine opened again
+        const technology = guest(
+            [{ address: '10.0.0.5', expires: 300 }],
+            [{ address: '10.0.0.5', expires: 290 }],
+            [{ address: '10.0.0.5', expires: 1200 }],
+        );
+        await over(technology).start(context, 'dev', locking());
+        const before = technology.asked().length;
+
+        // When - the engine opened again locates it twice
+        const again = over(technology);
+        const located = [
+            await again.located(context, 'dev'),
+            await again.located(context, 'dev'),
+        ];
+
+        // Then - none while the entry only aged, then 10.0.0.5; no lease and no address asked of the hypervisor
+        expect([located, technology.asked().slice(before)]).toStrictEqual([['', '10.0.0.5'], []]);
+    });
+
+    test('a kept address is answered after one probe of it when the table of neighbours cannot be read: the table is only a hint', async () => {
+        // Given - a boot that kept 10.0.0.5, then a table that cannot be read
+        const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }]);
+        const hypervisor = over(technology);
+        await hypervisor.start(context, 'dev', locking());
+        const first = await hypervisor.located(context, 'dev');
+        technology.near.unread('dev');
+        const before = technology.asked().length;
+
+        // When - it is located again
+        const located = await hypervisor.located(context, 'dev').catch((error: unknown) => error);
+
+        // Then - 10.0.0.5, after one probe of it on en0
+        expect([first, located, technology.asked().slice(before)]).toStrictEqual([
+            '10.0.0.5',
+            '10.0.0.5',
+            ['probe en0 10.0.0.5'],
+        ]);
+    });
+
+    test.each([
+        ['found stopped after its own shutdown', 'halt'],
+        ['stopped by the engine', 'stop'],
+    ])(
+        'a boot onto the network %s is forgotten for good: an engine opened again over a run made by hand reads its lease',
+        async (_, ended) => {
+            // Given - a boot that kept 10.0.0.5, ended, then a run of dev behind the Mac that no engine made
+            const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }]);
+            const earlier = over(technology);
+            await earlier.start(context, 'dev', locking());
+            await earlier.located(context, 'dev');
+            if (ended === 'halt') {
+                technology.halt('dev');
+                await earlier.located(context, 'dev');
+            } else {
+                await earlier.stop(context, 'dev');
+            }
+            await technology.boot(context, 'dev', []);
+
+            // When - an engine opened again locates it
+            const located = await over(technology).located(context, 'dev');
+
+            // Then - its lease behind the Mac, never the address of the boot that ended
+            expect(located).toBe('192.168.64.5');
+        },
+    );
+
     test('a guest started behind the Mac is located at its lease there, as before any boot onto the network', async () => {
         // Given - a guest booted onto the network once, then started behind the Mac
         const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }]);

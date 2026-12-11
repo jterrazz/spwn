@@ -38,6 +38,7 @@ type Bridged = {
     readonly fleet: OwnFleet;
     readonly listed: string;
     readonly probed: number[];
+    readonly reopen: () => void;
     readonly technology: Technology;
     readonly told: readonly [number, string, string];
     readonly words: Words;
@@ -68,7 +69,7 @@ async function started(
         );
     };
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.2.0'));
-    const hypervisor = fake(technology);
+    let hypervisor = fake(technology);
     const dialed: string[] = [];
     const probed: number[] = [];
     let refusals = given.refusals ?? 0;
@@ -113,7 +114,19 @@ async function started(
     ]);
     const told = await words.told(context, ['machines', 'start', 'dev']);
     const [, listed] = await words.told(context, ['machines', 'list']);
-    return { dialed, fleet, listed, probed, technology, told: [told[0], told[1], told[2]], words };
+    const reopen = (): void => {
+        hypervisor = fake(technology);
+    };
+    return {
+        dialed,
+        fleet,
+        listed,
+        probed,
+        reopen,
+        technology,
+        told: [told[0], told[1], told[2]],
+        words,
+    };
 }
 
 // value: what a later dial of dev says: `dialed`, or the failure's words.
@@ -299,6 +312,27 @@ describe('bridged', () => {
             probed,
             technology.asked().filter((one) => one.startsWith('probe ')),
         ]).toStrictEqual(['dialed', [behind, fresh, fresh], [0, 0, 1], [`probe en0 ${fresh}`]]);
+    });
+
+    test('a machine started onto the network by an engine that ended is dialed by the engine opened again at the address its boot kept, after one probe of it, once the table lost it', async () => {
+        // Given - dev started at its fresh address, the engine opened again, then a table that holds only the entry the
+        // last boot left
+        const { dialed, fleet, reopen, technology } = await started([
+            [left],
+            [left, { address: fresh, expires: 1200 }],
+            [left],
+        ]);
+        reopen();
+
+        // When - dev is dialed later
+        const later = await dialedLater(fleet);
+
+        // Then - dialed at its kept address after one probe of it, never at its lease behind the Mac
+        expect([
+            later,
+            dialed,
+            technology.asked().filter((one) => one.startsWith('probe ')),
+        ]).toStrictEqual(['dialed', [behind, fresh, fresh], [`probe en0 ${fresh}`]]);
     });
 
     test('a machine stopped after its start onto the network is no longer waited for: a dial says no address of it was found', async () => {
