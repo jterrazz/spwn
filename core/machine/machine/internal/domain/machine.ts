@@ -13,6 +13,7 @@ import {
     twoMacs,
 } from '../../contract/modes.ts';
 import { called, folded } from './name.ts';
+import type { Networking } from './network.ts';
 
 // value: a machine's state; `not-made` is one whose make wrote its record and never its guest.
 export type State = 'not-made' | 'running' | 'stopped';
@@ -38,13 +39,15 @@ export type Machine = {
 export type Size = { readonly cpus: number; readonly disk: number; readonly memory: number };
 
 // value: a machine to make: the id it is asked under, its name, the image it is made from, the size it is given,
-// whether it is a throwaway, and the folders of the owner's home it shares, each by its path from the home.
+// whether it is a throwaway, the folders of the owner's home it shares, each by its path from the home, and the
+// network it runs on.
 export type Order = {
     readonly ephemeral: boolean;
     readonly id: string;
     readonly image: string;
     readonly mounts: readonly string[];
     readonly name: string;
+    readonly network: Networking;
     readonly size: Size;
 };
 

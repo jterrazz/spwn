@@ -2,7 +2,7 @@
 
 The contract of what runs a virtual machine, below images and machines.
 
-A guest that is not locked down never runs on the network. Every start onto the network boots the guest behind the Mac first, has its lockdown run and its marker read on that run, stops it, and only then boots it bridged; the boot onto the network takes the proof that read gave, and the proof lives in the engine's memory alone.
+A guest that is not locked down never runs on the network. Every start onto the network boots the guest behind the Mac first, has its lockdown run and its marker read on that run, stops it, and only then boots it bridged; the boot onto the network takes the proof that read gave, and the proof lives in the engine's memory alone. A start behind the Mac handed a lockdown runs it the same way, on a run with no folder, and keeps the guest behind the Mac; one handed folders is stopped once read locked down and booted behind the Mac again with them.
 
 ## Read it in five minutes
 
@@ -34,7 +34,7 @@ A guest that is not locked down never runs on the network. Every start onto the 
 
 ## What is a seed here
 
-- The fleet of `core/machine/machine` asks it only where the section `machines` says `tart`, the new engine's test account, and starts onto the network only a machine whose image `core/machine/image` says is locked down, handing the lockdown it runs through the port of root in the guest; every other machine starts behind the Mac alone. `Opened` is asked by no brick yet, so a bridged run an engine finds as it opens is not read again.
+- The fleet of `core/machine/machine` asks it only where the section `machines` says `tart`, the new engine's test account, and hands a lockdown, run through the port of root in the guest, to every start of a machine whose image `core/machine/image` says is locked down, onto the network only when its record says bridged; every other machine starts behind the Mac alone. `Opened` is asked by no brick yet, so a bridged run an engine finds as it opens is not read again.
 - The real `tart` boots no guest in a proof of this tree: a boot, a bridged boot, an address leased and the Mac's default interface are the cases of `specs/acceptance/hypervisor/`, each a line of its `pending.txt`, run in the test account of the new engine.
 - The model of `tart` in `__legacy__/go/specs/systems` claims `set <guest> --random-mac` as tart 2.42.0's `Sources/tart/Commands/Set.swift` takes it (the name, then the flag; it prints nothing), and a `Create` runs whole on it; that the real `tart` answers it so waits in `pending.txt` with the other cases of `tart` for the run on macOS (ATTEST-MACOS).
 - The model of `tart` in `__legacy__/go/specs/systems` claims no run with `--serial-path` or `--dir`, and no clone from a registry: their argv is proved on a recorded door, and that `tart` 2.42 takes them as written is a HYPOTHESIS of 2026-11-30, settled by one boot with a console and a share, and one fetch by digest, on the real `tart` of the test account.

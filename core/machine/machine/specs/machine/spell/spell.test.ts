@@ -32,6 +32,7 @@ const order = (id: string, name: string): Order => ({
     image: 'base',
     mounts: [],
     name,
+    network: 'nat',
     size: { cpus: 0, disk: 0, memory: 0 },
 });
 

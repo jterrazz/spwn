@@ -30,6 +30,10 @@ export const createInput = {
         help: 'folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn',
         how: 'flag',
     },
+    network: {
+        help: 'nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out',
+        how: 'flag',
+    },
 } as const;
 
 export const editInput = {

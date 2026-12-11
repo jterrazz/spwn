@@ -18,6 +18,7 @@ const ordered = (id: string, from: string): Order => ({
     image: from,
     mounts: [],
     name: id,
+    network: 'nat',
     size: { cpus: 0, disk: 0, memory: 0 },
 });
 
@@ -98,6 +99,7 @@ describe('own', () => {
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',
                 name: 'Dev Box',
+                network: 'nat',
                 system: 'macos',
             },
             noImage.code,
@@ -133,6 +135,7 @@ describe('own', () => {
                 image: 'sequoia',
                 made: '2026-11-30T09:00:00Z',
                 name: 'dev',
+                network: 'nat',
                 system: 'macos',
             },
         ]);

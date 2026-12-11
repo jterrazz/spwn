@@ -21,6 +21,7 @@ const ordered = (id: string, image: string): Order => ({
     image,
     mounts: [],
     name: id,
+    network: 'nat',
     size: { cpus: 0, disk: 0, memory: 0 },
 });
 

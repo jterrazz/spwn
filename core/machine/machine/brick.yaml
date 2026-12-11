@@ -103,7 +103,7 @@ publishes:
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
             - { name: mount, as: option, takes: text, grammar: free }
-            - { name: network, as: option, takes: text, grammar: free, owed: true }
+            - { name: network, as: option, takes: text, grammar: free }
             - { name: no-start, as: switch, owed: true }
         machines.stop:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
@@ -153,6 +153,7 @@ publishes:
                 machine.bad-size,
                 machine.small-disk,
                 machine.bad-mount,
+                machine.bad-network,
                 machine.taken,
                 machine.no-image,
                 machine.host-failed,

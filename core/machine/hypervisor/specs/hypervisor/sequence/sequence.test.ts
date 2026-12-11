@@ -161,12 +161,12 @@ describe('sequence', () => {
     });
 
     test('testAStartBehindTheMacBootsAtOnceAndRunsNoLockdown', async () => {
-        // Given - a stopped guest and a lockdown
+        // Given - a stopped guest, and a lockdown it is never handed
         const technology = macOS();
         const lockdown = new Lockdown();
 
-        // When - it is started behind the Mac
-        await over(technology).start(context, 'dev', behindTheMac(lockdown));
+        // When - it is started behind the Mac with no lockdown
+        await over(technology).start(context, 'dev', behindTheMac(undefined));
 
         // Then - it booted at once, behind the Mac, and no lockdown ran
         expect([technology.asked(), lockdown.asked(), technology.where('dev')]).toStrictEqual([

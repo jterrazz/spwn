@@ -1,8 +1,10 @@
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Page, Machine as Shown } from '../../contract/documents.ts';
+import type { CreateInput } from '../../contract/inputs.ts';
 import {
     badMount,
+    badNetwork,
     badSize,
     crowded,
     hostFailed,
@@ -15,8 +17,18 @@ import {
     unpinned,
     unreached,
 } from '../../contract/modes.ts';
-import { gigabytes, megabytes } from '../domain/machine.ts';
+import { gigabytes, megabytes, mounts } from '../domain/machine.ts';
 import type { Machine, Size } from '../domain/machine.ts';
+import { networked } from '../domain/network.ts';
+import type { Networking } from '../domain/network.ts';
+
+// invariant: a create's folders, then its network, are read before anything is asked of the host.
+export function asking(
+    input: Pick<CreateInput, 'mount' | 'network'>,
+    unshared: readonly string[],
+): { readonly mounts: readonly string[]; readonly network: Networking } {
+    return { mounts: mounts(input.mount, unshared), network: networked(input.network) };
+}
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
 const said = new Set(
@@ -27,6 +39,7 @@ const said = new Set(
         running,
         smallDisk,
         badMount,
+        badNetwork,
         crowded,
         unlocked,
         unpinned,

@@ -16,9 +16,9 @@ import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
-import { fingerprint, lockdown, lockedFor, pinnedIn } from './lockdown.ts';
+import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { refusedOnto } from './onto.ts';
+import { lockedStart, networkFor } from './locked.ts';
 import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
@@ -141,9 +141,9 @@ export class Host {
     }
 
     // invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
-    // started onto the network, handing the hypervisor its lockdown, which runs behind the Mac first at every start;
-    // any other machine is started behind the Mac alone, then pinned and keyed. It shares the folders its record names,
-    // each read again by the door of the home at this start and once more once it runs.
+    // started as `lockedStart` says; any other machine is started behind the Mac alone, then pinned and keyed. It
+    // shares the folders its record names, each read again by the door of the home at this start and once more once it
+    // runs.
     async start(context: Context, name: string): Promise<void> {
         const opened = await this.open(context);
         const [kept] = await this.book.get(context, name);
@@ -155,17 +155,7 @@ export class Host {
         const at = { name, opened };
         this.onNetwork.closed(name);
         if (locked) {
-            await opened
-                .start(context, name, {
-                    lockdown: lockdown(this, opened),
-                    network: 'bridged',
-                    shares: shared.shares,
-                })
-                .catch((error: unknown) => {
-                    throw refusedOnto(name, error);
-                });
-            this.onNetwork.opened(name);
-            await still(context, shared, at);
+            await lockedStart(context, this, at, { kept, shared });
             return;
         }
         await opened.start(context, name, {
@@ -187,10 +177,11 @@ export class Host {
         await stopped(context, this, { name, opened: await this.open(context) });
     }
 
-    // invariant: an image name outside the machines' grammar is refused before the hypervisor is opened, so no word
-    // handed to it ever carries one.
+    // invariant: an image name outside the machines' grammar, or a network its image cannot run on, is refused before
+    // the hypervisor is opened, so no word handed to it ever carries one.
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
+        await networkFor(context, order, this.locks);
         return await created(context, this, await this.open(context), order);
     }
 

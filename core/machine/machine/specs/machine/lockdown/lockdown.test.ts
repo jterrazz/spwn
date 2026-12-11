@@ -32,6 +32,7 @@ const order: Order = {
     mounts: [],
     id: 'mac-1',
     name: 'mac-1',
+    network: 'bridged',
     size: { cpus: 0, disk: 0, memory: 0 },
 };
 

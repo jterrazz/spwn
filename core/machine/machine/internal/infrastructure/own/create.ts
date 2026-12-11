@@ -70,7 +70,7 @@ async function forget(context: Context, host: Making, made: Claim, why: unknown)
 // invariant: every record is judged, its guest made or not: a name whose fold a record holds as its id or its folded
 // name is taken, and an id a guest, a record or a record's folded name holds is never made over: the machine takes the
 // first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, with the make's
-// token, and the id answered.
+// token and the network asked, and the id answered.
 async function claimed(
     context: Context,
     host: Making,
@@ -78,7 +78,7 @@ async function claimed(
     asked: { readonly order: Order; readonly token: string },
 ): Promise<string> {
     const { order, token } = asked;
-    const { ephemeral, image, mounts, name } = order;
+    const { ephemeral, image, mounts, name, network } = order;
     const [records] = await host.book.list(context);
     const held = records.map((row) => row.document);
     unheld(held, name, '');
@@ -100,6 +100,7 @@ async function claimed(
             made: utc(host.clock),
             mounts,
             name,
+            network,
             operation: token,
             system: unread,
         });

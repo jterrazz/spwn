@@ -57,8 +57,8 @@ export type Share = { readonly folder: string; readonly readOnly: boolean; reado
 // value: a guest an engine stopped as it opened, and why.
 export type Stopped = { readonly cause: string; readonly name: string };
 
-// value: how a guest is started: behind the Mac or onto the network, the lockdown a start onto the network runs, and
-// the folders of the Mac the run is handed.
+// value: how a guest is started: behind the Mac or onto the network, the lockdown its first run behind the Mac runs,
+// and the folders of the Mac the run is handed.
 export type Start = {
     readonly lockdown: Lockdown | undefined;
     readonly network: Network;
@@ -67,9 +67,12 @@ export type Start = {
 
 // value: what runs the guests of this Mac, for the bricks above it.
 //
-// invariant: a start behind the Mac boots the guest at once. A start onto the network boots it behind the Mac first,
-// has the lockdown run and its marker read on that run, stops it, and only then boots it bridged; nothing else lets a
-// guest onto the network, and no guest is booted there with no lockdown to run. Each share is a folder of the Mac the
+// invariant: a start behind the Mac with no lockdown boots the guest at once. A start behind the Mac with a lockdown
+// boots it there with no share, has the lockdown run and its marker read on that run, and keeps it behind the Mac; one
+// handed folders is stopped once read locked down and booted behind the Mac again with them. A start onto the network
+// boots it behind the Mac first, has the lockdown run and its marker read on that run, stops it, and only then boots
+// it bridged; nothing else lets a guest onto the network, and no guest is booted there with no lockdown to run. Each
+// share is a folder of the Mac the
 // run is handed under its tag; a share that is no absolute clean path, or holds a word `tart` reads as its own, is
 // refused before anything boots.
 //
