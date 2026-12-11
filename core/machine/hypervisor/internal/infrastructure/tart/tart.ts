@@ -6,7 +6,8 @@ import { bridged } from '../../../contract/hypervisor.ts';
 import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
-import type { Neighbour } from '../../domain/fresh.ts';
+import type { Boot, Neighbour } from '../../domain/fresh.ts';
+import { keptIn, recalledIn } from './boots.ts';
 import { pinned } from '../../domain/source.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
@@ -281,6 +282,14 @@ export class Tart implements Technology {
 
     async probe(context: Context, onto: string, address: string): Promise<void> {
         await probed(context, this.#runs, onto, address);
+    }
+
+    async keep(context: Context, name: string, boot: Boot | undefined): Promise<void> {
+        await keptIn(context, this.#consoles.files, name, boot);
+    }
+
+    async kept(context: Context, name: string): Promise<Boot | undefined> {
+        return await recalledIn(context, this.#consoles.files, name);
     }
 
     async interface(context: Context): Promise<string> {

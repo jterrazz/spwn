@@ -8,7 +8,7 @@ import type {
     Size,
     Sized,
 } from '../../../contract/hypervisor.ts';
-import type { Neighbour } from '../../domain/fresh.ts';
+import type { Boot, Neighbour } from '../../domain/fresh.ts';
 import type { Proof } from '../../domain/proof.ts';
 
 // value: what the guest wrote on its serial console in its last run, then what the hypervisor said of that run.
@@ -49,6 +49,9 @@ export type Bridged = {
 //   address, each with the seconds it has left; a table or an address that cannot be read is a failure.
 // - `probe`: asks the address once out of the interface given, bounded, so the Mac's table holds it again if it
 //   answers; no answer is no failure, a probe that could not be asked is.
+// - `keep`: keeps the boot onto the network the engine made of the guest where an engine opened later reads it, in
+//   place of any kept before; none forgets it. A boot that could not be kept is a failure.
+// - `kept`: the boot kept of the guest; none when none was kept, or what is kept is no boot.
 export type Technology = {
     readonly address: (
         context: Context,
@@ -72,6 +75,8 @@ export type Technology = {
         onto: string,
     ) => Promise<readonly Neighbour[]>;
     readonly probe: (context: Context, onto: string, address: string) => Promise<void>;
+    readonly keep: (context: Context, name: string, boot: Boot | undefined) => Promise<void>;
+    readonly kept: (context: Context, name: string) => Promise<Boot | undefined>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
