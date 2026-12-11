@@ -213,7 +213,7 @@ export class Host {
 
     // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
     // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
-    // its make is stopped. Then every record the program keeps about its creation is forgotten, as `forgettable` says.
+    // its make is stopped. Then all kept about its creation is forgotten (`forgettable`), as for a build guest unmarked.
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
@@ -250,7 +250,9 @@ export class Host {
     }
 
     async unmark(context: Context, name: string): Promise<void> {
+        const forget = await forgettable(context, this.book, { id: name }, this.forget);
         await this.book.delete(context, name);
+        await forget();
     }
 
     async seal(context: Context, name: string, system: string): Promise<void> {

@@ -9,14 +9,21 @@ import { noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { free, holding, unheld } from '../../domain/name.ts';
+import { forgetOf } from './forget.ts';
+import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
 import { shares } from './shares.ts';
 import type { Housing } from './shares.ts';
 
-// value: what a make reads of the host that makes the machine: its records, its clock, and the owner's home.
-export type Making = Housing & { readonly book: Book<Record>; readonly clock: () => Date };
+// value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, and the
+// forgetting of a creation whose record a failed make takes back.
+export type Making = Housing & {
+    readonly book: Book<Record>;
+    readonly clock: () => Date;
+    readonly forget?: Forgetting | undefined;
+};
 
 function refused(name: string, image: string, error: unknown): unknown {
     if (is(error, guestTaken)) {
@@ -43,19 +50,16 @@ function claimedBy(found: Record | undefined, token: string): found is Record {
 
 // invariant: a make that fails leaves nothing of its own and touches nothing of another's (plan amendment 179): the
 // guest it made, when it made one, is deleted, then its record, and only a record that holds its token, so a guest of
-// the engine's making is never left without one and a record another make wrote is left whole.
-async function forget(
-    context: Context,
-    book: Book<Record>,
-    made: Claim,
-    why: unknown,
-): Promise<unknown> {
+// the engine's making is never left without one and a record another make wrote is left whole. The creation of a
+// record it took back is then forgotten, as a delete forgets it (FORGET-ON-DELETE read finding 4).
+async function forget(context: Context, host: Making, made: Claim, why: unknown): Promise<unknown> {
     const kept = withoutCancel(context);
     try {
-        const [found] = await book.get(kept, made.id);
+        const [found] = await host.book.get(kept, made.id);
         await made.opened?.delete(kept, made.id);
         if (claimedBy(found, made.token)) {
-            await book.delete(kept, made.id);
+            await host.book.delete(kept, made.id);
+            await forgetOf(kept, found, host.forget);
         }
     } catch (error) {
         return joined(why, error);
@@ -147,7 +151,7 @@ export async function created(
             throw error;
         }
         throw await phases
-            .undone(async () => await forget(context, host.book, claim, error))
+            .undone(async () => await forget(context, host, claim, error))
             .catch((error_: unknown) => joined(error, error_));
     }
 }
@@ -186,7 +190,7 @@ async function sourced(
         disk(name, '', source.disk, size.disk);
         return source;
     } catch (error) {
-        throw await forget(context, host.book, asked.claim, error);
+        throw await forget(context, host, asked.claim, error);
     }
 }
 
@@ -211,7 +215,7 @@ async function guestMade(
     try {
         ({ system } = await opened.create(context, id, image));
     } catch (error) {
-        throw await forget(context, host.book, claim, refused(name, image, error));
+        throw await forget(context, host, claim, refused(name, image, error));
     }
     const guest = { ...claim, opened };
     try {
@@ -228,7 +232,7 @@ async function guestMade(
             return written({ ...found, operation: '', system });
         });
     } catch (error) {
-        throw await forget(context, host.book, guest, error);
+        throw await forget(context, host, guest, error);
     }
     return id;
 }

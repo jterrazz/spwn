@@ -42,6 +42,9 @@ export { store } from './internal/application/store.ts';
 // value: what a machine renamed takes of the book: every grant it held, under its new name.
 export { carried } from './internal/application/carried.ts';
 
+// value: what a machine deleted takes of the book: every grant it held.
+export { unnamed } from './internal/application/carried.ts';
+
 // value: the keychain of this Mac in the file at path, a whole path, reached through the door's keychain acts it is
 // handed, which reach the program's items alone and never draw a prompt: the login keychain the engine opens, or a
 // keychain a proof made for itself.
@@ -68,12 +71,14 @@ export type Given = {
 };
 
 // value: the vault as the engine holds it: its calls, the delivery of a secret to a machine of this Mac, which the
-// part that starts a machine asks, and the forgetting of every item it keeps in the keychain, which the uninstall
-// asks, with how many went.
+// part that starts a machine asks, the forgetting of every item it keeps in the keychain, which the uninstall asks,
+// with how many went, and the grants of a machine deleted taken out of the book, which the delete asks, with how many
+// rows went.
 export type Vault = {
     readonly calls: readonly Handler[];
     readonly deliver: (context: Context, machine: string, name: string) => Promise<Value>;
     readonly forget: (context: Context) => Promise<number>;
+    readonly unnamed: (context: Context, creation: string) => Promise<number>;
 };
 
 // invariant: the vault is composed whole with no door to this Mac: it then keeps no value, asks nobody, and gives no
@@ -86,6 +91,7 @@ export function compose(given: Given): Vault {
         keychain: given.keychain ?? noKeychain,
         machines: given.machines,
         presence: given.presence ?? noPresence,
+        shelf: given.shelf,
         signIns: given.signIns ?? noSignIns,
     });
     return {
@@ -114,5 +120,6 @@ export function compose(given: Given): Vault {
         ],
         deliver: async (context, machine, name) => await vault.deliver(context, machine, name),
         forget: async (context) => await vault.forget(context),
+        unnamed: async (context, creation) => await vault.unnamed(context, creation),
     };
 }

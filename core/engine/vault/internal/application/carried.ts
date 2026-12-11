@@ -1,4 +1,5 @@
 import { marshal } from '../../../../kernel/call/json.ts';
+import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
 import type { Move } from '../../../../kernel/record/record.ts';
 import { bookKey, store } from './store.ts';
 
@@ -71,6 +72,25 @@ function moved(entry: Read, from: string, to: string): Read {
     const left = (entry.granted ?? []).filter((machine) => machine !== from);
     return { ...entry, granted: left.includes(to) ? left : [...left, to] };
 }
+
+// invariant: a machine deleted loses every grant of the book, each secret keeping the grants of every other machine,
+// so a machine made again under its id is granted nothing (FORGET-NAMED-DOCS); a book that grants it nothing, another
+// row, and a document that cannot be read are left as they are.
+export const unnamed: Unnamed = {
+    row: (key, document, id) => {
+        const book = key === bookKey ? storedOf(document) : undefined;
+        if (book?.secrets.some((entry) => entry.granted?.includes(id) === true) !== true) {
+            return;
+        }
+        const secrets = book.secrets.map((entry) =>
+            entry.granted?.includes(id) === true
+                ? { ...entry, granted: entry.granted.filter((machine) => machine !== id) }
+                : entry,
+        );
+        return encoder.encode(marshal({ kind: book.kind, secrets }));
+    },
+    store: store.name,
+};
 
 // invariant: a machine renamed takes every grant of the book, each to the new name, so a machine that takes the old
 // name later is granted nothing; a grant the new name already held is kept once. A book that names no grant of the

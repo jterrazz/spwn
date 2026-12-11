@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { store as facts } from '../../../core/engine/engine/internal/application/facts.ts';
+import { unnamings } from '../../../core/engine/engine/internal/application/reach.ts';
 import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
@@ -57,33 +58,68 @@ const aboutMachines: readonly Store[] = [
 const aboutNone: Readonly<Record<string, string>> = {
     'device.book': 'the Macs and devices paired with this Mac',
     'engine.operations': 'the acts the engine runs, by their token',
-    'findings.cleared': 'the needs the owner cleared, by the id of the need',
     'findings.tried': 'the repairs tried, by the id of the need',
     'journal.lines': 'the lines of the journal, by their time',
     'machine.images': 'the images, by their name',
     'machine.machines': 'the record of each machine itself, which its delete takes',
     'setup.name': "This Mac's own name",
     'sources.followed': 'the shared sources of the Library',
-    'vault.book': 'the one book of the secrets',
 };
 
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
 // invariant: every store the program declares is judged: one about a machine is keyed by the creation of the machine
-// and forgotten with it, so a machine made again under a name inherits nothing; any other says why its key names none.
-// A store added and judged by neither list fails here.
+// and forgotten with it, one whose documents name a machine inside them is handed to the forgetting the engine runs,
+// so a machine made again under a name inherits nothing; any other says why its key names none. A store added and
+// judged by none of the three lists fails here.
 describe('forgotten', () => {
-    test('every store the program declares is either about a machine, keyed by its creation, or about none', () => {
+    test('every store the program declares is either about a machine, keyed by its creation, naming machines inside its documents, forgotten by the engine, or about none', () => {
         // Given - every store the code declares
         const stores = declared();
 
-        // When - each is looked for in the two lists
+        // When - each is looked for in the three lists
         const unjudged = [...stores.keys()].filter(
             (name) =>
-                !aboutMachines.some((one) => one.name === name) && aboutNone[name] === undefined,
+                !aboutMachines.some((one) => one.name === name) &&
+                !unnamings.some((one) => one.store === name) &&
+                aboutNone[name] === undefined,
         );
-        const gone = Object.keys(aboutNone).filter((name) => !stores.has(name));
+        const gone = [...Object.keys(aboutNone), ...unnamings.map((one) => one.store)].filter(
+            (name) => !stores.has(name),
+        );
 
-        // Then - none is left unjudged, and no store judged is gone from the code
-        expect([unjudged, gone]).toStrictEqual([[], []]);
+        // Then - none is left unjudged, no store judged is gone from the code, and the named ones are these two, the vault's first
+        expect([unjudged, gone, unnamings.map((one) => one.store)]).toStrictEqual([
+            [],
+            [],
+            ['vault.book', 'findings.cleared'],
+        ]);
+    });
+
+    test('every store that names machines inside its documents takes the id of a machine deleted out of a document that names it', () => {
+        // Given - a book granting a secret to dev and lab, and a clear of a need this Mac read on dev
+        const documents: Readonly<Record<string, string>> = {
+            'findings.cleared':
+                '{"kind":"clearance","says":"it is down","from":"This Mac","machine":"dev","check":"example.check"}',
+            'vault.book':
+                '{"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["dev","lab"]}]}',
+        };
+
+        // When - dev's id is forgotten from each
+        const read = unnamings.map((one) => {
+            const next = one.row('book', encoder.encode(documents[one.store] ?? ''), 'dev');
+            return [one.store, next instanceof Uint8Array ? decoder.decode(next) : next];
+        });
+
+        // Then - the clear is deleted, and the book keeps lab's grant alone
+        expect(read).toStrictEqual([
+            [
+                'vault.book',
+                '{"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["lab"]}]}',
+            ],
+            ['findings.cleared', null],
+        ]);
     });
 
     test('every store about a machine names the creation of the machine its key is about, never its name', () => {

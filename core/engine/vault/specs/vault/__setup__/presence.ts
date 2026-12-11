@@ -6,9 +6,12 @@ import type { Answer } from '../../../composition.ts';
 export class Presence {
     answer: Answer = accepted;
     readonly asked: string[] = [];
+    // value: what the owner's answer waits on once he is asked; he answers at once unless a proof holds it.
+    holding: (() => Promise<void>) | undefined;
 
     async ask(_context: Context, reason: string): Promise<Answer> {
         this.asked.push(reason);
-        return await Promise.resolve(this.answer);
+        await this.holding?.();
+        return this.answer;
     }
 }
