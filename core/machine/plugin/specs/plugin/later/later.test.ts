@@ -310,6 +310,40 @@ describe('later', () => {
         expect(mac.held.has('formula:tool')).toBe(true);
     });
 
+    // invariant: a step checked once its manager is installed, of a plugin a Machinefile's key plans again since its file
+    // changed, is marked as every other step of it: as the plan shows it, and as its carry runs it once the manager
+    // answered (DECISIONS of 2026-12-10, FLEET-CONSENT).
+    test("a formula whose file changed, planned again beside a changed Homebrew, is marked as the plan shows its step checked once Homebrew is installed, and as its carry runs it on the word", async () => {
+        // Given - a Mac on which the key installed Homebrew and the formula, then Homebrew gone and a byte of each file
+        // changed
+        const library = new Map([
+            ['@fleet/brewer', brewer],
+            ['@fleet/tool', formula],
+        ]);
+        const mac = inWorld('bare macos', { beside: library, store: false });
+        const [, [, installed]] = await keyed(mac, ['@fleet/tool']);
+        mac.held.delete('brew');
+        library.set('@fleet/brewer', `${brewer}# one byte more\n`);
+        library.set('@fleet/tool', `${formula}# one byte more\n`);
+
+        // When - the key is prepared and carried again on the word
+        const [prepared, [carried, failed]] = await keyed(mac, ['@fleet/tool']);
+
+        // Then - the formula's step, shown checked later and carried at its version, each says it changed
+        const mark = /; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+        const shown = prepared.steps.map((step) => step.does()).at(-1) ?? '';
+        const ran = carried.at(-1)?.does ?? '';
+        expect([installed, failed]).toStrictEqual([undefined, undefined]);
+        expect([
+            shown.startsWith(
+                'install the formula tool for @fleet/tool, checked once Homebrew is installed; changed',
+            ),
+            mark.test(shown),
+            ran.startsWith('install the formula tool (1.0) for @fleet/tool; changed'),
+            mark.test(ran),
+        ]).toStrictEqual([true, true, true, true]);
+    });
+
     // invariant: apt is on every machine, so its names are asked at plan time even after a plugin that says it installs
     // apt.
     test('a name of apt is asked at plan time, even after a plugin of the same plan that says it installs apt', async () => {

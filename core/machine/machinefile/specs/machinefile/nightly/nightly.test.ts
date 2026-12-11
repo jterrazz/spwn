@@ -3,8 +3,9 @@ import { settled } from '@spwn/test/double';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { defineKey } from '../../../../../extension/key.ts';
-import { isGiven } from '../../../../../kernel/confirmation/confirmation.ts';
+import { given, isGiven, named } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
@@ -53,11 +54,12 @@ async function beat(
     part: Extension,
     machine: Machine,
     when: Date,
+    context: Context = background(),
 ): Promise<readonly [readonly string[], string]> {
     const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
     const before = machine.ran.length;
     try {
-        await nightly?.run(background(), machine, when);
+        await nightly?.run(context, machine, when);
         return [machine.ran.slice(before), ''];
     } catch (error) {
         return [machine.ran.slice(before), fails(error)];
@@ -196,6 +198,38 @@ describe('nightly', () => {
             dev.ran.slice(before),
         ]).toStrictEqual([[], true, 0, ['say hi']]);
     });
+
+    test.each([
+        ['given', given(background())],
+        ['named', named(background(), 'dev')],
+    ])(
+        'a beat %s the word still hands the night none: a key that runs only on the word runs nothing and throws',
+        async (_how, worded) => {
+            // Given - a machine that follows a file whose key carries its step only on the word, with an hour
+            const project = await projectOf({ Machinefile: 'consenting: hi\n' });
+            const part = compose(project.files, [consenting], undefined);
+            const dev = machineOf('dev', part);
+            await dev.command(
+                'machinefile',
+                'follow',
+                '--on',
+                'dev',
+                'Machinefile',
+                '--nightly',
+                '03:00',
+            );
+
+            // When - the night comes at a beat whose call carries the word, as `engine beat --yes` does
+            await beat(part, dev, at('2026-12-01T12:00'), worded);
+            const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'), worded);
+
+            // Then - nothing ran, and the key's refusal was thrown
+            expect([ran, refused.includes('consenting: no word was given')]).toStrictEqual([
+                [],
+                true,
+            ]);
+        },
+    );
 
     test('testANightWithAnAdminStepRunsNothing: nobody is there to give the rights', async () => {
         // Given - a machine that follows a file with an admin step, with an hour

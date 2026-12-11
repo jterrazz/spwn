@@ -1,12 +1,15 @@
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
+import { call } from '../__setup__/life.ts';
 import {
     cloned,
     digestOf,
     doesOf,
     edited,
+    keptBy,
     openedOver,
     outcome,
+    reopened,
     said,
     started,
 } from './__setup__/fleet.ts';
@@ -20,6 +23,9 @@ afterAll(async () => {
 // its words, then the mark and the plugin's sum now.
 const changedStep =
     /^install \S+ \(1\.0\) with apt for @fleet\/dev-apt; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+
+// value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install.
+const changedRtk = / for @fleet\/rtk; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
 function appliedOn(place: Place, machine: string): readonly [Said, Said] {
@@ -105,5 +111,74 @@ describe('consent', () => {
             }),
         ).toStrictEqual(['dev', 'ci'].map(() => [[0, ''], 10, true, [0, ''], 10]));
         expect(after).toStrictEqual([[], []]);
+    }, 240_000);
+
+    // invariant: the night never gives the word, whatever the call that beats it carries: after `sources update` changed
+    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them, and the
+    // plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
+    // 2026-12-11, finding 1).
+    test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
+        // Given - a fresh Ubuntu that follows @fleet/linux-dev with the hour of this UTC hour, applied once, its night
+        // seen by an engine whose clock is an hour ahead of UTC, then @fleet/rtk changed and the source updated
+        const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;
+        const { engine, place, state } = await openedOver('linux', 'Etc/GMT-1');
+        const made = await started(place);
+        const clone = cloned(homed());
+        const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
+        const followed = said(place, [
+            'machinefile',
+            'follow',
+            '@fleet/linux-dev',
+            '--on',
+            'dev',
+            '--nightly',
+            hour,
+        ]);
+        const [, first] = appliedOn(place, 'dev');
+        said(place, ['engine', 'beat', 'dev']);
+        edited(clone, 'rtk', '# a byte more\n');
+        const updated = said(place, ['sources', 'update', 'fleet']);
+        await engine.stdin.end();
+        const closed = await endedWithin(engine);
+
+        // When - the engine opens again on UTC, so the hour came since the night it saw; the machine is started, and a
+        // beat is asked with --yes
+        const again = await reopened(place, 'UTC');
+        const restarted = await call(place, '{"call":"machines.start","input":{"name":"dev"}}');
+        const before = keptBy(state).ran.length;
+        said(place, ['engine', 'beat', 'dev', '--yes']);
+        const ran = keptBy(state).ran.slice(before);
+        const plan = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        const planned = doesOf(plan.stdout);
+        await again.stdin.end();
+        const ended = await endedWithin(again);
+
+        // Then - the beat ran nothing of rtk's script on the machine, and its steps are all the plan holds, still marked
+        expect([
+            made,
+            outcome(added),
+            outcome(followed),
+            outcome(first),
+            outcome(updated),
+            closed,
+            restarted.startsWith('{"answer"'),
+            outcome(plan),
+            ended,
+        ]).toStrictEqual([
+            [true, true],
+            [0, ''],
+            [0, ''],
+            [0, ''],
+            [0, ''],
+            0,
+            true,
+            [0, ''],
+            0,
+        ]);
+        expect([
+            ran.filter((line) => line.includes('aarch64-unknown-linux-musl')),
+            planned.length > 0,
+            planned.every((one) => changedRtk.test(one)),
+        ]).toStrictEqual([[], true, true]);
     }, 240_000);
 });

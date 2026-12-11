@@ -130,7 +130,7 @@ describe('key', () => {
             4,
             true,
             false,
-            'plugins.source-changed: tool: it changed since its install, and its new steps run only on the word of a person who read the plan',
+            "plugins.source-changed: tool: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
             [],
             0,
             [],

@@ -122,7 +122,10 @@ export function edited(clone: string, plugin: string, added: string): void {
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
 // the guest's state, and the engine, its stdin held.
-export async function openedOver(system: 'linux' | 'macos'): Promise<{
+export async function openedOver(
+    system: 'linux' | 'macos',
+    zone?: string,
+): Promise<{
     readonly engine: ReturnType<typeof opened>;
     readonly place: Place;
     readonly state: string;
@@ -146,11 +149,20 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
             { mode: 0o700 },
         );
     }
-    const engine = opened(place.home, adds);
+    return { engine: await reopened(place, zone), place, state };
+}
+
+// value: the engine of the proof opened again in the place given, once it answers; the time zone given, when one is,
+// as the clock it reads the hour of a night by.
+export async function reopened(
+    place: Place,
+    zone?: string,
+): Promise<ReturnType<typeof opened>> {
+    const engine = opened(place.home, zone === undefined ? adds : { ...adds, TZ: zone });
     if (!(await soon(async () => await answers(place.socket)))) {
         throw new Error('the engine of the proof did not open');
     }
-    return { engine, place, state };
+    return engine;
 }
 
 // value: the machine named, `dev` by default, made from the image `base` and started, each answered.
