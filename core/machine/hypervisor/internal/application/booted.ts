@@ -109,13 +109,13 @@ export class Booted {
                 boot.kept = found;
                 return found;
             }
-            const self = fresh(
+            const assigned = fresh(
                 boot.atBoot,
                 now.filter((entry) => linkLocal(entry.address)),
                 since,
             );
-            if (self !== '') {
-                throw selfAssigned.of(`${name} at ${self}`);
+            if (assigned !== '') {
+                throw selfAssigned.of(`${name} at ${assigned}`);
             }
             return found;
         }
