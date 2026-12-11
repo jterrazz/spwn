@@ -152,12 +152,8 @@ export async function openedOver(
     return { engine: await reopened(place, zone), place, state };
 }
 
-// value: the engine of the proof opened again in the place given, once it answers; the time zone given, when one is,
-// as the clock it reads the hour of a night by.
-export async function reopened(
-    place: Place,
-    zone?: string,
-): Promise<ReturnType<typeof opened>> {
+// value: the engine of the proof opened in the place given, once it answers, its clock in the time zone given.
+export async function reopened(place: Place, zone?: string): Promise<ReturnType<typeof opened>> {
     const engine = opened(place.home, zone === undefined ? adds : { ...adds, TZ: zone });
     if (!(await soon(async () => await answers(place.socket)))) {
         throw new Error('the engine of the proof did not open');

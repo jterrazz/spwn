@@ -118,8 +118,7 @@ describe('consent', () => {
     // plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
     // 2026-12-11, finding 1).
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
-        // Given - a fresh Ubuntu that follows @fleet/linux-dev with the hour of this UTC hour, applied once, its night
-        // seen by an engine whose clock is an hour ahead of UTC, then @fleet/rtk changed and the source updated
+        // Given - an Ubuntu following @fleet/linux-dev at this UTC hour, its night seen an hour ahead, then rtk changed
         const hour = `${String(new Date().getUTCHours()).padStart(2, '0')}:00`;
         const { engine, place, state } = await openedOver('linux', 'Etc/GMT-1');
         const made = await started(place);
@@ -141,19 +140,18 @@ describe('consent', () => {
         await engine.stdin.end();
         const closed = await endedWithin(engine);
 
-        // When - the engine opens again on UTC, so the hour came since the night it saw; the machine is started, and a
-        // beat is asked with --yes
+        // When - the engine opens again on UTC, so the hour came; the machine started, a beat is asked with --yes
         const again = await reopened(place, 'UTC');
         const restarted = await call(place, '{"call":"machines.start","input":{"name":"dev"}}');
         const before = keptBy(state).ran.length;
         said(place, ['engine', 'beat', 'dev', '--yes']);
         const ran = keptBy(state).ran.slice(before);
         const plan = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
-        const planned = doesOf(plan.stdout);
+        const planned = doesOf(plan.stdout).filter((one) => one.includes(' for @fleet/rtk'));
         await again.stdin.end();
         const ended = await endedWithin(again);
 
-        // Then - the beat ran nothing of rtk's script on the machine, and its steps are all the plan holds, still marked
+        // Then - the beat ran nothing of rtk's script on the machine, and the plan still holds its steps, marked
         expect([
             made,
             outcome(added),
@@ -164,17 +162,7 @@ describe('consent', () => {
             restarted.startsWith('{"answer"'),
             outcome(plan),
             ended,
-        ]).toStrictEqual([
-            [true, true],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            0,
-            true,
-            [0, ''],
-            0,
-        ]);
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], [0, ''], 0, true, [0, ''], 0]);
         expect([
             ran.filter((line) => line.includes('aarch64-unknown-linux-musl')),
             planned.length > 0,

@@ -313,9 +313,8 @@ describe('later', () => {
     // invariant: a step checked once its manager is installed, of a plugin a Machinefile's key plans again since its file
     // changed, is marked as every other step of it: as the plan shows it, and as its carry runs it once the manager
     // answered (DECISIONS of 2026-12-10, FLEET-CONSENT).
-    test("a formula whose file changed, planned again beside a changed Homebrew, is marked as the plan shows its step checked once Homebrew is installed, and as its carry runs it on the word", async () => {
-        // Given - a Mac on which the key installed Homebrew and the formula, then Homebrew gone and a byte of each file
-        // changed
+    test('a formula whose file changed, planned again beside a changed Homebrew, is marked as the plan shows its step checked once Homebrew is installed, and as its carry runs it on the word', async () => {
+        // Given - a Mac where the key installed Homebrew and the formula, then Homebrew gone and each file changed
         const library = new Map([
             ['@fleet/brewer', brewer],
             ['@fleet/tool', formula],
