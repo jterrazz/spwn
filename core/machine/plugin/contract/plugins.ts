@@ -24,6 +24,7 @@ import {
     rootRefused,
     rootUnsupervised,
     scriptTooLarge,
+    silent,
     sourceChanged,
     stepFailed,
     stillRequired,
@@ -33,7 +34,7 @@ import {
     widens,
 } from './modes.ts';
 
-const reading = [unknown, unfit, cycle, noMethod, noSystem, recordUnreadable];
+const reading = [unknown, unfit, cycle, noMethod, noSystem, silent, recordUnreadable];
 
 const acting = [
     unknown,
@@ -41,6 +42,7 @@ const acting = [
     cycle,
     noMethod,
     noSystem,
+    silent,
     recordUnreadable,
     recordUnwritten,
     rootRefused,
@@ -85,6 +87,7 @@ const planning = [
     cycle,
     noMethod,
     noSystem,
+    silent,
     recordUnreadable,
     sourceChanged,
     noSuchPackage,
