@@ -12,7 +12,7 @@ import { fingerprint } from '../../../internal/infrastructure/own/lockdown.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { built, Guest, shippedOf } from '../__setup__/guest.ts';
 import { deviceLine, lined } from '../__setup__/keyed.ts';
-import { made, sudoer } from '../__setup__/owned.ts';
+import { another, made, sudoer } from '../__setup__/owned.ts';
 
 const context = background();
 
@@ -39,8 +39,12 @@ type Started = {
 // value: a Mac whose image `base` runs macOS and declares a lockdown and whose image `plain` declares none, over the
 // hypervisor's own sequence on a technology held in memory: dev answers behind the Mac at once and on the network at
 // its fresh address. The machine is made by the words given, or, with none, its record is laid as a release before
-// the network was asked wrote it, with no network; it is then started. The record is the memory's after the start.
-async function started(create: readonly string[] | undefined): Promise<Started> {
+// the network was asked wrote it, with no network; it is then started. Each print of its host key is the next of those
+// given, the last one kept. The record is the memory's after the start.
+async function started(
+    create: readonly string[] | undefined,
+    printed: readonly string[] = [hostKey],
+): Promise<Started> {
     const technology = new Technology({ disk: 300, name: 'base' })
         .mac('base')
         .leases('dev', 'behind', behind);
@@ -48,12 +52,14 @@ async function started(create: readonly string[] | undefined): Promise<Started> 
         await technology.create(context, 'dev', 'base');
     }
     technology.near.lay('dev', [], [{ address: fresh, expires: 1200 }]);
-    technology.inside = async (_name, command) =>
-        await Promise.resolve(
-            command.includes('/bin/cat')
-                ? { exit: 0, output: `${hostKey} root@guest\n` }
-                : { exit: 0, output: '' },
-        );
+    const prints = [...printed];
+    technology.inside = async (_name, command) => {
+        if (!command.includes('/bin/cat')) {
+            return await Promise.resolve({ exit: 0, output: '' });
+        }
+        const key = prints.length > 1 ? prints.shift() : prints[0];
+        return await Promise.resolve({ exit: 0, output: `${key ?? ''} root@guest\n` });
+    };
     const guest = new Guest(fingerprint(hostKey)).lay(programPath, built('0.2.0'));
     const hypervisor = fake(technology);
     const dialed: string[] = [];
@@ -124,6 +130,20 @@ describe('nat', () => {
             [behind, behind],
             true,
         ]);
+    });
+
+    test('a NAT machine that prints another host key once locked down than the one its lockdown pinned is stopped machine.unpinned', async () => {
+        // Given - a guest that prints its host key to its lockdown, then another one
+
+        // When - dev is made nat, then started
+        const { technology, told } = await started(['--network', 'nat'], [hostKey, another]);
+
+        // Then - it is refused unpinned, and stopped behind the Mac
+        expect([
+            told[0],
+            told[2].startsWith('machine.unpinned: '),
+            technology.where('dev'),
+        ]).toStrictEqual([2, true, '']);
     });
 
     test('a machine made with no network asked is nat, as the words of machines create say', async () => {
