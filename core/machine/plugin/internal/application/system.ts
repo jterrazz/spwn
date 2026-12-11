@@ -18,9 +18,10 @@ async function probed(
     context: Context,
     machine: Machine,
     command: readonly string[],
+    within: number,
 ): Promise<Ran> {
     const asking: Context = {
-        signal: AbortSignal.any([context.signal, AbortSignal.timeout(probing)]),
+        signal: AbortSignal.any([context.signal, AbortSignal.timeout(within)]),
         values: context.values,
     };
     try {
@@ -35,13 +36,18 @@ async function probed(
 
 // invariant: a machine's system is the one its facts name: what it said when the engine last read it, else the system
 // its record holds. Only a machine whose facts name none is asked its kernel, within its time: Darwin is a Mac, Linux a
-// Linux, and a kernel it does not say, whatever the reason, refuses `plugins.no-system`, never read as Linux.
-export async function osOf(context: Context, machine: Machine): Promise<System['os']> {
+// Linux, and a kernel it does not say, whatever the reason, refuses `plugins.no-system`, never read as Linux. A probe is
+// given `probing` unless a proof hands a shorter time.
+export async function osOf(
+    context: Context,
+    machine: Machine,
+    within = probing,
+): Promise<System['os']> {
     const named = machine.facts().system;
     if (named === 'linux' || named === 'macos') {
         return named;
     }
-    const ran = await probed(context, machine, ['uname', '-s']);
+    const ran = await probed(context, machine, ['uname', '-s'], within);
     const kernel = ran.exit === 0 ? ran.output.trim() : '';
     if (kernel === 'Darwin') {
         return 'macos';
@@ -54,13 +60,17 @@ export async function osOf(context: Context, machine: Machine): Promise<System['
 
 // invariant: a Mac's ways are Homebrew's two, casks and formulae, when brew answers, and none when it answers it has
 // none; a brew that does not answer in its time refuses `plugins.no-system`, never read as a Mac with no Homebrew.
-export async function systemOf(context: Context, machine: Machine): Promise<System> {
-    if ((await osOf(context, machine)) === 'linux') {
+export async function systemOf(
+    context: Context,
+    machine: Machine,
+    within = probing,
+): Promise<System> {
+    if ((await osOf(context, machine, within)) === 'linux') {
         return linux;
     }
     let ways: readonly string[] = [];
     try {
-        const listed = await probed(context, machine, ['brew', 'list', '--cask']);
+        const listed = await probed(context, machine, ['brew', 'list', '--cask'], within);
         ways = listed.exit === 0 ? ['cask', 'formula'] : [];
     } catch (error) {
         if (held(error)?.mode.code === noSystem.code) {
