@@ -3,11 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { roleOnly } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import {
-    Machine,
-    newMachine,
-} from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Extension } from '../../../../../extension/extension.ts';
+import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Ran, Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -17,36 +13,47 @@ import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
 import { noSystem } from '../../../contract/modes.ts';
 import { systemOf } from '../../../internal/application/system.ts';
+import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, choose, way } from '../../../internal/domain/method.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../store/plugins');
 
-// value: a machine of the kit whose facts name the system given, as a guest's record holds it when it never answered,
-// empty for none; whose every command answers nothing, exit 127, or, when it `waits`, waits until it is stopped, as
-// `tart exec` waits on an agent that is not there, `stopped` counting the commands stopped.
-class Recorded extends Machine {
-    stopped = 0;
-    readonly #system: string;
-    readonly #waits: boolean;
+// value: a probe given all its caller's time, no wait of the kernel handed; and one whose time is spent at once, the
+// kernel's wait ending as soon as it is asked.
+const UNTIMED: Waiting = undefined;
+const SPENT: Waiting = async () => {
+    await Promise.resolve();
+};
 
-    constructor(name: string, of: Extension, system: string, waits = false) {
-        super(name, of);
-        this.#system = system;
-        this.#waits = waits;
-    }
-
-    override readonly facts = (): Traits => ({ ...roleOnly(this.guest()), system: this.#system });
-
-    override readonly run = async (context: Context): Promise<Ran> =>
-        this.#waits
-            ? await new Promise((_resolve, reject) => {
-                  context.signal.addEventListener('abort', () => {
-                      this.stopped += 1;
-                      reject(new Error('stopped'));
-                  });
-              })
-            : await Promise.resolve({ exit: 127, output: '' });
+// value: a machine whose facts name the system given, as a guest's record holds it when it never answered, empty for
+// none; whose every command answers nothing, exit 127, or, when it `waits`, waits until it is stopped, as `tart exec`
+// waits on an agent that is not there; `stopped` counts the commands stopped.
+function recorded(
+    name: string,
+    system: string,
+    waits = false,
+): {
+    readonly facts: () => Traits;
+    readonly name: () => string;
+    readonly run: (context: Context) => Promise<Ran>;
+    readonly stopped: () => number;
+} {
+    let stopped = 0;
+    return {
+        facts: () => ({ ...roleOnly(true), system }),
+        name: () => name,
+        run: async (context) =>
+            waits
+                ? await new Promise((_resolve, reject) => {
+                      context.signal.addEventListener('abort', () => {
+                          stopped += 1;
+                          reject(new Error('stopped'));
+                      });
+                  })
+                : await Promise.resolve({ exit: 127, output: '' }),
+        stopped: () => stopped,
+    };
 }
 
 // value: a plugin of the store, read from its file as the Library reads it.
@@ -99,7 +106,10 @@ describe('stored', () => {
         const bare = newMachine('mac', part).answer('Darwin\n', 0, 'uname', '-s');
 
         // When - each is read for the plan
-        const systems = [await systemOf(background(), brewed), await systemOf(background(), bare)];
+        const systems = [
+            await systemOf(background(), brewed, UNTIMED),
+            await systemOf(background(), bare, UNTIMED),
+        ];
 
         // Then - the Mac with Homebrew has both ways, the other none
         expect(systems.map((one) => one.ways)).toStrictEqual([['cask', 'formula'], []]);
@@ -109,11 +119,10 @@ describe('stored', () => {
     // probe makes: a Mac at its login window, whose agent answers no command, is a Mac (amendment 221, open item).
     test('a Mac whose facts name it a Mac is a Mac, though it answers no command', async () => {
         // Given - a Mac whose record names it so, at its login window: no command answers, uname among them
-        const part = compose({ shelf: new Shelf() });
-        const mac = new Recorded('mac', part, 'macos');
+        const mac = recorded('mac', 'macos');
 
         // When - it is read for the plan
-        const system = await systemOf(background(), mac);
+        const system = await systemOf(background(), mac, UNTIMED);
 
         // Then - a Mac, with no way of Homebrew it could not read
         expect([system.os, system.ways]).toStrictEqual(['macos', []]);
@@ -128,11 +137,11 @@ describe('stored', () => {
         const linux = newMachine('box', part).answer('Linux\n', 0, 'uname', '-s');
 
         // When - each is read for the plan
-        const refused = await systemOf(background(), silent).then(
+        const refused = await systemOf(background(), silent, UNTIMED).then(
             () => undefined,
             (error: unknown) => held(error),
         );
-        const read = await systemOf(background(), linux);
+        const read = await systemOf(background(), linux, UNTIMED);
 
         // Then - the silent one refused as no system, by its name; the one that says Linux is Linux
         expect([refused?.mode.code, refused?.message.includes('dev'), read.os]).toStrictEqual([
@@ -146,15 +155,14 @@ describe('stored', () => {
     // `plugins.no-system`, never waited on: `tart exec` waits on an agent that is not there (amendment 221, open item).
     test('a probe that does not answer in its time is stopped and refused by name, its kernel or its Homebrew', async () => {
         // Given - a machine whose facts name no system, and a Mac, each of whose commands waits until stopped
-        const part = compose({ shelf: new Shelf() });
-        const unnamed = new Recorded('dev', part, '', true);
-        const mac = new Recorded('mac', part, 'macos', true);
+        const unnamed = recorded('dev', '', true);
+        const mac = recorded('mac', 'macos', true);
 
-        // When - each is read for the plan, given 20 ms a probe
+        // When - each is read for the plan, by a kernel whose wait of a probe's time ends at once
         const refusals = await Promise.all(
             [unnamed, mac].map(
                 async (machine) =>
-                    await systemOf(background(), machine, 20).then(
+                    await systemOf(background(), machine, SPENT).then(
                         () => undefined,
                         (error: unknown) => held(error)?.mode.code,
                     ),
@@ -162,7 +170,7 @@ describe('stored', () => {
         );
 
         // Then - both refused as no system, each with its one probe stopped
-        expect([refusals, unnamed.stopped, mac.stopped]).toStrictEqual([
+        expect([refusals, unnamed.stopped(), mac.stopped()]).toStrictEqual([
             [noSystem.code, noSystem.code],
             1,
             1,

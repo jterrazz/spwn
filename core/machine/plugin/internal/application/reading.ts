@@ -9,15 +9,18 @@ import { order } from '../domain/order.ts';
 import { named, quoted } from '../domain/places.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
 import { systemOf } from './system.ts';
+import type { Waiting } from './system.ts';
 
 // value: what the brick is handed: the Library, the records, the port of root of each machine, the guard that says
-// whether a program reaches root by itself, and the confinement a script that is no admin step runs under on a Mac.
+// whether a program reaches root by itself, the confinement a script that is no admin step runs under on a Mac, and
+// the kernel's wait a probe of a machine's system is timed by.
 export type Handed = {
     readonly library: Library;
     readonly records: Records;
     readonly root: Root | undefined;
     readonly escalates: ((program: string) => boolean) | undefined;
     readonly confine: ((argv: readonly string[]) => readonly string[]) | undefined;
+    readonly wait: Waiting;
 };
 
 // value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, and the
@@ -260,7 +263,7 @@ export async function read(
     machine: Machine,
     asked: { readonly wanted: readonly string[]; readonly requiring: boolean },
 ): Promise<readonly Chosen[]> {
-    const system = await systemOf(context, machine);
+    const system = await systemOf(context, machine, handed.wait);
     const loads = new Map<string, Loaded>();
     let all: Error | Listing | undefined;
     for (;;) {

@@ -86,7 +86,7 @@ export async function onMac(
     if (first === undefined) {
         return false;
     }
-    if ((await osOf(context, machine)) !== 'macos') {
+    if ((await osOf(context, machine, handed.wait)) !== 'macos') {
         return false;
     }
     if (handed.confine === undefined) {

@@ -263,7 +263,7 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const to = methodTo(app, input, await systemOf(context, machine));
+        const to = methodTo(app, input, await systemOf(context, machine, this.#handed.wait));
         const by = way(to);
         const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(

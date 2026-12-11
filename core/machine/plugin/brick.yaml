@@ -16,6 +16,7 @@ handed:
     - escalates
     - root
     - shelf
+    - wait
 publishes:
     calls:
         - plugins.list
