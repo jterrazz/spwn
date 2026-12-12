@@ -1,0 +1,12 @@
+item: spwn.ghost.need · "Spwn Next: something needs you"
+header: Spwn Next is open · since 09:12
+notice: Reading what needs you…: its last answer is 2 min old
+needs:
+  [exclamationmark.triangle] The disk of dev is nearly full
+    at: dev · This Mac
+    repair: free space on dev
+    acts: clear
+machines:
+  v dev · 1 need
+    Reading its overview
+footer: Open Spwn Next, Quit Spwn Next

@@ -69,7 +69,7 @@ final class Host: NSObject {
     let panel: Glass
     let hosting: NSHostingView<PanelView>
     let scroll = NSScrollView()
-    var heard: [String: Heard] = [:]
+    var flights: Flights!
     var last: Glyph.Form = .plain
     var unfolded: [String]
     var acting: String?
@@ -115,6 +115,8 @@ final class Host: NSObject {
             gestures: Gestures(act: { _, _ in }, fold: { _ in }, window: {}, quit: {})
         ))
         super.init()
+        flights = Flights(asking: { [weak self] call, input, answered in self?.ask(call, input, answered) })
+        flights.changed = { [weak self] in self?.draw() }
         item.button?.target = self
         item.button?.action = #selector(pressed)
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
@@ -139,7 +141,7 @@ final class Host: NSObject {
     }
 
     func draw() {
-        let drawn = Drawn.of(name: name, heard: heard, unfolded: unfolded, last: last)
+        let drawn = Drawn.of(name: name, heard: flights.heard, unfolded: unfolded, last: last, seen: flights.seen)
         hosting.rootView = PanelView(drawn: drawn, acting: acting, gestures: Gestures(
             act: { [weak self] act, id in self?.act(act, id) },
             fold: { [weak self] machine in self?.fold(machine) },
@@ -180,24 +182,9 @@ final class Host: NSObject {
         waiting.removeValue(forKey: token)?(heard)
     }
 
-    func refresh() {
-        for call in [Call.status, Call.needs] {
-            ask(call, [:]) { [weak self] heard in
-                self?.heard[call] = heard
-                self?.draw()
-            }
-        }
-        for machine in unfolded {
-            read(machine)
-        }
-    }
-
-    func read(_ machine: String) {
-        let key = Call.key(Call.overview, machine: machine)
-        ask(Call.overview, ["machine": machine]) { [weak self] heard in
-            self?.heard[key] = heard
-            self?.draw()
-        }
+    func refresh(owing: Bool = false) {
+        flights.refresh(unfolded: unfolded, owing: owing)
+        draw()
     }
 
     func fold(_ machine: String) {
@@ -205,7 +192,7 @@ final class Host: NSObject {
             unfolded.remove(at: at)
         } else {
             unfolded.append(machine)
-            read(machine)
+            flights.read(machine)
         }
         draw()
     }
@@ -225,7 +212,7 @@ final class Host: NSObject {
             case let .absent(why), let .lost(why):
                 self?.acting = why
             }
-            self?.refresh()
+            self?.refresh(owing: true)
         }
     }
 
