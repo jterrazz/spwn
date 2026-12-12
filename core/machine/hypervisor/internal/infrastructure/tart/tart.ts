@@ -8,6 +8,7 @@ import { missing, running, taken, unlocked, unpinned } from '../../../contract/m
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
+import { keptIn, recalledIn } from './boots.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { Names } from './lock.ts';
@@ -30,6 +31,12 @@ export class Tart implements Technology {
 
     // value: how often a boot looks whether its guest runs yet, in milliseconds.
     poll = 100;
+
+    readonly keep: Technology['keep'] = async (context, name, boot) => {
+        await keptIn(context, this.#consoles.files, name, boot);
+    };
+    readonly kept: Technology['kept'] = async (context, name) =>
+        await recalledIn(context, this.#consoles.files, name);
 
     constructor(runs: Runs, data: string) {
         this.#runs = runs;
@@ -72,8 +79,7 @@ export class Tart implements Technology {
         );
     }
 
-    // value: how the run of a guest ended, once it ended: what it said is kept as the hypervisor's own lines of the
-    // guest's console.
+    // value: how a guest's run ended, once it did: what it said is kept as the hypervisor's own lines of its console.
     async #ended(context: Context, name: string, run: Command): Promise<Error> {
         try {
             const ran = await this.#runs.run(withoutCancel(context), { ...run, most: runBound });
@@ -268,6 +274,7 @@ export class Tart implements Technology {
     async delete(context: Context, name: string): Promise<void> {
         await this.#runs.ask(context, name, ['delete', name]);
         await this.#consoles.forgotten(context, name);
+        await this.keep(context, name, undefined);
     }
 
     async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {

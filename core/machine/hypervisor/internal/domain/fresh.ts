@@ -2,6 +2,16 @@
 // the seconds the entry has left before it expires, zero for one expired or one the system never expires.
 export type Neighbour = { readonly address: string; readonly expires: number };
 
+// value: a boot onto the network as the engine made it: when the table of neighbours was read just before it, in
+// milliseconds of the clock, the entries of the guest's own hardware address that table held, the first address newer
+// than the boot once one was seen (empty before), and the interface it is bridged onto.
+export type Boot = {
+    readonly at: number;
+    readonly atBoot: readonly Neighbour[];
+    readonly kept: string;
+    readonly onto: string;
+};
+
 // value: the seconds a time left is read to, so an entry read twice in the same second is never taken for one
 // answered again.
 const slack = 1;

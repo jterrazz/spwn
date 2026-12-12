@@ -17,7 +17,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { heldOf, hostKey, moved, Neighbourhood, resized, shared, sized } from './held.ts';
+import { heldOf, hostKey, keeping, moved, Neighbourhood, resized, shared, sized } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -39,6 +39,9 @@ export class Technology implements Port {
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
     readonly near = new Neighbourhood();
+    readonly #kept = keeping();
+    readonly keep = this.#kept.keep;
+    readonly kept = this.#kept.kept;
     #onto = 'en0';
     inside: Inside | undefined;
 
@@ -63,11 +66,9 @@ export class Technology implements Port {
 
     // value: a guest that ends its run by itself, as one its own shutdown powered off.
     halt(name: string): void {
-        const guest = this.#guests.get(name);
-        if (guest !== undefined) {
-            guest.running = false;
-            guest.onto = '';
-        }
+        const guest = this.#found(name);
+        guest.running = false;
+        guest.onto = '';
     }
 
     // value: the Mac's default interface; empty is a Mac with none.
@@ -117,8 +118,7 @@ export class Technology implements Port {
         return [...this.#asked];
     }
 
-    // value: where a guest runs now: empty when it is stopped, `behind` behind the Mac, else the interface it is bridged
-    // onto.
+    // value: where a guest runs now: empty when stopped, `behind` behind the Mac, else the interface it is bridged onto.
     where(name: string): string {
         const guest = this.#guests.get(name);
         if (guest === undefined || !guest.running) {
@@ -250,13 +250,13 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
-    async delete(_context: Context, name: string): Promise<void> {
+    async delete(context: Context, name: string): Promise<void> {
         this.#asked.push(`delete ${name}`);
         if (this.#found(name).running) {
             throw running.of(name);
         }
         this.#guests.delete(name);
-        await Promise.resolve();
+        await this.keep(context, name, undefined);
     }
 
     async resize(_context: Context, name: string, size: Size): Promise<void> {
