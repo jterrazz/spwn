@@ -195,7 +195,7 @@ export function composeParts(given: Holding): Parts {
         needs: given.needs,
         open: opened,
         shelf: later(given.shelf),
-        ...readsOf(() => settled),
+        ...readsOf(() => settled, known),
     };
     const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
     const wrong = validate(...parts);
@@ -238,7 +238,7 @@ export function composeParts(given: Holding): Parts {
                 return await stop(context, machine);
             },
         },
-        ...readsOf(() => settled),
+        ...readsOf(() => settled, known),
         unled: settled.fleet.unled,
     };
 }
