@@ -12,7 +12,7 @@ import { Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
 import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
-import { from } from './kernel/failure/mode.ts';
+import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
@@ -135,7 +135,7 @@ function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     };
 }
 
-// invariant: a machine that is not there or cannot be reached is said in the API's words, whichever brick was asked.
+// invariant: a machine not there, unreachable or silent is said in the API's words, whichever brick was asked.
 async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     try {
         return await asked;
@@ -143,7 +143,7 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
         if ([noMachine.code, badName.code].includes(from(error).mode.code)) {
             throw hostNoMachine.of(name);
         }
-        throw unreachable.because(name, error);
+        throw from(error).mode === silent ? from(error) : unreachable.because(name, error);
     }
 }
 

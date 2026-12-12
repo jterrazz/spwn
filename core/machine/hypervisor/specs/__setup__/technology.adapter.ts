@@ -278,15 +278,15 @@ export class Technology implements Port {
         });
     }
 
-    // value: a command run in a running guest answers what `inside` answers when a proof hands one, else what it was
-    // told, the answer of the command's first word, else nothing and a status of zero; in a stopped guest it is refused.
-    async exec(_context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    // value: a command run in a running guest answers what `inside` answers, handed the run's signal, when a proof hands
+    // one, else what it was told, its first word's answer, else nothing and a status of zero; a stopped guest refuses.
+    async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
         this.#asked.push(`exec ${name}`);
         if (!this.#found(name).running) {
             throw halted.of(name);
         }
         if (this.inside !== undefined) {
-            return await this.inside(name, command);
+            return await this.inside(name, command, context.signal);
         }
         return await Promise.resolve(
             this.#answers.get(command[0] ?? '') ?? { exit: 0, output: '' },

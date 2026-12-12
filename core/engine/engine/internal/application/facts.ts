@@ -1,5 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Ran, Role, Traits } from '../../../../extension/machine.ts';
+import { asReading, readingTime } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { declare, open, refillable } from '../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../kernel/record/record.ts';
@@ -83,10 +84,10 @@ export function factsOf(role: Role, answer: string, recorded: string): Traits {
     };
 }
 
-// value: how long a guest is given to answer the one command, in milliseconds: one whose agent cannot answer, a Mac at
-// its login window with nobody's session open, has the command stopped then and what it started killed, and keeps what
-// it said last or the system its record holds.
-export const answering = 10_000;
+// value: how long a guest is given to answer the one command, in milliseconds, a reading's time: one whose agent cannot
+// answer, a Mac at its login window with nobody's session open, has the command stopped then and what it started
+// killed, and keeps what it said last or the system its record holds.
+export const answering = readingTime;
 
 // value: what the facts of a machine are read with: a command run on it, the system its record holds (empty where it
 // holds none), the memory's shelf, opened once the memory is, and how long a guest is given to answer, `answering`
@@ -169,7 +170,10 @@ export class Known {
     async #answer(context: Context, machine: string, time: AbortSignal): Promise<string> {
         if (machine !== thisMac) {
             const ran = await this.#reading.run(
-                { signal: AbortSignal.any([context.signal, time]), values: context.values },
+                asReading(
+                    { signal: AbortSignal.any([context.signal, time]), values: context.values },
+                    this.#reading.within ?? answering,
+                ),
                 machine,
                 asked,
             );
@@ -184,18 +188,17 @@ export class Known {
         return [kernel, arch, `ProductVersion: ${version ?? ''}`].join('\n');
     }
 
-    // invariant: a guest silent past its time keeps that silence for its start: what it said last or its record's
-    // system answers every asking until it is seen stopped. A read its asker left, or one refused at once, keeps
-    // nothing, and the next asking asks again.
+    // invariant: a guest is asked as a reading given its time, so whether its agent answers is the machine's one fact,
+    // never this read's: a read it does not answer keeps nothing here, and what it said last or its record's system
+    // answers; the next asking asks again, which a guest still silent refuses at once until its wait has passed. A run
+    // that outlives twice its time is left as one not answered.
     async #read(context: Context, machine: string): Promise<Traits> {
-        const time = AbortSignal.timeout(this.#reading.within ?? answering);
+        const time = AbortSignal.timeout(2 * (this.#reading.within ?? answering));
         let answer: string;
         try {
             answer = await this.#answer(context, machine, time);
         } catch {
-            if (!time.aborted) {
-                this.#asked.delete(machine);
-            }
+            this.#asked.delete(machine);
             return await this.#kept(context, machine);
         }
         const facts = factsOf(roleOf(machine), answer, await this.#recorded(context, machine));

@@ -1,5 +1,6 @@
 import { phased } from '../../../../../kernel/call/phased.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { silent } from '../../../../../kernel/failure/mode.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { noImage, noMachine, running, unlocked } from '../../../contract/modes.ts';
 import type { Host as Port, Ran, Sized } from '../../../internal/application/gateway/host.ts';
@@ -22,8 +23,11 @@ function laid(one: Laid): Machine {
 // `images` the images a machine is made from, none being any image at all; `disk` the disk of every image, in
 // gigabytes; `consoles` the console of each machine by id, line by line; `unlocked` the machines whose start is not
 // read locked down, which stay stopped; `fails` the machines whose start fails in a mode of the brick, which stay
-// stopped; `sizes` the size each machine holds now, by id.
+// stopped; `sizes` the size each machine holds now, by id; `silent` the machines whose agent answers no command, and
+// `ran` the id of each machine a command was run on, in order.
 export class Host implements Port {
+    readonly silent = new Set<string>();
+    readonly ran: string[] = [];
     changes: readonly Laid[] = [];
     consoles = new Map<string, readonly string[]>();
     disk = 0;
@@ -44,7 +48,11 @@ export class Host implements Port {
         return this;
     }
 
-    async run(_context: Context, _id: string, command: readonly string[]): Promise<Ran> {
+    async run(_context: Context, id: string, command: readonly string[]): Promise<Ran> {
+        this.ran.push(id);
+        if (this.silent.has(id)) {
+            throw silent.of(id);
+        }
         return await Promise.resolve(
             this.#says.get(command.join(' ')) ?? { exit: 127, output: '' },
         );

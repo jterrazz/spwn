@@ -1,4 +1,4 @@
-import { withCancel } from '../../../../kernel/confirmation/context.ts';
+import { asReading, readingTime, withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
 import type { Job } from './life.ts';
@@ -233,6 +233,7 @@ export class Beats {
 
     // invariant: a job runs in a context of its own, cut once a tick comes at or past its start and its bound: the beat
     // then stops waiting for it, and its signal tells it to stop. A job that fails, or is cut, is told in one sentence.
+    // A job is a reading: what it runs on a guest is given its bound, `readingTime` at most.
     async #bounded(
         context: Context,
         machine: string,
@@ -249,7 +250,8 @@ export class Beats {
         this.#jobs.set(machine, { cut: bounded, until: when.at + when.bound });
         const said = `${job.name} on ${machine}`;
         try {
-            await Promise.race([job.run(own, machine, new Date(when.at)), aborted]);
+            const reading = asReading(own, Math.min(when.bound, readingTime));
+            await Promise.race([job.run(reading, machine, new Date(when.at)), aborted]);
             if (past) {
                 when.tell(`${said} was cut at its bound of ${String(when.bound / 1000)} s`);
             }

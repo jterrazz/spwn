@@ -12,7 +12,11 @@ export const hostKey =
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z';
 
 // value: what a running guest answers a command in place of the fake's own answers: its name and the command's words.
-export type Inside = (name: string, command: readonly string[]) => Promise<Ran>;
+export type Inside = (
+    name: string,
+    command: readonly string[],
+    signal: AbortSignal,
+) => Promise<Ran>;
 
 export function moved<Value>(held: Map<string, Value>, from: string, to: string): void {
     const kept = held.get(from);

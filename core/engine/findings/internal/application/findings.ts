@@ -1,6 +1,7 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import { reading } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/call.ts';
+import { asReading } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Row } from '../../../device/contract/device.ts';
@@ -192,7 +193,8 @@ export class Findings {
     }
 
     // invariant: a machine stopped needs nothing of its owner: no check is read on it while it is (plan amendment 140
-    // (c)), so a fresh machine never says that its disk or a check could not be read. This Mac is never stopped.
+    // (c)), so a fresh machine never says that its disk or a check could not be read. This Mac is never stopped. A check
+    // is a reading: what it runs on a guest is given `readingTime`, and refused at once while its agent is silent.
     async #of(context: Context, machine: string): Promise<readonly Need[]> {
         if (machine !== thisMac && (await this.#stopped?.(context, machine)) === true) {
             return [];
@@ -200,7 +202,7 @@ export class Findings {
         const drafts: Draft[] = [];
         for (const check of this.#checks) {
             try {
-                const read = await check.read(context, machine);
+                const read = await check.read(asReading(context), machine);
                 drafts.push(...read.map((one) => found(machine, check.name, one.says, one.repair)));
             } catch (error) {
                 drafts.push(unread(machine, check.name, error));

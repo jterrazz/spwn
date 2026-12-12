@@ -1,10 +1,15 @@
 import type { Ran as Said } from '../../../../../engine/system/contract/local.ts';
 import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import { readingWithin } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { silent } from '../../../../../kernel/failure/mode.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import { running as guestRunning } from '../../../../hypervisor/contract/modes.ts';
+import {
+    silent as agentSilent,
+    running as guestRunning,
+} from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
@@ -216,9 +221,15 @@ export class Host {
         await forget();
     }
 
+    // invariant: a command run as a reading is given the reading's time and no more; a guest whose agent answers
+    // nothing is `failure.silent`, never the command's own failure.
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
         const opened = await this.open(context);
-        const ran = await opened.exec(context, name, command);
+        const ran = await opened
+            .exec(context, name, command, readingWithin(context))
+            .catch((error: unknown) => {
+                throw is(error, agentSilent) ? silent.because(name, error) : error;
+            });
         return { exit: ran.exit, output: ran.output };
     }
 
