@@ -1,7 +1,8 @@
+import { readingWithin } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
+import { from, silent } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type {
     Cleaned,
@@ -84,7 +85,10 @@ export class Machines {
         try {
             return await this.host.run(context, machine.id, command);
         } catch (error) {
-            throw hostFailed.because(machine.name, error);
+            const reading = readingWithin(context) !== undefined;
+            throw reading && from(error).mode === silent
+                ? error
+                : hostFailed.because(machine.name, error);
         }
     }
 

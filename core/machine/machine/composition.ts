@@ -230,6 +230,7 @@ export function own(given: Owned): OwnFleet {
         },
     };
     const fleet = over(host, given.pages ?? [], {
+        clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),
             pinned,

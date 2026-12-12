@@ -30,14 +30,17 @@ import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
+import { silenced } from './silenced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
 // made each, the owner's home a copy reaches, the folder a path of this Mac that is not absolute is read from, how the
 // owner's ssh reaches a machine, and the guest's own program this build ships for each system a machine runs. A fleet
 // given none of them pins, dials, reaches and keeps nothing. `booted` is the way in a start's keep dials through, the
-// first dial after a start, which waits for the guest's sshd; `guests` when none is given.
+// first dial after a start, which waits for the guest's sshd; `guests` when none is given. `clock` dates a machine's
+// silence and its waits, the system's when none is given.
 export type Given = {
     readonly booted?: Guests;
+    readonly clock?: () => Date;
     readonly guests?: Guests;
     readonly home?: (context: Context) => Promise<Home>;
     readonly made?: (context: Context, name: string) => Promise<boolean>;
@@ -160,7 +163,7 @@ function fleetOf(
     const guests = given.guests ?? undialed;
     const made = given.made ?? unmade;
     const machines: Machines = new Machines({
-        host,
+        host: silenced(host, given.clock),
         pages,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),

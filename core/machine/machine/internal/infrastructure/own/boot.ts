@@ -68,15 +68,18 @@ export async function pin(
 // invariant: a machine never locked down is pinned from its own boot, over the hypervisor's channel into the guest and
 // never over the network, so its host key is never taken on its first use: the key it prints at its first boot is
 // pinned in its record, and every later boot must print that same key. A guest whose agent does not answer yet, or
-// whose sshd has not made its key yet, is asked again, each wait twice the one before, until its boot is spent.
+// whose sshd has not made its key yet, is asked again, each wait twice the one before, until its boot is spent; no ask
+// is given more than what its boot has left.
 async function printedKey(context: Context, host: Booting, at: At): Promise<void> {
     const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
     const print = [printed.command.program, ...(printed.command.args ?? [])];
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
-        const ran = await at.opened.exec(context, at.name, print).catch((error: unknown) => {
-            why = error;
-        });
+        const ran = await at.opened
+            .exec(context, at.name, print, Math.max(deadline - Date.now(), 1))
+            .catch((error: unknown) => {
+                why = error;
+            });
         if (ran !== undefined) {
             try {
                 await pin(context, host, at.name, {

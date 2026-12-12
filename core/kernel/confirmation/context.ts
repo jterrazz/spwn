@@ -28,3 +28,20 @@ export function withCancel(context: Context): readonly [Context, () => void] {
         },
     ];
 }
+
+const readingKey = Symbol('context.reading');
+
+// value: how long a command run on a guest as a reading is given to answer, in milliseconds: an agent that answers
+// does so well within it, so one that does not is read as silent.
+export const readingTime = 2000;
+
+// value: a context whose guest commands are readings, given that time each, and none run while its agent is silent.
+export function asReading(context: Context, within: number = readingTime): Context {
+    return withValue(context, readingKey, within);
+}
+
+// value: the time a reading is given in this context; none where its commands are acts.
+export function readingWithin(context: Context): number | undefined {
+    const within = value(context, readingKey);
+    return typeof within === 'number' ? within : undefined;
+}
