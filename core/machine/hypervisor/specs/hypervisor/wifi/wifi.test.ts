@@ -106,6 +106,43 @@ describe('wifi', () => {
         expect([started, technology.where('bench')]).toStrictEqual(['', 'en1']);
     });
 
+    test('a guest an earlier engine bridged onto the Wi-Fi, still running, holds it for an engine opened again: a second guest is refused before anything boots', async () => {
+        // Given - dev bridged onto the Wi-Fi en1 by an engine that ended; an engine opened again knows nothing of it
+        const technology = onWifi();
+        await over(technology).start(context, 'dev', locking());
+        const again = over(technology);
+        const before = technology.asked().length;
+
+        // When - bench is asked onto the network by the engine opened again
+        const error = await again.start(context, 'bench', locking()).catch((error_: unknown) => error_);
+
+        // Then - crowded, naming dev and en1; bench never booted, dev still bridged
+        expect([
+            held(error)?.error(),
+            technology.asked().slice(before),
+            technology.where('bench'),
+            technology.where('dev'),
+        ]).toStrictEqual([`${crowded.code}: bench: dev already runs bridged onto en1`, [], '', 'en1']);
+    });
+
+    test('a kept boot whose guest no longer runs holds no Wi-Fi for an engine opened again, and is cleared', async () => {
+        // Given - dev bridged onto the Wi-Fi en1 by an engine that ended, then powered off by itself
+        const technology = onWifi();
+        await over(technology).start(context, 'dev', locking());
+        technology.halt('dev');
+        const again = over(technology);
+
+        // When - bench is asked onto the network by the engine opened again
+        const started = await code(again.start(context, 'bench', locking()));
+
+        // Then - bench runs bridged onto en1, and dev's boot is no longer kept
+        expect([started, technology.where('bench'), await technology.kept(context, 'dev')]).toStrictEqual([
+            '',
+            'en1',
+            undefined,
+        ]);
+    });
+
     test('a guest found running on the network as the engine opened counts as bridged onto the Wi-Fi', async () => {
         // Given - dev bridged onto the Wi-Fi by an earlier engine; this one opens with it
         const technology = onWifi().leases('dev', 'bridged', '192.168.1.1');

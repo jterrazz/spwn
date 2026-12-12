@@ -294,6 +294,26 @@ describe('fresh', () => {
         },
     );
 
+    test('a guest deleted and made again under its name inherits no boot of its predecessor: an engine opened again reads its own lease', async () => {
+        // Given - dev booted onto the network and kept 10.0.0.5, powered off, deleted and made again from base by the
+        // technology, then run behind the Mac by hand
+        const technology = new Technology({ name: 'dev' }, { name: 'base' }).leases('dev', 'behind', '192.168.64.5');
+        technology.near.lay('dev', [], [{ address: '10.0.0.5', expires: 1200 }]);
+        const earlier = over(technology);
+        await earlier.start(context, 'dev', locking());
+        await earlier.located(context, 'dev');
+        technology.halt('dev');
+        await technology.delete(context, 'dev');
+        await technology.create(context, 'dev', 'base');
+        await technology.boot(context, 'dev', []);
+
+        // When - an engine opened again locates it
+        const located = await over(technology).located(context, 'dev');
+
+        // Then - its lease behind the Mac, never the address its predecessor's boot kept
+        expect(located).toBe('192.168.64.5');
+    });
+
     test('a guest started behind the Mac is located at its lease there, as before any boot onto the network', async () => {
         // Given - a guest booted onto the network once, then started behind the Mac
         const technology = guest([], [{ address: '10.0.0.5', expires: 1200 }]);

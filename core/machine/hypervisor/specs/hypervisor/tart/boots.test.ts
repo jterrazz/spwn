@@ -57,6 +57,23 @@ describe('boots', () => {
         ]);
     });
 
+    test("a guest deleted takes its kept boot with it, so a guest made again under its name reads none (FORGET-ON-DELETE)", async () => {
+        // Given - a boot of dev kept in the folder of data
+        const [technology] = told(none);
+        const folder = await disk();
+        technology.reads(folder.files);
+        await technology.keep(context, 'dev', boot);
+
+        // When - dev is deleted
+        await technology.delete(context, 'dev');
+
+        // Then - no boot of dev is read, and no file is left for it
+        expect([await technology.kept(context, 'dev'), folder.there('boots/dev')]).toStrictEqual([
+            undefined,
+            false,
+        ]);
+    });
+
     test.each([
         ['words that are no JSON', 'not json'],
         ['an address that is no dotted address', JSON.stringify({ ...boot, kept: '-f' })],
