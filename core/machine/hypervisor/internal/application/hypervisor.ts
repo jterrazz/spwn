@@ -6,7 +6,6 @@ import type {
     Guest,
     Lockdown,
     Made,
-    Ran,
     Share,
     Size,
     Sized,
@@ -26,6 +25,7 @@ import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
 import { pinned, shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
+import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
 
@@ -194,9 +194,8 @@ export class Hypervisor implements Contract {
         return await this.technology.sized(context, name);
     }
 
-    async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
-        return await this.technology.exec(context, name, command);
-    }
+    readonly exec: Contract['exec'] = async (context, name, command, within) =>
+        await bounded(context, this.technology, { command, name, within });
 
     async located(context: Context, name: string): Promise<string> {
         const booted = await this.#booted.located(context, this.technology, name);

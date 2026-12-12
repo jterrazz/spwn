@@ -119,3 +119,17 @@ export const unbooted = new Mode({
     type: failed,
     when: 'the hypervisor could not boot the guest',
 });
+
+export const silent = new Mode({
+    code: 'hypervisor.silent',
+    repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',
+    type: failed,
+    when: "the guest's agent answered no command in its time, so the command was stopped and what it started killed",
+});
+
+export const cut = new Mode({
+    code: 'hypervisor.cut',
+    repair: 'run it again; a command that needs longer is an act, which is given its own time',
+    type: failed,
+    when: "the command ran past the time it was given while the guest's agent still answers, so it was stopped and what it started killed",
+});
