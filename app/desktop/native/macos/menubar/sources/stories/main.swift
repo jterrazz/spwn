@@ -400,6 +400,7 @@ func tick(at seconds: TimeInterval, owing: Bool = false) {
 }
 func answer(_ key: String, _ heard: Heard, at seconds: TimeInterval) {
     clock = moment.addingTimeInterval(seconds)
+    guard let waiting = held[key], !waiting.isEmpty else { return }
     held[key]?.removeFirst()(heard)
 }
 func panel(at seconds: TimeInterval) -> [String] {
