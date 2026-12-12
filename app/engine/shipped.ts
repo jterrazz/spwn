@@ -26,6 +26,7 @@ import { gitSearched, program as programOf } from './program.ts';
 import type { Yours } from './program.ts';
 import { deferred } from './registry.ts';
 import type { Kept } from './registry.ts';
+import { timing } from './spent.ts';
 import { stamped } from './stamped.ts';
 import { store } from './stored.ts';
 
@@ -121,7 +122,11 @@ export function anew(given: Shipping) {
     const { home, kernel, mac } = given;
     const place = placesOf(home);
     const created = createSystem(kernel);
-    const system = { ...created, opened: openedOnce(created.opened) };
+    const system = {
+        ...created,
+        opened: openedOnce(created.opened),
+        programs: timing(created.programs, () => kernel.clock.now()),
+    };
     const homed = homeOf(system, place.state, home);
     const keys = keychainOf(system, place.state, home);
     const login = loginOf(keys);

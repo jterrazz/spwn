@@ -16,10 +16,15 @@ const byKinds: ReadonlyMap<string, readonly string[]> = new Map([
     ],
 ]);
 
+// invariant: the port's log says every call it answered, with its target, its milliseconds and its slowest child, where
+// the oracle's says only a call refused, by its code alone (`The engine's log` of divergences.md): a line of a call
+// answered is no line of the oracle's, and a call refused is read by its name and its code, less what the port adds.
 function unvarying(path: string, text: string): string {
     if (path.endsWith('engine.log')) {
         return text
             .replaceAll(/^\d{4}-\d\d-\d\dT[\d:]+Z/gmu, '<time>')
+            .replaceAll(/^<time>\t[^\t\n]*\t\S+ answered[^\n]*\n/gmu, '')
+            .replaceAll(/(?: on [^\n]*?)? in \d+ ms(?:, slowest child [^\n]*? \d+ ms)?$/gmu, '')
             .replaceAll(/pid \d+/gu, 'pid <pid>');
     }
     return path.endsWith('.lock') && /^\d+\n?$/u.test(text) ? '<pid>' : text;
