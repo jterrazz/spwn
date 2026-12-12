@@ -72,7 +72,8 @@ public struct Drawn: Equatable {
         heard: [String: Heard],
         unfolded: [String],
         last: Glyph.Form = .plain,
-        zone: TimeZone = .current
+        zone: TimeZone = .current,
+        seen: Seen = Seen()
     ) -> Drawn {
         let status = read(heard[Call.status], Status.shape, as: Status.self)
         var needs = read(heard[Call.needs], Needs.shape, as: Needs.self)
@@ -80,16 +81,16 @@ public struct Drawn: Equatable {
             needs = .foreign("its need \(foreign.id) has the tone \(foreign.tone), which this panel does not draw")
         }
         return Drawn(
-            item: item(name: name, status: status, needs: needs, last: last),
+            item: item(name: name, status: status, needs: needs, last: last, reading: seen.flying[Call.needs] != nil),
             header: header(status, name: name, zone: zone),
-            notice: notice(status, needs),
+            notice: notice(status, needs, seen: seen),
             rows: rows(needs),
-            machines: machines(needs, heard: heard, unfolded: unfolded),
+            machines: machines(needs, heard: heard, unfolded: unfolded, seen: seen),
             footer: ["Open \(name)", "Quit \(name)"]
         )
     }
 
-    static func item(name: String, status: Read<Status>, needs: Read<Needs>, last: Glyph.Form) -> Item {
+    static func item(name: String, status: Read<Status>, needs: Read<Needs>, last: Glyph.Form, reading: Bool) -> Item {
         switch status {
         case .waiting:
             return Item(form: .plain, label: "\(name): reading its engine")
@@ -105,7 +106,7 @@ public struct Drawn: Equatable {
             break
         }
         guard case let .read(document) = needs else {
-            return Item(form: .plain, label: "\(name): what needs you is not read")
+            return Item(form: .plain, label: reading ? "\(name): reading what needs you" : "\(name): what needs you is not read")
         }
         return document.needs.isEmpty
             ? Item(form: .plain, label: "\(name): nothing needs you")
@@ -133,8 +134,15 @@ public struct Drawn: Equatable {
         }
     }
 
-    static func notice(_ status: Read<Status>, _ needs: Read<Needs>) -> String? {
+    // invariant: while what needs the owner is read again, the panel says it is reading and how old its last answer is,
+    // invariant: or how long ago it asked when the engine never answered it, and keeps drawing that last answer: a read
+    // invariant: in flight is never said lost or failed, whatever the read before it became.
+    static func notice(_ status: Read<Status>, _ needs: Read<Needs>, seen: Seen) -> String? {
         guard case .read = status else { return nil }
+        if let asked = seen.flying[Call.needs] {
+            return seen.answered[Call.needs].map { "Reading what needs you…: its last answer is \(age(seen.at, $0)) old" }
+                ?? "Reading what needs you…: asked \(age(seen.at, asked)) ago"
+        }
         switch needs {
         case .waiting:
             return "Reading what needs you"
@@ -165,25 +173,28 @@ public struct Drawn: Equatable {
         }
     }
 
-    static func machines(_ needs: Read<Needs>, heard: [String: Heard], unfolded: [String]) -> [Machine] {
+    static func machines(_ needs: Read<Needs>, heard: [String: Heard], unfolded: [String], seen: Seen) -> [Machine] {
         guard case let .read(document) = needs else { return [] }
         return document.counts.map { count in
             let open = unfolded.contains(count.machine)
+            let key = Call.key(Call.overview, machine: count.machine)
             return Machine(
                 name: count.machine,
                 needs: count.needs == 0 ? "nothing needs you" : count.needs == 1 ? "1 need" : "\(count.needs) needs",
                 unfolded: open,
-                lines: open ? lines(heard[Call.key(Call.overview, machine: count.machine)]) : []
+                lines: open ? lines(heard[key], reading: seen.flying[key] != nil) : []
             )
         }
     }
 
-    static func lines(_ heard: Heard?) -> [String] {
+    static func lines(_ heard: Heard?, reading: Bool) -> [String] {
         switch read(heard, Overview.shape, as: Overview.self) {
         case .waiting:
             return ["Reading its overview"]
         case let .read(document):
             return document.lines.isEmpty ? ["Its pages say nothing yet"] : document.lines.map { "\($0.title): \($0.says)" }
+        case _ where reading:
+            return ["Reading its overview"]
         case let .failed(said):
             return [said.when]
         case .absent, .lost:
@@ -191,6 +202,15 @@ public struct Drawn: Equatable {
         case .foreign:
             return ["Its overview is in a form this panel does not read"]
         }
+    }
+
+    // value: how long before `now` a moment is, in the largest whole unit that is not zero: seconds, minutes or hours.
+    static func age(_ now: Date, _ then: Date) -> String {
+        let seconds = max(0, Int(now.timeIntervalSince(then)))
+        if seconds < 60 {
+            return "\(seconds) s"
+        }
+        return seconds < 3600 ? "\(seconds / 60) min" : "\(seconds / 3600) h"
     }
 
     // value: the time the engine started, said in hours and minutes of the Mac's zone; a time it does not write as

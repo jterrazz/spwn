@@ -17,6 +17,10 @@ let folder = URL(fileURLWithPath: #filePath)
     .appendingPathComponent("stories")
 let writing = CommandLine.arguments.contains("--write")
 
+// value: the moment a story is drawn at; its `flying` reads were asked, and its `answered` ones last answered, the
+// value: number of seconds it names before it.
+let moment = Date(timeIntervalSince1970: 1_796_000_000)
+
 func heard(_ raw: Any) -> Heard {
     if let words = raw as? [String: Any], words.count == 1 {
         if let at = words["absent"] as? String { return .absent(at) }
@@ -31,7 +35,13 @@ func drawing(_ story: URL) throws -> Drawn {
     let answers = (raw["heard"] as? [String: Any] ?? [:]).mapValues(heard)
     let unfolded = raw["unfolded"] as? [String] ?? []
     let last = (raw["last"] as? String).flatMap(Glyph.Form.init(rawValue:)) ?? .plain
-    return Drawn.of(name: "Spwn Next", heard: answers, unfolded: unfolded, last: last, zone: TimeZone(identifier: "UTC")!)
+    let before = { (word: String) in
+        (raw[word] as? [String: Double] ?? [:]).mapValues { moment.addingTimeInterval(-$0) }
+    }
+    let seen = Seen(flying: before("flying"), answered: before("answered"), at: moment)
+    return Drawn.of(
+        name: "Spwn Next", heard: answers, unfolded: unfolded, last: last, zone: TimeZone(identifier: "UTC")!, seen: seen
+    )
 }
 
 func drawn(_ story: URL) throws -> String {
@@ -362,6 +372,84 @@ MainActor.assumeIsolated {
         print("ok a quit asked is answered once, as decided")
     } else {
         print("FAIL a quit asked is answered once: none \(none), first \(first), again \(again), stay \(stay), replies \(replies)")
+        failed += 1
+    }
+}
+
+// invariant: the item's tick on a slow engine, on a clock moved by hand: a read still in flight is never asked again by
+// invariant: a tick, while the status, quick, is asked at each; the panel says it reads, with the age of its last
+// invariant: answer, and never that the engine stopped answering; an act owes one read more, asked once the one in
+// invariant: flight ends (LAT-2, state-and-latency sections 3.7 and 6.10).
+var clock = moment
+var asked: [String] = []
+var held: [String: [(Heard) -> Void]] = [:]
+let open = Heard.fromLine(Data(#"{"answer":{"open":true,"pid":4120,"since":"2026-11-30T09:12:31Z","socket":"/s"}}"#.utf8))
+let listed = Heard.fromLine(Data(#"{"answer":{"needs":[],"counts":[{"machine":"dev","needs":0}]}}"#.utf8))
+let flights = Flights(asking: { call, input, answered in
+    let key = Call.key(call, machine: input["machine"])
+    asked.append(key)
+    if call == Call.status {
+        answered(open)
+    } else {
+        held[key, default: []].append(answered)
+    }
+}, clock: { clock })
+func tick(at seconds: TimeInterval, owing: Bool = false) {
+    clock = moment.addingTimeInterval(seconds)
+    flights.refresh(unfolded: ["dev"], owing: owing)
+}
+func answer(_ key: String, _ heard: Heard, at seconds: TimeInterval) {
+    clock = moment.addingTimeInterval(seconds)
+    guard let waiting = held[key], !waiting.isEmpty else { return }
+    held[key]?.removeFirst()(heard)
+}
+func panel(at seconds: TimeInterval) -> [String] {
+    clock = moment.addingTimeInterval(seconds)
+    return Drawn.of(name: "Spwn Next", heard: flights.heard, unfolded: ["dev"], seen: flights.seen).written()
+}
+func asks(_ key: String) -> Int {
+    asked.filter { $0 == key }.count
+}
+var ticks: [(String, Bool)] = []
+for at in stride(from: 0.0, through: 120, by: 30) {
+    tick(at: at)
+}
+let first = panel(at: 125)
+ticks.append(("five ticks over a read of 125 s ask it once and the status five times", asks(Call.needs) == 1
+    && asks("overview.read dev") == 1 && asks(Call.status) == 5))
+ticks.append(("a first read in flight is said read, with its age, and the engine never stopped", first == [
+    #"item: spwn.ghost · "Spwn Next: reading what needs you""#,
+    "header: Spwn Next is open · since 09:12",
+    "notice: Reading what needs you…: asked 2 min ago",
+    "footer: Open Spwn Next, Quit Spwn Next",
+] && !first.contains { $0.contains("stopped") }))
+answer(Call.needs, listed, at: 130)
+answer("overview.read dev", .lost("the engine wrote no line for 120 s"), at: 131)
+tick(at: 150)
+tick(at: 180)
+let again = panel(at: 275)
+ticks.append(("a read that ended is asked at the next tick, and once", asks(Call.needs) == 2 && asks("overview.read dev") == 2))
+ticks.append(("the answer before a read in flight stays drawn, with its age", again == [
+    #"item: spwn.ghost · "Spwn Next: nothing needs you""#,
+    "header: Spwn Next is open · since 09:12",
+    "notice: Reading what needs you…: its last answer is 2 min old",
+    "machines:",
+    "  v dev · nothing needs you",
+    "    Reading its overview",
+    "footer: Open Spwn Next, Quit Spwn Next",
+]))
+tick(at: 280, owing: true)
+tick(at: 290, owing: true)
+let owing = asks(Call.needs)
+answer(Call.needs, listed, at: 300)
+let owed = asks(Call.needs)
+answer(Call.needs, listed, at: 310)
+ticks.append(("an act owes one read more, asked once the read in flight ends", owing == 2 && owed == 3 && asks(Call.needs) == 3))
+for (name, passed) in ticks {
+    if passed {
+        print("ok tick: \(name)")
+    } else {
+        print("FAIL tick: \(name): asked \(asked), drawn \(first) then \(again)")
         failed += 1
     }
 }
