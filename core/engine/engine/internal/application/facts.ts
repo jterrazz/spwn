@@ -113,8 +113,8 @@ function roleOf(machine: string): Role {
     return machine === thisMac ? 'host' : 'guest';
 }
 
-// invariant: a machine is asked what it is once while the engine runs, and again after it was seen stopped: once per
-// start of the machine. What it said is kept in the memory, so a machine that cannot answer now, a stopped one among
+// invariant: a machine is asked what it is once while the engine runs, and again after it was seen stopped, by the beat
+// or its home: once per start of the machine. What it said is kept in the memory, so a machine that cannot answer now, a stopped one among
 // them, keeps what it said last; one never read says its role and the system its record holds, This Mac `macos`.
 export class Known {
     readonly #reading: Reading;
@@ -166,14 +166,10 @@ export class Known {
         return factsOf(roleOf(machine), '', await this.#recorded(context, machine));
     }
 
-    async #answer(context: Context, machine: string): Promise<string> {
+    async #answer(context: Context, machine: string, time: AbortSignal): Promise<string> {
         if (machine !== thisMac) {
-            const within = this.#reading.within ?? answering;
             const ran = await this.#reading.run(
-                {
-                    signal: AbortSignal.any([context.signal, AbortSignal.timeout(within)]),
-                    values: context.values,
-                },
+                { signal: AbortSignal.any([context.signal, time]), values: context.values },
                 machine,
                 asked,
             );
@@ -188,12 +184,18 @@ export class Known {
         return [kernel, arch, `ProductVersion: ${version ?? ''}`].join('\n');
     }
 
+    // invariant: a guest silent past its time keeps that silence for its start: what it said last or its record's
+    // system answers every asking until it is seen stopped. A read its asker left, or one refused at once, keeps
+    // nothing, and the next asking asks again.
     async #read(context: Context, machine: string): Promise<Traits> {
+        const time = AbortSignal.timeout(this.#reading.within ?? answering);
         let answer: string;
         try {
-            answer = await this.#answer(context, machine);
+            answer = await this.#answer(context, machine, time);
         } catch {
-            this.#asked.delete(machine);
+            if (!time.aborted) {
+                this.#asked.delete(machine);
+            }
             return await this.#kept(context, machine);
         }
         const facts = factsOf(roleOf(machine), answer, await this.#recorded(context, machine));
