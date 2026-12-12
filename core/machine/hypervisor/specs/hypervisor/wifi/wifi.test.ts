@@ -114,7 +114,9 @@ describe('wifi', () => {
         const before = technology.asked().length;
 
         // When - bench is asked onto the network by the engine opened again
-        const error = await again.start(context, 'bench', locking()).catch((error_: unknown) => error_);
+        const error = await again
+            .start(context, 'bench', locking())
+            .catch((error_: unknown) => error_);
 
         // Then - crowded, naming dev and en1; bench never booted, dev still bridged
         expect([
@@ -122,7 +124,12 @@ describe('wifi', () => {
             technology.asked().slice(before),
             technology.where('bench'),
             technology.where('dev'),
-        ]).toStrictEqual([`${crowded.code}: bench: dev already runs bridged onto en1`, [], '', 'en1']);
+        ]).toStrictEqual([
+            `${crowded.code}: bench: dev already runs bridged onto en1`,
+            [],
+            '',
+            'en1',
+        ]);
     });
 
     test('a kept boot whose guest no longer runs holds no Wi-Fi for an engine opened again, and is cleared', async () => {
@@ -136,11 +143,11 @@ describe('wifi', () => {
         const started = await code(again.start(context, 'bench', locking()));
 
         // Then - bench runs bridged onto en1, and dev's boot is no longer kept
-        expect([started, technology.where('bench'), await technology.kept(context, 'dev')]).toStrictEqual([
-            '',
-            'en1',
-            undefined,
-        ]);
+        expect([
+            started,
+            technology.where('bench'),
+            await technology.kept(context, 'dev'),
+        ]).toStrictEqual(['', 'en1', undefined]);
     });
 
     test('a guest found running on the network as the engine opened counts as bridged onto the Wi-Fi', async () => {

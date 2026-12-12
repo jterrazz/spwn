@@ -295,9 +295,12 @@ describe('fresh', () => {
     );
 
     test('a guest deleted and made again under its name inherits no boot of its predecessor: an engine opened again reads its own lease', async () => {
-        // Given - dev booted onto the network and kept 10.0.0.5, powered off, deleted and made again from base by the
-        // technology, then run behind the Mac by hand
-        const technology = new Technology({ name: 'dev' }, { name: 'base' }).leases('dev', 'behind', '192.168.64.5');
+        // Given - dev kept 10.0.0.5, powered off, deleted and made again from base by hand, then run behind the Mac
+        const technology = new Technology({ name: 'dev' }, { name: 'base' }).leases(
+            'dev',
+            'behind',
+            '192.168.64.5',
+        );
         technology.near.lay('dev', [], [{ address: '10.0.0.5', expires: 1200 }]);
         const earlier = over(technology);
         await earlier.start(context, 'dev', locking());

@@ -57,7 +57,7 @@ describe('boots', () => {
         ]);
     });
 
-    test("a guest deleted takes its kept boot with it, so a guest made again under its name reads none (FORGET-ON-DELETE)", async () => {
+    test('a guest deleted takes its kept boot with it, so a guest made again under its name reads none (FORGET-ON-DELETE)', async () => {
         // Given - a boot of dev kept in the folder of data
         const [technology] = told(none);
         const folder = await disk();

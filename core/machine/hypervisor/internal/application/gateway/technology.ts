@@ -36,7 +36,8 @@ export type Bridged = {
 // - `stop`: asks the run to end; whether it ended is what `guests` says after it.
 // - `create`: makes a stopped guest from another under a name no guest holds, and reads the system the new guest runs;
 //   a name a guest holds is `taken`, a source that is not there `missing`.
-// - `delete`: removes a stopped guest; one that runs is refused. A guest that is not there is `missing`.
+// - `delete`: removes a stopped guest, and the boot kept of it with it, so a guest made again under its name keeps
+//   none; one that runs is refused. A guest that is not there is `missing`.
 // - `rename`: gives a stopped guest a name no guest holds, its console going with it; one that runs is refused,
 //   `running`, a name a guest holds is `taken`, and a guest that is not there `missing`.
 // - `resize`: gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.

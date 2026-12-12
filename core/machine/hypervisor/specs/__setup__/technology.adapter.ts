@@ -250,13 +250,13 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
-    async delete(_context: Context, name: string): Promise<void> {
+    async delete(context: Context, name: string): Promise<void> {
         this.#asked.push(`delete ${name}`);
         if (this.#found(name).running) {
             throw running.of(name);
         }
         this.#guests.delete(name);
-        await Promise.resolve();
+        await this.keep(context, name, undefined);
     }
 
     async resize(_context: Context, name: string, size: Size): Promise<void> {

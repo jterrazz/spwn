@@ -79,8 +79,7 @@ export class Tart implements Technology {
         );
     }
 
-    // value: how the run of a guest ended, once it ended: what it said is kept as the hypervisor's own lines of the
-    // guest's console.
+    // value: how a guest's run ended, once it did: what it said is kept as the hypervisor's own lines of its console.
     async #ended(context: Context, name: string, run: Command): Promise<Error> {
         try {
             const ran = await this.#runs.run(withoutCancel(context), { ...run, most: runBound });
@@ -275,6 +274,7 @@ export class Tart implements Technology {
     async delete(context: Context, name: string): Promise<void> {
         await this.#runs.ask(context, name, ['delete', name]);
         await this.#consoles.forgotten(context, name);
+        await this.keep(context, name, undefined);
     }
 
     async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
