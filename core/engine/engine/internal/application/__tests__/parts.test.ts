@@ -1,5 +1,6 @@
 import { example } from '@spwn/extensions/example';
 
+import { adapted, on } from '../../../../../extension/adapter.ts';
 import { defineCall } from '../../../../../extension/bind.ts';
 import { machineSpace } from '../../../../../extension/extension.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -89,6 +90,23 @@ function pinging(): Extension {
         name: 'pinger',
         space: machineSpace,
         summary: 'A part of the proofs with one call.',
+    };
+}
+
+// value: a part of the proofs placed on Linux, whose one job does nothing.
+function linuxOnly(): Extension {
+    return {
+        adapters: [adapted('reading', [on('linux')])],
+        jobs: [
+            {
+                name: 'idle',
+                run: async () => {
+                    await Promise.resolve();
+                },
+            },
+        ],
+        name: 'idler',
+        summary: 'A part of the proofs that runs on Linux alone.',
     };
 }
 
@@ -237,5 +255,42 @@ describe('parts', () => {
 
         // Then - refused in the words of the grant it lacks, and nothing ran on dev
         expect([said, ran]).toStrictEqual(['extension.not-granted: prier: run-on-machine', []]);
+    });
+
+    test('a machine the beat sees stopped is asked what it is again at the next asking after it runs', async () => {
+        // Given - a part placed on Linux with one job, over a space whose Debian guest dev answers, running
+        const asked: string[] = [];
+        let stopped = false;
+        const composed = composeParts({
+            ...handing(unkept),
+            extensions: [linuxOnly()],
+            spaces: {
+                fleet: () => ({
+                    locate: async (_context, machine) => await Promise.resolve(machine),
+                    run: async (_context, machine, command) => {
+                        asked.push(`${machine}: ${command.join(' ')}`);
+                        return await Promise.resolve({
+                            exit: 0,
+                            output: 'Linux\naarch64\nID=debian\n',
+                        });
+                    },
+                    stopped: async () => await Promise.resolve(stopped),
+                }),
+            },
+        });
+        const job = composed.jobs[0];
+
+        // When - its job is judged twice, the beat sees dev stopped, then dev runs again and the job is judged
+        const applies = [
+            await job?.applies?.(background(), 'dev'),
+            await job?.applies?.(background(), 'dev'),
+        ];
+        stopped = true;
+        const seen = await composed.stopped(background(), 'dev');
+        stopped = false;
+        applies.push(await job?.applies?.(background(), 'dev'));
+
+        // Then - dev was asked once for each start, and the job applies each time
+        expect([applies, seen, asked.length]).toStrictEqual([[true, true, true], true, 2]);
     });
 });
