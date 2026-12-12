@@ -217,6 +217,7 @@ publishes:
                 machine.no-machine,
                 machine.already-running,
                 machine.two-macs,
+                machine.bad-mount,
                 machine.unlocked,
                 machine.unpinned,
                 machine.unreached,

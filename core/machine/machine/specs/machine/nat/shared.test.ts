@@ -149,12 +149,14 @@ describe('shared', () => {
         // When - dev is started
         const { told, where } = await started({ swapAt: 3 });
 
-        // Then - it fails on bad-mount, which machines.start does not declare yet, and is stopped
+        // Then - it is refused bad-mount, a mode machines.start declares, and stopped
         expect([
             told[0],
-            told[2].includes('machine.bad-mount: code/app: it changed since it was read'),
+            told[2].startsWith(
+                'machine.bad-mount: code/app: it changed since it was read, so the machine was stopped',
+            ),
             where,
-        ]).toStrictEqual([1, true, '']);
+        ]).toStrictEqual([2, true, '']);
     });
 
     test('a NAT machine sharing a folder that prints another host key on its boot with the folder is stopped machine.unpinned', async () => {
