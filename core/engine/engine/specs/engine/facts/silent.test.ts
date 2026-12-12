@@ -1,19 +1,25 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, readingWithin } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Known } from '../../../internal/application/facts.ts';
 
-// value: a guest whose command never ends until it is stopped, recorded as `system`, given `within` ms to answer, and
-// the number of times it was asked.
+// value: a guest whose command never ends until it is stopped, recorded as `system`, given `within` ms to answer, the
+// number of times it was asked, and the time each run was handed as a reading.
 function silent(
     system: string,
     within: number,
-): { readonly known: Known; readonly asking: () => number } {
+): {
+    readonly known: Known;
+    readonly asking: () => number;
+    readonly given: readonly (number | undefined)[];
+} {
     let asking = 0;
+    const given: (number | undefined)[] = [];
     const known = new Known({
         recorded: async () => await Promise.resolve(system),
         run: async (context) => {
             asking += 1;
+            given.push(readingWithin(context));
             return await new Promise((_resolve, reject) => {
                 if (context.signal.aborted) {
                     reject(new Error('stopped'));
@@ -26,7 +32,7 @@ function silent(
         shelf: inProcess,
         within,
     });
-    return { asking: () => asking, known };
+    return { asking: () => asking, given, known };
 }
 
 // value: a context its asker leaves at once.
@@ -37,23 +43,23 @@ function left(): Context {
 }
 
 describe('silent', () => {
-    test('a guest silent in its time is asked once for its start, every asking after is handed what it keeps, and it is asked again once seen stopped', async () => {
+    test("a guest is asked as a reading of its time, and a read it does not answer keeps nothing: every asking asks it again, its silence being the machine's one fact, which refuses it at once", async () => {
         // Given - a Mac guest whose command never ends until it is stopped, recorded as a Mac, given 20 ms to answer
-        const { asking, known } = silent('macos', 20);
+        const { asking, given, known } = silent('macos', 20);
 
-        // When - parts that adapt read it three times, it is seen stopped, then read again
+        // When - parts that adapt read it three times
         const read: string[] = [];
         for (let time = 0; time < 3; time += 1) {
             const seen = await known.seen(background(), 'mac', true);
             read.push(seen.system);
         }
-        const once = asking();
-        known.stopped('mac');
-        const again = await known.of(background(), 'mac');
-        read.push(again.system);
 
-        // Then - it was asked once for its first start, once for its next, and each read says its record's system
-        expect([once, asking(), read]).toStrictEqual([1, 2, ['macos', 'macos', 'macos', 'macos']]);
+        // Then - it was asked at each reading, each run handed the reading's 20 ms, and each read says its record's system
+        expect([asking(), given, read]).toStrictEqual([
+            3,
+            [20, 20, 20],
+            ['macos', 'macos', 'macos'],
+        ]);
     });
 
     test('a read its asker leaves before the guest answers keeps nothing, and the next asking asks the guest again', async () => {
