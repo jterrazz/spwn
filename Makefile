@@ -28,6 +28,11 @@ SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitig
 FROZEN_AT    := $(shell grep "^export const frozenAt = '" specs/__setup__/sum.ts | cut -d"'" -f2)
 FROZEN_STORE := $(CURDIR)/.artifacts/oracle-store.txt
 
+# invariant: the oracle's installer is `scripts/install/install.sh` as git holds it at $(FROZEN_AT), like its store: the
+# frozen Go tests serve the release page the script of that commit asked, and the root's script has since moved to the
+# release channel, so `oracle-shared` writes the frozen bytes over the root's copy, keeping the copy's mode.
+FROZEN_INSTALL := scripts/install/install.sh
+
 # invariant: the data of `specs/systems` the Go reads is owned by the package that plays it, `packages/test/systems`: the
 # Go embeds it from the same path under $(LEGACY_GO), and the copy takes it from its home, byte for byte, before every
 # build and every test of the oracle.
@@ -558,6 +563,7 @@ oracle-shared: ## The oracle: copy the data it reads from the root, each path of
 	test -s $(FROZEN_STORE) || { echo "refused: the store at the frozen commit $(FROZEN_AT) was not read" >&2; exit 2; }
 	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
 	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
+	git show $(FROZEN_AT):$(FROZEN_INSTALL) > $(LEGACY_GO)/$(FROZEN_INSTALL)
 	find $(LEGACY_GO)/store -name '*.ts' -delete
 	cd $(LEGACY_GO) && find store/plugins store/images -type f | LC_ALL=C sort | LC_ALL=C comm -23 - $(FROZEN_STORE) | tr '\n' '\0' | xargs -0r rm -f --
 	find $(LEGACY_GO)/store/plugins -type d -empty -delete
