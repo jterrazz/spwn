@@ -77,8 +77,7 @@ const home = '/home/admin';
 function shownOn(e: Extension): Machine {
     const gone = (folder: string): string =>
         `du: cannot access '${home}/${folder}': No such file or directory\n`;
-    return newMachine('dev', e)
-        .answer('Linux\n', 0, 'uname', '-s')
+    return newMachine('dev', e, 'linux')
         .answer(
             'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
             0,
@@ -92,8 +91,7 @@ function shownOn(e: Extension): Machine {
 }
 
 function reads(e: Extension): readonly Outcome[] {
-    const freed = newMachine('dev', e)
-        .answer('Linux\n', 0, 'uname', '-s')
+    const freed = newMachine('dev', e, 'linux')
         .answer(half, 0, 'df', '-Pk', '/')
         .answer('', 0, ...swept);
     return [
@@ -107,7 +105,7 @@ function reads(e: Extension): readonly Outcome[] {
             ],
         ),
         outcome(
-            newMachine('off', e).unplug(),
+            newMachine('off', e, 'linux').unplug(),
             ['show', '--on', 'off'],
             [1, '', 'storage.unreadable: off: the machine does not answer'],
         ),
@@ -140,9 +138,7 @@ function reads(e: Extension): readonly Outcome[] {
             ],
         ),
         outcome(
-            newMachine('mute', e)
-                .answer('', 0, ...swept)
-                .answer('Linux\n', 0, 'uname', '-s'),
+            newMachine('mute', e, 'linux').answer('', 0, ...swept),
             ['free', '--on', 'mute', '--yes'],
             [1, '', 'storage.unreadable: mute: `df` answered exit 127'],
         ),

@@ -11,7 +11,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
-import { noSystem } from '../../../contract/modes.ts';
+import { noSystem, silent } from '../../../contract/modes.ts';
 import { systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, choose, way } from '../../../internal/domain/method.ts';
@@ -133,17 +133,17 @@ describe('stored', () => {
     test('a machine that names no system and says no kernel is refused, never read as Linux', async () => {
         // Given - a machine whose facts name no system, whose uname answers nothing, and one that says Linux
         const part = compose({ shelf: new Shelf() });
-        const silent = newMachine('dev', part).answer('', 1, 'uname', '-s');
+        const kernelless = newMachine('dev', part).answer('', 1, 'uname', '-s');
         const linux = newMachine('box', part).answer('Linux\n', 0, 'uname', '-s');
 
         // When - each is read for the plan
-        const refused = await systemOf(background(), silent, UNTIMED).then(
+        const refused = await systemOf(background(), kernelless, UNTIMED).then(
             () => undefined,
             (error: unknown) => held(error),
         );
         const read = await systemOf(background(), linux, UNTIMED);
 
-        // Then - the silent one refused as no system, by its name; the one that says Linux is Linux
+        // Then - the one that says no kernel refused as no system, by its name; the one that says Linux is Linux
         expect([refused?.mode.code, refused?.message.includes('dev'), read.os]).toStrictEqual([
             noSystem.code,
             true,
@@ -152,8 +152,9 @@ describe('stored', () => {
     });
 
     // invariant: a probe of a machine's system runs within its time, then its command is stopped and the plan refused
-    // `plugins.no-system`, never waited on: `tart exec` waits on an agent that is not there (amendment 221, open item).
-    test('a probe that does not answer in its time is stopped and refused by name, its kernel or its Homebrew', async () => {
+    // `plugins.silent`, which says the guest answers no command, never `plugins.no-system`, which blames its system:
+    // `tart exec` waits on an agent that is not there (amendment 221, open item; GUEST-READ-2).
+    test('a probe that does not answer in its time is stopped and refused as silent, its kernel or its Homebrew', async () => {
         // Given - a machine whose facts name no system, and a Mac, each of whose commands waits until stopped
         const unnamed = recorded('dev', '', true);
         const mac = recorded('mac', 'macos', true);
@@ -164,14 +165,23 @@ describe('stored', () => {
                 async (machine) =>
                     await systemOf(background(), machine, SPENT).then(
                         () => undefined,
-                        (error: unknown) => held(error)?.mode.code,
+                        (error: unknown) => held(error),
                     ),
             ),
         );
 
-        // Then - both refused as no system, each with its one probe stopped
-        expect([refusals, unnamed.stopped(), mac.stopped()]).toStrictEqual([
-            [noSystem.code, noSystem.code],
+        // Then - both refused as silent, by name and as a guest that answers no command, each with its one probe stopped
+        expect([
+            refusals.map((refusal) => refusal?.mode.code),
+            refusals.map((refusal) => refusal?.message.split(': stopped')[0]),
+            unnamed.stopped(),
+            mac.stopped(),
+        ]).toStrictEqual([
+            [silent.code, silent.code],
+            [
+                'plugins.silent: dev: the guest answers no command (no session open?)',
+                'plugins.silent: mac: the guest answers no command (no session open?)',
+            ],
             1,
             1,
         ]);

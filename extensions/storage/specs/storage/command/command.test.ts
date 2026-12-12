@@ -54,8 +54,7 @@ describe('command', () => {
             new Uint8Array(2 * 1024 * 1024),
         );
         process.chdir(project);
-        const dev = newMachine('dev', storage())
-            .answer('Linux\n', 0, 'uname', '-s')
+        const dev = newMachine('dev', storage(), 'linux')
             .answer(
                 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
                 0,

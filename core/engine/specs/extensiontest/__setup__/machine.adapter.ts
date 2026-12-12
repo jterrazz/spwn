@@ -51,6 +51,7 @@ export class Machine implements Handle {
     #unplugged = false;
     #engine = 0;
     #guest = false;
+    readonly #says: string;
     #called = '';
     #turned: boolean | undefined;
     #declared: boolean | undefined;
@@ -62,9 +63,10 @@ export class Machine implements Handle {
     #fails: Error | undefined;
     #port: RootPort | undefined;
 
-    constructor(name: string, of: Extension) {
+    constructor(name: string, of: Extension, says = '') {
         this.#name = name;
         this.#of = of;
+        this.#says = says;
     }
 
     // value: the name This Mac's first run gave it, for a machine of the proofs named This Mac: the name a call that
@@ -152,7 +154,7 @@ export class Machine implements Handle {
 
     readonly guest = (): boolean => this.#guest;
 
-    readonly facts: Handle['facts'] = () => roleOnly(this.#guest);
+    readonly facts: Handle['facts'] = () => ({ ...roleOnly(this.#guest), system: this.#says });
     readonly address = async (context: Context, machine: string): Promise<string> =>
         await scoped(this.#of, this.#door()).address(context, machine);
 
@@ -292,6 +294,7 @@ export class Machine implements Handle {
     }
 }
 
-export function newMachine(name: string, of: Extension): Machine {
-    return new Machine(name, of);
+// value: a machine of the kit whose facts name the system it says, as the engine read it; none unless told.
+export function newMachine(name: string, of: Extension, says = ''): Machine {
+    return new Machine(name, of, says);
 }

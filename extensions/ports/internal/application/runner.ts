@@ -102,22 +102,21 @@ export class Runner {
         }
     }
 
-    // invariant: the listeners are read by the program that lists them on the machine's kernel, as its user; on a
-    // Mac, `lsof` that prints nothing and exits 1 found nothing that listens. A kernel no program is known for, a run
-    // that fails otherwise, or a line read as no listener is unreadable, never a machine where nothing listens.
+    // invariant: the listeners are read by the program that lists them on the system the machine's facts name, never
+    // asked of it, as its user; on a Mac, `lsof` that prints nothing and exits 1 found nothing that listens. A system
+    // no program is known for, none among them, a run that fails otherwise, or a line read as no listener is
+    // unreadable, never a machine where nothing listens.
     async listeners(context: Context, machine: Machine): Promise<readonly Listener[]> {
         const name = machine.name();
-        const uname = await this.#reading(context, machine, ['uname', '-s']);
-        if (uname.exit !== 0) {
-            throw unreadable.of(`${name}: \`uname -s\` answered exit ${String(uname.exit)}`);
-        }
-        const kernel = uname.output.trim();
-        const command = Object.hasOwn(lists, kernel) ? lists[kernel] : undefined;
+        const { system } = machine.facts();
+        const command = Object.hasOwn(lists, system) ? lists[system] : undefined;
         if (command === undefined) {
-            throw unreadable.of(`${name}: no program lists the listeners of ${kernel}`);
+            throw unreadable.of(
+                `${name}: no program lists the listeners of the system "${system}"`,
+            );
         }
         const ran = await this.#reading(context, machine, command);
-        if (kernel === 'Darwin' && ran.exit === 1 && ran.output.trim() === '') {
+        if (system === 'macos' && ran.exit === 1 && ran.output.trim() === '') {
             return [];
         }
         if (ran.exit !== 0) {
@@ -126,7 +125,7 @@ export class Runner {
             );
         }
         try {
-            return listeners(kernel, ran.output);
+            return listeners(system, ran.output);
         } catch (error) {
             throw unreadable.because(name, error);
         }

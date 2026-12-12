@@ -34,8 +34,7 @@ async function hanging(context: Context): Promise<never> {
 // value: a Mac signed in to a tailnet that serves nothing, on a machine of the harness that answers what it is told,
 // whose one command `hung` never ends until it is told to stop.
 function hungOn(hung: string): { readonly handle: Handle; readonly machine: Machine } {
-    const machine = newMachine('box', ports())
-        .answer('Darwin\n', 0, 'uname', '-s')
+    const machine = newMachine('box', ports(), 'macos')
         .answer('', 1, 'lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn')
         .answer('', 0, 'tailscale', 'status')
         .answer('{}', 0, ...served)
@@ -45,7 +44,7 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
         configuration: machine.configuration,
         engine: machine.engine,
         entries: machine.entries,
-        facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
+        facts: machine.facts,
         guest: machine.guest,
         history: machine.history,
         home: machine.home,

@@ -19,6 +19,7 @@ import {
     homeOf,
     mute,
     npm,
+    saying,
     xcode,
 } from '../__setup__/systems.ts';
 
@@ -40,7 +41,7 @@ async function shown(machine: Handle, bound: Bound): Promise<unknown> {
 
 // value: a machine named dev, of the extension's configuration, on a system of that definition.
 function devOn(definition: SystemDefinition): Machine {
-    return newMachine('dev', configured).on(bootable(definition));
+    return newMachine('dev', configured, saying(definition)).on(bootable(definition));
 }
 
 const read = {
@@ -84,7 +85,6 @@ describe('show', () => {
         expect(answered).toStrictEqual(machines.map(({ volume }) => ({ ...read, ...volume[1] })));
         expect(machines.map(({ dev }) => dev.ran)).toStrictEqual(
             machines.map(({ home, volume }) => [
-                'uname -s',
                 `df -Pk ${volume[0]}`,
                 'printenv HOME',
                 `du -skPx ${home}/${xcode}`,
@@ -100,8 +100,7 @@ describe('show', () => {
         const data =
             'Filesystem     1024-blocks     Used Available Capacity  Mounted on\n/dev/disk3s5      20971520 19922944   1048576    95%    /System/Volumes/Data\n';
         const mac = (): Machine =>
-            newMachine('dev', configured)
-                .answer('Darwin\n', 0, 'uname', '-s')
+            newMachine('dev', configured, 'macos')
                 .answer(sealed, 0, 'df', '-Pk', '/')
                 .answer(data, 0, 'df', '-Pk', '/System/Volumes/Data')
                 .answer('/Users/admin\n', 0, 'printenv', 'HOME');
@@ -121,21 +120,21 @@ describe('show', () => {
         ]);
     });
 
-    test('a machine whose system is not said, or is neither Linux nor a Mac, is unreadable and its disk is never read', async () => {
-        // Given - a machine whose uname fails, and one that names another system
-        const failing = newMachine('dev', configured).answer('', 1, 'uname', '-s');
-        const other = newMachine('dev', configured).answer('FreeBSD\n', 0, 'uname', '-s');
+    test('a machine whose facts name no system, or one neither Linux nor a Mac, is unreadable and nothing runs on it', async () => {
+        // Given - one whose facts name no system though its uname says Linux, one whose facts name another
+        const unnamed = newMachine('dev', configured).answer('Linux\n', 0, 'uname', '-s');
+        const other = newMachine('dev', configured, 'freebsd');
 
         // When - each is read
-        const said1 = await shown(failing, open);
+        const said1 = await shown(unnamed, open);
         const said2 = await shown(other, open);
 
-        // Then - both are unreadable in their own words, and no df ran
+        // Then - both are unreadable in their own words, and nothing ran, uname nor df
         expect([said1, said2]).toStrictEqual([
-            'storage.unreadable: dev: `uname -s` answered exit 1',
-            'storage.unreadable: dev: no disk is known of the system FreeBSD',
+            'storage.unreadable: dev: its facts name no system',
+            'storage.unreadable: dev: no disk is known of the system freebsd',
         ]);
-        expect([...failing.ran, ...other.ran]).toStrictEqual(['uname -s', 'uname -s']);
+        expect([...unnamed.ran, ...other.ran]).toStrictEqual([]);
     });
 
     test('testACommandThatStartsElsewhereThanTheHomeSizesTheSameCaches: the caches are sized from the home the machine named', async () => {
@@ -171,8 +170,7 @@ describe('show', () => {
 
     test('a home asked of a machine that answers a failing exit is unread, and no cache is sized', async () => {
         // Given - a machine whose disk is read and whose printenv names a home but fails
-        const dev = newMachine('dev', configured)
-            .answer('Linux\n', 0, 'uname', '-s')
+        const dev = newMachine('dev', configured, 'linux')
             .answer(
                 'Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/vda1         30298176   4862140  25436036      17% /\n',
                 0,
@@ -187,7 +185,7 @@ describe('show', () => {
 
         // Then - the read fails on the exit, and no cache was sized
         expect(answered).toBe('storage.unreadable: dev: `printenv HOME` answered exit 1');
-        expect(dev.ran).toStrictEqual(['uname -s', 'df -Pk /', 'printenv HOME']);
+        expect(dev.ran).toStrictEqual(['df -Pk /', 'printenv HOME']);
     });
 
     test('testACacheSizedPastTheBoundIsNamedTooSlow: a du not answered within the bound is too slow, never sized nor absent', async () => {
@@ -235,7 +233,7 @@ describe('show', () => {
 
     test('the check of a nearly full This Mac repairs by a free whose folder the owner types', async () => {
         // Given - This Mac, whose disk of 10 GiB has 740 MB free
-        const tight = newMachine(thisMac, configured).on(bootable(full(ubuntu)));
+        const tight = newMachine(thisMac, configured, 'linux').on(bootable(full(ubuntu)));
 
         // When - the check is read
         const found = await nearlyFull(context, tight);

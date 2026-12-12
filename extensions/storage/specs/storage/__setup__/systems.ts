@@ -63,3 +63,13 @@ export function full(definition: SystemDefinition): SystemDefinition {
 export function bootable(definition: SystemDefinition): System {
     return systemOf(definition);
 }
+
+// value: the system a machine of that definition says it is, as the engine reads its facts: `macos` for Darwin's
+// kernel, `linux` for Linux's, none for any other.
+export function saying(definition: SystemDefinition): string {
+    const kernel = definition.ground.hardware?.kernel ?? '';
+    if (kernel === 'Darwin') {
+        return 'macos';
+    }
+    return kernel === 'Linux' ? 'linux' : '';
+}
