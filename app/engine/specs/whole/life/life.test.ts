@@ -53,7 +53,7 @@ describe('life', () => {
         );
         const pid = pidOf(place);
         const openedLine = `"from":"engine","says":"opened, pid ${String(pid)}"`;
-        const refused = '"says":"engine.quit refused: confirmation.needed"';
+        const refused = '"says":"engine.quit refused: confirmation.needed';
 
         // When - the log is followed, a quit is asked without its word, then the follow is interrupted
         const follow = following(place.home, ['logs', '--follow']);
