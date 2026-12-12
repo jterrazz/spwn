@@ -1,4 +1,4 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, readingWithin } from '../../../../../kernel/confirmation/context.ts';
 import { Beats, boundMost, idleEvery, watchedEvery } from '../../../internal/application/beats.ts';
 import type { Job } from '../../../internal/application/life.ts';
 
@@ -185,6 +185,34 @@ describe('beats', () => {
             '2000 ops',
             '4000 ops next',
         ]);
+    });
+
+    test('a job is a reading: what it runs on a guest is given its bound, 2 s at most', async () => {
+        // Given - a job every 2 s and one every minute, each writing down the time its run is given as a reading
+        const given: string[] = [];
+        const job = (name: string, every: number): Job => ({
+            every,
+            name,
+            run: async (context, machine) => {
+                given.push(`${machine} ${name} ${String(readingWithin(context))}`);
+                await Promise.resolve();
+            },
+        });
+        const beats = new Beats({
+            jobs: [job('sample', 1), job('usage', 60)],
+            lane: { busy: () => false },
+            names: async () => await Promise.resolve(['dev']),
+            stopped: async () => await Promise.resolve(false),
+        });
+
+        // When - dev, watched, is beaten
+        await beats.tick(background(), 0);
+        beats.seen('machine/dev/activity', '');
+        await beats.tick(background(), 2000);
+        await settledTurns();
+
+        // Then - the job every second is given its bound of 1 s, the other the reading's 2 s
+        expect(given).toStrictEqual(['dev sample 1000', 'dev usage 2000']);
     });
 
     test('a job that runs past its bound is cut, counts as failed, and the next job of the machine runs', async () => {

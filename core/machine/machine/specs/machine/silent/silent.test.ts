@@ -65,25 +65,32 @@ describe('silent', () => {
         expect(runs).toStrictEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
     });
 
-    test("a silence is one machine's alone, and an answer forgets it: the next reading runs at once", async () => {
+    test("a silence is one machine's alone, and an answer forgets it: the next reading runs at once, and a silence after it starts again from its first wait", async () => {
         // Given - dev and lab, dev found silent
         const { fleet, host, move } = laid();
         host.silent.add('dev');
         await read(fleet, 'dev');
 
-        // When - lab is read; dev answers again, read before its wait passed, after it, then once more
+        // When - lab is read; dev answers, read before and after its wait; silent again later, read twice 2 s apart
         const lab = await read(fleet, 'lab');
         host.silent.delete('dev');
         const before = await read(fleet, 'dev');
         move(2000);
-        const after = [await read(fleet, 'dev'), await read(fleet, 'dev')];
+        const after = await read(fleet, 'dev');
+        move(600_000);
+        host.silent.add('dev');
+        const again = await read(fleet, 'dev');
+        move(2000);
+        const runs = host.ran.length;
+        await read(fleet, 'dev');
 
-        // Then - lab answers, dev is refused until its wait passed, then answers each time
-        expect([lab, before.split(':')[0], ...after]).toStrictEqual([
+        // Then - lab answers, dev refused until its wait, then answers; a new silence has its own time and first wait
+        expect([lab, before.split(':')[0], after, again, host.ran.length - runs]).toStrictEqual([
             'ok',
             'failure.silent dev',
             'ok',
-            'ok',
+            `failure.silent dev: its agent has not answered since ${clockOf(new Date(start + 602_000))}`,
+            1,
         ]);
     });
 
