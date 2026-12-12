@@ -1,6 +1,6 @@
 import { thisMac } from '../../../../extension/machine.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
+import { from, silent } from '../../../../kernel/failure/mode.ts';
 import { byHand, far as farMode } from '../../contract/findings.ts';
 import type { Count, Need } from '../../contract/findings.ts';
 
@@ -74,14 +74,21 @@ export function found(machine: string, check: string, says: string, repair: stri
 
 // invariant: a check that cannot be read is itself a need of its machine: it never fails the list, and never hides
 // what the other checks found.
+// invariant: a check unread says why in the words of its failure's mode, but a machine whose agent is silent, which
+// says since when, in the words of its subject.
 export function unread(machine: string, check: string, cause: unknown): Draft {
+    const failure = from(cause);
+    const why =
+        failure.mode.code === silent.code
+            ? failure.subject.replace(`${machine}: `, '')
+            : failure.mode.when;
     return {
         check,
         cleared: false,
         from: thisMac,
         machine,
         repair: 'list what needs you again, and report the check if it stays unread',
-        says: `this check could not be read: ${from(cause).mode.when}`,
+        says: `this check could not be read: ${why}`,
         tone: warn,
         unread: true,
     };
