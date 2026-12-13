@@ -34,7 +34,7 @@ export const uv: Provider = {
         asks: (name) => ['curl', '-fsSL', '--globoff', `https://pypi.org/pypi/${name}/json`],
         holds,
     },
-    globals: { asks: ['uv', 'tool', 'list'], names: tools },
+    globals: { asks: ['uv', 'tool', 'list'], names: tools, normal },
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with uv for ${plugin}`,

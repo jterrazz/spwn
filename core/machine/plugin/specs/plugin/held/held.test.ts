@@ -22,6 +22,10 @@ const toolBefore = tool.replace("'A tool.'", "'A tool, before.'");
 const bunOrScript =
     "kind: plugin\nsummary: 'By Bun or a script.'\napp:\n    from:\n        bun: tool\n        script:\n            - run: make install\n              creates: ~/.tool\n";
 
+// value: a tool apt or uv installs, its uv name written with `_`, which uv keeps and lists as `my-tool`.
+const underscored =
+    "kind: plugin\nsummary: 'Underscored.'\napp:\n    from:\n        apt: [my-tool]\n        uv: my_tool\n";
+
 // value: a tool a script alone installs, seen by the path it creates, written from the home or whole.
 function madeOf(creates: string): string {
     return `kind: plugin\nsummary: 'Made.'\napp:\n    from:\n        script:\n            - run: make made\n              creates: ${creates}\n`;
@@ -210,6 +214,25 @@ describe('held', () => {
         const said = await planned(mac, { deny: '["bun"]' });
 
         // Then - nothing is planned, and nothing refused
+        expect(said).toStrictEqual([]);
+    });
+
+    // invariant: a tool uv holds is read as uv compares names (`listsName`): written `my_tool` and listed `my-tool`, it
+    // plans nothing, and stays with uv under a file that prefers apt, pins it to apt or denies uv: apt never installs
+    // a second copy, and a forbidden uv that runs no step refuses nothing.
+    test.each([
+        ['with no file', {}],
+        ['under prefer: [apt]', { prefer: '["apt"]' }],
+        ['under a pin to apt', { plugins: '[{"name":"@fleet/tool","via":"apt"}]' }],
+        ['under deny: [uv]', { deny: '["uv"]' }],
+    ])('a tool written my_tool that uv lists as my-tool plans nothing, %s', async (_does, documents) => {
+        // Given - an Ubuntu with uv, uv holding the tool under its kept name, no record of it
+        const dev = world('linux', { '@fleet/tool': underscored }, ['uv', 'uv:my-tool']);
+
+        // When - a file that names the tool is planned
+        const said = await planned(dev, documents);
+
+        // Then - nothing is planned, by uv or by apt
         expect(said).toStrictEqual([]);
     });
 

@@ -24,7 +24,9 @@ export function indexAnswers(argv: readonly string[]): Ran | undefined {
 }
 
 // value: what uv answers, once it is on the machine: the tools it holds, each `name vX.Y.Z`, and an install at a
-// version, which puts the tool on it. With no uv, a shell finds no program `uv`.
+// version, which puts the tool on it under its name as uv keeps it, lower case with every run of `-`, `_` and `.` one
+// `-` (uv 0.13.13 on a bench: `uv tool install Pre_Commit`, then `uv tool list` prints `pre-commit v4.7.0`). With no
+// uv, a shell finds no program `uv`.
 export function uvAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
     if (argv[0] !== 'uv') {
         return undefined;
@@ -44,7 +46,9 @@ export function uvAnswers(held: Set<string>, argv: readonly string[]): Ran | und
         };
     }
     if (sub === 'install' && asked !== undefined) {
-        held.add(`uv:${asked.split('==')[0] ?? ''}`);
+        held.add(
+            `uv:${(asked.split('==')[0] ?? '').toLowerCase().replaceAll(/[-_.]+/gu, '-')}`,
+        );
         return { exit: 0, output: '' };
     }
     return { exit: 1, output: '' };

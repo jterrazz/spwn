@@ -5,7 +5,7 @@ import type { Manifest, Present } from '../../../../plugin/manifest.ts';
 import { noManager, noMethod } from '../../contract/modes.ts';
 import { entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
-import { providerOf } from '../domain/providers/registry.ts';
+import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
@@ -95,8 +95,8 @@ async function detected(
 }
 
 // invariant: an item no record holds is held by a manager that keeps no record (Bun, uv) when that manager, on the
-// machine, lists its name among its globals, read once per plan as the user: it then stays there as a recorded one
-// does, and a policy never installs a second copy beside it.
+// machine, lists its name among its globals, read once per plan as the user and compared as that manager compares
+// names (`listsName`): it then stays there as a recorded one does, and a policy never installs a second copy beside it.
 async function globallyHeld(
     context: Context,
     ways: readonly Method[],
@@ -112,7 +112,7 @@ async function globallyHeld(
             const ran = await given.machine.run(context, ...globals.asks).catch(() => undefined);
             return ran?.exit === 0 ? globals.names(ran.output) : [];
         });
-        if (one.names.some((name) => names.includes(name))) {
+        if (one.names.some((name) => listsName(globals, names, name))) {
             return one.manager;
         }
     }
