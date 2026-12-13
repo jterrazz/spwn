@@ -825,8 +825,23 @@
               pkg:
                   url: https://get.example/tool.pkg
                   sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+          present: {paths: [/opt/tool/bin]}
       manager:
           keys: [mise]
+- does: 'an installer package that says no presence'
+  proves: ['app rule.package-is-seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              pkg:
+                  url: https://get.example/tool.pkg
+                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+  says:
+      [
+          '4:5: its app is installed by an installer package and says no `present`, how it is seen once installed',
+      ]
 - does: 'a mise tool written as a list'
   proves: ['app.from.mise wrong-type']
   given: |

@@ -160,6 +160,46 @@ describe('pkg', () => {
         }
     });
 
+    // invariant: an app an installer package installs is seen by its `present:` where it says, so a Mac where it is
+    // seen plans no package step and runs no root `installer` again, while one where it is not plans it; a package
+    // with no `present:` is refused before anything is read of the machine, as drift could never see it installed.
+    test.each([
+        ['is seen plans no package step', '    present: {paths: [/Applications/App.app]}\n', true, [0, []]],
+        [
+            'is not seen plans its package step',
+            '    present: {paths: [/Applications/App.app]}\n',
+            false,
+            [0, ['install the package https://get.example/app.pkg, of sum sha256:' + sum + ", with macOS's installer for @fleet/app"]],
+        ],
+        [
+            'says no presence is refused',
+            '',
+            true,
+            [2, []],
+        ],
+    ] as const)('a Mac where an app of a package %s', async (_does, presence, seen, told) => {
+        // Given - a Mac of the world, holding the app's folder or not, and a plugin that installs it by a package
+        const mac = inWorld('macos', {
+            beside: new Map([
+                [
+                    '@fleet/app',
+                    `kind: plugin\nsummary: 'An app.'\napp:\n${presence}    from:\n        pkg:\n            url: 'https://get.example/app.pkg'\n            sha256: '${sum}'\n`,
+                ],
+            ]),
+            store: false,
+        });
+        if (seen) {
+            mac.held.add('path:/Applications/App.app');
+        }
+
+        // When - it is planned
+        const [exit, plan, refused] = await planOf(mac, '@fleet/app');
+
+        // Then - its step or none; refused when it says no presence, by the sentence of the rule
+        expect([exit, doesOf(plan)]).toStrictEqual([...told]);
+        expect(refused.includes('says no `present`')).toBe(presence === '');
+    });
+
     // invariant: an installer package is fetched over plain https alone and pinned by a SHA-256 sum: another address or
     // a sum of another form refuses the plugin before anything is read of the machine.
     test.each([
@@ -183,7 +223,7 @@ describe('pkg', () => {
             beside: new Map([
                 [
                     '@fleet/app',
-                    `kind: plugin\nsummary: 'An app.'\napp:\n    from:\n        pkg:\n            url: '${address}'\n            sha256: '${pin}'\n`,
+                    `kind: plugin\nsummary: 'An app.'\napp:\n    present: {paths: [/Applications/App.app]}\n    from:\n        pkg:\n            url: '${address}'\n            sha256: '${pin}'\n`,
                 ],
             ]),
             store: false,

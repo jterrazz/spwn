@@ -227,7 +227,7 @@
             "required": [],
             "type": "object",
             "x-spwn-role": "effect",
-            "x-spwn-rules": ["installs-or-is-seen"]
+            "x-spwn-rules": ["installs-or-is-seen", "package-is-seen"]
         },
         "internal": {
             "default": false,

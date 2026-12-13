@@ -238,6 +238,14 @@ export const app: Type<App> = object(
             ? 'its app says neither `from`, the managers that install it, nor `present`, how it is seen'
             : '',
     ),
+    // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
+    // is seen (`present`): a package drift cannot see would be installed again by every plan, as a script that says
+    // neither `creates` nor `check` is refused.
+    rule('package-is-seen', '', (given) =>
+        given.from?.pkg !== undefined && given.present === undefined
+            ? 'its app is installed by an installer package and says no `present`, how it is seen once installed'
+            : '',
+    ),
 );
 
 const managed: Type<Managed> = enumOf(
