@@ -39,6 +39,7 @@ plugin app.from.mise effect
 plugin app.from.pkg effect
 plugin app.from.pkg.url effect
 plugin app.from.pkg.sha256 effect
+plugin app.from.pkg.user effect
 plugin app.from.script effect
 plugin app.from.script.os effect
 plugin app.from.script.family effect

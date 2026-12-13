@@ -19,13 +19,50 @@ const installing = [
     '/usr/sbin/installer -pkg "$tmp/package.pkg" -target /',
 ].join('\n');
 
+// invariant: a package that installs for one account (`user`, Homebrew's) is told that account by the file it reads,
+// `/var/tmp/.homebrew_pkg_user.plist`, which it honours only as a regular file of root, mode 0600, one link and no ACL
+// (its `macos_user.sh`, Homebrew 7.0.21's package, read 2026-12-13); otherwise it takes the account at the screen, and
+// fails for none, root or the login window. The step names the account the plan runs as, read as that user while the
+// plan is read and shown in the plan's sentence: written into a folder of root's own, then moved over the file's place,
+// so no link another account left there is followed, and removed once `installer` ended, whatever it answered. A file
+// already there, an administrator's override, stops the step before anything is fetched rather than be replaced.
+const forUser = [
+    'set -eu',
+    'p=/var/tmp/.homebrew_pkg_user.plist',
+    '[ ! -e "$p" ] && [ ! -L "$p" ] || { echo "$p is already there: an administrator names the account Homebrew installs for" >&2; exit 1; }',
+    'tmp=$(/usr/bin/mktemp -d)',
+    'trap \'/bin/rm -rf "$tmp"; /bin/rm -f "$p"\' EXIT',
+    '/usr/bin/plutil -create xml1 "$tmp/user.plist"',
+    '/usr/bin/plutil -insert HOMEBREW_PKG_USER -string "$3" "$tmp/user.plist"',
+    '/usr/sbin/chown root:wheel "$tmp/user.plist"',
+    '/bin/chmod 600 "$tmp/user.plist"',
+    '/bin/mv -f "$tmp/user.plist" "$p"',
+    '/usr/bin/curl -fsSL --proto =https -o "$tmp/package.pkg" "$1"',
+    'got=$(/usr/bin/shasum -a 256 "$tmp/package.pkg")',
+    'case "$got" in "$2  "*) ;; *) echo "the package fetched is not the one its sum pins" >&2; exit 1 ;; esac',
+    '/usr/sbin/installer -pkg "$tmp/package.pkg" -target /',
+].join('\n');
+
+// value: the account a package is handed: a name of a local account, letters, digits and `_.-`, from a letter or `_`.
+export const accountName = /^[A-Za-z_][\w.-]{0,31}$/u;
+
 // value: the step that installs an installer package of macOS for a plugin, as root: it names the address and the
-// sum, so the owner consents to the very bytes before the one authorization of the plan.
-export function packaged(plugin: string, pkg: Pkg): Step {
+// sum, and for a package that installs for one account, that account, so the owner consents to the very bytes and
+// the account before the one authorization of the plan.
+export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
+    const sentence = `install the package ${pkg.url}, of sum sha256:${pkg.sha256}, with macOS's installer for ${plugin}`;
+    const why = 'it runs an installer package of macOS, whose writes are its own';
+    if (pkg.user === true) {
+        return writesUnknown(
+            `${sentence}, for the account ${user ?? ''}`,
+            ['/bin/sh', '-c', forUser, 'sh', pkg.url, pkg.sha256, user ?? ''],
+            why,
+        ).asRoot();
+    }
     return writesUnknown(
-        `install the package ${pkg.url}, of sum sha256:${pkg.sha256}, with macOS's installer for ${plugin}`,
+        sentence,
         ['/bin/sh', '-c', installing, 'sh', pkg.url, pkg.sha256],
-        'it runs an installer package of macOS, whose writes are its own',
+        why,
     ).asRoot();
 }
 

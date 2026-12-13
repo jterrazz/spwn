@@ -40,6 +40,7 @@ export type Confirmed = {
     readonly body: string;
     readonly held: ReadonlyMap<string, string>;
     readonly source: string;
+    readonly user?: string | undefined;
 };
 
 // value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
@@ -83,7 +84,7 @@ export function installs(
         );
     }
     if (way(method) === 'pkg' && method.pkg !== undefined) {
-        return [packaged(name, method.pkg)];
+        return [packaged(name, method.pkg, confirmed.user)];
     }
     const install = providerOf(way(method))?.install;
     const steps =

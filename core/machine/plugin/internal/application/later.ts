@@ -2,9 +2,11 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
+import { noUser } from '../../contract/modes.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import { accountName } from '../domain/providers/pkg.ts';
 import { holdsName, providerOf } from '../domain/providers/registry.ts';
 import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
@@ -24,6 +26,26 @@ async function globalsOf(
     }
     const listed = await machine.run(context, ...asking.asks).catch(() => undefined);
     return listed?.exit === 0 ? asking.names(listed.output) : [];
+}
+
+// invariant: the account an installer package that installs for one account is handed is the one the plan runs as,
+// read of the machine as that user while the plan is read (`/usr/bin/id -un`), so the plan shows it and the step
+// carries it: never the account at the screen, which a plan over ssh, or a Mac where another account is logged in, does
+// not run as. A machine that names no account plans nothing.
+export async function accountOf(
+    context: Context,
+    machine: Machine,
+    method: Method,
+): Promise<string | undefined> {
+    if (way(method) !== 'pkg' || method.pkg?.user !== true) {
+        return undefined;
+    }
+    const ran = await machine.run(context, '/usr/bin/id', '-un').catch(() => undefined);
+    const user = ran?.exit === 0 ? ran.output.trim() : '';
+    if (!accountName.test(user)) {
+        throw noUser.of(user);
+    }
+    return user;
 }
 
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
@@ -102,7 +124,13 @@ export async function actsOf(
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
-    const steps = installing(one.name, one.app, one.method, { body, held, source: one.source });
+    const user = await accountOf(context, machine, one.method);
+    const steps = installing(one.name, one.app, one.method, {
+        body,
+        held,
+        source: one.source,
+        user,
+    });
     const acts = acted(
         one.name,
         steps.map((step) => marked(step, changed)),

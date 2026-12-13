@@ -67,10 +67,11 @@ The app named once per manager that can install it: each key a manager, whose or
 
 An installer package of macOS, fetched from its address and installed by macOS's `installer` as root once its bytes are the ones its sum pins.
 
-| Key      | Holds             | Presence | What it is                                                                                                    |
-| -------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| `url`    | text, never empty | required | The address the package is fetched from: https, with no password and no space.                                |
-| `sha256` | text, never empty | required | The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed. |
+| Key      | Holds             | Presence | What it is                                                                                                                                                                                                              |
+| -------- | ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`    | text, never empty | required | The address the package is fetched from: https, with no password and no space.                                                                                                                                          |
+| `sha256` | text, never empty | required | The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.                                                                                                           |
+| `user`   | `true` or `false` | optional | Whether the package installs for one account, as Homebrew's does: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen. |
 
 ### A script
 

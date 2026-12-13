@@ -43,7 +43,13 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
         ]),
     ],
-    ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
+    [
+        'bare macos',
+        new Map<string, Ran>([
+            ['uname -s', { exit: 0, output: 'Darwin\n' }],
+            ['/usr/bin/id -un', { exit: 0, output: 'admin\n' }],
+        ]),
+    ],
 ]);
 
 // value: the words by which the store's `@spwn/bun` writes Bun where the user's PATH finds it, once its pinned archive

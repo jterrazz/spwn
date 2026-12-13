@@ -288,6 +288,7 @@ export type Manager = {
 export type Pkg = {
     readonly url: string;
     readonly sha256: string;
+    readonly user?: boolean;
 };
 export type Present = {
     readonly command?: string;

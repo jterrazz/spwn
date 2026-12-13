@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,7 +34,48 @@ function digestOf(answered: string): string {
 }
 
 // value: the step of the store's Homebrew, as a plan shows it.
-const brewing = `install the package ${url}, of sum sha256:${sum}, with macOS's installer for @spwn/homebrew`;
+const brewing = `install the package ${url}, of sum sha256:${sum}, with macOS's installer for @spwn/homebrew, for the account admin`;
+
+// value: the words of the step of a package for one account, every program they name from the root swapped for a
+// stand-in in the folder given: curl serves `source`, installer copies the account's file to `seen` as it runs.
+function accountWords(
+    folder: string,
+    given: {
+        readonly pinned: string;
+        readonly place: string;
+        readonly seen: string;
+        readonly source: string;
+    },
+): string {
+    const stand = (name: string, body: string): string => {
+        const path = join(folder, name);
+        writeFileSync(path, `#!/bin/sh\n${body}\n`);
+        chmodSync(path, 0o755);
+        return path;
+    };
+    const plutil = 'if [ "$1" = -create ]; then : > "$3"; else echo "$2=$4" >> "$5"; fi';
+    return (
+        packaged('@spwn/homebrew', {
+            sha256: given.pinned,
+            url: 'https://get.example/Homebrew.pkg',
+            user: true,
+        })
+            .run()[2]
+            ?.replace('/var/tmp/.homebrew_pkg_user.plist', given.place)
+            .replace('/usr/bin/curl', stand('curl', `cp "${given.source}" "$5"`))
+            .replace('/usr/bin/shasum', stand('shasum', 'sha256sum "$3"'))
+            .replace(
+                '/usr/sbin/installer',
+                stand('installer', `cp "${given.place}" "${given.seen}"`),
+            )
+            .replace('/usr/sbin/chown', stand('chown', 'true'))
+            .replaceAll('/usr/bin/plutil', stand('plutil', plutil))
+            .replaceAll('/usr/bin/mktemp', 'mktemp')
+            .replaceAll('/bin/chmod', 'chmod')
+            .replaceAll('/bin/mv', 'mv')
+            .replaceAll('/bin/rm', 'rm') ?? ''
+    );
+}
 
 describe('pkg', () => {
     afterEach(settled);
@@ -59,7 +100,7 @@ describe('pkg', () => {
         expect(
             (prepared?.steps ?? []).map((step) => [step.does(), step.root(), step.run().slice(3)]),
         ).toStrictEqual([
-            [brewing, true, ['sh', url, sum]],
+            [brewing, true, ['sh', url, sum, 'admin']],
             [
                 'install the formula tool for @fleet/tool, checked once Homebrew is installed',
                 false,
@@ -160,23 +201,84 @@ describe('pkg', () => {
         }
     });
 
+    // invariant: a package that installs for one account is handed the account the plan runs as by the file it reads,
+    // written by root alone, there while `installer` runs and removed after whatever it answered; a file already in its
+    // place, an administrator's, stops the step before anything is fetched and is left as it was. Proved by running the
+    // step's own words, every program they name from the root swapped for a stand-in in a folder of the test's own.
+    test.each([
+        ['bytes of the sum it pins', true, false, [0, 'HOMEBREW_PKG_USER=admin', false]],
+        ['bytes of another sum', false, false, [1, '', false]],
+        ['a file of an administrator already in place', true, true, [1, '', true]],
+    ] as const)('the step of a package for one account, with %s', (_does, matches, there, told) => {
+        // Given - a folder of the test's own, a package, stand-ins for curl, shasum, plutil, chown and installer
+        const folder = mkdtempSync(join(tmpdir(), 'spwn-pkg-'));
+        try {
+            const bytes = 'the bytes of a package\n';
+            const source = join(folder, 'served.pkg');
+            writeFileSync(source, bytes);
+            const place = join(folder, 'homebrew_pkg_user.plist');
+            if (there) {
+                writeFileSync(place, 'HOMEBREW_PKG_USER=someone\n');
+            }
+            const pinned = matches
+                ? createHash('sha256').update(bytes).digest('hex')
+                : '1'.repeat(64);
+            const seen = join(folder, 'seen');
+            const words = accountWords(folder, { pinned, place, seen, source });
+
+            // When - the step's words run, handed the address, the sum and the account as words of their own
+            const ran = spawnSync(
+                '/bin/sh',
+                ['-c', words, 'sh', 'https://get.example/Homebrew.pkg', pinned, 'admin'],
+                { env: { PATH: '/usr/bin:/bin', TMPDIR: folder } },
+            );
+
+            // Then - installer saw the account, and the file is gone after; or nothing ran and an administrator's stays
+            expect([
+                ran.status,
+                existsSync(seen) ? readFileSync(seen, 'utf8').trim() : '',
+                existsSync(place),
+            ]).toStrictEqual([...told]);
+        } finally {
+            rmSync(folder, { force: true, recursive: true });
+        }
+    });
+
+    // invariant: a package for one account on a Mac that names no account the plan runs as plans nothing.
+    test('the package of Homebrew on a Mac that names no account refuses the plan', async () => {
+        // Given - a Mac of the world with no Homebrew, whose `id -un` fails
+        const mac = bare();
+        mac.fails.add('/usr/bin/id -un');
+
+        // When - the formula is planned
+        const [exit, , refused] = await planOf(mac, '@fleet/tool');
+
+        // Then - refused, the account named by none
+        expect([exit, refused.startsWith('plugins.no-user')]).toStrictEqual([1, true]);
+    });
+
     // invariant: an app an installer package installs is seen by its `present:` where it says, so a Mac where it is
     // seen plans no package step and runs no root `installer` again, while one where it is not plans it; a package
     // with no `present:` is refused before anything is read of the machine, as drift could never see it installed.
     test.each([
-        ['is seen plans no package step', '    present: {paths: [/Applications/App.app]}\n', true, [0, []]],
+        [
+            'is seen plans no package step',
+            '    present: {paths: [/Applications/App.app]}\n',
+            true,
+            [0, []],
+        ],
         [
             'is not seen plans its package step',
             '    present: {paths: [/Applications/App.app]}\n',
             false,
-            [0, ['install the package https://get.example/app.pkg, of sum sha256:' + sum + ", with macOS's installer for @fleet/app"]],
+            [
+                0,
+                [
+                    `install the package https://get.example/app.pkg, of sum sha256:${sum}, with macOS's installer for @fleet/app`,
+                ],
+            ],
         ],
-        [
-            'says no presence is refused',
-            '',
-            true,
-            [2, []],
-        ],
+        ['says no presence is refused', '', true, [2, []]],
     ] as const)('a Mac where an app of a package %s', async (_does, presence, seen, told) => {
         // Given - a Mac of the world, holding the app's folder or not, and a plugin that installs it by a package
         const mac = inWorld('macos', {

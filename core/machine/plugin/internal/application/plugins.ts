@@ -14,6 +14,7 @@ import { way } from '../domain/method.ts';
 import { installs as installing, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
+import { accountOf } from './later.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -231,7 +232,12 @@ export class Plugins {
         const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(
             input.plugin,
-            installing(input.plugin, app, to, { body: '', held, source }),
+            installing(input.plugin, app, to, {
+                body: '',
+                held,
+                source,
+                user: await accountOf(context, machine, to),
+            }),
             {
                 fetched: false,
                 held,

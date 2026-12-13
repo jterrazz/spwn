@@ -1,6 +1,7 @@
 import {
     arm,
     atLeast,
+    bool,
     effect,
     enumOf,
     exactlyOne,
@@ -40,6 +41,7 @@ export type Scripted = Script & {
 export type Pkg = {
     readonly url: string;
     readonly sha256: string;
+    readonly user?: boolean;
 };
 
 // value: the app named once per manager that can install it, each key a manager's key; their order means nothing.
@@ -140,6 +142,11 @@ const pkg: Type<Pkg> = object(
         sha256: required(
             filled,
             'The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.',
+            effect,
+        ),
+        user: optional(
+            bool(),
+            "Whether the package installs for one account, as Homebrew's does: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
             effect,
         ),
     },

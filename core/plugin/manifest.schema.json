@@ -74,6 +74,11 @@
                                     "minLength": 1,
                                     "type": "string",
                                     "x-spwn-role": "effect"
+                                },
+                                "user": {
+                                    "description": "Whether the package installs for one account, as Homebrew's does: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
+                                    "type": "boolean",
+                                    "x-spwn-role": "effect"
                                 }
                             },
                             "required": ["url", "sha256"],

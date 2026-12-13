@@ -64,6 +64,13 @@ export const noSystem = new Mode({
     when: 'the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin',
 });
 
+export const noUser = new Mode({
+    code: 'plugins.no-user',
+    repair: 'check that `machines exec <machine> id -un` names the account the machine runs as, then run it again',
+    type: failed,
+    when: 'the machine named no account the plan runs as, which an installer package that installs for one account is handed, so nothing was planned',
+});
+
 export const silent = new Mode({
     code: 'plugins.silent',
     repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',
