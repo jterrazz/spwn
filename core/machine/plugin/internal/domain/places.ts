@@ -170,13 +170,47 @@ function files(manifest: Manifest): readonly string[] {
 }
 
 function skills(manifest: Manifest): readonly string[] {
-    return (manifest.skills ?? []).flatMap((skill) =>
-        skill.from === undefined || repository(skill.from.repo)
-            ? []
-            : [
-                  `its skill ${skill.name} is taken from ${quoted(skill.from.repo)}, which is no repository: write it as \`owner/name\`, neither of them \`.\` or \`..\``,
-              ],
-    );
+    return (manifest.skills ?? []).flatMap((skill) => {
+        const { from } = skill;
+        if (from === undefined) {
+            return [];
+        }
+        return [
+            ...(repository(from.repo)
+                ? []
+                : [
+                      `its skill ${skill.name} is taken from ${quoted(from.repo)}, which is no repository: write it as \`owner/name\`, neither of them \`.\` or \`..\``,
+                  ]),
+            ...(from.path.split('/').some(climbs)
+                ? [
+                      `its skill ${skill.name} is taken from the folder ${quoted(from.path)}, which climbs: a folder of the repository is named from its root, with no \`.\` or \`..\``,
+                  ]
+                : []),
+        ];
+    });
+}
+
+// invariant: a server is reached over https alone, from an address with no user or password before its host, and its
+// words hold no control letter; its secrets are named once each, by the variable that holds them.
+function servers(manifest: Manifest): readonly string[] {
+    return (manifest.mcp ?? []).flatMap((server) => {
+        const said: string[] = [];
+        if (server.url !== undefined && !fetchedSafely(server.url)) {
+            said.push(
+                `its server ${server.name} is reached at ${quoted(server.url)}, which is no plain address of https: a server is reached over https alone, with no space, no control letter and no user or password before its host`,
+            );
+        }
+        if ((server.args ?? []).some(controlled)) {
+            said.push(
+                `its server ${server.name} is started with a word that holds a control letter`,
+            );
+        }
+        const envs = (server.secrets ?? []).map((secret) => secret.env);
+        if (envs.some((env, at) => envs.indexOf(env) !== at)) {
+            said.push(`its server ${server.name} names one variable for two secrets`);
+        }
+        return said;
+    });
 }
 
 function scriptSaid(script: Scripted): readonly string[] {
@@ -253,6 +287,7 @@ export function unreached(manifest: Manifest): readonly string[] {
     return [
         ...files(manifest),
         ...skills(manifest),
+        ...servers(manifest),
         ...scripts(manifest),
         ...managed(manifest),
         ...probes(manifest),

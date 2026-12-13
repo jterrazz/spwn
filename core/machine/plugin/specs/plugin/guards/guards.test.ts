@@ -82,8 +82,23 @@ describe('guards', () => {
         ],
         [
             'a skill taken from a repository that climbs',
-            `skills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: ../..\n${app}`,
+            `skills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: ../..\n          path: lore\n          commit: 0123456789abcdef0123456789abcdef01234567\n${app}`,
             'plugins.unfit: evil: its skill lore is taken from "../..", which is no repository: write it as `owner/name`, neither of them `.` or `..`',
+        ],
+        [
+            'a skill taken from a folder that climbs',
+            `skills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: someone/lore\n          path: skills/../../etc\n          commit: 0123456789abcdef0123456789abcdef01234567\n${app}`,
+            'plugins.unfit: evil: its skill lore is taken from the folder "skills/../../etc", which climbs: a folder of the repository is named from its root, with no `.` or `..`',
+        ],
+        [
+            'an MCP server started with a control letter',
+            `mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore@1.0.0'\n      args: ["a\\u0007b"]\n${app}`,
+            'plugins.unfit: evil: its server lore is started with a word that holds a control letter',
+        ],
+        [
+            'an MCP server with one variable for two secrets',
+            `mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore@1.0.0'\n      secrets:\n          - { env: TOKEN, account: one }\n          - { env: TOKEN, account: two }\n${app}`,
+            'plugins.unfit: evil: its server lore names one variable for two secrets',
         ],
         [
             'a script fetched from a file of the machine',
@@ -117,7 +132,7 @@ describe('guards', () => {
         root.files.set('fine/theme', '{}');
         root.library.set(
             'fine',
-            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    from:\n        script:\n            - url: https://bun.sh/install\n              creates: ~/.it\n",
+            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\n          path: skills/agent-browser\n          commit: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e\napp:\n    from:\n        script:\n            - url: https://bun.sh/install\n              creates: ~/.it\n",
         );
         dev.answer(
             unlit,
