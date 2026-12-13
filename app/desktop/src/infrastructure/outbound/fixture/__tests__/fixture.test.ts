@@ -5,7 +5,8 @@ import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import { checkRows, healthOf, machineState, resolveLevel } from '../../../../application/fleet/rules.ts';
-import { FIXED_NOW, fixtureFleet } from '../fleet.ts';
+import { fixtureFleet } from '../fleet.ts';
+import { FIXED_NOW } from '../state.ts';
 import { DEMO } from './demo.values.ts';
 
 // value: a clock that moves only when a proof moves it, with what waits on it.
