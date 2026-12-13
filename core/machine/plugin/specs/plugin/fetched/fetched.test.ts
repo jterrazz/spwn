@@ -80,17 +80,17 @@ describe('fetched', () => {
             'script',
         );
 
-        // Then - the confined script is refused by the sandbox, kept no record, and its bare words never ran
+        // Then - the confined script is refused by the sandbox, its record left begun, and its bare words never ran
         expect([
             script,
             scriptRan.has('/bin/sh -c install-it'),
             scriptRan.has(confine(['/bin/sh', '-c', 'install-it']).join(' ')),
-            rows.has('script on mac'),
+            (JSON.parse(rows.get('script on mac') ?? '{}') as { begun?: boolean }).begun,
         ]).toStrictEqual([
             [1, '', 'plugins.step-failed: script: run the install script of script (exit 126)'],
             false,
             true,
-            false,
+            true,
         ]);
         expect([
             cask[0],

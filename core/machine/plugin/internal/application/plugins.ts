@@ -101,8 +101,8 @@ export class Plugins {
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is kept only once its script ran to its end. Handed the digest of a plan
-    // shown, it runs that plan or nothing (`seenOf`).
+    // record is written. A script's record is settled only once its script ran to its end, and stays begun
+    // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);

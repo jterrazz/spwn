@@ -283,6 +283,55 @@ describe('held', () => {
         ]).toStrictEqual([0, false, 0, false, undefined, true]);
     });
 
+    // invariant: a script install that did not finish keeps its record begun, so the next plan runs it again and never
+    // reads its `creates:` in its place: a path a failed script left midway never stands for its having run; a second
+    // failure stays planned, and a success settles it, after which nothing is planned (R5, round L1d).
+    test.each(['linux', 'macos'] as const)(
+        'on %s, a script that creates its path and then fails is planned again until it ends well',
+        async (os) => {
+            // Given - a machine whose script fails
+            const dev = world(os, { '@fleet/tool': madeOf('~/.made') });
+            dev.fails.add('/bin/sh -c make made');
+            const install = async (): Promise<number> => {
+                const [exit] = await dev.command(
+                    'plugins',
+                    'install',
+                    '--on',
+                    'dev',
+                    '@fleet/tool',
+                    '--confirm',
+                    '@fleet/tool',
+                );
+                return exit;
+            };
+            const planned = async (): Promise<boolean> => {
+                const [, answered] = await planOf(dev, '@fleet/tool');
+                return answered.includes('run the install script of @fleet/tool');
+            };
+
+            // When - it fails once after it made the path it creates, fails again, then ends well
+            const first = await install();
+            dev.held.add('path:~/.made');
+            const afterFirst = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
+            const second = await install();
+            const afterSecond = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
+            dev.fails.clear();
+            const third = await install();
+            const afterThird = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
+
+            // Then - begun and planned after each failure; settled and planning nothing after the success
+            expect([first !== 0, afterFirst, second !== 0, afterSecond, third, afterThird]).toStrictEqual([
+                true,
+                [true, true],
+                true,
+                [true, true],
+                0,
+                [false, undefined],
+            ]);
+            expect(dev.ran.filter((one) => one.endsWith('make made'))).toHaveLength(3);
+        },
+    );
+
     // invariant: an app that says how it is seen (`present:`) beside the managers that install it, and that nothing of
     // Spwn holds, plans no step where it is seen, so an app installed by hand is never installed again; where it is not
     // seen, its `from:` installs it (ADR-021, decided question 8).

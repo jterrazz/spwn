@@ -154,8 +154,10 @@ export async function put(
 
 // invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
 // with what it holds now, no longer begun. An install whose names the machine holds none of is forgotten, and so is a
-// removal that left none of what its install added. A script's install is kept once its script ran to its end, and
-// forgotten otherwise, so the next install runs it again.
+// removal that left none of what its install added. A script's install is settled once its script ran to its end,
+// and otherwise stays begun as it was written before the first step, so the next plan runs it again (`judged`) and
+// never reads its `creates:` in its place: a path a script that failed midway left on the machine never stands for
+// the script having run.
 export async function settle(
     context: Context,
     handed: Handed,
@@ -167,8 +169,6 @@ export async function settle(
             await settledOne(context, handed, machine, { ...given, record });
         } else if (given.finished(record.plugin)) {
             await written(context, handed, settledRecord(record, record.added, record.versions));
-        } else {
-            await forgotten(context, handed, machine, record);
         }
     }
 }
