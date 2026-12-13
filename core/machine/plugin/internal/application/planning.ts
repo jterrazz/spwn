@@ -85,16 +85,13 @@ async function bodyFor(
         : ['', against.at?.body ?? ''];
 }
 
-// value: the record an install of one plugin begins, from what the machine holds now, over the record it had.
+// value: the record an install of one plugin begins, from what the machine holds now, over the record it had, whose
+// versions it keeps until the settle reads them again once the steps ran.
 async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
-    held: {
-        readonly at: Install | undefined;
-        readonly digest: string;
-        readonly versions: readonly { readonly name: string; readonly version: string }[];
-    },
+    held: { readonly at: Install | undefined; readonly digest: string },
 ): Promise<Install | undefined> {
     const by = way(one.method);
     const base = {
@@ -115,7 +112,7 @@ async function begun(
     }
     const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
     const whole = held.at === undefined ? record : again(recordOf(held.at), record);
-    const versions = held.versions.filter((each) => whole.names.includes(each.name));
+    const versions = (held.at?.versions ?? []).filter((each) => whole.names.includes(each.name));
     return {
         ...base,
         added: whole.added,
@@ -160,15 +157,7 @@ async function plannedOne(
     forbids(one, acts.length > 0);
     return [
         acts.map((act) => ({ ...act, ...marked })),
-        await begun(context, machine, one, {
-            at,
-            digest,
-            versions: acts.flatMap((act) =>
-                act.exact === undefined
-                    ? []
-                    : [{ name: act.exact.name, version: act.exact.version }],
-            ),
-        }),
+        await begun(context, machine, one, { at, digest }),
     ];
 }
 

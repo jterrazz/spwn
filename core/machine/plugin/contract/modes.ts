@@ -43,6 +43,13 @@ export const pinnedUnavailable = new Mode({
     when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
 
+export const managerForbidden = new Mode({
+    code: 'plugins.manager-forbidden',
+    repair: 'name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file',
+    type: refused,
+    when: 'the manager a move names is one the Machinefile the machine follows denies, or the file pins the plugin to another',
+});
+
 export const heldForbidden = new Mode({
     code: 'plugins.held-forbidden',
     repair: 'remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks',

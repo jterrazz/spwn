@@ -13,6 +13,7 @@ import {
     cycle,
     escalates,
     heldForbidden,
+    managerForbidden,
     noManager,
     noMethod,
     noSuchPackage,
@@ -176,7 +177,7 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
 
 export const move: Acts<typeof moveInput, Changed> = {
     answers: changed,
-    errors: [noWay, ...acting],
+    errors: [noWay, managerForbidden, ...acting],
     example: 'plugins move @spwn/git --to brew',
     inputs: moveInput,
     mark: 'acts',

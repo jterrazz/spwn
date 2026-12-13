@@ -269,7 +269,7 @@ describe('later', () => {
     });
 
     // invariant: Homebrew installed by an earlier step of the same plan is asked for a formula only once it is installed,
-    // just before the formula's step.
+    // just before the formula's step, and the formula's record holds the version it answered then, once the step ran.
     test('a formula plans on a Mac with no Homebrew, which the plan installs: its name is asked of Homebrew just before its step', async () => {
         // Given - a Mac with no Homebrew, whose Library holds a plugin that installs it and a formula that needs it
         const mac = inWorld('bare macos', {
@@ -316,7 +316,12 @@ describe('later', () => {
             'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --formula tool',
         ]);
         expect(mac.ran.slice(0, ran).some((line) => line.startsWith('brew info'))).toBe(false);
-        expect(mac.held.has('formula:tool')).toBe(true);
+        const record = await recordOf(mac.shelf, context, '@fleet/tool');
+        expect([mac.held.has('formula:tool'), record?.way, record?.versions]).toStrictEqual([
+            true,
+            'brew',
+            [{ name: 'tool', version: '1.0' }],
+        ]);
     });
 
     // invariant: a step checked once its manager is installed, of a plugin a Machinefile's key plans again since its file

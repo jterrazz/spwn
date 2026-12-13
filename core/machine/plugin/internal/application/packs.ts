@@ -29,7 +29,7 @@ function namesUnder(context: Context, key: string): readonly string[] {
 
 // value: the plugins of the packs named, each pack read from the Library in the order named, each plugin once, in the
 // order its first pack names it.
-async function packed(
+export async function packed(
     context: Context,
     handed: Handed,
     packs: readonly string[],

@@ -13,6 +13,7 @@ needs:
 handed:
     - besides
     - confine
+    - declared
     - escalates
     - root
     - shelf

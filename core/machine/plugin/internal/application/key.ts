@@ -99,6 +99,7 @@ async function carriedOut(
     let { failed } = installed;
     await settle(context, handed, machine, {
         finished: finished(rest, installed.changed),
+        ran: installed.ran,
         records: plan.begun,
         removal: false,
     }).catch((error: unknown) => {
@@ -111,6 +112,7 @@ async function carriedOut(
     if (!took.unsupervised) {
         await settle(context, handed, machine, {
             finished: finished(plan.removes, took.changed),
+            ran: took.ran,
             records: plan.removing,
             removal: true,
         }).catch((error: unknown) => {

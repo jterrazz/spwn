@@ -25,12 +25,18 @@ export const installInput = {
 
 export const updateInput = {
     plugin: { held: 'optional', help: 'only these', how: 'words' },
-    manager: { help: 'update everything one installer holds; not with names', how: 'flag' },
+    manager: {
+        help: 'update everything one manager holds, every key it answers to: `brew` is formulae and casks, `cask` casks alone; not with names',
+        how: 'flag',
+    },
 } as const;
 
 export const moveInput = {
     plugin: { help: 'a Library name', how: 'argument' },
-    to: { help: 'the method to move to', how: 'flag' },
+    to: {
+        help: 'the manager to move to, any key it answers to: `brew` is a formula or a cask, `cask` a cask alone',
+        how: 'flag',
+    },
 } as const;
 
 export type ListInput = InputOf<typeof listInput>;

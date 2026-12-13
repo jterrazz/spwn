@@ -7,7 +7,10 @@ import { brings, way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
 import { named, quoted } from '../domain/places.ts';
+import type { Declared } from './followed.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
+import { allOf } from './managed.ts';
+import type { Listing } from './managed.ts';
 import { namedBy, readOnce } from './named.ts';
 import { loaded } from './resolving.ts';
 import type { Loaded, Policies } from './resolving.ts';
@@ -15,8 +18,8 @@ import { systemOf } from './system.ts';
 import type { Waiting } from './system.ts';
 
 // value: what the brick is handed: the Library, the records, the port of root of each machine, the guard that says
-// whether a program reaches root by itself, the confinement a script that is no admin step runs under on a Mac, and
-// the kernel's wait a probe of a machine's system is timed by.
+// whether a program reaches root by itself, the confinement a script that is no admin step runs under on a Mac, the
+// kernel's wait a probe of a machine's system is timed by, and what the file a machine follows declares under a key.
 export type Handed = {
     readonly library: Library;
     readonly records: Records;
@@ -24,6 +27,7 @@ export type Handed = {
     readonly escalates: ((program: string) => boolean) | undefined;
     readonly confine: ((argv: readonly string[]) => readonly string[]) | undefined;
     readonly wait: Waiting;
+    readonly declared?: Declared | undefined;
 };
 
 // value: a plugin of a plan, read: its manifest, the method chosen for the machine, when it has an app, the digest of
@@ -104,26 +108,6 @@ export async function heldOf(
         }
     }
     return (name) => held.has(name);
-}
-
-type Listing = { readonly read: ReadonlyMap<string, Manifest>; readonly unread: readonly Error[] };
-
-// invariant: the search for the plugin that brings a way reads every plugin of the Library and sets apart each it
-// cannot read, which fails a plan only when no plugin read brings the way, as it may be the one that would (MF day M1).
-async function allOf(context: Context, library: Library): Promise<Listing> {
-    const held = new Map<string, Manifest>();
-    const unread: Error[] = [];
-    for (const name of await library.plugins(context)) {
-        try {
-            const [manifest, found] = await library.plugin(context, name);
-            if (found && manifest !== undefined) {
-                held.set(name, manifest);
-            }
-        } catch (error) {
-            unread.push(errorOf(error));
-        }
-    }
-    return { read: held, unread };
 }
 
 // value: the failures of a reading, said as one: the first, or every one of them joined, the first its cause.

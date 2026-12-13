@@ -62,14 +62,13 @@ function managersIn(raw: string | undefined): readonly string[] {
     return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, managersDocument);
 }
 
-// invariant: the policy a plan of the file reads its managers by is the file's own, from its chain and nothing
-// outside it: the order of `prefer:`, the managers of `deny:`, and the pin of each plugin `plugins:` pins.
-export function policiesOf(context: Context): Policies {
-    const documents = documentsOf(context);
+// value: the policy the documents of a file give, each read by its key: the order of `prefer:`, the managers of
+// `deny:`, and the pin of each plugin `plugins:` pins.
+export function policiesFrom(documents: (key: string) => string | undefined): Policies {
     return {
-        deny: managersIn(documents.get(denyKey)),
+        deny: managersIn(documents(denyKey)),
         pins: new Map(
-            entriesIn(documents.get('plugins'))
+            entriesIn(documents('plugins'))
                 .filter((one) => one.via !== undefined || one.version !== undefined)
                 .map((one) => [
                     one.name,
@@ -79,6 +78,13 @@ export function policiesOf(context: Context): Policies {
                     },
                 ]),
         ),
-        prefer: managersIn(documents.get(preferKey)),
+        prefer: managersIn(documents(preferKey)),
     };
+}
+
+// invariant: the policy a plan of the file reads its managers by is the file's own, from its chain and nothing
+// outside it: the order of `prefer:`, the managers of `deny:`, and the pin of each plugin `plugins:` pins.
+export function policiesOf(context: Context): Policies {
+    const documents = documentsOf(context);
+    return policiesFrom((key) => documents.get(key));
 }

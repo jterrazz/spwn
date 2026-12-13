@@ -9,6 +9,7 @@ import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import {
     none,
@@ -50,7 +51,8 @@ export const carried: Carry = carriedOf(store.name);
 // a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the
 // creation of the machine a word names, which every record is kept under, the port of root of each machine,
 // the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
-// script that is no admin step runs under on a Mac; and the kernel's wait, which times a probe of a machine's system.
+// script that is no admin step runs under on a Mac; the kernel's wait, which times a probe of a machine's system; and
+// what the file a machine follows declares under a key, which a command typed by hand reads the file's policy from.
 export type Given = {
     readonly born?: Born | undefined;
     readonly plugin?: Read | undefined;
@@ -62,6 +64,7 @@ export type Given = {
     readonly escalates?: ((program: string) => boolean) | undefined;
     readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
     readonly wait?: ((ms: number, cancelled?: AbortSignal) => Promise<void>) | undefined;
+    readonly declared?: Declared | undefined;
 };
 
 // value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
@@ -141,6 +144,7 @@ export function compose(given: Given): Extension {
         records: installs(open(store, installDocument, given.shelf), given.born),
         root: given.root,
         wait: given.wait,
+        declared: given.declared,
     };
     const plugins = new Plugins(handed);
     return {
