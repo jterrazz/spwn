@@ -180,16 +180,17 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
-// invariant: the window probes nothing: the machines are no call it asks, and this account is made the one whose
-// engine runs machines of its own by `setup.own`, an act carrying the owner's yes for the engine to judge (QA-FIX-8
-// ruling).
+// invariant: this account is made the one whose engine runs machines of its own by `setup.own`, an act carrying the
+// owner's yes for the engine to judge; the machines are read, never with a word, and the acts that wake, unlock or
+// read the logs of one stay refused (QA-FIX-8 ruling).
 #[test]
-fn this_account_is_owned_as_an_act_and_the_machines_are_never_probed() {
+fn this_account_is_owned_as_an_act_and_the_machines_are_read_with_no_word() {
     let yes = Word { confirmed: true, target: None, typed: None };
     assert_eq!(refusal("setup.own", &json!({}), &yes), None);
+    assert_eq!(refusal("machines.list", &json!({}), &Word::default()), None);
     assert_eq!(
-        refusal("machines.probe", &json!({}), &Word::default()),
-        Some(String::from("machines.probe is no call this desktop asks the engine"))
+        refusal("machines.wake", &json!({}), &Word::default()),
+        Some(String::from("machines.wake is no call this desktop asks the engine"))
     );
 }
 
