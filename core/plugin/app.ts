@@ -124,7 +124,11 @@ const from: Type<From> = object(
             'The name asked of Bun, which installs a command written for it.',
             effect,
         ),
-        uv: optional(filled, 'The name asked of uv, which installs a tool written in Python.', effect),
+        uv: optional(
+            filled,
+            'The name asked of uv, which installs a tool written in Python.',
+            effect,
+        ),
         script: optional(
             scripts,
             'The scripts that install it, one per system they name; two for one system are refused.',
@@ -158,8 +162,16 @@ export const app: Type<App> = object(
     {
         bundle: optional(filled, 'The name the app has among the applications of macOS.', effect),
         updates: optional(updates, 'Who brings the app up to date.', effect),
-        needs: optional(needs, 'What installing asks of the machine, whatever the manager.', effect),
-        present: optional(maybe(present), 'How the app is seen when nothing of Spwn installed it.', effect),
+        needs: optional(
+            needs,
+            'What installing asks of the machine, whatever the manager.',
+            effect,
+        ),
+        present: optional(
+            maybe(present),
+            'How the app is seen when nothing of Spwn installed it.',
+            effect,
+        ),
         from: optional(maybe(from), 'The app named once per manager that can install it.', effect),
     },
     rule('installs-or-is-seen', '', (given) =>
@@ -187,10 +199,6 @@ export const manager: Type<Manager> = object(
     'a manager',
     'The manager a plugin brings: the keys of `from:` the machine answers to once its app is installed.',
     {
-        keys: required(
-            keys,
-            'The keys of `from:` it answers to.',
-            effect,
-        ),
+        keys: required(keys, 'The keys of `from:` it answers to.', effect),
     },
 );

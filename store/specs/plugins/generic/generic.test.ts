@@ -62,7 +62,9 @@ type Scripted = {
 
 // value: what the spec reads of a plugin: its kind, whether it is plumbing, and the methods of its app.
 type Read = {
-    readonly app?: { readonly from?: { readonly apt?: readonly string[]; readonly script?: readonly Scripted[] } };
+    readonly app?: {
+        readonly from?: { readonly apt?: readonly string[]; readonly script?: readonly Scripted[] };
+    };
     readonly internal?: boolean;
     readonly kind?: string;
 };
@@ -110,12 +112,7 @@ describe('generic', () => {
 
         // Then - none is refused, none is plumbing, and each names its packages alone
         expect(said).toStrictEqual(
-            [...fromApt].map(([name, packages]) => [
-                name,
-                [],
-                false,
-                packages,
-            ]),
+            [...fromApt].map(([name, packages]) => [name, [], false, packages]),
         );
     });
 

@@ -13,17 +13,17 @@
       - 'app.bundle accepted'
       - 'app.updates accepted'
       - 'app.updates word.self'
-      - 'app.installs accepted'
-      - 'app.installs one'
-      - 'app.installs word.cask'
       - 'app.needs accepted'
       - 'app.needs one'
       - 'app.needs word.sudo'
-      - 'app.methods accepted'
-      - 'app.methods one'
-      - 'app.methods.os accepted'
-      - 'app.methods.os word.macos'
-      - 'app.methods.cask accepted'
+      - 'app.from accepted'
+      - 'app.from.cask accepted'
+      - 'app.from.apt absent'
+      - 'app.from.brew absent'
+      - 'app.from.bun absent'
+      - 'app.from.uv absent'
+      - 'app.from.script absent'
+      - 'manager absent'
       - 'settings accepted'
       - 'settings one'
       - 'settings.name accepted'
@@ -52,11 +52,9 @@
       app:
           bundle: Editor
           updates: self
-          installs: [cask]
           needs: [sudo]
-          methods:
-              - os: macos
-                cask: editor
+          from:
+              cask: editor
       settings:
           - name: editor-theme
             summary: 'Its theme.'
@@ -94,87 +92,6 @@
           cookies:
               domains: [notes.example]
               names: [session]
-- does: 'an app installed three ways, one per system'
-  proves:
-      - 'app.methods.family accepted'
-      - 'app.methods.family word.debian'
-      - 'app.methods.family word.linux'
-      - 'app.methods.os word.any'
-      - 'app.methods.needs accepted'
-      - 'app.methods.needs one'
-      - 'app.methods.needs word.sudo'
-      - 'app.methods.apt accepted'
-      - 'app.methods.apt one'
-      - 'app.methods.script accepted'
-      - 'app.methods.script.run accepted'
-      - 'app.methods.script.url absent'
-      - 'app.methods.path accepted'
-      - 'app.methods.path one'
-      - 'app.bundle absent'
-      - 'app.updates absent'
-      - 'app.installs absent'
-      - 'app.needs absent'
-      - 'provides absent'
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - family: debian
-                needs: [sudo]
-                apt: [tool]
-              - family: linux
-                script:
-                    run: make install
-              - os: any
-                path: [/usr/bin]
-- does: 'an app installed by a formula of Homebrew, and the plugin that gives the way'
-  proves:
-      - 'app.methods.formula accepted'
-      - 'app.installs word.formula'
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          installs: [cask, formula]
-          methods:
-              - os: macos
-                formula: tool
-- does: 'a method with no formula, by another way'
-  proves: ['app.methods.formula absent']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, cask: tool}
-- does: 'a formula written as a list'
-  proves: ['app.methods.formula wrong-type']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, formula: [tool]}
-  says: ['5:32: `app.methods[0].formula` is a list, where text is expected']
-- does: 'a cask written as a list'
-  proves: ['app.methods.cask wrong-type']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, cask: [tool]}
-  says: ['5:29: `app.methods[0].cask` is a list, where text is expected']
-- does: 'an empty formula'
-  proves: ['app.methods.formula empty-text']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, formula: ''}
-  says: ['5:32: `app.methods[0].formula` is empty']
 - does: 'no kind'
   proves: ['. no-kind']
   given: |
@@ -233,78 +150,6 @@
       service:
           entry: [node]
   says: ['3:1: its service is shown as no command: it provides the command a machine has for it']
-- does: 'an app with no method'
-  proves: ['app.methods too-few']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods: []
-  says: ['4:14: its app has no method']
-- does: 'a method with two ways'
-  proves: ['app.methods two.way']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, cask: tool, bun: tool}
-  says:
-      [
-          '5:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask formula bun script path]',
-      ]
-- does: 'a method with no way'
-  proves: ['app.methods none.way']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos}
-  says:
-      [
-          '5:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask formula bun script path]',
-      ]
-- does: 'an apt method that asks apt for no name'
-  proves: ['app.methods.apt too-few']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {family: debian, apt: []}
-  says: ['5:33: `app.methods[0].apt` holds 0, and it holds at least 1']
-- does: 'a method for two systems'
-  proves: ['app.methods two.system']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, family: linux, cask: tool}
-  says: ['5:23: the method 1 of its app names one system, by `os` or by `family`']
-- does: 'a method for no system'
-  proves: ['app.methods none.system']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {cask: tool}
-  says: ['5:11: the method 1 of its app names one system, by `os` or by `family`']
-- does: 'an app that installs a way no method has'
-  proves: ['app.installs no-word']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          installs: [snap]
-          methods:
-              - {os: macos, cask: tool}
-  says:
-      [
-          '4:16: its app installs "snap", which is no way of a method: [apt cask formula bun script path]',
-      ]
 - does: 'a permission the machine does not have'
   proves: ['permissions no-word']
   given: |
@@ -335,16 +180,6 @@
           - {name: zone, summary: 'The zone.'}
       requires: git
   says: ['5:11: `requires` is text, where a list is expected']
-- does: 'a key an app does not have'
-  proves: ['app unknown-key']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          colour: blue
-          methods:
-              - {os: macos, cask: tool}
-  says: ['4:5: `app.colour` is no key of an app']
 - does: 'a setting with no name'
   proves: ['settings.name missing']
   given: |
@@ -353,72 +188,6 @@
       settings:
           - {summary: 'The zone.'}
   says: ['4:7: `settings[0]` has no `name`']
-- does: 'a script both fetched and written'
-  proves: ['app.methods.script two.source']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install', run: make}
-  says:
-      [
-          '6:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
-      ]
-- does: 'a script fetched from its address and written for bash'
-  proves:
-      - 'app.methods.script.url accepted'
-      - 'app.methods.script.shell accepted'
-      - 'app.methods.script.shell word.bash'
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install', shell: bash}
-- does: 'a script fetched from its address that names the shell sh'
-  proves: ['app.methods.script.shell word.sh']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install', shell: sh}
-- does: 'a script fetched from its address that names no shell'
-  proves: ['app.methods.script.shell absent']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install'}
-- does: 'a shell written as a list'
-  proves: ['app.methods.script.shell wrong-type']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install', shell: [bash]}
-  says: ['6:64: `app.methods[0].script.shell` is a list, where a word is expected']
-- does: 'a shell that is neither sh nor bash'
-  proves: ['app.methods.script.shell no-word']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - os: any
-                script: {url: 'https://tool.example/install', shell: zsh}
-  says:
-      [
-          '6:64: `app.methods[0].script.shell` is `zsh`, and it is one of `sh`, `bash`; the nearest is `sh`',
-      ]
 - does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
   proves: ['settings.effect effect']
   given: |
@@ -442,3 +211,589 @@
       [
           '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line',
       ]
+- does: 'an app named by apt, Homebrew, Bun, uv and a script of its own for Linux'
+  proves:
+      - 'app.from.apt accepted'
+      - 'app.from.apt one'
+      - 'app.from.brew accepted'
+      - 'app.from.bun accepted'
+      - 'app.from.uv accepted'
+      - 'app.from.cask absent'
+      - 'app.from.script accepted'
+      - 'app.from.script one'
+      - 'app.from.script.family accepted'
+      - 'app.from.script.family word.linux'
+      - 'app.from.script.os absent'
+      - 'app.from.script.needs accepted'
+      - 'app.from.script.needs one'
+      - 'app.from.script.needs word.sudo'
+      - 'app.from.script.run accepted'
+      - 'app.from.script.url absent'
+      - 'app.from.script.creates accepted'
+      - 'app.from.script.check absent'
+      - 'app.bundle absent'
+      - 'app.updates absent'
+      - 'app.needs absent'
+      - 'app.present absent'
+      - 'provides absent'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              apt: [tool]
+              brew: tool
+              bun: tool
+              uv: tool
+              script:
+                  - family: linux
+                    needs: [sudo]
+                    run: make install
+                    creates: /usr/local/bin/tool
+- does: 'two scripts, one for macOS and one for Debian, each seen by its own probe'
+  proves:
+      - 'app.from.script.os accepted'
+      - 'app.from.script.os word.macos'
+      - 'app.from.script.family word.debian'
+      - 'app.from.script.needs absent'
+      - 'app.from.script.check accepted'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {os: macos, run: make mac, check: tool --version}
+                  - {family: debian, run: make deb, creates: /usr/local/bin/tool}
+- does: 'an app seen where the system holds it, and the manager it brings'
+  proves:
+      - 'app.present accepted'
+      - 'app.present.command accepted'
+      - 'app.present.paths accepted'
+      - 'app.present.paths one'
+      - 'app.from absent'
+      - 'manager accepted'
+      - 'manager.keys accepted'
+      - 'manager.keys word.brew'
+      - 'manager.keys word.cask'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present:
+              command: brew
+              paths: [/opt/homebrew/bin]
+      manager:
+          keys: [cask, brew]
+- does: 'an app seen by its command alone, and a manager of every other key'
+  proves:
+      - 'app.present.paths absent'
+      - 'manager.keys word.apt'
+      - 'manager.keys word.bun'
+      - 'manager.keys word.uv'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {command: tool}
+      manager:
+          keys: [apt, bun, uv]
+- does: 'an app seen by its folders alone, of a plugin that brings one manager'
+  proves: ['app.present.command absent', 'manager.keys one']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {paths: [/usr/bin]}
+      manager: {keys: [bun]}
+- does: 'a script that needs nothing, seen by its check alone'
+  proves:
+      [
+          'app.from.script.needs empty',
+          'app.from.script.creates absent',
+          'app.from.script.family absent',
+      ]
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {needs: [], run: make, check: tool --version}
+- does: 'a presence that says neither its command nor its folders'
+  proves: ['app.present rule.says-how']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {}
+  says: ['4:14: it says neither the command nor the folders the app is seen by']
+- does: 'a presence written as text'
+  proves: ['app.present wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: /usr/bin
+  says: ['4:14: `app.present` is text, where a map of keys is expected']
+- does: 'a presence with a key it does not have'
+  proves: ['app.present unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {command: tool, colour: blue}
+  says: ['4:30: `app.present.colour` is no key of a presence']
+- does: 'a presence in no folder'
+  proves: ['app.present.paths too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {paths: []}
+  says: ['4:22: `app.present.paths` holds 0, and it holds at least 1']
+- does: 'a presence by an empty command'
+  proves: ['app.present.command empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {command: ''}
+  says: ['4:24: `app.present.command` is empty']
+- does: 'an app that says neither how it installs nor how it is seen'
+  proves: ['app rule.installs-or-is-seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          bundle: Tool
+  says:
+      [
+          '4:5: its app says neither `from`, the managers that install it, nor `present`, how it is seen',
+      ]
+- does: 'an app that names no manager'
+  proves: ['app.from rule.names-a-manager']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {}
+  says: ['4:11: it names no manager']
+- does: 'an app named for a manager no provider owns'
+  proves: ['app.from unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {snap: tool}
+  says: ['4:12: `app.from.snap` is no key of a way']
+- does: 'the managers written as text'
+  proves: ['app.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: tool
+  says: ['4:11: `app.from` is text, where a map of keys is expected']
+- does: 'a formula written as a list'
+  proves: ['app.from.brew wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {brew: [tool]}
+  says: ['4:18: `app.from.brew` is a list, where text is expected']
+- does: 'a cask written as a list'
+  proves: ['app.from.cask wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: [tool]}
+  says: ['4:18: `app.from.cask` is a list, where text is expected']
+- does: 'a Bun package written as a list'
+  proves: ['app.from.bun wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {bun: [tool]}
+  says: ['4:17: `app.from.bun` is a list, where text is expected']
+- does: 'a uv tool written as a list'
+  proves: ['app.from.uv wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {uv: [tool]}
+  says: ['4:16: `app.from.uv` is a list, where text is expected']
+- does: 'the packages of apt written as a map'
+  proves: ['app.from.apt wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {apt: {name: tool}}
+  says: ['4:17: `app.from.apt` is a map of keys, where a list is expected']
+- does: 'an empty formula'
+  proves: ['app.from.brew empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {brew: ''}
+  says: ['4:18: `app.from.brew` is empty']
+- does: 'an empty cask'
+  proves: ['app.from.cask empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: ''}
+  says: ['4:18: `app.from.cask` is empty']
+- does: 'an empty Bun package'
+  proves: ['app.from.bun empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {bun: ''}
+  says: ['4:17: `app.from.bun` is empty']
+- does: 'an empty uv tool'
+  proves: ['app.from.uv empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {uv: ''}
+  says: ['4:16: `app.from.uv` is empty']
+- does: 'apt asked for no name'
+  proves: ['app.from.apt too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {apt: []}
+  says: ['4:17: `app.from.apt` holds 0, and it holds at least 1']
+- does: 'apt asked for an empty name'
+  proves: ['app.from.apt empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {apt: ['']}
+  says: ['4:18: `app.from.apt[0]` is empty']
+- does: 'no script in the list of scripts'
+  proves: ['app.from.script too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {script: []}
+  says: ['4:20: `app.from.script` holds 0, and it holds at least 1']
+- does: 'one script written as a map, where a list is read'
+  proves: ['app.from.script wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script: {run: make, creates: /usr/local/bin/tool}
+  says: ['5:17: `app.from.script` is a map of keys, where a list is expected']
+- does: 'a script with a key it does not have'
+  proves: ['app.from.script unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {run: make, creates: /usr/local/bin/tool, colour: blue}
+  says: ['6:57: `app.from.script[0].colour` is no key of a script']
+- does: 'a script for two systems'
+  proves: ['app.from.script rule.one-system']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {os: macos, family: linux, run: make, creates: /usr/local/bin/tool}
+  says: ['6:16: it names its system twice: by `os` or by `family`, or by neither for every system']
+- does: 'a script for a system that is none'
+  proves: ['app.from.script.os no-word', 'app.from.script.os wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {os: windows, run: make, creates: /usr/local/bin/tool}
+                  - {os: [macos], run: make, creates: /usr/local/bin/tool}
+  says:
+      [
+          '6:20: `app.from.script[0].os` is `windows`, and it is one of `macos`',
+          '7:20: `app.from.script[1].os` is a list, where a word is expected',
+      ]
+- does: 'a script for a family that is none'
+  proves: ['app.from.script.family no-word', 'app.from.script.family wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {family: fedora, run: make, creates: /usr/local/bin/tool}
+                  - {family: [debian], run: make, creates: /usr/local/bin/tool}
+  says:
+      [
+          '6:24: `app.from.script[0].family` is `fedora`, and it is one of `debian`, `linux`',
+          '7:24: `app.from.script[1].family` is a list, where a word is expected',
+      ]
+- does: 'a script that needs what is none, twice, or as text'
+  proves:
+      - 'app.from.script.needs no-word'
+      - 'app.from.script.needs twice'
+      - 'app.from.script.needs wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {needs: [root], run: make, creates: /a}
+                  - {needs: [sudo, sudo], run: make, creates: /b}
+                  - {needs: sudo, run: make, creates: /d}
+  says:
+      [
+          '6:24: `app.from.script[0].needs[0]` is `root`, and it is one of `sudo`',
+          '7:30: `app.from.script[1].needs` holds `sudo` twice',
+          '8:23: `app.from.script[2].needs` is text, where a list is expected',
+      ]
+- does: 'a script drift cannot see'
+  proves: ['app.from.script none.probe']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - run: make
+  says:
+      [
+          '6:15: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has none',
+      ]
+- does: 'a script seen two ways at once'
+  proves: ['app.from.script two.probe']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {run: make, creates: /usr/local/bin/tool, check: tool --version}
+  says:
+      [
+          '6:57: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has `creates` and `check`',
+      ]
+- does: 'a script both fetched and written'
+  proves: ['app.from.script two.source']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {url: 'https://tool.example/install', run: make, creates: /usr/local/bin/tool}
+  says:
+      [
+          '6:53: `app.from.script[0]` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+      ]
+- does: 'a script neither fetched nor written'
+  proves: ['app.from.script none.source']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {creates: /usr/local/bin/tool}
+  says:
+      ['6:15: `app.from.script[0]` is fetched from a `url` or written as a `run`, and it has none']
+- does: 'a script whose probe and source are empty or lists'
+  proves:
+      - 'app.from.script.run empty-text'
+      - 'app.from.script.url empty-text'
+      - 'app.from.script.creates empty-text'
+      - 'app.from.script.check empty-text'
+      - 'app.from.script.run wrong-type'
+      - 'app.from.script.url wrong-type'
+      - 'app.from.script.creates wrong-type'
+      - 'app.from.script.check wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {run: '', creates: /a}
+                  - {url: '', creates: /b}
+                  - {run: make, creates: ''}
+                  - {run: make, check: ''}
+                  - {run: [make], creates: /c}
+                  - {url: [x], creates: /d}
+                  - {run: make, creates: [/e]}
+                  - {run: make, check: [x]}
+  says:
+      [
+          '6:21: `app.from.script[0].run` is empty',
+          '7:21: `app.from.script[1].url` is empty',
+          '8:36: `app.from.script[2].creates` is empty',
+          '9:34: `app.from.script[3].check` is empty',
+          '10:21: `app.from.script[4].run` is a list, where text is expected',
+          '11:21: `app.from.script[5].url` is a list, where text is expected',
+          '12:36: `app.from.script[6].creates` is a list, where text is expected',
+          '13:34: `app.from.script[7].check` is a list, where text is expected',
+      ]
+- does: 'a script fetched from its address and written for bash'
+  proves:
+      - 'app.from.script.url accepted'
+      - 'app.from.script.run absent'
+      - 'app.from.script.shell accepted'
+      - 'app.from.script.shell word.bash'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {url: 'https://tool.example/install', shell: bash, creates: /usr/local/bin/tool}
+- does: 'a script fetched from its address that names the shell sh'
+  proves: ['app.from.script.shell word.sh']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {url: 'https://tool.example/install', shell: sh, creates: /usr/local/bin/tool}
+- does: 'a script fetched from its address that names no shell'
+  proves: ['app.from.script.shell absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {url: 'https://tool.example/install', creates: /usr/local/bin/tool}
+- does: 'a shell written as a list, and a shell that is neither sh nor bash'
+  proves: ['app.from.script.shell wrong-type', 'app.from.script.shell no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              script:
+                  - {url: 'https://tool.example/install', shell: [bash], creates: /a}
+                  - {url: 'https://tool.example/install', shell: zsh, creates: /b}
+  says:
+      [
+          '6:60: `app.from.script[0].shell` is a list, where a word is expected',
+          '7:60: `app.from.script[1].shell` is `zsh`, and it is one of `sh`, `bash`; the nearest is `sh`',
+      ]
+- does: 'a key an app does not have'
+  proves: ['app unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          colour: blue
+          from: {cask: tool}
+  says: ['4:5: `app.colour` is no key of an app']
+- does: 'an app written with the retired methods'
+  proves: ['. retired.app.methods']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, cask: tool}
+  says:
+      [
+          '4:5: `app.methods` is no key of an app now: an app names itself once per manager under `from:`, `from: { brew: ripgrep, apt: [ripgrep] }`, and a folder the system holds it in under `present: { paths: [...] }`',
+      ]
+- does: 'an app that says the managers it gives the retired way'
+  proves: ['. retired.app.installs']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installs: [cask]
+          from: {cask: tool}
+  says:
+      [
+          '4:5: `app.installs` is no key of an app now: a plugin that brings a manager says so as `manager: { keys: [...] }`',
+      ]
+- does: 'a manager written as text'
+  proves: ['manager wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: brew
+  says: ['5:10: `manager` is text, where a map of keys is expected']
+- does: 'a manager that names no key'
+  proves: ['manager.keys missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {}
+  says: ['5:10: `manager` has no `keys`']
+- does: 'a manager with a key it does not have'
+  proves: ['manager unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {keys: [cask], colour: blue}
+  says: ['5:25: `manager.colour` is no key of a manager']
+- does: 'a manager whose key is none'
+  proves: ['manager.keys no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {keys: [snap]}
+  says: ['5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `bun`, `uv`']
+- does: 'a manager with no key'
+  proves: ['manager.keys too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {keys: []}
+  says: ['5:17: `manager.keys` holds 0, and it holds at least 1']
+- does: 'a manager that names a key twice'
+  proves: ['manager.keys twice']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {keys: [brew, brew]}
+  says: ['5:24: `manager.keys` holds `brew` twice']
+- does: 'a manager whose keys are text'
+  proves: ['manager.keys wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {cask: tool}
+      manager: {keys: brew}
+  says: ['5:17: `manager.keys` is text, where a list is expected']

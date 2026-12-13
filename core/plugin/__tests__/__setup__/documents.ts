@@ -2,10 +2,8 @@ export const whole =
     'kind: plugin\n' +
     "summary: 'An editor.'\n" +
     'app:\n' +
-    '    installs: [cask]\n' +
-    '    methods:\n' +
-    '        - os: macos\n' +
-    '          cask: editor\n' +
+    '    from:\n' +
+    '        cask: editor\n' +
     'settings:\n' +
     '    - name: editor-theme\n' +
     "      summary: 'Its theme.'\n" +
@@ -39,7 +37,8 @@ const retiredNumber =
     '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line';
 const retiredName =
     '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line';
-const script = '    from:\n        script:\n            - os: macos\n              run: install-it\n';
+const script =
+    '    from:\n        script:\n            - os: macos\n              run: install-it\n';
 const cookies = '    cookies:\n        domains: [notes.example]\n        names: [session]\n';
 const from = '    from:\n        cask: editor\n';
 
@@ -98,15 +97,72 @@ export const cases: readonly Case[] = [
         swapped(served, '[notes.example]', '[]'),
         ['7:18: the cookies of its service name no domain'],
     ],
-    ['an app named by two managers, its order meaning nothing', swapped(whole, from, '    from:\n        cask: editor\n        brew: editor\n'), []],
-    ['an app seen and never installed', swapped(whole, from, '    present:\n        command: editor\n'), []],
-    ['an app that names no manager', swapped(whole, from, '    from: {}\n'), ['TODO-NONE']],
-    ['an app that names a manager no provider owns', swapped(whole, from, '    from:\n        snap: editor\n'), ['TODO-SNAP']],
-    ['an app that says neither how it installs nor how it is seen', swapped(whole, from, '    bundle: Editor\n'), ['TODO-NEITHER']],
-    ['an app written with the retired methods', swapped(whole, from, '    methods:\n        - os: macos\n          cask: editor\n'), ['TODO-RETIRED']],
-    ['a script seen by the path it creates', swapped(whole, from, `${script}              creates: ~/.editor\n`), []],
-    ['a script drift cannot see', swapped(whole, from, script), ['TODO-PROBE']],
-    ['a script for two systems', swapped(whole, from, `${script}              family: linux\n              creates: ~/.editor\n`), ['TODO-TWO']],
+    [
+        'an app named by two managers, its order meaning nothing',
+        swapped(whole, from, '    from:\n        cask: editor\n        brew: editor\n'),
+        [],
+    ],
+    [
+        'an app seen and never installed',
+        swapped(whole, from, '    present:\n        command: editor\n'),
+        [],
+    ],
+    [
+        'an app that names no manager',
+        swapped(whole, from, '    from: {}\n'),
+        ['4:11: it names no manager'],
+    ],
+    [
+        'an app that names a manager no provider owns',
+        swapped(whole, from, '    from:\n        snap: editor\n'),
+        ['5:9: `app.from.snap` is no key of a way'],
+    ],
+    [
+        'an app that says neither how it installs nor how it is seen',
+        swapped(whole, from, '    bundle: Editor\n'),
+        [
+            '4:5: its app says neither `from`, the managers that install it, nor `present`, how it is seen',
+        ],
+    ],
+    [
+        'an app written with the retired methods',
+        swapped(whole, from, '    methods:\n        - os: macos\n          cask: editor\n'),
+        [
+            '4:5: `app.methods` is no key of an app now: an app names itself once per manager under `from:`, `from: { brew: ripgrep, apt: [ripgrep] }`, and a folder the system holds it in under `present: { paths: [...] }`',
+        ],
+    ],
+    [
+        'a script seen by the path it creates',
+        swapped(whole, from, `${script}              creates: ~/.editor\n`),
+        [],
+    ],
+    [
+        'a script drift cannot see',
+        swapped(whole, from, script),
+        [
+            '6:15: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has none',
+        ],
+    ],
+    [
+        'a script seen two ways at once',
+        swapped(
+            whole,
+            from,
+            `${script}              creates: ~/.editor\n              check: test -e ~/.editor\n`,
+        ),
+        [
+            '9:15: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has `creates` and `check`',
+        ],
+    ],
+    [
+        'a script for two systems',
+        swapped(
+            whole,
+            from,
+            `${script}              family: linux\n              creates: ~/.editor\n`,
+        ),
+        ['6:15: it names its system twice: by `os` or by `family`, or by neither for every system'],
+    ],
     [
         'a setting with no name',
         swapped(whole, 'name: editor-theme', "name: ''"),
@@ -130,8 +186,8 @@ export const cases: readonly Case[] = [
         [
             '1:1: it has no summary',
             '2:1: `sumary` is no key of a plugin; the nearest is `summary`',
-            'TODO-FROM-TEXT',
-            '12:14: `permissions` is text, where a list is expected',
+            '4:11: `app.from` is text, where a map of keys is expected',
+            '11:14: `permissions` is text, where a list is expected',
         ],
     ],
 ];
