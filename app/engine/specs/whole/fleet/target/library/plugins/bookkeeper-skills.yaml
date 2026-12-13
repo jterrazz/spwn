@@ -1,0 +1,29 @@
+kind: plugin
+summary: "A bookkeeper's trade as skills: reconcile an account, prepare the journal entries, close the month, explain a variance; pinned to one commit of anthropics/knowledge-work-plugins."
+requires:
+    - '@spwn/claude-code'
+skills:
+    - name: reconciliation
+      summary: 'Reconcile an account against its bank statement.'
+      from:
+          repo: anthropics/knowledge-work-plugins
+          path: finance/skills/reconciliation
+          ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: journal-entry-prep
+      summary: 'Prepare the journal entries a period needs, for a person to post.'
+      from:
+          repo: anthropics/knowledge-work-plugins
+          path: finance/skills/journal-entry-prep
+          ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: close-management
+      summary: 'Run the month-end close as a checklist.'
+      from:
+          repo: anthropics/knowledge-work-plugins
+          path: finance/skills/close-management
+          ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: variance-analysis
+      summary: 'Explain why an actual differs from its budget.'
+      from:
+          repo: anthropics/knowledge-work-plugins
+          path: finance/skills/variance-analysis
+          ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
