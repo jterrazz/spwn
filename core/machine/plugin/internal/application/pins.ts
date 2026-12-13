@@ -7,6 +7,7 @@ import type { Policies } from './resolving.ts';
 // value: the keys of a Machinefile that say the chain's policy over managers, by their names.
 export const preferKey = 'prefer';
 export const denyKey = 'deny';
+export const accountsKey = 'accounts';
 
 // value: every manager a file may name in its policy: the nine ADR-021 names, those this build compiles a provider
 // for and those it does not yet, so a file written for the managers to come reads now, and a manager it names that
@@ -58,6 +59,17 @@ export function entriesIn(raw: string | undefined): readonly Entry[] {
         : entriesOf(strict(raw, pluginsDocument));
 }
 
+// value: the accounts a file names under `accounts:`, by their names; none for none or for a document that is no map.
+function accountsIn(raw: string | undefined): readonly string[] {
+    if (raw === undefined || raw === '' || raw === 'null') {
+        return [];
+    }
+    const read: unknown = JSON.parse(raw);
+    return typeof read === 'object' && read !== null && !Array.isArray(read)
+        ? Object.keys(read)
+        : [];
+}
+
 function managersIn(raw: string | undefined): readonly string[] {
     return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, managersDocument);
 }
@@ -66,6 +78,7 @@ function managersIn(raw: string | undefined): readonly string[] {
 // `deny:`, and the pin of each plugin `plugins:` pins.
 export function policiesFrom(documents: (key: string) => string | undefined): Policies {
     return {
+        accounts: accountsIn(documents(accountsKey)),
         deny: managersIn(documents(denyKey)),
         pins: new Map(
             entriesIn(documents('plugins'))

@@ -6,6 +6,8 @@ import type { Machine as Handle, Ran } from '../../../../../extension/machine.ts
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { aptAnswers } from './apt.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
+import { homeAnswers } from './home.adapter.ts';
+import type { Home } from './home.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
@@ -86,6 +88,7 @@ type Held = {
     readonly fails: Set<string>;
     readonly listExit: number;
     readonly bare: boolean;
+    readonly homeFiles: Home;
 };
 
 // value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07):
@@ -204,6 +207,7 @@ function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
         brewAnswers(state, argv) ??
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??
+        homeAnswers(state.homeFiles, state.held.has('jq'), argv) ??
         uvAnswers(state.held, argv) ??
         scriptAnswers(state, argv) ??
         pathAnswers(state, argv) ??
@@ -248,6 +252,7 @@ export class World extends Machine {
     readonly fails = new Set<string>();
     readonly held = new Set<string>();
     listExit = 0;
+    readonly homeFiles: Home = new Map();
     readonly bare: boolean;
 
     constructor(name: string, of: Extension, os: System) {

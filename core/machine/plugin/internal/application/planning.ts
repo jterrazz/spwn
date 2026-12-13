@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { App, Manifest } from '../../../../plugin/manifest.ts';
+import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { entries, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -12,7 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
-import type { Library } from './gateway/gateway.ts';
+import { agentActs, agentTakings, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
 import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
@@ -33,6 +33,7 @@ export type Act = {
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
+    readonly said?: true;
 };
 
 // value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
@@ -181,11 +182,12 @@ export async function installs(
         const records: Install[] = [];
         const needed: string[] = [];
         const brought = new Set<string>();
-        for (const one of await read(context, handed, machine, {
+        const chosen = await read(context, handed, machine, {
             requiring: true,
             wanted: given.wanted,
             policies: given.policies,
-        })) {
+        });
+        for (const one of chosen) {
             needed.push(one.name);
             const { app } = one.manifest;
             if (one.method !== undefined && app !== undefined) {
@@ -202,22 +204,15 @@ export async function installs(
                 }
             }
         }
+        acts.push(
+            ...(await agentActs(context, handed, machine, {
+                accounts: given.policies?.accounts ?? [],
+                read: chosen,
+                records: given.records,
+            })),
+        );
         return { acts, needed, records };
     });
-}
-
-// value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.
-async function manifestOf(
-    context: Context,
-    library: Library,
-    name: string,
-): Promise<Manifest | undefined> {
-    try {
-        const [manifest] = await library.plugin(context, name);
-        return manifest;
-    } catch {
-        return undefined;
-    }
 }
 
 // invariant: the steps that take back the plugins named that a record of the machine holds, each bounded by its
@@ -229,7 +224,7 @@ export async function removals(
     machine: Machine,
     given: { readonly records: readonly Install[]; readonly names: readonly string[] },
 ): Promise<Planned> {
-    const acts: Act[] = [];
+    const acts: Act[] = [...(await agentTakings(context, handed, machine, given))];
     const removing: Install[] = [];
     for (const name of given.names) {
         const record = given.records.find((one) => one.plugin === name);

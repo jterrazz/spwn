@@ -72,7 +72,7 @@ async function carriedOut(
     machine: Machine,
     plan: Plan & { readonly root: AsRoot },
 ): Promise<readonly [readonly Done[], Error | undefined]> {
-    const [refresh, rest] = lists(plan.installs);
+    const [refresh, rest] = lists(plan.installs.filter((act) => act.said !== true));
     consented(context, rest);
     asked(context, rest);
     const acts = [...plan.installs, ...plan.removes];
