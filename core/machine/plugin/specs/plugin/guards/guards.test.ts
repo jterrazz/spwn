@@ -277,27 +277,26 @@ describe('guards', () => {
     });
 
     test('an admin step is asked of the port of the machine named alone, and a step of the user runs on that machine alone', async () => {
-        // Given - dev, and a removal of plain that runs as the user
+        // Given - dev, and a removal of plain, which apt takes as root
         const { dev, root, shelf } = bench();
         shelf.lay('plain on dev', laid('plain'));
         root.hold('plain', true);
         simulates(dev, 'plain');
-        dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - tool is installed, then plain removed
         await dev.command(...installing('tool'));
         await dev.command(...removal('plain'));
 
-        // Then - root was asked of dev alone, and no file of a home was reached
+        // Then - root was asked of dev alone, its simulation ran as the user on dev, and no file of a home was reached
         expect([
-            root.machines,
-            dev.ran.includes('apt-get remove -y -qq plain'),
+            [...new Set(root.machines)],
+            dev.ran.includes('apt-get -s remove plain'),
             dev.ran.filter((line) => line.startsWith('read: ') || line.startsWith('remove: ')),
         ]).toStrictEqual([['dev'], true, []]);
     });
 
     test('on This Mac a plugin whose step writes the home runs only once the owner typed its name: neither bare nor --yes runs it', async () => {
-        // Given - This Mac, with Homebrew, and a plugin installed by bun into the home
+        // Given - This Mac, with Homebrew and Bun, and a plugin installed by bun into the home
         const manifest = encoder.encode(
             "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n",
         );
@@ -315,6 +314,7 @@ describe('guards', () => {
         const mac = newMachine(thisMac, part)
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
+            .answer('1.4.5\n', 0, 'bun', '--version')
             .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
             .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
 

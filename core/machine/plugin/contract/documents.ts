@@ -30,10 +30,14 @@ const asked = list(name, atLeast(1), unique());
 
 const taken = list(name, unique());
 
-const versioned = object('a version', 'One name an install asked of its manager, at the version it installed.', {
-    name: required(name, 'the name asked of the manager', label),
-    version: required(name, 'the version the manager answered for it', label),
-});
+const versioned = object(
+    'a version',
+    'One name an install asked of its manager, at the version it installed.',
+    {
+        name: required(name, 'the name asked of the manager', label),
+        version: required(name, 'the version the manager answered for it', label),
+    },
+);
 
 // invariant: a record names its machine, its plugin, its way and at least one name: an empty record is unfit, and is
 // never read as one that added nothing.

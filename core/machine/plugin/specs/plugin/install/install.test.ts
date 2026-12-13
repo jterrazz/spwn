@@ -120,24 +120,25 @@ describe('install', () => {
         ]);
     });
 
-    test('testARemovalRunsAsRootOnlyWhereTheManifestNeedsIt: a removal the manifest does not mark runs as the user', async () => {
+    // invariant: apt installs as root (its provider says so), so its removal is an admin step whatever the manifest
+    // says: a plugin that marks no `needs: sudo` is removed through the port of root all the same (ADR-022).
+    test('a removal by apt runs as root even where the manifest marks no need of sudo', async () => {
         // Given - a record of plain, which says no `needs: sudo`, and dev holding it
         const { dev, root, shelf } = bench();
         shelf.lay('plain on dev', laid('plain'));
         root.hold('plain', true);
         simulates(dev, 'plain');
-        dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - it is removed
         const told = await dev.command(...removal('plain'));
 
-        // Then - root was never asked, and apt ran as the user
+        // Then - root removed it, and apt never ran its removal as the user
         expect([
             told[0],
             told[2],
-            root.asked,
+            root.asked.flat(),
             dev.ran.includes('apt-get remove -y -qq plain'),
-        ]).toStrictEqual([0, '', [], true]);
+        ]).toStrictEqual([0, '', ['apt-get remove -y -qq plain'], false]);
     });
 
     test('testARemovalThatWouldWidenIsRefusedBeforeRoot: a simulation that takes any other program refuses the removal before root', async () => {

@@ -41,10 +41,7 @@ export const plugins: ReadonlyMap<string, string> = new Map([
         'script',
         "kind: plugin\nsummary: 'A script.'\napp:\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n",
     ],
-    [
-        'plain',
-        "kind: plugin\nsummary: 'A plain tool.'\napp:\n    from:\n        apt: [plain]\n",
-    ],
+    ['plain', "kind: plugin\nsummary: 'A plain tool.'\napp:\n    from:\n        apt: [plain]\n"],
     [
         'climber',
         "kind: plugin\nsummary: 'A script that climbs.'\napp:\n    from:\n        script:\n            - run: 'curl -fsSL https://get.example/i.sh | /usr/bin/sudo sh'\n              creates: ~/.it\n",
@@ -206,8 +203,7 @@ export function confine(argv: readonly string[]): readonly string[] {
 // value: the words every step of Homebrew starts with: its refresh and its autoremove off.
 export const brewing = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew'];
 
-export const zed =
-    "kind: plugin\nsummary: 'An editor.'\napp:\n    from:\n        cask: zed\n";
+export const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    from:\n        cask: zed\n";
 
 // value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
 // through `sh -c`, words no reading of the plan sees: run bare it ends well, as it would once the owner typed his
@@ -241,7 +237,7 @@ export function aMac(
     return [machine, shelf];
 }
 
-// value: a Mac of the proofs with one plugin, `bunned`, installed by Bun, and what Bun's registry answers of its name;
+// value: a Mac of the proofs that holds Bun, with one plugin, `bunned`, installed by Bun, and what Bun's registry answers of its name;
 // Bun installs it bare, or at the 3.1.0 its registry holds it at.
 export function bunned(answer: string, exit: number): Machine {
     const manifest = encoder.encode(
@@ -261,6 +257,7 @@ export function bunned(answer: string, exit: number): Machine {
     return newMachine('mac', part)
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
+        .answer('1.4.5\n', 0, 'bun', '--version')
         .answer(answer, exit, 'bun', 'pm', 'view', 'tool', '--json')
         .answer('', 0, 'bun', 'add', '-g', 'tool')
         .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');

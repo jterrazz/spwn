@@ -4,4 +4,4 @@ provides:
     - zsh
 app:
     from:
-        apt: [ zsh ]
+        apt: [zsh]

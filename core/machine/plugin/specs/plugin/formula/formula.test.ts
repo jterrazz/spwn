@@ -11,8 +11,7 @@ const encoder = new TextEncoder();
 
 const brewing = 'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew ';
 
-const jq =
-    "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    from:\n        brew: jq\n";
+const jq = "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    from:\n        brew: jq\n";
 
 // value: one formula as `brew info --formula --json=v2` prints it (Homebrew 7.0.19, 2026-12-06).
 function entry(name: string, full = name, stable = '1.8.2'): string {
@@ -142,7 +141,7 @@ describe('formula', () => {
         // Then - the record names jq alone, as asked and added, though oniguruma was poured too
         expect([installed[0], record?.way, record?.names, record?.added, between]).toStrictEqual([
             0,
-            'formula',
+            'brew',
             ['jq'],
             ['jq'],
             ['oniguruma', 'jq'],

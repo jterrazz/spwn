@@ -4,7 +4,7 @@ app:
     from:
         script:
             - family: linux
-              needs: [ sudo ]
+              needs: [sudo]
               check: 'sysctl -n vm.overcommit_memory | grep -qx 1 && swapon --show=NAME --noheadings | grep -qx /swapfile'
               run: |
                   set -eu

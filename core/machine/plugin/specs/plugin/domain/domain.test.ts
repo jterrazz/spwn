@@ -5,11 +5,12 @@ import { systemOf } from '../../../../../engine/specs/extensiontest/host/__setup
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { App, Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
-import { brings, resolve, unruled, way } from '../../../internal/domain/method.ts';
+import { brings, root, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
 import { order } from '../../../internal/domain/order.ts';
 import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
 import type { Record } from '../../../internal/domain/record.ts';
+import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 // value: a Library of the proofs: what each plugin requires, by its name.
@@ -119,11 +120,21 @@ describe('domain', () => {
         const plugins = new Map<string, Manifest>([
             [
                 '@spwn/homebrew',
-                { app: { present: { command: 'brew' } }, internal: false, manager: { keys: ['cask'] }, summary: 'brew' },
+                {
+                    app: { present: { command: 'brew' } },
+                    internal: false,
+                    manager: { keys: ['cask'] },
+                    summary: 'brew',
+                },
             ],
             [
                 '@spwn/bun',
-                { app: { present: { command: 'bun' } }, internal: false, manager: { keys: ['bun'] }, summary: 'bun' },
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'bun',
+                },
             ],
             ['tool', { app: tool, internal: false, summary: 'tool' }],
         ]);
@@ -153,10 +164,20 @@ describe('domain', () => {
             ],
             [
                 '@spwn/casks',
-                { app: { present: { command: 'casks' } }, internal: false, manager: { keys: ['cask'] }, summary: 'casks' },
+                {
+                    app: { present: { command: 'casks' } },
+                    internal: false,
+                    manager: { keys: ['cask'] },
+                    summary: 'casks',
+                },
             ],
         ]);
-        const jq = resolve('jq', { from: { brew: 'jq' } }, { named: [], system: mac }, unruled).method;
+        const jq = resolve(
+            'jq',
+            { from: { brew: 'jq' } },
+            { named: [], system: mac },
+            unruled,
+        ).method;
 
         // When - the method is asked what it brings, on a Mac with no Homebrew and on one with it
         const bare = brings(jq, mac, plugins);
@@ -173,11 +194,21 @@ describe('domain', () => {
         const plugins = new Map<string, Manifest>([
             [
                 '@spwn/bun',
-                { app: { present: { command: 'bun' } }, internal: false, manager: { keys: ['bun'] }, summary: 'bun' },
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'bun',
+                },
             ],
             [
                 '@fleet/bun-pinned',
-                { app: { present: { command: 'bun' } }, internal: false, manager: { keys: ['bun'] }, summary: 'pinned' },
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'pinned',
+                },
             ],
         ]);
         const byBun = resolve(
@@ -260,4 +291,29 @@ describe('domain', () => {
             expect(got).toBe(expected);
         },
     );
+
+    // invariant: a step is an admin step when its app or its script says `needs: sudo`, or when its manager installs
+    // as root, as apt does, whatever the manifest says; Homebrew, Bun, uv and a script that says nothing run as the user.
+    test.each([
+        ['apt, with no need said', {}, { manager: 'apt' }, true],
+        ['Homebrew', {}, { manager: 'brew' }, false],
+        ['Bun', {}, { manager: 'bun' }, false],
+        ['uv', {}, { manager: 'uv' }, false],
+        ['a script that says nothing', {}, { manager: 'script' }, false],
+        ['a script that needs sudo', {}, { manager: 'script', needs: ['sudo'] as const }, true],
+        [
+            'a script of an app that needs sudo',
+            { needs: ['sudo'] as const },
+            { manager: 'script' },
+            true,
+        ],
+    ] as const)('a step by %s runs as root: %s', (_by, app: App, how, admin) => {
+        // Given - the app and the way of the row
+
+        // When - whether the step runs as root is read
+        const got = root(app, how);
+
+        // Then - it is an admin step exactly where its manager or a need says so
+        expect(got).toBe(admin);
+    });
 });

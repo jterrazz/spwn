@@ -9,8 +9,8 @@ import { installs, removals } from './planning.ts';
 import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import type { Policies } from './resolving.ts';
 import { lists, refreshed } from './refreshed.ts';
+import type { Policies } from './resolving.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
@@ -198,9 +198,14 @@ export async function prepare(
                   wanted,
               })
             : { acts: [], needed: [], records: [] };
-    const theirs = planned.acts.length > 0 ? await neededOf(context, handed, machine, { policies, wanted: before }) : [];
+    const theirs =
+        planned.acts.length > 0
+            ? await neededOf(context, handed, machine, { policies, wanted: before })
+            : [];
     const wantedStill =
-        gone.length > 0 ? [...planned.needed, ...(await afterAll(context, handed, machine, keyed))] : [];
+        gone.length > 0
+            ? [...planned.needed, ...(await afterAll(context, handed, machine, keyed))]
+            : [];
     const dropped = gone.filter((name) => !wantedStill.includes(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });

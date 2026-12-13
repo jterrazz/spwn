@@ -2,7 +2,7 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
 import { exactly, held, printed, text } from './read.ts';
 
-const written = ['.local/share/uv/tools', '.local/bin'];
+const written = ['.local/share', '.local/bin'];
 
 // value: a name as the Python index compares it: lower case, every run of `-`, `_` and `.` one `-` (PEP 503).
 function normal(name: string): string {
@@ -43,7 +43,11 @@ export const uv: Provider = {
         ),
     key: 'uv',
     later: (pkg, plugin, checked) =>
-        writes(`install ${pkg} with uv for ${plugin}${checked}`, ['uv', 'tool', 'install', pkg], ...written),
+        writes(
+            `install ${pkg} with uv for ${plugin}${checked}`,
+            ['uv', 'tool', 'install', pkg],
+            ...written,
+        ),
     one: 'tool',
     rank: 30,
     records: false,

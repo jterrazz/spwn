@@ -13,8 +13,7 @@ const context = background();
 
 // value: a plugin of the proofs that installs Homebrew on a Mac by its installer, and a formula that needs it.
 const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    from:\n        script:\n            - os: macos\n              url: ${brewInstaller}\n              creates: /opt/homebrew/bin/brew\nmanager:\n    keys: [brew, cask]\n`;
-const formula =
-    "kind: plugin\nsummary: 'A formula.'\napp:\n    from:\n        brew: tool\n";
+const formula = "kind: plugin\nsummary: 'A formula.'\napp:\n    from:\n        brew: tool\n";
 
 // value: a plugin of the proofs that says it installs apt, and a plugin by apt that requires it.
 const apter =
@@ -116,12 +115,12 @@ describe('later', () => {
         // When - agent-browser is planned on it
         const [exit, answered, refused] = await planOf(dev, browser);
 
-        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was asked nothing
+        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was only looked for
         expect([exit, refused]).toStrictEqual([0, '']);
         const does = doesOf(answered);
         expect(does.at(-1)).toBe(later);
         expect(does.slice(0, -1).every((one) => one.includes('@spwn/bun'))).toBe(true);
-        expect(bunRan(dev)).toStrictEqual([]);
+        expect(bunRan(dev)).toStrictEqual(['bun --version']);
     });
 
     // invariant: the apply installs the manager first, then asks it for the exact name just before the step, and the step
@@ -138,6 +137,7 @@ describe('later', () => {
         // Then - Bun was placed with no fetch by the engine, asked for agent-browser, which it installed at 1.0.0
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
+            'bun --version',
             installerRan,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
@@ -161,7 +161,11 @@ describe('later', () => {
 
         // Then - the plan answered, the apply is refused by name once Bun is installed, and agent-browser never installed
         expect([planExit, told]).toStrictEqual([0, [2, '', refusal]]);
-        expect(bunRan(dev, ran)).toStrictEqual([installerRan, 'bun pm view agent-browser --json']);
+        expect(bunRan(dev, ran)).toStrictEqual([
+            'bun --version',
+            installerRan,
+            'bun pm view agent-browser --json',
+        ]);
         expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);
         const record = await recordOf(dev.shelf, context, '@spwn/bun');
         expect([record?.way, record?.begun]).toStrictEqual(['script', undefined]);

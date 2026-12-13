@@ -35,7 +35,11 @@ export const bun: Provider = {
         ),
     key: 'bun',
     later: (pkg, plugin, checked) =>
-        writes(`install ${pkg} with bun for ${plugin}${checked}`, ['bun', 'add', '-g', pkg], ...written),
+        writes(
+            `install ${pkg} with bun for ${plugin}${checked}`,
+            ['bun', 'add', '-g', pkg],
+            ...written,
+        ),
     one: 'package',
     rank: 30,
     records: false,

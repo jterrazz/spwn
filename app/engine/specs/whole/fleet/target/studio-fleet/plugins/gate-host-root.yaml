@@ -7,7 +7,7 @@ app:
     from:
         script:
             - family: linux
-              needs: [ sudo ]
+              needs: [sudo]
               creates: /usr/local/bin/netns-run
               run: |
                   set -eu

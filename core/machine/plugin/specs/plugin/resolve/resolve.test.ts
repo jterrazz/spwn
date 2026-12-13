@@ -1,7 +1,9 @@
 import type { App } from '../../../../../plugin/manifest.ts';
 import { document } from '../../../../../plugin/manifest.ts';
-import { managerKeys, resolve, unruled } from '../../../internal/domain/method.ts';
-import type { Facts, Policy, System } from '../../../internal/domain/method.ts';
+import { managerKeys } from '../../../internal/domain/method.ts';
+import type { System } from '../../../internal/domain/method.ts';
+import { resolve, unruled } from '../../../internal/domain/resolution.ts';
+import type { Facts, Policy } from '../../../internal/domain/resolution.ts';
 
 const ubuntu: System = { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
 const brewed: System = { families: [], os: 'macos', ways: ['brew', 'cask'] };
@@ -49,6 +51,8 @@ describe('resolve', () => {
             'script',
         ],
     ])('%s', (_does, app, facts, wins) => {
+        // Given - the item and the machine of the row
+
         // When - the item is resolved
         const got = chosen(app, facts);
 
@@ -59,8 +63,16 @@ describe('resolve', () => {
     // invariant: the chain's policy orders the managers held (`prefer`), drops some (`deny`), and pins one item to one
     // manager (`via`), which never falls back.
     test.each([
-        ['prefer puts uv before apt', { deny: [], prefer: ['uv', 'apt'] }, 'uv (brought)'],
-        ['prefer of a manager held wins over the home manager', { deny: [], prefer: ['script'] }, 'script'],
+        [
+            'a preferred manager absent does not beat a present one',
+            { deny: [], prefer: ['uv', 'apt'] },
+            'apt',
+        ],
+        [
+            'prefer of a manager held wins over the home manager',
+            { deny: [], prefer: ['script'] },
+            'script',
+        ],
         ['deny drops the home manager', { deny: ['apt'], prefer: [] }, 'script'],
         ['via pins one manager', { deny: [], prefer: [], via: 'uv' }, 'uv (brought)'],
         [
@@ -74,6 +86,8 @@ describe('resolve', () => {
             'plugins.pinned-unavailable: ripgrep via uv on linux: uv: denied; apt: the file pins uv; script: the file pins uv',
         ],
     ])('%s', (_does, policy, wins) => {
+        // Given - ripgrep, and an Ubuntu that holds apt alone
+
         // When - ripgrep is resolved on Ubuntu under the policy
         const got = chosen(ripgrep, on(ubuntu), policy);
 
@@ -81,19 +95,88 @@ describe('resolve', () => {
         expect(got).toBe(wins);
     });
 
-    // invariant: an item recorded with a manager stays with it while that manager is a candidate, whatever `prefer`
-    // says now: a preference never installs a second copy (RECONCILED 6.1, decided 8).
-    test('an item installed by apt stays with apt when prefer now names uv first', () => {
-        // When - ripgrep, recorded with apt, is resolved under a policy that prefers uv
-        const got = chosen(ripgrep, on(ubuntu, { held: 'apt' }), { deny: [], prefer: ['uv'] });
+    // invariant: of the managers present, `prefer` picks: uv on the machine and preferred wins over apt, the home
+    // manager; with no policy the rank picks apt (ADR-022: "celui qu'est dispo, ou celui préféré si plusieurs dispo").
+    test.each([
+        ['uv present and preferred wins over apt', { deny: [], prefer: ['uv'] }, 'uv'],
+        ['uv present and no policy leaves apt first by rank', unruled, 'apt'],
+    ])('%s', (_does, policy: Policy, wins) => {
+        // Given - an Ubuntu that holds uv beside apt
+        const facts = on({ ...ubuntu, ways: ['apt', 'uv'] });
 
-        // Then - apt keeps it
-        expect(got).toBe('apt');
+        // When - ripgrep is resolved under the policy
+        const got = chosen(ripgrep, facts, policy);
+
+        // Then - the manager named wins, and none is brought
+        expect(got).toBe(wins);
+    });
+
+    // invariant: an item held by a manager stays with it while that manager is one of its ways, whatever the policy
+    // says now: a `prefer`, a `deny` or a `via` that picks another manager never installs a second copy; the item is
+    // kept, and the resolution names the manager the policy picks now, or none (ADR-022, RECONCILED 6.1, decided 8).
+    test.each([
+        ['prefer now names uv first, absent', { deny: [], prefer: ['uv'] }, 'apt', 'stays'],
+        [
+            'prefer names a manager held that wins now',
+            { deny: [], prefer: ['script'] },
+            'apt',
+            'script',
+        ],
+        ['deny now names apt', { deny: ['apt'], prefer: [] }, 'apt', 'script'],
+        ['via now pins uv', { deny: [], prefer: [], via: 'uv' }, 'apt', 'uv'],
+        [
+            'via now pins a manager the item does not name',
+            { deny: [], prefer: [], via: 'mise' },
+            'apt',
+            '',
+        ],
+    ])('an item installed by apt stays with apt when %s', (_does, policy: Policy, kept, moves) => {
+        // Given - ripgrep, held by apt on an Ubuntu that holds apt alone
+
+        // When - ripgrep, held by apt, is resolved under the new policy
+        const resolution = resolve('ripgrep', ripgrep, on(ubuntu, { held: 'apt' }), policy);
+
+        // Then - apt keeps it, nothing is brought, and the manager the policy picks now is named
+        expect([
+            resolution.method.manager,
+            resolution.bootstraps,
+            resolution.moves ?? 'stays',
+        ]).toStrictEqual([kept, false, moves]);
+    });
+
+    // invariant: an item held by Bun, a manager that keeps no record, stays with Bun when `prefer:` names Homebrew:
+    // the globals of Bun are what holds it (`held`), and no second copy is installed beside it.
+    test('an item held by Bun stays with Bun when prefer names Homebrew', () => {
+        // Given - a Mac with Homebrew and Bun, and a tool both can install, held by Bun
+        const tool: App = { from: { brew: 'tool', bun: 'tool' } };
+        const facts = on({ ...brewed, ways: ['brew', 'cask', 'bun'] }, { held: 'bun' });
+
+        // When - it is resolved under a policy that prefers Homebrew
+        const resolution = resolve('tool', tool, facts, { deny: [], prefer: ['brew'] });
+
+        // Then - Bun keeps it, and Homebrew is named as the manager the policy picks
+        expect([resolution.method.manager, resolution.moves]).toStrictEqual(['bun', 'brew']);
+    });
+
+    // invariant: Bun on the machine and preferred wins over Homebrew; with no policy Homebrew wins by rank; Bun
+    // present is never brought (ADR-022: the present managers first).
+    test.each([
+        ['Bun present and preferred wins', { deny: [], prefer: ['bun'] }, 'bun'],
+        ['Bun present and no policy leaves Homebrew first', unruled, 'brew'],
+    ])('%s', (_does, policy: Policy, wins) => {
+        // Given - a Mac with Homebrew and Bun, and a tool both can install
+        const tool: App = { from: { brew: 'tool', bun: 'tool' } };
+
+        // When - it is resolved under the policy
+        const got = chosen(tool, on({ ...brewed, ways: ['brew', 'cask', 'bun'] }), policy);
+
+        // Then - the manager named wins, and none is brought
+        expect(got).toBe(wins);
     });
 
     // invariant: a manager the machine lacks that is no home manager is brought only when a file names it: under
     // `prefer:`, `via:`, or as a plugin the plan's file names; otherwise the item is refused with each candidate and why.
-    test('Bun is brought only when a file names it', () => {
+    test('bun is brought only when a file names it', () => {
         // Given - an item Bun alone installs
         const tool: App = { from: { bun: 'tool' } };
 
@@ -113,6 +196,8 @@ describe('resolve', () => {
     // invariant: a version asked keeps only the managers that install a version they are asked for; this build
     // compiles none, so a pinned version is refused with each manager named.
     test('a version asked of a manager that cannot install one is refused', () => {
+        // Given - ripgrep, on an Ubuntu
+
         // When - ripgrep is resolved pinned to a version
         const got = chosen(ripgrep, on(ubuntu), { deny: [], prefer: [], version: '14' });
 
@@ -124,6 +209,8 @@ describe('resolve', () => {
 
     // invariant: an app with no way for the system is refused as before: no manager names it there.
     test('an app named for macOS alone is refused on Ubuntu', () => {
+        // Given - an app Homebrew's casks alone install
+
         // When - a cask is resolved on Ubuntu
         const got = chosen({ from: { cask: 'zed' } }, on(ubuntu));
 

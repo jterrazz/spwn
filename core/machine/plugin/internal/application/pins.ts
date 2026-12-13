@@ -1,7 +1,7 @@
-import { wire } from '../../../../kernel/schema/schema.ts';
 import { documentsOf } from '../../../../extension/filed.ts';
 import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../kernel/schema/schema.ts';
 import type { Policies } from './resolving.ts';
 
 // value: the keys of a Machinefile that say the chain's policy over managers, by their names.
@@ -53,7 +53,9 @@ export function entriesOf(listed: readonly unknown[]): readonly Entry[] {
 
 // value: the entries a raw document of `plugins:` lists; none for none.
 export function entriesIn(raw: string | undefined): readonly Entry[] {
-    return raw === undefined || raw === '' || raw === 'null' ? [] : entriesOf(strict(raw, pluginsDocument));
+    return raw === undefined || raw === '' || raw === 'null'
+        ? []
+        : entriesOf(strict(raw, pluginsDocument));
 }
 
 function managersIn(raw: string | undefined): readonly string[] {

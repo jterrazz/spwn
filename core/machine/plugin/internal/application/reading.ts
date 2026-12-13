@@ -3,13 +3,14 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnreadable } from '../../contract/modes.ts';
-import { brings, managersOf, way } from '../domain/method.ts';
+import { brings, way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
-import { loaded } from './resolving.ts';
-import type { Loaded, Policies } from './resolving.ts';
 import { order } from '../domain/order.ts';
 import { named, quoted } from '../domain/places.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
+import { namedBy, readOnce } from './named.ts';
+import { loaded } from './resolving.ts';
+import type { Loaded, Policies } from './resolving.ts';
 import { systemOf } from './system.ts';
 import type { Waiting } from './system.ts';
 
@@ -32,6 +33,7 @@ export type Chosen = {
     readonly manifest: Manifest;
     readonly method: Method | undefined;
     readonly source: string;
+    readonly moves?: string | undefined;
 };
 
 // value: what is thrown, as the error it is, or one that says it.
@@ -79,7 +81,12 @@ export async function heldOf(
     names: readonly string[],
 ): Promise<(name: string) => boolean> {
     if (given === 'cask' || given === 'brew') {
-        const listed = await machine.run(context, 'brew', 'list', given === 'brew' ? '--formula' : '--cask');
+        const listed = await machine.run(
+            context,
+            'brew',
+            'list',
+            given === 'brew' ? '--formula' : '--cask',
+        );
         const kegs = listed.output.split(/\s+/u);
         return (name) => kegs.includes(name);
     }
@@ -116,8 +123,6 @@ async function allOf(context: Context, library: Library): Promise<Listing> {
     }
     return { read: held, unread };
 }
-
-
 
 // value: the failures of a reading, said as one: the first, or every one of them joined, the first its cause.
 function joined(failures: readonly Error[]): Error {
@@ -192,7 +197,9 @@ function requiresOf(
         const { method } = one;
         const needs = [
             ...(one.manifest.requires ?? []),
-            ...(method === undefined ? [] : bringing({ method, seen: one.seen ?? false }, walk, walking)),
+            ...(method === undefined
+                ? []
+                : bringing({ method, seen: one.seen ?? false }, walk, walking)),
         ];
         return [walk.requiring ? needs : [], true];
     };
@@ -219,16 +226,19 @@ function chosenOf(
 ): readonly Chosen[] {
     return ordered.flatMap((name) => {
         const one = loads.get(name);
-        return one !== undefined && 'manifest' in one
-            ? [{ manifest: one.manifest, method: one.method, name, source: one.source }]
-            : [];
+        if (one === undefined || !('manifest' in one)) {
+            return [];
+        }
+        const moved = one.moves === undefined ? {} : { moves: one.moves };
+        return [{ manifest: one.manifest, method: one.method, name, source: one.source, ...moved }];
     });
 }
 
 // invariant: the plugins asked, and every one they require, read from the Library in the order they install in, each
 // read once and only when the order reaches it, as the oracle reads them; each app's manager resolved by the policy
-// the plan is asked with and the manager the machine's records installed it by (`resolve`), a manager no file names
-// brought only once the plugins wanted before it bring none; an app no manager can install refuses the whole plan.
+// the plan is asked with and the manager the machine's records installed it by (`resolve`), a record that cannot be
+// read refusing the plan rather than choosing a manager without it; a manager no system gives brought only when a
+// file of the plan names a plugin that brings it; an app no manager can install refuses the whole plan.
 export async function read(
     context: Context,
     handed: Handed,
@@ -240,7 +250,11 @@ export async function read(
     },
 ): Promise<readonly Chosen[]> {
     const system = await systemOf(context, machine, handed.wait);
-    const records = await recordsOf(context, handed, machine).catch((): readonly Install[] => []);
+    const records = await recordsOf(context, handed, machine);
+    const library = readOnce(handed.library);
+    const managers = namedBy(context, library, asked);
+    const seen = new Map<string, Promise<boolean>>();
+    const globals = new Map<string, Promise<readonly string[]>>();
     const recorded = new Map(
         records.filter((one) => one.begun !== true).map((one) => [one.plugin, one.way] as const),
     );
@@ -266,17 +280,15 @@ export async function read(
         if (next === listing) {
             all = await allOf(context, handed.library).catch(errorOf);
         } else {
-            const bringers = asked.wanted.flatMap((name) => {
-                const one = loads.get(name);
-                return one !== undefined && 'manifest' in one ? managersOf(one.manifest) : [];
-            });
             loads.set(
                 next,
-                await loaded(context, handed.library, next, {
+                await loaded(context, library, next, {
+                    globals,
                     machine,
-                    named: bringers,
-                    recorded,
+                    named: managers,
                     policies: asked.policies,
+                    recorded,
+                    seen,
                     system,
                 }),
             );

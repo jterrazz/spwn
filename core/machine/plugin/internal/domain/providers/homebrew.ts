@@ -55,7 +55,12 @@ function homebrew(kind: Kind): Provider {
         exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], holds },
         home: 'macos',
         install: ({ pkg, plugin, version }: Exact) =>
-            brewing(`install the ${one} ${exactly(pkg, version)} for ${plugin}`, 'install', kind, pkg),
+            brewing(
+                `install the ${one} ${exactly(pkg, version)} for ${plugin}`,
+                'install',
+                kind,
+                pkg,
+            ),
         key,
         later: (pkg, plugin, checked) =>
             brewing(`install the ${one} ${pkg} for ${plugin}${checked}`, 'install', kind, pkg),
@@ -73,7 +78,12 @@ function homebrew(kind: Kind): Provider {
         runs: { os: ['macos'] },
         says: 'Homebrew',
         update: ({ pkg, plugin, version }: Exact) =>
-            brewing(`update the ${one} ${exactly(pkg, version)} for ${plugin}`, 'upgrade', kind, pkg),
+            brewing(
+                `update the ${one} ${exactly(pkg, version)} for ${plugin}`,
+                'upgrade',
+                kind,
+                pkg,
+            ),
         writes: written,
     };
 }

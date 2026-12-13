@@ -193,7 +193,9 @@ async function plannedOne(
             at,
             digest,
             versions: acts.flatMap((act) =>
-                act.exact === undefined ? [] : [{ name: act.exact.name, version: act.exact.version }],
+                act.exact === undefined
+                    ? []
+                    : [{ name: act.exact.name, version: act.exact.version }],
             ),
         }),
     ];
@@ -209,7 +211,10 @@ export async function installs(
     context: Context,
     handed: Handed,
     machine: Machine,
-    given: Against & { readonly wanted: readonly string[]; readonly policies?: Policies | undefined },
+    given: Against & {
+        readonly wanted: readonly string[];
+        readonly policies?: Policies | undefined;
+    },
 ): Promise<Planned> {
     return await reading(context, machine, async (lists) => {
         const acts: Act[] = [];
@@ -279,7 +284,8 @@ export async function removals(
         await simulated(context, machine, record, taken);
         const manifest = await manifestOf(context, handed.library, name);
         const app = manifest?.app;
-        const asRoot = app !== undefined && removesAsRoot(app, record.way, record.names, entries(app));
+        const asRoot =
+            app !== undefined && removesAsRoot(app, record.way, record.names, entries(app));
         acts.push(
             ...removes(name, record.way, taken, asRoot).map((step) => ({
                 fetched: false,

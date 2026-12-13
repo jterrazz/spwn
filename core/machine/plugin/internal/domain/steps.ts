@@ -84,7 +84,9 @@ export function installs(
     const steps =
         install === undefined
             ? []
-            : method.names.map((pkg) => install({ pkg, plugin: name, version: versionOf(pkg, held) }));
+            : method.names.map((pkg) =>
+                  install({ pkg, plugin: name, version: versionOf(pkg, held) }),
+              );
     return rooted(steps, root(app, method));
 }
 

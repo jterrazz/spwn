@@ -5,6 +5,7 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import type { Machine as Handle, Ran } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { archiveRead, cask, folder } from './bench.ts';
+import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
 // version, as apt and Homebrew print it.
@@ -40,6 +41,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['uname -s', { exit: 0, output: 'Darwin\n' }],
             ['brew list --cask', { exit: 0, output: '' }],
             ['brew list --formula', { exit: 0, output: '' }],
+            ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
         ]),
     ],
     ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
@@ -165,6 +167,9 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 // formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
+    if (state.bare && brewed.join(' ') === 'test -x /opt/homebrew/bin/brew') {
+        return { exit: state.held.has('brew') ? 0 : 1, output: '' };
+    }
     if (!state.bare || brewed[0] !== 'brew') {
         return undefined;
     }
@@ -184,6 +189,19 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.
+function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
+    return (
+        versionOf(state.held, argv) ??
+        (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
+        brewAnswers(state, argv) ??
+        aptAnswers(state, argv) ??
+        indexAnswers(argv) ??
+        uvAnswers(state.held, argv) ??
+        scriptAnswers(state, argv)
+    );
+}
+
 function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly string[]): Ran {
     const line = argv.join(' ');
     const fixed = told.get(line);
@@ -193,10 +211,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     if (argv[0] === confined) {
         return answered(state, told, argv.slice(3));
     }
-    if (argv[0] === 'bun') {
-        return bunAnswers(state, argv);
-    }
-    const acted = brewAnswers(state, argv) ?? aptAnswers(state, argv) ?? scriptAnswers(state, argv);
+    const acted = actedOn(state, argv);
     if (acted !== undefined) {
         return acted;
     }

@@ -14,7 +14,8 @@ import { compose } from '../../../composition.ts';
 import { noSystem, silent } from '../../../contract/modes.ts';
 import { systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
-import { brings, resolve, unruled, way } from '../../../internal/domain/method.ts';
+import { brings, way } from '../../../internal/domain/method.ts';
+import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../store/plugins');

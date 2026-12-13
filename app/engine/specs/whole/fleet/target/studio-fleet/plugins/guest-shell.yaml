@@ -6,7 +6,7 @@ app:
     from:
         script:
             - family: linux
-              needs: [ sudo ]
+              needs: [sudo]
               creates: /etc/profile.d/spwn-paths.sh
               run: |
                   set -eu

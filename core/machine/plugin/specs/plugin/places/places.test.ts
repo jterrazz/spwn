@@ -106,19 +106,19 @@ describe('places', () => {
         ['a cask that is a file', 'cask', 'zed.rb'],
         ['a cask in upper case', 'cask', 'ZED'],
         ['a cask at two versions', 'cask', 'zed@1@2'],
-        ['a formula of a tap', 'formula', 'someone/tap/jq'],
-        ['a formula of the core tap, written whole', 'formula', 'homebrew/core/jq'],
-        ['a formula that is an option', 'formula', '--HEAD'],
-        ['a formula that is a short option', 'formula', '-s'],
-        ['a formula at an absolute path', 'formula', '/tmp/jq.rb'],
-        ['a formula at a relative path', 'formula', './jq.rb'],
-        ['a formula that is a file', 'formula', 'jq.rb'],
-        ['a formula at an address', 'formula', 'https://evil.example/jq.rb'],
-        ['a formula that is a pattern', 'formula', 'j*'],
-        ['a formula in upper case', 'formula', 'JQ'],
-        ['a formula that ends in a dash', 'formula', 'jq-'],
-        ['a formula at two versions', 'formula', 'python@3@12'],
-        ['a formula at an empty version', 'formula', 'python@'],
+        ['a formula of a tap', 'brew', 'someone/tap/jq'],
+        ['a formula of the core tap, written whole', 'brew', 'homebrew/core/jq'],
+        ['a formula that is an option', 'brew', '--HEAD'],
+        ['a formula that is a short option', 'brew', '-s'],
+        ['a formula at an absolute path', 'brew', '/tmp/jq.rb'],
+        ['a formula at a relative path', 'brew', './jq.rb'],
+        ['a formula that is a file', 'brew', 'jq.rb'],
+        ['a formula at an address', 'brew', 'https://evil.example/jq.rb'],
+        ['a formula that is a pattern', 'brew', 'j*'],
+        ['a formula in upper case', 'brew', 'JQ'],
+        ['a formula that ends in a dash', 'brew', 'jq-'],
+        ['a formula at two versions', 'brew', 'python@3@12'],
+        ['a formula at an empty version', 'brew', 'python@'],
         ['a Bun package at an address of http', 'bun', 'http://evil.example/x.tgz'],
         ['a Bun package at a file address', 'bun', 'file:///tmp/x.tgz'],
         ['a Bun package at a path that climbs', 'bun', '../../x'],
@@ -139,10 +139,10 @@ describe('places', () => {
                     apt: `apt: ['${name}']`,
                     bun: `bun: '${name}'`,
                     cask: `cask: '${name}'`,
-                    formula: `brew: '${name}'`,
+                    brew: `brew: '${name}'`,
                 }[way],
             );
-            const sentence = { apt: packaged, bun: registered, cask: casked, formula: formulated }[
+            const sentence = { apt: packaged, brew: formulated, bun: registered, cask: casked }[
                 way
             ](name);
 
@@ -249,4 +249,60 @@ describe('places', () => {
             expect(got).toStrictEqual(unfit(fetchedSaid(said)));
         },
     );
+
+    // invariant: one manager, two scripts: each script names its own system, and two that both could run on one
+    // system are refused, whichever the order; a script that names none is for every system and stands alone.
+    test.each([
+        [
+            'two for macOS',
+            '{os: macos, run: a, creates: ~/.a}',
+            '{os: macos, run: b, creates: ~/.b}',
+        ],
+        [
+            'one for Debian and one for every Linux',
+            '{family: debian, run: a, creates: ~/.a}',
+            '{family: linux, run: b, creates: ~/.b}',
+        ],
+        [
+            'one for every system beside one for macOS',
+            '{run: a, creates: ~/.a}',
+            '{os: macos, run: b, creates: ~/.b}',
+        ],
+    ])(
+        'two scripts that meet on one system, %s, are refused as unfit before anything runs',
+        async (_what, one, other) => {
+            // Given - a plugin whose two scripts could both run on one system
+            const manifest = method(`script:\n            - ${one}\n            - ${other}`);
+
+            // When - it is installed on the owner's word
+            const got = await refused(manifest);
+
+            // Then - refused in its sentence; nothing was recorded or run
+            expect(got).toStrictEqual(
+                unfit(
+                    'two of its scripts are for one system: each script names its own, by `os` or by `family`, and one that names none is the only one',
+                ),
+            );
+        },
+    );
+
+    test('a script for macOS and one for Debian install on Ubuntu by the one for Debian', async () => {
+        // Given - a plugin with one script per system
+        const { dev, root } = bench();
+        root.library.set(
+            'two',
+            "kind: plugin\nsummary: 'Two.'\napp:\n    from:\n        script:\n            - {os: macos, run: install-mac, creates: ~/.it}\n            - {family: debian, run: install-deb, creates: ~/.it}\n",
+        );
+        dev.answer('', 0, '/bin/sh', '-c', 'install-deb');
+
+        // When - it is installed on the owner's word
+        const [exit] = await dev.command(...installing('two'));
+
+        // Then - the script for Debian ran, never the one for macOS
+        expect([
+            exit,
+            dev.ran.includes('/bin/sh -c install-deb'),
+            dev.ran.includes('/bin/sh -c install-mac'),
+        ]).toStrictEqual([0, true, false]);
+    });
 });

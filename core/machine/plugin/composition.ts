@@ -3,8 +3,8 @@ import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { keeps } from '../../extension/filed.ts';
 import { defineKey, Key } from '../../extension/key.ts';
-import { refusal, strict } from '../../extension/strict.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
+import { refusal, strict } from '../../extension/strict.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
@@ -83,7 +83,11 @@ function namesOf(document: readonly unknown[]): readonly string[] {
 
 // value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
 function policyKey(name: string): Key {
-    return defineKey({ name, plan: async () => await Promise.resolve([]), wanted: managersDocument });
+    return defineKey({
+        name,
+        plan: async () => await Promise.resolve([]),
+        wanted: managersDocument,
+    });
 }
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
@@ -105,7 +109,9 @@ function keysOf(handed: Handed): readonly Key[] {
         new Key(plugins, {
             accepts: (raw) =>
                 plugins.accepts?.(raw) ??
-                refusal(() => (raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)))),
+                refusal(() =>
+                    raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
+                ),
         }),
         policyKey(preferKey),
         policyKey(denyKey),

@@ -13,7 +13,11 @@ import type { Exact, Later } from './exact.ts';
 
 // value: the names a manager that keeps no install record holds, as it answers them itself, asked as the user through
 // the guest's fixed folders: Bun's global packages, uv's tools; none when it cannot answer (plan amendment 204 (c)).
-async function globalsOf(context: Context, machine: Machine, by: string): Promise<readonly string[]> {
+async function globalsOf(
+    context: Context,
+    machine: Machine,
+    by: string,
+): Promise<readonly string[]> {
     const asking = providerOf(by)?.globals;
     if (asking === undefined) {
         return [];

@@ -104,16 +104,16 @@ describe('clauses', () => {
         root.hold('plain', true);
         root.hold('gone', false);
         simulates(dev, 'plain');
-        dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - plain is removed
         const told = await dev.command(...removal('plain'));
 
-        // Then - apt was asked to simulate and remove plain alone
+        // Then - apt was asked to simulate as the user, and root to remove plain alone
         expect([
             told[0],
             told[2],
             dev.ran.filter((line) => line.startsWith('apt-get ')),
-        ]).toStrictEqual([0, '', ['apt-get -s remove plain', 'apt-get remove -y -qq plain']]);
+            root.asked.flat(),
+        ]).toStrictEqual([0, '', ['apt-get -s remove plain'], ['apt-get remove -y -qq plain']]);
     });
 });

@@ -12,11 +12,13 @@ import {
 import {
     cycle,
     escalates,
+    noManager,
     noMethod,
     noSuchPackage,
     noSystem,
     notInstalled,
     noWay,
+    pinnedUnavailable,
     planChanged,
     recordUnreadable,
     recordUnwritten,
@@ -34,13 +36,25 @@ import {
     widens,
 } from './modes.ts';
 
-const reading = [unknown, unfit, cycle, noMethod, noSystem, silent, recordUnreadable];
+const reading = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    noManager,
+    pinnedUnavailable,
+    noSystem,
+    silent,
+    recordUnreadable,
+];
 
 const acting = [
     unknown,
     unfit,
     cycle,
     noMethod,
+    noManager,
+    pinnedUnavailable,
     noSystem,
     silent,
     recordUnreadable,
@@ -86,6 +100,8 @@ const planning = [
     unfit,
     cycle,
     noMethod,
+    noManager,
+    pinnedUnavailable,
     noSystem,
     silent,
     recordUnreadable,

@@ -1,23 +1,27 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
-import type { App, Manifest } from '../../../../plugin/manifest.ts';
-import { noManager } from '../../contract/modes.ts';
-import { entries, fits, resolve, unruled } from '../domain/method.ts';
-import type { Method, Policy, System } from '../domain/method.ts';
+import type { Manifest, Present } from '../../../../plugin/manifest.ts';
+import { noManager, noMethod } from '../../contract/modes.ts';
+import { entries, fits } from '../domain/method.ts';
+import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { resolve, unruled } from '../domain/resolution.ts';
+import type { Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
 }
 
-// value: the policy a plan reads its managers by: the chain's order and denials, and the pin of each plugin a file
-// pins, by its Library name; none for a plan no Machinefile asks.
+// value: the policy a plan reads its managers by: the chain's order and denials, the pin of each plugin a file pins, by
+// its Library name, and the plugins the file names under its other key, read only when asked; none for a plan no
+// Machinefile asks.
 export type Policies = {
     readonly prefer: readonly string[];
     readonly deny: readonly string[];
     readonly pins: ReadonlyMap<string, { readonly via?: string; readonly version?: string }>;
+    readonly files?: () => Promise<readonly string[]>;
 };
 
 function policyOf(name: string, policies: Policies | undefined): Policy {
@@ -33,58 +37,157 @@ function policyOf(name: string, policies: Policies | undefined): Policy {
     };
 }
 
-// value: what a resolution of one plugin reads besides its app: the machine it is read on, its system, the policy,
-// the managers the plugins its plan names bring, and the manager each recorded plugin was installed by.
+// value: what a resolution of one plugin reads besides its app: the machine it is read on, its system, the policy, the
+// managers the plugins its plan names bring, read once and only when a resolution would bring a manager, the manager
+// each recorded plugin was installed by, and what the machine answered of each manager and of the globals of each,
+// each read once per plan.
 export type Resolving = {
     readonly machine: Machine;
     readonly system: System;
     readonly policies: Policies | undefined;
-    readonly named: readonly string[];
+    readonly named: () => Promise<readonly string[]>;
     readonly recorded: ReadonlyMap<string, string>;
+    readonly seen: Map<string, Promise<boolean>>;
+    readonly globals: Map<string, Promise<readonly string[]>>;
 };
 
-// value: the managers of an app's ways for the system that answer their own read on the machine, as the user.
-async function seenOn(context: Context, app: App, given: Resolving): Promise<readonly string[]> {
+// value: what was read once per plan, kept by its key.
+async function once<T>(
+    kept: Map<string, Promise<T>>,
+    key: string,
+    read: () => Promise<T>,
+): Promise<T> {
+    const held = kept.get(key) ?? read();
+    kept.set(key, held);
+    return await held;
+}
+
+// invariant: before an item is resolved, every candidate manager of it that the system does not give (Bun, uv) is
+// looked for on the machine by its own read (`bun --version`), as the user, once per plan: one that answers is on the
+// machine, so the resolution sees every manager present at once, and a preferred one present wins over another.
+async function detected(
+    context: Context,
+    ways: readonly Method[],
+    given: Resolving,
+): Promise<readonly string[]> {
     const found: string[] = [];
-    for (const one of entries(app).filter((each) => fits(each, given.system))) {
-        const detect = providerOf(one.manager)?.detect ?? [];
-        const ran =
-            detect.length === 0 || found.includes(one.manager)
-                ? undefined
-                : await given.machine.run(context, ...detect).catch(() => undefined);
-        if (ran?.exit === 0) {
+    for (const one of ways) {
+        const provider = providerOf(one.manager);
+        if (
+            provider === undefined ||
+            provider.home !== undefined ||
+            one.manager === 'script' ||
+            given.system.ways.includes(one.manager) ||
+            found.includes(one.manager)
+        ) {
+            continue;
+        }
+        const { detect } = provider;
+        const answers = await once(given.seen, one.manager, async () => {
+            const ran = await given.machine.run(context, ...detect).catch(() => undefined);
+            return ran?.exit === 0;
+        });
+        if (answers) {
             found.push(one.manager);
         }
     }
     return found;
 }
 
-// invariant: a manager no file names, which the system does not give, is looked for on the machine only when the
-// resolution would otherwise refuse: each candidate's own read (`bun --version`), as the user; one that answers is
-// on the machine, and the resolution is asked again with it.
+// invariant: an item no record holds is held by a manager that keeps no record (Bun, uv) when that manager, on the
+// machine, lists its name among its globals, read once per plan as the user: it then stays there as a recorded one
+// does, and a policy never installs a second copy beside it.
+async function globallyHeld(
+    context: Context,
+    ways: readonly Method[],
+    present: readonly string[],
+    given: Resolving,
+): Promise<string | undefined> {
+    for (const one of ways) {
+        const globals = providerOf(one.manager)?.globals;
+        if (globals === undefined || !present.includes(one.manager)) {
+            continue;
+        }
+        const names = await once(given.globals, one.manager, async () => {
+            const ran = await given.machine.run(context, ...globals.asks).catch(() => undefined);
+            return ran?.exit === 0 ? globals.names(ran.output) : [];
+        });
+        if (one.names.some((name) => names.includes(name))) {
+            return one.manager;
+        }
+    }
+    return undefined;
+}
+
+// invariant: an app that names no manager for the system and says how it is seen (`present:`) is seen on the machine,
+// as the user, by its command in one of its folders, by one of its folders alone, or by its command on the user's PATH:
+// seen, it plans no step and requires nothing; not seen, it is refused, since no manager of this build installs it.
+async function presentOn(context: Context, present: Present, machine: Machine): Promise<boolean> {
+    const { command, paths } = present;
+    const asked =
+        paths === undefined
+            ? [['sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
+            : paths.map((path) =>
+                  command === undefined
+                      ? ['test', '-d', path]
+                      : ['test', '-x', `${path}/${command}`],
+              );
+    for (const argv of asked) {
+        const ran = await machine.run(context, ...argv).catch(() => undefined);
+        if (ran?.exit === 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// value: what the resolution of one plugin answers: its method, none for an app seen and never installed; whether its
+// manager was found on the machine, not given by its system; and the manager the policy now picks for an item kept
+// where it was installed.
+export type Resolved = {
+    readonly method: Method | undefined;
+    readonly seen: boolean;
+    readonly moves?: string | undefined;
+};
+
+// invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names
+// are read for the managers they bring only when the resolution would bring one or refuse, so the verdict never
+// depends on the order the plugins are read in.
 async function resolved(
     context: Context,
     name: string,
     manifest: Manifest,
     given: Resolving,
-): Promise<readonly [Method, boolean]> {
+): Promise<Resolved> {
     const app = manifest.app ?? {};
-    const facts = { held: given.recorded.get(name), named: given.named, system: given.system };
+    const ways = entries(app).filter((each) => fits(each, given.system));
+    const { present } = app;
+    if (ways.length === 0 && present !== undefined) {
+        if (await presentOn(context, present, given.machine)) {
+            return { method: undefined, seen: true };
+        }
+        throw noMethod.of(
+            `${name} on ${given.system.os}: it is not on the machine, and it says only how it is seen (\`present:\`): no manager of this build installs it before the pkg provider (L2)`,
+        );
+    }
+    const found = await detected(context, ways, given);
+    const system = { ...given.system, ways: [...given.system.ways, ...found] };
+    const held = given.recorded.get(name) ?? (await globallyHeld(context, ways, found, given));
     const policy = policyOf(name, given.policies);
+    const facts = { held, named: [] as readonly string[], system };
+    let resolution: Resolution | undefined;
     try {
-        return [resolve(name, app, facts, policy).method, false];
+        resolution = resolve(name, app, facts, policy);
     } catch (error) {
         if (declared(error)?.mode !== noManager) {
             throw error;
         }
-        const found = await seenOn(context, app, given);
-        if (found.length === 0) {
-            throw error;
-        }
-        const system = { ...given.system, ways: [...given.system.ways, ...found] };
-        const { method } = resolve(name, app, { ...facts, system }, policy);
-        return [method, found.includes(method.manager)];
     }
+    if (resolution === undefined || resolution.bootstraps) {
+        resolution = resolve(name, app, { ...facts, named: await given.named() }, policy);
+    }
+    const { method, moves } = resolution;
+    return { method, moves, seen: found.includes(method.manager) };
 }
 
 // value: one plugin as the Library gave it: none held, a failure in reading it or choosing its method, or its
@@ -96,6 +199,7 @@ export type Loaded =
           readonly manifest: Manifest;
           readonly method: Method | undefined;
           readonly seen?: boolean;
+          readonly moves?: string | undefined;
           readonly source: string;
       };
 
@@ -119,8 +223,8 @@ export async function loaded(
         return { manifest, method: undefined, source };
     }
     try {
-        const [method, seen] = await resolved(context, name, manifest, given);
-        return { manifest, method, seen, source };
+        const { method, moves, seen } = await resolved(context, name, manifest, given);
+        return { manifest, method, moves, seen, source };
     } catch (error) {
         return { failure: failureOf(error), held: true };
     }
