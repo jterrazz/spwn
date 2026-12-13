@@ -66,6 +66,14 @@ function changedBeside(clone: string): void {
     }
 }
 
+// value: the cause a refused command line said, from the error it printed.
+function causeOf(stdout: string): string {
+    const read: unknown = JSON.parse(stdout);
+    const error: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'error') : undefined;
+    return typeof error === 'object' && error !== null ? String(Reflect.get(error, 'cause')) : '';
+}
+
 // value: the step of `tool` as a plan shows it once a file beside it changed since its install.
 const changedTool =
     /^install tool \(1\.0\) with apt for @fleet\/tool; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
@@ -75,7 +83,7 @@ describe('beside', () => {
     // source's record holds: its plan shows its setting and is applied; a change of only that file, taken by
     // `sources update`, changes the plugin's sum, so the plan marks it changed since its install; and a plugin naming a
     // file its folder does not hold refuses the plan before anything is consented to.
-    test("a plugin of the fleet plans with the file beside it; changing only that file marks it changed; a file its folder lacks refuses the plan", async () => {
+    test('a plugin of the fleet plans with the file beside it; changing only that file marks it changed; a file its folder lacks refuses the plan', async () => {
         // Given - an Ubuntu following @fleet/dev of a fleet whose `tool` keeps config.toml beside its file
         const { engine, place } = await openedOver('linux');
         const made = await started(place);
@@ -105,25 +113,28 @@ describe('beside', () => {
         const ended = await endedWithin(engine);
 
         // Then - planned and applied; marked changed with its new sum; `lost` refused as unfit, by its sentence
-        expect([made, outcome(added), outcome(first), outcome(applied), outcome(updated), ended]).toStrictEqual([
-            [true, true],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            [0, ''],
-            0,
-        ]);
-        expect(doesOf(first.stdout).some((one) => one.includes('install tool (1.0) with apt for @fleet/tool'))).toBe(true);
+        expect([
+            made,
+            outcome(added),
+            outcome(first),
+            outcome(applied),
+            outcome(updated),
+            ended,
+        ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], [0, ''], 0]);
+        expect(
+            doesOf(first.stdout).some((one) =>
+                one.includes('install tool (1.0) with apt for @fleet/tool'),
+            ),
+        ).toBe(true);
         expect([
             outcome(again)[0],
-            doesOf(again.stdout).filter((one) => one.includes(' for @fleet/tool')).every((one) => changedTool.test(one)),
+            doesOf(again.stdout)
+                .filter((one) => one.includes(' for @fleet/tool'))
+                .every((one) => changedTool.test(one)),
             doesOf(again.stdout).some((one) => changedTool.test(one)),
         ]).toStrictEqual([0, true, true]);
-        expect([
-            lost.stdout.includes('plugins.unfit'),
-            lost.stdout.includes(
-                'its file \\"gone.toml\\" is read neither from the store nor from the folder beside the plugin\'s file in its source',
-            ),
-        ]).toStrictEqual([true, true]);
+        expect(causeOf(lost.stdout)).toBe(
+            'plugins.unfit: @fleet/lost: its file "gone.toml" is read neither from the store nor from the folder beside the plugin\'s file in its source, so what it puts on a machine cannot be consented to',
+        );
     }, 240_000);
 });

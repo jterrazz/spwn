@@ -152,7 +152,7 @@ describe('mise', () => {
         ['20.x', 'mise:node@20.11.0'],
         ['220.x, which 22 does not start up to a dot', 'mise:node@220.1.0'],
     ] as const)(
-        "Spwn's file holds node %s, the file pins 22 -> one step at 22.24.0",
+        "the file pins 22 while Spwn's file holds node %s -> one step at 22.24.0",
         async (_does, held) => {
             // Given - an Ubuntu of the world whose mise holds Node at that version from Spwn's own file
             const dev = world('linux', ['mise', held]);
@@ -161,9 +161,9 @@ describe('mise', () => {
             const steps = await planned(dev, { plugins: pinned('22') });
 
             // Then - one step, at the version the pin resolves to
-            expect(typeof steps === 'string' ? steps : steps.map((one) => one.run.at(-1))).toStrictEqual([
-                'node@22.24.0',
-            ]);
+            expect(
+                typeof steps === 'string' ? steps : steps.map((one) => one.run.at(-1)),
+            ).toStrictEqual(['node@22.24.0']);
         },
     );
 

@@ -256,8 +256,7 @@ describe('program', () => {
     // store never falls through to a source; a copy that stands at another commit than its record's gives none, and the
     // commit the record then takes gives the bytes it holds.
     test('a file of a plugin of another source is read beside its file at the commit the record holds, and none by a path that climbs, a link or the store', async () => {
-        // Given - a copy laid by git whose plugin `x` keeps config.toml, a file of `w` beside it, a link in `y`'s folder,
-        // and a carried store whose own `x` keeps no such file
+        // Given - a copy whose `x` keeps config.toml, beside `w`'s file and a link in `y`; a store whose `x` keeps none
         const encoder = new TextEncoder();
         const { above, grounds } = await laidOut(
             new Map([['plugins/x.yaml', encoder.encode("kind: plugin\nsummary: 'X.'\n")]]),
@@ -265,7 +264,7 @@ describe('program', () => {
         const copy = join(grounds.data, 'sources/acme');
         lay(join(copy, 'plugins/x.yaml'), "kind: plugin\nsummary: 'X.'\n");
         lay(join(copy, 'plugins/x/config.toml'), 'answer = 1\n');
-        lay(join(copy, 'plugins/w/secret.toml'), 'not x\'s\n');
+        lay(join(copy, 'plugins/w/secret.toml'), "not x's\n");
         lay(join(copy, 'plugins/y.yaml'), "kind: plugin\nsummary: 'Y.'\n");
         writeFileSync(join(above, 'secret'), 'not his to give\n');
         mkdirSync(join(copy, 'plugins/y'));
@@ -276,7 +275,11 @@ describe('program', () => {
         const first = gitIn(copy, 'rev-parse', 'HEAD');
         const shelf = inProcess();
         const record = sources(shelf);
-        await record.follow(context, { address: 'https://example.com/acme.git', commit: first, name: 'acme' });
+        await record.follow(context, {
+            address: 'https://example.com/acme.git',
+            commit: first,
+            name: 'acme',
+        });
         const beside = program(grounds).beside({ shelf });
 
         // When - each is read for its plugin, then config.toml once the record holds a commit that changed it
@@ -296,11 +299,14 @@ describe('program', () => {
         gitIn(copy, 'commit', '-q', '-am', 'changed');
         const second = gitIn(copy, 'rev-parse', 'HEAD');
         const pinnedFirst = await read('@acme/x', 'config.toml');
-        await record.follow(context, { address: 'https://example.com/acme.git', commit: second, name: 'acme' });
+        await record.follow(context, {
+            address: 'https://example.com/acme.git',
+            commit: second,
+            name: 'acme',
+        });
         const moved = await read('@acme/x', 'config.toml');
 
-        // Then - the plugin's own file is its bytes; a file it does not hold, a path that climbs or hides, a link and the
-        // store's plugin read none; a copy moved from its record's commit reads none, then that commit's bytes
+        // Then - only `x`'s own file at the record's commit is read; every other path, link and the store's none
         expect(seen).toStrictEqual([
             'answer = 1\n',
             undefined,
