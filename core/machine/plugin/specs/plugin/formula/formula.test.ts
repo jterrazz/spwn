@@ -66,7 +66,7 @@ describe('formula', () => {
             // Given - the name of a formula Homebrew's core holds
 
             // When - it is read as a formula's name
-            const read = named('formula', name);
+            const read = named('brew', name);
 
             // Then - it is one
             expect(read).toBe(true);
