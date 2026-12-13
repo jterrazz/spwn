@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { PageModule } from '../modules.ts';
 import { Shell } from '../shell.tsx';
+import { Space } from '../space.tsx';
 import type { ShellView } from '../view.ts';
 import { SHOWN } from './shown.ts';
 
@@ -13,6 +14,11 @@ function Named({ route }: { readonly route: Route }): ReactElement {
 }
 
 const PAGES: readonly PageModule[] = [{ Page: Named, routes: ['overview', 'machines', 'machine'] }];
+
+// value: the visitor presses one key name in braces, so a chord holds its modifier down around the key.
+function chord(modifier: string, key: string): string {
+    return `${modifier}>}${key}{/${modifier}`;
+}
 
 function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
@@ -71,18 +77,28 @@ describe('shell', () => {
         expect(result.html.text).toContain('aria-label="Show the machines of Mac mini"');
     });
 
-    test('Agent and OS say they come later, and open no page', async () => {
-        // Given - Agent pressed
+    test('Agent and OS are closed to a press and say they come later, by their keys', async () => {
+        // Given - the window on the Command post
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
-            await visitor.click(content('Agent'));
+            await visitor.see(heading('overview'));
+        });
+
+        // Then - Machine is the space shown, the two others say soon, each names its key
+        expect(result.html.text).toContain('aria-checked="true" data-sp="machine"');
+        expect(result.html.text).toContain('aria-disabled="true" aria-label="Agent, soon"');
+        expect(result.html.text).toContain('title="Agent · soon (⌘2)"');
+        expect(result.html.text).toContain('title="OS · soon (⌘3)"');
+    });
+
+    test('says in one line why a space that comes later opens nothing', async () => {
+        // Given - the note of Agent open
+        const result = await component.render(<Space note="agent" press={() => undefined} />, async (visitor) => {
             await visitor.see(content('Agents come after the beta.'));
         });
 
-        // Then - both are closed to a press and say so, and the page stays
-        expect(result.html.text).toContain('aria-disabled="true" aria-label="Agent, soon"');
-        expect(result.html.text).toContain('aria-label="OS, soon"');
-        expect(globalThis.location.hash).toBe('#/overview');
+        // Then - the note is a status a reader hears
+        expect(result.html.text).toContain('<div class="spop" role="status">Agents come after the beta.</div>');
     });
 
     test('⌘K and the Find button call the opener they are handed', async () => {
@@ -91,7 +107,7 @@ describe('shell', () => {
         const find = vi.fn<() => void>();
         await component.render(shell(find), async (visitor) => {
             await visitor.see(heading('overview'));
-            await visitor.press('Meta+k');
+            await visitor.press(chord('Meta', 'k'));
             await visitor.click(button('Find or do (⌘K)'));
         });
 
@@ -164,9 +180,9 @@ describe('shell', () => {
             await visitor.click(button('Open the menu'));
             await visitor.see(dialog('Sidebar'));
             await visitor.see(focused(button('Machines')));
-            await visitor.press('Shift+Tab');
-            await visitor.press('Shift+Tab');
-            await visitor.press('Shift+Tab');
+            await visitor.press(chord('Shift', '{Tab}'));
+            await visitor.press(chord('Shift', '{Tab}'));
+            await visitor.press(chord('Shift', '{Tab}'));
             await visitor.see(focused(button('Settings')));
             await visitor.press('Escape');
             await visitor.gone(dialog('Sidebar'));
