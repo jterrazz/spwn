@@ -173,7 +173,7 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 
 // value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
 // `test -x`), one written from the home read under `$HOME`: there when the state holds it as `path:<path>`, the home's
-// written `~/`.
+// written `~/`; and a command the user's PATH finds (`command -v`), there when it holds it as `command:<name>`.
 function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, flag, path] = argv;
     if (program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined) {
@@ -186,6 +186,9 @@ function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         argv[4] !== undefined
     ) {
         return { exit: state.held.has(`path:~/${argv[4]}`) ? 0 : 1, output: '' };
+    }
+    if (program === '/bin/sh' && flag === '-c' && path === 'command -v "$1"' && argv[4] !== undefined) {
+        return { exit: state.held.has(`command:${argv[4]}`) ? 0 : 1, output: '' };
     }
     return undefined;
 }

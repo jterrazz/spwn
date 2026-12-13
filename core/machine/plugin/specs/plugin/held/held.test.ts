@@ -39,6 +39,10 @@ const seen =
 const seenHome =
     "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n        paths: ['~/.local/opt/seen/bin']\n    from:\n        apt: [seen]\n        brew: seen\n";
 
+// value: an app seen by its command on the user's PATH, which apt and Homebrew can each install.
+const seenOnPath =
+    "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n    from:\n        apt: [seen]\n        brew: seen\n";
+
 function errorOf(thrown: unknown): string {
     return thrown instanceof Error ? thrown.message : String(thrown);
 }
@@ -322,6 +326,26 @@ describe('held', () => {
             answered.includes('@fleet/seen'),
             there.ran.includes('/bin/sh -c test -x "$HOME/$1" sh .local/opt/seen/bin/seen'),
             wanted.includes(step),
+        ]).toStrictEqual([0, false, true, true]);
+    });
+
+    // invariant: an app seen by its command alone is looked for on the user's PATH by the shell named from the root,
+    // never a `sh` the PATH finds first, since the probe runs before the owner's consent (plan amendment 204).
+    test('an app seen by its command on the PATH is asked of /bin/sh, and plans nothing where it is', async () => {
+        // Given - a Linux machine whose PATH finds its command, and one whose PATH does not
+        const there = world('linux', { '@fleet/seen': seenOnPath }, ['command:seen']);
+        const absent = world('linux', { '@fleet/seen': seenOnPath });
+
+        // When - it is planned on both
+        const [exit, answered] = await planOf(there, '@fleet/seen');
+        const [, wanted] = await planOf(absent, '@fleet/seen');
+
+        // Then - nothing where it is seen, asked of /bin/sh; apt's step where it is not
+        expect([
+            exit,
+            answered.includes('@fleet/seen'),
+            there.ran.includes('/bin/sh -c command -v "$1" sh seen'),
+            wanted.includes('install seen (1.0) with apt for @fleet/seen'),
         ]).toStrictEqual([0, false, true, true]);
     });
 });
