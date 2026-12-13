@@ -231,7 +231,7 @@ describe('program', () => {
     // invariant: the brick names a plugin by its Library name, and the store the program carries is the source `spwn`:
     // a file of `@spwn/p` is read below `p`'s own folder, and a plugin of another source keeps no file of this store
     // (MF day M1: `@spwn/zed`'s files were looked for under `plugins/@spwn/zed/`, plan amendment 198).
-    test("a file the store keeps for a plugin is read by the plugin's Library name, and none for a plugin of another source", async () => {
+    test("a file the store keeps for a plugin is read by the plugin's Library name, and none of the store for a plugin of another source", async () => {
         // Given - a carried store whose plugin `p` keeps a file
         const encoder = new TextEncoder();
         const { grounds } = await laidOut(
@@ -248,6 +248,68 @@ describe('program', () => {
 
         // Then - the store's own plugin reads its bytes, the other none
         expect([decoder.decode(bytes), other]).toStrictEqual(['{"theme":"dark"}\n', undefined]);
+    });
+
+    // invariant: a file a plugin of another source takes is read from the folder beside the plugin's file in that
+    // source, at the commit the source's record holds, through the door: by its exact path alone, so a path that climbs
+    // or a link names no file and the plugin that takes it is refused before anything is consented to; a plugin of the
+    // store never falls through to a source; a copy that stands at another commit than its record's gives none, and the
+    // commit the record then takes gives the bytes it holds.
+    test('a file of a plugin of another source is read beside its file at the commit the record holds, and none by a path that climbs, a link or the store', async () => {
+        // Given - a copy laid by git whose plugin `x` keeps config.toml, a file of `w` beside it, a link in `y`'s folder,
+        // and a carried store whose own `x` keeps no such file
+        const encoder = new TextEncoder();
+        const { above, grounds } = await laidOut(
+            new Map([['plugins/x.yaml', encoder.encode("kind: plugin\nsummary: 'X.'\n")]]),
+        );
+        const copy = join(grounds.data, 'sources/acme');
+        lay(join(copy, 'plugins/x.yaml'), "kind: plugin\nsummary: 'X.'\n");
+        lay(join(copy, 'plugins/x/config.toml'), 'answer = 1\n');
+        lay(join(copy, 'plugins/w/secret.toml'), 'not x\'s\n');
+        lay(join(copy, 'plugins/y.yaml'), "kind: plugin\nsummary: 'Y.'\n");
+        writeFileSync(join(above, 'secret'), 'not his to give\n');
+        mkdirSync(join(copy, 'plugins/y'));
+        symlinkSync(join(above, 'secret'), join(copy, 'plugins/y/config.toml'));
+        gitIn(copy, 'init', '-q');
+        gitIn(copy, 'add', '-A');
+        gitIn(copy, 'commit', '-q', '-m', 'laid');
+        const first = gitIn(copy, 'rev-parse', 'HEAD');
+        const shelf = inProcess();
+        const record = sources(shelf);
+        await record.follow(context, { address: 'https://example.com/acme.git', commit: first, name: 'acme' });
+        const beside = program(grounds).beside({ shelf });
+
+        // When - each is read for its plugin, then config.toml once the record holds a commit that changed it
+        const read = async (plugin: string, from: string): Promise<string | undefined> => {
+            const bytes = await beside.file(context, plugin, from);
+            return bytes === undefined ? undefined : decoder.decode(bytes);
+        };
+        const seen = [
+            await read('@acme/x', 'config.toml'),
+            await read('@acme/x', 'gone.toml'),
+            await read('@acme/x', '../w/secret.toml'),
+            await read('@acme/x', './config.toml'),
+            await read('@acme/y', 'config.toml'),
+            await read('@spwn/x', 'config.toml'),
+        ];
+        lay(join(copy, 'plugins/x/config.toml'), 'answer = 2\n');
+        gitIn(copy, 'commit', '-q', '-am', 'changed');
+        const second = gitIn(copy, 'rev-parse', 'HEAD');
+        const pinnedFirst = await read('@acme/x', 'config.toml');
+        await record.follow(context, { address: 'https://example.com/acme.git', commit: second, name: 'acme' });
+        const moved = await read('@acme/x', 'config.toml');
+
+        // Then - the plugin's own file is its bytes; a file it does not hold, a path that climbs or hides, a link and the
+        // store's plugin read none; a copy moved from its record's commit reads none, then that commit's bytes
+        expect(seen).toStrictEqual([
+            'answer = 1\n',
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+        ]);
+        expect([pinnedFirst, moved]).toStrictEqual([undefined, 'answer = 2\n']);
     });
 
     // invariant: a plugin and a Machinefile of the owner's own Library are read as the one file of their entry, and a

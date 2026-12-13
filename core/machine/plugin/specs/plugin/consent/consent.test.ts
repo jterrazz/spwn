@@ -155,7 +155,7 @@ describe('consent', () => {
             [
                 2,
                 '',
-                'plugins.unfit: tool: its file "keys" is not read from the store\'s folder, so what it puts on a machine cannot be consented to',
+                'plugins.unfit: tool: its file "keys" is read neither from the store nor from the folder beside the plugin\'s file in its source, so what it puts on a machine cannot be consented to',
             ],
             [],
             [],
