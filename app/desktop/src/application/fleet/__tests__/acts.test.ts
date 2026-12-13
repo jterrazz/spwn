@@ -5,7 +5,7 @@ import type { View } from '../acts.ts';
 import { ENGINE_ACTS } from '../commands.ts';
 import type { Device, Machine } from '../model.ts';
 import { UNSERVED } from '../read.ts';
-import { NB } from '../rules.ts';
+import { NB } from '../said.ts';
 
 const every = (): boolean => true;
 

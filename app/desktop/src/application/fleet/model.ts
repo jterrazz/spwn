@@ -229,7 +229,7 @@ export type Image = {
     readonly size: Served<number>;
     readonly state: ImageState;
     readonly system: string;
-    readonly usedBy: Served<number>;
+    readonly usedBy: Served<readonly string[]>;
 };
 
 export type Permission = {

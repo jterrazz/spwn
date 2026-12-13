@@ -40,7 +40,7 @@ describe('commandOf', () => {
         [call('settings.set', { for: 'all', name: 'network', value: 'Tailnet only' }), 'spwn set network "Tailnet only" --for all'],
         [
             call('settings.set', { for: 'mac-mini', name: 'network', value: 'x', with: 'machines' }),
-            'spwn set network "x" --for mac-mini --with-machines',
+            'spwn set network x --for mac-mini --with-machines',
         ],
         [call('settings.set', { for: 'mac-mini', name: 'awake', value: 'off' }), 'spwn set awake off --for mac-mini'],
         [call('settings.unset', { for: 'web', name: 'network' }), 'spwn unset network --for web'],

@@ -10,11 +10,11 @@ import {
     ghostPose,
     healthOf,
     machineState,
-    NB,
     needsOf,
     resolveLevel,
     stampOf,
 } from '../rules.ts';
+import { NB } from '../said.ts';
 
 // value: noon of a fixed day, read in the clock of the run, and the instants the proofs speak of around it.
 const NOW = Date.parse('2026-12-13T14:00:00');
@@ -207,14 +207,14 @@ describe('the counting rule (UI-SPEC section 3, Health)', () => {
         // When - the rows are counted
         const rows = checkRows(fleet);
 
-        // Then - failing rows first; the programs one row, failing on dev alone
+        // Then - failing rows first, then by area; the programs one row, failing on dev alone
         expect(
             rows.map((row) => [row.key, [...row.fail], [...row.pass], [...row.unread], [...row.machinefiles]]),
         ).toStrictEqual([
-            ['firewall', ['dev'], ['web'], ['cluster'], ['Dev', 'Web']],
             ['programs', ['dev'], ['web'], ['cluster'], ['Dev', 'Web']],
+            ['firewall', ['dev'], ['web'], ['cluster'], ['Dev', 'Web']],
         ]);
-        expect(rows[1]?.name).toBe('Programs at their declared version');
+        expect(rows[0]?.name).toBe('Programs at their declared version');
     });
 
     test('can\'t check stays outside the fraction and is said apart', () => {
