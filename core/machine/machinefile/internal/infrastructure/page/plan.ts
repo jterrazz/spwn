@@ -15,7 +15,8 @@ function counted(steps: number): string {
 
 // invariant: the presenter is pure: it folds what `machinefile.plan` answered into the page of a machine's
 // Machinefile, and says nothing the answer did not give: the file, the digest of the plan, and each step in its order,
-// by its key, what it does and what it runs, an admin step marked. Its head offers Apply on a plan that holds a step:
+// by its key, what it does and what it runs, an admin step marked, then what the plan leaves undone and why, by its
+// key, when it says any. Its head offers Apply on a plan that holds a step:
 // made on the machine the plan is of, it hands back the digest of this very plan as `seen` and asks a yes, so the
 // engine runs that plan or nothing, and refuses it once the plan is no longer the one shown.
 export function plan(answer: string): Document {
@@ -27,6 +28,10 @@ export function plan(answer: string): Document {
         step.root === true
             ? badge({ text: 'Admin', tone: warn })
             : badge({ text: 'User', tone: plain }),
+    ]);
+    const notes = (read.notes ?? []).map((note) => [
+        text({ text: note.key }),
+        text({ text: note.says }),
     ]);
     const file = text({ text: read.file });
     const digest = text({ text: read.digest });
@@ -58,6 +63,9 @@ export function plan(answer: string): Document {
                 rows,
                 title: 'Steps',
             }),
+            ...(notes.length === 0
+                ? []
+                : [table({ columns: ['Key', 'Says'], rows: notes, title: 'Left undone' })]),
         ],
         says: `${read.file} · ${counted(read.steps.length)}`,
     });

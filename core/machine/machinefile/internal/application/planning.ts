@@ -3,7 +3,7 @@ import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Step as Shown } from '../../contract/documents.ts';
+import type { Note, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared, Sum } from '../domain/machinefile.ts';
@@ -20,6 +20,7 @@ export type Keyed = {
     readonly held: boolean;
     readonly steps: readonly Step[];
     readonly removes: readonly Step[];
+    readonly notes?: readonly string[];
     readonly carry?: Prepared['carry'];
     readonly recorded?: string;
 };
@@ -39,6 +40,12 @@ export function flat(keys: readonly Keyed[]): readonly Planned[] {
         ...k.steps.map((step) => ({ key: k.key, removes: false, step })),
         ...k.removes.map((step) => ({ key: k.key, removes: true, step })),
     ]);
+}
+
+// value: what the keys' plans leave undone and why, each by its key, in the order of the plan; none when they say none.
+export function noted(keys: readonly Keyed[]): { readonly notes?: readonly Note[] } {
+    const notes = keys.flatMap((k) => (k.notes ?? []).map((says) => ({ key: k.key, says })));
+    return notes.length === 0 ? {} : { notes };
 }
 
 export function shown(steps: readonly Planned[]): readonly Shown[] {
@@ -135,6 +142,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
         ...k,
         removes: plan.removes.flatMap((removal) => [...removal.steps]),
         steps: [...plan.steps],
+        ...(plan.notes === undefined || plan.notes.length === 0 ? {} : { notes: [...plan.notes] }),
         ...(plan.carry === undefined ? {} : { carry: plan.carry }),
         ...(answered === undefined ? {} : { recorded: answered }),
     };

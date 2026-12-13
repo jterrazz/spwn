@@ -36,6 +36,9 @@ export type AsRoot = (context: Context, admin: Step) => Promise<Ran>;
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
+    // value: what the plan leaves undone and why, each a sentence shown beside the steps: never run, never counted as a
+    // step, so a machine whose plan holds notes alone is what its file declares.
+    readonly notes?: readonly string[];
     // invariant: it carries out the steps it was prepared with and no other, in their order, the removals after, and
     // runs an admin step only through root, which the core hands it holding the one authorization of the whole plan. It
     // answers each step that ran, in order; an error stops it, and what ran before is answered with it.

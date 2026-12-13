@@ -1,4 +1,4 @@
-api: 38
+api: 39
 
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
@@ -711,8 +711,8 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 38;
-    = 38
+export declare const api = 39;
+    = 39
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
@@ -855,6 +855,7 @@ export type Phase = 'apply' | 'boot' | 'image';
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
+    readonly notes?: readonly string[];
     readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
         readonly Carried[],
         Error | undefined

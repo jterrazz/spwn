@@ -40,7 +40,7 @@ import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { due, hourOf, rfc3339 } from './night.ts';
-import { errorOf, flat, moves, ownersOf, planned, shown } from './planning.ts';
+import { errorOf, flat, moves, noted, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
 
@@ -52,8 +52,7 @@ export class Machinefiles {
     readonly #owners: Owners;
     readonly #root: Root | undefined;
 
-    // invariant: a key is found by its name among the keys the program was given, and no name is written in this
-    // brick.
+    // invariant: a key is found by its name among the keys the program was given; no name is written in this brick.
     constructor(files: Files, keys: readonly Key[], root: Root | undefined) {
         this.#files = files;
         this.#owners = ownersOf(keys);
@@ -71,6 +70,7 @@ export class Machinefiles {
             machine: machine.name(),
             file,
             steps: shown(every),
+            ...noted(keys),
             digest: digest({ machine: machine.name(), file }, every, 'plan', pins),
         };
     }
