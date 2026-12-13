@@ -1,0 +1,91 @@
+@font-face {
+    font-family: 'Geist';
+    src: url('./fonts/geist-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Geist Mono';
+    src: url('./fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+}
+
+:root {
+    color-scheme: dark;
+    --desk: #000;
+    --s0: #0a0a0a;
+    --s1: #0a0a0a;
+    --s2: #1a1a1a;
+    --s3: #262626;
+    --hair: rgb(255 255 255 / 8%);
+    --edge: rgb(255 255 255 / 14%);
+    --strong: rgb(255 255 255 / 30%);
+    --lit: rgb(255 255 255 / 9%);
+    --t1: #ededed;
+    --t2: #a1a1a1;
+    --t3: #8f8f8f;
+    --t4: #666;
+    --ok: #3dd68c;
+    --warn: #ffb224;
+    --bad: #ff6166;
+    --busy: #52a8ff;
+    --k1: #bf397a;
+    --k2: #0a72da;
+    --k3: #00adba;
+    --k4: #8e51c7;
+    --rest: #8f8f8f;
+    --acc: #ededed;
+    --onacc: #0a0a0a;
+    --place: #8577ff;
+    --press: #d4d4d4;
+    --scrim: rgb(0 0 0 / 66%);
+    --font: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --mono: 'Geist Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+    --f-label: 12px/16px var(--font);
+    --f-body: 13px/20px var(--font);
+    --f-title: 600 14px/20px var(--font);
+    --f-verdict: 600 20px/28px var(--font);
+    --f-page: 600 24px/32px var(--font);
+    --f-fig: 600 28px/32px var(--font);
+    --f-mono: 12px/16px var(--mono);
+    --sp1: 4px;
+    --sp2: 8px;
+    --sp3: 12px;
+    --sp4: 16px;
+    --sp5: 24px;
+    --sp6: 32px;
+    --sp7: 48px;
+    --gutter: var(--sp6);
+    --gap: var(--sp4);
+    --stack: var(--sp6);
+    --row: 44px;
+    --row2: 56px;
+    --pill: 20px;
+    --ctl-sm: 24px;
+    --ctl: 32px;
+    --nav-row: 32px;
+    --tab: 40px;
+    --head: 52px;
+    --tab-h: 36px;
+    --g2: 2px;
+    --r-ctl: 6px;
+    --r-row: 8px;
+    --r-tab: 10px;
+    --r-card: 12px;
+    --r-pill: 999px;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --slide: 0.34s cubic-bezier(0.3, 1.25, 0.5, 1);
+    --pitch: 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 720px) {
+    :root {
+        --gutter: var(--sp4);
+        --stack: var(--sp5);
+    }
+}

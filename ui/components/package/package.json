@@ -6,7 +6,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./components.css": "./src/components.css"
+        "./components.css": "./src/components.css",
+        "./graphite.css": "./src/graphite/graphite.css"
     },
     "scripts": {
         "test": "vitest --run"
