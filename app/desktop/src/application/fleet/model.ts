@@ -1,0 +1,260 @@
+import type { Served } from './read.ts';
+
+export type System = 'linux' | 'macos';
+
+// value: whether a device answers over the tailnet.
+export type Reach = 'away' | 'ok';
+
+// value: how long a machine is kept: by the owner, until its upkeep deletes it, or always running.
+export type Life = 'always on' | 'kept' | 'temporary';
+
+// value: a machine's power as its source says it: running, stopped, starting while a spawn boots, or the engine's own
+// value: word for any other.
+export type Power = string;
+
+// value: whether a machine's agent answers.
+export type Agent = 'ok' | 'silent';
+
+// value: one virtual machine of a device: the facts every source serves (id, name, device, power), then the ones only
+// value: some do.
+export type Machine = {
+    readonly address: Served<string>;
+    readonly agent: Served<Agent>;
+    readonly colour: Served<string>;
+    readonly cpu: Served<number>;
+    readonly cpus: Served<number>;
+    readonly device: string;
+    readonly disk: Served<number>;
+    readonly diskFree: Served<number>;
+    readonly id: string;
+    readonly ip: Served<string>;
+    readonly life: Served<Life>;
+    readonly machinefile: Served<string>;
+    readonly memory: Served<number>;
+    readonly name: string;
+    readonly power: Power;
+    readonly purpose: Served<string>;
+    readonly system: Served<System>;
+    readonly up: Served<string>;
+    readonly user: Served<string>;
+};
+
+// value: one computer of the owner's that runs Spwn, with its machines; a paired device's machines are unserved while
+// value: no call reaches them.
+export type Device = {
+    readonly address: Served<string>;
+    readonly cpu: Served<number>;
+    readonly cpus: Served<number>;
+    readonly disk: Served<number>;
+    readonly diskFree: Served<number>;
+    readonly id: string;
+    readonly kept: Served<number>;
+    readonly lastSeen: Served<number>;
+    readonly local: boolean;
+    readonly machinefile: Served<string>;
+    readonly machines: Served<readonly Machine[]>;
+    readonly memory: Served<number>;
+    readonly model: Served<string>;
+    readonly name: string;
+    readonly purpose: Served<string>;
+    readonly reach: Served<Reach>;
+    readonly system: Served<System>;
+    readonly up: Served<string>;
+    readonly user: Served<string>;
+    readonly version: Served<string>;
+};
+
+// value: when a need is to be met: now, soon, or it can wait.
+export type Band = 'now' | 'wait' | 'will';
+
+// value: a call as the engine names it, with its inputs by name.
+export type Call = {
+    readonly inputs: Readonly<Record<string, readonly string[] | string>>;
+    readonly name: string;
+};
+
+// value: how a need is met: a verb that runs a call (always confirmed), a page that answers it, or a place where the
+// value: owner fixes it himself.
+export type Resolution =
+    | { readonly call: Call; readonly kind: 'act'; readonly verb: Served<string> }
+    | { readonly kind: 'go'; readonly route: string; readonly verb: string }
+    | { readonly kind: 'place'; readonly where: string };
+
+// value: one thing that needs the owner: its band, the machine it is about (none for the fleet), its verdict and its
+// value: sentence, how it is met, and at most one alternative link.
+export type Need = {
+    readonly alternative?: { readonly label: string; readonly route: string };
+    readonly band: Band;
+    readonly id: string;
+    readonly machine?: string;
+    readonly resolution: Resolution;
+    readonly sentence: string;
+    readonly text: string;
+};
+
+export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
+
+// value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
+export type Fix =
+    | { readonly tab?: string; readonly where: string }
+    | { readonly verb: string };
+
+// value: one declared setting of a machine's Machinefile and what its check found.
+export type Check = {
+    readonly area: string;
+    readonly at: number;
+    readonly check: string;
+    readonly fix: Fix;
+    readonly have: string;
+    readonly id: string;
+    readonly name: string;
+    readonly state: CheckState;
+    readonly want: string;
+};
+
+// value: a program that differs from its declared version, and what applying does to it.
+export type Drift = {
+    readonly have: string;
+    readonly kind: 'Install' | 'Update';
+    readonly name: string;
+    readonly want: string;
+};
+
+// value: a program installed by hand that the Machinefile does not declare.
+export type Extra = { readonly have: string; readonly name: string };
+
+// value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
+// value: checks, the programs that differ and the ones installed by hand.
+export type MachineMachinefile = {
+    readonly checks: Served<readonly Check[]>;
+    readonly drift: Served<readonly Drift[]>;
+    readonly extras: Served<readonly Extra[]>;
+    readonly file: Served<string>;
+    readonly machine: string;
+    readonly matches: Served<boolean>;
+    readonly refused?: string;
+    readonly source: Served<string>;
+};
+
+// value: the checks of one machine, as the Health matrix counts them.
+export type MachineChecks = {
+    readonly checks: readonly Check[];
+    readonly device: string;
+    readonly machine: string;
+    readonly machinefile: string;
+};
+
+export type RuleKind = 'Blocks' | 'Reports' | 'Takes action';
+
+export type RuleRun = {
+    readonly at: number;
+    readonly count: number;
+    readonly failed?: number;
+    readonly retried?: number;
+};
+
+export type Rule = {
+    readonly kind: RuleKind;
+    readonly last: RuleRun | undefined;
+    readonly on: boolean;
+    readonly sentence: string;
+};
+
+export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
+
+export type JournalEntry = {
+    readonly at: number;
+    readonly duration: number;
+    readonly night: boolean;
+    readonly result?: 'retried';
+    readonly rule?: number;
+    readonly what: string;
+    readonly where: string;
+    readonly who: string;
+};
+
+// value: one Machinefile of the Library: what every source serves (its id, name, sentence, source and kind), then what
+// value: only the fixture invents.
+export type LibraryEntry = {
+    readonly accounts: Served<readonly (readonly [id: string, name: string])[]>;
+    readonly disk: Served<number>;
+    readonly file: Served<string>;
+    readonly folders: Served<readonly string[]>;
+    readonly guardrails: Served<readonly string[]>;
+    readonly icon: Served<string>;
+    readonly id: string;
+    readonly kind: string;
+    readonly licence: Served<string | undefined>;
+    readonly life: Served<Life>;
+    readonly memory: Served<number>;
+    readonly name: string;
+    readonly programs: Served<readonly (readonly [name: string, version: string])[]>;
+    readonly proof: Served<'preview' | 'proven' | 'yours'>;
+    readonly sentence: string;
+    readonly shipped: Served<boolean>;
+    readonly source: string;
+    readonly system: Served<System>;
+    readonly tags: Served<readonly string[]>;
+    readonly work: Served<readonly (readonly [id: string, name: string, want: string, check: string])[]>;
+};
+
+// value: the values of one extension at each level: all machines, a device and its machines, one machine.
+export type Levels = {
+    readonly all?: string;
+    readonly devices: Readonly<Record<string, string>>;
+    readonly machines: Readonly<Record<string, string>>;
+};
+
+export type Extension = {
+    readonly deviceOnly: boolean;
+    readonly icon: string;
+    readonly id: string;
+    readonly levels: Served<Levels>;
+    readonly name: string;
+    readonly summary: string;
+    readonly tab: boolean;
+};
+
+export type Metric = 'cpu' | 'memory';
+
+export type Span = '1h' | '24h' | '6m';
+
+// value: a usage series: its bars, oldest first, and the top of its scale.
+export type Series = { readonly bars: readonly number[]; readonly max: number };
+
+export type ImageState = 'absent' | 'fetching' | 'here' | 'older';
+
+export type Image = {
+    readonly name: string;
+    readonly size: Served<number>;
+    readonly state: ImageState;
+    readonly system: string;
+    readonly usedBy: Served<number>;
+};
+
+export type Permission = {
+    readonly name: string;
+    readonly reason: string;
+    readonly required: boolean;
+    readonly state: string;
+};
+
+// value: one step of an operation: its name, and how long it usually takes when the source knows.
+export type OperationStep = { readonly name: string; readonly usual: Served<number> };
+
+// value: an act that lasts: its target, its label while it runs, the word said when it ends, its steps, the step it is
+// value: on, when it started and when that step started, when it ended, what the live line said, and whether it may be
+// value: cancelled.
+export type Operation = {
+    readonly cancellable: boolean;
+    readonly ended?: number;
+    readonly id: string;
+    readonly label: string;
+    readonly said?: string;
+    readonly spawn: boolean;
+    readonly started: number;
+    readonly step: number;
+    readonly stepStarted: number;
+    readonly steps: readonly OperationStep[];
+    readonly target: string;
+};
