@@ -231,6 +231,100 @@
             "type": "object",
             "x-spwn-role": "effect"
         },
+        "mcp": {
+            "description": "The MCP servers it gives each assistant of the command line on the machine, each pinned to one version and written into that assistant's own configuration.",
+            "items": {
+                "additionalProperties": false,
+                "allOf": [
+                    {
+                        "oneOf": [
+                            {
+                                "required": ["npm"]
+                            },
+                            {
+                                "required": ["uvx"]
+                            },
+                            {
+                                "required": ["url"]
+                            }
+                        ]
+                    }
+                ],
+                "description": "One MCP server given to each assistant of the command line on the machine, pinned to one version.",
+                "properties": {
+                    "args": {
+                        "description": "The words given to the package after its name.",
+                        "items": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "x-spwn-role": "effect"
+                    },
+                    "name": {
+                        "description": "The name each assistant finds it by.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "npm": {
+                        "description": "The package of npm `npx` starts, at its exact version.",
+                        "pattern": "^(@[a-z0-9][\\w.-]*/)?[a-z0-9][\\w.-]*@\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.-]+)?$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "secrets": {
+                        "description": "The secrets it is started with, each from an account of the machine; a machine without one of them is not given the server.",
+                        "items": {
+                            "additionalProperties": false,
+                            "description": "A secret a server is started with: named, never written.",
+                            "properties": {
+                                "account": {
+                                    "description": "The account of the machine whose grant gives it, as `accounts:` of the Machinefile names it.",
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "type": "string",
+                                    "x-spwn-role": "link"
+                                },
+                                "env": {
+                                    "description": "The variable of its environment the server reads it from.",
+                                    "pattern": "^[A-Z][A-Z0-9_]*$",
+                                    "type": "string",
+                                    "x-spwn-role": "effect"
+                                }
+                            },
+                            "required": ["env", "account"],
+                            "type": "object"
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "x-spwn-role": "effect"
+                    },
+                    "summary": {
+                        "description": "One sentence, which tells what it gives.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "url": {
+                        "description": "The address of a remote server, over https.",
+                        "pattern": "^https://[^\\s/@?#]+(/[^\\s]*)?$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "uvx": {
+                        "description": "The package of PyPI `uvx` starts, at its exact version.",
+                        "pattern": "^[A-Za-z0-9][\\w.-]*@\\d+(\\.\\d+)*([a-z0-9.+-]*)$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    }
+                },
+                "required": ["name", "summary"],
+                "type": "object",
+                "x-spwn-rules": ["args-started", "one-bearer"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
         "permissions": {
             "description": "What the plugin needs granted in the machine, asked for when it is installed.",
             "items": {
@@ -384,6 +478,18 @@
                         "additionalProperties": false,
                         "description": "Where the skill is taken from, when the plugin does not hold it.",
                         "properties": {
+                            "commit": {
+                                "description": "The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.",
+                                "pattern": "^[0-9a-f]{40}$",
+                                "type": "string",
+                                "x-spwn-role": "link"
+                            },
+                            "path": {
+                                "description": "The folder of the repository that holds its `SKILL.md`.",
+                                "pattern": "^[\\w.-]+(/[\\w.-]+)*$",
+                                "type": "string",
+                                "x-spwn-role": "link"
+                            },
                             "repo": {
                                 "description": "The repository that holds the skill.",
                                 "pattern": "^[\\w.-]+/[\\w.-]+$",
@@ -391,7 +497,7 @@
                                 "x-spwn-role": "link"
                             }
                         },
-                        "required": ["repo"],
+                        "required": ["repo", "path", "commit"],
                         "type": "object",
                         "x-spwn-role": "link"
                     },

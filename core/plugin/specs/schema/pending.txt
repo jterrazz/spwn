@@ -1,12 +1,7 @@
-plugin summary wrong-type
-plugin summary missing
-plugin internal wrong-type
 plugin provides wrong-type
-plugin provides empty
 plugin provides twice
 plugin provides does-not-fit
 plugin provides effect
-plugin requires empty
 plugin requires twice
 plugin requires does-not-fit
 plugin permissions wrong-type
@@ -118,3 +113,7 @@ plugin service.cookies.names absent
 plugin service.cookies.names empty
 plugin service.cookies.names empty-text
 plugin service.cookies.names effect
+plugin mcp effect
+plugin mcp.args effect
+plugin mcp.secrets effect
+plugin mcp.secrets.env effect

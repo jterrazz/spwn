@@ -15,14 +15,14 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
-import { service, setting, skill } from './contents.ts';
-import type { Service, Setting, Skill } from './contents.ts';
+import { server, service, setting, skill } from './contents.ts';
+import type { Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, From, Manager, Present, Script, Scripted } from './app.ts';
-export type { Cookies, File, Service, Setting, Skill, Source } from './contents.ts';
+export type { Cookies, File, Secret, Server, Service, Setting, Skill, Source } from './contents.ts';
 
 function written(fault: Fault, what: string): string {
     return `its ${what} ${quoted(fault.text)} is not named in lowercase letters, digits and dashes`;
@@ -63,6 +63,7 @@ export type Manifest = {
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly skills?: readonly Skill[];
+    readonly mcp?: readonly Server[];
     readonly service?: Service;
     readonly summary: string;
     readonly internal: boolean;
@@ -70,6 +71,7 @@ export type Manifest = {
 
 const settings: Type<readonly Setting[]> = list(setting);
 const skills: Type<readonly Skill[]> = list(skill);
+const servers: Type<readonly Server[]> = list(server);
 
 const plugin: Type<Manifest> = object(
     'a plugin',
@@ -109,6 +111,11 @@ const plugin: Type<Manifest> = object(
             effect,
         ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
+        mcp: optional(
+            servers,
+            "The MCP servers it gives each assistant of the command line on the machine, each pinned to one version and written into that assistant's own configuration.",
+            effect,
+        ),
         service: optional(
             maybe(service),
             'One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.',
@@ -119,8 +126,9 @@ const plugin: Type<Manifest> = object(
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
+        (given.mcp ?? []).length === 0 &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, skills, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('service-provides', 'service', (given) =>
