@@ -15,17 +15,29 @@ use tauri::State;
 
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
 // the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
-// Images lists and its sheet New machine offers (plan amendment 140 (a)), and the plan an install's sheet shows before
-// its word (plan amendments 143 (b) and 146).
-pub const ASKED: [&str; 8] = [
+// Images lists and its sheet New machine offers (plan amendment 140 (a)), the plan an install's sheet shows before
+// its word (plan amendments 143 (b) and 146), and the fleet reads the graphite window draws its pages from, each a
+// read of the engine that changes nothing (UI-4).
+pub const ASKED: [&str; 19] = [
+    "devices.list",
+    "devices.show",
     "engine.judge",
     "engine.status",
+    "extensions.list",
     "hypervisor.show",
     "images.list",
+    "library.list",
+    "machinefile.list",
+    "machines.list",
+    "machines.show",
+    "machines.watch",
     "navigation.read",
+    "needs.list",
     "pages.list",
     "pages.read",
+    "permissions.list",
     "plugins.plan",
+    "settings.show",
 ];
 
 // value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two
