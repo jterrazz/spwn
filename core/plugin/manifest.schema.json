@@ -53,6 +53,33 @@
                             "type": "string",
                             "x-spwn-role": "effect"
                         },
+                        "mise": {
+                            "description": "The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "pkg": {
+                            "additionalProperties": false,
+                            "description": "The installer package of macOS that installs it, pinned by its sum, run as root.",
+                            "properties": {
+                                "sha256": {
+                                    "description": "The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.",
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-spwn-role": "effect"
+                                },
+                                "url": {
+                                    "description": "The address the package is fetched from: https, with no password and no space.",
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-spwn-role": "effect"
+                                }
+                            },
+                            "required": ["url", "sha256"],
+                            "type": "object",
+                            "x-spwn-role": "effect"
+                        },
                         "script": {
                             "description": "The scripts that install it, one per system they name; two for one system are refused.",
                             "items": {
@@ -218,7 +245,7 @@
                 "keys": {
                     "description": "The keys of `from:` it answers to.",
                     "items": {
-                        "enum": ["apt", "brew", "cask", "bun", "uv"],
+                        "enum": ["apt", "brew", "cask", "bun", "uv", "mise"],
                         "type": "string"
                     },
                     "minItems": 1,
