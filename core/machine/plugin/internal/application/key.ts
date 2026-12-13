@@ -72,7 +72,7 @@ async function carriedOut(
     machine: Machine,
     plan: Plan & { readonly root: AsRoot },
 ): Promise<readonly [readonly Done[], Error | undefined]> {
-    const [refresh, rest] = lists(plan.installs.filter((act) => act.said !== true));
+    const [refresh, rest] = lists(plan.installs);
     consented(context, rest);
     asked(context, rest);
     const acts = [...plan.installs, ...plan.removes];
@@ -179,7 +179,8 @@ type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] }
 // `plugins.root-unsupervised`, which the Machinefile reads along its chain. Asked to take back, a key takes back only
 // a plugin a record of the machine holds, only what that record says its install added, and never one the file still
 // wants, by either key, or one a plugin it still wants requires; a plugin both records list, the file names under
-// neither, is taken back once, by the key `plugins`.
+// neither, is taken back once, by the key `plugins`. What the plan only says, a skill or an MCP server left and why, is
+// one of its notes, never a step, so a machine where nothing else differs plans nothing.
 export async function prepare(
     context: Context,
     handed: Handed,
@@ -213,7 +214,9 @@ export async function prepare(
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
-        installs: refreshed(planned.acts.filter((act) => !theirs.includes(act.plugin))),
+        installs: refreshed(
+            planned.acts.filter((act) => act.said !== true && !theirs.includes(act.plugin)),
+        ),
         removes: taking.acts,
         removing: taking.records,
     };
@@ -232,6 +235,9 @@ export async function prepare(
             }))
             .filter((removal) => removal.steps.length > 0),
         steps: plan.installs.map((act) => act.step),
+        notes: planned.acts
+            .filter((act) => act.said === true && !theirs.includes(act.plugin))
+            .map((act) => act.step.does()),
     };
     return { dropped, plan: prepared };
 }

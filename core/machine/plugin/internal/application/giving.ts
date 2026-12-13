@@ -3,7 +3,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { isSaid } from '../domain/agented.ts';
-import { agents, agentsOf } from '../domain/agents.ts';
+import type { Given } from '../domain/agented.ts';
+import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
 import type { Library } from './gateway/gateway.ts';
 import type { Act } from './planning.ts';
@@ -47,13 +48,16 @@ async function providedOf(
     return provided;
 }
 
-// value: the acts of a plugin's steps, a line that only says marked so, which the carry runs nothing for.
-function acted(plugin: string, steps: readonly Act['step'][]): readonly Act[] {
-    return steps.map((step) => ({
+// value: the acts of a plugin's steps: a line that only says marked so, which no carry runs and no plan counts as a
+// step, and one that writes again otherwise what Spwn placed before marked with what it writes now, which runs only on
+// the word given to the day's apply (`consented`).
+function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
+    return steps.map(({ changed, step }) => ({
         fetched: false,
         plugin,
         step,
         ...(isSaid(step) ? { said: true as const } : {}),
+        ...(changed === undefined ? {} : { changed }),
     }));
 }
 
@@ -90,7 +94,12 @@ export async function agentActs(
     return carrying.flatMap((one) =>
         acted(
             one.name,
-            agentSteps(one.name, one.manifest, { accounts, agents: found, home: seen }),
+            agentSteps(one.name, one.manifest, {
+                accounts,
+                agents: found,
+                home: seen,
+                unserved: unservedOf(provided),
+            }),
         ),
     );
 }
@@ -118,6 +127,9 @@ export async function agentTakings(
     const manifests = read.map((one) => one.manifest);
     const home = await homeOf(context, machine, pathsOf(manifests, agents));
     return read.flatMap((one) =>
-        acted(one.name, agentRemovals(one.name, one.manifest, { agents, home })),
+        acted(
+            one.name,
+            agentRemovals(one.name, one.manifest, { agents, home }).map((step) => ({ step })),
+        ),
     );
 }

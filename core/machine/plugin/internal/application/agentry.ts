@@ -1,24 +1,27 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Manifest, Server, Skill } from '../../../../plugin/manifest.ts';
+import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import {
     blocksServer,
-    entersServer,
     markOf,
     placeOf,
     placesSkill,
+    plain,
+    replacing,
     says,
     skillMark,
     unentersServer,
     unplacesSkill,
 } from '../domain/agented.ts';
-import { blockIn, entryOf, ledgerOf, ownedElsewhere, tomlBody } from '../domain/agents.ts';
+import type { Given } from '../domain/agented.ts';
+import { blockIn, ledgerOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
+import { parsed, serverSteps } from './serving.ts';
 
 // value: what the home holds at a path asked: a file and its text, a folder, or nothing.
-type Seen = { readonly kind: 'dir' | 'file' | 'none'; readonly text: string };
+export type Seen = { readonly kind: 'dir' | 'file' | 'none'; readonly text: string };
 
 // value: what one read of the home answered: each path asked, and whether `jq` is on the PATH.
 export type Home = { readonly at: ReadonlyMap<string, Seen>; readonly jq: boolean };
@@ -83,38 +86,19 @@ export function pathsOf(
     return paths;
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-// value: a JSON file of the home read as an object: an absent or empty file is an empty one, and a file that holds no
-// object is none.
-function parsed(seen: Seen | undefined): Readonly<Record<string, unknown>> | undefined {
-    if (seen?.kind !== 'file' || seen.text.trim() === '') {
-        return {};
-    }
-    try {
-        const value: unknown = JSON.parse(seen.text);
-        return isRecord(value) ? value : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-function same(one: unknown, other: unknown): boolean {
-    return JSON.stringify(one) === JSON.stringify(other);
-}
-
-// invariant: a skill is placed for an agent where its folder is absent or holds Spwn's mark of another commit; one
-// that holds the mark of this commit plans nothing; a folder without the mark is the owner's, left, and the plan says
-// so. A skill the plugin holds itself, with no `from`, is placed by nothing yet, and the plan says so.
-function skillSteps(plugin: string, agent: Agent, skill: Skill, home: Home): readonly Step[] {
+// invariant: a skill is placed for an agent where its folder is absent or holds Spwn's mark of another commit, the
+// latter a change of what Spwn placed, marked so; one that holds the mark of this commit plans nothing; a folder without
+// the mark is the owner's, left, and the plan says so. A skill the plugin holds itself, with no `from`, is placed by
+// nothing yet, and the plan says so.
+function skillSteps(plugin: string, agent: Agent, skill: Skill, home: Home): readonly Given[] {
     const { from } = skill;
     if (from === undefined) {
         return [
-            says(
-                plugin,
-                `the skill ${skill.name} names no repository it is taken from, so nothing places it`,
+            plain(
+                says(
+                    plugin,
+                    `the skill ${skill.name} names no repository it is taken from, so nothing places it`,
+                ),
             ),
         ];
     }
@@ -122,146 +106,54 @@ function skillSteps(plugin: string, agent: Agent, skill: Skill, home: Home): rea
     const folder = home.at.get(place);
     const mark = home.at.get(`${place}/${skillMark}`);
     if (mark?.kind === 'file') {
-        return mark.text.trim() === markOf(from) ? [] : [placesSkill(plugin, agent, skill, from)];
+        return mark.text.trim() === markOf(from)
+            ? []
+            : [{ changed: markOf(from), step: replacing(placesSkill(plugin, agent, skill, from)) }];
     }
     if (folder !== undefined && folder.kind !== 'none') {
         return [
-            says(
-                plugin,
-                `~/${place} is the owner's, with no mark of Spwn's: the skill ${skill.name} is not placed for ${agent.command}`,
+            plain(
+                says(
+                    plugin,
+                    `~/${place} is the owner's, with no mark of Spwn's: the skill ${skill.name} is not placed for ${agent.command}`,
+                ),
             ),
         ];
     }
-    return [placesSkill(plugin, agent, skill, from)];
-}
-
-// value: the accounts a server needs that the machine does not have.
-function missing(server: Server, accounts: ReadonlySet<string>): readonly string[] {
-    return (server.secrets ?? []).map((one) => one.account).filter((one) => !accounts.has(one));
-}
-
-function jsonSteps(plugin: string, agent: Agent, server: Server, home: Home): readonly Step[] {
-    const config = parsed(home.at.get(agent.config));
-    const ledger = parsed(home.at.get(ledgerOf(agent)));
-    if (config === undefined || ledger === undefined) {
-        return [
-            says(
-                plugin,
-                `~/${agent.config} is no JSON object Spwn can read, so the MCP server ${server.name} is not written for ${agent.command}`,
-            ),
-        ];
-    }
-    if (!home.jq) {
-        return [
-            says(
-                plugin,
-                `the machine has no \`jq\`, which writes the MCP server ${server.name} into ~/${agent.config}: a plugin that provides \`jq\` brings it`,
-            ),
-        ];
-    }
-    return entered(plugin, agent, server, { config, ledger });
-}
-
-// invariant: an entry as Spwn writes it now, under a key the ledger says it wrote or under none, plans nothing when
-// the file and the ledger both hold it; one the file holds otherwise than the ledger says is the owner's.
-function entered(
-    plugin: string,
-    agent: Agent,
-    server: Server,
-    read: {
-        readonly config: Readonly<Record<string, unknown>>;
-        readonly ledger: Readonly<Record<string, unknown>>;
-    },
-): readonly Step[] {
-    const now = entryOf(agent, server);
-    const held = read.config[agent.key];
-    const current = isRecord(held) ? held[server.name] : undefined;
-    const before = read.ledger[server.name];
-    if (current !== undefined && same(current, now) && same(before, now)) {
-        return [];
-    }
-    if (current !== undefined && !same(current, before) && !same(current, now)) {
-        return [
-            says(
-                plugin,
-                `~/${agent.config} holds an MCP server ${server.name} of the owner's: it is left, and Spwn's is not written for ${agent.command}`,
-            ),
-        ];
-    }
-    return [
-        entersServer(plugin, agent, server.name, {
-            before: current === undefined ? null : before,
-            now,
-        }),
-    ];
-}
-
-function tomlSteps(plugin: string, agent: Agent, server: Server, home: Home): readonly Step[] {
-    const seen = home.at.get(agent.config);
-    const text = seen?.kind === 'file' ? seen.text : '';
-    if (ownedElsewhere(text, server.name)) {
-        return [
-            says(
-                plugin,
-                `~/${agent.config} holds an MCP server ${server.name} of the owner's: it is left, and Spwn's is not written for ${agent.command}`,
-            ),
-        ];
-    }
-    const body = tomlBody(server);
-    return blockIn(text, server.name) === body
-        ? []
-        : [blocksServer(plugin, agent, server.name, body)];
-}
-
-// invariant: a server is written into each agent's own configuration, by its key in a JSON file or between Spwn's
-// markers in a TOML one; a server whose secret comes from an account the machine does not have is given to no agent,
-// and the plan says so. Its secrets are written as references to the variables that hold them, never as values.
-function serverSteps(
-    plugin: string,
-    server: Server,
-    given: {
-        readonly agents: readonly Agent[];
-        readonly home: Home;
-        readonly accounts: ReadonlySet<string>;
-    },
-): readonly Step[] {
-    const lacking = missing(server, given.accounts);
-    if (lacking.length > 0) {
-        return [
-            says(
-                plugin,
-                `the MCP server ${server.name} is skipped: this machine has no account ${lacking.join(', ')} to give its secret`,
-            ),
-        ];
-    }
-    return given.agents.flatMap((agent) =>
-        agent.format === 'json'
-            ? jsonSteps(plugin, agent, server, given.home)
-            : tomlSteps(plugin, agent, server, given.home),
-    );
+    return [plain(placesSkill(plugin, agent, skill, from))];
 }
 
 // invariant: a plugin's skills and MCP servers go to every agent of the machine, found by the commands its plugins
-// provide; on a machine with no agent they go nowhere, and nothing is planned for them.
+// provide; on a machine with no agent they go nowhere, and nothing is planned for them. An agent Spwn knows and does not
+// serve yet that a plugin provides gets none of them, and the plan says so.
 export function agentSteps(
     plugin: string,
     manifest: Manifest,
-    given: {
+    to: {
         readonly agents: readonly Agent[];
+        readonly unserved: readonly string[];
         readonly home: Home;
         readonly accounts: ReadonlySet<string>;
     },
-): readonly Step[] {
+): readonly Given[] {
     const skills = manifest.skills ?? [];
     const servers = manifest.mcp ?? [];
     if (skills.length + servers.length === 0) {
         return [];
     }
     return [
-        ...given.agents.flatMap((agent) =>
-            skills.flatMap((skill) => skillSteps(plugin, agent, skill, given.home)),
+        ...to.agents.flatMap((agent) =>
+            skills.flatMap((skill) => skillSteps(plugin, agent, skill, to.home)),
         ),
-        ...servers.flatMap((server) => serverSteps(plugin, server, given)),
+        ...servers.flatMap((server) => serverSteps(plugin, server, to)),
+        ...to.unserved.map((command) =>
+            plain(
+                says(
+                    plugin,
+                    `${command} is on the machine, and Spwn does not write its skills and MCP servers yet: it gets none of them`,
+                ),
+            ),
+        ),
     ];
 }
 

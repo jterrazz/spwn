@@ -1,102 +1,21 @@
 import { settled } from '@spwn/test/double';
 
-import { withDocuments } from '../../../../../extension/filed.ts';
-import type { Prepared } from '../../../../../extension/key.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { holding } from '../__setup__/keyed.ts';
-import type { inWorld } from '../__setup__/store.ts';
-
-const context = background();
-
-const commit = '0123456789abcdef0123456789abcdef01234567';
-const later = 'fedcba9876543210fedcba9876543210fedcba98';
-
-// value: an agent of the world, by the command it provides, already on the machine.
-function agent(command: string): string {
-    return `kind: plugin\nsummary: 'An agent.'\nprovides: [${command}]\napp:\n    present:\n        command: ${command}\n`;
-}
-
-// value: a plugin of one skill, taken from a repository at the commit given.
-function skilled(at: string): string {
-    return `kind: plugin\nsummary: 'Lore.'\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: someone/lore\n          path: skills/lore\n          commit: ${at}\n`;
-}
-
-// value: a plugin of one MCP server started by npx, with a secret from the account `github` when asked.
-function served(secret: boolean): string {
-    const secrets = secret
-        ? '      secrets:\n          - { env: GITHUB_TOKEN, account: github }\n'
-        : '';
-    return `kind: plugin\nsummary: 'Lore.'\nmcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n${secrets}`;
-}
-
-// value: a plugin of one remote MCP server, signed in by the account `github`.
-const remote =
-    "kind: plugin\nsummary: 'Remote.'\nmcp:\n    - name: hub\n      summary: 'Hub.'\n      url: 'https://hub.example/mcp/'\n      secrets:\n          - { env: HUB_TOKEN, account: github }\n";
-
-const claudeEntry = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
-
-type Dev = ReturnType<typeof inWorld>;
-
-function dev(lore: string, agents: readonly string[] = ['claude', 'codex']): Dev {
-    const beside: Record<string, string> = { '@fleet/lore': lore };
-    for (const one of agents) {
-        beside[`@fleet/${one}`] = agent(one);
-    }
-    return holding('linux', beside, ['jq', ...agents.map((one) => `command:${one}`)]);
-}
-
-// value: the key `plugins` of a file that lists the agents and the plugin, with the documents given beside it.
-async function prepared(
-    machine: Dev,
-    documents: Readonly<Record<string, string>> = {},
-    gone: readonly string[] = [],
-): Promise<Prepared | undefined> {
-    const found = (machine.part.keys ?? []).find((one) => one.name === 'plugins');
-    const listed = documents.plugins ?? '["@fleet/claude","@fleet/codex","@fleet/lore"]';
-    const filed = withDocuments(
-        context,
-        new Map(Object.entries({ ...documents, plugins: listed })),
-        new Map(),
-    );
-    return await found?.prepare?.(filed, machine, listed, gone);
-}
-
-// value: the words of the steps the plan gives the plugin `@fleet/lore`.
-async function loreSteps(
-    machine: Dev,
-    documents: Readonly<Record<string, string>> = {},
-): Promise<readonly string[]> {
-    const plan = await prepared(machine, documents);
-    return (plan?.steps ?? [])
-        .map((step) => step.does())
-        .filter((one) => one.startsWith('@fleet/lore:'));
-}
-
-// value: a port of root that gives none: the steps of these plans run as the user alone.
-async function noRoot(): Promise<never> {
-    return await Promise.reject(new Error('no root'));
-}
-
-// value: what a JSON file of the home holds under the keys given, read with no type assumed.
-function jsonAt(machine: Dev, path: string, ...keys: readonly string[]): unknown {
-    let at: unknown = JSON.parse(machine.homeFiles.get(path) ?? '{}');
-    for (const key of keys) {
-        at =
-            typeof at === 'object' && at !== null
-                ? Object.entries(at).find(([one]) => one === key)?.[1]
-                : undefined;
-    }
-    return at;
-}
-
-async function carried(
-    machine: Dev,
-    documents: Readonly<Record<string, string>> = {},
-): Promise<Error | undefined> {
-    const plan = await prepared(machine, documents);
-    const [, failed] = (await plan?.carry?.(context, noRoot)) ?? [[], undefined];
-    return failed;
-}
+import {
+    carried,
+    claudeEntry,
+    commit,
+    context,
+    dev,
+    jsonAt,
+    later,
+    loreNotes,
+    loreSteps,
+    noRoot,
+    prepared,
+    remote,
+    served,
+    skilled,
+} from './__setup__/agented.ts';
 
 describe('agents', () => {
     afterEach(settled);
@@ -118,28 +37,31 @@ describe('agents', () => {
     });
 
     // invariant: a skill placed at the commit its plugin names plans nothing; one placed at another commit is placed
-    // again; a folder of the owner's under its name is left, and the plan says so.
+    // again, over the one Spwn placed; a folder of the owner's under its name is left, and the plan's notes say so.
     test.each([
         [
             'placed at this commit',
             `https://github.com/someone/lore.git skills/lore ${commit}\n`,
+            [],
             [],
         ],
         [
             'placed at another commit',
             `https://github.com/someone/lore.git skills/lore ${later}\n`,
             [
-                `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
+                `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}, over the one Spwn placed before`,
             ],
+            [],
         ],
         [
             "the owner's own, with no mark",
             undefined,
+            [],
             [
                 "@fleet/lore: ~/.claude/skills/lore is the owner's, with no mark of Spwn's: the skill lore is not placed for claude",
             ],
         ],
-    ])('a skill %s', async (_what, mark, told) => {
+    ])('a skill %s', async (_what, mark, steps, notes) => {
         // Given - Claude Code's folder of the skill, with Spwn's mark or none
         const machine = dev(skilled(commit), ['claude']);
         machine.homeFiles.set('.claude/skills/lore', null);
@@ -148,10 +70,11 @@ describe('agents', () => {
         }
 
         // When - the key is planned
-        const said = await loreSteps(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
+        const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
+        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
 
-        // Then - only what differs is planned
-        expect(said).toStrictEqual(told);
+        // Then - only what differs is planned, and what is left is a note
+        expect(said).toStrictEqual([steps, notes]);
     });
 
     // invariant: an MCP server is written into each agent's own configuration: Claude Code's JSON by its key, every
@@ -202,12 +125,15 @@ describe('agents', () => {
         machine.homeFiles.set('.codex/config.toml', '[mcp_servers.lore]\ncommand = "his"\n');
 
         // When - the key is planned
-        const said = await loreSteps(machine);
+        const said = [await loreSteps(machine), await loreNotes(machine)];
 
         // Then - both are said, none written
         expect(said).toStrictEqual([
-            "@fleet/lore: ~/.claude.json holds an MCP server lore of the owner's: it is left, and Spwn's is not written for claude",
-            "@fleet/lore: ~/.codex/config.toml holds an MCP server lore of the owner's: it is left, and Spwn's is not written for codex",
+            [],
+            [
+                "@fleet/lore: ~/.claude.json holds an MCP server lore of the owner's: it is left, and Spwn's is not written for claude",
+                "@fleet/lore: ~/.codex/config.toml holds an MCP server lore of the owner's: it is left, and Spwn's is not written for codex",
+            ],
         ]);
     });
 
@@ -217,6 +143,7 @@ describe('agents', () => {
         [
             'without the account',
             {},
+            [],
             [
                 '@fleet/lore: the MCP server lore is skipped: this machine has no account github to give its secret',
             ],
@@ -228,16 +155,36 @@ describe('agents', () => {
                 '@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone',
                 "@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers",
             ],
+            [],
         ],
-    ])('a server with a secret, %s', async (_what, documents, told) => {
+    ])('a server with a secret, %s', async (_what, documents, steps, notes) => {
         // Given - a server signed in by the account `github`
         const machine = dev(served(true));
 
         // When - the key is planned
-        const said = await loreSteps(machine, documents);
+        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
 
-        // Then - it is skipped and said, or written
-        expect(said).toStrictEqual(told);
+        // Then - it is skipped and noted, or written
+        expect(said).toStrictEqual([steps, notes]);
+    });
+
+    // invariant: a machine whose plan only notes what it leaves is what its file declares: the key answers no step, the
+    // first time and every time after, so neither a diff nor a night sees anything to do.
+    test('a server skipped for its account plans no step, the second time too', async () => {
+        // Given - a server signed in by the account `github`, which the file does not name, carried once
+        const machine = dev(served(true));
+        await carried(machine);
+
+        // When - the key is planned again
+        const plan = await prepared(machine);
+
+        // Then - no step, and the skip as a note
+        expect([plan?.steps.map((step) => step.does()), plan?.notes]).toStrictEqual([
+            [],
+            [
+                '@fleet/lore: the MCP server lore is skipped: this machine has no account github to give its secret',
+            ],
+        ]);
     });
 
     // invariant: what the plan only says is never carried: a server skipped for its account runs nothing on the machine.
@@ -296,11 +243,15 @@ describe('agents', () => {
         machine.held.delete('jq');
 
         // When - the key is planned
-        const said = await loreSteps(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
+        const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
+        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
 
-        // Then - it is said
+        // Then - it is noted
         expect(said).toStrictEqual([
-            '@fleet/lore: the machine has no `jq`, which writes the MCP server lore into ~/.claude.json: a plugin that provides `jq` brings it',
+            [],
+            [
+                '@fleet/lore: the machine has no `jq`, which writes the MCP server lore into ~/.claude.json: a plugin that provides `jq` brings it',
+            ],
         ]);
     });
 

@@ -91,18 +91,26 @@ function unentered(
     return { exit: 0, output: '' };
 }
 
-// value: a text with every block between the markers given cut out, as awk cuts it.
+// value: a text with every whole block between the markers given cut out, as awk cuts it: a start with no end after it
+// keeps itself and every line after it, and an end with no start before it stays.
 function cut(text: string, start: string, end: string): string {
     const lines = text.split('\n');
-    let skip = false;
+    let held: string[] | undefined;
     const kept: string[] = [];
     for (const line of lines.slice(0, lines.at(-1) === '' ? -1 : undefined)) {
-        if (line === start || line === end) {
-            skip = line === start;
-        } else if (!skip) {
-            kept.push(line);
+        if (held !== undefined && line === end) {
+            held = undefined;
+        } else if (held === undefined) {
+            if (line === start) {
+                held = [line];
+            } else {
+                kept.push(line);
+            }
+        } else {
+            held.push(line);
         }
     }
+    kept.push(...(held ?? []));
     return kept.length === 0 ? '' : `${kept.join('\n')}\n`;
 }
 

@@ -46,6 +46,15 @@ export const agents: readonly Agent[] = [
     },
 ];
 
+// value: the agents Spwn knows and does not serve yet, by their commands: OpenCode, until its plugin says where it reads
+// its skills and MCP servers.
+export const unserved: readonly string[] = ['opencode'];
+
+// value: the agents of a machine Spwn does not serve yet, by the commands its plugins provide.
+export function unservedOf(provided: ReadonlySet<string>): readonly string[] {
+    return unserved.filter((command) => provided.has(command));
+}
+
 // value: the ledger of Spwn's entries beside an agent's JSON configuration.
 export function ledgerOf(agent: Agent): string {
     return agent.ledger;
@@ -167,6 +176,27 @@ export function blockIn(text: string, name: string): string | undefined {
     const from = lines.indexOf(start);
     const to = lines.indexOf(end);
     return from === -1 || to <= from ? undefined : lines.slice(from + 1, to).join('\n');
+}
+
+// value: whether a TOML text holds the markers of the server's block other than in pairs, each start followed by its end
+// before any other marker of that name: a block edited by hand or moved, which no step cuts.
+export function unpaired(text: string, name: string): boolean {
+    const [start, end] = markersOf(name);
+    let inside = false;
+    for (const line of text.split('\n')) {
+        if (line === start) {
+            if (inside) {
+                return true;
+            }
+            inside = true;
+        } else if (line === end) {
+            if (!inside) {
+                return true;
+            }
+            inside = false;
+        }
+    }
+    return inside;
 }
 
 // value: whether a TOML text declares the server's table outside Spwn's block: the owner's own, never written over.
