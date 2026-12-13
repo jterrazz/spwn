@@ -1,12 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { withDocuments } from '../../../../../extension/filed.ts';
-import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { source } from '../../../internal/application/source.ts';
 import { recordOf } from '../__setup__/bench.ts';
-import { inWorld, planOf } from '../__setup__/store.ts';
-import type { World } from '../__setup__/world.adapter.ts';
+import { holding, plannedByKey } from '../__setup__/keyed.ts';
+import { planOf } from '../__setup__/store.ts';
+import type { inWorld } from '../__setup__/store.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -43,23 +42,6 @@ const seenHome =
 const seenOnPath =
     "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n    from:\n        apt: [seen]\n        brew: seen\n";
 
-function errorOf(thrown: unknown): string {
-    return thrown instanceof Error ? thrown.message : String(thrown);
-}
-
-// value: a machine of the world beside the store, with the plugins given and what it already holds.
-function world(
-    os: 'bare macos' | 'linux' | 'macos',
-    beside: Readonly<Record<string, string>>,
-    holds: readonly string[] = [],
-): ReturnType<typeof inWorld> {
-    const made = inWorld(os, { beside: new Map(Object.entries(beside)), store: true });
-    for (const one of holds) {
-        made.held.add(one);
-    }
-    return made;
-}
-
 // value: a record of @fleet/tool on dev, laid on the machine's shelf: its way, its names, what it added, the file it
 // was read from, and whether it is still begun.
 function recorded(
@@ -88,27 +70,6 @@ function recorded(
     );
 }
 
-// value: what the key `plugins` of a Machinefile plans on the machine, the file's documents given: each step's words,
-// or the refusal.
-async function planned(
-    machine: World & { readonly part: ReturnType<typeof inWorld>['part'] },
-    documents: Readonly<Record<string, string>>,
-): Promise<readonly string[] | string> {
-    const found = (machine.part.keys ?? []).find((one) => one.name === 'plugins');
-    const filed = withDocuments(context, new Map(Object.entries(documents)), new Map());
-    try {
-        const prepared: Prepared | undefined = await found?.prepare?.(
-            filed,
-            machine,
-            documents.plugins ?? '["@fleet/tool"]',
-            [],
-        );
-        return (prepared?.steps ?? []).map((step) => step.does());
-    } catch (error) {
-        return errorOf(error);
-    }
-}
-
 // value: of what a plan said, the steps that name a manager, each without the sum a changed plugin's step carries, or
 // its refusal.
 function managed(said: readonly string[] | string): readonly string[] | string {
@@ -126,7 +87,7 @@ describe('held', () => {
     // would win now, never installs a second copy (ADR-022, a begun record holds its manager as a settled one does).
     test('an install by a script cut short is finished by the script once Bun appeared', async () => {
         // Given - an Ubuntu that holds Bun now, and a record begun by the script while Bun was absent
-        const dev = world('linux', { '@fleet/tool': bunOrScript }, ['bun']);
+        const dev = holding('linux', { '@fleet/tool': bunOrScript }, ['bun']);
         recorded(dev, {
             added: [],
             begun: true,
@@ -162,11 +123,11 @@ describe('held', () => {
         ],
     ])('an install by apt cut short, then a file that says %s', async (_does, documents, told) => {
         // Given - an Ubuntu that holds uv, and a record of the tool begun by apt
-        const dev = world('linux', { '@fleet/tool': tool }, ['uv']);
+        const dev = holding('linux', { '@fleet/tool': tool }, ['uv']);
         recorded(dev, { added: ['tool'], begun: true, file: tool, names: ['tool'], way: 'apt' });
 
         // When - the key `plugins` is planned under the edited policy
-        const said = await planned(dev, documents);
+        const said = await plannedByKey(dev, documents);
 
         // Then - apt finishes it, or the plan is refused, and uv installs nothing
         expect(managed(said)).toStrictEqual(told);
@@ -195,7 +156,7 @@ describe('held', () => {
         'a tool installed by apt whose file changed, under a file that says %s',
         async (_does, documents, told) => {
             // Given - an Ubuntu that holds uv and the tool, recorded by apt from the file as it was before
-            const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool']);
+            const dev = holding('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool']);
             recorded(dev, {
                 added: ['tool'],
                 begun: false,
@@ -205,7 +166,7 @@ describe('held', () => {
             });
 
             // When - the key `plugins` is planned under the policy
-            const said = await planned(dev, documents);
+            const said = await plannedByKey(dev, documents);
 
             // Then - apt plans it again, or the plan is refused, and uv installs nothing
             expect(managed(said)).toStrictEqual(told);
@@ -216,10 +177,10 @@ describe('held', () => {
     // under a file that denies Bun.
     test('a tool Bun holds plans nothing under a file that denies Bun', async () => {
         // Given - a Mac with Homebrew and Bun, Bun holding the tool, no record of it
-        const mac = world('macos', { '@fleet/tool': tool }, ['bun', 'bun:tool@1.0.0']);
+        const mac = holding('macos', { '@fleet/tool': tool }, ['bun', 'bun:tool@1.0.0']);
 
         // When - a file that denies Bun is planned
-        const said = await planned(mac, { deny: '["bun"]' });
+        const said = await plannedByKey(mac, { deny: '["bun"]' });
 
         // Then - nothing is planned, and nothing refused
         expect(said).toStrictEqual([]);
@@ -237,40 +198,15 @@ describe('held', () => {
         'a tool written my_tool that uv lists as my-tool plans nothing, %s',
         async (_does, documents) => {
             // Given - an Ubuntu with uv, uv holding the tool under its kept name, no record of it
-            const dev = world('linux', { '@fleet/tool': underscored }, ['uv', 'uv:my-tool']);
+            const dev = holding('linux', { '@fleet/tool': underscored }, ['uv', 'uv:my-tool']);
 
             // When - a file that names the tool is planned
-            const said = await planned(dev, documents);
+            const said = await plannedByKey(dev, documents);
 
             // Then - nothing is planned, by uv or by apt
             expect(said).toStrictEqual([]);
         },
     );
-
-    // invariant: an item no record holds that the system's manager already holds, installed by hand by apt or
-    // Homebrew, is held by that manager as a recorded one is: a `prefer:` of a manager present never installs a second
-    // copy beside it; with the system's manager holding nothing, the preferred one installs it (decided question 8: a
-    // preference never reinstalls a machine; R6, round L1d).
-    test.each([
-        ['an Ubuntu where apt holds it', 'linux', ['uv', 'apt:tool'], '["uv"]', ['with apt']],
-        ['an Ubuntu where apt holds nothing', 'linux', ['uv'], '["uv"]', ['with uv']],
-        ['a Mac where Homebrew holds the formula', 'bare macos', ['brew', 'bun', 'formula:tool'], '["bun"]', ['formula']],
-        ['a Mac where Homebrew holds nothing', 'bare macos', ['brew', 'bun'], '["bun"]', ['with bun']],
-    ] as const)('on %s by hand, a file that prefers another', async (_on, os, holds, prefer, by) => {
-        // Given - a machine where the manager preferred is present, and the system's manager holds the tool or not
-        const dev = world(os, { '@fleet/tool': tool }, holds);
-
-        // When - a file that prefers that manager is planned
-        const said = await planned(dev, { prefer });
-
-        // Then - the tool's steps are by the manager that holds it, else by the one preferred, never both
-        const steps = typeof said === 'string' ? [said] : said.filter((one) => one.includes('@fleet/tool'));
-        expect(
-            steps.map((one) =>
-                ['with apt', 'with uv', 'with bun', 'formula'].filter((word) => one.includes(word)),
-            ),
-        ).toStrictEqual([by]);
-    });
 
     // invariant: a script no record holds whose path it `creates` is already on the machine plans no step and begins
     // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `creates:`).
@@ -281,8 +217,8 @@ describe('held', () => {
         ['macos', '/opt/made/bin/made'],
     ] as const)('on %s, a script that creates %s', async (os, creates) => {
         // Given - a machine that holds the path, and one that does not
-        const there = world(os, { '@fleet/tool': madeOf(creates) }, [`path:${creates}`]);
-        const absent = world(os, { '@fleet/tool': madeOf(creates) });
+        const there = holding(os, { '@fleet/tool': madeOf(creates) }, [`path:${creates}`]);
+        const absent = holding(os, { '@fleet/tool': madeOf(creates) });
 
         // When - the tool is installed on the owner's word where the path is, and planned where it is not
         const [exit, answered] = await planOf(there, '@fleet/tool');
@@ -315,9 +251,9 @@ describe('held', () => {
         'on %s, a script that creates its path and then fails is planned again until it ends well',
         async (os) => {
             // Given - a machine whose script fails
-            const dev = world(os, { '@fleet/tool': madeOf('~/.made') });
+            const dev = holding(os, { '@fleet/tool': madeOf('~/.made') });
             dev.fails.add('/bin/sh -c make made');
-            const install = async (): Promise<number> => {
+            const round = async (): Promise<readonly unknown[]> => {
                 const [exit] = await dev.command(
                     'plugins',
                     'install',
@@ -327,31 +263,23 @@ describe('held', () => {
                     '--confirm',
                     '@fleet/tool',
                 );
-                return exit;
-            };
-            const planned = async (): Promise<boolean> => {
+                dev.held.add('path:~/.made');
                 const [, answered] = await planOf(dev, '@fleet/tool');
-                return answered.includes('run the install script of @fleet/tool');
+                const record = await recordOf(dev.shelf, context, '@fleet/tool');
+                return [exit, answered.includes('run the install script of'), record?.begun];
             };
 
-            // When - it fails once after it made the path it creates, fails again, then ends well
-            const first = await install();
-            dev.held.add('path:~/.made');
-            const afterFirst = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
-            const second = await install();
-            const afterSecond = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
+            // When - it fails once, leaving the path it creates, fails again, then ends well
+            const first = await round();
+            const second = await round();
             dev.fails.clear();
-            const third = await install();
-            const afterThird = [await planned(), (await recordOf(dev.shelf, context, '@fleet/tool'))?.begun];
+            const third = await round();
 
-            // Then - begun and planned after each failure; settled and planning nothing after the success
-            expect([first !== 0, afterFirst, second !== 0, afterSecond, third, afterThird]).toStrictEqual([
-                true,
-                [true, true],
-                true,
-                [true, true],
-                0,
-                [false, undefined],
+            // Then - begun and planned again after each failure; settled and planning nothing after the success
+            expect([first, second, third]).toStrictEqual([
+                [1, true, true],
+                [1, true, true],
+                [0, false, undefined],
             ]);
             expect(dev.ran.filter((one) => one.endsWith('make made'))).toHaveLength(3);
         },
@@ -365,8 +293,8 @@ describe('held', () => {
         ['macos', 'install the formula seen (1.0) for @fleet/seen'],
     ] as const)('on %s, an app seen by its folder', async (os, step) => {
         // Given - a machine where its folder is, and one where it is not
-        const there = world(os, { '@fleet/seen': seen }, ['path:/opt/seen']);
-        const absent = world(os, { '@fleet/seen': seen });
+        const there = holding(os, { '@fleet/seen': seen }, ['path:/opt/seen']);
+        const absent = holding(os, { '@fleet/seen': seen });
 
         // When - it is planned on both
         const [exit, answered] = await planOf(there, '@fleet/seen');
@@ -387,8 +315,8 @@ describe('held', () => {
         ['macos', 'install the formula seen (1.0) for @fleet/seen'],
     ] as const)('on %s, an app seen by its command in a folder of the home', async (os, step) => {
         // Given - a machine whose home holds its command, and one whose home does not
-        const there = world(os, { '@fleet/seen': seenHome }, ['path:~/.local/opt/seen/bin/seen']);
-        const absent = world(os, { '@fleet/seen': seenHome });
+        const there = holding(os, { '@fleet/seen': seenHome }, ['path:~/.local/opt/seen/bin/seen']);
+        const absent = holding(os, { '@fleet/seen': seenHome });
 
         // When - it is planned on both
         const [exit, answered] = await planOf(there, '@fleet/seen');
@@ -407,8 +335,8 @@ describe('held', () => {
     // never a `sh` the PATH finds first, since the probe runs before the owner's consent (plan amendment 204).
     test('an app seen by its command on the PATH is asked of /bin/sh, and plans nothing where it is', async () => {
         // Given - a Linux machine whose PATH finds its command, and one whose PATH does not
-        const there = world('linux', { '@fleet/seen': seenOnPath }, ['command:seen']);
-        const absent = world('linux', { '@fleet/seen': seenOnPath });
+        const there = holding('linux', { '@fleet/seen': seenOnPath }, ['command:seen']);
+        const absent = holding('linux', { '@fleet/seen': seenOnPath });
 
         // When - it is planned on both
         const [exit, answered] = await planOf(there, '@fleet/seen');

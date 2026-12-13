@@ -2,7 +2,8 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { heldForbidden } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
-import type { Method } from '../domain/method.ts';
+import type { Method, System } from '../domain/method.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
@@ -88,4 +89,47 @@ export function forbids(one: Kept, steps: boolean): void {
     throw heldForbidden.of(
         `${one.name}: held by ${way(one.method)}; ${one.forbidden}, and the policy now picks ${picks}: remove it, then apply`,
     );
+}
+
+// value: whether the manager of a way holds every name it installs, as a settle asks it; a list that cannot be read
+// holds nothing.
+async function holdsAll(context: Context, machine: Machine, one: Method): Promise<boolean> {
+    try {
+        const held = await heldOf(context, machine, one.manager, one.names);
+        return one.names.every(held);
+    } catch {
+        return false;
+    }
+}
+
+// invariant: an item no record holds is held by a manager that keeps records (apt, Homebrew's formulae or casks) when
+// that manager is the system's and, asked as a settle asks it (`heldOf`: `dpkg-query`, `brew list`), already holds
+// every name its way installs, read once per plan as the user: installed by hand, the item stays there as a recorded
+// one does, and a policy never installs a second copy beside it (decided question 8: a preference never reinstalls a
+// machine). A list that cannot be read holds nothing.
+export async function handHeld(
+    context: Context,
+    ways: readonly Method[],
+    given: {
+        readonly machine: Machine;
+        readonly system: System;
+        readonly seen: Map<string, Promise<boolean>>;
+    },
+): Promise<string | undefined> {
+    for (const one of ways) {
+        if (
+            providerOf(one.manager)?.records !== true ||
+            !given.system.ways.includes(one.manager) ||
+            one.names.length === 0
+        ) {
+            continue;
+        }
+        const key = `${one.manager} holds ${one.names.join(' ')}`;
+        const holds = given.seen.get(key) ?? holdsAll(context, given.machine, one);
+        given.seen.set(key, holds);
+        if (await holds) {
+            return one.manager;
+        }
+    }
+    return undefined;
 }

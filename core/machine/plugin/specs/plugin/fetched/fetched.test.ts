@@ -59,7 +59,7 @@ describe('fetched', () => {
             'script',
         );
         const scriptRan = new Set(machine.ran);
-        const rows = await shelf.rows(context);
+        const left = await recordOf(shelf, context, 'script', 'mac');
         machine.ran.splice(0);
         const cask = await machine.command(
             'plugins',
@@ -85,7 +85,7 @@ describe('fetched', () => {
             script,
             scriptRan.has('/bin/sh -c install-it'),
             scriptRan.has(confine(['/bin/sh', '-c', 'install-it']).join(' ')),
-            (JSON.parse(rows.get('script on mac') ?? '{}') as { begun?: boolean }).begun,
+            left?.begun,
         ]).toStrictEqual([
             [1, '', 'plugins.step-failed: script: run the install script of script (exit 126)'],
             false,
