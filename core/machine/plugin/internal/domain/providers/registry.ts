@@ -24,3 +24,12 @@ export function listsName(globals: Globals, listed: readonly string[], name: str
     const normal = globals.normal ?? ((one: string): string => one);
     return listed.some((one) => normal(one) === normal(name));
 }
+
+// value: whether a manager's globals hold a name at what it asks: at the version its pin admits, for a manager that
+// answers versions (`meets`); by the name alone otherwise.
+export function holdsName(globals: Globals, listed: readonly string[], name: string): boolean {
+    const { meets } = globals;
+    return meets === undefined
+        ? listsName(globals, listed, name)
+        : listed.some((one) => meets(one, name));
+}

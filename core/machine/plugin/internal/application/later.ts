@@ -5,7 +5,7 @@ import type { App } from '../../../../plugin/manifest.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { listsName, providerOf } from '../domain/providers/registry.ts';
+import { holdsName, providerOf } from '../domain/providers/registry.ts';
 import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
@@ -73,7 +73,8 @@ function deferred(
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
 // on a machine, so its names are always asked at plan time, whatever a plugin says it installs. A plugin by a manager
 // that keeps no record, Bun or uv, has no act once the manager's globals hold each name it asks, compared as the
-// manager compares names (`listsName`, plan amendment 204 (c)), so a machine that installed it matches what wants it.
+// manager compares names, at the version a pin admits for a manager that lists versions (`holdsName`, plan amendment
+// 204 (c)), so a machine that installed it matches what wants it, and a pin moved to another version installs it.
 // A plugin a Machinefile's key plans again since its file changed has every step marked with its sum now (`changed`).
 export async function actsOf(
     context: Context,
@@ -95,7 +96,7 @@ export async function actsOf(
     const globals = providerOf(by)?.globals;
     if (globals !== undefined && asking.length > 0) {
         const listed = await globalsOf(context, machine, by);
-        if (asking.every((name) => listsName(globals, listed, name))) {
+        if (asking.every((name) => holdsName(globals, listed, name))) {
             return [];
         }
     }

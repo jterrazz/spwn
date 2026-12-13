@@ -52,14 +52,32 @@ function ours(version: unknown): boolean {
 }
 
 // value: the tools Spwn's own file of mise pins and mise holds installed, as `mise ls --installed --json` prints them:
-// each tool by the name it was asked by, with the file each version comes from; a tool installed by another file, the
-// owner's own, is his, not one Spwn installed.
+// each `tool@version` for every version of it that file pins, the tool by the name it was asked by; a version installed
+// by another file, the owner's own, is his, not one Spwn installed.
 function tools(output: string): readonly string[] {
     const listed = printed(output) ?? {};
-    return Object.keys(listed).filter((tool) => {
+    return Object.keys(listed).flatMap((tool) => {
         const versions: unknown = Reflect.get(listed, tool);
-        return Array.isArray(versions) && versions.some(ours);
+        return Array.isArray(versions)
+            ? versions
+                  .filter(ours)
+                  .map((one) => text(held(one), 'version'))
+                  .filter((version) => version !== '')
+                  .map((version) => `${tool}@${version}`)
+            : [];
     });
+}
+
+// invariant: a tool Spwn's file holds meets a name a plan asks of mise only at a version that name's pin admits: the
+// pin itself, or a version the pin is the start of up to a dot (`22` admits `22.24.0`, never `220.1`); a name with no
+// pin is met at any version. A pin moved in a file therefore installs the version it now names.
+function meets(listed: string, name: string): boolean {
+    if (toolOf(listed) !== toolOf(name)) {
+        return false;
+    }
+    const pin = pinned.exec(name)?.groups?.version;
+    const version = pinned.exec(listed)?.groups?.version ?? '';
+    return pin === undefined || version === pin || version.startsWith(`${pin}.`);
 }
 
 // invariant: mise is asked to install a tool at one version alone, written into Spwn's own file of mise, by the shell
@@ -89,6 +107,7 @@ export const mise: Provider = {
     exact: { asks: (name) => [...rooted, 'latest', name], holds },
     globals: {
         asks: [...rooted, 'ls', '--installed', '--json'],
+        meets,
         names: tools,
         normal: toolOf,
     },

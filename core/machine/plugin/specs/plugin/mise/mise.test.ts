@@ -146,6 +146,27 @@ describe('mise', () => {
         expect(typeof steps === 'string' ? steps : steps.length).toBe(count);
     });
 
+    // invariant: a pin is honoured against what Spwn's own file of mise holds: a tool held there at a version the pin
+    // does not admit, or at one it reads only as a longer number, is installed at the version the pin resolves to.
+    test.each([
+        ['20.x', 'mise:node@20.11.0'],
+        ['220.x, which 22 does not start up to a dot', 'mise:node@220.1.0'],
+    ] as const)(
+        "Spwn's file holds node %s, the file pins 22 -> one step at 22.24.0",
+        async (_does, held) => {
+            // Given - an Ubuntu of the world whose mise holds Node at that version from Spwn's own file
+            const dev = world('linux', ['mise', held]);
+
+            // When - a file that pins Node to mise at 22 is planned
+            const steps = await planned(dev, { plugins: pinned('22') });
+
+            // Then - one step, at the version the pin resolves to
+            expect(typeof steps === 'string' ? steps : steps.map((one) => one.run.at(-1))).toStrictEqual([
+                'node@22.24.0',
+            ]);
+        },
+    );
+
     // invariant: the version a file pins an item to is a plain version: a prefix a manager reads as more than a
     // version, a path, an address or a space refuses the whole document.
     test.each([
