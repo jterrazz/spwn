@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'What installs the others on macOS.'
+summary: 'What installs the others on macOS: Homebrew 7.0.21, from the installer package its maker signs, checked by its sum before anything is installed, as one admin step.'
 internal: true
 provides:
     - brew
@@ -11,6 +11,10 @@ app:
         paths:
             - /opt/homebrew/bin
             - /usr/local/bin
+    from:
+        pkg:
+            url: https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg
+            sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
 manager:
     keys:
         - cask

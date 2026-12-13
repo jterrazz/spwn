@@ -45,7 +45,9 @@ export type Exact = {
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
 // holds itself, and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
-// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole. Its reads are words
+// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
+// system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
+// never brought. Its reads are words
 // a machine runs as the user (`detect`, `exact`); its steps are built pure from what those reads answered, so the
 // digest of a plan is stable, and it never runs a write itself.
 export type Provider = {
@@ -56,6 +58,7 @@ export type Provider = {
     readonly runs: Runs;
     readonly rank: number;
     readonly home?: 'linux' | 'macos' | undefined;
+    readonly always?: true | undefined;
     readonly can: Can;
     readonly records: boolean;
     readonly writes: readonly string[];

@@ -1,7 +1,7 @@
 import type { App } from '../../../../plugin/manifest.ts';
 import { noManager, noMethod, pinnedUnavailable } from '../../contract/modes.ts';
 import type { Provider } from '../../contract/provider.ts';
-import { entries, fits } from './method.ts';
+import { always, entries, fits } from './method.ts';
 import type { Method, System } from './method.ts';
 import { providerOf } from './providers/registry.ts';
 
@@ -138,9 +138,7 @@ function chosen(
         left = fell.keep(left, exact, `it cannot install version ${version}`);
     }
     const ordered = left.toSorted(before(policy.prefer));
-    const present = ordered.find(
-        (one) => one.manager === 'script' || system.ways.includes(one.manager),
-    );
+    const present = ordered.find((one) => always(one.manager) || system.ways.includes(one.manager));
     if (present !== undefined) {
         return fell.won(present, 'it is on the machine', false);
     }
@@ -160,6 +158,25 @@ function chosen(
     throw noManager.of(`${name} on ${system.os}: ${listed(fell.fell)}`);
 }
 
+// value: the resolution of one item (`resolved`), a version a file pins it to asked with each name (`versioned`).
+export function resolve(name: string, app: App, facts: Facts, policy: Policy): Resolution {
+    return versioned(resolved(name, app, facts, policy), policy.version);
+}
+
+// invariant: a version a file pins an item to is asked of the manager chosen, which installs the very version it is
+// asked (`versions: 'exact'`), with each name: `node@22`, which that manager resolves to one exact version before the
+// plan is shown, and the step installs that one. A manager that installs no version asked is never chosen for a pin
+// with a version, so a version is never dropped on the way.
+function versioned(resolution: Resolution, version: string | undefined): Resolution {
+    const { method } = resolution;
+    return version === undefined || !exact(method)
+        ? resolution
+        : {
+              ...resolution,
+              method: { ...method, names: method.names.map((one) => `${one}@${version}`) },
+          };
+}
+
 // invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `from:` for the machine's
 // system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
 // none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
@@ -173,7 +190,7 @@ function chosen(
 // wins, the script always held, so a manager present beats a preferred absent one; else the first whose manager the
 // plan may install (the system's home manager, one `prefer` or `via` names, or one whose plugin a file of the plan
 // names), which the plan then installs first; else a refusal that lists every candidate and why it fell.
-export function resolve(name: string, app: App, facts: Facts, policy: Policy): Resolution {
+function resolved(name: string, app: App, facts: Facts, policy: Policy): Resolution {
     const { system } = facts;
     const fitting = entries(app).filter(
         (one) => fits(one, system) && runsOn(providerOf(one.manager), system),

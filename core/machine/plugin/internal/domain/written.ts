@@ -26,3 +26,18 @@ export function quoted(text: string): string {
 export function climbs(part: string): boolean {
     return part === '' || part === '.' || part === '..';
 }
+
+const https = 'https://';
+
+// invariant: a script is fetched over https alone, from an address with no space, no control letter and no user or
+// password before its host.
+export function fetchedSafely(url: string): boolean {
+    const authority = url.slice(https.length).split(/[/?#]/u)[0] ?? '';
+    return (
+        url.startsWith(https) &&
+        authority !== '' &&
+        !authority.includes('@') &&
+        !/\s/u.test(url) &&
+        !controlled(url)
+    );
+}

@@ -38,3 +38,6 @@ app:
                   install -m 0755 "$tmp/mise/bin/mise" "$HOME/.local/bin/mise"
                   "$HOME/.local/bin/mise" --version
               creates: ~/.local/bin/mise
+manager:
+    keys:
+        - mise
