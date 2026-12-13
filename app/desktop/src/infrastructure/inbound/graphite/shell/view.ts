@@ -1,13 +1,18 @@
-import type { Tone } from '@spwn/components/graphite';
+import type { Tone } from '../../../../../../../ui/components/package/src/graphite/index.ts';
 
-import type { IconName } from './icons.tsx';
+import type { ComponentProps } from 'react';
 
-export type Pose = 'breath' | 'fill' | 'look' | 'sleep';
+import type { Pose } from '../parts/ghost.tsx';
+import type { IconName } from '../parts/icons.tsx';
+import type { OperationLine } from '../parts/operation.tsx';
+
+export type Spawning = Omit<ComponentProps<typeof OperationLine>, 'size'>;
 
 export type TreeMachine = {
     readonly icon: IconName;
     readonly id: string;
     readonly name: string;
+    readonly spawning?: Spawning;
     readonly tone: Tone;
     readonly word: string;
 };

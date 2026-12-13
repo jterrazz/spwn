@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
-import { Icon } from './icons.tsx';
-import type { IconName } from './icons.tsx';
+import { Icon } from '../parts/icons.tsx';
+import type { IconName } from '../parts/icons.tsx';
 
 export type Soon = 'agent' | 'os';
 

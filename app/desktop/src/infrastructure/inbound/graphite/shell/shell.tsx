@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import '@spwn/components/graphite.css';
+import '../../../../../../../ui/components/package/src/graphite/graphite.css';
+import '../parts/parts.css';
 import './shell.css';
 
 import { tabOf } from '../../../../application/routes/route.ts';

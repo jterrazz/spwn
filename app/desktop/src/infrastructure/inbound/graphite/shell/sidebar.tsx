@@ -1,12 +1,13 @@
-import { Dot } from '@spwn/components/graphite';
+import { Dot } from '../../../../../../../ui/components/package/src/graphite/index.ts';
 import { useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { path } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Ghost } from '../parts/ghost.tsx';
-import { Icon } from './icons.tsx';
-import type { IconName } from './icons.tsx';
+import { Icon } from '../parts/icons.tsx';
+import { OperationLine } from '../parts/operation.tsx';
+import type { IconName } from '../parts/icons.tsx';
 import { Space } from './space.tsx';
 import type { Soon } from './space.tsx';
 import { engineName, plural } from './view.ts';
@@ -80,6 +81,11 @@ function Child({ at, item, open }: { readonly at: string; readonly item: TreeMac
             <span className="tr">
                 <Dot tone={item.tone} />
             </span>
+            {item.spawning === undefined ? null : (
+                <span className="nbl">
+                    <OperationLine {...item.spawning} size="name" />
+                </span>
+            )}
         </button>
     );
 }

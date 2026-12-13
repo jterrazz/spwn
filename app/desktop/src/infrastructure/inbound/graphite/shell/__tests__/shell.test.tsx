@@ -146,6 +146,44 @@ describe('shell', () => {
         expect(there.html.text).not.toContain('class="opchip"');
     });
 
+    test('draws a spawn in flight as its line of steps under its name', async () => {
+        // Given - development-linux spawning, at its second step
+        const spawning: ShellView = {
+            ...SHOWN,
+            devices: SHOWN.devices.map((device) => ({
+                ...device,
+                machines: device.machines.map((each) =>
+                    each.id === 'development-linux'
+                        ? {
+                              ...each,
+                              spawning: {
+                                  at: 1,
+                                  done: 'Spawned',
+                                  label: 'Spawning development-linux…',
+                                  running: 0.5,
+                                  steps: [
+                                      { name: 'The system image', usually: 900 },
+                                      { name: 'Boot', usually: 2000 },
+                                      { name: 'Its agent', usually: 2400 },
+                                      { name: 'Its checks', usually: 2200 },
+                                  ],
+                              },
+                              tone: 'busy',
+                          }
+                        : each,
+                ),
+            })),
+        };
+        at('#/overview');
+        const result = await component.render(shell(undefined, spawning), async (visitor) => {
+            await visitor.see(heading('overview'));
+        });
+
+        // Then - one thin line of four steps sits in its row
+        expect(result.html.text).toContain('<span class="nbl"><div aria-label="Spawning development-linux…"');
+        expect(result.html.text).toContain('class="segs thin"');
+    });
+
     test('opens Overview for a tab the machine lacks, replacing the address', async () => {
         // Given - an address on a tab no module gives web-server
         at('#/machine/web-server/backups');

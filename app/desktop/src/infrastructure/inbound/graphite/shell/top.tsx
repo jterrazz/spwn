@@ -1,11 +1,11 @@
-import { Dot } from '@spwn/components/graphite';
+import { Dot } from '../../../../../../../ui/components/package/src/graphite/index.ts';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Route } from '../../../../application/routes/route.ts';
 import type { Trail } from '../../../../application/routes/trail.ts';
 import { crumbs } from './crumbs.ts';
-import { Icon } from './icons.tsx';
+import { Icon } from '../parts/icons.tsx';
 import type { ShellView } from './view.ts';
 
 export function Top({
