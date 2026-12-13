@@ -1,0 +1,5 @@
+kind: pack
+summary: 'What makes a macOS machine a throwaway gate bench of the spwn port: the pinned Bun in its fixed folder, and the mark the real-kernel proofs look for.'
+plugins:
+    - '@fleet/bun-pinned-macos'
+    - '@fleet/proof-guest'

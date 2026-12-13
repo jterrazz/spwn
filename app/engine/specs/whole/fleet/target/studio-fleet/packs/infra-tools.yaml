@@ -1,0 +1,13 @@
+kind: pack
+summary: 'The tools of his infrastructure: Ansible, Terraform, Kubernetes and its charts, the Hetzner and Infisical command lines.'
+plugins:
+    - '@spwn/ansible'
+    - '@spwn/ansible-lint'
+    - '@spwn/terraform'
+    - '@spwn/kubectl'
+    - '@spwn/helm'
+    - '@spwn/helmfile'
+    - '@spwn/k3d'
+    - '@spwn/kubeconform'
+    - '@spwn/hcloud'
+    - '@spwn/infisical'

@@ -1,0 +1,17 @@
+kind: machinefile
+summary: 'The Linux workspace that receives everything: the shell and his dotfiles, every language, the command-line extras, the infra tools, the agents and the gates.'
+tags: [fleet, role]
+extends: '@fleet/base'
+packs:
+    - '@fleet/shell'
+    - '@fleet/dotfiles'
+    - '@fleet/toolchain'
+    - '@fleet/cli-extras'
+    - '@fleet/infra-tools'
+    - '@fleet/agent-ready'
+    - '@fleet/linux-bench'
+settings:
+    admin: locked
+accounts:
+    github: { grant: 'vault:github-token' }
+    claude: { grant: 'vault:claude-token' }

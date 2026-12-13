@@ -1,0 +1,12 @@
+kind: pack
+summary: 'The pinned toolchain every gate needs: mise and his pinned languages, the pinned Bun, pnpm, Rust, uv, the compilers and Docker on Linux.'
+plugins:
+    - '@spwn/mise'
+    - '@fleet/mise-toolchain'
+    - '@fleet/bun-pinned'
+    - '@fleet/pnpm-corepack'
+    - '@spwn/rustup'
+    - '@spwn/uv'
+    - '@spwn/build-essential'
+    - '@spwn/docker'
+    - '@spwn/hyperfine'

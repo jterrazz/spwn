@@ -1,0 +1,15 @@
+kind: machinefile
+summary: 'The Mac he works on every day: the terminal, the editor, Node and Bun for the editor, the agents on the host, and the apps of every morning.'
+tags: [fleet, role]
+extends: '@fleet/host'
+packs:
+    - '@fleet/host-languages'
+    - '@fleet/agent-ready'
+    - '@fleet/terminal-apps'
+    - '@fleet/daily-apps'
+    - '@fleet/pro-apps'
+plugins:
+    - { name: '@spwn/bun', via: mise }
+accounts:
+    claude: sign-in
+    app-store: sign-in

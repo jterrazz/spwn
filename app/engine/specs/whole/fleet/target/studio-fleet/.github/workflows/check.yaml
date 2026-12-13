@@ -1,0 +1,31 @@
+name: check
+on:
+    push:
+        branches: [main]
+    pull_request:
+permissions:
+    contents: read
+jobs:
+    validate:
+        runs-on: macos-15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+            - name: Install spwn by its install script, at a pinned commit of spwn
+              run: curl --fail --silent --show-error --location --proto =https https://raw.githubusercontent.com/jterrazz/spwn/428e41883bb9092f08c41d273a4580407fbbaa3f/scripts/install/install.sh | sh
+            - name: Validate every file of the fleet
+              run: |
+                  set -eu
+                  spwn sources add fleet --clone "$GITHUB_WORKSPACE"
+                  for f in machinefiles/*.yaml packs/*.yaml plugins/*.yaml; do
+                      n=$(basename "$f" .yaml)
+                      spwn library validate "@fleet/$n"
+                  done
+    secrets:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  fetch-depth: 0
+            - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

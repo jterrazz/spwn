@@ -1,0 +1,20 @@
+kind: plugin
+summary: 'His zsh: oh-my-zsh, the starship prompt, zoxide, his colours and his tmux shortcuts, loaded by one managed block in ~/.zshrc; his tools first on the login PATH by one managed block in ~/.zprofile.'
+requires:
+    - '@spwn/ohmyzsh'
+    - '@spwn/starship'
+    - '@spwn/zoxide'
+settings:
+    - name: zsh-config
+      summary: 'His shell, loaded from ~/.zshrc.'
+      include:
+          into: ~/.zshrc
+          from: spwn.zsh
+      files:
+          - from: aliases.zsh
+            to: ~/.config/spwn/zsh-config/aliases.zsh
+    - name: zsh-path
+      summary: "His tools first on every login PATH: ~/.local/bin, mise's shims, Bun's and Cargo's commands, ahead of the image's Homebrew lines."
+      include:
+          into: ~/.zprofile
+          from: path.zsh

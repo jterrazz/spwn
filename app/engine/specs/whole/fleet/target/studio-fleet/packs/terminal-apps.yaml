@@ -1,0 +1,9 @@
+kind: pack
+summary: 'The terminal of the MacBook: Ghostty and its settings, Rex, the herdr app, the JetBrains Mono font, and Zed.'
+plugins:
+    - '@spwn/ghostty'
+    - '@fleet/ghostty-config'
+    - '@spwn/rex'
+    - '@spwn/herdr-app'
+    - '@spwn/font-jetbrains-mono'
+    - '@spwn/zed'

@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'What Claude Code is given on every machine of his: the hook that sends its shell commands through rtk, merged into ~/.claude/settings.json beside what is already there.'
+requires:
+    - '@fleet/claude-code'
+    - '@fleet/rtk'
+settings:
+    - name: claude-config
+      summary: "The fragment of Claude Code's settings spwn keeps."
+      merge:
+          into: ~/.claude/settings.json
+          from: settings.json

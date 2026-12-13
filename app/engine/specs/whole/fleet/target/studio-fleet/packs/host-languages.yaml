@@ -1,0 +1,6 @@
+kind: pack
+summary: 'Node and Bun alone, through mise, for the editor and the agents on a host.'
+plugins:
+    - '@spwn/mise'
+    - '@spwn/node'
+    - '@spwn/bun'

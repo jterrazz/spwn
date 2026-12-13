@@ -1,0 +1,18 @@
+kind: pack
+summary: 'What an agent works with: the agents of the command line, the token-lean proxy, the browsers they drive, their tools, and Claude Codes settings.'
+plugins:
+    - '@fleet/claude-code'
+    - '@spwn/codex'
+    - '@spwn/gemini-cli'
+    - '@spwn/opencode'
+    - '@fleet/rtk'
+    - '@spwn/caveman'
+    - '@spwn/agent-browser'
+    - '@spwn/browser-use'
+    - '@spwn/playwright-mcp'
+    - '@fleet/playwright-browsers'
+    - '@spwn/agent-desktop'
+    - '@spwn/qmd'
+    - '@spwn/mcp2cli'
+    - '@spwn/markitdown'
+    - '@fleet/claude-config'

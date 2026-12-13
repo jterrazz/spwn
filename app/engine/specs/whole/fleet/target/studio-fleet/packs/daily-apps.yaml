@@ -1,0 +1,14 @@
+kind: pack
+summary: 'The apps of every morning on the MacBook, a draft he crosses out.'
+plugins:
+    - '@spwn/dia'
+    - '@spwn/claude-desktop'
+    - '@spwn/discord'
+    - '@spwn/notion'
+    - '@spwn/raindrop'
+    - '@spwn/jump-desktop'
+    - '@spwn/passepartout'
+    - '@spwn/pipifier'
+    - '@spwn/bitwarden'
+    - '@spwn/betterdisplay'
+    - '@spwn/snippety'
