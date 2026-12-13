@@ -1,0 +1,11 @@
+kind: plugin
+summary: "A check that the disk is encrypted at rest. A virtual machine's disk is a file of its host, so on a VM the read is the host's FileVault."
+checks:
+    - name: disk-encrypted
+      summary: 'Whether the disk the machine lives on is encrypted.'
+      values: ['on', 'off']
+      read:
+          on: host
+          os: macos
+          run: 'fdesetup status | grep -q "FileVault is On" && echo on || echo off'
+      fix: "Turn FileVault on in the host's System Settings, Privacy & Security."

@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'Node.js, the JavaScript runtime: by mise for a pinned version, else by Homebrew or apt.'
+provides:
+    - node
+    - npm
+    - npx
+app:
+    from:
+        mise: node
+        brew: node
+        apt: nodejs
