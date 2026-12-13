@@ -61,6 +61,10 @@ class Generator {
     }
 
     list(shape: Shape): Node {
+        const alone = shape.limits.some((one) => one.rule === 'one-as-text');
+        if (shape.of !== null && alone && this.intN(2) === 0) {
+            return this.node(shape.of, this.intN(8));
+        }
         const least = Math.max(0, ...shape.limits.map((one) => one.min));
         const unique = shape.limits.some((one) => one.rule === 'twice');
         let count = Math.max(least, this.intN(3));
