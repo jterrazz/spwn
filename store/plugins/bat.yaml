@@ -3,9 +3,7 @@ summary: 'bat, cat with syntax colors and git marks; Debian calls its command ba
 provides:
     - batcat
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - bat
+    from:
+        brew: bat
+        apt:
+            - bat

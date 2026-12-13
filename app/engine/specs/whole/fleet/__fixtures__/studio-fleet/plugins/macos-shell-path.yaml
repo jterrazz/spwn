@@ -1,11 +1,11 @@
 kind: plugin
 summary: 'The login PATH of a macOS machine''s user, run elevated by the engine: that user''s ~/.local/bin, mise''s shims, ~/.bun/bin and ~/.cargo/bin first on every login PATH of theirs, through one marked block in /etc/zlogin (read last by a login zsh) and at the end of that user''s ~/.zprofile (read by a login bash through ~/.profile), so the image''s Homebrew lines run before it.'
 app:
-    methods:
-        - os: macos
-          needs:
-              - sudo
-          script:
+    from:
+        script:
+            - os: macos
+              needs:
+                  - sudo
               run: |
                   set -eu
                   U=${SUDO_USER:?macos-shell-path: the user the engine runs it for is not named}
@@ -49,3 +49,4 @@ app:
                   done
                   rm -f "$block"
                   echo "macos-shell-path: /etc/zlogin and $P for $U"
+              check: grep -q spwn_path /etc/zlogin

@@ -6,10 +6,10 @@ requires:
 app:
     from:
         script:
-            check: '[ -z "$("$HOME/.local/bin/mise" ls --missing 2>/dev/null)" ]'
-            run: |
-                set -eu
-                "$HOME/.local/bin/mise" install -y
+            - check: '[ -z "$("$HOME/.local/bin/mise" ls --missing 2>/dev/null)" ]'
+              run: |
+                  set -eu
+                  "$HOME/.local/bin/mise" install -y
 settings:
     - name: mise-toolchain
       summary: 'His pinned languages, as mise reads them.'

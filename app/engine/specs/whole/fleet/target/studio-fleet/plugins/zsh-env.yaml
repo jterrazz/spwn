@@ -5,23 +5,23 @@ requires:
 app:
     from:
         script:
-            family: linux
-            check: "grep -qx '# >>> fleet zsh-env >>>' ~/.zshenv"
-            run: |
-                set -eu
-                f="$HOME/.zshenv"
-                if [ -L "$f" ]; then echo "zsh-env: $f is a link, not a file it writes in" >&2; exit 1; fi
-                t=$(mktemp "$HOME/.zshenv.XXXXXX")
-                if [ -f "$f" ]; then awk '/^# >>> fleet zsh-env >>>$/{s=1;next} /^# <<< fleet zsh-env <<<$/{s=0;next} !s' "$f" > "$t"; fi
-                cat >> "$t" <<'BLOCK'
-                # >>> fleet zsh-env >>>
-                for spwn_path in "$HOME/.bun/bin" "$HOME/.local/share/mise/shims" "$HOME/.local/bin"; do
-                  path=("$spwn_path" ${path:#$spwn_path})
-                done
-                unset spwn_path
-                export PATH
-                # <<< fleet zsh-env <<<
-                BLOCK
-                chmod 0644 "$t"
-                mv -f "$t" "$f"
-                zsh -c 'command -v mise node' || true
+            - family: linux
+              check: "grep -qx '# >>> fleet zsh-env >>>' ~/.zshenv"
+              run: |
+                  set -eu
+                  f="$HOME/.zshenv"
+                  if [ -L "$f" ]; then echo "zsh-env: $f is a link, not a file it writes in" >&2; exit 1; fi
+                  t=$(mktemp "$HOME/.zshenv.XXXXXX")
+                  if [ -f "$f" ]; then awk '/^# >>> fleet zsh-env >>>$/{s=1;next} /^# <<< fleet zsh-env <<<$/{s=0;next} !s' "$f" > "$t"; fi
+                  cat >> "$t" <<'BLOCK'
+                  # >>> fleet zsh-env >>>
+                  for spwn_path in "$HOME/.bun/bin" "$HOME/.local/share/mise/shims" "$HOME/.local/bin"; do
+                    path=("$spwn_path" ${path:#$spwn_path})
+                  done
+                  unset spwn_path
+                  export PATH
+                  # <<< fleet zsh-env <<<
+                  BLOCK
+                  chmod 0644 "$t"
+                  mv -f "$t" "$f"
+                  zsh -c 'command -v mise node' || true

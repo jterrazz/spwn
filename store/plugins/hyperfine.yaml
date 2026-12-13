@@ -3,9 +3,7 @@ summary: 'hyperfine, the benchmark of command lines.'
 provides:
     - hyperfine
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - hyperfine
+    from:
+        brew: hyperfine
+        apt:
+            - hyperfine

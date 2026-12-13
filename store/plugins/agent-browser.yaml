@@ -8,11 +8,8 @@ permissions:
     - accessibility
     - screen-recording
 app:
-    methods:
-        - os: macos
-          bun: agent-browser
-        - family: linux
-          bun: agent-browser
+    from:
+        bun: agent-browser
 skills:
     - name: agent-browser
       summary: 'Drive agent-browser, the browser automation command.'

@@ -3,9 +3,7 @@ summary: 'eza, the ls with colors, git marks and a tree.'
 provides:
     - eza
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - eza
+    from:
+        brew: eza
+        apt:
+            - eza

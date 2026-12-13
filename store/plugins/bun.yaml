@@ -4,12 +4,9 @@ internal: true
 provides:
     - bun
 app:
-    installs:
-        - bun
-    methods:
-        - os: any
-          script:
-              run: |
+    from:
+        script:
+            - run: |
                   set -eu
                   case "$(uname -s)-$(uname -m)" in
                     Linux-aarch64 | Linux-arm64) target=linux-aarch64; want=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;;
@@ -32,3 +29,7 @@ app:
                   install -m 0755 "$tmp/bun-$target/bun" "$HOME/.bun/bin/bun"
                   ln -sf bun "$HOME/.bun/bin/bunx"
                   "$HOME/.bun/bin/bun" --version
+              creates: ~/.bun/bin/bun
+manager:
+    keys:
+        - bun

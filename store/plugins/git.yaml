@@ -3,12 +3,10 @@ summary: 'Distributed version control system.'
 provides:
     - git
 app:
-    methods:
-        - os: macos
-          script:
+    from:
+        apt:
+            - git
+        script:
+            - os: macos
               run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - git
+              check: xcode-select -p

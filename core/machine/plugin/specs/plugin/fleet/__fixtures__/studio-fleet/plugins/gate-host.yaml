@@ -5,9 +5,9 @@ requires:
     - '@fleet/dev-apt'
     - '@fleet/pnpm-corepack'
 app:
-    methods:
-        - family: linux
-          script:
+    from:
+        script:
+            - family: linux
               run: |
                   set -eu
                   mkdir -p "$HOME/.local/bin"
@@ -50,3 +50,4 @@ app:
                   { { crontab -l 2>/dev/null || true; } | { grep -vF '/.local/bin/development-prune' || true; }; echo '17 * * * * $HOME/.local/bin/development-prune'; } | crontab -
                   [ -e "$HOME/spwn-gates" ] || ln -s /gates/spwn-gates "$HOME/spwn-gates"
                   echo PROVISIONED
+              creates: ~/.local/bin/development-prune

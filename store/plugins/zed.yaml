@@ -5,9 +5,8 @@ requires:
 app:
     bundle: Zed
     updates: self
-    methods:
-        - os: macos
-          cask: zed
+    from:
+        cask: zed
 settings:
     - name: zed-dotfiles
       summary: 'The settings of Zed, and of its formatter.'

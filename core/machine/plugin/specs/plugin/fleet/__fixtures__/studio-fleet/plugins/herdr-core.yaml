@@ -3,9 +3,9 @@ summary: 'herdr-core, the terminal core the owner reaches a bench through, at 0.
 provides:
     - herdr-core
 app:
-    methods:
-        - family: linux
-          script:
+    from:
+        script:
+            - family: linux
               run: |
                   set -eu
                   case "$(uname -m)" in
@@ -21,3 +21,4 @@ app:
                   install -m 0755 "$tmp/herdr-core" "$HOME/.local/bin/herdr-core"
                   [ -e "$HOME/.local/bin/hc" ] || ln -s herdr-core "$HOME/.local/bin/hc"
                   "$HOME/.local/bin/herdr-core" --version
+              creates: ~/.local/bin/herdr-core
