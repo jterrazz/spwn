@@ -172,25 +172,28 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 }
 
 // value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
-// `test -x`), one written from the home read under `$HOME`: there when the state holds it as `path:<path>`, the home's
-// written `~/`; and a command the user's PATH finds (`command -v`), there when it holds it as `command:<name>`.
+// `test -x`): there when the state holds it as `path:<path>`.
 function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, flag, path] = argv;
-    if (program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined) {
-        return { exit: state.held.has(`path:${path}`) ? 0 : 1, output: '' };
+    return program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined
+        ? { exit: state.held.has(`path:${path}`) ? 0 : 1, output: '' }
+        : undefined;
+}
+
+// value: what the shell named from the root answers of a path written from the home, read under `$HOME`, there when
+// the state holds it as `path:~/<path>`; and of a command the user's PATH finds (`command -v`), there when it holds it
+// as `command:<name>`.
+function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , asked] = argv;
+    if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
+        return undefined;
     }
-    if (
-        program === '/bin/sh' &&
-        flag === '-c' &&
-        /^test -[dex] "\$HOME\/\$1"$/u.test(path ?? '') &&
-        argv[4] !== undefined
-    ) {
-        return { exit: state.held.has(`path:~/${argv[4]}`) ? 0 : 1, output: '' };
-    }
-    if (program === '/bin/sh' && flag === '-c' && path === 'command -v "$1"' && argv[4] !== undefined) {
-        return { exit: state.held.has(`command:${argv[4]}`) ? 0 : 1, output: '' };
-    }
-    return undefined;
+    const held = /^test -[dex] "\$HOME\/\$1"$/u.test(line)
+        ? `path:~/${asked}`
+        : line === 'command -v "$1"'
+          ? `command:${asked}`
+          : undefined;
+    return held === undefined ? undefined : { exit: state.held.has(held) ? 0 : 1, output: '' };
 }
 
 // value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.
@@ -203,7 +206,8 @@ function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
         indexAnswers(argv) ??
         uvAnswers(state.held, argv) ??
         scriptAnswers(state, argv) ??
-        pathAnswers(state, argv)
+        pathAnswers(state, argv) ??
+        shellAnswers(state, argv)
     );
 }
 
