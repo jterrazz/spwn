@@ -32,12 +32,21 @@ describe('route', () => {
             { page: 'rules' },
             {
                 page: 'machines',
-                query: { check: 'disk', checks: 'fail', host: 'mac-mini', q: 'dev', state: 'running' },
+                query: {
+                    check: 'disk',
+                    checks: 'fail',
+                    host: 'mac-mini',
+                    q: 'dev',
+                    state: 'running',
+                },
             },
             { page: 'library', query: { q: 'web', sector: 'Dev', tag: 'docker' } },
             { page: 'images' },
             { id: 'webdev', page: 'machinefile' },
-            { page: 'journal', query: { machine: 'tmp-bench4', night: '2', result: 'failed', rule: '0' } },
+            {
+                page: 'journal',
+                query: { machine: 'tmp-bench4', night: '2', result: 'failed', rule: '0' },
+            },
             { page: 'devices' },
             { page: 'extensions' },
             { id: 'accounts', page: 'extension' },
@@ -47,7 +56,9 @@ describe('route', () => {
             { machine: 'development-linux', page: 'machine', tab: 'usage' },
         ]);
         expect(addresses.map((each) => address(parsed(each).route))).toStrictEqual(addresses);
-        expect(addresses.map((each) => parsed(each).moved)).toStrictEqual(addresses.map(() => false));
+        expect(addresses.map((each) => parsed(each).moved)).toStrictEqual(
+            addresses.map(() => false),
+        );
     });
 
     test('writes the filters in the order of the page, and drops an empty one and a key the page does not filter by', () => {
@@ -55,14 +66,25 @@ describe('route', () => {
         const read = parsed('#/machines?state=stopped&q=&colour=red&host=mac-mini');
 
         // Then - the address keeps the page's order and only the filters that hold a value, and says it moved
-        expect(read.route).toStrictEqual({ page: 'machines', query: { host: 'mac-mini', state: 'stopped' } });
+        expect(read.route).toStrictEqual({
+            page: 'machines',
+            query: { host: 'mac-mini', state: 'stopped' },
+        });
         expect(address(read.route)).toBe('#/machines?state=stopped&host=mac-mini');
         expect(read.moved).toBe(true);
     });
 
     test('takes the old Health and Rules addresses, a bare Library and a bare machine to the page they now are', () => {
         // Given - the addresses of earlier builds, and the short forms
-        const old = ['#/health', '#/rules', '#/library', '#/machine/web-server', '', '#/', '#/nowhere/at/all'];
+        const old = [
+            '#/health',
+            '#/rules',
+            '#/library',
+            '#/machine/web-server',
+            '',
+            '#/',
+            '#/nowhere/at/all',
+        ];
 
         // Then - each lands on its page and says the address moved, so the window replaces it
         expect(old.map((each) => [address(parsed(each).route), parsed(each).moved])).toStrictEqual([

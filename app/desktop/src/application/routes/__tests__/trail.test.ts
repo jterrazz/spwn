@@ -15,13 +15,24 @@ describe('trail', () => {
             at: '#/library/gallery',
             behind: ['#/overview', '#/machines'],
         });
-        expect(back).toStrictEqual({ ahead: ['#/library/gallery'], at: '#/machines', behind: ['#/overview'] });
-        expect(third).toStrictEqual({ ahead: [], at: '#/journal', behind: ['#/overview', '#/machines'] });
+        expect(back).toStrictEqual({
+            ahead: ['#/library/gallery'],
+            at: '#/machines',
+            behind: ['#/overview'],
+        });
+        expect(third).toStrictEqual({
+            ahead: [],
+            at: '#/journal',
+            behind: ['#/overview', '#/machines'],
+        });
     });
 
     test('a filter change replaces the address it is on, and fills neither Back nor Forward', () => {
         // Given - Machines opened, then filtered twice
-        const filteredTwice = filtered(filtered(opened(START, '#/machines'), '#/machines?state=running'), '#/machines?state=stopped');
+        const filteredTwice = filtered(
+            filtered(opened(START, '#/machines'), '#/machines?state=running'),
+            '#/machines?state=stopped',
+        );
 
         // Then - one page behind, the last filter where the window is
         expect(filteredTwice).toStrictEqual({
@@ -40,7 +51,11 @@ describe('trail', () => {
         const same = arrived(typed, '#/settings');
 
         // Then - Back and Forward swap one page, a typed address is a navigation, the same address changes nothing
-        expect(back).toStrictEqual({ ahead: ['#/devices'], at: '#/machines', behind: ['#/overview'] });
+        expect(back).toStrictEqual({
+            ahead: ['#/devices'],
+            at: '#/machines',
+            behind: ['#/overview'],
+        });
         expect(forward).toStrictEqual(walked);
         expect(typed).toStrictEqual({
             ahead: [],
