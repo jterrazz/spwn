@@ -69,9 +69,11 @@ describe('shell', () => {
         const sh = await bySh.dev.command(...installing('fetched'));
         const bash = await byBash.dev.command(...installing('fetched'));
 
-        // Then - each ran its shell by its absolute path, and no bare shell ran
-        const shells = [...bySh.dev.ran, ...byBash.dev.ran].filter((line) =>
-            /^(?:\/bin\/)?(?:sh|bash) -c /u.test(line),
+        // Then - each ran its shell by its absolute path, and no bare shell ran, the read of the path it creates aside
+        const shells = [...bySh.dev.ran, ...byBash.dev.ran].filter(
+            (line) =>
+                /^(?:\/bin\/)?(?:sh|bash) -c /u.test(line) &&
+                !line.startsWith('/bin/sh -c test -e '),
         );
         expect([sh[0], bash[0], shells]).toStrictEqual([
             0,

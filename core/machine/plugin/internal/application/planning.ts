@@ -3,23 +3,23 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { entries, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
-import { asked, mostBody, names, removes, removesAsRoot } from '../domain/steps.ts';
+import { asked, names, removes, removesAsRoot } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
+import { fetched } from './fetching.ts';
 import type { Library } from './gateway/gateway.ts';
+import { created, forbids } from './held.ts';
 import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
-import { bodyOf } from './source.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
@@ -42,56 +42,19 @@ export type Planned = {
     readonly needed: readonly string[];
 };
 
-const encoder = new TextEncoder();
-
 export function recordOf(install: Install): Record {
     return { added: install.added, names: install.names, plugin: install.plugin };
 }
 
-// invariant: a script's body is fetched once per act, as the user, into the engine, which hashes those bytes and hands
-// the very same bytes to the step that runs them: nothing between the hash and the run is read again, from the address
-// or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
-// machine takes in one word refuses the plan here, before anything of it runs. curl reads the address as it is
-// written, never as a pattern of several (`--globoff`).
-export async function fetched(
-    context: Context,
-    machine: Machine,
-    plugin: string,
-    address: string,
-): Promise<readonly [body: string, digest: string]> {
-    let got: Awaited<ReturnType<Machine['run']>>;
-    try {
-        got = await machine.run(
-            context,
-            'curl',
-            '-fsSL',
-            '--globoff',
-            '--proto',
-            '=https',
-            address,
-        );
-    } catch (error) {
-        throw stepFailed.because(`${plugin}: curl ${address}`, error);
-    }
-    if (got.exit !== 0) {
-        throw stepFailed.of(`${plugin}: curl ${address} (exit ${String(got.exit)})`);
-    }
-    const size = encoder.encode(got.output).length;
-    if (size > mostBody) {
-        throw scriptTooLarge.of(
-            `${plugin}: ${address} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
-        );
-    }
-    return [got.output, bodyOf(got.output)];
-}
-
-// value: one plugin of a plan with an app, the digest of what the Library gave of it, and the method chosen for the
-// machine.
+// value: one plugin of a plan with an app, the digest of what the Library gave of it, the method chosen for the
+// machine, and, for an item kept where it was installed, the manager the policy picks and what forbids the kept one.
 type Apped = {
     readonly name: string;
     readonly app: App;
     readonly method: Method;
     readonly source: string;
+    readonly moves?: string | undefined;
+    readonly forbidden?: string | undefined;
 };
 
 // value: the records a plan is read against, the plugins named again, whether it fetches the scripts it runs: an
@@ -161,13 +124,17 @@ async function begun(
     };
 }
 
-// invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for one whose settled
-// record holds the app and body it would run, every step again for one whose record is still begun or that was named
+// invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for a script no record
+// holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app and body
+// it would run, every step again for one whose record is still begun or that was named
 // again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
 // the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
 // asks, and the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
 // an earlier plugin of the same plan installs (`brought`) is not asked yet, since it may not be on the machine: its
-// step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199).
+// step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199). A plugin
+// kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a step refuses the
+// whole plan: the forbidden manager never acts, and the item moves only once the owner removes it and applies
+// (ADR-022).
 async function plannedOne(
     context: Context,
     machine: Machine,
@@ -175,6 +142,9 @@ async function plannedOne(
     against: Against & { readonly lists: Lists; readonly brought: ReadonlySet<string> },
 ): Promise<readonly [readonly Act[], Install | undefined]> {
     const at = against.records.find((record) => record.plugin === one.name);
+    if (at === undefined && (await created(context, machine, one))) {
+        return [[], undefined];
+    }
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
     const { changed, plans } = judged(at, one, {
         digest,
@@ -187,6 +157,7 @@ async function plannedOne(
     }
     const marked = changed === undefined ? {} : { changed };
     const acts = await actsOf(context, machine, one, { ...against, body, ...marked });
+    forbids(one, acts.length > 0);
     return [
         acts.map((act) => ({ ...act, ...marked })),
         await begun(context, machine, one, {
@@ -232,7 +203,7 @@ export async function installs(
                 const [steps, record] = await plannedOne(
                     context,
                     machine,
-                    { app, method: one.method, name: one.name, source: one.source },
+                    { ...one, app, method: one.method },
                     { ...given, brought, lists },
                 );
                 acts.push(...steps);

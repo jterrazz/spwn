@@ -35,6 +35,11 @@ async function installedFirst(): Promise<Bench> {
     return benched;
 }
 
+// value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
+function shellRan(line: string): boolean {
+    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+}
+
 describe('fetched', () => {
     afterEach(settled);
 
@@ -167,12 +172,7 @@ describe('fetched', () => {
         const record = await recordOf(shelf, context, 'fetched');
 
         // Then - refused, root not asked, no shell ran, nothing recorded
-        expect([
-            told,
-            root.asked,
-            dev.ran.some((line) => line.startsWith('/bin/sh ')),
-            record,
-        ]).toStrictEqual([
+        expect([told, root.asked, dev.ran.some(shellRan), record]).toStrictEqual([
             [
                 2,
                 '',

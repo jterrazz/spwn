@@ -43,6 +43,13 @@ export const pinnedUnavailable = new Mode({
     when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
 
+export const heldForbidden = new Mode({
+    code: 'plugins.held-forbidden',
+    repair: 'remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks',
+    type: refused,
+    when: 'the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it',
+});
+
 export const noSystem = new Mode({
     code: 'plugins.no-system',
     repair: 'check that `machines list` shows it running and that `machines exec` reaches it, then run it again',

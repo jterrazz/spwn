@@ -114,6 +114,20 @@ function lines(rooted: readonly string[]): readonly string[] {
 
 afterEach(settled);
 
+// value: what a Mac guest where no script ran yet answers: its kernel's name, no path a script creates, and every other
+// run done.
+function macAnswer(line: string): {
+    readonly errors: string;
+    readonly exit: number;
+    readonly output: string;
+} {
+    return {
+        errors: '',
+        exit: line.startsWith('/bin/sh -c test -e ') ? 1 : 0,
+        output: line === 'uname -s' ? 'Darwin\n' : '',
+    };
+}
+
 describe('root', () => {
     afterEach(released);
 
@@ -180,7 +194,7 @@ describe('root', () => {
                 answers: (_name, command) => {
                     const line = command.join(' ');
                     ran.push(line);
-                    return { errors: '', exit: 0, output: line === 'uname -s' ? 'Darwin\n' : '' };
+                    return macAnswer(line);
                 },
                 boots: true,
             },

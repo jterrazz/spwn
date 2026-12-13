@@ -119,9 +119,8 @@ async function globallyHeld(
     return undefined;
 }
 
-// invariant: an app that names no manager for the system and says how it is seen (`present:`) is seen on the machine,
-// as the user, by its command in one of its folders, by one of its folders alone, or by its command on the user's PATH:
-// seen, it plans no step and requires nothing; not seen, it is refused, since no manager of this build installs it.
+// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user, by its command in one
+// of its folders, by one of its folders alone, or by its command on the user's PATH.
 async function presentOn(context: Context, present: Present, machine: Machine): Promise<boolean> {
     const { command, paths } = present;
     const asked =
@@ -141,18 +140,44 @@ async function presentOn(context: Context, present: Present, machine: Machine): 
     return false;
 }
 
+// value: whether an app that says how it is seen is seen on the machine; never one that says nothing of it.
+async function seenBy(
+    context: Context,
+    present: Present | undefined,
+    machine: Machine,
+): Promise<boolean> {
+    return present !== undefined && (await presentOn(context, present, machine));
+}
+
+// value: the manager an item is held by: its record's, else that of a manager present whose globals hold it.
+async function heldBy(
+    context: Context,
+    item: {
+        readonly recorded: string | undefined;
+        readonly ways: readonly Method[];
+        readonly found: readonly string[];
+    },
+    given: Resolving,
+): Promise<string | undefined> {
+    return item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
+}
+
 // value: what the resolution of one plugin answers: its method, none for an app seen and never installed; whether its
 // manager was found on the machine, not given by its system; and the manager the policy now picks for an item kept
-// where it was installed.
+// where it was installed, with what in the policy forbids the manager it is kept by.
 export type Resolved = {
     readonly method: Method | undefined;
     readonly seen: boolean;
     readonly moves?: string | undefined;
+    readonly forbidden?: string | undefined;
 };
 
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names
 // are read for the managers they bring only when the resolution would bring one or refuse, so the verdict never
-// depends on the order the plugins are read in.
+// depends on the order the plugins are read in. An app that says how it is seen (`present:`) and that no record and
+// no manager's globals hold plans no step and requires nothing where it is seen, whatever its `from:` names, so an
+// app installed by hand is never installed a second time (ADR-021); not seen, it is resolved by its `from:`, and with
+// none for the system it is refused, since no manager of this build installs it.
 async function resolved(
     context: Context,
     name: string,
@@ -162,6 +187,7 @@ async function resolved(
     const app = manifest.app ?? {};
     const ways = entries(app).filter((each) => fits(each, given.system));
     const { present } = app;
+    const recorded = given.recorded.get(name);
     if (ways.length === 0 && present !== undefined) {
         if (await presentOn(context, present, given.machine)) {
             return { method: undefined, seen: true };
@@ -172,7 +198,10 @@ async function resolved(
     }
     const found = await detected(context, ways, given);
     const system = { ...given.system, ways: [...given.system.ways, ...found] };
-    const held = given.recorded.get(name) ?? (await globallyHeld(context, ways, found, given));
+    const held = await heldBy(context, { found, recorded, ways }, given);
+    if (held === undefined && (await seenBy(context, present, given.machine))) {
+        return { method: undefined, seen: true };
+    }
     const policy = policyOf(name, given.policies);
     const facts = { held, named: [] as readonly string[], system };
     let resolution: Resolution | undefined;
@@ -186,8 +215,8 @@ async function resolved(
     if (resolution === undefined || resolution.bootstraps) {
         resolution = resolve(name, app, { ...facts, named: await given.named() }, policy);
     }
-    const { method, moves } = resolution;
-    return { method, moves, seen: found.includes(method.manager) };
+    const { forbidden, method, moves } = resolution;
+    return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
 
 // value: one plugin as the Library gave it: none held, a failure in reading it or choosing its method, or its
@@ -200,6 +229,7 @@ export type Loaded =
           readonly method: Method | undefined;
           readonly seen?: boolean;
           readonly moves?: string | undefined;
+          readonly forbidden?: string | undefined;
           readonly source: string;
       };
 
@@ -223,8 +253,8 @@ export async function loaded(
         return { manifest, method: undefined, source };
     }
     try {
-        const { method, moves, seen } = await resolved(context, name, manifest, given);
-        return { manifest, method, moves, seen, source };
+        const { forbidden, method, moves, seen } = await resolved(context, name, manifest, given);
+        return { forbidden, manifest, method, moves, seen, source };
     } catch (error) {
         return { failure: failureOf(error), held: true };
     }

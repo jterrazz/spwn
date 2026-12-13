@@ -225,6 +225,18 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
+// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
+// there.
+function created(argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe] = argv;
+    const reads =
+        (program === 'test' && flag === '-e') ||
+        ((program === 'sh' || program === '/bin/sh') &&
+            flag === '-c' &&
+            probe === 'test -e "$HOME/$1"');
+    return reads ? { exit: 1, output: '' } : undefined;
+}
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
     const told =
@@ -232,7 +244,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         bun(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
-        git(where, argv);
+        git(where, argv) ??
+        created(argv);
     if (told !== undefined) {
         return told;
     }

@@ -47,6 +47,9 @@ function digestOf(answered: string): string {
 const installerRan = 'the script of @spwn/bun, which places Bun';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
+// value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
+const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
+
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran
         .slice(from)
@@ -120,7 +123,7 @@ describe('later', () => {
         const does = doesOf(answered);
         expect(does.at(-1)).toBe(later);
         expect(does.slice(0, -1).every((one) => one.includes('@spwn/bun'))).toBe(true);
-        expect(bunRan(dev)).toStrictEqual(['bun --version']);
+        expect(bunRan(dev)).toStrictEqual(['bun --version', probed]);
     });
 
     // invariant: the apply installs the manager first, then asks it for the exact name just before the step, and the step
@@ -138,6 +141,7 @@ describe('later', () => {
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
+            probed,
             installerRan,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
@@ -163,6 +167,7 @@ describe('later', () => {
         expect([planExit, told]).toStrictEqual([0, [2, '', refusal]]);
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
+            probed,
             installerRan,
             'bun pm view agent-browser --json',
         ]);

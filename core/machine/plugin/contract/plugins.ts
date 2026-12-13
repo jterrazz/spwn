@@ -12,6 +12,7 @@ import {
 import {
     cycle,
     escalates,
+    heldForbidden,
     noManager,
     noMethod,
     noSuchPackage,
@@ -55,6 +56,7 @@ const acting = [
     noMethod,
     noManager,
     pinnedUnavailable,
+    heldForbidden,
     noSystem,
     silent,
     recordUnreadable,
@@ -102,6 +104,7 @@ const planning = [
     noMethod,
     noManager,
     pinnedUnavailable,
+    heldForbidden,
     noSystem,
     silent,
     recordUnreadable,

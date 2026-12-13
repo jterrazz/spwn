@@ -113,36 +113,42 @@ describe('resolve', () => {
 
     // invariant: an item held by a manager stays with it while that manager is one of its ways, whatever the policy
     // says now: a `prefer`, a `deny` or a `via` that picks another manager never installs a second copy; the item is
-    // kept, and the resolution names the manager the policy picks now, or none (ADR-022, RECONCILED 6.1, decided 8).
+    // kept, and the resolution names the manager the policy picks now, or none (ADR-022, RECONCILED 6.1, decided 8),
+    // and what in the policy forbids the manager it is kept by, a `deny` of it or a `via` to another, never a `prefer`.
     test.each([
-        ['prefer now names uv first, absent', { deny: [], prefer: ['uv'] }, 'apt', 'stays'],
+        ['prefer now names uv first, absent', { deny: [], prefer: ['uv'] }, 'stays', 'allowed'],
         [
             'prefer names a manager held that wins now',
             { deny: [], prefer: ['script'] },
-            'apt',
             'script',
+            'allowed',
         ],
-        ['deny now names apt', { deny: ['apt'], prefer: [] }, 'apt', 'script'],
-        ['via now pins uv', { deny: [], prefer: [], via: 'uv' }, 'apt', 'uv'],
+        ['deny now names apt', { deny: ['apt'], prefer: [] }, 'script', 'the file denies apt'],
+        ['via now pins uv', { deny: [], prefer: [], via: 'uv' }, 'uv', 'the file pins uv'],
         [
             'via now pins a manager the item does not name',
             { deny: [], prefer: [], via: 'mise' },
-            'apt',
             '',
+            'the file pins mise',
         ],
-    ])('an item installed by apt stays with apt when %s', (_does, policy: Policy, kept, moves) => {
-        // Given - ripgrep, held by apt on an Ubuntu that holds apt alone
+        ['via pins apt itself', { deny: [], prefer: [], via: 'apt' }, 'stays', 'allowed'],
+    ])(
+        'an item installed by apt stays with apt when %s',
+        (_does, policy: Policy, moves, forbidden) => {
+            // Given - ripgrep, held by apt on an Ubuntu that holds apt alone
 
-        // When - ripgrep, held by apt, is resolved under the new policy
-        const resolution = resolve('ripgrep', ripgrep, on(ubuntu, { held: 'apt' }), policy);
+            // When - ripgrep, held by apt, is resolved under the new policy
+            const resolution = resolve('ripgrep', ripgrep, on(ubuntu, { held: 'apt' }), policy);
 
-        // Then - apt keeps it, nothing is brought, and the manager the policy picks now is named
-        expect([
-            resolution.method.manager,
-            resolution.bootstraps,
-            resolution.moves ?? 'stays',
-        ]).toStrictEqual([kept, false, moves]);
-    });
+            // Then - apt keeps it, nothing is brought, the manager the policy picks now is named, and what forbids apt
+            expect([
+                resolution.method.manager,
+                resolution.bootstraps,
+                resolution.moves ?? 'stays',
+                resolution.forbidden ?? 'allowed',
+            ]).toStrictEqual(['apt', false, moves, forbidden]);
+        },
+    );
 
     // invariant: an item held by Bun, a manager that keeps no record, stays with Bun when `prefer:` names Homebrew:
     // the globals of Bun are what holds it (`held`), and no second copy is installed beside it.

@@ -189,6 +189,25 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
+// value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
+// `test -x`), one written from the home read under `$HOME`: there when the state holds it as `path:<path>`, the home's
+// written `~/`.
+function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, flag, path] = argv;
+    if (program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined) {
+        return { exit: state.held.has(`path:${path}`) ? 0 : 1, output: '' };
+    }
+    if (
+        program === '/bin/sh' &&
+        flag === '-c' &&
+        path === 'test -e "$HOME/$1"' &&
+        argv[4] !== undefined
+    ) {
+        return { exit: state.held.has(`path:~/${argv[4]}`) ? 0 : 1, output: '' };
+    }
+    return undefined;
+}
+
 // value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.
 function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
     return (
@@ -198,7 +217,8 @@ function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??
         uvAnswers(state.held, argv) ??
-        scriptAnswers(state, argv)
+        scriptAnswers(state, argv) ??
+        pathAnswers(state, argv)
     );
 }
 

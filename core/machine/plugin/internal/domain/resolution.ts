@@ -29,12 +29,14 @@ export type Candidate = { readonly manager: string; readonly why: string };
 
 // value: what a resolution answers: the way chosen, whether its manager is installed by the same plan, every candidate
 // with its reason, and, for an item kept by the manager that installed it where the policy now picks another, the
-// manager the policy picks, or none when it picks none (`moves`).
+// manager the policy picks, or none when it picks none (`moves`), and, when the policy forbids the manager it is kept
+// by, a `deny` of it or a `via` to another, what forbids it (`forbidden`).
 export type Resolution = {
     readonly method: Method;
     readonly bootstraps: boolean;
     readonly candidates: readonly Candidate[];
     readonly moves?: string | undefined;
+    readonly forbidden?: string | undefined;
 };
 // value: whether a way's manager installs the very version it is asked for.
 function exact(one: Method): boolean {
@@ -152,7 +154,9 @@ function chosen(
 // none) stays its manager while it is one of those ways, whatever the policy says now, so a second copy is never
 // installed: where the policy, its `prefer`, a `deny` or a `via`, now picks another manager or none, the item is kept
 // and the resolution names the manager the policy picks (`moves`), which it moves to only once the owner removes it
-// and applies again. Otherwise the denied are dropped; a `via` keeps its manager alone and never falls back; a version
+// and applies again; where the policy forbids the manager it is kept by, a `deny` of it or a `via` to another, the
+// resolution says so (`forbidden`), and a plan that would run a step of it is refused rather than run the forbidden
+// manager or a second one (`planning.ts`). Otherwise the denied are dropped; a `via` keeps its manager alone and never falls back; a version
 // asked drops the managers that cannot install one; then the order of `prefer`, the managers' rank and their key; the
 // first whose manager the machine holds wins, the script always held, so a manager present beats a preferred absent
 // one; else the first whose manager the plan may install (the system's home manager, one `prefer` or `via` names, or
@@ -184,6 +188,12 @@ export function resolve(name: string, app: App, facts: Facts, policy: Policy): R
         };
     }
     const now = picks === '' ? 'the policy now picks none' : `the policy now picks ${picks}`;
+    const { via } = policy;
+    const forbidden = policy.deny.includes(kept.manager)
+        ? `the file denies ${kept.manager}`
+        : via !== undefined && via !== kept.manager
+          ? `the file pins ${via}`
+          : undefined;
     return {
         bootstraps: false,
         candidates: [
@@ -194,5 +204,6 @@ export function resolve(name: string, app: App, facts: Facts, policy: Policy): R
         ],
         method: kept,
         moves: picks,
+        ...(forbidden === undefined ? {} : { forbidden }),
     };
 }

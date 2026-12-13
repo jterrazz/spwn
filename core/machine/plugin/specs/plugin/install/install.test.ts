@@ -20,6 +20,11 @@ const context = background();
 
 const removing = removal('tool');
 
+// value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
+function scriptRan(line: string): boolean {
+    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+}
+
 describe('install', () => {
     afterEach(settled);
 
@@ -251,11 +256,7 @@ describe('install', () => {
         const told = await dev.command(...installing('climber'));
 
         // Then - it is refused, root was not asked, and no shell ran
-        expect([
-            told,
-            root.asked,
-            dev.ran.filter((line) => line.startsWith('/bin/sh ')),
-        ]).toStrictEqual([
+        expect([told, root.asked, dev.ran.filter(scriptRan)]).toStrictEqual([
             [2, '', 'plugins.escalates: climber: run the install script of climber'],
             [],
             [],

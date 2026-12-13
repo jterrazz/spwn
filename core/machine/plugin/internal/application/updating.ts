@@ -6,7 +6,7 @@ import { updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
-import { fetched } from './planning.ts';
+import { fetched } from './fetching.ts';
 import type { Act } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
