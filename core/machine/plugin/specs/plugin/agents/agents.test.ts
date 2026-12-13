@@ -240,6 +240,20 @@ describe('agents', () => {
         expect(said).toStrictEqual(told);
     });
 
+    // invariant: what the plan only says is never carried: a server skipped for its account runs nothing on the machine.
+    test('a server skipped for its account is carried as nothing', async () => {
+        // Given - a server signed in by the account `github`, which the file does not name
+        const machine = dev(served(true));
+
+        // When - the key is carried
+        const failed = await carried(machine);
+
+        // Then - nothing failed, and no run of the machine was the saying
+        expect([failed, machine.ran.filter((one) => one.startsWith('/bin/sh -c :'))]).toStrictEqual(
+            [undefined, []],
+        );
+    });
+
     // invariant: what is written of a secret is the name of its variable alone, in each agent's own form.
     test('a secret is written as a reference to its variable, never its value', async () => {
         // Given - a remote server and a local one, both signed in by the account `github`, which the file names
