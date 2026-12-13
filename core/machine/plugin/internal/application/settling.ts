@@ -6,7 +6,7 @@ import { begin, kept } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
 import { recordOf } from './planning.ts';
 import type { Act } from './planning.ts';
-import { heldOf } from './reading.ts';
+import { heldOf } from './held.ts';
 import type { Handed } from './reading.ts';
 import { finished } from './running.ts';
 import type { Carried } from './running.ts';

@@ -161,18 +161,18 @@ function chosen(
 }
 
 // invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `from:` for the machine's
-// system whose manager runs on it. The manager the item is held by (its record, or the globals of a manager that keeps
-// none) stays its manager while it is one of those ways, whatever the policy says now, so a second copy is never
-// installed: where the policy, its `prefer`, a `deny` or a `via`, now picks another manager or none, the item is kept
-// and the resolution names the manager the policy picks (`moves`), which it moves to only once the owner removes it
-// and applies again; where the policy forbids the manager it is kept by, a `deny` of it or a `via` to another, the
-// resolution says so (`forbidden`), and a plan that would run a step of it is refused rather than run the forbidden
-// manager or a second one (`planning.ts`). Otherwise the denied are dropped; a `via` keeps its manager alone and never falls back; a version
-// asked drops the managers that cannot install one; then the order of `prefer`, the managers' rank and their key; the
-// first whose manager the machine holds wins, the script always held, so a manager present beats a preferred absent
-// one; else the first whose manager the plan may install (the system's home manager, one `prefer` or `via` names, or
-// one whose plugin a file of the plan names), which the plan then installs first; else a refusal that lists every
-// candidate and why it fell.
+// system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
+// none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
+// ways, whatever the policy says now, so a second copy is never installed: where the policy, its `prefer`, a `deny` or
+// a `via`, now picks another manager or none, the item is kept and the resolution names the manager the policy picks
+// (`moves`), which it moves to only once the owner removes it and applies again; where the policy forbids the manager
+// it is kept by, a `deny` of it or a `via` to another, the resolution says so (`forbidden`), and a plan that would run
+// a step of it is refused rather than run the forbidden manager or a second one (`planning.ts`). Otherwise the denied
+// are dropped; a `via` keeps its manager alone and never falls back; a version asked drops the managers that cannot
+// install one; then the order of `prefer`, the managers' rank and their key; the first whose manager the machine holds
+// wins, the script always held, so a manager present beats a preferred absent one; else the first whose manager the
+// plan may install (the system's home manager, one `prefer` or `via` names, or one whose plugin a file of the plan
+// names), which the plan then installs first; else a refusal that lists every candidate and why it fell.
 export function resolve(name: string, app: App, facts: Facts, policy: Policy): Resolution {
     const { system } = facts;
     const fitting = entries(app).filter(

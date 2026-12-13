@@ -9,7 +9,7 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { pathProbe } from './held.ts';
+import { heldOf, pathProbe } from './held.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -152,6 +152,38 @@ async function seenBy(
     return present !== undefined && (await presentOn(context, present, machine));
 }
 
+// invariant: an item no record holds is held by a manager that keeps records (apt, Homebrew's formulae or casks) when
+// that manager is the system's and, asked as a settle asks it (`heldOf`: `dpkg-query`, `brew list`), already holds
+// every name its way installs, read once per plan as the user: installed by hand, the item stays there as a recorded
+// one does, and a policy never installs a second copy beside it (decided question 8: a preference never reinstalls a
+// machine). A list that cannot be read holds nothing.
+async function handHeld(
+    context: Context,
+    ways: readonly Method[],
+    system: System,
+    given: Resolving,
+): Promise<string | undefined> {
+    for (const one of ways) {
+        if (
+            providerOf(one.manager)?.records !== true ||
+            !system.ways.includes(one.manager) ||
+            one.names.length === 0
+        ) {
+            continue;
+        }
+        const holds = await once(given.seen, `${one.manager} holds ${one.names.join(' ')}`, async () => {
+            const held = await heldOf(context, given.machine, one.manager, one.names).catch(
+                () => undefined,
+            );
+            return held !== undefined && one.names.every(held);
+        });
+        if (holds) {
+            return one.manager;
+        }
+    }
+    return undefined;
+}
+
 // value: the manager an item is held by: its record's, else that of a manager present whose globals hold it.
 async function heldBy(
     context: Context,
@@ -175,12 +207,13 @@ export type Resolved = {
     readonly forbidden?: string | undefined;
 };
 
-// invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names
-// are read for the managers they bring only when the resolution would bring one or refuse, so the verdict never
-// depends on the order the plugins are read in. An app that says how it is seen (`present:`) and that no record and
-// no manager's globals hold plans no step and requires nothing where it is seen, whatever its `from:` names, so an
-// app installed by hand is never installed a second time (ADR-021); not seen, it is resolved by its `from:`, and with
-// none for the system it is refused, since no manager of this build installs it.
+// invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
+// read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
+// the order the plugins are read in. An app that says how it is seen (`present:`) and that no record and no manager's
+// globals hold plans no step and requires nothing where it is seen, whatever its `from:` names, so an app installed by
+// hand is never installed a second time (ADR-021); not seen, it is resolved by its `from:`, kept by the system's
+// manager whose own list holds it (`handHeld`), and with none for the system it is refused, since no manager of this
+// build installs it.
 async function resolved(
     context: Context,
     name: string,
@@ -201,10 +234,11 @@ async function resolved(
     }
     const found = await detected(context, ways, given);
     const system = { ...given.system, ways: [...given.system.ways, ...found] };
-    const held = await heldBy(context, { found, recorded, ways }, given);
-    if (held === undefined && (await seenBy(context, present, given.machine))) {
+    const kept = await heldBy(context, { found, recorded, ways }, given);
+    if (kept === undefined && (await seenBy(context, present, given.machine))) {
         return { method: undefined, seen: true };
     }
+    const held = kept ?? (await handHeld(context, ways, given.system, given));
     const policy = policyOf(name, given.policies);
     const facts = { held, named: [] as readonly string[], system };
     let resolution: Resolution | undefined;

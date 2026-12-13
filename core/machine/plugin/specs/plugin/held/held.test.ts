@@ -49,7 +49,7 @@ function errorOf(thrown: unknown): string {
 
 // value: a machine of the world beside the store, with the plugins given and what it already holds.
 function world(
-    os: 'linux' | 'macos',
+    os: 'bare macos' | 'linux' | 'macos',
     beside: Readonly<Record<string, string>>,
     holds: readonly string[] = [],
 ): ReturnType<typeof inWorld> {
@@ -246,6 +246,31 @@ describe('held', () => {
             expect(said).toStrictEqual([]);
         },
     );
+
+    // invariant: an item no record holds that the system's manager already holds, installed by hand by apt or
+    // Homebrew, is held by that manager as a recorded one is: a `prefer:` of a manager present never installs a second
+    // copy beside it; with the system's manager holding nothing, the preferred one installs it (decided question 8: a
+    // preference never reinstalls a machine; R6, round L1d).
+    test.each([
+        ['an Ubuntu where apt holds it', 'linux', ['uv', 'apt:tool'], '["uv"]', ['with apt']],
+        ['an Ubuntu where apt holds nothing', 'linux', ['uv'], '["uv"]', ['with uv']],
+        ['a Mac where Homebrew holds the formula', 'bare macos', ['brew', 'bun', 'formula:tool'], '["bun"]', ['formula']],
+        ['a Mac where Homebrew holds nothing', 'bare macos', ['brew', 'bun'], '["bun"]', ['with bun']],
+    ] as const)('on %s by hand, a file that prefers another', async (_on, os, holds, prefer, by) => {
+        // Given - a machine where the manager preferred is present, and the system's manager holds the tool or not
+        const dev = world(os, { '@fleet/tool': tool }, holds);
+
+        // When - a file that prefers that manager is planned
+        const said = await planned(dev, { prefer });
+
+        // Then - the tool's steps are by the manager that holds it, else by the one preferred, never both
+        const steps = typeof said === 'string' ? [said] : said.filter((one) => one.includes('@fleet/tool'));
+        expect(
+            steps.map((one) =>
+                ['with apt', 'with uv', 'with bun', 'formula'].filter((word) => one.includes(word)),
+            ),
+        ).toStrictEqual([by]);
+    });
 
     // invariant: a script no record holds whose path it `creates` is already on the machine plans no step and begins
     // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `creates:`).

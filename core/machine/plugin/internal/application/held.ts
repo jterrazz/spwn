@@ -4,6 +4,43 @@ import { heldForbidden } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 
+// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
+const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+
+// value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
+// order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
+// never one it knows of with none. Homebrew holds a cask or a formula its list of that way names, every formula poured
+// for another among them. A list of Homebrew that cannot be read rejects.
+export async function heldOf(
+    context: Context,
+    machine: Machine,
+    given: string,
+    names: readonly string[],
+): Promise<(name: string) => boolean> {
+    if (given === 'cask' || given === 'brew') {
+        const listed = await machine.run(
+            context,
+            'brew',
+            'list',
+            given === 'brew' ? '--formula' : '--cask',
+        );
+        const kegs = listed.output.split(/\s+/u);
+        return (name) => kegs.includes(name);
+    }
+    const held = new Set<string>();
+    if (given === 'apt') {
+        for (const name of new Set(names)) {
+            const ran = await machine
+                .run(context, 'dpkg-query', '--show', format, name)
+                .catch(() => undefined);
+            if (ran?.exit === 0 && ran.output.trim() !== '') {
+                held.add(name);
+            }
+        }
+    }
+    return (name) => held.has(name);
+}
+
 // value: a plugin of a plan as what holds it is read: its name, the method chosen for the machine, and, for an item
 // kept where it was installed, the manager the policy now picks and what in the policy forbids the kept one.
 type Kept = {
