@@ -328,7 +328,7 @@ describe('effecttest', () => {
             '/etc/gitconfig',
         ).asRoot();
         const given = editor([climbing], unsetEditor);
-        const needing = { app: { methods: [], needs: ['sudo' as const] } };
+        const needing = { app: { needs: ['sudo' as const], present: { command: 'editor' } } };
 
         // Then - the manifest is refused with the step named, and the one that needs sudo is not
         expect(

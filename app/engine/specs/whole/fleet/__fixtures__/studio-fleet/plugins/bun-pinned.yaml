@@ -3,9 +3,9 @@ summary: 'The one Bun the spwn port runs, 1.4.5, checked by its sum before anyth
 requires:
     - '@fleet/dev-apt'
 app:
-    methods:
-        - family: linux
-          script:
+    from:
+        script:
+            - family: linux
               run: |
                   set -eu
                   [ "$(uname -m)" = aarch64 ] || { echo "bun-pinned: only the arm64 build is pinned" >&2; exit 1; }
@@ -17,3 +17,4 @@ app:
                   mkdir -p "$HOME/.local/opt/bun/1.4.5"
                   install -m 0755 "$tmp/bun-linux-aarch64/bun" "$HOME/.local/opt/bun/1.4.5/bun"
                   "$HOME/.local/opt/bun/1.4.5/bun" --revision
+              creates: ~/.local/opt/bun/1.4.5/bun

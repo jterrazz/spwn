@@ -15,6 +15,7 @@ import {
     nonEmpty,
     object,
     optional,
+    orOne,
     print,
     required,
     string,
@@ -45,6 +46,15 @@ const lax = new Document({
         tags: optional(tags, 'The words.', label),
         heat: optional(fire, 'The fire.', effect),
         note: optional(note, 'A word.', label),
+    }),
+});
+
+// value: a pot, which holds a list of names or one name written alone.
+const potted = list(string(nonEmpty()), atLeast(1), orOne());
+const pot = new Document({
+    kind: 'pot',
+    root: object('a pot', 'What a pot holds.', {
+        holds: required(potted, 'What it holds.', effect),
     }),
 });
 
@@ -125,6 +135,15 @@ describe('generate', () => {
 
         // Then - every generated document is read, prints back the same, and each mutation is refused where it was made
         expect(generated(recipes, 64)).toStrictEqual([]);
+    });
+
+    // invariant: a list that takes one item written alone owes a wrong type all the same, and its mutation writes a form
+    // it refuses (a map), never a text it would read as one item.
+    test('a list that takes one item alone is mutated into a map, which it refuses', () => {
+        // Given - a pot that holds a list of names, or one name alone, over 16 seeds
+
+        // Then - every generated pot is read, and each mutation is refused where it was made
+        expect(generated(pot, 16)).toStrictEqual([]);
     });
 
     test('testAReadingThatForgetsARefusalIsCaught', () => {

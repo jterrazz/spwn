@@ -89,8 +89,7 @@ export type Grounds = {
     readonly system: System;
 };
 
-// value: a refusal a face answers by asking the person at its terminal one input of the call that refused, then asking
-// the call again with it: the call, the mode it refused with, and the input, by its name.
+// value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
 // value: the questions a face may ask a person, named here since this file alone names the bricks of the spaces:
@@ -197,6 +196,7 @@ function spaced(grounds: Grounds): Spaces {
             const plugins = plugin({
                 ...besides(given),
                 confine: confined,
+                declared: followed(project, given.open, library),
                 escalates,
                 root: ported,
                 shelf: given.shelf,

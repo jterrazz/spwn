@@ -3,9 +3,7 @@ summary: 'The GitHub command line.'
 provides:
     - gh
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - gh
+    from:
+        brew: gh
+        apt:
+            - gh

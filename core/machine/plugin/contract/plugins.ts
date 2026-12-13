@@ -12,11 +12,15 @@ import {
 import {
     cycle,
     escalates,
+    heldForbidden,
+    managerForbidden,
+    noManager,
     noMethod,
     noSuchPackage,
     noSystem,
     notInstalled,
     noWay,
+    pinnedUnavailable,
     planChanged,
     recordUnreadable,
     recordUnwritten,
@@ -34,13 +38,26 @@ import {
     widens,
 } from './modes.ts';
 
-const reading = [unknown, unfit, cycle, noMethod, noSystem, silent, recordUnreadable];
+const reading = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    noManager,
+    pinnedUnavailable,
+    noSystem,
+    silent,
+    recordUnreadable,
+];
 
 const acting = [
     unknown,
     unfit,
     cycle,
     noMethod,
+    noManager,
+    pinnedUnavailable,
+    heldForbidden,
     noSystem,
     silent,
     recordUnreadable,
@@ -86,6 +103,9 @@ const planning = [
     unfit,
     cycle,
     noMethod,
+    noManager,
+    pinnedUnavailable,
+    heldForbidden,
     noSystem,
     silent,
     recordUnreadable,
@@ -157,7 +177,7 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
 
 export const move: Acts<typeof moveInput, Changed> = {
     answers: changed,
-    errors: [noWay, ...acting],
+    errors: [noWay, managerForbidden, ...acting],
     example: 'plugins move @spwn/git --to brew',
     inputs: moveInput,
     mark: 'acts',

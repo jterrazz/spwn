@@ -1,65 +1,19 @@
 import { writesUnknown, writes as writing } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { root } from '../../../../plugin/manifest.ts';
-import type { App, Method, Script } from '../../../../plugin/manifest.ts';
+import type { App, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
-import { brewed, scripted, shellOf, way } from './method.ts';
+import { root, scriptedStep, shellOf, way } from './method.ts';
+import type { Method } from './method.ts';
+import { providerOf } from './providers/registry.ts';
 
-// invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
-// Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
-// never one a refresh before the install moved it to (plan amendment 109); and with its autoremove off
-// (`HOMEBREW_NO_AUTOREMOVE`), which both `brew uninstall` and the periodic `brew cleanup` an install or an upgrade runs
-// once it is due read (Homebrew 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the
-// name its record holds and never a keg Homebrew poured for another that no formula needs any more, as apt's removal
-// never removes what its packages pulled in.
-const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
-
-// value: the manager a way is known by to the owner, as `--manager` and `--to` name it.
-export function manager(given: string): string {
-    return brewed(given) ? 'brew' : given;
-}
-
-// value: the names a method asks of its manager, which an install record keeps; none for a way that keeps no
-// record, whose install the owner alone may take back.
+// value: the names an install record keeps of a method: none for a manager that keeps no record.
 export function names(method: Method): readonly string[] {
-    switch (way(method)) {
-        case 'apt': {
-            return [...(method.apt ?? [])];
-        }
-        case 'cask': {
-            return [method.cask ?? ''];
-        }
-        case 'formula': {
-            return [method.formula ?? ''];
-        }
-        default: {
-            return [];
-        }
-    }
+    return providerOf(way(method))?.records === true ? [...method.names] : [];
 }
 
-// value: every name a method asks of a manager, Bun's included, which keeps no record: the names a manager must hold
-// exactly before a step asks it for one.
+// value: every name a method asks of a manager, each confirmed held exactly before a step asks it.
 export function managed(method: Method): readonly string[] {
-    const { bun } = method;
-    return way(method) === 'bun' && bun !== undefined ? [bun] : names(method);
-}
-
-// value: the files a manager writes as it installs, which its steps say: its own folders, never the owner's home.
-const writes = new Map<string, readonly string[]>([
-    ['apt', ['/usr', '/etc', '/var/lib/dpkg']],
-    ['cask', ['/Applications', '/opt/homebrew']],
-    ['formula', ['/opt/homebrew']],
-    ['bun', ['.bun']],
-]);
-
-function written(given: string): readonly string[] {
-    return writes.get(given) ?? [];
-}
-
-// value: a step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
-function brewing(does: string, verb: string, given: string, pkg: string): Step {
-    return writing(does, [...unrefreshed, 'brew', verb, `--${given}`, pkg], ...written(given));
+    return [...method.names];
 }
 
 // value: the shell a script runs by, named from the root, so no `sh` or `bash` found earlier on a PATH runs in its place
@@ -97,21 +51,15 @@ function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
     return at;
 }
 
-// value: a package as a plan names it: its name, and the version its manager holds it at.
-function exact(pkg: string, held: ReadonlyMap<string, string>): string {
-    return `${pkg} (${versionOf(pkg, held)})`;
-}
-
-// invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
-// cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
-// address runs the very bytes that were fetched and hashed, handed whole to `-c` of the shell its plugin names (`sh`
-// or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never piped, never fetched or
-// read again. A
-// method the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone. A step
-// that asks a manager names the package at the version the manager holds it at, so the plan shows the exact package,
-// and asks apt and Bun for that very version (`<name>=<version>`, `<name>@<version>`), so a list refreshed before it
-// runs never installs another; Homebrew installs no cask nor formula at a version, and is asked again just before its
-// step.
+// invariant: the steps of an install, one per name its manager is asked, each built by its provider and saying what
+// it may change; a script cannot say its writes, so its step says why, and the plan that holds it asks the owner. A
+// script fetched from its address runs the very bytes that were fetched and hashed, handed whole to `-c` of the shell
+// its plugin names (`sh` or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never
+// piped, never fetched or read again. A method its app or itself marks `needs: sudo`, or whose manager installs as
+// root (apt), gives admin steps, which run through the one port of root alone. A step that asks a manager names the
+// package at the version the manager holds it at, so the plan shows the exact package, and asks apt, Bun and uv for
+// that very version, so a list refreshed before it runs never installs another; Homebrew installs no cask nor formula
+// at a version, and is asked again just before its step.
 export function installs(
     name: string,
     app: App,
@@ -119,81 +67,38 @@ export function installs(
     confirmed: Confirmed,
 ): readonly Step[] {
     const { body, held, source } = confirmed;
-    const steps: Step[] = [];
-    switch (way(method)) {
-        case 'apt': {
-            for (const pkg of method.apt ?? []) {
-                steps.push(
-                    writing(
-                        `install ${exact(pkg, held)} with apt for ${name}`,
-                        ['apt-get', 'install', '-y', '-qq', `${pkg}=${versionOf(pkg, held)}`],
-                        ...written('apt'),
-                    ),
-                );
-            }
-            break;
-        }
-        case 'cask':
-        case 'formula': {
-            const one = way(method);
-            const [pkg = ''] = names(method);
-            steps.push(
-                brewing(`install the ${one} ${exact(pkg, held)} for ${name}`, 'install', one, pkg),
-            );
-            break;
-        }
-        case 'bun': {
-            const bun = method.bun ?? '';
-            steps.push(
-                writing(
-                    `install ${exact(bun, held)} with bun for ${name}`,
-                    ['bun', 'add', '-g', `${bun}@${versionOf(bun, held)}`],
-                    ...written('bun'),
-                ),
-            );
-            break;
-        }
-        case 'script': {
-            const run = method.script?.run ?? '';
-            steps.push(
+    if (way(method) === 'script') {
+        const run = method.script?.run ?? '';
+        return rooted(
+            [
                 writesUnknown(
-                    scripted(name, method, source),
+                    scriptedStep(name, method, source),
                     [shells[shellOf(method)], '-c', run === '' ? body : run],
                     'it runs a script, whose writes are not declared',
                 ),
-            );
-            break;
-        }
-        default: {
-            break;
-        }
-    }
-    return rooted(steps, root(app, method));
-}
-
-// invariant: the step of an install by Bun or Homebrew whose manager an earlier step of the same plan installs, as the
-// plan shows it: it names its package, checked once that manager is installed, and runs only as the step `installs`
-// builds then, at the version the manager answers just before it (plan amendment 199, EXACT-LATER). apt is always on
-// a machine, so its names are always asked at plan time.
-export function later(name: string, app: App, method: Method, says: string): readonly Step[] {
-    const checked = `, checked once ${says} is installed`;
-    const given = way(method);
-    if (brewed(given)) {
-        const [pkg = ''] = names(method);
-        return rooted(
-            [brewing(`install the ${given} ${pkg} for ${name}${checked}`, 'install', given, pkg)],
+            ],
             root(app, method),
         );
     }
-    const pkg = method.bun ?? '';
+    const install = providerOf(way(method))?.install;
+    const steps =
+        install === undefined
+            ? []
+            : method.names.map((pkg) =>
+                  install({ pkg, plugin: name, version: versionOf(pkg, held) }),
+              );
+    return rooted(steps, root(app, method));
+}
+
+// invariant: the step of an install whose manager an earlier step of the same plan installs, as the plan shows it: it
+// names its package, checked once that manager is installed, and runs only as the step `installs` builds then, at the
+// version the manager answers just before it (plan amendment 199, EXACT-LATER). apt is always on a machine, so its
+// names are always asked at plan time.
+export function later(name: string, app: App, method: Method, says: string): readonly Step[] {
+    const checked = `, checked once ${says} is installed`;
+    const shown = providerOf(way(method))?.later;
     return rooted(
-        [
-            writing(
-                `install ${pkg} with bun for ${name}${checked}`,
-                ['bun', 'add', '-g', pkg],
-                ...written('bun'),
-            ),
-        ],
+        shown === undefined ? [] : method.names.map((pkg) => shown(pkg, name, checked)),
         root(app, method),
     );
 }
@@ -219,45 +124,29 @@ export function updates(
     method: Method,
     record: { readonly names: readonly string[]; readonly held: ReadonlyMap<string, string> },
 ): readonly Step[] {
-    const steps: Step[] = [];
-    const { held } = record;
-    for (const pkg of record.names) {
-        if (way(method) === 'apt') {
-            steps.push(
-                writing(
-                    `update ${exact(pkg, held)} with apt for ${name}`,
-                    [
-                        'apt-get',
-                        'install',
-                        '-y',
-                        '-qq',
-                        '--only-upgrade',
-                        `${pkg}=${versionOf(pkg, held)}`,
-                    ],
-                    ...written('apt'),
-                ),
-            );
-        }
-        if (brewed(way(method))) {
-            const one = way(method);
-            steps.push(
-                brewing(`update the ${one} ${exact(pkg, held)} for ${name}`, 'upgrade', one, pkg),
-            );
-        }
-    }
+    const update = providerOf(way(method))?.update;
+    const steps =
+        update === undefined
+            ? []
+            : record.names.map((pkg) =>
+                  update({ pkg, plugin: name, version: versionOf(pkg, record.held) }),
+              );
     return rooted(steps, root(app, method));
 }
 
-// invariant: a removal runs as root only where the manifest says `needs: sudo`: on the app, or on the method of the
-// record's way that asks its manager for the names the record holds. The way alone never makes it an admin step.
-export function removesAsRoot(app: App, given: string, held: readonly string[]): boolean {
-    const same = (method: Method): boolean => {
-        const its = names(method);
-        return its.length === held.length && its.every((one, at) => one === held[at]);
-    };
+// invariant: a removal runs as root where the manifest says `needs: sudo`, on the app or on the way of the record's
+// manager that asks it for the names the record holds, or where that manager installs as root (apt).
+export function removesAsRoot(
+    app: App,
+    given: string,
+    held: readonly string[],
+    ways: readonly Method[],
+): boolean {
+    const same = (method: Method): boolean =>
+        method.names.length === held.length && method.names.every((one, at) => one === held[at]);
     return (
-        app.methods.some((method) => way(method) === given && same(method) && root(app, method)) ||
-        root(app, {})
+        ways.some((method) => way(method) === given && same(method) && root(app, method)) ||
+        root(app, { manager: given })
     );
 }
 
@@ -269,29 +158,9 @@ export function removes(
     taken: readonly string[],
     asRoot: boolean,
 ): readonly Step[] {
-    if (taken.length === 0) {
+    const remove = providerOf(given)?.remove;
+    if (taken.length === 0 || remove === undefined) {
         return [];
     }
-    const steps: Step[] = [];
-    if (given === 'apt') {
-        steps.push(
-            writing(
-                `remove ${taken.join(', ')} with apt for ${name}`,
-                ['apt-get', 'remove', '-y', '-qq', ...taken],
-                ...written('apt'),
-            ),
-        );
-    }
-    if (brewed(given)) {
-        for (const pkg of taken) {
-            steps.push(
-                writing(
-                    `remove the ${given} ${pkg} for ${name}`,
-                    [...unrefreshed, 'brew', 'uninstall', `--${given}`, pkg],
-                    ...written(given),
-                ),
-            );
-        }
-    }
-    return rooted(steps, asRoot);
+    return rooted(remove(taken, name), asRoot);
 }

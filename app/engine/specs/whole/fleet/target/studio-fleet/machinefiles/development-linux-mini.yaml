@@ -1,0 +1,6 @@
+kind: machinefile
+summary: "The Linux workspace kept on the Mac mini: the same as the MacBook's, with the mini's memory."
+tags: [fleet, machine]
+extends: '@fleet/development-linux'
+vm:
+    resources: { memory: 32G }

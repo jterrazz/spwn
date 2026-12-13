@@ -5,9 +5,9 @@ provides:
 requires:
     - '@fleet/mise-toolchain'
 app:
-    methods:
-        - family: linux
-          script:
+    from:
+        script:
+            - family: linux
               run: |
                   set -eu
                   eval "$("$HOME/.local/bin/mise" activate bash --shims)"
@@ -17,8 +17,8 @@ app:
                   printf '#!/bin/sh\nexec corepack pnpm "$@"\n' > "$HOME/.local/bin/pnpm"
                   printf '#!/bin/sh\nexec corepack pnpx "$@"\n' > "$HOME/.local/bin/pnpx"
                   chmod 755 "$HOME/.local/bin/pnpm" "$HOME/.local/bin/pnpx"
-        - os: macos
-          script:
+              creates: ~/.local/bin/pnpm
+            - os: macos
               run: |
                   set -eu
                   eval "$("$HOME/.local/bin/mise" activate bash --shims)"
@@ -28,3 +28,4 @@ app:
                   printf '#!/bin/sh\nexec corepack pnpm "$@"\n' > "$HOME/.local/bin/pnpm"
                   printf '#!/bin/sh\nexec corepack pnpx "$@"\n' > "$HOME/.local/bin/pnpx"
                   chmod 755 "$HOME/.local/bin/pnpm" "$HOME/.local/bin/pnpx"
+              creates: ~/.local/bin/pnpm

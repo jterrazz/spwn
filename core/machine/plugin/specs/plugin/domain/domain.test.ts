@@ -5,11 +5,12 @@ import { systemOf } from '../../../../../engine/specs/extensiontest/host/__setup
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { App, Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
-import { brings, choose, way } from '../../../internal/domain/method.ts';
+import { brings, root, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
 import { order } from '../../../internal/domain/order.ts';
 import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
 import type { Record } from '../../../internal/domain/record.ts';
+import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 // value: a Library of the proofs: what each plugin requires, by its name.
@@ -39,12 +40,8 @@ function said(run: () => unknown): readonly [unknown, string] {
 
 const ubuntu: System = { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
 const mac: System = { families: [], os: 'macos', ways: [] };
-const tool: App = {
-    methods: [
-        { cask: 'tool', os: 'macos' },
-        { apt: ['tool', 'tool-data'], family: 'debian' },
-    ],
-};
+const brewing: System = { families: [], os: 'macos', ways: ['brew', 'cask'] };
+const tool: App = { from: { apt: ['tool', 'tool-data'], cask: 'tool' } };
 
 describe('domain', () => {
     afterEach(settled);
@@ -92,78 +89,102 @@ describe('domain', () => {
         expect(got).toStrictEqual([ordered, says]);
     });
 
-    test('testTheMethodIsTheFirstWrittenForTheSystemOfTheMachine: the first method for the system, by os or family, or a refusal', () => {
+    test('testTheMethodIsTheFirstWrittenForTheSystemOfTheMachine: the way named for the system, by its manager, or a refusal', () => {
         // Given - an app with a cask for macOS and apt for Debian
 
-        // When - a method is chosen on each system, with none, and for any system
-        const onUbuntu = choose('tool', tool, ubuntu);
-        const onMac = choose('tool', tool, mac);
-        const none = said(() => choose('tool', { methods: tool.methods.slice(0, 1) }, ubuntu));
-        const any = choose('tool', { methods: [{ bun: 'tool', os: 'any' }] }, ubuntu);
+        // When - a way is resolved on each system, with none for it, and with a way for every system
+        const onUbuntu = resolve('tool', tool, { named: [], system: ubuntu }, unruled).method;
+        const onMac = resolve('tool', tool, { named: [], system: brewing }, unruled).method;
+        const none = said(() =>
+            resolve('tool', { from: { cask: 'tool' } }, { named: [], system: ubuntu }, unruled),
+        );
+        const any = resolve(
+            'tool',
+            { from: { script: [{ creates: '~/x', run: 'x' }] } },
+            { named: [], system: ubuntu },
+            unruled,
+        ).method;
 
-        // Then - each is the one written for its system
-        expect([way(onUbuntu), onUbuntu.apt, way(onMac), none[1], way(any)]).toStrictEqual([
+        // Then - each is the one named for its system
+        expect([way(onUbuntu), onUbuntu.names, way(onMac), none[1], way(any)]).toStrictEqual([
             'apt',
             ['tool', 'tool-data'],
             'cask',
             'plugins.no-method: tool on linux',
-            'bun',
+            'script',
         ]);
     });
 
     test('testAMethodRequiresThePluginThatGivesItsWayWhereTheMachineLacksIt: a cask on a Mac with no Homebrew brings the plugin that installs casks', () => {
-        // Given - a Library where one plugin gives casks and one gives bun
-        const plugins = new Map<string, Manifest>([
-            [
-                '@spwn/homebrew',
-                { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'brew' },
-            ],
-            [
-                '@spwn/bun',
-                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' },
-            ],
-            ['tool', { app: tool, internal: false, summary: 'tool' }],
-        ]);
-        const cask = choose('tool', tool, mac);
-        const apt = choose('tool', tool, ubuntu);
-
-        // When - each method is asked what it brings
-        const bare = brings(cask, mac, plugins);
-        const brewed = brings(cask, { families: [], os: 'macos', ways: ['cask'] }, plugins);
-        const onUbuntu = brings(apt, ubuntu, plugins);
-
-        // Then - only the Mac without Homebrew needs the plugin that gives casks
-        expect([bare, brewed, onUbuntu]).toStrictEqual([['@spwn/homebrew'], [], []]);
-    });
-
-    test('a formula is a way of its own: on a Mac with no Homebrew it brings the plugin that installs formulae, which a Mac with Homebrew has', () => {
-        // Given - a Library where Homebrew gives casks and formulae, and an app installed by a formula on macOS
+        // Given - a Library where one plugin brings casks and one brings bun
         const plugins = new Map<string, Manifest>([
             [
                 '@spwn/homebrew',
                 {
-                    app: { installs: ['cask', 'formula'], methods: [] },
+                    app: { present: { command: 'brew' } },
                     internal: false,
+                    manager: { keys: ['cask'] },
+                    summary: 'brew',
+                },
+            ],
+            [
+                '@spwn/bun',
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'bun',
+                },
+            ],
+            ['tool', { app: tool, internal: false, summary: 'tool' }],
+        ]);
+        const cask = resolve('tool', tool, { named: [], system: mac }, unruled).method;
+        const apt = resolve('tool', tool, { named: [], system: ubuntu }, unruled).method;
+
+        // When - each method is asked what it brings
+        const bare = brings(cask, mac, plugins);
+        const brewed = brings(cask, brewing, plugins);
+        const onUbuntu = brings(apt, ubuntu, plugins);
+
+        // Then - only the Mac without Homebrew needs the plugin that brings casks
+        expect([bare, brewed, onUbuntu]).toStrictEqual([['@spwn/homebrew'], [], []]);
+    });
+
+    test('a formula is a way of its own: on a Mac with no Homebrew it brings the plugin that installs formulae, which a Mac with Homebrew has', () => {
+        // Given - a Library where Homebrew brings casks and formulae, and an app installed by a formula on macOS
+        const plugins = new Map<string, Manifest>([
+            [
+                '@spwn/homebrew',
+                {
+                    app: { present: { command: 'brew' } },
+                    internal: false,
+                    manager: { keys: ['cask', 'brew'] },
                     summary: 'brew',
                 },
             ],
             [
                 '@spwn/casks',
-                { app: { installs: ['cask'], methods: [] }, internal: false, summary: 'casks' },
+                {
+                    app: { present: { command: 'casks' } },
+                    internal: false,
+                    manager: { keys: ['cask'] },
+                    summary: 'casks',
+                },
             ],
         ]);
-        const jq = choose('jq', { methods: [{ formula: 'jq', os: 'macos' }] }, mac);
+        const jq = resolve(
+            'jq',
+            { from: { brew: 'jq' } },
+            { named: [], system: mac },
+            unruled,
+        ).method;
 
         // When - the method is asked what it brings, on a Mac with no Homebrew and on one with it
         const bare = brings(jq, mac, plugins);
-        const brewed = brings(
-            jq,
-            { families: [], os: 'macos', ways: ['cask', 'formula'] },
-            plugins,
-        );
+        const brewed = brings(jq, brewing, plugins);
 
-        // Then - its way is the formula, and only the Mac without Homebrew needs the plugin that gives formulae
-        expect([way(jq), bare, brewed]).toStrictEqual(['formula', ['@spwn/homebrew'], []]);
+        // Then - its way is brew, and only the Mac without Homebrew needs the plugin that brings formulae
+        expect([way(jq), bare, brewed]).toStrictEqual(['brew', ['@spwn/homebrew'], []]);
     });
 
     // invariant: a way several plugins bring is brought by the one the setting brick's shelf would pick for a setting
@@ -173,14 +194,29 @@ describe('domain', () => {
         const plugins = new Map<string, Manifest>([
             [
                 '@spwn/bun',
-                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'bun' },
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'bun',
+                },
             ],
             [
                 '@fleet/bun-pinned',
-                { app: { installs: ['bun'], methods: [] }, internal: false, summary: 'pinned' },
+                {
+                    app: { present: { command: 'bun' } },
+                    internal: false,
+                    manager: { keys: ['bun'] },
+                    summary: 'pinned',
+                },
             ],
         ]);
-        const byBun = choose('tool', { methods: [{ bun: 'tool', family: 'linux' }] }, ubuntu);
+        const byBun = resolve(
+            'tool',
+            { from: { bun: 'tool' } },
+            { named: [], system: ubuntu },
+            { deny: [], prefer: ['bun'] },
+        ).method;
 
         // When - the method is asked what it brings on an Ubuntu with no Bun
         const brought = brings(byBun, ubuntu, plugins);
@@ -255,4 +291,29 @@ describe('domain', () => {
             expect(got).toBe(expected);
         },
     );
+
+    // invariant: a step is an admin step when its app or its script says `needs: sudo`, or when its manager installs
+    // as root, as apt does, whatever the manifest says; Homebrew, Bun, uv and a script that says nothing run as the user.
+    test.each([
+        ['apt, with no need said', {}, { manager: 'apt' }, true],
+        ['Homebrew', {}, { manager: 'brew' }, false],
+        ['Bun', {}, { manager: 'bun' }, false],
+        ['uv', {}, { manager: 'uv' }, false],
+        ['a script that says nothing', {}, { manager: 'script' }, false],
+        ['a script that needs sudo', {}, { manager: 'script', needs: ['sudo'] as const }, true],
+        [
+            'a script of an app that needs sudo',
+            { needs: ['sudo'] as const },
+            { manager: 'script' },
+            true,
+        ],
+    ] as const)('a step by %s runs as root: %s', (_by, app: App, how, admin) => {
+        // Given - the app and the way of the row
+
+        // When - whether the step runs as root is read
+        const got = root(app, how);
+
+        // Then - it is an admin step exactly where its manager or a need says so
+        expect(got).toBe(admin);
+    });
 });

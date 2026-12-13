@@ -33,6 +33,9 @@ function written(install: Install): Uint8Array {
             added: install.added,
             source: install.source,
             ...(install.body === undefined || install.body === '' ? {} : { body: install.body }),
+            ...(install.versions === undefined || install.versions.length === 0
+                ? {}
+                : { versions: install.versions }),
             ...(install.begun === true ? { begun: true } : {}),
         }),
     );

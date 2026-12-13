@@ -110,6 +110,9 @@ function brokenAt(found: Target, obligation: string): boolean {
     const { at, inner, object, target } = found;
     switch (obligation) {
         case 'wrong-type': {
+            if (at.limits.some((limit) => limit.rule === 'one-as-text')) {
+                return set(target, new Node(mapping, 0, 0));
+            }
             return target.form === sequence || target.form === mapping
                 ? set(target, new Node(text, 0, 0, 'x'))
                 : set(target, new Node(sequence, 0, 0));

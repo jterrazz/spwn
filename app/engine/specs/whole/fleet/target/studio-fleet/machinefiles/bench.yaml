@@ -1,0 +1,9 @@
+kind: machinefile
+summary: 'A throwaway Linux gate bench of the spwn port, made from @spwn/ubuntu-24.04: the shell, the pinned toolchain, the agents, and the proof bench (browsers, memory, the proof-guest mark); no gate host.'
+tags: [fleet, role]
+extends: '@fleet/base'
+packs:
+    - '@fleet/shell'
+    - '@fleet/toolchain'
+    - '@fleet/agent-ready'
+    - '@fleet/proof-bench'

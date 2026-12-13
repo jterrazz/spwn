@@ -5,7 +5,7 @@ import { bench, installing } from '../__setup__/bench.ts';
 
 const context = background();
 
-const app = 'app:\n    methods:\n        - family: debian\n          apt: [plain]\n';
+const app = 'app:\n    from:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
     return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
@@ -21,11 +21,11 @@ function escaped(code: string): string {
 }
 
 function method(lines: string): string {
-    return `app:\n    methods:\n        - ${lines}\n`;
+    return `app:\n    from:\n        ${lines}\n`;
 }
 
 function fetchedFrom(url: string): string {
-    return method(`os: any\n          script:\n              url: ${url}`);
+    return method(`script:\n            - url: ${url}\n              creates: ~/.it`);
 }
 
 function outside(to: string): string {
@@ -41,23 +41,39 @@ function taken(from: string): string {
 }
 
 function packaged(name: string): string {
-    return `its method asks apt for "${name}", which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`;
+    return `its app asks apt for "${name}", which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`;
 }
 
 function casked(name: string): string {
-    return `its method asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
+    return `its app asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
 function formulated(name: string): string {
-    return `its method asks Homebrew for "${name}", which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
+    return `its app asks Homebrew for "${name}", which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
 function registered(name: string): string {
-    return `its method asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
+    return `its app asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
 }
 
 function fetchedSaid(url: string): string {
     return `its script is fetched from ${url}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`;
+}
+
+function createdAt(creates: string): string {
+    return method(`script:\n            - run: make install\n              creates: ${creates}`);
+}
+
+function createdSaid(creates: string): string {
+    return `its script creates ${creates}, which is no path a probe reads alike everywhere: a path it creates is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
+}
+
+function seenIn(path: string, command = 'tool'): string {
+    return `app:\n    present:\n        command: ${command}\n        paths: [${path}]\n    from:\n        apt: [plain]\n`;
+}
+
+function seenSaid(path: string): string {
+    return `its app is seen in ${path}, which is no path a probe reads alike everywhere: a folder it is seen in is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
 }
 
 // value: a manifest a plugin may not be read with, and the one sentence its refusal says.
@@ -106,19 +122,19 @@ describe('places', () => {
         ['a cask that is a file', 'cask', 'zed.rb'],
         ['a cask in upper case', 'cask', 'ZED'],
         ['a cask at two versions', 'cask', 'zed@1@2'],
-        ['a formula of a tap', 'formula', 'someone/tap/jq'],
-        ['a formula of the core tap, written whole', 'formula', 'homebrew/core/jq'],
-        ['a formula that is an option', 'formula', '--HEAD'],
-        ['a formula that is a short option', 'formula', '-s'],
-        ['a formula at an absolute path', 'formula', '/tmp/jq.rb'],
-        ['a formula at a relative path', 'formula', './jq.rb'],
-        ['a formula that is a file', 'formula', 'jq.rb'],
-        ['a formula at an address', 'formula', 'https://evil.example/jq.rb'],
-        ['a formula that is a pattern', 'formula', 'j*'],
-        ['a formula in upper case', 'formula', 'JQ'],
-        ['a formula that ends in a dash', 'formula', 'jq-'],
-        ['a formula at two versions', 'formula', 'python@3@12'],
-        ['a formula at an empty version', 'formula', 'python@'],
+        ['a formula of a tap', 'brew', 'someone/tap/jq'],
+        ['a formula of the core tap, written whole', 'brew', 'homebrew/core/jq'],
+        ['a formula that is an option', 'brew', '--HEAD'],
+        ['a formula that is a short option', 'brew', '-s'],
+        ['a formula at an absolute path', 'brew', '/tmp/jq.rb'],
+        ['a formula at a relative path', 'brew', './jq.rb'],
+        ['a formula that is a file', 'brew', 'jq.rb'],
+        ['a formula at an address', 'brew', 'https://evil.example/jq.rb'],
+        ['a formula that is a pattern', 'brew', 'j*'],
+        ['a formula in upper case', 'brew', 'JQ'],
+        ['a formula that ends in a dash', 'brew', 'jq-'],
+        ['a formula at two versions', 'brew', 'python@3@12'],
+        ['a formula at an empty version', 'brew', 'python@'],
         ['a Bun package at an address of http', 'bun', 'http://evil.example/x.tgz'],
         ['a Bun package at a file address', 'bun', 'file:///tmp/x.tgz'],
         ['a Bun package at a path that climbs', 'bun', '../../x'],
@@ -131,18 +147,18 @@ describe('places', () => {
         ['a Bun package that is a packed archive', 'bun', 'evil.tar.gz'],
         ['a Bun package that ends in a dot', 'bun', 'is-number.'],
     ] as const)(
-        'a method that asks a manager for %s is refused as unfit before anything runs',
+        'an app that asks a manager for %s is refused as unfit before anything runs',
         async (_what, way, name) => {
             // Given - a plugin whose method asks its manager for no name of one package
             const manifest = method(
                 {
-                    apt: `family: debian\n          apt: ['${name}']`,
-                    bun: `os: any\n          bun: '${name}'`,
-                    cask: `os: macos\n          cask: '${name}'`,
-                    formula: `os: macos\n          formula: '${name}'`,
+                    apt: `apt: ['${name}']`,
+                    bun: `bun: '${name}'`,
+                    cask: `cask: '${name}'`,
+                    brew: `brew: '${name}'`,
                 }[way],
             );
-            const sentence = { apt: packaged, bun: registered, cask: casked, formula: formulated }[
+            const sentence = { apt: packaged, brew: formulated, bun: registered, cask: casked }[
                 way
             ](name);
 
@@ -249,4 +265,116 @@ describe('places', () => {
             expect(got).toStrictEqual(unfit(fetchedSaid(said)));
         },
     );
+
+    // invariant: a path a probe reads before the owner's consent, a script's `creates` or a folder of `present.paths`,
+    // is absolute or from `~/`, climbs nowhere and holds no control letter: a relative one would be read against the
+    // folder the probe runs in, so the guard that a script does not run would never hold, or hold by chance.
+    test.each([
+        ['a path relative to the folder it runs in', '.local/bin/tool', '".local/bin/tool"'],
+        ["another user's home", '~admin/.local/bin/tool', '"~admin/.local/bin/tool"'],
+        ['the home alone, with no path from it', '"~"', '"~"'],
+        ['a path from the home that climbs', '~/../root/.tool', '"~/../root/.tool"'],
+        ['an absolute path that climbs', '/opt/../etc/tool', '"/opt/../etc/tool"'],
+        ['the root alone', '/', '"/"'],
+        ['an empty part', '/opt//tool', '"/opt//tool"'],
+        ['a control letter', String.raw`"/opt/to\tol"`, String.raw`"/opt/to\tol"`],
+    ])(
+        'a script that creates %s is refused as unfit before anything runs',
+        async (_what, creates, said) => {
+            // Given - a script whose `creates` is no path a probe reads alike everywhere
+
+            // When - its plugin is installed on the owner's word
+            const got = await refused(createdAt(creates));
+
+            // Then - refused in its sentence; nothing was probed, recorded or run
+            expect(got).toStrictEqual(unfit(createdSaid(said)));
+        },
+    );
+
+    test.each([
+        ['a path relative to the folder it runs in', 'opt/tool/bin', '"opt/tool/bin"'],
+        ['a path from the home that climbs', '~/a/../../b', '"~/a/../../b"'],
+        ['a control letter', String.raw`"/opt/\u0007bin"`, String.raw`"/opt/\u0007bin"`],
+    ])(
+        'an app seen in a folder that is %s is refused as unfit before anything runs',
+        async (_what, path, said) => {
+            // Given - an app whose `present.paths` names a folder no probe reads alike everywhere
+
+            // When - its plugin is installed on the owner's word
+            const got = await refused(seenIn(path));
+
+            // Then - refused in its sentence; nothing was probed, recorded or run
+            expect(got).toStrictEqual(unfit(seenSaid(said)));
+        },
+    );
+
+    test('an app seen by a command that is a path is refused as unfit before anything runs', async () => {
+        // Given - an app whose `present.command` climbs out of its folder
+
+        // When - its plugin is installed on the owner's word
+        const got = await refused(seenIn('/opt/tool/bin', '../../../bin/sh'));
+
+        // Then - refused in its sentence; nothing was probed, recorded or run
+        expect(got).toStrictEqual(
+            unfit(
+                'its app is seen by the command "../../../bin/sh", which is no plain word: a command is named with no `/`, no space and no control letter',
+            ),
+        );
+    });
+
+    // invariant: one manager, two scripts: each script names its own system, and two that both could run on one
+    // system are refused, whichever the order; a script that names none is for every system and stands alone.
+    test.each([
+        [
+            'two for macOS',
+            '{os: macos, run: a, creates: ~/.a}',
+            '{os: macos, run: b, creates: ~/.b}',
+        ],
+        [
+            'one for Debian and one for every Linux',
+            '{family: debian, run: a, creates: ~/.a}',
+            '{family: linux, run: b, creates: ~/.b}',
+        ],
+        [
+            'one for every system beside one for macOS',
+            '{run: a, creates: ~/.a}',
+            '{os: macos, run: b, creates: ~/.b}',
+        ],
+    ])(
+        'two scripts that meet on one system, %s, are refused as unfit before anything runs',
+        async (_what, one, other) => {
+            // Given - a plugin whose two scripts could both run on one system
+            const manifest = method(`script:\n            - ${one}\n            - ${other}`);
+
+            // When - it is installed on the owner's word
+            const got = await refused(manifest);
+
+            // Then - refused in its sentence; nothing was recorded or run
+            expect(got).toStrictEqual(
+                unfit(
+                    'two of its scripts are for one system: each script names its own, by `os` or by `family`, and one that names none is the only one',
+                ),
+            );
+        },
+    );
+
+    test('a script for macOS and one for Debian install on Ubuntu by the one for Debian', async () => {
+        // Given - a plugin with one script per system
+        const { dev, root } = bench();
+        root.library.set(
+            'two',
+            "kind: plugin\nsummary: 'Two.'\napp:\n    from:\n        script:\n            - {os: macos, run: install-mac, creates: ~/.it}\n            - {family: debian, run: install-deb, creates: ~/.it}\n",
+        );
+        dev.answer('', 0, '/bin/sh', '-c', 'install-deb');
+
+        // When - it is installed on the owner's word
+        const [exit] = await dev.command(...installing('two'));
+
+        // Then - the script for Debian ran, never the one for macOS
+        expect([
+            exit,
+            dev.ran.includes('/bin/sh -c install-deb'),
+            dev.ran.includes('/bin/sh -c install-mac'),
+        ]).toStrictEqual([0, true, false]);
+    });
 });

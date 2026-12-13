@@ -1,0 +1,109 @@
+import { writes } from '../../../../../kernel/step/step.ts';
+import type { Step } from '../../../../../kernel/step/step.ts';
+import type { Exact, Provider } from '../../../contract/provider.ts';
+import { exactly, held, printed, text } from './read.ts';
+
+// invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
+// Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
+// never one a refresh before the install moved it to (plan amendment 109); and with its autoremove off
+// (`HOMEBREW_NO_AUTOREMOVE`), which both `brew uninstall` and the periodic `brew cleanup` an install or an upgrade runs
+// once it is due read (Homebrew 7.0.19, `cmd/uninstall.rb:168`, `install.rb:351`, `cleanup.rb:466`): a step takes the
+// name its record holds and never a keg Homebrew poured for another that no formula needs any more, as apt's removal
+// never removes what its packages pulled in.
+const unrefreshed = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1'];
+
+// value: one step that asks Homebrew to install or upgrade one cask or formula, its own refresh off.
+function brewing(does: string, verb: string, kind: Kind, pkg: string): Step {
+    return writes(does, [...unrefreshed, 'brew', verb, `--${kind.one}`, pkg], ...kind.written);
+}
+
+// value: the version Homebrew holds a cask at, when it answers exactly one cask whose full token is that very name:
+// a cask renamed answers its new token, and one of another tap the full token `owner/tap/cask`.
+function caskHolds(name: string, output: string): string {
+    const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
+    const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];
+    const one = listed.length === 1 ? held(listed[0]) : undefined;
+    return text(one, 'full_token') === name ? text(one, 'version') : '';
+}
+
+// value: the stable version Homebrew holds a formula at, when it answers exactly one formula whose full name is that
+// very name: an alias answers the formula it stands for, an old name the new one, and one of another tap the full name
+// `owner/tap/formula`.
+function formulaHolds(name: string, output: string): string {
+    const formulae: unknown = Reflect.get(printed(output) ?? {}, 'formulae');
+    const listed: readonly unknown[] = Array.isArray(formulae) ? formulae : [];
+    const one = listed.length === 1 ? held(listed[0]) : undefined;
+    const versions = one === undefined ? undefined : held(Reflect.get(one, 'versions'));
+    return text(one, 'full_name') === name ? text(versions, 'stable') : '';
+}
+
+// value: one of Homebrew's two managers: the key of `from:`, the word Homebrew's options name it by, the folders its
+// steps write, how its answer reads, and its rank.
+type Kind = {
+    readonly key: string;
+    readonly one: string;
+    readonly written: readonly string[];
+    readonly holds: (name: string, output: string) => string;
+    readonly rank: number;
+};
+
+function homebrew(kind: Kind): Provider {
+    const { holds, key, one, rank, written } = kind;
+    return {
+        answers: 'brew',
+        can: { batch: false, behind: true, root: 'never', versions: 'latest' },
+        detect: ['brew', 'list', `--${one}`],
+        exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], holds },
+        home: 'macos',
+        install: ({ pkg, plugin, version }: Exact) =>
+            brewing(
+                `install the ${one} ${exactly(pkg, version)} for ${plugin}`,
+                'install',
+                kind,
+                pkg,
+            ),
+        key,
+        later: (pkg, plugin, checked) =>
+            brewing(`install the ${one} ${pkg} for ${plugin}${checked}`, 'install', kind, pkg),
+        one,
+        rank,
+        records: true,
+        remove: (pkgs, plugin) =>
+            pkgs.map((pkg) =>
+                writes(
+                    `remove the ${one} ${pkg} for ${plugin}`,
+                    [...unrefreshed, 'brew', 'uninstall', `--${one}`, pkg],
+                    ...written,
+                ),
+            ),
+        runs: { os: ['macos'] },
+        says: 'Homebrew',
+        update: ({ pkg, plugin, version }: Exact) =>
+            brewing(
+                `update the ${one} ${exactly(pkg, version)} for ${plugin}`,
+                'upgrade',
+                kind,
+                pkg,
+            ),
+        writes: written,
+    };
+}
+
+// value: Homebrew's formulae, the home manager of a Mac: it installs no version but the one it last answered, so it
+// is asked again just before each step.
+export const brew: Provider = homebrew({
+    holds: formulaHolds,
+    key: 'brew',
+    one: 'formula',
+    rank: 10,
+    written: ['/opt/homebrew'],
+});
+
+// value: Homebrew's casks, the apps of a Mac, ranked after its formulae for an item both name.
+export const cask: Provider = homebrew({
+    holds: caskHolds,
+    key: 'cask',
+    one: 'cask',
+    rank: 11,
+    written: ['/Applications', '/opt/homebrew'],
+});

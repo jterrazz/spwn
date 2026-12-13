@@ -1,12 +1,11 @@
 import { documentsOf, recording, recordOf } from '../../../../extension/filed.ts';
 import type { Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { listed as names } from '../../contract/documents.ts';
 import { noPack } from '../../contract/modes.ts';
 import { prepare } from './key.ts';
 import type { Asked } from './key.ts';
+import { entriesIn, policiesOf } from './pins.ts';
 import type { Handed } from './reading.ts';
 
 // value: the two keys of a Machinefile this brick gives, by their names.
@@ -20,7 +19,7 @@ export function none(): readonly string[] {
 
 // value: the plugins a document of either key of this brick names, or the record of `packs` keeps; none for none.
 export function recordedPlugins(raw: string | undefined): readonly string[] {
-    return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, names);
+    return entriesIn(raw).map((one) => one.name);
 }
 
 // value: the names the file a plan is read in gives under one key of this brick; none when it is planned alone.
@@ -30,7 +29,7 @@ function namesUnder(context: Context, key: string): readonly string[] {
 
 // value: the plugins of the packs named, each pack read from the Library in the order named, each plugin once, in the
 // order its first pack names it.
-async function packed(
+export async function packed(
     context: Context,
     handed: Handed,
     packs: readonly string[],
@@ -47,7 +46,8 @@ async function packed(
 }
 
 // invariant: the key `plugins` plans the plugins it lists, and, asked to take back, keeps every plugin the packs of
-// the file still name; the packs are read only then.
+// the file still name; the packs are read only then, or when a plugin's manager is one the plan would bring, to learn
+// whether a plugin the file names brings it.
 export async function preparePlugins(
     context: Context,
     handed: Handed,
@@ -59,6 +59,10 @@ export async function preparePlugins(
     const { plan } = await prepare(context, handed, machine, {
         after,
         gone: told.gone,
+        policies: {
+            ...policiesOf(context),
+            files: async () => await packed(context, handed, namesUnder(context, packsKey)),
+        },
         wanted: told.wanted,
     });
     return plan;
@@ -82,6 +86,10 @@ export async function preparePacks(
     const { dropped, plan } = await prepare(context, handed, machine, {
         before: namesUnder(context, pluginsKey),
         gone: told.gone,
+        policies: {
+            ...policiesOf(context),
+            files: async () => await Promise.resolve(namesUnder(context, pluginsKey)),
+        },
         theirs: recordedPlugins(record.get(pluginsKey)),
         wanted,
     });

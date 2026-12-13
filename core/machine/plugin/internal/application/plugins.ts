@@ -1,6 +1,5 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { App, Method } from '../../../../plugin/manifest.ts';
 import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
@@ -11,88 +10,24 @@ import type {
     UpdateInput,
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
-import { choose, way } from '../domain/method.ts';
-import { installs as installing, manager, names } from '../domain/steps.ts';
+import { way } from '../domain/method.ts';
+import { installs as installing, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
+import { followedPolicies } from './followed.ts';
+import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
-import type { Act } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
-import { asked, doneOf, finished, run } from './running.ts';
-import type { Carried } from './running.ts';
+import { asked, doneOf, run } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
-import { cut, movedTo, put, settle } from './settling.ts';
+import { movedTo, put, reversioned, settled } from './settling.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
-}
-
-// value: what a plan answers: what ran, or, a step failed, the failure; the record of an install whose guard was
-// killed stays begun, holding what the steps begun may have added, and that of a removal is left as it was.
-async function settled(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: {
-        readonly acts: readonly Act[];
-        readonly carried: Carried;
-        readonly records: readonly Install[];
-        readonly removal: boolean;
-    },
-): Promise<Changed> {
-    const { carried } = given;
-    if (carried.unsupervised && !given.removal) {
-        await cut(context, handed, {
-            acts: given.acts,
-            ran: carried.changed.steps.length,
-            records: given.records,
-        });
-    }
-    if (!carried.unsupervised) {
-        try {
-            await settle(context, handed, machine, {
-                finished: finished(given.acts, carried.changed),
-                records: given.records,
-                removal: given.removal,
-            });
-        } catch (error) {
-            if (carried.failed === undefined) {
-                throw error;
-            }
-        }
-    }
-    if (carried.failed !== undefined) {
-        throw carried.failed;
-    }
-    return carried.changed;
-}
-
-// value: the method of the manager a move names that fits the machine's system and asks it for a name; none refuses
-// the move.
-function methodTo(
-    app: App,
-    input: MoveInput,
-    system: Awaited<ReturnType<typeof systemOf>>,
-): Method {
-    const fits = (method: Method): boolean => {
-        try {
-            choose(input.plugin, { methods: [method] }, system);
-            return true;
-        } catch {
-            return false;
-        }
-    };
-    const to = app.methods.find(
-        (method) => manager(way(method)) === input.to && names(method).length > 0 && fits(method),
-    );
-    if (to === undefined) {
-        throw noWay.of(`${input.plugin} by ${input.to}`);
-    }
-    return to;
 }
 
 export class Plugins {
@@ -148,6 +83,7 @@ export class Plugins {
         const planned = await installs(context, this.#handed, machine, {
             fetches: false,
             named: wanted,
+            policies: await followedPolicies(context, this.#handed, machine),
             records,
             wanted,
         });
@@ -165,14 +101,15 @@ export class Plugins {
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is kept only once its script ran to its end. Handed the digest of a plan
-    // shown, it runs that plan or nothing (`seenOf`).
+    // record is written. A script's record is settled only once its script ran to its end, and stays begun
+    // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
         const plan = await installs(context, this.#handed, machine, {
             fetches: true,
             named: wanted,
+            policies: await followedPolicies(context, this.#handed, machine),
             records,
             wanted,
         });
@@ -195,18 +132,23 @@ export class Plugins {
     }
 
     // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
-    // is; a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses
-    // the update before anything runs, and so does a manager that, asked again before its first change (before root is
-    // asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the version the plan named.
+    // is but for the version each name was updated to, read once the manager ran (`reversioned`). `--manager` takes the
+    // records of every key that manager answers to (`keysOf`). A record whose app changed since its install, whose
+    // script's body is no longer the one it ran, or whose manager the file the machine follows forbids for it
+    // (`updatable`) refuses the update before anything runs, and so does a manager that, asked again before its first
+    // change (before root is asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the
+    // version the plan named.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const only = recordNamed(records, words(input.plugin ?? ''));
         recorded(records, only);
+        const keys = await keysOf(context, this.#handed.library, input.manager);
         const chosen = records.filter(
             (record) =>
                 (only.length === 0 || only.includes(record.plugin)) &&
-                (input.manager === '' || manager(record.way) === input.manager),
+                (keys.length === 0 || keys.includes(record.way)),
         );
+        updatable(await followedPolicies(context, this.#handed, machine), chosen);
         const acts = await updatedAll(context, this.#handed, machine, chosen);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
@@ -214,6 +156,20 @@ export class Plugins {
                 await still(context, machine, acts);
             },
         });
+        if (!carried.unsupervised) {
+            try {
+                await reversioned(context, this.#handed, machine, {
+                    ran: carried.ran,
+                    records: chosen.filter((record) =>
+                        acts.some((act) => act.plugin === record.plugin),
+                    ),
+                });
+            } catch (error) {
+                if (carried.failed === undefined) {
+                    throw error;
+                }
+            }
+        }
         if (carried.failed !== undefined) {
             throw carried.failed;
         }
@@ -244,8 +200,9 @@ export class Plugins {
         });
     }
 
-    // invariant: a move installs the plugin by the method of the manager named before its old copy is removed, and the
-    // record follows the new copy: written begun before the first step of its install, and settled only once the
+    // invariant: a move installs the plugin by the method of the manager named, by any key it answers to, before its old
+    // copy is removed, and never by one the file the machine follows forbids for it (`movable`); the record follows the
+    // new copy: written begun before the first step of its install, and settled only once the
     // machine is read again after the last. The manager named says it holds exactly one package of each name before
     // anything is removed, and is asked again once the old copy is removed: a name no longer held at the version the
     // plan named refuses the new install before its record is written and any of its steps runs.
@@ -263,8 +220,14 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const to = methodTo(app, input, await systemOf(context, machine, this.#handed.wait));
+        const from = records.find((record) => record.plugin === input.plugin)?.way ?? '';
+        const to = methodTo(
+            app,
+            { from, keys: await keysOf(context, this.#handed.library, input.to), ...input },
+            await systemOf(context, machine, this.#handed.wait),
+        );
         const by = way(to);
+        movable(await followedPolicies(context, this.#handed, machine), input.plugin, by);
         const held = await afresh(context, machine, { plugin: input.plugin, way: by }, names(to));
         const acts = acted(
             input.plugin,

@@ -1,5 +1,4 @@
 import type { App } from '../../../../app.ts';
-import { root } from '../../../../app.ts';
 import type { Effect, Step } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
 import { taken } from './taken.ts';
@@ -11,7 +10,7 @@ export function vouched(
     given: Effect,
     ...values: readonly string[]
 ): string[] {
-    if (manifest.app !== undefined && root(manifest.app, {})) {
+    if ((manifest.app?.needs ?? []).includes('sudo')) {
         return [];
     }
     const findings: string[] = [];

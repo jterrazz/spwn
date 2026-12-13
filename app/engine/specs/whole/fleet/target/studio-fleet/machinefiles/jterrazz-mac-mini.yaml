@@ -1,0 +1,11 @@
+kind: machinefile
+summary: 'The Mac mini: always on, the host of two VMs, nothing more.'
+tags: [fleet, machine]
+extends: '@fleet/host'
+packs:
+    - '@fleet/always-on'
+settings:
+    never-sleeps: 'on'
+    restart-after-power-cut: 'on'
+checks:
+    remote-login: 'on'

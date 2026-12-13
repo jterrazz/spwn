@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Extension } from '../../../../../extension/extension.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
+import type { Declared } from '../../../internal/application/followed.ts';
 import { confine, escalates, Shelf } from './bench.ts';
 import { rootOf, World } from './world.adapter.ts';
 import type { System } from './world.adapter.ts';
@@ -76,12 +77,24 @@ export function readers(library: Library = theStore): Readers {
     };
 }
 
+// value: what the file dev follows declares, by key, as the engine reads it; none for a machine that follows no file.
+export function following(documents: Readonly<Record<string, string>> | undefined): Declared {
+    return async (_context, _machine, key) =>
+        await Promise.resolve(
+            documents === undefined
+                ? (['', '', false] as const)
+                : (['dev.machinefile', documents[key] ?? '', true] as const),
+        );
+}
+
 // value: a machine of the world named dev, on the system given, which plans and installs through the brick over the
-// Library and the packs given, as the program composes it, root reached as in a guest; and the shelf of its records.
+// Library and the packs given, as the program composes it, root reached as in a guest, reading what the file it follows
+// declares, none unless given; and the shelf of its records.
 export function inWorld(
     os: System,
     library: Library = theStore,
     packs: ReadonlyMap<string, string> = new Map(),
+    declared?: Declared,
 ): World & { readonly shelf: Shelf; readonly part: Extension } {
     const shelf = new Shelf();
     const part: Extension = compose({
@@ -94,6 +107,7 @@ export function inWorld(
         },
         root: rootOf,
         shelf,
+        declared,
     });
     return Object.assign(new World('dev', part, os), { part, shelf });
 }

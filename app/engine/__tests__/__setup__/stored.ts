@@ -49,7 +49,33 @@ export function walked(root: string): Readonly<Record<string, string>> {
     return files;
 }
 
-// value: the module of the store as one constant, which `make fix` formats with no value changed.
+// value: the widest line the tree's formatter writes.
+const width = 100;
+
+// invariant: one file of the store as the formatter writes an entry of the constant: its path and its base64 on one
+// line where they fit the width, else the base64 on a line of its own; a path holding a quote or a backslash is refused,
+// since its written key would say another path than it.
+function entry(path: string, base64: string): string {
+    if (/['\\\p{Cc}]/u.test(path)) {
+        throw new Error(`stored: ${JSON.stringify(path)} holds a quote or an escape`);
+    }
+    const line = `    '${path}': '${base64}',`;
+    return line.length <= width ? line : `    '${path}':\n        '${base64}',`;
+}
+
+// invariant: the module of the store as one constant, written as the tree's formatter writes it, so `make generate`
+// leaves a module `make fix` changes nothing of.
 export function emit(): string {
-    return `// value: the store the engine carries, each file by its path in base64, written by \`make generate\` from store/.\nexport const embedded: Readonly<Record<string, string>> = ${JSON.stringify(walked(folder))};\n`;
+    const entries = Object.entries(walked(folder)).map(([path, base64]) => entry(path, base64));
+    return [
+        '// value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.',
+        entries.length === 0
+            ? 'export const embedded: Readonly<Record<string, string>> = {};'
+            : [
+                  'export const embedded: Readonly<Record<string, string>> = {',
+                  ...entries,
+                  '};',
+              ].join('\n'),
+        '',
+    ].join('\n');
 }

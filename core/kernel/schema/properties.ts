@@ -1,4 +1,4 @@
-import { sequence } from './node.ts';
+import { sequence, text } from './node.ts';
 import type { Node } from './node.ts';
 import type { Refusals } from './refusals.ts';
 import { always, effect, fallback, joined, typed } from './shape.ts';
@@ -140,6 +140,10 @@ function accepts(
         const count = obligation === 'one' ? 1 : 0;
         const holds = written.some((n) => n.form === sequence && n.items.length === count);
         return whole(obligation, refusals, holds, `whose \`${path}\` holds ${String(count)}`);
+    }
+    if (obligation === 'one-as-text') {
+        const holds = written.some((n) => n.form === text);
+        return whole(obligation, refusals, holds, `that writes one item alone at \`${path}\``);
     }
     if (obligation.startsWith('word.')) {
         const word = obligation.slice('word.'.length);

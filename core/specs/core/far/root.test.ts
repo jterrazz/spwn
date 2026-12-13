@@ -85,7 +85,7 @@ const encoder = new TextEncoder();
 
 // value: the manifest of a plugin of the proofs installed on any system by the script written, as the user.
 function scripted(run: string): string {
-    return `kind: plugin\nsummary: 'A script.'\napp:\n    methods:\n        - os: any\n          script:\n              run: '${run}'\n`;
+    return `kind: plugin\nsummary: 'A script.'\napp:\n    from:\n        script:\n            - run: '${run}'\n              creates: ~/.it\n`;
 }
 
 // value: the words of `link.local`, a call answered at This Mac alone.
@@ -113,6 +113,20 @@ function lines(rooted: readonly string[]): readonly string[] {
 }
 
 afterEach(settled);
+
+// value: what a Mac guest where no script ran yet answers: its kernel's name, no path a script creates, and every other
+// run done.
+function macAnswer(line: string): {
+    readonly errors: string;
+    readonly exit: number;
+    readonly output: string;
+} {
+    return {
+        errors: '',
+        exit: line.startsWith('/bin/sh -c test -e ') ? 1 : 0,
+        output: line === 'uname -s' ? 'Darwin\n' : '',
+    };
+}
 
 describe('root', () => {
     afterEach(released);
@@ -180,7 +194,7 @@ describe('root', () => {
                 answers: (_name, command) => {
                     const line = command.join(' ');
                     ran.push(line);
-                    return { errors: '', exit: 0, output: line === 'uname -s' ? 'Darwin\n' : '' };
+                    return macAnswer(line);
                 },
                 boots: true,
             },

@@ -1,7 +1,29 @@
-import { Document, fallback, label, object, required, retired, string } from '../schema.ts';
+import {
+    atLeast,
+    Document,
+    effect,
+    fallback,
+    label,
+    list,
+    nonEmpty,
+    object,
+    orOne,
+    required,
+    retired,
+    string,
+} from '../schema.ts';
 import type { Refusals } from '../schema.ts';
 import type { Bound } from '../types.ts';
 import { noted, recipes } from './__setup__/recipes.ts';
+
+// value: a pot, which holds a list of names, or one name written alone.
+const names = list(string(nonEmpty()), atLeast(1), orOne());
+const pot = new Document({
+    kind: 'pot',
+    root: object('a pot', 'What a pot holds.', {
+        holds: required(names, 'What it holds.', effect),
+    }),
+});
 
 function refusalsOf(document: string): Refusals {
     return recipes.parse('soup.yaml', document)[2];
@@ -204,5 +226,27 @@ describe('schema', () => {
         expect(() => object('a lot', 'A lot.', { 1: required(string(), 'One.', label) })).toThrow(
             'schema: a lot: the key `1` is a number, which an object does not keep in its place',
         );
+    });
+
+    // invariant: a list that takes one item written alone reads a text as the list of that item, refuses it as its
+    // item would be refused, and refuses every other form, saying both forms it takes.
+    test.each([
+        ['one item written alone', 'kind: pot\nholds: soup\n', ['soup'], []],
+        ['a list', 'kind: pot\nholds: [soup, tea]\n', ['soup', 'tea'], []],
+        ['an empty text', "kind: pot\nholds: ''\n", undefined, ['2:8: `holds` is empty']],
+        [
+            'a map',
+            'kind: pot\nholds: {a: b}\n',
+            undefined,
+            ['2:8: `holds` is a map of keys, where a list or one text is expected'],
+        ],
+    ])('a list that takes one item alone, given %s', (_given, raw, holds, says) => {
+        // Given - a pot that holds a list of names, or one name alone
+
+        // When - the pot is read
+        const [read, , refusals] = pot.parse('pot.yaml', raw);
+
+        // Then - what it holds, or the refusal in its exact words
+        expect([read?.holds, refusals.sentences()]).toStrictEqual([holds, says]);
     });
 });

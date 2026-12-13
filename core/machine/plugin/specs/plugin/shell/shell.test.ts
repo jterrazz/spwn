@@ -69,9 +69,11 @@ describe('shell', () => {
         const sh = await bySh.dev.command(...installing('fetched'));
         const bash = await byBash.dev.command(...installing('fetched'));
 
-        // Then - each ran its shell by its absolute path, and no bare shell ran
-        const shells = [...bySh.dev.ran, ...byBash.dev.ran].filter((line) =>
-            /^(?:\/bin\/)?(?:sh|bash) -c /u.test(line),
+        // Then - each ran its shell by its absolute path, and no bare shell ran, the read of the path it creates aside
+        const shells = [...bySh.dev.ran, ...byBash.dev.ran].filter(
+            (line) =>
+                /^(?:\/bin\/)?(?:sh|bash) -c /u.test(line) &&
+                !line.startsWith('/bin/sh -c test -e '),
         );
         expect([sh[0], bash[0], shells]).toStrictEqual([
             0,
@@ -132,11 +134,11 @@ describe('shell', () => {
     test.each([
         [
             'a shell that is neither sh nor bash',
-            `kind: plugin\nsummary: 'A fetched script.'\napp:\n    methods:\n        - os: any\n          script:\n              url: ${address}\n              shell: zsh\n`,
+            `kind: plugin\nsummary: 'A fetched script.'\napp:\n    from:\n        script:\n            - url: ${address}\n              creates: ~/.it\n              shell: zsh\n`,
         ],
         [
             'a shell beside a script written as `run`',
-            "kind: plugin\nsummary: 'A script.'\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n              shell: bash\n",
+            "kind: plugin\nsummary: 'A script.'\napp:\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n              shell: bash\n",
         ],
     ])(
         'a manifest with %s is refused as unfit before anything is fetched or run (plan amendment 203 (a))',

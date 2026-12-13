@@ -1,0 +1,222 @@
+import type { App } from '../../../../plugin/manifest.ts';
+import { noManager, noMethod, pinnedUnavailable } from '../../contract/modes.ts';
+import type { Provider } from '../../contract/provider.ts';
+import { entries, fits } from './method.ts';
+import type { Method, System } from './method.ts';
+import { providerOf } from './providers/registry.ts';
+
+// value: the chain's policy over managers, merged from its files and nothing else: its order (`prefer`), the managers
+// it never uses (`deny`), and, for one item, the manager it is pinned to (`via`) and the version asked of it.
+export type Policy = {
+    readonly prefer: readonly string[];
+    readonly deny: readonly string[];
+    readonly via?: string | undefined;
+    readonly version?: string | undefined;
+};
+
+export const unruled: Policy = { deny: [], prefer: [] };
+
+// value: what the resolution reads of the machine: its system, the managers it holds, the ones the plan may install
+// because a file of it names their plugin, and the manager the item was recorded with, if any.
+export type Facts = {
+    readonly system: System;
+    readonly named: readonly string[];
+    readonly held?: string | undefined;
+};
+
+// value: one candidate of a resolution and why it won or fell, as `explain` and a refusal say it.
+export type Candidate = { readonly manager: string; readonly why: string };
+
+// value: what a resolution answers: the way chosen, whether its manager is installed by the same plan, every candidate
+// with its reason, and, for an item kept by the manager that installed it where the policy now picks another, the
+// manager the policy picks, or none when it picks none (`moves`), and, when the policy forbids the manager it is kept
+// by, a `deny` of it or a `via` to another, what forbids it (`forbidden`).
+export type Resolution = {
+    readonly method: Method;
+    readonly bootstraps: boolean;
+    readonly candidates: readonly Candidate[];
+    readonly moves?: string | undefined;
+    readonly forbidden?: string | undefined;
+};
+// invariant: a word of a policy names a manager whole, every key it answers to, as `--manager` does (R3): `brew`
+// covers casks and formulae, `cask` the casks alone.
+export function coverer(words: readonly string[], key: string): string | undefined {
+    const answers = providerOf(key)?.answers;
+    return words.find((word) => word === key || word === answers);
+}
+
+export function covers(words: readonly string[], key: string): boolean {
+    return coverer(words, key) !== undefined;
+}
+
+// value: whether a way's manager installs the very version it is asked for.
+function exact(one: Method): boolean {
+    return providerOf(one.manager)?.can.versions === 'exact';
+}
+
+function rankOf(key: string, prefer: readonly string[]): readonly [number, number, string] {
+    const at = prefer.findIndex((word) => covers([word], key));
+    return [at === -1 ? prefer.length : at, providerOf(key)?.rank ?? 100, key];
+}
+
+function before(prefer: readonly string[]): (a: Method, b: Method) => number {
+    return (a, b) => {
+        const [one, other] = [rankOf(a.manager, prefer), rankOf(b.manager, prefer)];
+        return (
+            one[0] - other[0] ||
+            one[1] - other[1] ||
+            (one[2] < other[2] ? -1 : one[2] > other[2] ? 1 : 0)
+        );
+    };
+}
+
+function runsOn(provider: Provider | undefined, system: System): boolean {
+    return (
+        provider !== undefined &&
+        provider.runs.os.includes(system.os === 'macos' ? 'macos' : 'linux') &&
+        (provider.runs.family === undefined || system.families.includes(provider.runs.family))
+    );
+}
+
+function listed(candidates: readonly Candidate[]): string {
+    return candidates.map((one) => `${one.manager}: ${one.why}`).join('; ');
+}
+
+// value: the candidates of a resolution that fell so far, and why each did.
+class Fell {
+    readonly fell: Candidate[] = [];
+
+    keep(left: readonly Method[], keeps: (one: Method) => boolean, why: string): readonly Method[] {
+        return left.filter((one) => {
+            if (keeps(one)) {
+                return true;
+            }
+            this.fell.push({ manager: one.manager, why });
+            return false;
+        });
+    }
+
+    won(method: Method, why: string, bootstraps: boolean): Resolution {
+        return { bootstraps, candidates: [{ manager: method.manager, why }, ...this.fell], method };
+    }
+}
+
+// value: the ways left once the denied fell and a pin kept its manager alone; a pin left with none refuses, never
+// falling back.
+function allowed(
+    item: { readonly name: string; readonly os: string },
+    fitting: readonly Method[],
+    policy: Policy,
+    fell: Fell,
+): readonly Method[] {
+    const { name, os } = item;
+    const left = fell.keep(fitting, (one) => !covers(policy.deny, one.manager), 'denied');
+    const { via } = policy;
+    if (via === undefined) {
+        return left;
+    }
+    const pinned = fell.keep(left, (one) => covers([via], one.manager), `the file pins ${via}`);
+    if (pinned.length === 0) {
+        throw pinnedUnavailable.of(
+            `${name} via ${via} on ${os}: ${listed(fell.fell) || `it names no way of ${via}`}`,
+        );
+    }
+    return pinned;
+}
+
+function chosen(
+    name: string,
+    fitting: readonly Method[],
+    facts: Facts,
+    policy: Policy,
+): Resolution {
+    const { system } = facts;
+    const fell = new Fell();
+    let left = allowed({ name, os: system.os }, fitting, policy, fell);
+    const { version } = policy;
+    if (version !== undefined) {
+        left = fell.keep(left, exact, `it cannot install version ${version}`);
+    }
+    const ordered = left.toSorted(before(policy.prefer));
+    const present = ordered.find(
+        (one) => one.manager === 'script' || system.ways.includes(one.manager),
+    );
+    if (present !== undefined) {
+        return fell.won(present, 'it is on the machine', false);
+    }
+    const named = new Set([
+        ...policy.prefer,
+        ...facts.named,
+        ...(policy.via === undefined ? [] : [policy.via]),
+    ]);
+    const brought = ordered.find(
+        (one) => providerOf(one.manager)?.home === system.os || covers([...named], one.manager),
+    );
+    if (brought !== undefined) {
+        return fell.won(brought, 'the plan installs it first', true);
+    }
+    const absent = 'it is not on the machine, and no file names it under `prefer:` or `via:`';
+    fell.keep(ordered, () => false, absent);
+    throw noManager.of(`${name} on ${system.os}: ${listed(fell.fell)}`);
+}
+
+// invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `from:` for the machine's
+// system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
+// none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
+// ways, whatever the policy says now, so a second copy is never installed: where the policy, its `prefer`, a `deny` or
+// a `via`, now picks another manager or none, the item is kept and the resolution names the manager the policy picks
+// (`moves`), which it moves to only once the owner removes it and applies again; where the policy forbids the manager
+// it is kept by, a `deny` of it or a `via` to another, the resolution says so (`forbidden`), and a plan that would run
+// a step of it is refused rather than run the forbidden manager or a second one (`planning.ts`). Otherwise the denied
+// are dropped; a `via` keeps its manager alone and never falls back; a version asked drops the managers that cannot
+// install one; then the order of `prefer`, the managers' rank and their key; the first whose manager the machine holds
+// wins, the script always held, so a manager present beats a preferred absent one; else the first whose manager the
+// plan may install (the system's home manager, one `prefer` or `via` names, or one whose plugin a file of the plan
+// names), which the plan then installs first; else a refusal that lists every candidate and why it fell.
+export function resolve(name: string, app: App, facts: Facts, policy: Policy): Resolution {
+    const { system } = facts;
+    const fitting = entries(app).filter(
+        (one) => fits(one, system) && runsOn(providerOf(one.manager), system),
+    );
+    if (fitting.length === 0) {
+        throw noMethod.of(`${name} on ${system.os}`);
+    }
+    const kept = fitting.find((one) => one.manager === facts.held);
+    if (kept === undefined) {
+        return chosen(name, fitting, facts, policy);
+    }
+    let picks: string;
+    try {
+        picks = chosen(name, fitting, { ...facts, held: undefined }, policy).method.manager;
+    } catch {
+        picks = '';
+    }
+    if (picks === kept.manager) {
+        return {
+            bootstraps: false,
+            candidates: [{ manager: kept.manager, why: 'it installed the item' }],
+            method: kept,
+        };
+    }
+    const now = picks === '' ? 'the policy now picks none' : `the policy now picks ${picks}`;
+    const { via } = policy;
+    const denied = coverer(policy.deny, kept.manager);
+    const forbidden =
+        denied === undefined
+            ? via !== undefined && !covers([via], kept.manager)
+                ? `the file pins ${via}`
+                : undefined
+            : `the file denies ${denied}`;
+    return {
+        bootstraps: false,
+        candidates: [
+            {
+                manager: kept.manager,
+                why: `it installed the item; ${now}, and it moves only once removed`,
+            },
+        ],
+        method: kept,
+        moves: picks,
+        ...(forbidden === undefined ? {} : { forbidden }),
+    };
+}

@@ -7,8 +7,7 @@ const broken =
     "kind: plugin\nsummary: 'Broken.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: gone.json\n            to: ~/.config/broken/gone.json\n";
 
 // value: a plugin whose app installs by Bun, which no plugin of its Library brings to a Linux machine.
-const bunned =
-    "kind: plugin\nsummary: 'By bun.'\napp:\n    methods:\n        - family: linux\n          bun: tool\n";
+const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n";
 
 describe('provider', () => {
     afterEach(settled);
@@ -29,9 +28,10 @@ describe('provider', () => {
         expect(answered).not.toContain('@spwn/broken');
     });
 
-    // invariant: when no plugin read brings the way a method asks, a plugin the Library could not read may be the one
-    // that would: the refusal names it, as the reason the way was not found.
-    test('a way no plugin read brings is refused by the plugin of the Library that could not be read', async () => {
+    // invariant: a manager the machine lacks, which no system gives, is brought only when a file of the plan names a
+    // plugin that brings it; with none naming it the plan is refused with each candidate and why, and no plugin of the
+    // Library, read or not, is searched for one (ADR-022).
+    test('a plugin by Bun that no file of the plan brings Bun to is refused, its candidates named', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds a plugin by Bun and an unreadable plugin, and no Bun
         const dev = inWorld('linux', {
             beside: new Map([
@@ -41,11 +41,13 @@ describe('provider', () => {
             store: false,
         });
 
-        // When - the plugin by Bun is planned, no plugin of the Library bringing Bun
+        // When - the plugin by Bun is planned, nothing of the plan bringing Bun
         const [exit, , refused] = await planOf(dev, '@fleet/bunned');
 
-        // Then - the plan is refused, naming the plugin that could not be read
-        expect(exit).not.toBe(0);
-        expect(refused).toContain('@fleet/broken');
+        // Then - refused for want of a manager, and the unreadable plugin is not named
+        expect([exit, refused.includes('@fleet/broken')]).toStrictEqual([2, false]);
+        expect(refused).toContain(
+            'plugins.no-manager: @fleet/bunned on linux: bun: it is not on the machine, and no file names it under `prefer:` or `via:`',
+        );
     });
 });

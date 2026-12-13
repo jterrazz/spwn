@@ -2,15 +2,15 @@ import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { keeps } from '../../extension/filed.ts';
-import { defineKey } from '../../extension/key.ts';
-import type { Key } from '../../extension/key.ts';
+import { defineKey, Key } from '../../extension/key.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
+import { refusal, strict } from '../../extension/strict.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
-import { listed } from './internal/application/key.ts';
 import {
     none,
     packsKey,
@@ -19,6 +19,13 @@ import {
     preparePlugins,
     recordedPlugins,
 } from './internal/application/packs.ts';
+import {
+    denyKey,
+    entriesOf,
+    managersDocument,
+    pluginsDocument,
+    preferKey,
+} from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
@@ -44,7 +51,8 @@ export const carried: Carry = carriedOf(store.name);
 // a file the store keeps for a plugin, a pack's file of the Library by its name, the shelf of the engine's memory, the
 // creation of the machine a word names, which every record is kept under, the port of root of each machine,
 // the guard of `core/engine/system` that says whether a program reaches root by itself, and its confinement, which a
-// script that is no admin step runs under on a Mac; and the kernel's wait, which times a probe of a machine's system.
+// script that is no admin step runs under on a Mac; the kernel's wait, which times a probe of a machine's system; and
+// what the file a machine follows declares under a key, which a command typed by hand reads the file's policy from.
 export type Given = {
     readonly born?: Born | undefined;
     readonly plugin?: Read | undefined;
@@ -56,6 +64,7 @@ export type Given = {
     readonly escalates?: ((program: string) => boolean) | undefined;
     readonly confine?: ((argv: readonly string[]) => readonly string[]) | undefined;
     readonly wait?: ((ms: number, cancelled?: AbortSignal) => Promise<void>) | undefined;
+    readonly declared?: Declared | undefined;
 };
 
 // value: the page of a machine's plugins, read by their list, offering the acts it draws (QA-REAL part 3, R6).
@@ -70,17 +79,45 @@ const page: NonNullable<Extension['pages']>[number] = {
     title: 'Plugins',
 };
 
-// value: the two keys of a Machinefile the brick gives, one union in order: `packs` waits on `plugins`, and its record
-// keeps the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the core off the API).
+// value: the names of a document of `plugins:`, each entry a name or a pin.
+function namesOf(document: readonly unknown[]): readonly string[] {
+    return entriesOf(document).map((one) => one.name);
+}
+
+// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
+function policyKey(name: string): Key {
+    return defineKey({
+        name,
+        plan: async () => await Promise.resolve([]),
+        wanted: managersDocument,
+    });
+}
+
+// value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
+// `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
+// core off the API); and `prefer` and `deny`, the chain's policy over managers both read (ADR-022). A document of
+// `plugins` is accepted only once each entry reads as a name or a pin.
 function keysOf(handed: Handed): readonly Key[] {
+    const plugins = defineKey({
+        name: pluginsKey,
+        wanted: pluginsDocument,
+        prepare: async (context, machine, document, gone) =>
+            await preparePlugins(context, handed, machine, {
+                gone,
+                wanted: document === undefined ? undefined : namesOf(document),
+            }),
+        items: namesOf,
+    });
     return [
-        defineKey({
-            name: pluginsKey,
-            wanted,
-            prepare: async (context, machine, document, gone) =>
-                await preparePlugins(context, handed, machine, { gone, wanted: document }),
-            items: listed,
+        new Key(plugins, {
+            accepts: (raw) =>
+                plugins.accepts?.(raw) ??
+                refusal(() =>
+                    raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
+                ),
         }),
+        policyKey(preferKey),
+        policyKey(denyKey),
         keeps(
             defineKey({
                 name: packsKey,
@@ -107,6 +144,7 @@ export function compose(given: Given): Extension {
         records: installs(open(store, installDocument, given.shelf), given.born),
         root: given.root,
         wait: given.wait,
+        declared: given.declared,
     };
     const plugins = new Plugins(handed);
     return {

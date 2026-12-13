@@ -12,15 +12,14 @@ import type { World } from '../__setup__/world.adapter.ts';
 const context = background();
 
 // value: a plugin of the proofs that installs Homebrew on a Mac by its installer, and a formula that needs it.
-const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    installs: [cask, formula]\n    methods:\n        - os: macos\n          script:\n              url: ${brewInstaller}\n`;
-const formula =
-    "kind: plugin\nsummary: 'A formula.'\napp:\n    methods:\n        - os: macos\n          formula: tool\n";
+const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    from:\n        script:\n            - os: macos\n              url: ${brewInstaller}\n              creates: /opt/homebrew/bin/brew\nmanager:\n    keys: [brew, cask]\n`;
+const formula = "kind: plugin\nsummary: 'A formula.'\napp:\n    from:\n        brew: tool\n";
 
 // value: a plugin of the proofs that says it installs apt, and a plugin by apt that requires it.
 const apter =
-    "kind: plugin\nsummary: 'Apt.'\napp:\n    installs: [apt]\n    methods:\n        - os: any\n          script:\n              run: install-apt\n";
+    "kind: plugin\nsummary: 'Apt.'\napp:\n    from:\n        script:\n            - run: install-apt\n              creates: /usr/bin/apt-get\nmanager:\n    keys: [apt]\n";
 const plain =
-    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    methods:\n        - family: debian\n          apt: [plain]\n";
+    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    from:\n        apt: [plain]\n";
 
 // value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
 // machine.
@@ -48,6 +47,9 @@ function digestOf(answered: string): string {
 const installerRan = 'the script of @spwn/bun, which places Bun';
 
 // value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
+// value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
+const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
+
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran
         .slice(from)
@@ -116,12 +118,12 @@ describe('later', () => {
         // When - agent-browser is planned on it
         const [exit, answered, refused] = await planOf(dev, browser);
 
-        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was asked nothing
+        // Then - Bun's installer first, then agent-browser checked once Bun is installed; Bun was only looked for
         expect([exit, refused]).toStrictEqual([0, '']);
         const does = doesOf(answered);
         expect(does.at(-1)).toBe(later);
         expect(does.slice(0, -1).every((one) => one.includes('@spwn/bun'))).toBe(true);
-        expect(bunRan(dev)).toStrictEqual([]);
+        expect(bunRan(dev)).toStrictEqual(['bun --version', probed]);
     });
 
     // invariant: the apply installs the manager first, then asks it for the exact name just before the step, and the step
@@ -138,6 +140,8 @@ describe('later', () => {
         // Then - Bun was placed with no fetch by the engine, asked for agent-browser, which it installed at 1.0.0
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
+            'bun --version',
+            probed,
             installerRan,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
@@ -161,7 +165,12 @@ describe('later', () => {
 
         // Then - the plan answered, the apply is refused by name once Bun is installed, and agent-browser never installed
         expect([planExit, told]).toStrictEqual([0, [2, '', refusal]]);
-        expect(bunRan(dev, ran)).toStrictEqual([installerRan, 'bun pm view agent-browser --json']);
+        expect(bunRan(dev, ran)).toStrictEqual([
+            'bun --version',
+            probed,
+            installerRan,
+            'bun pm view agent-browser --json',
+        ]);
         expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);
         const record = await recordOf(dev.shelf, context, '@spwn/bun');
         expect([record?.way, record?.begun]).toStrictEqual(['script', undefined]);
@@ -260,7 +269,7 @@ describe('later', () => {
     });
 
     // invariant: Homebrew installed by an earlier step of the same plan is asked for a formula only once it is installed,
-    // just before the formula's step.
+    // just before the formula's step, and the formula's record holds the version it answered then, once the step ran.
     test('a formula plans on a Mac with no Homebrew, which the plan installs: its name is asked of Homebrew just before its step', async () => {
         // Given - a Mac with no Homebrew, whose Library holds a plugin that installs it and a formula that needs it
         const mac = inWorld('bare macos', {
@@ -307,7 +316,12 @@ describe('later', () => {
             'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew install --formula tool',
         ]);
         expect(mac.ran.slice(0, ran).some((line) => line.startsWith('brew info'))).toBe(false);
-        expect(mac.held.has('formula:tool')).toBe(true);
+        const record = await recordOf(mac.shelf, context, '@fleet/tool');
+        expect([mac.held.has('formula:tool'), record?.way, record?.versions]).toStrictEqual([
+            true,
+            'brew',
+            [{ name: 'tool', version: '1.0' }],
+        ]);
     });
 
     // invariant: a step checked once its manager is installed, of a plugin a Machinefile's key plans again since its file

@@ -21,14 +21,23 @@ const name = string(nonEmpty());
 
 const recorded = string(
     pattern(
-        '^(apt|cask|formula|script)$',
-        'a way that keeps a record: apt, cask, formula or script',
+        '^(apt|brew|cask|script)$',
+        'the key of a manager that keeps a record: apt, brew, cask or script',
     ),
 );
 
 const asked = list(name, atLeast(1), unique());
 
 const taken = list(name, unique());
+
+const versioned = object(
+    'a version',
+    'One name an install asked of its manager, at the version it installed.',
+    {
+        name: required(name, 'the name asked of the manager', label),
+        version: required(name, 'the version the manager answered for it', label),
+    },
+);
 
 // invariant: a record names its machine, its plugin, its way and at least one name: an empty record is unfit, and is
 // never read as one that added nothing.
@@ -42,7 +51,7 @@ const install = object(
             label,
         ),
         plugin: required(name, 'the plugin, by its Library name', label),
-        way: required(recorded, 'the way its method installs by', label),
+        way: required(recorded, 'the key of the manager it was installed by', label),
         names: required(
             asked,
             'every name the method asked of its manager; for a script, the address it fetched or the words it ran',
@@ -61,6 +70,11 @@ const install = object(
         body: optional(
             digest,
             'the digest of the body a script fetched from its address and ran, which a later install or update must fetch again',
+            label,
+        ),
+        versions: optional(
+            list(versioned),
+            'each name its manager was asked for, with the version it answered and the step installed it at; none for a script, and none for a step whose manager the same plan installed until it ran',
             label,
         ),
         begun: optional(

@@ -1,0 +1,12 @@
+kind: machinefile
+summary: 'A throwaway Linux machine an agent does one job in: the shell, the toolchain, the agents, and nothing of his.'
+tags: [fleet, role]
+extends: '@fleet/base'
+packs:
+    - '@fleet/shell'
+    - '@fleet/toolchain'
+    - '@fleet/agent-ready'
+settings:
+    admin: locked
+accounts:
+    claude: { grant: 'vault:claude-token' }

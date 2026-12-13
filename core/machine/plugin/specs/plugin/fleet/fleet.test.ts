@@ -123,12 +123,28 @@ async function applied(
     return [prepared, done, failed];
 }
 
+// value: the plugins of the fixture written under `from:` ahead of studio-fleet, which takes them in its companion
+// change (SETUP-L1, U15); once it lands the fixture is synced again and this list is empty.
+const aheadOfFleet = [
+    'bun-pinned',
+    'claude-code',
+    'dev-apt',
+    'gate-host-root',
+    'gate-host',
+    'guest-shell',
+    'herdr-core',
+    'macos-shell-path',
+    'mise-toolchain',
+    'pnpm-corepack',
+    'rtk',
+];
+
 describe('fleet', () => {
     afterEach(settled);
 
     // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
-    // commit recorded beside it, and it leaves out only the READMEs and the files neither Machinefile reads (plan
-    // amendment 207, FLEET-FIXTURE-SYNC).
+    // commit recorded beside it, but the plugins written under `from:` ahead of it, and it leaves out only the READMEs
+    // and the files neither Machinefile reads (plan amendment 207, FLEET-FIXTURE-SYNC).
     test('the fleet of the proof is studio-fleet at the commit it records, byte for byte', () => {
         // Given - the commit's object and the listing of its tree, recorded beside the fixture
         const object = readFileSync(join(import.meta.dir, '__fixtures__/studio-fleet.commit'));
@@ -137,10 +153,13 @@ describe('fleet', () => {
         // When - the fixture is held to the commit it records
         const copied = copiedFrom(heldIn(fleet), object, tree);
 
-        // Then - it is that commit, and differs in nothing
+        // Then - it is that commit, and differs only by the plugins written ahead of it
         expect(copied).toStrictEqual({
             commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
-            differences: [],
+            differences: aheadOfFleet.map(
+                (one) =>
+                    `plugins/${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
+            ),
             left: [
                 '.gitignore',
                 'README.md',
@@ -313,7 +332,7 @@ describe('fleet', () => {
         plugins.set(
             '@fleet/gate-host-root',
             (plugins.get('@fleet/gate-host-root') ?? '').replace(
-                '          needs:\n              - sudo\n',
+                '              needs:\n                  - sudo\n',
                 '',
             ),
         );

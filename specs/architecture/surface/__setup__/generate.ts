@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { onBase } from '../../../__setup__/branch.ts';
+import { generatedDocuments } from './documents.ts';
 import { apis, emit, refused, root } from './emit.ts';
 
 // invariant: both surfaces are emitted before either is written, and a surface that changed from the base branch's
@@ -20,4 +21,7 @@ if (refusals.length > 0) {
     for (const one of emitted) {
         writeFileSync(one.path, one.surface);
     }
+}
+for (const one of generatedDocuments()) {
+    writeFileSync(join(root, one.path), one.text);
 }

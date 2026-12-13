@@ -133,6 +133,19 @@ function networked(rows: Rows): void {
     rows.list('machine.machines');
 }
 
+// invariant: the step of `setup-l1` (SETUP-L1, ADR-021): the managers are named by their keys, so an install's record
+// of Homebrew's formulae, which said the way `formula`, now says `brew`, the key of its manager, every other field as
+// it was; every other record reads in the new shape as it is, and none is forgotten, so an item stays with the manager
+// that installed it.
+function keyed(rows: Rows): void {
+    for (const row of rows.list('plugins.installs')) {
+        const fields = fieldsOf(row.document);
+        if (fields?.way === 'formula') {
+            rows.put(row.store, row.key, encoder.encode(marshal({ ...fields, way: 'brew' })));
+        }
+    }
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
@@ -143,6 +156,7 @@ export const releases: readonly Release[] = [
     { release: 'formula', stamp: 1_238_457_447, step: widened },
     { release: 'forget-on-delete', stamp: 1_665_863_805, step: created },
     { release: 'bench-nat', stamp: 440_048_404, step: networked },
+    { release: 'setup-l1', stamp: 1_300_219_708, step: keyed },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

@@ -2,10 +2,8 @@ export const whole =
     'kind: plugin\n' +
     "summary: 'An editor.'\n" +
     'app:\n' +
-    '    installs: [cask]\n' +
-    '    methods:\n' +
-    '        - os: macos\n' +
-    '          cask: editor\n' +
+    '    from:\n' +
+    '        cask: editor\n' +
     'settings:\n' +
     '    - name: editor-theme\n' +
     "      summary: 'Its theme.'\n" +
@@ -39,11 +37,10 @@ const retiredNumber =
     '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line';
 const retiredName =
     '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line';
-const ways = '[apt cask formula bun script path]';
-const system = '6:11: the method 1 of its app names one system, by `os` or by `family`';
+const script =
+    '    from:\n        script:\n            - os: macos\n              run: install-it\n';
 const cookies = '    cookies:\n        domains: [notes.example]\n        names: [session]\n';
-const method = '    methods:\n        - os: macos\n          cask: editor\n';
-const cask = '          cask: editor\n';
+const from = '    from:\n        cask: editor\n';
 
 // value: the documents the manifest is read from, each whole or refused with its sentences, in the order of the Go's.
 export const cases: readonly Case[] = [
@@ -73,7 +70,7 @@ export const cases: readonly Case[] = [
     [
         'a plugin it requires, by no Library name',
         `${whole}requires: [Git]\n`,
-        ['14:12: `requires[0]` is not a Library name, bare or `@<source>/<name>`'],
+        ['12:12: `requires[0]` is not a Library name, bare or `@<source>/<name>`'],
     ],
     ['no summary', swapped(whole, "'An editor.'", "''"), ['2:10: it has no summary']],
     [
@@ -101,62 +98,96 @@ export const cases: readonly Case[] = [
         ['7:18: the cookies of its service name no domain'],
     ],
     [
-        'an app with no method',
-        swapped(whole, method, '    methods: []\n'),
-        ['5:14: its app has no method'],
+        'an app named by two managers, its order meaning nothing',
+        swapped(whole, from, '    from:\n        cask: editor\n        brew: editor\n'),
+        [],
     ],
     [
-        'an app that installs an unknown way',
-        swapped(whole, '[cask]', '[snap]'),
-        [`4:16: its app installs "snap", which is no way of a method: ${ways}`],
+        'an app seen and never installed',
+        swapped(whole, from, '    present:\n        command: editor\n'),
+        [],
     ],
     [
-        'a method for no system',
-        swapped(whole, `        - os: macos\n${cask}`, '        - cask: editor\n'),
-        [system],
+        'an app that names no manager',
+        swapped(whole, from, '    from: {}\n'),
+        ['4:11: it names no manager'],
     ],
     [
-        'a method for two systems',
-        swapped(whole, cask, `${cask}          family: linux\n`),
-        ['8:11: the method 1 of its app names one system, by `os` or by `family`'],
+        'an app that names a manager no provider owns',
+        swapped(whole, from, '    from:\n        snap: editor\n'),
+        ['5:9: `app.from.snap` is no key of a way'],
     ],
     [
-        'a method with no way',
-        swapped(whole, cask, ''),
-        [`6:11: the method 1 of its app has the ways [], and a method has exactly one of ${ways}`],
-    ],
-    [
-        'a method with two ways',
-        swapped(whole, cask, `${cask}          bun: editor\n`),
+        'an app that says neither how it installs nor how it is seen',
+        swapped(whole, from, '    bundle: Editor\n'),
         [
-            `8:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of ${ways}`,
+            '4:5: its app says neither `from`, the managers that install it, nor `present`, how it is seen',
         ],
+    ],
+    [
+        'an app written with the retired methods',
+        swapped(whole, from, '    methods:\n        - os: macos\n          cask: editor\n'),
+        [
+            '4:5: `app.methods` is no key of an app now: an app names itself once per manager under `from:`, `from: { brew: ripgrep, apt: [ripgrep] }`, and a folder the system holds it in under `present: { paths: [...] }`',
+        ],
+    ],
+    [
+        'a script seen by the path it creates',
+        swapped(whole, from, `${script}              creates: ~/.editor\n`),
+        [],
+    ],
+    [
+        'a script drift cannot see',
+        swapped(whole, from, script),
+        [
+            '6:15: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has none',
+        ],
+    ],
+    [
+        'a script seen two ways at once',
+        swapped(
+            whole,
+            from,
+            `${script}              creates: ~/.editor\n              check: test -e ~/.editor\n`,
+        ),
+        [
+            '9:15: `app.from.script[0]` is seen by the path it `creates` or by the `check` that answers 0 once it ran, and it has `creates` and `check`',
+        ],
+    ],
+    [
+        'a script for two systems',
+        swapped(
+            whole,
+            from,
+            `${script}              family: linux\n              creates: ~/.editor\n`,
+        ),
+        ['6:15: it names its system twice: by `os` or by `family`, or by neither for every system'],
     ],
     [
         'a setting with no name',
         swapped(whole, 'name: editor-theme', "name: ''"),
-        ['9:13: its setting "" is not named in lowercase letters, digits and dashes'],
+        ['7:13: its setting "" is not named in lowercase letters, digits and dashes'],
     ],
     [
         'a skill with no name',
         swapped(whole, '    - name: editor\n', "    - name: ''\n"),
-        ['12:13: its skill "" is not named in lowercase letters, digits and dashes'],
+        ['10:13: its skill "" is not named in lowercase letters, digits and dashes'],
     ],
     [
         'a permission that is none',
         `${whole}permissions: [screen-recordin]\n`,
         [
-            '14:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`',
+            '12:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`',
         ],
     ],
     [
         'three things wrong at once',
-        `${swapped(swapped(whole, "summary: 'An editor.'", "sumary: 'An editor.'"), '[cask]', 'cask')}permissions: accessibility\n`,
+        `${swapped(swapped(whole, "summary: 'An editor.'", "sumary: 'An editor.'"), from, '    from: editor\n')}permissions: accessibility\n`,
         [
             '1:1: it has no summary',
             '2:1: `sumary` is no key of a plugin; the nearest is `summary`',
-            '4:15: `app.installs` is text, where a list is expected',
-            '14:14: `permissions` is text, where a list is expected',
+            '4:11: `app.from` is text, where a map of keys is expected',
+            '11:14: `permissions` is text, where a list is expected',
         ],
     ],
 ];

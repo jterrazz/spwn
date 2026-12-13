@@ -27,13 +27,14 @@ import type { Handed } from './reading.ts';
 import { lists } from './refreshed.ts';
 import { osOf } from './system.ts';
 
-// value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, and whether
-// that failure is a guard of an admin step killed, after which nothing of the machine is read again.
+// value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
+// guard of an admin step killed, after which nothing is read again, and each act that ran to its end, as it ran.
 export type Carried = {
     readonly changed: Changed;
     readonly outputs: readonly string[];
     readonly failed: Error | undefined;
     readonly unsupervised: boolean;
+    readonly ran: readonly Act[];
 };
 
 export function command(step: Step): Command {
@@ -83,10 +84,7 @@ export async function onMac(
     acts: readonly Act[],
 ): Promise<boolean> {
     const first = acts.find(confined);
-    if (first === undefined) {
-        return false;
-    }
-    if ((await osOf(context, machine, handed.wait)) !== 'macos') {
+    if (first === undefined || (await osOf(context, machine, handed.wait)) !== 'macos') {
         return false;
     }
     if (handed.confine === undefined) {
@@ -170,10 +168,12 @@ export async function carry(
 ): Promise<Carried> {
     const steps: Done[] = [];
     const outputs: string[] = [];
+    const ran: Act[] = [];
     const answer = (failed: Error | undefined, killed = false): Carried => ({
         changed: { machine: given.machine.name(), steps },
         failed,
         outputs,
+        ran,
         unsupervised: killed,
     });
     for (const planned of acts) {
@@ -188,21 +188,22 @@ export async function carry(
         if (moved !== undefined) {
             return answer(moved);
         }
-        let ran: Ran;
+        let done: Ran;
         try {
-            ran = await ranOf(context, given, act);
+            done = await ranOf(context, given, act);
         } catch (error) {
             return unsupervised(error)
                 ? answer(rootUnsupervised.because(given.machine.name(), error), true)
                 : answer(stepFailed.because(`${act.plugin}: ${act.step.does()}`, error));
         }
-        if (ran.exit !== 0) {
+        if (done.exit !== 0) {
             return answer(
-                stepFailed.of(`${act.plugin}: ${act.step.does()} (exit ${String(ran.exit)})`),
+                stepFailed.of(`${act.plugin}: ${act.step.does()} (exit ${String(done.exit)})`),
             );
         }
         steps.push(doneOf(act));
-        outputs.push(ran.output.trim());
+        outputs.push(done.output.trim());
+        ran.push(act);
     }
     return answer(undefined);
 }
@@ -279,6 +280,7 @@ export async function run(
         ...later,
         changed: { ...later.changed, steps: [...listed.changed.steps, ...later.changed.steps] },
         outputs: [...listed.outputs, ...later.outputs],
+        ran: [...listed.ran, ...later.ran],
     };
     try {
         await rights?.end(context);

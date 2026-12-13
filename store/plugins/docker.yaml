@@ -3,9 +3,6 @@ summary: 'Docker, the engine and its command, from the archive of the system.'
 provides:
     - docker
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - docker.io
+    from:
+        apt:
+            - docker.io

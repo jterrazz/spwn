@@ -10,14 +10,14 @@ const noKind =
     "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"summary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n";
 
 const installsCask =
-    "- does: 'a tool that gives casks'\n  proves: ['app.installs effect']\n  given: \"kind: plugin\\nsummary: 'A tool.'\\napp:\\n    installs: [cask]\\n    methods:\\n        - {os: macos, cask: tool}\\n\"\n  says: []\n";
+    "- does: 'a tool that brings casks'\n  proves: ['manager.keys effect']\n  given: \"kind: plugin\\nsummary: 'A tool.'\\napp:\\n    from: {cask: tool}\\nmanager:\\n    keys: [cask]\\n\"\n  says: []\n";
 
-// value: a fake system that installs the ways an app gives, and answers whether it was handed this one; any way, for
+// value: a fake system that installs the managers a plugin brings, and answers whether it was handed this one; any way, for
 // nothing.
 function installs(way: string): Run {
     return (text) => {
         const [read, , refusals] = document.parse('tool.yaml', text);
-        const given = read?.app?.installs ?? [];
+        const given = read?.manager?.keys ?? [];
         if (refusals.length > 0) {
             return refusals.error();
         }
@@ -32,7 +32,7 @@ function installs(way: string): Run {
 
 const casesOwedBy = `${cases}: the case`;
 
-const swappedGreen = `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green with each value at \`app.installs\` swapped for the next word of \`apt\`, \`cask\`, \`formula\`, \`bun\`, \`script\`, \`path\`: claimed, not exercised`;
+const swappedGreen = `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: its run stays green with each value at \`manager.keys\` swapped for the next word of \`apt\`, \`brew\`, \`cask\`, \`bun\`, \`uv\`: claimed, not exercised`;
 
 // value: the oracle's fixtures of S-09 (`s09_supported_test.go`), under their names.
 export const fixturesS09: readonly Fixture[] = [
@@ -57,8 +57,8 @@ export const fixturesS10: readonly Fixture[] = [
     {
         rule: 'S-10',
         breaks: 'a case that proves of a key of the manifest a proof that key does not owe',
-        patch: { [cases]: noKind.replace("'. no-kind'", "'app.installs no-kind'") },
-        says: [`${casesOwedBy} "no kind" proves \`app.installs no-kind\`, which the document does not owe`],
+        patch: { [cases]: noKind.replace("'. no-kind'", "'manager.keys no-kind'") },
+        says: [`${casesOwedBy} "no kind" proves \`manager.keys no-kind\`, which the document does not owe`],
     },
     {
         rule: 'S-10',
@@ -91,7 +91,7 @@ export const fixturesS11: readonly Fixture[] = [
         effects: installs('cask'),
         patch: { [cases]: installsCask },
         says: [
-            `${pending}: \`plugin app.installs effect\` is pending, and the case "a tool that gives casks" proves it: remove the line`,
+            `${pending}: \`plugin manager.keys effect\` is pending, and the case "a tool that brings casks" proves it: remove the line`,
         ],
     },
 ];
@@ -140,7 +140,7 @@ export const fixturesS12: readonly Fixture[] = [
         effects: null,
         patch: { [cases]: installsCask },
         says: [
-            `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: \`effect\` is proved by a run on the fake systems, and no run is handed the documents of \`plugin\` yet`,
+            `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: \`effect\` is proved by a run on the fake systems, and no run is handed the documents of \`plugin\` yet`,
         ],
     },
     {
@@ -149,7 +149,7 @@ export const fixturesS12: readonly Fixture[] = [
         effects: () => '',
         patch: { [cases]: installsCask },
         says: [
-            `${casesOwedBy} "a tool that gives casks" does not prove \`app.installs effect\`: its run stays green without \`app.installs\`: claimed, not exercised`,
+            `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: its run stays green without \`manager.keys\`: claimed, not exercised`,
             swappedGreen,
         ],
     },

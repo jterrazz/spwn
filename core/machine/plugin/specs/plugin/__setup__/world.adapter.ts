@@ -4,7 +4,9 @@ import type { RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Machine as Handle, Ran } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { aptAnswers } from './apt.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
+import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
 // version, as apt and Homebrew print it.
@@ -40,6 +42,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['uname -s', { exit: 0, output: 'Darwin\n' }],
             ['brew list --cask', { exit: 0, output: '' }],
             ['brew list --formula', { exit: 0, output: '' }],
+            ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
         ]),
     ],
     ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
@@ -72,15 +75,15 @@ const confined = '/usr/bin/sandbox-exec';
 // Homebrew at all.
 export type System = 'bare macos' | 'linux' | 'macos';
 
-// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
-
 // value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a
-// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, the exit Bun reads
-// its global packages with, and whether it is a Mac that had no Homebrew.
+// name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, the version apt's
+// archive holds a name at where it is not 1.0, the commands that fail, by their first words, the exit Bun reads its
+// global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
+    readonly archive: Map<string, string>;
+    readonly fails: Set<string>;
     readonly listExit: number;
     readonly bare: boolean;
 };
@@ -121,25 +124,6 @@ function bunAnswers(state: Held, argv: readonly string[]): Ran {
     return { exit: 1, output: '' };
 }
 
-// value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
-// and dpkg-query answers a version of each package it holds alone.
-function aptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
-    const [program, ...args] = argv;
-    if (program === 'apt-get' && args[0] === 'install') {
-        for (const one of args.slice(3)) {
-            state.held.add(`apt:${one.split('=')[0] ?? one}`);
-        }
-        return { exit: 0, output: '' };
-    }
-    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
-        const name = args[2] ?? '';
-        return state.held.has(`apt:${name}`)
-            ? { exit: 0, output: '1.0\n' }
-            : { exit: 1, output: '' };
-    }
-    return undefined;
-}
-
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's pinned archive of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
@@ -165,6 +149,9 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 // formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
+    if (state.bare && brewed.join(' ') === 'test -x /opt/homebrew/bin/brew') {
+        return { exit: state.held.has('brew') ? 0 : 1, output: '' };
+    }
     if (!state.bare || brewed[0] !== 'brew') {
         return undefined;
     }
@@ -177,15 +164,58 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         const listed = [...state.held].filter((one) => one.startsWith(of));
         return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
     }
-    if (verb === 'install') {
+    if (['install', 'upgrade'].includes(String(verb))) {
         state.held.add(`${of}${name}`);
         return { exit: 0, output: '' };
     }
     return undefined;
 }
 
+// value: what the machine answers of a path asked as the user and read only, a file or a folder (`test -e`, `test -d`,
+// `test -x`): there when the state holds it as `path:<path>`.
+function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, flag, path] = argv;
+    return program === 'test' && ['-d', '-e', '-x'].includes(flag ?? '') && path !== undefined
+        ? { exit: state.held.has(`path:${path}`) ? 0 : 1, output: '' }
+        : undefined;
+}
+
+// value: what the shell named from the root answers of a path written from the home, read under `$HOME`, there when
+// the state holds it as `path:~/<path>`; and of a command the user's PATH finds (`command -v`), there when it holds it
+// as `command:<name>`.
+function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , asked] = argv;
+    if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
+        return undefined;
+    }
+    const held = /^test -[dex] "\$HOME\/\$1"$/u.test(line)
+        ? `path:~/${asked}`
+        : line === 'command -v "$1"'
+          ? `command:${asked}`
+          : undefined;
+    return held === undefined ? undefined : { exit: state.held.has(held) ? 0 : 1, output: '' };
+}
+
+// value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.
+function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
+    return (
+        versionOf(state.held, argv) ??
+        (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
+        brewAnswers(state, argv) ??
+        aptAnswers(state, argv) ??
+        indexAnswers(argv) ??
+        uvAnswers(state.held, argv) ??
+        scriptAnswers(state, argv) ??
+        pathAnswers(state, argv) ??
+        shellAnswers(state, argv)
+    );
+}
+
 function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly string[]): Ran {
     const line = argv.join(' ');
+    if ([...state.fails].some((first) => line.startsWith(first))) {
+        return { exit: 100, output: '' };
+    }
     const fixed = told.get(line);
     if (fixed !== undefined) {
         return fixed;
@@ -193,10 +223,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     if (argv[0] === confined) {
         return answered(state, told, argv.slice(3));
     }
-    if (argv[0] === 'bun') {
-        return bunAnswers(state, argv);
-    }
-    const acted = brewAnswers(state, argv) ?? aptAnswers(state, argv) ?? scriptAnswers(state, argv);
+    const acted = actedOn(state, argv);
     if (acted !== undefined) {
         return acted;
     }
@@ -210,12 +237,15 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 }
 
 // value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
-// Homebrew hold one package of every name asked, at a version, and it holds none installed (`dpkg-query` knows none,
-// `brew list` lists none). It holds no Bun until the store's pinned archive of Bun ran on it; then Bun's registry holds one package
-// of every name asked, at 1.0.0, unless `registry` says otherwise. What a step installs is on it after. Every command
-// no plan asks answers as a program the machine lacks.
+// Homebrew hold one package of every name asked, at a version (apt at 1.0 unless `archive` says otherwise), and it
+// holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the store's pinned
+// archive of Bun ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
+// says otherwise. What a step installs is on it after, unless `fails` names its first words. Every command no plan
+// asks answers as a program the machine lacks.
 export class World extends Machine {
     readonly registry = new Map<string, string>();
+    readonly archive = new Map<string, string>();
+    readonly fails = new Set<string>();
     readonly held = new Set<string>();
     listExit = 0;
     readonly bare: boolean;

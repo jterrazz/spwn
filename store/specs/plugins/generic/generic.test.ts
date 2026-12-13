@@ -52,17 +52,19 @@ function judged(name: string, run: string): readonly boolean[] {
 }
 
 // value: what the spec reads of a method of a plugin: its system, its needs and its way.
-type Method = {
-    readonly apt?: readonly string[];
+type Scripted = {
     readonly family?: string;
     readonly os?: string;
     readonly needs?: readonly string[];
-    readonly script?: { readonly run?: string; readonly url?: string };
+    readonly run?: string;
+    readonly url?: string;
 };
 
 // value: what the spec reads of a plugin: its kind, whether it is plumbing, and the methods of its app.
 type Read = {
-    readonly app?: { readonly methods: readonly Method[] };
+    readonly app?: {
+        readonly from?: { readonly apt?: readonly string[]; readonly script?: readonly Scripted[] };
+    };
     readonly internal?: boolean;
     readonly kind?: string;
 };
@@ -100,24 +102,17 @@ describe('generic', () => {
         // Given - each generic tool apt installs, read from the store
         const read = [...fromApt.keys()].map((name) => [name, readOf(name)] as const);
 
-        // When - each is held to one Debian method by apt, as root, of its packages
+        // When - each is held to its packages by apt, which installs as root
         const said = read.map(([name, { manifest, refusals }]) => [
             name,
             refusals,
             manifest?.internal ?? false,
-            manifest?.app?.methods
-                .filter((method) => method.os === undefined)
-                .map((method) => [method.family, method.needs, method.apt]),
+            manifest?.app?.from?.apt,
         ]);
 
         // Then - none is refused, none is plumbing, and each names its packages alone
         expect(said).toStrictEqual(
-            [...fromApt].map(([name, packages]) => [
-                name,
-                [],
-                false,
-                [['debian', ['sudo'], packages]],
-            ]),
+            [...fromApt].map(([name, packages]) => [name, [], false, packages]),
         );
     });
 
@@ -130,11 +125,11 @@ describe('generic', () => {
 
         // When - each one's methods for Linux are read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.methods ?? []).filter(
+            const methods = (manifest?.app?.from?.script ?? []).filter(
                 (method) => method.os === undefined,
             );
             const [first] = methods;
-            const script = first?.script ?? {};
+            const script = first ?? {};
             return [
                 name,
                 refusals,
@@ -161,7 +156,7 @@ describe('generic', () => {
 
         // When - each one's macOS method is read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.methods ?? []).filter(
+            const methods = (manifest?.app?.from?.script ?? []).filter(
                 (method) => method.os === 'macos',
             );
             const [method] = methods;
@@ -170,8 +165,8 @@ describe('generic', () => {
                 refusals,
                 methods.length,
                 method?.needs ?? [],
-                method?.script?.url,
-                ...judged(name, method?.script?.run ?? ''),
+                method?.url,
+                ...judged(name, method?.run ?? ''),
             ];
         });
 

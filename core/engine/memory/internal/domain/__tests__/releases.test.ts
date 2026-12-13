@@ -200,7 +200,7 @@ describe('releases', () => {
         }
 
         // Then - the steps of fleet-source and formula ran, and they wrote and deleted nothing
-        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([4, []]);
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([5, []]);
     });
 
     test('the step of bench-nat follows forget-on-delete and rewrites no row: a machine record that says no network reads bridged as it is', () => {
@@ -211,8 +211,8 @@ describe('releases', () => {
         const written: string[] = [];
         const listed: string[] = [];
 
-        // When - every step from forget-on-delete's stamp runs over them
-        const steps = stepsFrom(1_665_863_805, releases);
+        // When - the step of bench-nat, which follows forget-on-delete, runs over them
+        const steps = stepsFrom(1_665_863_805, releases).slice(0, 1);
         for (const step of steps) {
             step({
                 all: () => [],
@@ -231,13 +231,13 @@ describe('releases', () => {
             });
         }
 
-        // Then - bench-nat is the head, its one step read the machines and wrote and deleted nothing
-        expect([releases.at(-1)?.release, steps.length, listed, written]).toStrictEqual([
-            'bench-nat',
-            1,
-            ['machine.machines'],
-            [],
-        ]);
+        // Then - bench-nat follows forget-on-delete, its one step read the machines and wrote and deleted nothing
+        expect([
+            releases.map((one) => one.release).at(-2),
+            steps.length,
+            listed,
+            written,
+        ]).toStrictEqual(['bench-nat', 1, ['machine.machines'], []]);
     });
 
     test('the step of formula follows fleet-source and rewrites no row: the record of an install only gained the way formula', () => {
@@ -247,14 +247,64 @@ describe('releases', () => {
         // When - the steps from fleet-source's stamp are read
         const steps = stepsFrom(731_968_855, releases);
 
-        // Then - formula is appended after fleet-source, then forget-on-delete and bench-nat, each with its one step
-        expect(after.slice(-4)).toStrictEqual([
+        // Then - formula is appended after fleet-source, then forget-on-delete, bench-nat and setup-l1, each with its step
+        expect(after.slice(-5)).toStrictEqual([
             'fleet-source',
             'formula',
             'forget-on-delete',
             'bench-nat',
+            'setup-l1',
         ]);
-        expect(steps).toHaveLength(3);
+        expect(steps).toHaveLength(4);
+    });
+
+    // invariant: the step of setup-l1 renames the way of a record of Homebrew's formulae to `brew`, the key of its
+    // manager, every other field as it was, and rewrites no other record, so an item stays with what installed it.
+    test('the step of setup-l1 is the head: a record of a formula now says brew, and every other record is left as it is', () => {
+        // Given - the rows of a memory of bench-nat: a formula's record and a cask's
+        const bytes = new TextEncoder();
+        const rows = new Map([
+            [
+                'jq on dev@1',
+                bytes.encode(
+                    '{"kind":"install","machine":"dev@1","plugin":"jq","way":"formula","names":["jq"],"added":["jq"],"source":"s"}',
+                ),
+            ],
+            [
+                'zed on dev@1',
+                bytes.encode(
+                    '{"kind":"install","machine":"dev@1","plugin":"zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+                ),
+            ],
+        ]);
+        const written: string[] = [];
+
+        // When - every step from bench-nat's stamp runs over them
+        const steps = stepsFrom(440_048_404, releases);
+        for (const step of steps) {
+            step({
+                all: () => [],
+                delete: (store, key) => {
+                    written.push(`delete ${store} ${key}`);
+                },
+                list: (store) =>
+                    store === 'plugins.installs'
+                        ? [...rows].map(([key, document]) => ({ document, key, store }))
+                        : [],
+                put: (store, key, document) => {
+                    written.push(`put ${store} ${key} ${new TextDecoder().decode(document)}`);
+                },
+            });
+        }
+
+        // Then - setup-l1 is the head, and its one step rewrote the formula's record alone, its way now brew
+        expect([releases.at(-1)?.release, steps.length, written]).toStrictEqual([
+            'setup-l1',
+            1,
+            [
+                'put plugins.installs jq on dev@1 {"kind":"install","machine":"dev@1","plugin":"jq","way":"brew","names":["jq"],"added":["jq"],"source":"s"}',
+            ],
+        ]);
     });
 
     test('the step of forget-on-delete keys every record about a machine by the creation of the machine that bears its id today, and forgets the records of a machine deleted, even where a live machine took its name', () => {

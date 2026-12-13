@@ -1,0 +1,8 @@
+kind: machinefile
+summary: 'The macOS build workspace kept on the Mac mini.'
+tags: [fleet, machine]
+extends: '@fleet/macos-build'
+vm:
+    image:
+        from: '@spwn/macos-xcode'
+    resources: { cpus: 16, memory: 32G, disk: 128G }

@@ -2,126 +2,27 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
-import { named, quoted } from '../domain/places.ts';
+import type { Asking } from '../../contract/provider.ts';
+import { named } from '../domain/places.ts';
+import { providerOf } from '../domain/providers/registry.ts';
+import { quoted } from '../domain/written.ts';
 import { own, reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 
 // value: a version as a manager prints one: letters, digits and `.+~:_-`, which a sentence of a plan may hold.
 const version = /^[\w.+~:-]+$/u;
 
-function fields(output: string, field: string): readonly string[] {
-    const head = `${field}: `;
-    return output
-        .split('\n')
-        .filter((line) => line.startsWith(head))
-        .map((line) => line.slice(head.length).trim());
+// value: the manager of a way, as its provider asks it whether it holds a name, and how a sentence names it and one
+// of its packages; none for a way with no manager to ask.
+type Asked = Asking & { readonly says: string; readonly one: string };
+
+function managerFor(way: string): Asked | undefined {
+    const provider = providerOf(way);
+    const asking = provider?.exact;
+    return provider === undefined || asking === undefined
+        ? undefined
+        : { asks: asking.asks, holds: asking.holds, one: provider.one, says: provider.says };
 }
-
-function held(value: unknown): object | undefined {
-    return typeof value === 'object' && value !== null ? value : undefined;
-}
-
-// value: the one object of JSON a manager printed, read past what it warned of before and after; none when it
-// printed none.
-function printed(output: string): object | undefined {
-    const [from, to] = [output.indexOf('{'), output.lastIndexOf('}')];
-    if (from === -1 || to < from) {
-        return undefined;
-    }
-    try {
-        const parsed: unknown = JSON.parse(output.slice(from, to + 1));
-        return held(parsed);
-    } catch {
-        return undefined;
-    }
-}
-
-function text(of: object | undefined, key: string): string {
-    const value: unknown = of === undefined ? undefined : Reflect.get(of, key);
-    return typeof value === 'string' ? value : '';
-}
-
-// value: the version apt holds a name at, when every package `apt-cache show` answers is named that very name: a
-// pattern, apt's mark of an install, an architecture or a release answer one named otherwise, a virtual one none.
-function aptHolds(name: string, output: string): string {
-    const packages = fields(output, 'Package');
-    return packages.every((one) => one === name) ? (fields(output, 'Version')[0] ?? '') : '';
-}
-
-// value: the version Homebrew holds a cask at, when it answers exactly one cask whose full token is that very name:
-// a cask renamed answers its new token, and one of another tap the full token `owner/tap/cask`.
-function brewHolds(name: string, output: string): string {
-    const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
-    const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];
-    const one = listed.length === 1 ? held(listed[0]) : undefined;
-    return text(one, 'full_token') === name ? text(one, 'version') : '';
-}
-
-// value: the stable version Homebrew holds a formula at, when it answers exactly one formula whose full name is that
-// very name: an alias answers the formula it stands for, an old name the new one, and one of another tap the full name
-// `owner/tap/formula`.
-function formulaHolds(name: string, output: string): string {
-    const formulae: unknown = Reflect.get(printed(output) ?? {}, 'formulae');
-    const listed: readonly unknown[] = Array.isArray(formulae) ? formulae : [];
-    const one = listed.length === 1 ? held(listed[0]) : undefined;
-    const versions = one === undefined ? undefined : held(Reflect.get(one, 'versions'));
-    return text(one, 'full_name') === name ? text(versions, 'stable') : '';
-}
-
-// value: the version Bun's registry holds a package at, when the package it answers is named that very name.
-function bunHolds(name: string, output: string): string {
-    const one = printed(output);
-    return text(one, 'name') === name ? text(one, 'version') : '';
-}
-
-// value: a manager a step may ask for a name: how a sentence names it and one of its packages, what it is asked, as
-// the user, to learn whether it holds a name, given the options that say which lists it reads, and how its answer is
-// read: the version it holds that very name at, or none.
-type Manager = {
-    readonly says: string;
-    readonly one: string;
-    readonly asks: (name: string, options: readonly string[]) => readonly string[];
-    readonly holds: (name: string, output: string) => string;
-};
-
-const managers = new Map<string, Manager>([
-    [
-        'apt',
-        {
-            asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
-            holds: aptHolds,
-            one: 'package',
-            says: 'apt',
-        },
-    ],
-    [
-        'cask',
-        {
-            asks: (name) => ['brew', 'info', '--cask', '--json=v2', name],
-            holds: brewHolds,
-            one: 'cask',
-            says: 'Homebrew',
-        },
-    ],
-    [
-        'formula',
-        {
-            asks: (name) => ['brew', 'info', '--formula', '--json=v2', name],
-            holds: formulaHolds,
-            one: 'formula',
-            says: 'Homebrew',
-        },
-    ],
-    [
-        'bun',
-        {
-            asks: (name) => ['bun', 'pm', 'view', name, '--json'],
-            holds: bunHolds,
-            one: 'package',
-            says: 'Bun',
-        },
-    ],
-]);
 
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
@@ -136,7 +37,7 @@ export async function exactly(
     names: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
     const confirmed = new Map<string, string>();
-    const manager = managers.get(of.way);
+    const manager = managerFor(of.way);
     if (manager === undefined) {
         return confirmed;
     }
@@ -186,7 +87,7 @@ export type Later = {
 
 // value: how a sentence of a plan names the manager of a way.
 export function managerOf(way: string): string {
-    return managers.get(way)?.says ?? way;
+    return providerOf(way)?.says ?? way;
 }
 
 // invariant: a step whose manager an earlier step of the same plan installed asks that manager, as the user, just
@@ -268,7 +169,7 @@ export async function still(
             );
             const now = asked.get(shown.name) ?? '';
             if (now !== shown.version) {
-                const says = managers.get(shown.way)?.says ?? shown.way;
+                const says = providerOf(shown.way)?.says ?? shown.way;
                 throw noSuchPackage.of(
                     `${act.plugin}: ${says} holds ${quoted(shown.name)} at ${now}, not at the ${shown.version} the plan showed`,
                 );

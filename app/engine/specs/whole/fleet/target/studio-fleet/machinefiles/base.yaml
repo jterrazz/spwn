@@ -1,0 +1,8 @@
+kind: machinefile
+summary: 'The values every machine of the fleet is given: who its commits are by, that each signs them with its own key, its clock, and the order of its managers.'
+tags: [fleet]
+prefer: [brew, apt, mise]
+settings:
+    git-identity: 'Jean-Baptiste Terrazzoni <admin@jterrazz.com>'
+    git-signing: 'on'
+    timezone: europe/paris

@@ -1,0 +1,8 @@
+kind: machinefile
+summary: 'The Linux workspace kept on the MacBook.'
+tags: [fleet, machine]
+extends: '@fleet/linux-dev'
+vm:
+    image:
+        from: '@spwn/ubuntu-24.04'
+    resources: { cpus: 16, memory: 42G, disk: 256G }

@@ -5,7 +5,7 @@
     "properties": {
         "app": {
             "additionalProperties": false,
-            "description": "The one app it installs, with the method that installs it on each system.",
+            "description": "The one app it installs, named once per manager that can install it.",
             "properties": {
                 "bundle": {
                     "description": "The name the app has among the applications of macOS.",
@@ -13,117 +13,49 @@
                     "type": "string",
                     "x-spwn-role": "effect"
                 },
-                "installs": {
-                    "description": "The ways this app gives the methods of the other plugins once it is installed.",
-                    "items": {
-                        "enum": ["apt", "cask", "formula", "bun", "script", "path"],
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "uniqueItems": true,
-                    "x-spwn-role": "effect"
-                },
-                "methods": {
-                    "description": "How the app is installed, one method per system.",
-                    "items": {
-                        "additionalProperties": false,
-                        "allOf": [
-                            {
-                                "oneOf": [
-                                    {
-                                        "required": ["os"]
-                                    },
-                                    {
-                                        "required": ["family"]
-                                    }
-                                ]
-                            },
-                            {
-                                "oneOf": [
-                                    {
-                                        "required": ["apt"]
-                                    },
-                                    {
-                                        "required": ["cask"]
-                                    },
-                                    {
-                                        "required": ["formula"]
-                                    },
-                                    {
-                                        "required": ["bun"]
-                                    },
-                                    {
-                                        "required": ["script"]
-                                    },
-                                    {
-                                        "required": ["path"]
-                                    }
-                                ]
-                            }
-                        ],
-                        "description": "How an app is installed on one system.",
-                        "properties": {
-                            "apt": {
-                                "description": "A way: the names asked of apt.",
-                                "items": {
+                "from": {
+                    "additionalProperties": false,
+                    "description": "The app named once per manager that can install it.",
+                    "properties": {
+                        "apt": {
+                            "description": "The packages asked of apt: a list, or one package written alone, `apt: ripgrep` for `apt: [ripgrep]`.",
+                            "oneOf": [
+                                {
                                     "minLength": 1,
                                     "type": "string"
                                 },
-                                "minItems": 1,
-                                "type": "array",
-                                "x-spwn-role": "effect"
-                            },
-                            "bun": {
-                                "description": "A way: the name asked of Bun, which installs a command written for it.",
-                                "minLength": 1,
-                                "type": "string",
-                                "x-spwn-role": "effect"
-                            },
-                            "cask": {
-                                "description": "A way: the cask asked of Homebrew.",
-                                "minLength": 1,
-                                "type": "string",
-                                "x-spwn-role": "effect"
-                            },
-                            "family": {
-                                "description": "The family of systems the method is for.",
-                                "enum": ["debian", "linux"],
-                                "type": "string",
-                                "x-spwn-role": "effect"
-                            },
-                            "formula": {
-                                "description": "A way: the formula asked of Homebrew, a command of its core installed with what it depends on.",
-                                "minLength": 1,
-                                "type": "string",
-                                "x-spwn-role": "effect"
-                            },
-                            "needs": {
-                                "description": "What this method asks of the machine.",
-                                "items": {
-                                    "enum": ["sudo"],
-                                    "type": "string"
-                                },
-                                "type": "array",
-                                "uniqueItems": true,
-                                "x-spwn-role": "effect"
-                            },
-                            "os": {
-                                "description": "The system the method is for.",
-                                "enum": ["macos", "any"],
-                                "type": "string",
-                                "x-spwn-role": "effect"
-                            },
-                            "path": {
-                                "description": "A way: the folders the system already holds the command in.",
-                                "items": {
-                                    "minLength": 1,
-                                    "type": "string"
-                                },
-                                "minItems": 1,
-                                "type": "array",
-                                "x-spwn-role": "effect"
-                            },
-                            "script": {
+                                {
+                                    "items": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                    },
+                                    "minItems": 1,
+                                    "type": "array"
+                                }
+                            ],
+                            "x-spwn-role": "effect"
+                        },
+                        "brew": {
+                            "description": "The formula asked of Homebrew, a command of its core installed with what it depends on.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "bun": {
+                            "description": "The name asked of Bun, which installs a command written for it.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "cask": {
+                            "description": "The cask asked of Homebrew.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "script": {
+                            "description": "The scripts that install it, one per system they name; two for one system are refused.",
+                            "items": {
                                 "additionalProperties": false,
                                 "allOf": [
                                     {
@@ -135,10 +67,54 @@
                                                 "required": ["run"]
                                             }
                                         ]
+                                    },
+                                    {
+                                        "oneOf": [
+                                            {
+                                                "required": ["creates"]
+                                            },
+                                            {
+                                                "required": ["check"]
+                                            }
+                                        ]
                                     }
                                 ],
-                                "description": "A way: a script, fetched or written here.",
+                                "description": "A script that installs an app on the system it names, or on every system when it names none.",
                                 "properties": {
+                                    "check": {
+                                        "description": "A command that answers 0 once the script ran.",
+                                        "minLength": 1,
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "creates": {
+                                        "description": "The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.",
+                                        "minLength": 1,
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "family": {
+                                        "description": "The family of systems the script is for.",
+                                        "enum": ["debian", "linux"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "needs": {
+                                        "description": "What this script asks of the machine.",
+                                        "items": {
+                                            "enum": ["sudo"],
+                                            "type": "string"
+                                        },
+                                        "type": "array",
+                                        "uniqueItems": true,
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "os": {
+                                        "description": "The system the script is for.",
+                                        "enum": ["macos"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
                                     "run": {
                                         "description": "The command line run as it is written.",
                                         "minLength": 1,
@@ -160,18 +136,26 @@
                                 },
                                 "required": [],
                                 "type": "object",
-                                "x-spwn-role": "effect"
-                            }
+                                "x-spwn-rules": ["one-system"]
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-spwn-role": "effect"
                         },
-                        "required": [],
-                        "type": "object"
+                        "uv": {
+                            "description": "The name asked of uv, which installs a tool written in Python.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        }
                     },
-                    "minItems": 1,
-                    "type": "array",
-                    "x-spwn-role": "effect"
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect",
+                    "x-spwn-rules": ["names-a-manager"]
                 },
                 "needs": {
-                    "description": "What installing asks of the machine, whatever the method.",
+                    "description": "What installing asks of the machine, whatever the manager.",
                     "items": {
                         "enum": ["sudo"],
                         "type": "string"
@@ -180,6 +164,32 @@
                     "uniqueItems": true,
                     "x-spwn-role": "effect"
                 },
+                "present": {
+                    "additionalProperties": false,
+                    "description": "How the app is seen when nothing of Spwn installed it.",
+                    "properties": {
+                        "command": {
+                            "description": "The command the app answers to: one word, with no `/` and no space.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "paths": {
+                            "description": "The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere.",
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect",
+                    "x-spwn-rules": ["says-how"]
+                },
                 "updates": {
                     "description": "Who brings the app up to date.",
                     "enum": ["self"],
@@ -187,9 +197,10 @@
                     "x-spwn-role": "effect"
                 }
             },
-            "required": ["methods"],
+            "required": [],
             "type": "object",
-            "x-spwn-role": "effect"
+            "x-spwn-role": "effect",
+            "x-spwn-rules": ["installs-or-is-seen"]
         },
         "internal": {
             "default": false,
@@ -199,6 +210,26 @@
         },
         "kind": {
             "const": "plugin"
+        },
+        "manager": {
+            "additionalProperties": false,
+            "description": "The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.",
+            "properties": {
+                "keys": {
+                    "description": "The keys of `from:` it answers to.",
+                    "items": {
+                        "enum": ["apt", "brew", "cask", "bun", "uv"],
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true,
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": ["keys"],
+            "type": "object",
+            "x-spwn-role": "effect"
         },
         "permissions": {
             "description": "What the plugin needs granted in the machine, asked for when it is installed.",
@@ -232,7 +263,7 @@
         },
         "service": {
             "additionalProperties": false,
-            "description": "One service of the host shown to an agent as an ordinary command; no cookie and no secret is ever put on the machine.",
+            "description": "One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.",
             "properties": {
                 "cookies": {
                     "additionalProperties": false,
@@ -344,10 +375,10 @@
             "x-spwn-role": "effect"
         },
         "skills": {
-            "description": "Files an agent reads to use what the plugin installs.",
+            "description": "Files read to use what the plugin installs.",
             "items": {
                 "additionalProperties": false,
-                "description": "A file an agent reads to use what the plugin installs.",
+                "description": "A file read to use what the plugin installs.",
                 "properties": {
                     "from": {
                         "additionalProperties": false,
@@ -365,13 +396,13 @@
                         "x-spwn-role": "link"
                     },
                     "name": {
-                        "description": "The name an agent finds it by.",
+                        "description": "The name it is found by.",
                         "pattern": "^[a-z][a-z0-9-]*$",
                         "type": "string",
                         "x-spwn-role": "label"
                     },
                     "summary": {
-                        "description": "One sentence, which tells an agent when to read it.",
+                        "description": "One sentence, which tells when to read it.",
                         "minLength": 1,
                         "type": "string",
                         "x-spwn-role": "label"

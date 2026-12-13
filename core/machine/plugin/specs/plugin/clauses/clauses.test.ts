@@ -25,6 +25,11 @@ async function carriedByKey(
     return carried?.[1];
 }
 
+// value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
+function scriptRan(line: string): boolean {
+    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+}
+
 describe('clauses', () => {
     afterEach(settled);
 
@@ -59,11 +64,11 @@ describe('clauses', () => {
         const rows = await shelf.rows(context);
 
         // Then - refused as escalating; nothing ran as the user and nothing was recorded
-        expect([
-            failed?.message,
-            dev.ran.filter((line) => line.startsWith('/bin/sh ')),
-            [...rows.keys()],
-        ]).toStrictEqual(['plugins.escalates: climber: run the install script of climber', [], []]);
+        expect([failed?.message, dev.ran.filter(scriptRan), [...rows.keys()]]).toStrictEqual([
+            'plugins.escalates: climber: run the install script of climber',
+            [],
+            [],
+        ]);
     });
 
     test('a recorded plugin whose method now installs by another way is refused, even named again, before anything runs', async () => {
@@ -73,7 +78,7 @@ describe('clauses', () => {
         const before = await recordOf(shelf, context, 'tool');
         root.library.set(
             'tool',
-            "kind: plugin\nsummary: 'A tool.'\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n",
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n",
         );
         const ran = root.ran.length;
 
@@ -104,16 +109,16 @@ describe('clauses', () => {
         root.hold('plain', true);
         root.hold('gone', false);
         simulates(dev, 'plain');
-        dev.answer('', 0, 'apt-get', 'remove', '-y', '-qq', 'plain');
 
         // When - plain is removed
         const told = await dev.command(...removal('plain'));
 
-        // Then - apt was asked to simulate and remove plain alone
+        // Then - apt was asked to simulate as the user, and root to remove plain alone
         expect([
             told[0],
             told[2],
             dev.ran.filter((line) => line.startsWith('apt-get ')),
-        ]).toStrictEqual([0, '', ['apt-get -s remove plain', 'apt-get remove -y -qq plain']]);
+            root.asked.flat(),
+        ]).toStrictEqual([0, '', ['apt-get -s remove plain'], ['apt-get remove -y -qq plain']]);
     });
 });

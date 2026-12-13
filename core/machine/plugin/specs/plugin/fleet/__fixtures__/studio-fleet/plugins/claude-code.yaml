@@ -4,9 +4,9 @@ provides:
     - claude
 app:
     updates: self
-    methods:
-        - os: macos
-          script:
+    from:
+        script:
+            - os: macos
               run: |
                   set -eu
                   [ "$(uname -m)" = arm64 ] || { echo "claude-code: only the arm64 build of 2.1.332 is pinned on macOS" >&2; exit 1; }
@@ -18,8 +18,8 @@ app:
                   install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
                   ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
                   "$HOME/.local/bin/claude" --version
-        - family: linux
-          script:
+              creates: ~/.local/share/claude/versions/2.1.332
+            - family: linux
               run: |
                   set -eu
                   case "$(uname -m)" in
@@ -34,3 +34,4 @@ app:
                   install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
                   ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
                   "$HOME/.local/bin/claude" --version
+              creates: ~/.local/share/claude/versions/2.1.332

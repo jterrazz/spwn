@@ -35,6 +35,11 @@ async function installedFirst(): Promise<Bench> {
     return benched;
 }
 
+// value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
+function shellRan(line: string): boolean {
+    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+}
+
 describe('fetched', () => {
     afterEach(settled);
 
@@ -54,7 +59,7 @@ describe('fetched', () => {
             'script',
         );
         const scriptRan = new Set(machine.ran);
-        const rows = await shelf.rows(context);
+        const left = await recordOf(shelf, context, 'script', 'mac');
         machine.ran.splice(0);
         const cask = await machine.command(
             'plugins',
@@ -75,17 +80,17 @@ describe('fetched', () => {
             'script',
         );
 
-        // Then - the confined script is refused by the sandbox, kept no record, and its bare words never ran
+        // Then - the confined script is refused by the sandbox, its record left begun, and its bare words never ran
         expect([
             script,
             scriptRan.has('/bin/sh -c install-it'),
             scriptRan.has(confine(['/bin/sh', '-c', 'install-it']).join(' ')),
-            rows.has('script on mac'),
+            left?.begun,
         ]).toStrictEqual([
             [1, '', 'plugins.step-failed: script: run the install script of script (exit 126)'],
             false,
             true,
-            false,
+            true,
         ]);
         expect([
             cask[0],
@@ -167,12 +172,7 @@ describe('fetched', () => {
         const record = await recordOf(shelf, context, 'fetched');
 
         // Then - refused, root not asked, no shell ran, nothing recorded
-        expect([
-            told,
-            root.asked,
-            dev.ran.some((line) => line.startsWith('/bin/sh ')),
-            record,
-        ]).toStrictEqual([
+        expect([told, root.asked, dev.ran.some(shellRan), record]).toStrictEqual([
             [
                 2,
                 '',

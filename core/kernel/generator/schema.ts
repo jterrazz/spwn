@@ -27,7 +27,9 @@ function listOf(shape: Shape): Keyed {
     for (const limit of shape.limits) {
         applyListLimit(list, limit);
     }
-    return list;
+    return shape.limits.some((limit) => limit.rule === 'one-as-text')
+        ? { oneOf: [structure(shape.of), list] }
+        : list;
 }
 
 function applyListLimit(list: Keyed, limit: Limit): void {

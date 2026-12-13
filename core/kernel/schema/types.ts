@@ -120,6 +120,11 @@ export function unique(): ListRule {
     return () => limited('twice', { says: 'each once' });
 }
 
+// value: a list that also takes one item written alone, as the list of it: `apt: ripgrep` for `apt: [ripgrep]`.
+export function orOne(): ListRule {
+    return () => limited('one-as-text', { says: 'or one item written alone' });
+}
+
 function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[]): boolean {
     const before = r.count;
     for (const limit of limits) {
@@ -146,9 +151,19 @@ function listLimits(n: Node, path: string, r: Reading, limits: readonly Limit[])
 
 export function list<T>(of: Type<T>, ...rules: readonly ListRule[]): Type<readonly T[]> {
     const limits = rules.map((rule) => rule());
+    const alone = limits.some((limit) => limit.rule === 'one-as-text');
     return typeOf(shaped('list', { limits, of: of.shape() }), (n, path, r) => {
+        if (alone && n.form === text) {
+            const one = of[reads](n, path, r);
+            return one === missing ? missing : [one];
+        }
         if (n.form !== sequence) {
-            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a list'));
+            r.refuse(
+                n,
+                path,
+                'wrong-type',
+                wrong(path, n, alone ? 'a list or one text' : 'a list'),
+            );
             return missing;
         }
         const read: T[] = [];

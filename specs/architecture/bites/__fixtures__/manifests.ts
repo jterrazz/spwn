@@ -40,13 +40,13 @@ export const fixturesS08: readonly Fixture[] = [
     },
     {
         rule: 'S-08',
-        breaks: 'a method that installs an app two ways',
+        breaks: 'a script of an app for two systems',
         patch: {
-            [file]: `${timezone}app:\n    methods:\n        - {os: macos, cask: clock, bun: clock}\n`,
+            [file]: `${timezone}app:\n    from:\n        script:\n            - {os: macos, family: linux, run: make, creates: /a}\n`,
         },
         says: refused(
-            '9:36',
-            'the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask formula bun script path]',
+            '10:16',
+            'it names its system twice: by `os` or by `family`, or by neither for every system',
         ),
     },
     {

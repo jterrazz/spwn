@@ -4,15 +4,16 @@ import { join } from 'node:path';
 // value: the folder of the store's plugins.
 const folder = join(import.meta.dirname, '../../../plugins');
 
-// value: what the spec reads of a method of a plugin: its system and its script, fetched from an address or written.
+// value: what the spec reads of a script of a plugin: its system, and its body, fetched from an address or written.
 type Method = {
     readonly family?: string;
     readonly os?: string;
-    readonly script?: { readonly run?: string; readonly url?: string };
+    readonly run?: string;
+    readonly url?: string;
 };
 
-// value: what the spec reads of a plugin: the methods of its app.
-type Read = { readonly app?: { readonly methods?: readonly Method[] } };
+// value: what the spec reads of a plugin: the scripts of its app.
+type Read = { readonly app?: { readonly from?: { readonly script?: readonly Method[] } } };
 
 // value: an address a script fetches over https, up to the first space or quote.
 const address = /https:\/\/[^\s"'`)]+/gu;
@@ -49,7 +50,7 @@ function isRead(value: unknown): value is Read {
 
 // value: the systems a method installs on, by its key: Linux, macOS or both.
 function systemsOf(method: Method): readonly ('linux' | 'macos')[] {
-    if (method.os === 'any') {
+    if (method.os === undefined && method.family === undefined) {
         return ['linux', 'macos'];
     }
     return method.os === 'macos' ? ['macos'] : ['linux'];
@@ -76,13 +77,13 @@ function refusalsOfCheck(name: string, body: string): readonly string[] {
 // today, never pinned; an address of no version; a sum missing or checked too late; a fetched body piped to a shell;
 // an architecture the method installs on without an archive pinned for it.
 function refusalsOfMethod(name: string, method: Method): readonly string[] {
-    const { script } = method;
-    if (script?.url !== undefined) {
+    const script = method;
+    if (script.url !== undefined) {
         return [
             `${name}: its script is fetched from ${script.url} as the install runs, a body no version and no sum of the plugin pin`,
         ];
     }
-    const body = script?.run ?? '';
+    const body = script.run ?? '';
     const fetched = body.match(address) ?? [];
     if (fetched.length === 0) {
         return [];
@@ -107,7 +108,7 @@ function unpinned(name: string, text: string): readonly string[] {
     if (!isRead(parsed)) {
         return [`${name} holds no map of keys`];
     }
-    return (parsed.app?.methods ?? []).flatMap((method) => refusalsOfMethod(name, method));
+    return (parsed.app?.from?.script ?? []).flatMap((method) => refusalsOfMethod(name, method));
 }
 
 // value: every plugin of the store, by its name, and the text of its manifest.
@@ -123,9 +124,9 @@ function store(): ReadonlyMap<string, string> {
     );
 }
 
-// value: a manifest of the proofs whose one method is the script given, on the system given.
+// value: a manifest of the proofs whose one way is the script given, on the system given.
 function manifestOf(system: string, script: string): string {
-    return `kind: plugin\nsummary: 'A proof.'\napp:\n    methods:\n        - ${system}\n          script:\n${script}`;
+    return `kind: plugin\nsummary: 'A proof.'\napp:\n    from:\n        script:\n            - ${system}\n              creates: ~/.it\n${script}`;
 }
 
 // value: a body that pins the archive of each Linux architecture and checks its sum before it writes anything.
@@ -217,7 +218,7 @@ describe('pinned', () => {
         ],
         [
             'an architecture left unpinned',
-            manifestOf('os: any', pinnedBody),
+            manifestOf('needs: []', pinnedBody),
             ['proof: it pins no archive for macOS on arm64'],
         ],
         [

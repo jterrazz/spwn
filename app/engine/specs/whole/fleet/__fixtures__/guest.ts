@@ -145,8 +145,9 @@ function bunList(packages: readonly string[]): string {
     return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
 }
 
-// value: what Bun answers once it is on the guest: its registry's one package of the name asked, at 1.0.0, an install,
-// which puts the package on it, and the list of its global packages; with no Bun, a shell finds no program `bun`.
+// value: what Bun answers once it is on the guest: its version, its registry's one package of the name asked, at 1.0.0,
+// an install, which puts the package on it, and the list of its global packages; with no Bun, a shell finds no program
+// `bun`.
 function bun(state: State, argv: readonly string[]): Ran | undefined {
     if (argv[0] !== 'bun') {
         return undefined;
@@ -155,6 +156,9 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
         return { exit: 127, output: 'bun: command not found\n' };
     }
     const [, verb, ...rest] = argv;
+    if (verb === '--version') {
+        return { exit: 0, output: '1.4.5\n' };
+    }
     if (verb === 'pm' && rest.join(' ') === 'ls -g') {
         const listed = state.held.filter((one) => one.startsWith('bun:'));
         return { exit: 0, output: bunList(listed.map((one) => one.slice('bun:'.length))) };
@@ -221,6 +225,18 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
+// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
+// there.
+function created(argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe] = argv;
+    const reads =
+        (program === 'test' && flag === '-e') ||
+        ((program === 'sh' || program === '/bin/sh') &&
+            flag === '-c' &&
+            probe === 'test -e "$HOME/$1"');
+    return reads ? { exit: 1, output: '' } : undefined;
+}
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
     const told =
@@ -228,7 +244,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         bun(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
-        git(where, argv);
+        git(where, argv) ??
+        created(argv);
     if (told !== undefined) {
         return told;
     }

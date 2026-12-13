@@ -1,8 +1,8 @@
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Method } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
+import type { Method } from '../domain/method.ts';
 import { way } from '../domain/method.ts';
 
 // value: a plugin of a plan as a record is read against it: its name, the method chosen for the machine, and the sum of

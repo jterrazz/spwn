@@ -3,12 +3,9 @@ export function simulation(given: string, taken: readonly string[]): readonly st
     return given === 'apt' && taken.length > 0 ? ['apt-get', '-s', 'remove', ...taken] : [];
 }
 
-// value: what a formula's removal asks Homebrew first, as the user: which formulae and casks the machine holds need
-// the formula it takes (`brew uses --installed`); nothing for every other way.
+// value: what a formula's removal asks Homebrew first, as the user: what needs it (`brew uses --installed`).
 export function users(given: string, taken: readonly string[]): readonly string[] {
-    return given === 'formula' && taken.length === 1
-        ? ['brew', 'uses', '--installed', ...taken]
-        : [];
+    return given === 'brew' && taken.length === 1 ? ['brew', 'uses', '--installed', ...taken] : [];
 }
 
 // value: the formulae and casks `brew uses --installed` answered, one a line; a line that is no name, a warning

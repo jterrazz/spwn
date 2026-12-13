@@ -8,23 +8,7 @@ import { inWorld, planOf, readers, stored } from '../__setup__/store.ts';
 // of the store plans there. A plugin added to the store plans on both systems, or is named here.
 const methodless: ReadonlyMap<'linux' | 'macos', readonly string[]> = new Map([
     ['linux', ['@spwn/homebrew', '@spwn/rtk', '@spwn/zed']],
-    [
-        'macos',
-        [
-            '@spwn/bat',
-            '@spwn/build-essential',
-            '@spwn/docker',
-            '@spwn/eza',
-            '@spwn/fd',
-            '@spwn/gh',
-            '@spwn/hyperfine',
-            '@spwn/jq',
-            '@spwn/ripgrep',
-            '@spwn/tmux',
-            '@spwn/uv',
-            '@spwn/zstd',
-        ],
-    ],
+    ['macos', ['@spwn/build-essential', '@spwn/docker']],
 ]);
 
 // value: the code a plan's refusal opens with, or none for a plan that answered.

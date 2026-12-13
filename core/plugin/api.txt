@@ -1,4 +1,4 @@
-api: 9
+api: 10
 
 face core/plugin/plugin.ts
     Effect  core/plugin/plugin.ts
@@ -10,15 +10,17 @@ face core/plugin/manifest.ts
     App  core/plugin/app.ts
     Cookies  core/plugin/contents.ts
     File  core/plugin/contents.ts
+    From  core/plugin/app.ts
+    Manager  core/plugin/app.ts
     Manifest  core/plugin/manifest.ts
-    Method  core/plugin/app.ts
+    Present  core/plugin/app.ts
     Script  core/plugin/app.ts
+    Scripted  core/plugin/app.ts
     Service  core/plugin/contents.ts
     Setting  core/plugin/contents.ts
     Skill  core/plugin/contents.ts
     Source  core/plugin/contents.ts
     document  core/plugin/manifest.ts
-    root  core/plugin/app.ts
 
 file core/kernel/schema/document.ts
 export declare class Document<T> implements Described {
@@ -261,29 +263,39 @@ export declare class Step {
 export declare function writes(does: string, run: readonly string[], ...files: readonly string[]): Step;
 
 file core/plugin/app.ts
-export declare function root(given: App, how: Method): boolean;
 export type App = {
     readonly bundle?: string;
     readonly updates?: 'self' | undefined;
-    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[];
     readonly needs?: readonly 'sudo'[];
-    readonly methods: readonly Method[];
+    readonly present?: Present;
+    readonly from?: From;
 };
-export type Method = {
-    readonly os?: 'any' | 'macos' | undefined;
-    readonly family?: 'debian' | 'linux' | undefined;
-    readonly needs?: readonly 'sudo'[];
+export type From = {
     readonly apt?: readonly string[];
+    readonly brew?: string;
     readonly cask?: string;
-    readonly formula?: string;
     readonly bun?: string;
-    readonly script?: Script;
-    readonly path?: readonly string[];
+    readonly uv?: string;
+    readonly script?: readonly Scripted[];
+};
+export type Manager = {
+    readonly keys: readonly ('apt' | 'brew' | 'bun' | 'cask' | 'uv')[];
+};
+export type Present = {
+    readonly command?: string;
+    readonly paths?: readonly string[];
 };
 export type Script = {
     readonly url?: string;
     readonly run?: string;
     readonly shell?: 'bash' | 'sh' | undefined;
+};
+export type Scripted = Script & {
+    readonly os?: 'macos' | undefined;
+    readonly family?: 'debian' | 'linux' | undefined;
+    readonly needs?: readonly 'sudo'[];
+    readonly creates?: string;
+    readonly check?: string;
 };
 
 file core/plugin/block.ts
@@ -337,6 +349,7 @@ export type Manifest = {
     readonly requires?: readonly string[];
     readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
     readonly app?: App;
+    readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly skills?: readonly Skill[];
     readonly service?: Service;
@@ -361,6 +374,6 @@ export declare class Effect {
     });
     sound(): Error | undefined;
 }
-export declare const api = 9;
-    = 9
+export declare const api = 10;
+    = 10
 export declare function said(given: Step): Error | undefined;

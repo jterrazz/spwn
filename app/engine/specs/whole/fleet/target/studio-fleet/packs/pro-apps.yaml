@@ -1,0 +1,6 @@
+kind: pack
+summary: 'The professional apps of the App Store: Final Cut Pro, Logic Pro, Compressor.'
+plugins:
+    - '@spwn/final-cut-pro'
+    - '@spwn/logic-pro'
+    - '@spwn/compressor'

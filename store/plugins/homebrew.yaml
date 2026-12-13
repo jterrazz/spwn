@@ -4,13 +4,14 @@ internal: true
 provides:
     - brew
 app:
-    installs:
-        - cask
-        - formula
     needs:
         - sudo
-    methods:
-        - os: macos
-          path:
-              - /opt/homebrew/bin
-              - /usr/local/bin
+    present:
+        command: brew
+        paths:
+            - /opt/homebrew/bin
+            - /usr/local/bin
+manager:
+    keys:
+        - cask
+        - brew

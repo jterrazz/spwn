@@ -13,21 +13,16 @@ import {
     rule,
 } from '../kernel/schema/schema.ts';
 import type { Fault, Type } from '../kernel/schema/schema.ts';
-import { app } from './app.ts';
-import type { App } from './app.ts';
+import { app, manager } from './app.ts';
+import type { App, Manager } from './app.ts';
 import { service, setting, skill } from './contents.ts';
 import type { Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
-export { root } from './app.ts';
-export type { App, Method, Script } from './app.ts';
+export type { App, From, Manager, Present, Script, Scripted } from './app.ts';
 export type { Cookies, File, Service, Setting, Skill, Source } from './contents.ts';
-
-function listed(words: readonly string[]): string {
-    return `[${words.join(' ')}]`;
-}
 
 function written(fault: Fault, what: string): string {
     return `its ${what} ${quoted(fault.text)} is not named in lowercase letters, digits and dashes`;
@@ -47,20 +42,6 @@ function sentences(fault: Fault): string {
         case 'service.cookies.domains too-few': {
             return 'the cookies of its service name no domain';
         }
-        case 'app.methods too-few': {
-            return 'its app has no method';
-        }
-        case 'app.installs no-word': {
-            return `its app installs ${quoted(fault.text)}, which is no way of a method: ${listed(fault.words)}`;
-        }
-        case 'app.methods none.system':
-        case 'app.methods two.system': {
-            return `the method ${String(fault.item())} of its app names one system, by \`os\` or by \`family\``;
-        }
-        case 'app.methods none.way':
-        case 'app.methods two.way': {
-            return `the method ${String(fault.item())} of its app has the ways ${listed(fault.has)}, and a method has exactly one of ${listed(fault.arms)}`;
-        }
         case 'settings.name does-not-fit': {
             return written(fault, 'setting');
         }
@@ -79,6 +60,7 @@ export type Manifest = {
     readonly requires?: readonly string[];
     readonly permissions?: readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[];
     readonly app?: App;
+    readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly skills?: readonly Skill[];
     readonly service?: Service;
@@ -113,7 +95,12 @@ const plugin: Type<Manifest> = object(
         ),
         app: optional(
             maybe(app),
-            'The one app it installs, with the method that installs it on each system.',
+            'The one app it installs, named once per manager that can install it.',
+            effect,
+        ),
+        manager: optional(
+            maybe(manager),
+            'The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.',
             effect,
         ),
         settings: optional(

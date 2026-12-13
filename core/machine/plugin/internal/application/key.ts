@@ -10,14 +10,10 @@ import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
+import type { Policies } from './resolving.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
-
-// value: the plugins a document of the key lists, by their Library names.
-export function listed(wanted: readonly string[]): readonly string[] {
-    return wanted;
-}
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
 // the key, and the items to take back.
@@ -103,6 +99,7 @@ async function carriedOut(
     let { failed } = installed;
     await settle(context, handed, machine, {
         finished: finished(rest, installed.changed),
+        ran: installed.ran,
         records: plan.begun,
         removal: false,
     }).catch((error: unknown) => {
@@ -115,6 +112,7 @@ async function carriedOut(
     if (!took.unsupervised) {
         await settle(context, handed, machine, {
             finished: finished(plan.removes, took.changed),
+            ran: took.ran,
             records: plan.removing,
             removal: true,
         }).catch((error: unknown) => {
@@ -129,13 +127,25 @@ async function neededOf(
     context: Context,
     handed: Handed,
     machine: Machine,
-    wanted: readonly string[],
+    given: { readonly wanted: readonly string[]; readonly policies?: Policies | undefined },
 ): Promise<readonly string[]> {
-    if (wanted.length === 0) {
+    if (given.wanted.length === 0) {
         return [];
     }
-    const chosen = await read(context, handed, machine, { requiring: true, wanted });
+    const chosen = await read(context, handed, machine, { ...given, requiring: true });
     return chosen.map((one) => one.name);
+}
+
+// value: every plugin the other key of the file installs before this one or wants after it, the ones they require
+// included, which this key never takes back.
+async function afterAll(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    keyed: Keyed,
+): Promise<readonly string[]> {
+    const wanted = [...(keyed.before ?? []), ...(keyed.after ?? [])];
+    return await neededOf(context, handed, machine, { policies: keyed.policies, wanted });
 }
 
 // value: what one key of the plugins asks of a plan: the plugins it wants, none when the file no longer holds it, the
@@ -148,6 +158,7 @@ type Keyed = {
     readonly before?: readonly string[];
     readonly after?: readonly string[];
     readonly theirs?: readonly string[];
+    readonly policies?: Policies;
 };
 
 // value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
@@ -175,7 +186,7 @@ export async function prepare(
     machine: Machine,
     keyed: Keyed,
 ): Promise<Answered> {
-    const { gone, wanted } = keyed;
+    const { gone, policies, wanted } = keyed;
     const before = keyed.before ?? [];
     const records = await recordsOf(context, handed, machine);
     const planned =
@@ -184,20 +195,18 @@ export async function prepare(
                   fetches: true,
                   marks: true,
                   named: [],
+                  policies,
                   records,
                   wanted,
               })
             : { acts: [], needed: [], records: [] };
-    const theirs = planned.acts.length > 0 ? await neededOf(context, handed, machine, before) : [];
+    const theirs =
+        planned.acts.length > 0
+            ? await neededOf(context, handed, machine, { policies, wanted: before })
+            : [];
     const wantedStill =
         gone.length > 0
-            ? [
-                  ...planned.needed,
-                  ...(await neededOf(context, handed, machine, [
-                      ...before,
-                      ...(keyed.after ?? []),
-                  ])),
-              ]
+            ? [...planned.needed, ...(await afterAll(context, handed, machine, keyed))]
             : [];
     const dropped = gone.filter((name) => !wantedStill.includes(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));

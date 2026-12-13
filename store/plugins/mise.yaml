@@ -3,9 +3,9 @@ summary: 'mise, the one manager of the versions of every language, in the home: 
 provides:
     - mise
 app:
-    methods:
-        - family: linux
-          script:
+    from:
+        script:
+            - family: linux
               run: |
                   set -eu
                   case "$(uname -m)" in
@@ -21,8 +21,8 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/mise/bin/mise" "$HOME/.local/bin/mise"
                   "$HOME/.local/bin/mise" --version
-        - os: macos
-          script:
+              creates: ~/.local/bin/mise
+            - os: macos
               run: |
                   set -eu
                   case "$(uname -s)-$(uname -m)" in
@@ -37,3 +37,4 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/mise/bin/mise" "$HOME/.local/bin/mise"
                   "$HOME/.local/bin/mise" --version
+              creates: ~/.local/bin/mise

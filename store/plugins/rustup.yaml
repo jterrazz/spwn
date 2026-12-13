@@ -4,14 +4,11 @@ provides:
     - rustup
     - cargo
 app:
-    methods:
-        - family: debian
-          needs:
-              - sudo
-          apt:
-              - rustup
-        - os: macos
-          script:
+    from:
+        apt:
+            - rustup
+        script:
+            - os: macos
               run: |
                   set -eu
                   case "$(uname -s)-$(uname -m)" in
@@ -25,3 +22,4 @@ app:
                   chmod 0755 "$tmp/rustup-init"
                   "$tmp/rustup-init" -y --no-modify-path --default-toolchain none --profile minimal
                   "$HOME/.cargo/bin/rustup" --version
+              creates: ~/.cargo/bin/rustup

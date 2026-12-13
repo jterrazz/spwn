@@ -22,15 +22,6 @@ export const reference: Type<string> = string(
     ),
 );
 
-export const way: Type<'apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script'> = enumOf(
-    { says: 'the names asked of apt', value: 'apt' },
-    { says: 'the cask asked of Homebrew', value: 'cask' },
-    { says: 'the formula asked of Homebrew', value: 'formula' },
-    { says: 'the name asked of Bun', value: 'bun' },
-    { says: 'a script, fetched or written here', value: 'script' },
-    { says: 'the folders the system already holds the command in', value: 'path' },
-);
-
 // value: the need of an administrator's rights, as a manifest writes it.
 export const sudo = { says: 'the rights of an administrator', value: 'sudo' } as const;
 export const need: Type<'sudo'> = enumOf(sudo);
@@ -49,10 +40,6 @@ export const permissions: Type<
     readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[]
 > = list(permission, unique());
 export const needs: Type<readonly 'sudo'[]> = list(need, unique());
-export const ways: Type<readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[]> = list(
-    way,
-    unique(),
-);
 export const texts: Type<readonly string[]> = list(filled);
 export const distinct: Type<readonly string[]> = list(filled, unique());
 export const some: Type<readonly string[]> = list(filled, atLeast(1));

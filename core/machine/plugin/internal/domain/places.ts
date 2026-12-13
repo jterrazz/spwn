@@ -1,36 +1,9 @@
-import type { File, Manifest, Method } from '../../../../plugin/manifest.ts';
+import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
+import { probes } from './probes.ts';
+import { climbs, controlled, quoted } from './written.ts';
 
 const home = '~/';
 const https = 'https://';
-
-// value: whether one letter is a control letter: C0 with NUL, DEL, C1, or a line or paragraph separator.
-function control(code: number): boolean {
-    return code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x20_28 || code === 0x20_29;
-}
-
-function controlled(text: string): boolean {
-    for (let at = 0; at < text.length; at += 1) {
-        if (control(text.codePointAt(at) ?? 0)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// value: a text as a sentence quotes it, every control letter JSON leaves as it is written as its escape.
-export function quoted(text: string): string {
-    const json = JSON.stringify(text);
-    let said = '';
-    for (let at = 0; at < json.length; at += 1) {
-        const code = json.codePointAt(at) ?? 0;
-        said += control(code) ? `\\u${code.toString(16).padStart(4, '0')}` : json.charAt(at);
-    }
-    return said;
-}
-
-function climbs(part: string): boolean {
-    return part === '' || part === '.' || part === '..';
-}
 
 // invariant: a file lands below the home of the machine's user, by a path from `~/` that climbs nowhere.
 function landsHome(to: string): boolean {
@@ -139,6 +112,15 @@ function registered(name: string): boolean {
     return registry.test(name) && !name.endsWith('.tgz') && !name.endsWith('.tar.gz');
 }
 
+// invariant: uv is asked for the name of one project of the Python index alone: lower-case letters, digits and `._-`,
+// from and to a letter or a digit (PEP 508). Never a version, an extra (`[...]`), a marker, a path, an address or an
+// archive, each of which uv reads as more than a name.
+const project = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/u;
+
+function indexed(name: string): boolean {
+    return project.test(name);
+}
+
 // value: whether a name is the name of one package for the manager of a way; a way with no manager reads none, so a
 // script's record, which holds the address it fetched or the words it ran, is taken as it is.
 export function named(way: string, name: string): boolean {
@@ -149,11 +131,14 @@ export function named(way: string, name: string): boolean {
         case 'cask': {
             return casked(name);
         }
-        case 'formula': {
+        case 'brew': {
             return formulated(name);
         }
         case 'bun': {
             return registered(name);
+        }
+        case 'uv': {
+            return indexed(name);
         }
         default: {
             return true;
@@ -194,55 +179,82 @@ function skills(manifest: Manifest): readonly string[] {
     );
 }
 
-function scripts(manifest: Manifest): readonly string[] {
-    return (manifest.app?.methods ?? []).flatMap((method) => {
-        const { run, shell, url } = method.script ?? {};
-        const said =
-            url === undefined || fetchedSafely(url)
-                ? []
-                : [
-                      `its script is fetched from ${quoted(url)}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
-                  ];
-        return run !== undefined && shell !== undefined
-            ? [
-                  ...said,
-                  `its script written as \`run\` names the shell ${shell}, which only a script fetched from its address takes: a written one runs as \`sh -c\` reads it`,
-              ]
-            : said;
-    });
+function scriptSaid(script: Scripted): readonly string[] {
+    const { run, shell, url } = script;
+    const said =
+        url === undefined || fetchedSafely(url)
+            ? []
+            : [
+                  `its script is fetched from ${quoted(url)}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
+              ];
+    return run !== undefined && shell !== undefined
+        ? [
+              ...said,
+              `its script written as \`run\` names the shell ${shell}, which only a script fetched from its address takes: a written one runs as \`sh -c\` reads it`,
+          ]
+        : said;
 }
 
-function namesSaid(method: Method): readonly string[] {
-    const said = (method.apt ?? [])
+// value: whether two scripts may both be chosen for one system: one that names no system is for every system, two
+// that name macOS meet there, and two families of Linux meet on Debian.
+function meet(one: Scripted, other: Scripted): boolean {
+    const [a, b] = [one.os ?? one.family, other.os ?? other.family];
+    return a === undefined || b === undefined || (a === 'macos') === (b === 'macos');
+}
+
+function scripts(manifest: Manifest): readonly string[] {
+    const listed = manifest.app?.from?.script ?? [];
+    const twice = listed.some((one, at) => listed.slice(at + 1).some((other) => meet(one, other)));
+    return [
+        ...listed.flatMap(scriptSaid),
+        ...(twice
+            ? [
+                  'two of its scripts are for one system: each script names its own, by `os` or by `family`, and one that names none is the only one',
+              ]
+            : []),
+    ];
+}
+
+function managed(manifest: Manifest): readonly string[] {
+    const from = manifest.app?.from ?? {};
+    const said = (from.apt ?? [])
         .filter((name) => !packaged(name))
         .map(
             (name) =>
-                `its method asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
+                `its app asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
         );
-    const { bun, cask, formula } = method;
+    const { brew, bun, cask, uv } = from;
     if (cask !== undefined && !casked(cask)) {
         said.push(
-            `its method asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
+            `its app asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
         );
     }
-    if (formula !== undefined && !formulated(formula)) {
+    if (brew !== undefined && !formulated(brew)) {
         said.push(
-            `its method asks Homebrew for ${quoted(formula)}, which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
+            `its app asks Homebrew for ${quoted(brew)}, which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,
         );
     }
     if (bun !== undefined && !registered(bun)) {
         said.push(
-            `its method asks Bun for ${quoted(bun)}, which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`,
+            `its app asks Bun for ${quoted(bun)}, which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`,
+        );
+    }
+    if (uv !== undefined && !indexed(uv)) {
+        said.push(
+            `its app asks uv for ${quoted(uv)}, which is no name of one project of the Python index: a project is named by lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, an extra, a marker, a path, an address or an archive`,
         );
     }
     return said;
 }
 
-function managed(manifest: Manifest): readonly string[] {
-    return (manifest.app?.methods ?? []).flatMap(namesSaid);
-}
-
-// invariant: one sentence for each place a manifest names that no plugin may reach, its manager names included.
+// invariant: one sentence for each place a manifest names that no plugin may reach, its manager names and the paths
+// its probes read included.
 export function unreached(manifest: Manifest): readonly string[] {
-    return [...files(manifest), ...skills(manifest), ...scripts(manifest), ...managed(manifest)];
+    return [
+        ...files(manifest),
+        ...skills(manifest),
+        ...scripts(manifest),
+        ...managed(manifest),
+        ...probes(manifest),
+    ];
 }
