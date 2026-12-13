@@ -5,7 +5,7 @@ import { bench, installing } from '../__setup__/bench.ts';
 
 const context = background();
 
-const app = 'app:\n    methods:\n        - family: debian\n          apt: [plain]\n';
+const app = 'app:\n    from:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
     return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
@@ -21,11 +21,11 @@ function escaped(code: string): string {
 }
 
 function method(lines: string): string {
-    return `app:\n    methods:\n        - ${lines}\n`;
+    return `app:\n    from:\n        ${lines}\n`;
 }
 
 function fetchedFrom(url: string): string {
-    return method(`os: any\n          script:\n              url: ${url}`);
+    return method(`script:\n            - url: ${url}\n              creates: ~/.it`);
 }
 
 function outside(to: string): string {
@@ -41,19 +41,19 @@ function taken(from: string): string {
 }
 
 function packaged(name: string): string {
-    return `its method asks apt for "${name}", which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`;
+    return `its app asks apt for "${name}", which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`;
 }
 
 function casked(name: string): string {
-    return `its method asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
+    return `its app asks Homebrew for "${name}", which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
 function formulated(name: string): string {
-    return `its method asks Homebrew for "${name}", which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
+    return `its app asks Homebrew for "${name}", which is no name of one formula: a formula is named by lower-case letters, digits, \`-\` and \`+\`, from a letter or a digit to a letter, a digit or \`+\`, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`;
 }
 
 function registered(name: string): string {
-    return `its method asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
+    return `its app asks Bun for "${name}", which is no name of one package of the registry: a package is named \`name\` or \`@scope/name\`, in lower-case letters, digits and \`._-\`, from and to a letter or a digit, never a version, a tag, a repository, an address, a path or an archive`;
 }
 
 function fetchedSaid(url: string): string {
@@ -131,15 +131,15 @@ describe('places', () => {
         ['a Bun package that is a packed archive', 'bun', 'evil.tar.gz'],
         ['a Bun package that ends in a dot', 'bun', 'is-number.'],
     ] as const)(
-        'a method that asks a manager for %s is refused as unfit before anything runs',
+        'an app that asks a manager for %s is refused as unfit before anything runs',
         async (_what, way, name) => {
             // Given - a plugin whose method asks its manager for no name of one package
             const manifest = method(
                 {
-                    apt: `family: debian\n          apt: ['${name}']`,
-                    bun: `os: any\n          bun: '${name}'`,
-                    cask: `os: macos\n          cask: '${name}'`,
-                    formula: `os: macos\n          formula: '${name}'`,
+                    apt: `apt: ['${name}']`,
+                    bun: `bun: '${name}'`,
+                    cask: `cask: '${name}'`,
+                    formula: `brew: '${name}'`,
                 }[way],
             );
             const sentence = { apt: packaged, bun: registered, cask: casked, formula: formulated }[

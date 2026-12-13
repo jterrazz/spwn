@@ -12,15 +12,15 @@ import type { World } from '../__setup__/world.adapter.ts';
 const context = background();
 
 // value: a plugin of the proofs that installs Homebrew on a Mac by its installer, and a formula that needs it.
-const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    installs: [cask, formula]\n    methods:\n        - os: macos\n          script:\n              url: ${brewInstaller}\n`;
+const brewer = `kind: plugin\nsummary: 'Homebrew.'\napp:\n    from:\n        script:\n            - os: macos\n              url: ${brewInstaller}\n              creates: /opt/homebrew/bin/brew\nmanager:\n    keys: [brew, cask]\n`;
 const formula =
-    "kind: plugin\nsummary: 'A formula.'\napp:\n    methods:\n        - os: macos\n          formula: tool\n";
+    "kind: plugin\nsummary: 'A formula.'\napp:\n    from:\n        brew: tool\n";
 
 // value: a plugin of the proofs that says it installs apt, and a plugin by apt that requires it.
 const apter =
-    "kind: plugin\nsummary: 'Apt.'\napp:\n    installs: [apt]\n    methods:\n        - os: any\n          script:\n              run: install-apt\n";
+    "kind: plugin\nsummary: 'Apt.'\napp:\n    from:\n        script:\n            - run: install-apt\n              creates: /usr/bin/apt-get\nmanager:\n    keys: [apt]\n";
 const plain =
-    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    methods:\n        - family: debian\n          apt: [plain]\n";
+    "kind: plugin\nsummary: 'Plain.'\nrequires: ['@fleet/apter']\napp:\n    from:\n        apt: [plain]\n";
 
 // value: the plugin of the store that installs by Bun on Linux, and the step its plan names before Bun is on the
 // machine.

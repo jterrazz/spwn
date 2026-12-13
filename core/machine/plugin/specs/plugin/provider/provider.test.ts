@@ -8,7 +8,7 @@ const broken =
 
 // value: a plugin whose app installs by Bun, which no plugin of its Library brings to a Linux machine.
 const bunned =
-    "kind: plugin\nsummary: 'By bun.'\napp:\n    methods:\n        - family: linux\n          bun: tool\n";
+    "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n";
 
 describe('provider', () => {
     afterEach(settled);

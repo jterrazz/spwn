@@ -14,7 +14,7 @@ const base =
 const plugins: ReadonlyMap<string, string> = new Map([
     [
         'tool',
-        "kind: plugin\nsummary: 'A tool.'\napp:\n    methods:\n        - family: debian\n          needs: [sudo]\n          apt: [tool]\n",
+        "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n",
     ],
 ]);
 const recipe = `kind: machinefile\nsummary: 'A machine with a tool.'\nvm:\n    image:\n        from: ${base}\n        bake: [tool]\n`;

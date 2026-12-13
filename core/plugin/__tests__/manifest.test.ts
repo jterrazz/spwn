@@ -1,5 +1,5 @@
 import type { Shape } from '../../kernel/schema/schema.ts';
-import { document, root } from '../manifest.ts';
+import { document } from '../manifest.ts';
 import { cases, swapped, whole } from './__setup__/documents.ts';
 
 const ends = '\nevery key it reads: docs/reference/plugin-manifest.md';
@@ -39,10 +39,8 @@ describe('manifest', () => {
             "sumary: 'An editor.'\n" +
             'app:\n' +
             '    format: 2\n' +
-            '    installs: [cask]\n' +
-            '    methods:\n' +
-            '        - os: macos\n' +
-            '          cak: editor\n' +
+            '    from:\n' +
+            '        cak: editor\n' +
             'permissions: [screen-recordin]\n' +
             'manifest: {format: 2, kind: [plugin]}\n';
 
@@ -88,7 +86,7 @@ describe('manifest', () => {
         expect(read[2]).toHaveLength(0);
         expect([
             read[0]?.permissions,
-            read[0]?.app?.methods[0]?.cask,
+            read[0]?.app?.from?.cask,
             read[0]?.internal,
         ]).toStrictEqual([['accessibility', 'screen-recording'], 'editor', false]);
 
@@ -98,41 +96,6 @@ describe('manifest', () => {
             'zed.yaml:1:1: it has no summary',
             'zed.yaml:2:1: `sumary` is no key of a plugin; the nearest is `summary`',
         ]);
-    });
-
-    // invariant: a method's steps are admin steps when the app or that method says `needs: sudo`, and no other's are.
-    test('testAMethodRunsAsRootWhereItsManifestNeedsSudo', () => {
-        // Given - an app whose first method needs sudo and whose second does not
-        const given = swapped(
-            swapped(
-                whole,
-                '          cask: editor\n',
-                '          cask: editor\n          needs: [sudo]\n        - os: any\n          apt: [editor]\n',
-            ),
-            '    installs: [cask]\n',
-            '    installs: [cask, apt]\n',
-        );
-        const app = document.parse('entry.yaml', given)[0]?.app;
-        const [first, second] = app?.methods ?? [];
-        if (app === undefined || first === undefined || second === undefined) {
-            throw new Error('the manifest is not read');
-        }
-
-        // Then - the method that says it runs as root, and the other does not
-        expect([root(app, first), root(app, second)]).toStrictEqual([true, false]);
-
-        // Given - the same app, which needs sudo itself
-        const needing = document.parse(
-            'entry.yaml',
-            swapped(
-                given,
-                '    installs: [cask, apt]\n',
-                '    installs: [cask, apt]\n    needs: [sudo]\n',
-            ),
-        )[0]?.app;
-
-        // Then - it installs as root by every method
-        expect(needing === undefined ? false : root(needing, second)).toBe(true);
     });
 
     // invariant: beta 1.0 is the Machine domain alone: no key of the manifest is described by an agent.
@@ -148,11 +111,11 @@ describe('manifest', () => {
         expect(said.filter((one) => /agent/iu.test(one))).toStrictEqual([]);
     });
 
-    test('the manifest gives its description and the need of root by the names the Go gives them', async () => {
+    test('the manifest gives its description by the name the Go gives it', async () => {
         // Given - every value the file gives
         const given = await import('../manifest.ts');
 
-        // Then - the Go's Document, and the method of an app turned into a function that takes the app first
-        expect(Object.keys(given).toSorted()).toStrictEqual(['document', 'root']);
+        // Then - the Go's Document alone: the need of root is the plugin brick's, which knows each manager's
+        expect(Object.keys(given).toSorted()).toStrictEqual(['document']);
     });
 });

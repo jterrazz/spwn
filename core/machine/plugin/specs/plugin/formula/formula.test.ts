@@ -12,7 +12,7 @@ const encoder = new TextEncoder();
 const brewing = 'env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew ';
 
 const jq =
-    "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    methods:\n        - os: macos\n          formula: jq\n";
+    "kind: plugin\nsummary: 'A JSON tool.'\napp:\n    from:\n        brew: jq\n";
 
 // value: one formula as `brew info --formula --json=v2` prints it (Homebrew 7.0.19, 2026-12-06).
 function entry(name: string, full = name, stable = '1.8.2'): string {

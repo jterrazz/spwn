@@ -50,7 +50,7 @@ async function carriedByKey(
     return carried?.[1];
 }
 
-const app = 'app:\n    methods:\n        - family: debian\n          apt: [plain]\n';
+const app = 'app:\n    from:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
     return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
@@ -87,7 +87,7 @@ describe('guards', () => {
         ],
         [
             'a script fetched from a file of the machine',
-            "app:\n    methods:\n        - os: any\n          script:\n              url: 'file:///etc/passwd'\n",
+            "app:\n    from:\n        script:\n            - url: 'file:///etc/passwd'\n              creates: ~/.it\n",
             'plugins.unfit: evil: its script is fetched from "file:///etc/passwd", which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host',
         ],
     ])(
@@ -117,7 +117,7 @@ describe('guards', () => {
         root.files.set('fine/theme', '{}');
         root.library.set(
             'fine',
-            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    methods:\n        - os: any\n          script:\n              url: https://bun.sh/install\n",
+            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    from:\n        script:\n            - url: https://bun.sh/install\n              creates: ~/.it\n",
         );
         dev.answer(
             unlit,
@@ -183,7 +183,7 @@ describe('guards', () => {
         const { dev, root, shelf } = benched;
         root.library.set(
             'other',
-            "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    methods:\n        - family: debian\n          apt: [other]\n",
+            "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    from:\n        apt: [other]\n",
         );
         root.hold('other', false);
         simulates(dev, 'tool');
@@ -229,7 +229,7 @@ describe('guards', () => {
         const { dev, root, shelf } = benched;
         root.library.set(
             'other',
-            "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    methods:\n        - family: debian\n          apt: [other]\n",
+            "kind: plugin\nsummary: 'Other.'\napp:\n    needs: [sudo]\n    from:\n        apt: [other]\n",
         );
         root.hold('other', false);
         simulates(dev, 'tool');
@@ -299,7 +299,7 @@ describe('guards', () => {
     test('on This Mac a plugin whose step writes the home runs only once the owner typed its name: neither bare nor --yes runs it', async () => {
         // Given - This Mac, with Homebrew, and a plugin installed by bun into the home
         const manifest = encoder.encode(
-            "kind: plugin\nsummary: 'By bun.'\napp:\n    methods:\n        - os: macos\n          bun: tool\n",
+            "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n",
         );
         const part = compose({
             escalates,
