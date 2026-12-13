@@ -38,6 +38,7 @@ make -k mac                    # what only a Mac runs: on the throwaway macOS bu
 make oracle-world              # the Go oracle's engine on a bin of emulated programs: on tmp-bench3 or tmp-desktop1-build alone
 make port-ssh                  # ssh2 on Bun against the Go link's door, dial and agent and a real sshd: on tmp-bench3, tmp-bench4 or tmp-desktop1-build alone
 make kit-fuzz-long SEED=100001 # on demand: the TypeScript fake systems against the Go ones, 300,000 seeded sequences
+make fleet-target              # on demand, red on purpose: the owner's target fleet validated and planned on both fake systems, each refusal printed
 make weight                    # what the programs built to ship weigh, against their budgets: on a marked Linux guest alone
 make mac-weight                # the same of Spwn Next, its engine, command line and bundle: on the throwaway macOS build VM
 ```

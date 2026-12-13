@@ -74,12 +74,13 @@ export type Said = { exit: number; stderr: string; stdout: string };
 // the PATH, git found in `/usr/bin`, and the engine's own `tart` as its hypervisor.
 const adds = { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' };
 
-// invariant: the fleet is a throwaway clone the owner keeps in his home: a repository of git holding the fixture in one
-// commit, its origin the fleet's address, written by its owner alone, as `sources add --clone` judges a clone.
-export function cloned(home: string): string {
+// invariant: the fleet is a throwaway clone the owner keeps in his home: a repository of git holding the fixture given,
+// today's fleet unless another is named, in one commit, its origin the fleet's address, written by its owner alone, as
+// `sources add --clone` judges a clone.
+export function cloned(home: string, from: string = fleet): string {
     const clone = join(home, 'Developer', 'studio-fleet');
     mkdirSync(clone, { mode: 0o755, recursive: true });
-    cpSync(fleet, clone, { recursive: true });
+    cpSync(from, clone, { recursive: true });
     chmodSync(join(clone, '..'), 0o755);
     for (const args of [
         ['init', '-q', '-b', 'main'],
