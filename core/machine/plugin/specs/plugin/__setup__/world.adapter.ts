@@ -182,7 +182,7 @@ function pathAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     if (
         program === '/bin/sh' &&
         flag === '-c' &&
-        path === 'test -e "$HOME/$1"' &&
+        /^test -[dex] "\$HOME\/\$1"$/u.test(path ?? '') &&
         argv[4] !== undefined
     ) {
         return { exit: state.held.has(`path:~/${argv[4]}`) ? 0 : 1, output: '' };

@@ -3,8 +3,9 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
-import { named, quoted } from '../domain/places.ts';
+import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { quoted } from '../domain/written.ts';
 import { own, reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 

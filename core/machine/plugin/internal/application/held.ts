@@ -13,12 +13,18 @@ type Kept = {
     readonly forbidden?: string | undefined;
 };
 
-// value: the words that ask, as the user and reading only, whether the path a script creates is on the machine: one
-// written from the home (`~/`) is read under the user's `$HOME`, by the shell named from the root (plan amendment 204).
-export function createdProbe(path: string): readonly string[] {
+// value: the words that ask, as the user and reading only, whether a path is on the machine, as a file (`-e`), a
+// folder (`-d`) or a program (`-x`): one written from the home (`~/`) is read under the user's `$HOME`, by the shell
+// named from the root (plan amendment 204); `places.ts` refuses every other path that is not absolute.
+export function pathProbe(flag: '-d' | '-e' | '-x', path: string): readonly string[] {
     return path.startsWith('~/')
-        ? ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', path.slice('~/'.length)]
-        : ['test', '-e', path];
+        ? ['/bin/sh', '-c', `test ${flag} "$HOME/$1"`, 'sh', path.slice('~/'.length)]
+        : ['test', flag, path];
+}
+
+// value: the words that ask whether the path a script creates is on the machine.
+export function createdProbe(path: string): readonly string[] {
+    return pathProbe('-e', path);
 }
 
 // invariant: a script whose path it `creates` is already on the machine has been run, by hand or by another, so where

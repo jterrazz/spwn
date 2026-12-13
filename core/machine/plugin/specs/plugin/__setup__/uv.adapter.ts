@@ -46,9 +46,7 @@ export function uvAnswers(held: Set<string>, argv: readonly string[]): Ran | und
         };
     }
     if (sub === 'install' && asked !== undefined) {
-        held.add(
-            `uv:${(asked.split('==')[0] ?? '').toLowerCase().replaceAll(/[-_.]+/gu, '-')}`,
-        );
+        held.add(`uv:${(asked.split('==')[0] ?? '').toLowerCase().replaceAll(/[-_.]+/gu, '-')}`);
         return { exit: 0, output: '' };
     }
     return { exit: 1, output: '' };

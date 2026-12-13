@@ -97,7 +97,12 @@ const scripted: Type<Scripted> = object(
             'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
             effect,
         ),
-        creates: arm(probe, filled, 'The path the script leaves once it ran.', effect),
+        creates: arm(
+            probe,
+            filled,
+            'The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.',
+            effect,
+        ),
         check: arm(probe, filled, 'A command that answers 0 once the script ran.', effect),
     },
     rule('one-system', 'os', (given) =>
@@ -151,8 +156,16 @@ const present: Type<Present> = object(
     'a presence',
     'How the app is seen when nothing of Spwn installed it; it never installs.',
     {
-        command: optional(filled, 'The command the app answers to.', effect),
-        paths: optional(some, 'The folders the system already holds the command in.', effect),
+        command: optional(
+            filled,
+            'The command the app answers to: one word, with no `/` and no space.',
+            effect,
+        ),
+        paths: optional(
+            some,
+            'The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere.',
+            effect,
+        ),
     },
     rule('says-how', '', (given) =>
         given.command === undefined && given.paths === undefined

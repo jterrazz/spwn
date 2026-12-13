@@ -43,10 +43,10 @@ The one app a plugin installs.
 
 How the app is seen when nothing of Spwn installed it; it never installs.
 
-| Key       | Holds                                 | Presence | What it is                                           |
-| --------- | ------------------------------------- | -------- | ---------------------------------------------------- |
-| `command` | text, never empty                     | optional | The command the app answers to.                      |
-| `paths`   | list of text, at least 1, never empty | optional | The folders the system already holds the command in. |
+| Key       | Holds                                 | Presence | What it is                                                                                         |
+| --------- | ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `command` | text, never empty                     | optional | The command the app answers to: one word, with no `/` and no space.                                |
+| `paths`   | list of text, at least 1, never empty | optional | The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere. |
 
 ### A way
 
@@ -73,7 +73,7 @@ A script that installs an app on the system it names, or on every system when it
 | `url`     | text, never empty                | one of a group | The address the script is fetched from, then run.                                                                                                  |
 | `run`     | text, never empty                | one of a group | The command line run as it is written.                                                                                                             |
 | `shell`   | one of `sh`, `bash`              | optional       | The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none. |
-| `creates` | text, never empty                | one of a group | The path the script leaves once it ran.                                                                                                            |
+| `creates` | text, never empty                | one of a group | The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.                                                                   |
 | `check`   | text, never empty                | one of a group | A command that answers 0 once the script ran.                                                                                                      |
 
 It is fetched from a `url` or written as a `run`: exactly one of `url`, `run`.

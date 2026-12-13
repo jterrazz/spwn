@@ -60,6 +60,22 @@ function fetchedSaid(url: string): string {
     return `its script is fetched from ${url}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`;
 }
 
+function createdAt(creates: string): string {
+    return method(`script:\n            - run: make install\n              creates: ${creates}`);
+}
+
+function createdSaid(creates: string): string {
+    return `its script creates ${creates}, which is no path a probe reads alike everywhere: a path it creates is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
+}
+
+function seenIn(path: string, command = 'tool'): string {
+    return `app:\n    present:\n        command: ${command}\n        paths: [${path}]\n    from:\n        apt: [plain]\n`;
+}
+
+function seenSaid(path: string): string {
+    return `its app is seen in ${path}, which is no path a probe reads alike everywhere: a folder it is seen in is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
+}
+
 // value: a manifest a plugin may not be read with, and the one sentence its refusal says.
 async function refused(manifest: string): Promise<readonly unknown[]> {
     const { dev, root, shelf } = bench();
@@ -249,6 +265,62 @@ describe('places', () => {
             expect(got).toStrictEqual(unfit(fetchedSaid(said)));
         },
     );
+
+    // invariant: a path a probe reads before the owner's consent, a script's `creates` or a folder of `present.paths`,
+    // is absolute or from `~/`, climbs nowhere and holds no control letter: a relative one would be read against the
+    // folder the probe runs in, so the guard that a script does not run would never hold, or hold by chance.
+    test.each([
+        ['a path relative to the folder it runs in', '.local/bin/tool', '".local/bin/tool"'],
+        ["another user's home", '~admin/.local/bin/tool', '"~admin/.local/bin/tool"'],
+        ['the home alone, with no path from it', '"~"', '"~"'],
+        ['a path from the home that climbs', '~/../root/.tool', '"~/../root/.tool"'],
+        ['an absolute path that climbs', '/opt/../etc/tool', '"/opt/../etc/tool"'],
+        ['the root alone', '/', '"/"'],
+        ['an empty part', '/opt//tool', '"/opt//tool"'],
+        ['a control letter', String.raw`"/opt/to\tol"`, String.raw`"/opt/to\tol"`],
+    ])(
+        'a script that creates %s is refused as unfit before anything runs',
+        async (_what, creates, said) => {
+            // Given - a script whose `creates` is no path a probe reads alike everywhere
+
+            // When - its plugin is installed on the owner's word
+            const got = await refused(createdAt(creates));
+
+            // Then - refused in its sentence; nothing was probed, recorded or run
+            expect(got).toStrictEqual(unfit(createdSaid(said)));
+        },
+    );
+
+    test.each([
+        ['a path relative to the folder it runs in', 'opt/tool/bin', '"opt/tool/bin"'],
+        ['a path from the home that climbs', '~/a/../../b', '"~/a/../../b"'],
+        ['a control letter', String.raw`"/opt/\u0007bin"`, String.raw`"/opt/\u0007bin"`],
+    ])(
+        'an app seen in a folder that is %s is refused as unfit before anything runs',
+        async (_what, path, said) => {
+            // Given - an app whose `present.paths` names a folder no probe reads alike everywhere
+
+            // When - its plugin is installed on the owner's word
+            const got = await refused(seenIn(path));
+
+            // Then - refused in its sentence; nothing was probed, recorded or run
+            expect(got).toStrictEqual(unfit(seenSaid(said)));
+        },
+    );
+
+    test('an app seen by a command that is a path is refused as unfit before anything runs', async () => {
+        // Given - an app whose `present.command` climbs out of its folder
+
+        // When - its plugin is installed on the owner's word
+        const got = await refused(seenIn('/opt/tool/bin', '../../../bin/sh'));
+
+        // Then - refused in its sentence; nothing was probed, recorded or run
+        expect(got).toStrictEqual(
+            unfit(
+                'its app is seen by the command "../../../bin/sh", which is no plain word: a command is named with no `/`, no space and no control letter',
+            ),
+        );
+    });
 
     // invariant: one manager, two scripts: each script names its own system, and two that both could run on one
     // system are refused, whichever the order; a script that names none is for every system and stands alone.

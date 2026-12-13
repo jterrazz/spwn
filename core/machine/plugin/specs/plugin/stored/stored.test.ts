@@ -203,7 +203,7 @@ describe('stored', () => {
         ['uv', 'uv'],
     ])("the store's %s answers to the keys the word %s covers", (name, word) => {
         // Given - the store's manager plugin, as the Library reads it
-        const keys = stored(name).manager?.keys ?? [];
+        const keys: readonly string[] = stored(name).manager?.keys ?? [];
 
         // When - the keys the policy word covers are read off the registry
         const covered = [...providers.keys()].filter((key) => covers([word], key));

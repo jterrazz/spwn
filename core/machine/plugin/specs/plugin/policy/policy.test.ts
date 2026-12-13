@@ -16,7 +16,8 @@ const tool =
     "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              creates: /usr/local/bin/tool\n";
 
 // value: an app Homebrew's casks or Bun install.
-const casked = "kind: plugin\nsummary: 'An app.'\napp:\n    from:\n        cask: app\n        bun: app\n";
+const casked =
+    "kind: plugin\nsummary: 'An app.'\napp:\n    from:\n        cask: app\n        bun: app\n";
 
 // value: a tool Bun alone installs.
 const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n";
@@ -193,23 +194,34 @@ describe('policy', () => {
     // cask to install, as `--manager brew` covers its casks, and `deny: [cask]` the casks alone.
     test.each([
         ['with no policy the cask installs it', {}, 'install the cask app (2.0) for @fleet/app'],
-        ['deny: [brew] has Bun install it', { deny: '["brew"]' }, 'install app (1.0.0) with bun for @fleet/app'],
-        ['deny: [cask] has Bun install it', { deny: '["cask"]' }, 'install app (1.0.0) with bun for @fleet/app'],
+        [
+            'deny: [brew] has Bun install it',
+            { deny: '["brew"]' },
+            'install app (1.0.0) with bun for @fleet/app',
+        ],
+        [
+            'deny: [cask] has Bun install it',
+            { deny: '["cask"]' },
+            'install app (1.0.0) with bun for @fleet/app',
+        ],
         [
             'prefer: [bun, brew] has Bun install it',
             { prefer: '["bun","brew"]' },
             'install app (1.0.0) with bun for @fleet/app',
         ],
-    ])('on a Mac that holds Homebrew and Bun, an app by cask or Bun: %s', async (_does, documents, step) => {
-        // Given - a Mac of the world with Homebrew and Bun, and an app its cask or Bun installs
-        const mac = world('macos', { '@fleet/app': casked }, ['bun']);
+    ])(
+        'on a Mac that holds Homebrew and Bun, an app by cask or Bun: %s',
+        async (_does, documents, step) => {
+            // Given - a Mac of the world with Homebrew and Bun, and an app its cask or Bun installs
+            const mac = world('macos', { '@fleet/app': casked }, ['bun']);
 
-        // When - the file is planned
-        const steps = await planned(mac, 'plugins', '["@fleet/app"]', documents);
+            // When - the file is planned
+            const steps = await planned(mac, 'plugins', '["@fleet/app"]', documents);
 
-        // Then - the manager the policy leaves installs it
-        expect(steps).toStrictEqual([step]);
-    });
+            // Then - the manager the policy leaves installs it
+            expect(steps).toStrictEqual([step]);
+        },
+    );
 
     // invariant: uv installs a tool written in Python at the version the Python index answers, asked as the user, and
     // keeps no record: its plan asks the index first, and its step names the tool at that version (ADR-022: every

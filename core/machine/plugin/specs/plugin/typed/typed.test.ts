@@ -177,12 +177,9 @@ describe('typed', () => {
     // (`covers`): a move never installs a cask under it, and an update never upgrades a cask under it (R2, R3).
     test('on a Mac whose file denies brew, a move of a formula to its cask is refused, and Homebrew runs nothing', async () => {
         // Given - a Mac whose Homebrew installed the editor as a formula, its file denying brew
-        const mac = world(
-            'bare macos',
-            { '@fleet/zed': both },
-            ['brew', 'formula:zed'],
-            { deny: '["brew"]' },
-        );
+        const mac = world('bare macos', { '@fleet/zed': both }, ['brew', 'formula:zed'], {
+            deny: '["brew"]',
+        });
         laid(mac, '@fleet/zed', { name: 'zed', raw: both, way: 'brew' });
         const before = mac.ran.length;
 

@@ -9,6 +9,7 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
+import { pathProbe } from './held.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -119,17 +120,19 @@ async function globallyHeld(
     return undefined;
 }
 
-// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user, by its command in one
-// of its folders, by one of its folders alone, or by its command on the user's PATH.
+// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user and reading only, by its
+// command in one of its folders, by one of its folders alone, or by its command on the user's PATH, each asked of the
+// shell named from the root, as the probe of a script's path is (`pathProbe`, plan amendment 204): a command run before
+// the owner's consent never takes a `sh` the PATH finds first.
 async function presentOn(context: Context, present: Present, machine: Machine): Promise<boolean> {
     const { command, paths } = present;
     const asked =
         paths === undefined
-            ? [['sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
+            ? [['/bin/sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
             : paths.map((path) =>
                   command === undefined
-                      ? ['test', '-d', path]
-                      : ['test', '-x', `${path}/${command}`],
+                      ? pathProbe('-d', path)
+                      : pathProbe('-x', `${path}/${command}`),
               );
     for (const argv of asked) {
         const ran = await machine.run(context, ...argv).catch(() => undefined);

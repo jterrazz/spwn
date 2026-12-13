@@ -88,7 +88,7 @@
                                         "x-spwn-role": "effect"
                                     },
                                     "creates": {
-                                        "description": "The path the script leaves once it ran.",
+                                        "description": "The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.",
                                         "minLength": 1,
                                         "type": "string",
                                         "x-spwn-role": "effect"
@@ -169,13 +169,13 @@
                     "description": "How the app is seen when nothing of Spwn installed it.",
                     "properties": {
                         "command": {
-                            "description": "The command the app answers to.",
+                            "description": "The command the app answers to: one word, with no `/` and no space.",
                             "minLength": 1,
                             "type": "string",
                             "x-spwn-role": "effect"
                         },
                         "paths": {
-                            "description": "The folders the system already holds the command in.",
+                            "description": "The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere.",
                             "items": {
                                 "minLength": 1,
                                 "type": "string"

@@ -268,12 +268,10 @@ describe('resolve', () => {
         // Given - a Mac with Homebrew, and an app held by its cask
 
         // When - it is resolved under deny: [brew]
-        const resolution = resolve(
-            'zed',
-            { from: { cask: 'zed' } },
-            on(brewed, { held: 'cask' }),
-            { deny: ['brew'], prefer: [] },
-        );
+        const resolution = resolve('zed', { from: { cask: 'zed' } }, on(brewed, { held: 'cask' }), {
+            deny: ['brew'],
+            prefer: [],
+        });
 
         // Then - the cask keeps it, forbidden by the file's word
         expect([resolution.method.manager, resolution.moves, resolution.forbidden]).toStrictEqual([

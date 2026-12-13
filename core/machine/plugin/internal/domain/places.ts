@@ -1,36 +1,9 @@
 import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
+import { probes } from './probes.ts';
+import { climbs, controlled, quoted } from './written.ts';
 
 const home = '~/';
 const https = 'https://';
-
-// value: whether one letter is a control letter: C0 with NUL, DEL, C1, or a line or paragraph separator.
-function control(code: number): boolean {
-    return code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x20_28 || code === 0x20_29;
-}
-
-function controlled(text: string): boolean {
-    for (let at = 0; at < text.length; at += 1) {
-        if (control(text.codePointAt(at) ?? 0)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// value: a text as a sentence quotes it, every control letter JSON leaves as it is written as its escape.
-export function quoted(text: string): string {
-    const json = JSON.stringify(text);
-    let said = '';
-    for (let at = 0; at < json.length; at += 1) {
-        const code = json.codePointAt(at) ?? 0;
-        said += control(code) ? `\\u${code.toString(16).padStart(4, '0')}` : json.charAt(at);
-    }
-    return said;
-}
-
-function climbs(part: string): boolean {
-    return part === '' || part === '.' || part === '..';
-}
 
 // invariant: a file lands below the home of the machine's user, by a path from `~/` that climbs nowhere.
 function landsHome(to: string): boolean {
@@ -274,7 +247,14 @@ function managed(manifest: Manifest): readonly string[] {
     return said;
 }
 
-// invariant: one sentence for each place a manifest names that no plugin may reach, its manager names included.
+// invariant: one sentence for each place a manifest names that no plugin may reach, its manager names and the paths
+// its probes read included.
 export function unreached(manifest: Manifest): readonly string[] {
-    return [...files(manifest), ...skills(manifest), ...scripts(manifest), ...managed(manifest)];
+    return [
+        ...files(manifest),
+        ...skills(manifest),
+        ...scripts(manifest),
+        ...managed(manifest),
+        ...probes(manifest),
+    ];
 }

@@ -35,6 +35,10 @@ function madeOf(creates: string): string {
 const seen =
     "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        paths: [/opt/seen]\n    from:\n        apt: [seen]\n        brew: seen\n";
 
+// value: an app seen by its command in a folder of the home, which apt and Homebrew can each install.
+const seenHome =
+    "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n        paths: ['~/.local/opt/seen/bin']\n    from:\n        apt: [seen]\n        brew: seen\n";
+
 function errorOf(thrown: unknown): string {
     return thrown instanceof Error ? thrown.message : String(thrown);
 }
@@ -225,16 +229,19 @@ describe('held', () => {
         ['under prefer: [apt]', { prefer: '["apt"]' }],
         ['under a pin to apt', { plugins: '[{"name":"@fleet/tool","via":"apt"}]' }],
         ['under deny: [uv]', { deny: '["uv"]' }],
-    ])('a tool written my_tool that uv lists as my-tool plans nothing, %s', async (_does, documents) => {
-        // Given - an Ubuntu with uv, uv holding the tool under its kept name, no record of it
-        const dev = world('linux', { '@fleet/tool': underscored }, ['uv', 'uv:my-tool']);
+    ])(
+        'a tool written my_tool that uv lists as my-tool plans nothing, %s',
+        async (_does, documents) => {
+            // Given - an Ubuntu with uv, uv holding the tool under its kept name, no record of it
+            const dev = world('linux', { '@fleet/tool': underscored }, ['uv', 'uv:my-tool']);
 
-        // When - a file that names the tool is planned
-        const said = await planned(dev, documents);
+            // When - a file that names the tool is planned
+            const said = await planned(dev, documents);
 
-        // Then - nothing is planned, by uv or by apt
-        expect(said).toStrictEqual([]);
-    });
+            // Then - nothing is planned, by uv or by apt
+            expect(said).toStrictEqual([]);
+        },
+    );
 
     // invariant: a script no record holds whose path it `creates` is already on the machine plans no step and begins
     // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `creates:`).
@@ -293,5 +300,28 @@ describe('held', () => {
             false,
             true,
         ]);
+    });
+
+    // invariant: a folder of `present.paths` written from the home is read under the user's `$HOME`, by the shell named
+    // from the root, as a script's `creates` is (`pathProbe`): the app is seen there, never under the probe's folder.
+    test.each([
+        ['linux', 'install seen (1.0) with apt for @fleet/seen'],
+        ['macos', 'install the formula seen (1.0) for @fleet/seen'],
+    ] as const)('on %s, an app seen by its command in a folder of the home', async (os, step) => {
+        // Given - a machine whose home holds its command, and one whose home does not
+        const there = world(os, { '@fleet/seen': seenHome }, ['path:~/.local/opt/seen/bin/seen']);
+        const absent = world(os, { '@fleet/seen': seenHome });
+
+        // When - it is planned on both
+        const [exit, answered] = await planOf(there, '@fleet/seen');
+        const [, wanted] = await planOf(absent, '@fleet/seen');
+
+        // Then - nothing where it is seen, asked under $HOME; its manager's step where it is not
+        expect([
+            exit,
+            answered.includes('@fleet/seen'),
+            there.ran.includes('/bin/sh -c test -x "$HOME/$1" sh .local/opt/seen/bin/seen'),
+            wanted.includes(step),
+        ]).toStrictEqual([0, false, true, true]);
     });
 });

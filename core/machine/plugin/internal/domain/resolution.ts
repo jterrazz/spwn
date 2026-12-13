@@ -38,9 +38,8 @@ export type Resolution = {
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
 };
-// invariant: a word of a policy, under `prefer:`, `deny:` or `via:`, names a manager and covers every key of `from:`
-// that manager answers to, as `--manager` and `--to` do (RECONCILED 3.3, ruling R3): `brew` covers Homebrew's casks
-// as its formulae, so `deny: [brew]` leaves Homebrew nothing to install; `cask` covers the casks alone.
+// invariant: a word of a policy names a manager whole, every key it answers to, as `--manager` does (R3): `brew`
+// covers casks and formulae, `cask` the casks alone.
 export function coverer(words: readonly string[], key: string): string | undefined {
     const answers = providerOf(key)?.answers;
     return words.find((word) => word === key || word === answers);
@@ -202,11 +201,12 @@ export function resolve(name: string, app: App, facts: Facts, policy: Policy): R
     const now = picks === '' ? 'the policy now picks none' : `the policy now picks ${picks}`;
     const { via } = policy;
     const denied = coverer(policy.deny, kept.manager);
-    const forbidden = denied !== undefined
-        ? `the file denies ${denied}`
-        : via !== undefined && !covers([via], kept.manager)
-          ? `the file pins ${via}`
-          : undefined;
+    const forbidden =
+        denied === undefined
+            ? via !== undefined && !covers([via], kept.manager)
+                ? `the file pins ${via}`
+                : undefined
+            : `the file denies ${denied}`;
     return {
         bootstraps: false,
         candidates: [
