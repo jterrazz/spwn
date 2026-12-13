@@ -97,15 +97,26 @@ function folderOf(plugin: string): string | undefined {
     return /^@spwn\/(?<name>[^/]+)$/u.exec(plugin)?.groups?.name;
 }
 
+// value: the entry of the Library a plugin is, as one read of its file and of every file of the folder beside it.
+type Entry = (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
+
 // invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
-// folder, from the store the program carries, as the bytes it holds; one the store does not hold is none, and so is
-// one of a plugin of another source, which this store keeps no file for.
-function storeFile(store: Carried | undefined): Beside['file'] {
-    return async (_context, plugin, from) => {
+// folder, from the store the program carries, as the bytes it holds. A file of a plugin of any other source, or one
+// the store does not hold for a plugin of the owner's own, is read from the folder beside the plugin's file in that
+// source, `plugins/<name>/`, by the one read of its entry (`entry`), at the commit its source's record holds, through
+// the door, so a link fails the read: by its exact path in the source alone, so a path that climbs or hides names no
+// file. One neither holds is none, and the plugin that takes it is refused before anything is consented to.
+function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
+    return async (context, plugin, from) => {
         const folder = folderOf(plugin);
-        return await Promise.resolve(
-            folder === undefined ? undefined : store?.get(carried(`plugins/${folder}/${from}`)),
-        );
+        const kept =
+            folder === undefined ? undefined : store?.get(carried(`plugins/${folder}/${from}`));
+        if (kept !== undefined || plugin.startsWith('@spwn/')) {
+            return kept;
+        }
+        const named = plugin.slice(plugin.lastIndexOf('/') + 1);
+        const files = await entry(context, plugin).catch(() => new Map<string, Uint8Array>());
+        return files.get(`plugins/${named}/${from}`);
     };
 }
 
@@ -154,7 +165,7 @@ export function program(grounds: Grounds): Program {
             });
             return {
                 calls: [...journal.calls, ...library.calls],
-                file: storeFile(store),
+                file: storeFile(store, library.files),
                 images: async (context) => await library.names(context, 'image'),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
                 pack: fileOf(library.files, 'packs/'),
