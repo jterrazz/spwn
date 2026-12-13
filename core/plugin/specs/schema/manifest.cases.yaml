@@ -250,6 +250,13 @@
                     needs: [sudo]
                     run: make install
                     creates: /usr/local/bin/tool
+- does: 'one package of apt written alone, as ADR-021 writes it'
+  proves: ['app.from.apt one-as-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: { apt: ripgrep }
 - does: 'two scripts, one for macOS and one for Debian, each seen by its own probe'
   proves:
       - 'app.from.script.os accepted'
@@ -434,7 +441,7 @@
       summary: 'A tool.'
       app:
           from: {apt: {name: tool}}
-  says: ['4:17: `app.from.apt` is a map of keys, where a list is expected']
+  says: ['4:17: `app.from.apt` is a map of keys, where a list or one text is expected']
 - does: 'an empty formula'
   proves: ['app.from.brew empty-text']
   given: |

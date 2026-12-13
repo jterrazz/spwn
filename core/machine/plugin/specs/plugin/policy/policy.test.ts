@@ -333,4 +333,21 @@ describe('policy', () => {
             [{ name: 'tool', version: '1.0' }],
         ]);
     });
+
+    // invariant: apt takes one package written alone as the list of that one package, as ADR-021 writes it,
+    // `from: { apt: ripgrep }` (R4).
+    test('a tool whose apt package is written alone plans that package with apt', async () => {
+        // Given - an Ubuntu of the world, and a tool that names its one apt package alone
+        const dev = world('linux', {
+            '@fleet/rg': "kind: plugin\nsummary: 'Ripgrep.'\napp:\n    from: { apt: ripgrep }\n",
+        });
+
+        // When - the key `plugins` of a file that names it is planned
+        const steps = await planned(dev, 'plugins', '["@fleet/rg"]');
+
+        // Then - apt installs ripgrep
+        expect(linesOf(steps).filter((one) => one.includes('@fleet/rg'))).toStrictEqual([
+            'install ripgrep (1.0) with apt for @fleet/rg',
+        ]);
+    });
 });

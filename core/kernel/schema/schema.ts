@@ -32,6 +32,7 @@ export {
     maybe,
     nonEmpty,
     optional,
+    orOne,
     pattern,
     required,
     retired,

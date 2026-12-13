@@ -8,6 +8,7 @@ import {
     maybe,
     object,
     optional,
+    orOne,
     required,
     rule,
     unique,
@@ -108,11 +109,17 @@ const scripted: Type<Scripted> = object(
 
 const scripts: Type<readonly Scripted[]> = list(scripted, atLeast(1));
 
+const aptNames: Type<readonly string[]> = list(filled, atLeast(1), orOne());
+
 const from: Type<From> = object(
     'a way',
     'The app named once per manager that can install it: each key a manager, whose order means nothing.',
     {
-        apt: optional(some, 'The packages asked of apt.', effect),
+        apt: optional(
+            aptNames,
+            'The packages asked of apt: a list, or one package written alone, `apt: ripgrep` for `apt: [ripgrep]`.',
+            effect,
+        ),
         brew: optional(
             filled,
             'The formula asked of Homebrew, a command of its core installed with what it depends on.',
