@@ -38,13 +38,25 @@ export type Resolution = {
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
 };
+// invariant: a word of a policy, under `prefer:`, `deny:` or `via:`, names a manager and covers every key of `from:`
+// that manager answers to, as `--manager` and `--to` do (RECONCILED 3.3, ruling R3): `brew` covers Homebrew's casks
+// as its formulae, so `deny: [brew]` leaves Homebrew nothing to install; `cask` covers the casks alone.
+export function coverer(words: readonly string[], key: string): string | undefined {
+    const answers = providerOf(key)?.answers;
+    return words.find((word) => word === key || word === answers);
+}
+
+export function covers(words: readonly string[], key: string): boolean {
+    return coverer(words, key) !== undefined;
+}
+
 // value: whether a way's manager installs the very version it is asked for.
 function exact(one: Method): boolean {
     return providerOf(one.manager)?.can.versions === 'exact';
 }
 
 function rankOf(key: string, prefer: readonly string[]): readonly [number, number, string] {
-    const at = prefer.indexOf(key);
+    const at = prefer.findIndex((word) => covers([word], key));
     return [at === -1 ? prefer.length : at, providerOf(key)?.rank ?? 100, key];
 }
 
@@ -99,12 +111,12 @@ function allowed(
     fell: Fell,
 ): readonly Method[] {
     const { name, os } = item;
-    const left = fell.keep(fitting, (one) => !policy.deny.includes(one.manager), 'denied');
+    const left = fell.keep(fitting, (one) => !covers(policy.deny, one.manager), 'denied');
     const { via } = policy;
     if (via === undefined) {
         return left;
     }
-    const pinned = fell.keep(left, (one) => one.manager === via, `the file pins ${via}`);
+    const pinned = fell.keep(left, (one) => covers([via], one.manager), `the file pins ${via}`);
     if (pinned.length === 0) {
         throw pinnedUnavailable.of(
             `${name} via ${via} on ${os}: ${listed(fell.fell) || `it names no way of ${via}`}`,
@@ -139,7 +151,7 @@ function chosen(
         ...(policy.via === undefined ? [] : [policy.via]),
     ]);
     const brought = ordered.find(
-        (one) => providerOf(one.manager)?.home === system.os || named.has(one.manager),
+        (one) => providerOf(one.manager)?.home === system.os || covers([...named], one.manager),
     );
     if (brought !== undefined) {
         return fell.won(brought, 'the plan installs it first', true);
@@ -189,9 +201,10 @@ export function resolve(name: string, app: App, facts: Facts, policy: Policy): R
     }
     const now = picks === '' ? 'the policy now picks none' : `the policy now picks ${picks}`;
     const { via } = policy;
-    const forbidden = policy.deny.includes(kept.manager)
-        ? `the file denies ${kept.manager}`
-        : via !== undefined && via !== kept.manager
+    const denied = coverer(policy.deny, kept.manager);
+    const forbidden = denied !== undefined
+        ? `the file denies ${denied}`
+        : via !== undefined && !covers([via], kept.manager)
           ? `the file pins ${via}`
           : undefined;
     return {

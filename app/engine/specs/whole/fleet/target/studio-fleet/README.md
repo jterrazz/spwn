@@ -37,7 +37,7 @@ A key a file does not hold comes from the files it extends, merged by name: list
 
 ## Managers
 
-An item names itself once per package manager, and the machine's chain says which it prefers: `base` orders Homebrew, then apt, then mise; `host` puts Homebrew then mise on a Mac and never uses uv; one item's `via:` pins its manager. Among the managers a machine has, the preferred one installs; a manager it lacks is installed by the same plan only when it is the system's own (Homebrew on a Mac, apt on Ubuntu) or a file names it.
+An item names itself once per package manager, and the machine's chain says which it prefers: `base` orders Homebrew, then apt, then mise; `host` puts Homebrew then mise on a Mac and never uses uv; one item's `via:` pins its manager. A word of `prefer:`, `deny:` or `via:` names a manager whole, as `--manager` and `--to` do: `brew` is Homebrew, its formulae and its casks alike, so `deny: [brew]` leaves Homebrew nothing to install; `cask` names the casks alone. Among the managers a machine has, the preferred one installs; a manager it lacks is installed by the same plan only when it is the system's own (Homebrew on a Mac, apt on Ubuntu) or a file names it.
 
 ## Dotfiles
 

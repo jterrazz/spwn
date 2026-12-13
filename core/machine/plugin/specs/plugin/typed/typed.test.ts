@@ -173,6 +173,71 @@ describe('typed', () => {
         ).toStrictEqual([]);
     });
 
+    // invariant: `deny: [brew]` in the file names Homebrew whole, its casks as its formulae, as `--manager brew` does
+    // (`covers`): a move never installs a cask under it, and an update never upgrades a cask under it (R2, R3).
+    test('on a Mac whose file denies brew, a move of a formula to its cask is refused, and Homebrew runs nothing', async () => {
+        // Given - a Mac whose Homebrew installed the editor as a formula, its file denying brew
+        const mac = world(
+            'bare macos',
+            { '@fleet/zed': both },
+            ['brew', 'formula:zed'],
+            { deny: '["brew"]' },
+        );
+        laid(mac, '@fleet/zed', { name: 'zed', raw: both, way: 'brew' });
+        const before = mac.ran.length;
+
+        // When - the editor is moved to its cask
+        const [exit, , refused] = await mac.command(
+            'plugins',
+            'move',
+            '--on',
+            'dev',
+            '@fleet/zed',
+            '--to',
+            'cask',
+        );
+
+        // Then - refused by the file's word, and Homebrew was asked to change nothing
+        expect([exit, refused]).toStrictEqual([
+            2,
+            'plugins.manager-forbidden: @fleet/zed by cask: the file denies brew',
+        ]);
+        expect(mac.held.has('formula:zed')).toBe(true);
+        expect(
+            mac.ran
+                .slice(before)
+                .filter((line) => / brew (?:install|uninstall|upgrade) /u.test(line)),
+        ).toStrictEqual([]);
+    });
+
+    test('on a Mac whose file denies brew, an update of a cask record is refused by the word brew', async () => {
+        // Given - a Mac whose Homebrew installed the editor as a cask, its file denying brew
+        const mac = world('bare macos', { '@fleet/zed': zed }, ['brew', 'cask:zed'], {
+            deny: '["brew"]',
+        });
+        laid(mac, '@fleet/zed', { name: 'zed', raw: zed, way: 'cask' });
+        const before = mac.ran.length;
+
+        // When - the machine is updated
+        const [exit, , refused] = await mac.command(
+            'plugins',
+            'update',
+            '--on',
+            'dev',
+            '--confirm',
+            'dev',
+        );
+
+        // Then - refused, the cask kept, Homebrew never asked to upgrade it
+        expect([exit, refused]).toStrictEqual([
+            2,
+            'plugins.held-forbidden: @fleet/zed: held by cask; the file denies brew, and an update never runs it: remove it, then apply',
+        ]);
+        expect(
+            mac.ran.slice(before).filter((line) => line.includes(' brew upgrade ')),
+        ).toStrictEqual([]);
+    });
+
     // invariant: `--manager` names a manager, and covers every key of `from:` the plugin that brings it answers to:
     // `brew`, Homebrew's, is its formulae and its casks; `cask` is the casks alone (R3).
     test.each([

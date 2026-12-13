@@ -50,6 +50,7 @@ type Kind = {
 function homebrew(kind: Kind): Provider {
     const { holds, key, one, rank, written } = kind;
     return {
+        answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
         detect: ['brew', 'list', `--${one}`],
         exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], holds },

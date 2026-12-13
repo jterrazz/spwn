@@ -42,10 +42,13 @@ export type Exact = {
 // itself (`key`, the key of `from:`), says how a sentence names it and one of its packages, where it runs, its rank
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
-// holds itself. Its reads are words a machine runs as the user (`detect`, `exact`); its steps are built pure from
-// what those reads answered, so the digest of a plan is stable, and it never runs a write itself.
+// holds itself, and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
+// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole. Its reads are words
+// a machine runs as the user (`detect`, `exact`); its steps are built pure from what those reads answered, so the
+// digest of a plan is stable, and it never runs a write itself.
 export type Provider = {
     readonly key: string;
+    readonly answers?: string | undefined;
     readonly says: string;
     readonly one: string;
     readonly runs: Runs;

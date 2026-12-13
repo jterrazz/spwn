@@ -15,7 +15,8 @@ import { noSystem, silent } from '../../../contract/modes.ts';
 import { systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, way } from '../../../internal/domain/method.ts';
-import { resolve, unruled } from '../../../internal/domain/resolution.ts';
+import { providers } from '../../../internal/domain/providers/registry.ts';
+import { covers, resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
 
 const store = join(import.meta.dir, '../../../../../../store/plugins');
@@ -191,5 +192,23 @@ describe('stored', () => {
             1,
             1,
         ]);
+    });
+
+    // invariant: a manager is one word on the command line and in a file: the keys of `from:` the store's manager
+    // plugins answer to (`manager: { keys }`, read by `--manager` and `--to`) are the keys a policy word covers
+    // (`covers`, read by `prefer:`, `deny:` and `via:`), so `brew` never means less in his file than on the line.
+    test.each([
+        ['homebrew', 'brew'],
+        ['bun', 'bun'],
+        ['uv', 'uv'],
+    ])("the store's %s answers to the keys the word %s covers", (name, word) => {
+        // Given - the store's manager plugin, as the Library reads it
+        const keys = stored(name).manager?.keys ?? [];
+
+        // When - the keys the policy word covers are read off the registry
+        const covered = [...providers.keys()].filter((key) => covers([word], key));
+
+        // Then - both name the same keys
+        expect([...keys].toSorted()).toStrictEqual(covered.toSorted());
     });
 });

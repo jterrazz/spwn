@@ -5,6 +5,7 @@ import type { MoveInput } from '../../contract/inputs.ts';
 import { heldForbidden, managerForbidden, noWay } from '../../contract/modes.ts';
 import { entries, fits, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import { coverer, covers } from '../domain/resolution.ts';
 import { names } from '../domain/steps.ts';
 import type { Library } from './gateway/gateway.ts';
 import type { Policies } from './resolving.ts';
@@ -52,8 +53,8 @@ export async function keysOf(
     return bringing ?? [word];
 }
 
-// value: what in a file's policy forbids a manager for a plugin: a `deny` of it, or a `via` that pins another; none
-// when nothing does, or no file rules the machine.
+// value: what in a file's policy forbids a manager for a plugin, each word covering the keys its manager answers to
+// (`coverer`): a `deny` of it, or a `via` that pins another; none when nothing does, or no file rules the machine.
 export function forbiddenBy(
     policies: Policies | undefined,
     plugin: string,
@@ -63,10 +64,11 @@ export function forbiddenBy(
         return undefined;
     }
     const via = policies.pins.get(plugin)?.via;
-    if (policies.deny.includes(manager)) {
-        return `the file denies ${manager}`;
+    const denied = coverer(policies.deny, manager);
+    if (denied !== undefined) {
+        return `the file denies ${denied}`;
     }
-    return via !== undefined && via !== manager ? `the file pins ${via}` : undefined;
+    return via !== undefined && !covers([via], manager) ? `the file pins ${via}` : undefined;
 }
 
 // invariant: a move never installs by a manager the file the machine follows forbids for the plugin: refused before

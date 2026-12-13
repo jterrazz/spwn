@@ -213,6 +213,76 @@ describe('resolve', () => {
         );
     });
 
+    // invariant: a word of a policy names a manager and covers every key it answers to (`covers`): `brew` is Homebrew
+    // whole, its casks as its formulae, as `--manager brew` reads it; `cask` is the casks alone.
+    test.each([
+        [
+            'deny: [brew] leaves Homebrew no cask to install',
+            { from: { cask: 'zed' } },
+            { deny: ['brew'], prefer: [] },
+            'plugins.no-manager: zed on macos: cask: denied',
+        ],
+        [
+            'deny: [cask] leaves the formula',
+            { from: { brew: 'zed', cask: 'zed' } },
+            { deny: ['cask'], prefer: [] },
+            'brew',
+        ],
+        [
+            'prefer: [bun, brew] orders the cask with Homebrew, after Bun',
+            { from: { bun: 'zed', cask: 'zed' } },
+            { deny: [], prefer: ['bun', 'brew'] },
+            'bun',
+        ],
+        [
+            'prefer: [brew, bun] orders the cask with Homebrew, before Bun',
+            { from: { bun: 'zed', cask: 'zed' } },
+            { deny: [], prefer: ['brew', 'bun'] },
+            'cask',
+        ],
+        [
+            'via: brew keeps the cask',
+            { from: { bun: 'zed', cask: 'zed' } },
+            { deny: [], prefer: [], via: 'brew' },
+            'cask',
+        ],
+    ])('on a Mac, %s', (_does, app: App, policy: Policy, wins) => {
+        // Given - a Mac with Homebrew and Bun, and the app of the row
+
+        // When - it is resolved under the policy
+        let got: string;
+        try {
+            got = resolve('zed', app, on({ ...brewed, ways: ['brew', 'cask', 'bun'] }), policy)
+                .method.manager;
+        } catch (error) {
+            got = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - the word named covers the cask as Homebrew's
+        expect(got).toBe(wins);
+    });
+
+    // invariant: an item a cask holds, under a file that now denies `brew`, is kept and named forbidden by the word the
+    // file wrote, so a plan that would run Homebrew for it is refused.
+    test('a cask held under deny: [brew] is forbidden, named by brew', () => {
+        // Given - a Mac with Homebrew, and an app held by its cask
+
+        // When - it is resolved under deny: [brew]
+        const resolution = resolve(
+            'zed',
+            { from: { cask: 'zed' } },
+            on(brewed, { held: 'cask' }),
+            { deny: ['brew'], prefer: [] },
+        );
+
+        // Then - the cask keeps it, forbidden by the file's word
+        expect([resolution.method.manager, resolution.moves, resolution.forbidden]).toStrictEqual([
+            'cask',
+            '',
+            'the file denies brew',
+        ]);
+    });
+
     // invariant: an app with no way for the system is refused as before: no manager names it there.
     test('an app named for macOS alone is refused on Ubuntu', () => {
         // Given - an app Homebrew's casks alone install
