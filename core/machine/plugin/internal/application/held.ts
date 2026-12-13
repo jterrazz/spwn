@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Present } from '../../../../plugin/manifest.ts';
 import { heldForbidden } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
@@ -65,6 +66,42 @@ export function createdProbe(path: string): readonly string[] {
     return pathProbe('-e', path);
 }
 
+// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user and reading only, by its
+// command in one of its folders, by one of its folders alone, or by its command on the user's PATH, each asked of the
+// shell named from the root, as the probe of a script's path is (`pathProbe`, plan amendment 204): a command run before
+// the owner's consent never takes a `sh` the PATH finds first.
+export async function presentOn(
+    context: Context,
+    present: Present,
+    machine: Machine,
+): Promise<boolean> {
+    const { command, paths } = present;
+    const asked =
+        paths === undefined
+            ? [['/bin/sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
+            : paths.map((path) =>
+                  command === undefined
+                      ? pathProbe('-d', path)
+                      : pathProbe('-x', `${path}/${command}`),
+              );
+    for (const argv of asked) {
+        const ran = await machine.run(context, ...argv).catch(() => undefined);
+        if (ran?.exit === 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// value: whether an app that says how it is seen is seen on the machine; never one that says nothing of it.
+export async function seenBy(
+    context: Context,
+    present: Present | undefined,
+    machine: Machine,
+): Promise<boolean> {
+    return present !== undefined && (await presentOn(context, present, machine));
+}
+
 // invariant: a script whose path it `creates` is already on the machine has been run, by hand or by another, so where
 // no record holds it, it plans no step and begins no record, as a tool Bun's globals hold does; the probe only reads,
 // as the user (`test -e`). Its `check:` is not run here: it is a command of the plugin's source, and running one before
@@ -106,7 +143,9 @@ async function holdsAll(context: Context, machine: Machine, one: Method): Promis
 // that manager is the system's and, asked as a settle asks it (`heldOf`: `dpkg-query`, `brew list`), already holds
 // every name its way installs, read once per plan as the user: installed by hand, the item stays there as a recorded
 // one does, and a policy never installs a second copy beside it (decided question 8: a preference never reinstalls a
-// machine). A list that cannot be read holds nothing.
+// machine). The manager the policy picks (`picked`) is not asked: if it holds the item, it is already the one that
+// keeps it, so a plan where the system's own manager wins asks nothing more of the machine. A list that cannot be read
+// holds nothing.
 export async function handHeld(
     context: Context,
     ways: readonly Method[],
@@ -114,10 +153,12 @@ export async function handHeld(
         readonly machine: Machine;
         readonly system: System;
         readonly seen: Map<string, Promise<boolean>>;
+        readonly picked: string;
     },
 ): Promise<string | undefined> {
     for (const one of ways) {
         if (
+            one.manager === given.picked ||
             providerOf(one.manager)?.records !== true ||
             !given.system.ways.includes(one.manager) ||
             one.names.length === 0

@@ -1,15 +1,15 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
-import type { Manifest, Present } from '../../../../plugin/manifest.ts';
+import type { App, Manifest, Present } from '../../../../plugin/manifest.ts';
 import { noManager, noMethod } from '../../contract/modes.ts';
 import { entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
-import type { Policy, Resolution } from '../domain/resolution.ts';
+import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, pathProbe } from './held.ts';
+import { handHeld, presentOn, seenBy } from './held.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -120,41 +120,8 @@ async function globallyHeld(
     return undefined;
 }
 
-// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user and reading only, by its
-// command in one of its folders, by one of its folders alone, or by its command on the user's PATH, each asked of the
-// shell named from the root, as the probe of a script's path is (`pathProbe`, plan amendment 204): a command run before
-// the owner's consent never takes a `sh` the PATH finds first.
-async function presentOn(context: Context, present: Present, machine: Machine): Promise<boolean> {
-    const { command, paths } = present;
-    const asked =
-        paths === undefined
-            ? [['/bin/sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
-            : paths.map((path) =>
-                  command === undefined
-                      ? pathProbe('-d', path)
-                      : pathProbe('-x', `${path}/${command}`),
-              );
-    for (const argv of asked) {
-        const ran = await machine.run(context, ...argv).catch(() => undefined);
-        if (ran?.exit === 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// value: whether an app that says how it is seen is seen on the machine; never one that says nothing of it.
-async function seenBy(
-    context: Context,
-    present: Present | undefined,
-    machine: Machine,
-): Promise<boolean> {
-    return present !== undefined && (await presentOn(context, present, machine));
-}
-
-// value: the manager an item is held by: its record's, else that of a manager present whose globals hold it, else,
-// the app not seen by its `present:`, that of the system whose own list holds it (`handHeld`); seen for an app no
-// record and no globals hold that is seen where it says.
+// value: the manager an item is held by: its record's, else that of a manager present whose globals hold it; seen
+// for an app neither holds that is seen where it says.
 async function heldBy(
     context: Context,
     item: {
@@ -165,15 +132,32 @@ async function heldBy(
     },
     given: Resolving,
 ): Promise<{ readonly held?: string | undefined; readonly seen: boolean }> {
-    const kept = item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
-    if (kept !== undefined) {
-        return { held: kept, seen: false };
+    const held = item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
+    return {
+        held,
+        seen: held === undefined && (await seenBy(context, item.present, given.machine)),
+    };
+}
+
+// value: the resolution of one item by the facts given, the plugins its plan names read only when it would bring a
+// manager or refuse.
+async function chosen(
+    name: string,
+    app: App,
+    facts: Facts,
+    given: { readonly policy: Policy; readonly named: () => Promise<readonly string[]> },
+): Promise<Resolution> {
+    let resolution: Resolution | undefined;
+    try {
+        resolution = resolve(name, app, facts, given.policy);
+    } catch (error) {
+        if (declared(error)?.mode !== noManager) {
+            throw error;
+        }
     }
-    if (await seenBy(context, item.present, given.machine)) {
-        return { seen: true };
-    }
-    const asked = { machine: given.machine, seen: given.seen, system: given.system };
-    return { held: await handHeld(context, item.ways, asked), seen: false };
+    return resolution === undefined || resolution.bootstraps
+        ? resolve(name, app, { ...facts, named: await given.named() }, given.policy)
+        : resolution;
 }
 
 // value: what the resolution of one plugin answers: its method, none for an app seen and never installed; whether its
@@ -185,6 +169,41 @@ export type Resolved = {
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
 };
+
+// invariant: an item neither a record nor a manager's globals hold is resolved once by the policy, then, where the
+// system's manager the policy did not pick holds it installed by hand (`handHeld`), again as held by that one, so a
+// policy that refused it or picked another keeps it there; otherwise the first resolution stands, or its refusal.
+async function sticky(
+    context: Context,
+    item: {
+        readonly name: string;
+        readonly app: App;
+        readonly ways: readonly Method[];
+        readonly facts: Facts;
+    },
+    given: Resolving & { readonly policy: Policy },
+): Promise<Resolution> {
+    const { app, facts, name } = item;
+    let first: Resolution | undefined;
+    let failure: unknown;
+    try {
+        first = await chosen(name, app, facts, given);
+    } catch (error) {
+        failure = error;
+    }
+    const picked = first?.method.manager ?? '';
+    const hand =
+        facts.held === undefined
+            ? await handHeld(context, item.ways, { ...given, picked })
+            : undefined;
+    if (hand !== undefined) {
+        return await chosen(name, app, { ...facts, held: hand }, given);
+    }
+    if (first === undefined) {
+        throw failureOf(failure);
+    }
+    return first;
+}
 
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
 // read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
@@ -217,19 +236,9 @@ async function resolved(
     if (seen) {
         return { method: undefined, seen: true };
     }
-    const policy = policyOf(name, given.policies);
     const facts = { held, named: [] as readonly string[], system };
-    let resolution: Resolution | undefined;
-    try {
-        resolution = resolve(name, app, facts, policy);
-    } catch (error) {
-        if (declared(error)?.mode !== noManager) {
-            throw error;
-        }
-    }
-    if (resolution === undefined || resolution.bootstraps) {
-        resolution = resolve(name, app, { ...facts, named: await given.named() }, policy);
-    }
+    const by = { named: given.named, policy: policyOf(name, given.policies) };
+    const resolution = await sticky(context, { app, facts, name, ways }, { ...given, ...by });
     const { forbidden, method, moves } = resolution;
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
