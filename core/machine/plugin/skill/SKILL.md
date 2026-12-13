@@ -47,7 +47,9 @@ When it fails:
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
-- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin names no manager that installs it on the system of the machine. Repair: install it on a machine of a system it names, or name it under `from:` for a manager of this one.
+- `plugins.no-manager` (refused, exit 2): every manager that could install the app on this system is denied, absent, or one the plan may not install. Repair: install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it.
+- `plugins.pinned-unavailable` (refused, exit 2): the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back. Repair: name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -72,7 +74,10 @@ When it fails:
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
-- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin names no manager that installs it on the system of the machine. Repair: install it on a machine of a system it names, or name it under `from:` for a manager of this one.
+- `plugins.no-manager` (refused, exit 2): every manager that could install the app on this system is denied, absent, or one the plan may not install. Repair: install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it.
+- `plugins.pinned-unavailable` (refused, exit 2): the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back. Repair: name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out.
+- `plugins.held-forbidden` (refused, exit 2): the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it. Repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
 - `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
@@ -103,14 +108,17 @@ Usage: `spwn-next plugins update <plugin...> [--on <machine>] [--manager <manage
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: only these
-- `--manager`: update everything one installer holds; not with names
+- `--manager`: update everything one manager holds, every key it answers to: `brew` is formulae and casks, `cask` casks alone; not with names
 
 When it fails:
 
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
-- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin names no manager that installs it on the system of the machine. Repair: install it on a machine of a system it names, or name it under `from:` for a manager of this one.
+- `plugins.no-manager` (refused, exit 2): every manager that could install the app on this system is denied, absent, or one the plan may not install. Repair: install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it.
+- `plugins.pinned-unavailable` (refused, exit 2): the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back. Repair: name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out.
+- `plugins.held-forbidden` (refused, exit 2): the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it. Repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
 - `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
@@ -148,7 +156,10 @@ When it fails:
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
-- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin names no manager that installs it on the system of the machine. Repair: install it on a machine of a system it names, or name it under `from:` for a manager of this one.
+- `plugins.no-manager` (refused, exit 2): every manager that could install the app on this system is denied, absent, or one the plan may not install. Repair: install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it.
+- `plugins.pinned-unavailable` (refused, exit 2): the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back. Repair: name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out.
+- `plugins.held-forbidden` (refused, exit 2): the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it. Repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
 - `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
@@ -179,15 +190,19 @@ Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
-- `--to`: the method to move to
+- `--to`: the manager to move to, any key it answers to: `brew` is a formula or a cask, `cask` a cask alone
 
 When it fails:
 
 - `plugins.no-way` (refused, exit 2): the plugin's app has no method of that manager for the system of the machine. Repair: run `spwn plugins show` on the plugin, then name a manager one of its methods installs by.
+- `plugins.manager-forbidden` (refused, exit 2): the manager a move names is one the Machinefile the machine follows denies, or the file pins the plugin to another. Repair: name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file.
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
-- `plugins.no-method` (refused, exit 2): the app of the plugin has no method for the system of the machine. Repair: install it on a machine of a system it names, or add a method for this one to its file.
+- `plugins.no-method` (refused, exit 2): the app of the plugin names no manager that installs it on the system of the machine. Repair: install it on a machine of a system it names, or name it under `from:` for a manager of this one.
+- `plugins.no-manager` (refused, exit 2): every manager that could install the app on this system is denied, absent, or one the plan may not install. Repair: install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it.
+- `plugins.pinned-unavailable` (refused, exit 2): the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back. Repair: name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out.
+- `plugins.held-forbidden` (refused, exit 2): the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it. Repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `plugins.record-unwritten` (failed, exit 1): the record of what an install adds could not be written, so its manager was not run. Repair: read the reason, then install the plugin again.
 - `plugins.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then run it again and give the rights when the plan asks for them.
