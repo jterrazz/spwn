@@ -9,9 +9,11 @@ import {
     object,
     optional,
     required,
+    rule,
+    unique,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
-import { filled, needs, some, sudo, ways } from './words.ts';
+import { filled, needs, some } from './words.ts';
 
 // value: a script that installs an app: fetched from `url` or written as `run`, one of the two; a fetched one names
 // the shell it is written for, `sh` when it names none (plan amendment 203 (a)).
@@ -21,95 +23,174 @@ export type Script = {
     readonly shell?: 'bash' | 'sh' | undefined;
 };
 
-// value: how an app is installed on one system: the system, by `os` or `family`, what it asks of the machine, and
-// exactly one way.
-export type Method = {
-    readonly os?: 'any' | 'macos' | undefined;
+// value: one script of an app, for the system it names or for every system when it names none, with what it asks of
+// the machine and how drift sees what it did: the path it creates, or a command that answers 0 once it is done
+// (ADR-021: a script drift cannot see is refused).
+export type Scripted = Script & {
+    readonly os?: 'macos' | undefined;
     readonly family?: 'debian' | 'linux' | undefined;
     readonly needs?: readonly 'sudo'[];
+    readonly creates?: string;
+    readonly check?: string;
+};
+
+// value: the app named once per manager that can install it, each key a manager's key; their order means nothing.
+export type From = {
     readonly apt?: readonly string[];
+    readonly brew?: string;
     readonly cask?: string;
-    readonly formula?: string;
     readonly bun?: string;
-    readonly script?: Script;
-    readonly path?: readonly string[];
+    readonly uv?: string;
+    readonly script?: readonly Scripted[];
+};
+
+// value: how an app is seen on a machine when nothing of Spwn installed it: the command it answers to, the folders
+// the system holds it in. It never installs.
+export type Present = {
+    readonly command?: string;
+    readonly paths?: readonly string[];
 };
 
 // value: the one app a plugin installs.
 export type App = {
     readonly bundle?: string;
     readonly updates?: 'self' | undefined;
-    readonly installs?: readonly ('apt' | 'bun' | 'cask' | 'formula' | 'path' | 'script')[];
     readonly needs?: readonly 'sudo'[];
-    readonly methods: readonly Method[];
+    readonly present?: Present;
+    readonly from?: From;
+};
+
+// value: a manager a plugin brings once its app is installed, by the keys of `from:` it then answers to.
+export type Manager = {
+    readonly keys: readonly ('apt' | 'brew' | 'bun' | 'cask' | 'uv')[];
 };
 
 const source = exactlyOne('source', 'is fetched from a `url` or written as a `run`');
-const system = exactlyOne('system', 'names one system, by `os` or by `family`');
-const one = exactlyOne('way', 'has exactly one way');
+const probe = exactlyOne(
+    'probe',
+    'is seen by the path it `creates` or by the `check` that answers 0 once it ran',
+);
 
 const shells: Type<'bash' | 'sh'> = enumOf(
     { says: 'the POSIX shell of the system', value: 'sh' },
     { says: 'bash', value: 'bash' },
 );
 
-const script: Type<Script> = object('a script', 'A script that installs an app.', {
-    url: arm(source, filled, 'The address the script is fetched from, then run.', effect),
-    run: arm(source, filled, 'The command line run as it is written.', effect),
-    shell: optional(
-        shells,
-        'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
-        effect,
-    ),
-});
-
-const systems: Type<'any' | 'macos'> = enumOf(
-    { says: 'macOS', value: 'macos' },
-    { says: 'every system', value: 'any' },
-);
+const systems: Type<'macos'> = enumOf({ says: 'macOS', value: 'macos' });
 const families: Type<'debian' | 'linux'> = enumOf(
     { says: 'Debian and its children', value: 'debian' },
     { says: 'every Linux', value: 'linux' },
 );
 
-const method: Type<Method> = object('a method', 'How an app is installed on one system.', {
-    os: arm(system, systems, 'The system the method is for.', effect),
-    family: arm(system, families, 'The family of systems the method is for.', effect),
-    needs: optional(needs, 'What this method asks of the machine.', effect),
-    apt: arm(one, some, 'A way: the names asked of apt.', effect),
-    cask: arm(one, filled, 'A way: the cask asked of Homebrew.', effect),
-    formula: arm(
-        one,
-        filled,
-        'A way: the formula asked of Homebrew, a command of its core installed with what it depends on.',
-        effect,
+const scripted: Type<Scripted> = object(
+    'a script',
+    'A script that installs an app on the system it names, or on every system when it names none.',
+    {
+        os: optional(systems, 'The system the script is for.', effect),
+        family: optional(families, 'The family of systems the script is for.', effect),
+        needs: optional(needs, 'What this script asks of the machine.', effect),
+        url: arm(source, filled, 'The address the script is fetched from, then run.', effect),
+        run: arm(source, filled, 'The command line run as it is written.', effect),
+        shell: optional(
+            shells,
+            'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
+            effect,
+        ),
+        creates: arm(probe, filled, 'The path the script leaves once it ran.', effect),
+        check: arm(probe, filled, 'A command that answers 0 once the script ran.', effect),
+    },
+    rule('one-system', 'os', (given) =>
+        given.os !== undefined && given.family !== undefined
+            ? 'it names its system twice: by `os` or by `family`, or by neither for every system'
+            : '',
     ),
-    bun: arm(
-        one,
-        filled,
-        'A way: the name asked of Bun, which installs a command written for it.',
-        effect,
-    ),
-    script: arm(one, maybe(script), 'A way: a script, fetched or written here.', effect),
-    path: arm(one, some, 'A way: the folders the system already holds the command in.', effect),
-});
+);
 
-const methods: Type<readonly Method[]> = list(method, atLeast(1));
+const scripts: Type<readonly Scripted[]> = list(scripted, atLeast(1));
+
+const from: Type<From> = object(
+    'a way',
+    'The app named once per manager that can install it: each key a manager, whose order means nothing.',
+    {
+        apt: optional(some, 'The packages asked of apt.', effect),
+        brew: optional(
+            filled,
+            'The formula asked of Homebrew, a command of its core installed with what it depends on.',
+            effect,
+        ),
+        cask: optional(filled, 'The cask asked of Homebrew.', effect),
+        bun: optional(
+            filled,
+            'The name asked of Bun, which installs a command written for it.',
+            effect,
+        ),
+        uv: optional(filled, 'The name asked of uv, which installs a tool written in Python.', effect),
+        script: optional(
+            scripts,
+            'The scripts that install it, one per system they name; two for one system are refused.',
+            effect,
+        ),
+    },
+    rule('names-a-manager', '', (given) =>
+        Object.keys(given).length === 0 ? 'it names no manager' : '',
+    ),
+);
+
+const present: Type<Present> = object(
+    'a presence',
+    'How the app is seen when nothing of Spwn installed it; it never installs.',
+    {
+        command: optional(filled, 'The command the app answers to.', effect),
+        paths: optional(some, 'The folders the system already holds the command in.', effect),
+    },
+    rule('says-how', '', (given) =>
+        given.command === undefined && given.paths === undefined
+            ? 'it says neither the command nor the folders the app is seen by'
+            : '',
+    ),
+);
+
 const updates: Type<'self'> = enumOf({ says: 'the app brings itself up to date', value: 'self' });
 
-export const app: Type<App> = object('an app', 'The one app a plugin installs.', {
-    bundle: optional(filled, 'The name the app has among the applications of macOS.', effect),
-    updates: optional(updates, 'Who brings the app up to date.', effect),
-    installs: optional(
-        ways,
-        'The ways this app gives the methods of the other plugins once it is installed.',
-        effect,
+export const app: Type<App> = object(
+    'an app',
+    'The one app a plugin installs.',
+    {
+        bundle: optional(filled, 'The name the app has among the applications of macOS.', effect),
+        updates: optional(updates, 'Who brings the app up to date.', effect),
+        needs: optional(needs, 'What installing asks of the machine, whatever the manager.', effect),
+        present: optional(maybe(present), 'How the app is seen when nothing of Spwn installed it.', effect),
+        from: optional(maybe(from), 'The app named once per manager that can install it.', effect),
+    },
+    rule('installs-or-is-seen', '', (given) =>
+        given.from === undefined && given.present === undefined
+            ? 'its app says neither `from`, the managers that install it, nor `present`, how it is seen'
+            : '',
     ),
-    needs: optional(needs, 'What installing asks of the machine, whatever the method.', effect),
-    methods: required(methods, 'How the app is installed, one method per system.', effect),
-});
+);
 
-// invariant: a method installs as root when its app or it says `needs: sudo`; its steps are then admin steps.
-export function root(given: App, how: Method): boolean {
-    return (given.needs ?? []).includes(sudo.value) || (how.needs ?? []).includes(sudo.value);
-}
+const managed: Type<'apt' | 'brew' | 'bun' | 'cask' | 'uv'> = enumOf(
+    { says: 'apt', value: 'apt' },
+    { says: 'the formulae of Homebrew', value: 'brew' },
+    { says: 'the casks of Homebrew', value: 'cask' },
+    { says: 'Bun', value: 'bun' },
+    { says: 'uv', value: 'uv' },
+);
+
+const keys: Type<readonly ('apt' | 'brew' | 'bun' | 'cask' | 'uv')[]> = list(
+    managed,
+    atLeast(1),
+    unique(),
+);
+
+export const manager: Type<Manager> = object(
+    'a manager',
+    'The manager a plugin brings: the keys of `from:` the machine answers to once its app is installed.',
+    {
+        keys: required(
+            keys,
+            'The keys of `from:` it answers to.',
+            effect,
+        ),
+    },
+);
