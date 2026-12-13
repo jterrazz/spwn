@@ -1,9 +1,9 @@
 // invariant: the page of the graphite build until the shell lands (lot UI-3 replaces this file): a self-test page
 // invariant: the harness measures against itself and runs its checks on. Each word of its address breaks one rule on
 // invariant: purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic
-// invariant: "Mac", `?wide` scrolls sideways, `?lone` leaves a card alone on its row, `?error` throws, `?bare` draws no
-// invariant: h1, `?wordy` passes the word budget, and `?careless` loses the focus when a confirmation is cancelled.
-const asked = new URLSearchParams(globalThis.location.search);
+// invariant: "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone
+// invariant: on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses
+// invariant: the focus when a confirmation is cancelled.
 
 // value: the style of the self-test page, on the 4 px scale.
 const STYLE = `
@@ -23,12 +23,15 @@ body { margin: 0; background: #0e0e10; color: #e8e8ea; font: 14px/20px sans-seri
 @media (max-width: 719px) { .win { grid-template-columns: minmax(0, 1fr); } .side { display: none; } }
 `;
 
+type Inside = readonly (Node | string)[];
+
 function made<K extends keyof HTMLElementTagNameMap>(
+    page: Document,
     tag: K,
     attributes: Readonly<Record<string, string>>,
-    ...inside: (Node | string)[]
+    inside: Inside = [],
 ): HTMLElementTagNameMap[K] {
-    const element = document.createElement(tag);
+    const element = page.createElement(tag);
     for (const [name, value] of Object.entries(attributes)) {
         element.setAttribute(name, value);
     }
@@ -36,30 +39,53 @@ function made<K extends keyof HTMLElementTagNameMap>(
     return element;
 }
 
-const overlay = made('div', { id: 'ovl' });
+type Confirming = {
+    readonly careless: boolean;
+    readonly opener: HTMLButtonElement;
+    readonly overlay: HTMLElement;
+    readonly page: Document;
+    readonly typed?: string;
+    readonly verb: string;
+};
 
-function confirming(opener: HTMLButtonElement, verb: string, typed?: string): void {
-    const verbButton = made('button', { type: 'button' }, verb);
-    const field = made('input', { 'aria-label': 'Name', autocomplete: 'off' });
+function confirming(asked: Confirming): void {
+    const { opener, page, typed, verb } = asked;
+    const verbButton = made(page, 'button', { type: 'button' }, [verb]);
+    const field = made(page, 'input', { 'aria-label': 'Name', autocomplete: 'off' });
+    const question = made(page, 'p', {}, [`${verb} the harness?`]);
+    const cancel = made(page, 'button', { type: 'button' }, ['Cancel']);
+    const shown =
+        typed === undefined
+            ? [question, cancel, verbButton]
+            : [question, field, cancel, verbButton];
     const sheet = made(
+        page,
         'div',
         { 'aria-label': `${verb} harness`, 'aria-modal': 'true', class: 'sheet', role: 'dialog' },
-        made('p', {}, `${verb} the harness?`),
-        ...(typed === undefined ? [] : [field]),
-        made('button', { type: 'button' }, 'Cancel'),
-        verbButton,
+        shown,
     );
-    const closed = (done: boolean): void => {
-        document.removeEventListener('keydown', keyed, true);
-        sheet.remove();
-        if (done) {
-            document.body.dataset.done = verb;
+    const ready = (): boolean => typed === undefined || field.value === typed;
+    const keyed = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' || event.key === 'Enter') {
+            event.preventDefault();
         }
-        if (done || !asked.has('careless')) {
-            opener.focus();
+        if (event.key === 'Escape') {
+            closed(false);
+        }
+        if (event.key === 'Enter' && ready()) {
+            closed(true);
         }
     };
-    const ready = (): boolean => typed === undefined || field.value === typed;
+    function closed(done: boolean): void {
+        page.removeEventListener('keydown', keyed, true);
+        sheet.remove();
+        if (done) {
+            page.body.dataset.done = verb;
+        }
+        if (done || !asked.careless) {
+            opener.focus();
+        }
+    }
     verbButton.disabled = !ready();
     field.addEventListener('input', () => {
         verbButton.disabled = !ready();
@@ -67,74 +93,62 @@ function confirming(opener: HTMLButtonElement, verb: string, typed?: string): vo
     verbButton.addEventListener('click', () => {
         closed(true);
     });
-    function keyed(event: KeyboardEvent): void {
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closed(false);
-        }
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            if (ready()) {
-                closed(true);
-            }
-        }
-    }
-    document.addEventListener('keydown', keyed, true);
-    overlay.append(sheet);
+    page.addEventListener('keydown', keyed, true);
+    asked.overlay.append(sheet);
     (typed === undefined ? verbButton : field).focus();
 }
 
-function opener(verb: string, typed?: string): HTMLButtonElement {
-    const button = made('button', { type: 'button' }, verb);
-    button.addEventListener('click', () => {
-        confirming(button, verb, typed);
-    });
-    return button;
+/** The self-test page of the harness, drawn in `page`, breaking the rules its address names. */
+export function harness(page: Document, asked: URLSearchParams): void {
+    const overlay = made(page, 'div', { id: 'ovl' });
+    const openerOf = (verb: string, typed?: string): HTMLButtonElement => {
+        const button = made(page, 'button', { type: 'button' }, [verb]);
+        button.addEventListener('click', () => {
+            const careless = asked.has('careless');
+            confirming(
+                typed === undefined
+                    ? { careless, opener: button, overlay, page, verb }
+                    : { careless, opener: button, overlay, page, typed, verb },
+            );
+        });
+        return button;
+    };
+    const rows = ['Command post', 'Machines', 'Mac mini'].map((name) =>
+        made(page, 'div', { class: 'row' }, [name]),
+    );
+    const cards = ['One card', 'Two cards', ...(asked.has('lone') ? ['Three cards'] : [])].map(
+        (card) => made(page, 'div', { class: 'pcard' }, [card]),
+    );
+    const options = ['First choice', 'Second choice'].map((choice) =>
+        made(page, 'option', {}, [choice]),
+    );
+    const many = Array.from({ length: 30 }, () => 'word').join(' ');
+    const column: Node[] = [
+        made(page, asked.has('bare') ? 'div' : 'h1', {}, ['Harness']),
+        made(page, 'p', {}, ['The harness draws this page to prove itself.']),
+        ...(asked.has('mac')
+            ? [made(page, 'p', {}, ['On this', made(page, 'b', {}, ['Mac'])])]
+            : []),
+        ...(asked.has('wordy') ? [made(page, 'p', {}, [many])] : []),
+        made(page, 'div', { class: 'pgrid' }, cards),
+        made(page, 'div', { class: asked.has('moved') ? 'probe moved' : 'probe' }),
+        made(page, 'span', { class: 'vh-only' }, ['hidden for sight']),
+        made(page, 'span', { class: 'ghostly' }, ['transparent words here']),
+        made(page, 'select', { 'aria-label': 'Choice' }, options),
+        openerOf('Stop'),
+        openerOf('Delete', 'harness'),
+        ...(asked.has('wide') ? [made(page, 'div', { class: 'wide' })] : []),
+    ];
+    const side = made(page, 'nav', { 'aria-label': 'Pages', class: 'side' }, rows);
+    const main = made(page, 'main', { class: 'pg' }, column);
+    page.head.append(made(page, 'style', {}, [STYLE]));
+    page.title = 'Spwn, the graphite harness';
+    page.body.append(made(page, 'div', { class: 'win' }, [side, main]), overlay);
+    if (asked.has('error')) {
+        setTimeout(() => {
+            throw new Error('the harness throws on purpose');
+        }, 0);
+    }
 }
 
-const cards = ['One card', 'Two cards', ...(asked.has('lone') ? ['Three cards'] : [])];
-const select = made(
-    'select',
-    { 'aria-label': 'Choice' },
-    made('option', {}, 'First choice'),
-    made('option', {}, 'Second choice'),
-);
-
-document.head.append(made('style', {}, STYLE));
-document.title = 'Spwn, the graphite harness';
-document.body.append(
-    made(
-        'div',
-        { class: 'win' },
-        made(
-            'nav',
-            { 'aria-label': 'Pages', class: 'side' },
-            ...['Command post', 'Machines', 'Mac mini'].map((name) =>
-                made('div', { class: 'row' }, name),
-            ),
-        ),
-        made(
-            'main',
-            { class: 'pg' },
-            asked.has('bare') ? made('div', {}, 'Harness') : made('h1', {}, 'Harness'),
-            made('p', {}, 'The harness draws this page to prove itself.'),
-            ...(asked.has('mac') ? [made('p', {}, 'This Mac is generic.')] : []),
-            ...(asked.has('wordy') ? [made('p', {}, Array.from({ length: 30 }, () => 'word').join(' '))] : []),
-            made('div', { class: 'pgrid' }, ...cards.map((card) => made('div', { class: 'pcard' }, card))),
-            made('div', { class: asked.has('moved') ? 'probe moved' : 'probe' }),
-            made('span', { class: 'vh-only' }, 'hidden for sight'),
-            made('span', { class: 'ghostly' }, 'transparent words here'),
-            select,
-            opener('Stop'),
-            opener('Delete', 'harness'),
-            ...(asked.has('wide') ? [made('div', { class: 'wide' })] : []),
-        ),
-    ),
-    overlay,
-);
-
-if (asked.has('error')) {
-    setTimeout(() => {
-        throw new Error('the harness throws on purpose');
-    }, 0);
-}
+harness(globalThis.document, new URLSearchParams(globalThis.location.search));

@@ -1,5 +1,5 @@
 /** A width a state is drawn at: the desktop's window, or a phone. */
-export type Width = 1440 | 390;
+export type Width = 390 | 1440;
 
 /** A part of a page that is measured: its name, where the demo draws it and where the built page does. */
 export type Part = readonly [name: string, reference: string, built: string];

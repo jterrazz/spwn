@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { extname, join, resolve as resolved } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import type { Browser } from 'playwright';
 
 import { builtAt, demoed, filed, measured, opened, started } from './measure.ts';
 import type { Engine } from './measure.ts';
@@ -14,8 +15,9 @@ import type { State, States, Width } from './state.ts';
 // invariant: build itself (built first, `.artifacts/desktop/graphite/`), and `--out <folder>` writes the records
 // invariant: there instead of `reference/<lot>/`, for a dry run. Each record is the place and the size of every part
 // invariant: the state lists, read by its reference selector, with what the frame says.
+// value: pnpm hands the words after its own `--` on with that `--`, which would end the options here.
 const { values } = parseArgs({
-    allowPositionals: true,
+    args: process.argv.slice(2).filter((word) => word !== '--'),
     options: {
         demo: { type: 'string' },
         engines: { default: 'cr,wk', type: 'string' },
@@ -48,73 +50,93 @@ async function served(): Promise<{ readonly origin: string; readonly server: Ser
         }
         try {
             const body = readFileSync(file);
-            response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+            response.writeHead(200, {
+                'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
+            });
             response.end(body);
         } catch {
             response.writeHead(404).end();
         }
     });
-    await new Promise<void>((done) => {
-        server.listen(0, '127.0.0.1', done);
+    await new Promise<void>((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
     });
     const address = server.address();
     const port = typeof address === 'object' && address !== null ? address.port : 0;
     return { origin: `http://127.0.0.1:${String(port)}`, server };
 }
 
+function listing(module: unknown): module is States {
+    return (
+        typeof module === 'object' &&
+        module !== null &&
+        Array.isArray(Reflect.get(module, 'STATES'))
+    );
+}
+
 async function statesOf(files: readonly string[]): Promise<State[]> {
     const read = await Promise.all(
         files.map(async (file) => {
-            const module = (await import(pathToFileURL(resolve(file)).href)) as States;
-            return module.STATES;
+            const module: unknown = await import(pathToFileURL(resolved(file)).href);
+            return listing(module) ? module.STATES : [];
         }),
     );
     return read.flat();
 }
 
 function target(state: State, engine: Engine, width: Width): string {
-    if (values.out === undefined) {
-        return filed(state, engine, width).pathname;
-    }
-    return join(resolve(values.out), state.lot, `${state.id}.${engine}.${String(width)}.json`);
+    return values.out === undefined
+        ? filed(state, engine, width).pathname
+        : join(resolved(values.out), state.lot, `${state.id}.${engine}.${String(width)}.json`);
 }
 
 const states = await statesOf(values.states ?? []);
 if (states.length === 0) {
     throw new Error('--states names no state to record');
 }
-const demo = values.demo === undefined ? undefined : resolve(values.demo);
+const demo = values.demo === undefined ? undefined : resolved(values.demo);
 if (demo === undefined && states.some((state) => state.source !== 'built')) {
     throw new Error('--demo is the path of the demo index.html the states are recorded from');
 }
 const built = states.some((state) => state.source === 'built') ? await served() : undefined;
-const engines = values.engines.split(',').filter((name): name is Engine => name === 'cr' || name === 'wk');
+const engines = values.engines
+    .split(',')
+    .filter((name): name is Engine => name === 'cr' || name === 'wk');
+
+async function recordedIn(
+    browser: Browser,
+    asked: { readonly engine: Engine; readonly state: State; readonly width: Width },
+): Promise<void> {
+    const { engine, state, width } = asked;
+    const { errors, page } = await opened(browser, width);
+    await (state.source === 'built'
+        ? builtAt(page, built?.origin ?? '', state)
+        : demoed(page, demo ?? '', state));
+    const record = await measured(page, state.parts, 'reference');
+    await page.context().close();
+    const file = target(state, engine, width);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(record, null, 4)}\n`);
+    const said = errors.length > 0 ? `, errors: ${errors.join(' / ')}` : '';
+    process.stdout.write(`${file}: ${String(Object.keys(record.flat).length)} rows${said}\n`);
+}
+
+async function recordedBy(engine: Engine): Promise<void> {
+    const browser = await started(engine);
+    try {
+        for (const state of states) {
+            for (const width of state.widths) {
+                await recordedIn(browser, { engine, state, width });
+            }
+        }
+    } finally {
+        await browser.close();
+    }
+}
+
 try {
     for (const engine of engines) {
-        const browser = await started(engine);
-        try {
-            for (const state of states) {
-                for (const width of state.widths) {
-                    const { errors, page } = await opened(browser, width);
-                    if (state.source === 'built') {
-                        await builtAt(page, built?.origin ?? '', state);
-                    } else {
-                        await demoed(page, demo ?? '', state);
-                    }
-                    const record = await measured(page, state.parts, 'reference');
-                    await page.context().close();
-                    const file = target(state, engine, width);
-                    mkdirSync(join(file, '..'), { recursive: true });
-                    writeFileSync(file, `${JSON.stringify(record, null, 4)}\n`);
-                    const rows = Object.keys(record.flat).length;
-                    process.stdout.write(
-                        `${file}: ${String(rows)} rows${errors.length > 0 ? `, errors: ${errors.join(' / ')}` : ''}\n`,
-                    );
-                }
-            }
-        } finally {
-            await browser.close();
-        }
+        await recordedBy(engine);
     }
 } finally {
     built?.server.close();

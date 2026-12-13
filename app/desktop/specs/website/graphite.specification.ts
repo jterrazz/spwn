@@ -8,7 +8,8 @@ import { afterAll } from 'vitest';
  */
 export const { cleanup, website } = await specification.website({
     server: {
-        command: 'pnpm exec vite preview --mode graphite --strictPort --host 127.0.0.1 --port $PORT',
+        command:
+            'pnpm exec vite preview --mode graphite --strictPort --host 127.0.0.1 --port $PORT',
         ready: '/graphite.html',
     },
 });

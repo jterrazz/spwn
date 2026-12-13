@@ -1,12 +1,13 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
+import { website } from '../graphite.specification.ts';
 import { confirmKeys, failing, words } from './__setup__/checks.ts';
-import { browserOf, closed, origin } from './__setup__/drawn.ts';
+import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, differing, measured, opened, recorded } from './__setup__/measure.ts';
 import type { State } from './__setup__/state.ts';
-import { STATES } from './states/harness.ts';
+import { STATES } from './__setup__/states.ts';
 
-const [SELF] = STATES;
+const SELF = STATES.find((state) => state.lot === 'harness' && state.id === 'self');
 
 function self(): State {
     if (SELF === undefined) {
@@ -17,13 +18,13 @@ function self(): State {
 
 async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>> {
     const shown = await opened(await browserOf('cr'), 1440);
-    await builtAt(shown.page, await origin(), { ...self(), route });
+    await builtAt(shown.page, await originOf(website), { ...self(), route });
     return shown;
 }
 
 afterAll(closed);
 
-describe('graphite harness', () => {
+describe('harness', () => {
     test('a part moved off its reference turns the state red, by that part alone', async () => {
         // Given - the self-test page with its probe moved by 4 px
         const { page } = await drawn('?moved');
@@ -85,21 +86,24 @@ describe('graphite harness', () => {
         ['', 'Stop', undefined, []],
         ['', 'Delete', 'harness', []],
         ['?careless', 'Stop', undefined, ['escape: the focus did not return to the opener']],
-    ] as const)('a confirmation at "%s" opened by %s keeps the keys: %j', async (route, verb, typed, expected) => {
-        // Given - the self-test page and one of its confirmations
-        const { page } = await drawn(route);
+    ] as const)(
+        'a confirmation at "%s" opened by %s keeps the keys: %j',
+        async (route, verb, typed, expected) => {
+            // Given - the self-test page and one of its confirmations
+            const { page } = await drawn(route);
 
-        // When - it is cancelled by Escape, then confirmed by Enter
-        const failures = await confirmKeys(page, {
-            done: async () => (await page.locator(`body[data-done="${verb}"]`).count()) > 0,
-            opener: page.locator('.pg').getByRole('button', { exact: true, name: verb }),
-            sheet: '.sheet',
-            typed,
-            verb,
-        });
-        await page.context().close();
+            // When - it is cancelled by Escape, then confirmed by Enter
+            const failures = await confirmKeys(page, {
+                done: async () => (await page.locator(`body[data-done="${verb}"]`).count()) > 0,
+                opener: page.locator('.pg').getByRole('button', { exact: true, name: verb }),
+                sheet: '.sheet',
+                typed,
+                verb,
+            });
+            await page.context().close();
 
-        // Then - it keeps ADR-023's keys, or names the one it breaks
-        expect(failures).toStrictEqual([...expected]);
-    });
+            // Then - it keeps ADR-023's keys, or names the one it breaks
+            expect(failures).toStrictEqual([...expected]);
+        },
+    );
 });

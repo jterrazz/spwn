@@ -15,9 +15,9 @@
         "tauri": "tauri",
         "test": "vitest --run --project unit --project component",
         "test:stories": "vite build --mode proof && vite build --mode graphite && vitest --run --project website",
-        "test:graphite": "vite build --mode graphite && vitest --run --project website specs/website/graphite/",
+        "test:graphite": "vite build --mode proof && vite build --mode graphite && vitest --run --project website specs/website/graphite/",
         "graphite:record": "vite build --mode graphite && node specs/website/graphite/__setup__/record.ts",
-        "measure": "vite build --mode proof && vitest --run --project website specs/website/measure/"
+        "measure": "vite build --mode proof && vite build --mode graphite && vitest --run --project website specs/website/measure/"
     },
     "dependencies": {
         "@spwn/core": "workspace:*",

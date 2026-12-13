@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { browserOf, closed, origin } from './__setup__/drawn.ts';
+import { website } from '../graphite.specification.ts';
+import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, differing, measured, opened, recorded } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
@@ -17,13 +18,13 @@ const CASES = STATES.flatMap((state) =>
 
 afterAll(closed);
 
-describe('graphite measure', () => {
+describe('measure', () => {
     test('every state is named once in its lot, and every decided difference says why', () => {
         // Given - every state of every lot
         const names = STATES.map((state) => `${state.lot}/${state.id}`);
 
         // Then - no name is taken twice, and no decided difference is left without its reason
-        expect(names.length).toBe(new Set(names).size);
+        expect(names).toHaveLength(new Set(names).size);
         expect(
             STATES.flatMap((state) =>
                 state.decided.filter(([, reason]) => reason.trim() === '').map(([part]) => part),
@@ -34,7 +35,7 @@ describe('graphite measure', () => {
     test.each(CASES)('$name is drawn where the demo draws it', async ({ engine, state, width }) => {
         // Given - the state drawn by the graphite build, in the frame its reference was recorded in
         const { page } = await opened(await browserOf(engine), width);
-        await builtAt(page, await origin(), state);
+        await builtAt(page, await originOf(website), state);
         const drawn = await measured(page, state.parts, 'built');
         await page.context().close();
 

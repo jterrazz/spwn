@@ -1,4 +1,4 @@
-import type { State } from '../__setup__/state.ts';
+import type { State } from '../state.ts';
 
 // value: the harness measured against itself: the self-test page of `__setup__/graphite.ts`, recorded from the built
 // value: page, at both widths. It holds while the harness draws, records and compares; UI-3 replaces the page.

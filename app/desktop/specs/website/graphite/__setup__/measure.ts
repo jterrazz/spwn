@@ -130,10 +130,15 @@ export async function measured(
                     flat[`${name}.h`] = box.height;
                 }
             }
+            const texts: string[] = [];
+            const walker = document.createTreeWalker(win, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                texts.push(node.textContent ?? '');
+            }
             return {
                 flat,
                 size: { height: origin.height, width: origin.width },
-                text: win.innerText.replaceAll(/\s+/gu, ' ').trim(),
+                text: texts.join(' ').replaceAll(/\s+/gu, ' ').trim(),
             };
         },
         {
@@ -180,10 +185,12 @@ export function recorded(state: State, engine: Engine, width: Width): Measured {
 // invariant: `text`. A decided difference with no reason covers nothing.
 /** The rows of a state that differ from its reference and that no decided difference covers, each as one line. */
 export function differing(state: State, reference: Measured, drawn: Measured): string[] {
-    const held = state.decided.filter(([, reason]) => reason.trim() !== '').map(([part]) => part);
+    const held = new Set(
+        state.decided.filter(([, reason]) => reason.trim() !== '').map(([part]) => part),
+    );
     const covered = (row: string): boolean => {
         const numbered = row.split('.')[0] ?? row;
-        return held.includes(numbered) || held.includes(/^\D+/u.exec(numbered)?.[0] ?? numbered);
+        return held.has(numbered) || held.has(/^\D+/u.exec(numbered)?.[0] ?? numbered);
     };
     const flat = (measure: Measured): Record<string, number> => ({
         ...measure.flat,
