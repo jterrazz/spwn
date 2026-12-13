@@ -1,0 +1,8 @@
+kind: plugin
+summary: "GitHub's own MCP server, reached remotely and signed in by the machine's GitHub account, given to each agent of the machine."
+mcp:
+    - name: github
+      summary: 'Read and act on repositories, issues and pull requests.'
+      url: 'https://api.githubcopilot.com/mcp/'
+      secrets:
+          - { env: GITHUB_PERSONAL_ACCESS_TOKEN, account: github }

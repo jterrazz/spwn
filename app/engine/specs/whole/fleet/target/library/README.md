@@ -14,7 +14,7 @@ Every file names the others by their Library name, `'@spwn/<name>'`, as a file o
 
 ## Plugins
 
-A tool names itself once per package manager under `from:`, and the machine's chain says which one installs it; a pin is a `version:` on the app or on the Machinefile's entry, with `via:` for its manager. A trade's skills are a plugin of skills alone, each taken from its repository at one commit (`repo`, `path`, `ref`), so a machine never reads a moving branch. A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects.
+A tool names itself once per package manager under `from:`, and the machine's chain says which one installs it; a pin is a `version:` on the app or on the Machinefile's entry, with `via:` for its manager. A trade's skills are a plugin of skills alone, each taken from its repository at one commit (`repo`, `path`, `commit`), so a machine never reads a moving branch. A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects.
 
 | Plugin                                                                                       | Gives                                                                         |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |

@@ -19,6 +19,7 @@ plugins:
     - { name: '@spwn/node', via: mise, version: '24.22.2' }
     - '@spwn/agent-browser'
     - '@spwn/developer-skills'
+    - '@spwn/github-mcp'
 settings:
     admin: locked
 checks:
