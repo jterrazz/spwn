@@ -6,7 +6,7 @@ export function simulation(given: string, taken: readonly string[]): readonly st
 // value: what a formula's removal asks Homebrew first, as the user: which formulae and casks the machine holds need
 // the formula it takes (`brew uses --installed`); nothing for every other way.
 export function users(given: string, taken: readonly string[]): readonly string[] {
-    return given === 'formula' && taken.length === 1
+    return given === 'brew' && taken.length === 1
         ? ['brew', 'uses', '--installed', ...taken]
         : [];
 }

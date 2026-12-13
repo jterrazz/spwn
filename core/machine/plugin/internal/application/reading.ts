@@ -1,10 +1,12 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Manifest, Method } from '../../../../plugin/manifest.ts';
+import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnreadable } from '../../contract/modes.ts';
-import { brings, choose, way } from '../domain/method.ts';
-import type { System } from '../domain/method.ts';
+import { brings, managersOf, way } from '../domain/method.ts';
+import type { Method, System } from '../domain/method.ts';
+import { loaded } from './resolving.ts';
+import type { Loaded, Policies } from './resolving.ts';
 import { order } from '../domain/order.ts';
 import { named, quoted } from '../domain/places.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
@@ -76,8 +78,8 @@ export async function heldOf(
     given: string,
     names: readonly string[],
 ): Promise<(name: string) => boolean> {
-    if (given === 'cask' || given === 'formula') {
-        const listed = await machine.run(context, 'brew', 'list', `--${given}`);
+    if (given === 'cask' || given === 'brew') {
+        const listed = await machine.run(context, 'brew', 'list', given === 'brew' ? '--formula' : '--cask');
         const kegs = listed.output.split(/\s+/u);
         return (name) => kegs.includes(name);
     }
@@ -115,38 +117,7 @@ async function allOf(context: Context, library: Library): Promise<Listing> {
     return { read: held, unread };
 }
 
-// value: one plugin as the Library gave it: none held, a failure in reading it or choosing its method, or its
-// manifest with the method chosen and the digest of what the Library gave.
-type Loaded =
-    | { readonly failure: Error; readonly held: boolean }
-    | { readonly found: false }
-    | { readonly manifest: Manifest; readonly method: Method | undefined; readonly source: string };
 
-async function loaded(
-    context: Context,
-    library: Library,
-    name: string,
-    system: System,
-): Promise<Loaded> {
-    let got: Awaited<ReturnType<Library['plugin']>>;
-    try {
-        got = await library.plugin(context, name);
-    } catch (error) {
-        return { failure: errorOf(error), held: false };
-    }
-    const [manifest, found, source] = got;
-    if (!found || manifest === undefined) {
-        return { found: false };
-    }
-    if (manifest.app === undefined) {
-        return { manifest, method: undefined, source };
-    }
-    try {
-        return { manifest, method: choose(name, manifest.app, system), source };
-    } catch (error) {
-        return { failure: errorOf(error), held: true };
-    }
-}
 
 // value: the failures of a reading, said as one: the first, or every one of them joined, the first its cause.
 function joined(failures: readonly Error[]): Error {
@@ -178,12 +149,12 @@ class Walking {
 
 // value: the plugin that gives the way of a method the machine lacks, from the listing once it is read.
 function bringing(
-    one: { readonly method: Method },
+    one: { readonly method: Method; readonly seen: boolean },
     walk: Walk,
     walking: Walking,
 ): readonly string[] {
     const by = way(one.method);
-    if (by === 'script' || by === 'path' || walk.system.ways.includes(by)) {
+    if (one.seen || by === 'script' || walk.system.ways.includes(by)) {
         return [];
     }
     if (walk.all === undefined) {
@@ -221,7 +192,7 @@ function requiresOf(
         const { method } = one;
         const needs = [
             ...(one.manifest.requires ?? []),
-            ...(method === undefined ? [] : bringing({ method }, walk, walking)),
+            ...(method === undefined ? [] : bringing({ method, seen: one.seen ?? false }, walk, walking)),
         ];
         return [walk.requiring ? needs : [], true];
     };
@@ -255,15 +226,24 @@ function chosenOf(
 }
 
 // invariant: the plugins asked, and every one they require, read from the Library in the order they install in, each
-// read once and only when the order reaches it, as the oracle reads them; a plugin's app with no method for the
-// machine's system refuses the whole plan.
+// read once and only when the order reaches it, as the oracle reads them; each app's manager resolved by the policy
+// the plan is asked with and the manager the machine's records installed it by (`resolve`), a manager no file names
+// brought only once the plugins wanted before it bring none; an app no manager can install refuses the whole plan.
 export async function read(
     context: Context,
     handed: Handed,
     machine: Machine,
-    asked: { readonly wanted: readonly string[]; readonly requiring: boolean },
+    asked: {
+        readonly wanted: readonly string[];
+        readonly requiring: boolean;
+        readonly policies?: Policies | undefined;
+    },
 ): Promise<readonly Chosen[]> {
     const system = await systemOf(context, machine, handed.wait);
+    const records = await recordsOf(context, handed, machine).catch((): readonly Install[] => []);
+    const recorded = new Map(
+        records.filter((one) => one.begun !== true).map((one) => [one.plugin, one.way] as const),
+    );
     const loads = new Map<string, Loaded>();
     let all: Error | Listing | undefined;
     for (;;) {
@@ -286,7 +266,20 @@ export async function read(
         if (next === listing) {
             all = await allOf(context, handed.library).catch(errorOf);
         } else {
-            loads.set(next, await loaded(context, handed.library, next, system));
+            const bringers = asked.wanted.flatMap((name) => {
+                const one = loads.get(name);
+                return one !== undefined && 'manifest' in one ? managersOf(one.manifest) : [];
+            });
+            loads.set(
+                next,
+                await loaded(context, handed.library, next, {
+                    machine,
+                    named: bringers,
+                    recorded,
+                    policies: asked.policies,
+                    system,
+                }),
+            );
         }
     }
 }

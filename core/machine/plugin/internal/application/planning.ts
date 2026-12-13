@@ -1,10 +1,11 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { App, Manifest, Method } from '../../../../plugin/manifest.ts';
+import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
-import { way } from '../domain/method.ts';
+import { entries, managersOf, way } from '../domain/method.ts';
+import type { Method } from '../domain/method.ts';
 import { again, begin, removal } from '../domain/record.ts';
 import type { Record } from '../domain/record.ts';
 import { asked, mostBody, names, removes, removesAsRoot } from '../domain/steps.ts';
@@ -16,6 +17,7 @@ import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { heldOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
+import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
 import { bodyOf } from './source.ts';
 
@@ -125,7 +127,11 @@ async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
-    held: { readonly at: Install | undefined; readonly digest: string },
+    held: {
+        readonly at: Install | undefined;
+        readonly digest: string;
+        readonly versions: readonly { readonly name: string; readonly version: string }[];
+    },
 ): Promise<Install | undefined> {
     const by = way(one.method);
     const base = {
@@ -146,7 +152,13 @@ async function begun(
     }
     const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
     const whole = held.at === undefined ? record : again(recordOf(held.at), record);
-    return { ...base, added: whole.added, names: whole.names };
+    const versions = held.versions.filter((each) => whole.names.includes(each.name));
+    return {
+        ...base,
+        added: whole.added,
+        names: whole.names,
+        ...(versions.length === 0 ? {} : { versions }),
+    };
 }
 
 // invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for one whose settled
@@ -177,7 +189,13 @@ async function plannedOne(
     const acts = await actsOf(context, machine, one, { ...against, body, ...marked });
     return [
         acts.map((act) => ({ ...act, ...marked })),
-        await begun(context, machine, one, { at, digest }),
+        await begun(context, machine, one, {
+            at,
+            digest,
+            versions: acts.flatMap((act) =>
+                act.exact === undefined ? [] : [{ name: act.exact.name, version: act.exact.version }],
+            ),
+        }),
     ];
 }
 
@@ -191,7 +209,7 @@ export async function installs(
     context: Context,
     handed: Handed,
     machine: Machine,
-    given: Against & { readonly wanted: readonly string[] },
+    given: Against & { readonly wanted: readonly string[]; readonly policies?: Policies | undefined },
 ): Promise<Planned> {
     return await reading(context, machine, async (lists) => {
         const acts: Act[] = [];
@@ -201,6 +219,7 @@ export async function installs(
         for (const one of await read(context, handed, machine, {
             requiring: true,
             wanted: given.wanted,
+            policies: given.policies,
         })) {
             needed.push(one.name);
             const { app } = one.manifest;
@@ -213,7 +232,7 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
-                for (const each of steps.length > 0 ? (app.installs ?? []) : []) {
+                for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
                 }
             }
@@ -260,7 +279,7 @@ export async function removals(
         await simulated(context, machine, record, taken);
         const manifest = await manifestOf(context, handed.library, name);
         const app = manifest?.app;
-        const asRoot = app !== undefined && removesAsRoot(app, record.way, record.names);
+        const asRoot = app !== undefined && removesAsRoot(app, record.way, record.names, entries(app));
         acts.push(
             ...removes(name, record.way, taken, asRoot).map((step) => ({
                 fetched: false,

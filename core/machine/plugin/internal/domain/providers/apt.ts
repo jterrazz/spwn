@@ -1,0 +1,50 @@
+import { writes } from '../../../../../kernel/step/step.ts';
+import type { Provider } from '../../../contract/provider.ts';
+import { exactly, fields } from './read.ts';
+
+const written = ['/usr', '/etc', '/var/lib/dpkg'];
+
+// value: the version apt holds a name at, when every package `apt-cache show` answers is named that very name: a
+// pattern, apt's mark of an install, an architecture or a release answer one named otherwise, a virtual one none.
+function holds(name: string, output: string): string {
+    const packages = fields(output, 'Package');
+    return packages.every((one) => one === name) ? (fields(output, 'Version')[0] ?? '') : '';
+}
+
+// value: apt, the home manager of a Debian guest: always on it, its installs run as root at the very version the
+// plan named (`<name>=<version>`), and a removal takes the names given alone, never what they pulled in.
+export const apt: Provider = {
+    can: { batch: true, behind: true, root: 'install', versions: 'names' },
+    detect: ['apt-get', '--version'],
+    exact: {
+        asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
+        holds,
+    },
+    home: 'linux',
+    install: ({ pkg, plugin, version }) =>
+        writes(
+            `install ${exactly(pkg, version)} with apt for ${plugin}`,
+            ['apt-get', 'install', '-y', '-qq', `${pkg}=${version}`],
+            ...written,
+        ),
+    key: 'apt',
+    one: 'package',
+    rank: 10,
+    records: true,
+    remove: (pkgs, plugin) => [
+        writes(
+            `remove ${pkgs.join(', ')} with apt for ${plugin}`,
+            ['apt-get', 'remove', '-y', '-qq', ...pkgs],
+            ...written,
+        ),
+    ],
+    runs: { family: 'debian', os: ['linux'] },
+    says: 'apt',
+    update: ({ pkg, plugin, version }) =>
+        writes(
+            `update ${exactly(pkg, version)} with apt for ${plugin}`,
+            ['apt-get', 'install', '-y', '-qq', '--only-upgrade', `${pkg}=${version}`],
+            ...written,
+        ),
+    writes: written,
+};

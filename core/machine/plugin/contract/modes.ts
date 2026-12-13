@@ -24,9 +24,23 @@ export const cycle = new Mode({
 
 export const noMethod = new Mode({
     code: 'plugins.no-method',
-    repair: 'install it on a machine of a system it names, or add a method for this one to its file',
+    repair: 'install it on a machine of a system it names, or name it under `from:` for a manager of this one',
     type: refused,
-    when: 'the app of the plugin has no method for the system of the machine',
+    when: 'the app of the plugin names no manager that installs it on the system of the machine',
+});
+
+export const noManager = new Mode({
+    code: 'plugins.no-manager',
+    repair: 'install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it',
+    type: refused,
+    when: 'every manager that could install the app on this system is denied, absent, or one the plan may not install',
+});
+
+export const pinnedUnavailable = new Mode({
+    code: 'plugins.pinned-unavailable',
+    repair: 'name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out',
+    type: refused,
+    when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
 
 export const noSystem = new Mode({
@@ -157,7 +171,7 @@ export const notInstalled = new Mode({
 
 export const noWay = new Mode({
     code: 'plugins.no-way',
-    repair: 'run `spwn plugins show` on the plugin, then name a manager one of its methods installs by',
+    repair: 'run `spwn plugins show` on the plugin, then name a manager its app names under `from:`',
     type: refused,
-    when: "the plugin's app has no method of that manager for the system of the machine",
+    when: "the plugin's app names no way of that manager for the system of the machine",
 });

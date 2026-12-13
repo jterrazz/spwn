@@ -1,6 +1,6 @@
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Method } from '../../../../plugin/manifest.ts';
+import type { Method } from '../domain/method.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';

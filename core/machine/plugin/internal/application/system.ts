@@ -89,5 +89,5 @@ export async function systemOf(context: Context, machine: Machine, wait: Waiting
         return linux;
     }
     const listed = await probed(context, machine, ['brew', 'list', '--cask'], wait);
-    return { families: [], os: 'macos', ways: listed.exit === 0 ? ['cask', 'formula'] : [] };
+    return { families: [], os: 'macos', ways: listed.exit === 0 ? ['brew', 'cask'] : [] };
 }

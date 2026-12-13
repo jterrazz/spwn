@@ -1,0 +1,64 @@
+import type { Step } from '../../../kernel/step/step.ts';
+
+// value: what a manager can do, which the resolution and the plan read: whether it installs a version it is asked
+// for, the version its archive names now, or only its latest; whether one step takes several names; whether its
+// install runs as root; and whether it can say a newer version exists.
+export type Can = {
+    readonly versions: 'exact' | 'latest' | 'names';
+    readonly batch: boolean;
+    readonly root: 'install' | 'never';
+    readonly behind: boolean;
+};
+
+// value: the systems a manager runs on, by the system and, on Linux, the family it needs.
+export type Runs = {
+    readonly os: readonly ('linux' | 'macos')[];
+    readonly family?: 'debian' | undefined;
+};
+
+// value: how a manager is asked, as the user, whether it holds exactly one package of a name: the words it runs,
+// given the options that say which lists it reads, and how its answer reads as the version it holds that very name
+// at, or none.
+export type Asking = {
+    readonly asks: (name: string, options: readonly string[]) => readonly string[];
+    readonly holds: (name: string, output: string) => string;
+};
+
+// value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, and
+// the names its answer lists.
+export type Globals = {
+    readonly asks: readonly string[];
+    readonly names: (output: string) => readonly string[];
+};
+
+// value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
+export type Exact = {
+    readonly pkg: string;
+    readonly version: string;
+    readonly plugin: string;
+};
+
+// value: a manager, first-party and compiled in, one module per manager listed in one registry (ADR-022). It names
+// itself (`key`, the key of `from:`), says how a sentence names it and one of its packages, where it runs, its rank
+// among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
+// naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
+// holds itself. Its reads are words a machine runs as the user (`detect`, `exact`); its steps are built pure from
+// what those reads answered, so the digest of a plan is stable, and it never runs a write itself.
+export type Provider = {
+    readonly key: string;
+    readonly says: string;
+    readonly one: string;
+    readonly runs: Runs;
+    readonly rank: number;
+    readonly home?: 'linux' | 'macos' | undefined;
+    readonly can: Can;
+    readonly records: boolean;
+    readonly writes: readonly string[];
+    readonly detect: readonly string[];
+    readonly exact?: Asking | undefined;
+    readonly globals?: Globals | undefined;
+    readonly install?: ((asked: Exact) => Step) | undefined;
+    readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
+    readonly update?: ((asked: Exact) => Step) | undefined;
+    readonly remove?: ((pkgs: readonly string[], plugin: string) => readonly Step[]) | undefined;
+};

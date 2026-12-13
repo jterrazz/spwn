@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { App, Method } from '../../../../plugin/manifest.ts';
+import type { App } from '../../../../plugin/manifest.ts';
 import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
@@ -11,8 +11,9 @@ import type {
     UpdateInput,
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
-import { choose, way } from '../domain/method.ts';
-import { installs as installing, manager, names } from '../domain/steps.ts';
+import { entries, fits, way } from '../domain/method.ts';
+import type { Method } from '../domain/method.ts';
+import { installs as installing, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -78,16 +79,8 @@ function methodTo(
     input: MoveInput,
     system: Awaited<ReturnType<typeof systemOf>>,
 ): Method {
-    const fits = (method: Method): boolean => {
-        try {
-            choose(input.plugin, { methods: [method] }, system);
-            return true;
-        } catch {
-            return false;
-        }
-    };
-    const to = app.methods.find(
-        (method) => manager(way(method)) === input.to && names(method).length > 0 && fits(method),
+    const to = entries(app).find(
+        (method) => way(method) === input.to && names(method).length > 0 && fits(method, system),
     );
     if (to === undefined) {
         throw noWay.of(`${input.plugin} by ${input.to}`);
@@ -205,7 +198,7 @@ export class Plugins {
         const chosen = records.filter(
             (record) =>
                 (only.length === 0 || only.includes(record.plugin)) &&
-                (input.manager === '' || manager(record.way) === input.manager),
+                (input.manager === '' || record.way === input.manager),
         );
         const acts = await updatedAll(context, this.#handed, machine, chosen);
         const carried = await run(context, this.#handed, machine, {

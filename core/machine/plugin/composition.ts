@@ -2,15 +2,14 @@ import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { keeps } from '../../extension/filed.ts';
-import { defineKey } from '../../extension/key.ts';
-import type { Key } from '../../extension/key.ts';
+import { defineKey, Key } from '../../extension/key.ts';
+import { refusal, strict } from '../../extension/strict.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
-import { listed } from './internal/application/key.ts';
 import {
     none,
     packsKey,
@@ -19,6 +18,13 @@ import {
     preparePlugins,
     recordedPlugins,
 } from './internal/application/packs.ts';
+import {
+    denyKey,
+    entriesOf,
+    managersDocument,
+    pluginsDocument,
+    preferKey,
+} from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
 import { files } from './internal/infrastructure/library/library.ts';
@@ -70,17 +76,39 @@ const page: NonNullable<Extension['pages']>[number] = {
     title: 'Plugins',
 };
 
-// value: the two keys of a Machinefile the brick gives, one union in order: `packs` waits on `plugins`, and its record
-// keeps the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the core off the API).
+// value: the names of a document of `plugins:`, each entry a name or a pin.
+function namesOf(document: readonly unknown[]): readonly string[] {
+    return entriesOf(document).map((one) => one.name);
+}
+
+// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
+function policyKey(name: string): Key {
+    return defineKey({ name, plan: async () => await Promise.resolve([]), wanted: managersDocument });
+}
+
+// value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
+// `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
+// core off the API); and `prefer` and `deny`, the chain's policy over managers both read (ADR-022). A document of
+// `plugins` is accepted only once each entry reads as a name or a pin.
 function keysOf(handed: Handed): readonly Key[] {
+    const plugins = defineKey({
+        name: pluginsKey,
+        wanted: pluginsDocument,
+        prepare: async (context, machine, document, gone) =>
+            await preparePlugins(context, handed, machine, {
+                gone,
+                wanted: document === undefined ? undefined : namesOf(document),
+            }),
+        items: namesOf,
+    });
     return [
-        defineKey({
-            name: pluginsKey,
-            wanted,
-            prepare: async (context, machine, document, gone) =>
-                await preparePlugins(context, handed, machine, { gone, wanted: document }),
-            items: listed,
+        new Key(plugins, {
+            accepts: (raw) =>
+                plugins.accepts?.(raw) ??
+                refusal(() => (raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)))),
         }),
+        policyKey(preferKey),
+        policyKey(denyKey),
         keeps(
             defineKey({
                 name: packsKey,

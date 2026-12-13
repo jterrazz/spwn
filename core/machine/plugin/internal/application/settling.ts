@@ -62,6 +62,7 @@ function settledRecord(record: Install, added: readonly string[]): Install {
         source: record.source,
         way: record.way,
         ...(record.body === undefined ? {} : { body: record.body }),
+        ...(record.versions === undefined ? {} : { versions: record.versions }),
     };
 }
 

@@ -1,11 +1,10 @@
 import { documentsOf, recording, recordOf } from '../../../../extension/filed.ts';
 import type { Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { listed as names } from '../../contract/documents.ts';
 import { noPack } from '../../contract/modes.ts';
 import { prepare } from './key.ts';
+import { entriesIn, policiesOf } from './pins.ts';
 import type { Asked } from './key.ts';
 import type { Handed } from './reading.ts';
 
@@ -20,7 +19,7 @@ export function none(): readonly string[] {
 
 // value: the plugins a document of either key of this brick names, or the record of `packs` keeps; none for none.
 export function recordedPlugins(raw: string | undefined): readonly string[] {
-    return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, names);
+    return entriesIn(raw).map((one) => one.name);
 }
 
 // value: the names the file a plan is read in gives under one key of this brick; none when it is planned alone.
@@ -59,6 +58,7 @@ export async function preparePlugins(
     const { plan } = await prepare(context, handed, machine, {
         after,
         gone: told.gone,
+        policies: policiesOf(context),
         wanted: told.wanted,
     });
     return plan;
@@ -82,6 +82,7 @@ export async function preparePacks(
     const { dropped, plan } = await prepare(context, handed, machine, {
         before: namesUnder(context, pluginsKey),
         gone: told.gone,
+        policies: policiesOf(context),
         theirs: recordedPlugins(record.get(pluginsKey)),
         wanted,
     });
