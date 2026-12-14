@@ -51,6 +51,7 @@ describe('lines', () => {
             entry(NIGHT + 12 * 60_000, { night: true, what: 'night-a' }),
             entry(NOW - 360_000, { what: 'today' }),
             entry(NIGHT + 40 * 60_000, { night: true, what: 'night-b' }),
+            entry(NIGHT + 2 * 3_600_000, { night: true, what: 'night-c' }),
         ];
 
         // Then - three groups, in that order, each newest first
@@ -58,7 +59,7 @@ describe('lines', () => {
             grouped(lines, NOW).map((group) => [group.title, group.lines.map((one) => one.what)]),
         ).toStrictEqual([
             ['Since last night', ['today']],
-            ['Last night', ['night-b', 'night-a']],
+            ['Last night', ['night-c', 'night-b', 'night-a']],
             ['Earlier', ['before']],
         ]);
     });
