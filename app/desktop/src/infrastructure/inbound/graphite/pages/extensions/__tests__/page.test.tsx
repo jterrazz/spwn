@@ -44,6 +44,27 @@ describe('page', () => {
         ]).toStrictEqual([true, '']);
     });
 
+    test('an extensions list not read yet counts a dash, never zero installed', async () => {
+        // Given - a fleet whose extensions never answer
+        const got = heard();
+        const waiting = { ...fixture(), extensions: () => () => undefined };
+
+        // When - the page is drawn
+        const result = await component.render(
+            drawn(<Page route={{ page: 'extensions' }} />, waiting, got),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+
+        // Then - the head counts a dash and draws no card
+        expect([
+            result.content.text.includes('0 installed'),
+            result.content.text.includes('— installed'),
+            result.html.text.includes('class="ecard'),
+        ]).toStrictEqual([false, true, false]);
+    });
+
     test('a card opens its extension in place of the open one', async () => {
         // Given - the Extensions page
         const got = heard();

@@ -107,7 +107,7 @@ function Cards({
     );
 }
 
-// invariant: each extension is a card that says where it is set; the open one's levels sit below, from All machines
+// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; the open one's levels sit below, from All machines
 // down to each machine, and every change goes through the edit sheet, then Ask.
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
@@ -120,7 +120,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     return (
         <>
             <PageHead
-                sub={`${extensions.length} installed · each one is also a tab on the machines it applies to`}
+                sub={`${held.extensions === undefined ? '—' : held.extensions.length} installed · each one is also a tab on the machines it applies to`}
                 title="Extensions"
             />
             <Cards extensions={extensions} open={open} />
