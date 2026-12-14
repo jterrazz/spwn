@@ -6,7 +6,7 @@ import type { Metric, Span } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { useRead } from '../../shell/context.tsx';
-import { powerOf, Unserved } from './here.tsx';
+import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { valueOf } from './source.tsx';
 import type { Held } from './source.tsx';
@@ -41,18 +41,19 @@ function UsageChart({
     }
     const said = SPANS.find((one) => one[0] === span)?.[1] ?? span;
     const cpu = metric === 'cpu';
+    const gaps = new Set(served.gaps);
     return (
         <Chart
             axis={[
                 `${said.replace(' ', NB)} ago`,
-                `max ${cpu ? percent(100) : gb(served.max)}`,
+                `max ${cpu ? percent(served.max) : gb(served.max)}`,
                 'now',
             ]}
             label={`${cpu ? 'CPU' : 'Memory'} over ${said}`}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
             threshold={cpu ? 80 : served.max * 0.9}
-            values={served.bars}
+            values={served.bars.map((bar, at) => (gaps.has(at) ? null : bar))}
         />
     );
 }
@@ -64,7 +65,8 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         () => fleet.usage(here.spot.id, 'cpu', span),
         [fleet, here.spot.id, span],
     );
-    const first = valueOf(useRead(probe));
+    const probed = useRead(probe);
+    const first = valueOf(probed);
     const power = powerOf(here);
     if (power !== 'on') {
         return (
@@ -73,12 +75,21 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
             />
         );
     }
-    if (first === undefined || isUnserved(first)) {
+    if (probed.kind === 'unread') {
+        return <Unread said={probed.said} />;
+    }
+    if (first === undefined) {
+        return <div aria-busy="true" className="bones" />;
+    }
+    if (isUnserved(first)) {
         return (
             <Unserved
                 sentence={`Usage on ${here.spot.name} is not read yet: no engine call serves its series.`}
             />
         );
+    }
+    if (first.bars.length === 0) {
+        return <Unserved sentence={`No sample of ${here.spot.name} is kept yet.`} />;
     }
     const spans = (
         <div aria-label="Span" className="seg" role="group">
