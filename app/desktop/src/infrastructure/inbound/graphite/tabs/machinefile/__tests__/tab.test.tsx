@@ -1,0 +1,173 @@
+import { button, component, content } from '@jterrazz/test';
+import type { ReactElement } from 'react';
+import { describe, expect, test } from 'vitest';
+
+import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { MachineMachinefile } from '../../../../../../application/fleet/model.ts';
+import type { Follow } from '../../../../../../application/fleet/read.ts';
+import type { Route } from '../../../../../../application/routes/route.ts';
+import { Asked } from '../../../shell/ask.tsx';
+import { Fleeted } from '../../../shell/fleeted.tsx';
+import { Navigated } from '../../../shell/navigation.tsx';
+import { Opened } from '../openers.tsx';
+import type { Openers } from '../openers.tsx';
+import { module } from '../tab.tsx';
+import { fixture, NOW } from './joined.ts';
+
+type Drawn = {
+    readonly asked: Act[];
+    readonly opened: Route[];
+    readonly whys: string[];
+};
+
+function drawn(machine: string, fleet: Fleet = fixture()): { readonly page: ReactElement; readonly seen: Drawn } {
+    const seen: Drawn = { asked: [], opened: [], whys: [] };
+    const ask: Ask = async (act) => {
+        seen.asked.push(act);
+        await Promise.resolve();
+        return undefined;
+    };
+    const openers: Openers = {
+        edit: () => undefined,
+        why: (why) => {
+            seen.whys.push(`${why.machine}:${why.setting}:${why.extension ?? 'machinefile'}`);
+        },
+    };
+    const route: Route = { machine, page: 'machine', tab: 'machinefile' };
+    const page = (
+        <Fleeted.Provider value={{ clock: () => NOW, fleet }}>
+            <Asked.Provider value={ask}>
+                <Navigated.Provider
+                    value={{
+                        filter: () => undefined,
+                        open: (to) => {
+                            seen.opened.push(to);
+                        },
+                        route,
+                        tabs: [],
+                    }}
+                >
+                    <Opened.Provider value={openers}>
+                        <module.Tab machine={machine} />
+                    </Opened.Provider>
+                </Navigated.Provider>
+            </Asked.Provider>
+        </Fleeted.Provider>
+    );
+    return { page, seen };
+}
+
+describe('the Machinefile tab', () => {
+    test('is a core tab of every machine', () => {
+        // Then - it registers itself as the core tab machinefile, on a device and on a machine
+        expect([module.id, module.kind]).toStrictEqual(['machinefile', 'core']);
+        expect(module.applies({ device: true, id: 'mac-mini' }) && module.applies({ device: false, id: 'x' })).toBe(true);
+    });
+
+    test('draws the ring line, unfolds the passing settings of an area and a setting\'s detail', async () => {
+        // Given - the Mac mini's tab
+        const { page } = drawn('mac-mini');
+        const result = await component.render(page, async (visitor) => {
+            // When - the owner unfolds Security, then Free disk
+            await visitor.click(button('4 pass'));
+            await visitor.see(button('FileVault'));
+            await visitor.click(button('Free disk'));
+            await visitor.see(content('Declared at'));
+        });
+
+        // Then - 8/9 checked 2 min ago, the four passing settings shown, the detail of Free disk
+        expect(result.content.text).toContain('8/9');
+        expect(result.content.text).toContain('checked 2\u202Fmin ago');
+        expect(result.content.text).toMatch(/Expected\s*At least 15 %\s*Read\s*14 % free\s*How\s*df -h \//u);
+        expect(result.html.text).toContain('class="ck pass" title="Passed · checked 09:58"');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('Check now and Check again are asked through the confirmation, their command formed from the call', async () => {
+        // Given - the Mac mini's tab
+        const { page, seen } = drawn('mac-mini');
+        await component.render(page, async (visitor) => {
+            // When - the owner presses Check now, then Check again on Free disk
+            await visitor.click(button('Check now'));
+            await visitor.click(button('Free disk'));
+            await visitor.click(button('Check again'));
+        });
+
+        // Then - two confirmations, each with its spwn line
+        expect(seen.asked.map((one) => [one.title, one.command])).toStrictEqual([
+            ['Check mac-mini now?', { line: 'spwn check mac-mini' }],
+            ['Check Free disk again?', { line: 'spwn check mac-mini --only diskfree' }],
+        ]);
+    });
+
+    test('programs that differ draw their versions and choice, and a hand-installed one is kept or removed by asking', async () => {
+        // Given - development-macos
+        const { page, seen } = drawn('development-macos');
+        const result = await component.render(page, async (visitor) => {
+            // When - the owner asks to keep ripgrep, then to remove it
+            await visitor.see(content('2 differences · 2 chosen'));
+            await visitor.click(button('Keep…'));
+            await visitor.click(button('Remove…'));
+        });
+
+        // Then - the choice is drawn, and each act says its command
+        expect(result.html.text).toContain('24.10 <span class="to">→</span> 24.11.1');
+        expect(result.html.text).toContain(
+            '<div aria-label="Node" class="seg" role="group"><button aria-pressed="true" type="button">Apply</button><button aria-pressed="false" type="button">Keep</button></div>',
+        );
+        expect(seen.asked.map((one) => one.command)).toStrictEqual([
+            { line: 'spwn apply development-macos --keep ripgrep' },
+            { line: 'spwn apply development-macos --remove ripgrep' },
+        ]);
+    });
+
+    test('an origin glyph opens the Why popover through the opener it is handed', async () => {
+        // Given - the Mac mini's tab
+        const { page, seen } = drawn('mac-mini');
+        await component.render(page, async (visitor) => {
+            // When - the owner presses the pen of Stays awake and the file of Free disk
+            await visitor.click(button('Changed here'));
+            await visitor.click(button('From its Machinefile'));
+        });
+
+        // Then - the opener is told which setting and where it comes from
+        expect(seen.whys).toStrictEqual(['mac-mini:awake:awake', 'mac-mini:diskfree:machinefile']);
+    });
+
+    test('the technical detail shows the file and opens its Machinefile', async () => {
+        // Given - the Mac mini's tab
+        const { page, seen } = drawn('mac-mini');
+        const result = await component.render(page, async (visitor) => {
+            // When - the owner shows the technical detail and opens its Machinefile
+            await visitor.click(button('Show the technical detail'));
+            await visitor.click(button('Open its Machinefile'));
+        });
+
+        // Then - the file, and the Library page of the Machinefile
+        expect(result.content.text).toContain('diskfree: { run: "df -h /", expect: "At least 15 %" }');
+        expect(seen.opened).toStrictEqual([{ id: 'host', page: 'machinefile' }]);
+    });
+
+    test('says "Checking…" until machinefile.list answers, and asks it once per open', async () => {
+        // Given - a source whose machinefile.list has not answered, counted
+        const asked: string[] = [];
+        const base = fixture();
+        const silent: Follow<MachineMachinefile> = () => () => undefined;
+        const fleet: Fleet = {
+            ...base,
+            machinefile: (machine) => {
+                asked.push(machine);
+                return silent;
+            },
+        };
+        const { page } = drawn('mac-mini', fleet);
+        const result = await component.render(page, async (visitor) => {
+            await visitor.see(content('Checking…'));
+        });
+
+        // Then - the line checking, Check now closed, one read asked
+        expect(result.html.text).toMatch(/<button class="btn sm" disabled="" type="button">Check now<\/button>/u);
+        expect(asked).toStrictEqual(['mac-mini']);
+    });
+});
