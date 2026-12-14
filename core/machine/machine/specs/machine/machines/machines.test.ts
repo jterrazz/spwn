@@ -48,8 +48,9 @@ const pages: readonly Page[] = [
 ];
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, one
-// unplugged, two macOS running beside a third, a Mac whose start is not read locked down, and machines whose start
-// fails unpinned, unreached, crowded or on a shared folder swapped, and one whose make finds its record taken by another before its guest.
+// unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, a Mac whose start
+// is not read locked down, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
+// and one whose make finds its record taken by another before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
     host.changes = [{ name: 'dev', state: 'stopped' }];
@@ -77,12 +78,21 @@ function hosts() {
     ]);
     const lost = new Host({ name: 'dev', state: 'stopped' });
     lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
+    const unfollowing = new Host();
+    unfollowing.images = ['base'];
+    unfollowing.disk = 50;
+    const machinefiles = {
+        follow: async (_context: Context, machine: string) =>
+            await Promise.reject(new Error(`${machine} could not be opened`)),
+        resolved: async () => await Promise.resolve(new Map<string, string>()),
+    };
     return {
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
         onLost: over(lost, pages).calls,
         onMacs: over(macs, pages).calls,
         onUnkept: over(unkept, pages).calls,
+        onUnfollowed: over(unfollowing, pages, { machinefiles }).calls,
         onUnlocked: over(locked, pages).calls,
     };
 }
@@ -142,6 +152,7 @@ const lines = [
     `machines.create | machine.bad-name | onHost | machines create ${long} --image base | 2 |  | machine.bad-name: ${long}`,
     'machines.create | machine.this-mac | onHost | machines create thismac --image base | 2 |  | machine.this-mac: thismac',
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
+    'machines.create | machine.unfollowed | onUnfollowed | machines create box --image base --from keep.yaml | 1 |  | machine.unfollowed: box was made, and follows no keep.yaml: box could not be opened',
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
     'machines.create | machine.bad-size | onHost | machines create box --image base --memory 8X | 2 |  | machine.bad-size: 8X',
     'machines.create | machine.bad-mount | onHost | machines create box --image base --mount .ssh | 2 |  | machine.bad-mount: .ssh',

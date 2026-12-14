@@ -158,6 +158,36 @@ describe('instance', () => {
         expect([refused.startsWith('machine.host-failed'), host.orders]).toStrictEqual([true, []]);
     });
 
+    // invariant: a follow refused once the machine is made leaves the machine made, and the refusal names the machine
+    // and the file it does not follow, with why.
+    test('a follow refused after the create leaves the machine made, and its error names the machine', async () => {
+        // Given - a host and a file whose follow is refused, as when the machine made cannot be opened
+        const host = new Ordered();
+        const read = {
+            ...files({ '@fleet/keep-linux-dev': linuxDev }),
+            follow: async () => {
+                await Promise.reject(new Error('dev could not be opened'));
+            },
+        };
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - a machine is made from it
+        let refused = '';
+        try {
+            await instance(machines, read, context, asked({ from: '@fleet/keep-linux-dev' }));
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - the machine was made and is kept, and the error says so by its name
+        const { machines: kept } = await machines.list(context, {});
+        expect([refused, host.orders.length, kept.map((one) => one.id)]).toStrictEqual([
+            'machine.unfollowed: dev was made, and follows no @fleet/keep-linux-dev: dev could not be opened',
+            1,
+            ['dev'],
+        ]);
+    });
+
     // invariant: `image:` and `size:` are keys of a Machinefile this brick owns (K7): each plans nothing, and refuses a
     // document that is no image's name or no size.
     test('the keys image and size plan nothing and refuse what is no image or no size', async () => {

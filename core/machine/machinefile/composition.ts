@@ -22,9 +22,11 @@ import {
     validate,
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
+import { followable } from './internal/application/followable.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
+import { ownersOf } from './internal/application/planning.ts';
 import { imaging, projectOf, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
@@ -182,9 +184,10 @@ export function baked(
 }
 
 // value: what a create `--from` a file is handed (ADR-029, I1), over what an image build is handed, read as `compose`
-// reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read; and the
-// file followed by the machine once made, as `machinefile follow` follows it, through the handle `open` answers, the
-// hour of its nightly update left as the machine had it.
+// reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
+// refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
+// made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
+// the machine had it.
 function instancing(given: Bake): {
     readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
     readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
@@ -197,7 +200,8 @@ function instancing(given: Bake): {
             const input = { machinefile: file, nightly: null, 'no-nightly': '' };
             await machinefiles.follow(context, opened, input);
         },
-        resolved: async (context, file) => await machinefiles.resolved(context, file),
+        resolved: async (context, file) =>
+            followable(await machinefiles.resolved(context, file), ownersOf(given.keys)),
     };
 }
 
