@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'vitest';
+
+import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
+import { engineFleet } from '../fleet.ts';
+import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
+
+const SHOWN = {
+    cpus: 8,
+    id: 'm1',
+    memory: 16_384,
+    name: 'development-linux',
+    pages: [],
+    state: 'running',
+};
+
+const PAIRED = {
+    broken: [],
+    changed: false,
+    devices: [
+        {
+            channels: [],
+            fingerprint: 'SHA256:x',
+            name: 'macbook-pro',
+            paired: '2026-12-01T00:00:00Z',
+        },
+    ],
+    fingerprint: 'SHA256:y',
+    unchecked: false,
+};
+
+describe('devices', () => {
+    test('this device carries the machines the watch tells, each completed once by machines.show', () => {
+        // Given - an engine whose watch tells the fleet
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+
+        // When - the watch tells one document, then machines.show answers the first machine
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.show')[0]?.tell(line({ answer: SHOWN }));
+
+        // Then - this device, and its machines with what the engine served
+        const [here] = valueOf(last(reads));
+        const machines = servedOf(here?.machines) ?? [];
+        expect([here?.id, here?.name, here?.local]).toStrictEqual(['this-mac', 'Mac mini', true]);
+        expect(
+            machines.map((m) => [
+                m.id,
+                m.name,
+                m.power,
+                servedOf(m.disk),
+                servedOf(m.life),
+                servedOf(m.memory),
+                servedOf(m.cpus),
+            ]),
+        ).toStrictEqual([
+            ['m1', 'development-linux', 'running', 120, 'kept', 16, 8],
+            ['m2', 'tmp-bench4', 'stopped', undefined, 'temporary', undefined, undefined],
+        ]);
+        expect(engine.of('machines.show').map(({ input }) => input)).toStrictEqual([
+            { name: 'm1' },
+            { name: 'm2' },
+        ]);
+        expect([isUnserved(machines[0]?.agent), isUnserved(machines[0]?.cpu)]).toStrictEqual([
+            true,
+            true,
+        ]);
+    });
+
+    test('a paired device of devices.list is drawn with its machines unserved', () => {
+        // Given - an engine whose watch tells the fleet
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+
+        // When - devices.list answers one paired device
+        engine.of('devices.list')[0]?.tell(line({ answer: PAIRED }));
+
+        // Then - the paired device, with its machines and its reach unserved
+        const [, paired] = valueOf(last(reads));
+        expect([
+            paired?.name,
+            paired?.local,
+            isUnserved(paired?.machines),
+            isUnserved(paired?.reach),
+        ]).toStrictEqual(['macbook-pro', false, true, true]);
+    });
+
+    test('a watch that breaks after it told keeps the devices, said kept; one never told says why', () => {
+        // Given - two engines, one that told the fleet
+        const told = holding();
+        const never = holding();
+        const keptReads = heard(engineFleet({ timer: clock(), transport: told.transport }).devices);
+        const unreadReads = heard(
+            engineFleet({ timer: clock(), transport: never.transport }).devices,
+        );
+        told.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+
+        // When - both go absent
+        told.of('machines.watch')[0]?.tell(ABSENT);
+        never.of('machines.watch')[0]?.tell(ABSENT);
+
+        // Then - kept, and unread with the window's words for an absent engine
+        expect(last(keptReads)).toMatchObject({ kept: true, kind: 'read' });
+        expect(last(unreadReads)).toStrictEqual({ kind: 'unread', said: 'no engine answers' });
+    });
+
+    test("a refusal of the watch is said in the engine's words", () => {
+        // Given - an engine that refuses the watch
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+
+        // When - it refuses
+        engine
+            .of('machines.watch')[0]
+            ?.tell(
+                line({ failure: { code: 'machine.host-failed', when: 'the host is unplugged' } }),
+            );
+
+        // Then - its sentence
+        expect(last(reads)).toStrictEqual({ kind: 'unread', said: 'the host is unplugged' });
+    });
+
+    test('a fleet document this desktop cannot read is unread, never a guess', () => {
+        // Given - an engine that tells a machine with no id
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+
+        // When - it tells it
+        engine
+            .of('machines.watch')[0]
+            ?.tell(line({ each: { machines: [{ name: 'x', state: 'running' }] } }));
+
+        // Then - unread
+        expect(last(reads)?.kind).toBe('unread');
+    });
+});
