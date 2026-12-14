@@ -93,14 +93,24 @@ const SIGN_IN: State['decided'] = [
 // value: an act carried out begins an operation on the open machine, whose dot in the sidebar turns busy.
 const BEGUN = '.nl .ni.child[aria-current=page] .dot[data-tone=busy]';
 
+// value: the ⋯ menu F6 A of a machine's header: its box and its items.
+const MENU_PARTS: readonly Part[] = [
+    ['menu', '#ovl .mmenu', '#ovl .mmenu'],
+    ['item', '#ovl .mmenu [role=menuitem]', '#ovl .mmenu [role=menuitem]'],
+];
+
 type Asked = {
     readonly id: string;
     readonly keys?: State['keys'];
     readonly machine: string;
-    readonly row: string;
+    readonly press?: readonly string[];
+    readonly row?: string;
 };
 
-function confirmation({ id, keys, machine, row }: Asked): State {
+// value: the button a machine's or a device's header opens its ⋯ menu with, named as both sides name it.
+const more = (name: string): string => `More actions for ${name}`;
+
+function confirmation({ id, keys, machine, press, row }: Asked): State {
     return {
         counted: SAID,
         decided: [],
@@ -110,15 +120,15 @@ function confirmation({ id, keys, machine, row }: Asked): State {
         lot: 'overlays',
         over: '#ovl',
         parts: CONFIRM_PARTS,
-        press: [FIND, row],
+        press: press ?? [FIND, row ?? ''],
         route: `#/machine/${machine}/overview`,
         widths: [1440, 390],
     };
 }
 
-// invariant: each confirmation of the v9 proof that the built shell can open is opened as a visitor opens it, from the
-// invariant: palette on its machine's route; Check now, Try now and Back up are opened from pages the page lots draw
-// invariant: (a device, a machine's header), and are measured once those land.
+// invariant: each confirmation of the v9 proof that the built shell can open is opened as a visitor opens it: from the
+// invariant: palette on its machine's route, or from the ⋯ of its machine's or device's header; Check now and Back up
+// invariant: are opened from tabs the page lots draw, and are measured once those land.
 export const STATES: readonly State[] = [
     confirmation({
         id: 'stop',
@@ -144,6 +154,28 @@ export const STATES: readonly State[] = [
         machine: 'tmp-bench4',
         row: 'Delete tmp-bench4…',
     }),
+    confirmation({
+        id: 'stop-menu',
+        keys: { done: BEGUN, verb: 'Stop' },
+        machine: 'development-linux',
+        press: [more('development-linux'), 'Stop…'],
+    }),
+    confirmation({
+        id: 'retry',
+        machine: 'mac-mini-old',
+        press: [more('Mac mini (old)'), 'Try again now…'],
+    }),
+    {
+        decided: [],
+        demo: '/machine/development-linux/overview',
+        id: 'menu',
+        lot: 'overlays',
+        over: '#ovl',
+        parts: MENU_PARTS,
+        press: [more('development-linux')],
+        route: '#/machine/development-linux/overview',
+        widths: [1440, 390],
+    },
     {
         counted: { inside: '#ovl .sheet', most: 90 },
         decided: [
