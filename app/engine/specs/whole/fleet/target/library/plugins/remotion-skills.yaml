@@ -5,19 +5,16 @@ requires:
 skills:
     - name: remotion-best-practices
       summary: 'Write a Remotion video the way its makers do.'
-      from:
-          repo: remotion-dev/skills
-          path: skills/remotion-best-practices
-          commit: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+      repo: remotion-dev/skills
+      path: skills/remotion-best-practices
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
     - name: remotion-render
       summary: 'Render a Remotion composition to a file.'
-      from:
-          repo: remotion-dev/skills
-          path: skills/remotion-render
-          commit: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+      repo: remotion-dev/skills
+      path: skills/remotion-render
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
     - name: remotion-captions
       summary: 'Add and style captions in a Remotion video.'
-      from:
-          repo: remotion-dev/skills
-          path: skills/remotion-captions
-          commit: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+      repo: remotion-dev/skills
+      path: skills/remotion-captions
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd

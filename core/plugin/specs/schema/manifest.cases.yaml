@@ -39,10 +39,9 @@
       - 'skills one'
       - 'skills.name accepted'
       - 'skills.summary accepted'
-      - 'skills.from accepted'
-      - 'skills.from.repo accepted'
-      - 'skills.from.path accepted'
-      - 'skills.from.commit accepted'
+      - 'skills.repo accepted'
+      - 'skills.path accepted'
+      - 'skills.ref accepted'
       - 'mcp absent'
       - 'service absent'
   given: |
@@ -68,10 +67,9 @@
       skills:
           - name: editor
             summary: 'Use the editor.'
-            from:
-                repo: acme/editor-skill
-                path: skills/editor
-                commit: 0123456789abcdef0123456789abcdef01234567
+            repo: acme/editor-skill
+            path: skills/editor
+            ref: 0123456789abcdef0123456789abcdef01234567
 - does: 'a service alone, with the cookies that sign it in'
   proves:
       - 'service accepted'
@@ -812,214 +810,6 @@
           from: {cask: tool}
       manager: {keys: brew}
   says: ['5:17: `manager.keys` is text, where a list is expected']
-- does: 'MCP servers: a package of npm with its words and its secret, one of PyPI, and a remote one'
-  proves:
-      - 'mcp accepted'
-      - 'mcp.name accepted'
-      - 'mcp.summary accepted'
-      - 'mcp.npm accepted'
-      - 'mcp.uvx accepted'
-      - 'mcp.url accepted'
-      - 'mcp.args accepted'
-      - 'mcp.args one'
-      - 'mcp.secrets accepted'
-      - 'mcp.secrets one'
-      - 'mcp.secrets.env accepted'
-      - 'mcp.secrets.account accepted'
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - name: browser
-            summary: 'A browser.'
-            npm: '@acme/browser-mcp@1.2.3'
-            args: [--headless]
-            secrets:
-                - {env: ACME_TOKEN, account: acme}
-          - name: fetch
-            summary: 'Fetch.'
-            uvx: 'mcp-server-fetch@2025.4.7'
-          - name: hub
-            summary: 'Hub.'
-            url: 'https://hub.example/mcp/'
-- does: 'one MCP server alone'
-  proves: ['mcp one', 'mcp.npm absent', 'mcp.url absent', 'mcp.args absent', 'mcp.secrets absent']
-  given: |
-      kind: plugin
-      summary: 'A server.'
-      mcp:
-          - {name: fetch, summary: 'Fetch.', uvx: 'mcp-server-fetch@2025.4.7'}
-- does: 'MCP servers written as a map, as an empty list, and a server with a key it does not have'
-  proves: ['mcp wrong-type']
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp: {name: fetch}
-  says: ['3:6: `mcp` is a map of keys, where a list is expected']
-- does: 'an empty list of MCP servers'
-  proves: ['mcp empty']
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      settings:
-          - {name: zone, summary: 'The zone.'}
-      mcp: []
-- does: 'a server with a key it does not have'
-  proves: ['mcp unknown-key']
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {name: fetch, summary: 'Fetch.', uvx: 'mcp-server-fetch@2025.4.7', port: 80}
-  says: ['4:74: `mcp[0].port` is no key of a server']
-- does: 'a server started from nothing, and one started two ways'
-  proves: ['mcp none.way', 'mcp two.way']
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {name: one, summary: 'One.'}
-          - {name: two, summary: 'Two.', npm: 'two@1.0.0', url: 'https://two.example/'}
-  says:
-      [
-          '4:7: `mcp[0]` is started from an `npm` or a `uvx` package, or reached at a `url`, and it has none',
-          '5:54: `mcp[1]` is started from an `npm` or a `uvx` package, or reached at a `url`, and it has `npm` and `url`',
-      ]
-- does: 'a remote server given words, and one handed two secrets'
-  proves: ['mcp rule.args-started', 'mcp rule.one-bearer']
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {name: one, summary: 'One.', url: 'https://one.example/', args: [x]}
-          - name: two
-            summary: 'Two.'
-            url: 'https://two.example/'
-            secrets:
-                - {env: A, account: a}
-                - {env: B, account: b}
-  says:
-      [
-          '4:65: a remote server is started by nobody here, so it takes no `args`',
-          '8:7: a remote server is handed one secret, as its bearer token',
-      ]
-- does: 'a server with no name, no summary, and names that do not fit'
-  proves:
-      - 'mcp.name missing'
-      - 'mcp.summary missing'
-      - 'mcp.name does-not-fit'
-      - 'mcp.npm does-not-fit'
-      - 'mcp.uvx does-not-fit'
-      - 'mcp.url does-not-fit'
-      - 'mcp.summary empty-text'
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {summary: 'One.', npm: 'one@1.0.0'}
-          - {name: two, npm: 'two@1.0.0'}
-          - {name: Three, summary: 'Three.', npm: 'three@latest'}
-          - {name: four, summary: 'Four.', uvx: 'four'}
-          - {name: five, summary: 'Five.', url: 'http://user@five.example/'}
-          - {name: six, summary: '', npm: 'six@1.0.0'}
-  says:
-      [
-          '4:7: `mcp[0]` has no `name`',
-          '5:7: `mcp[1]` has no `summary`',
-          '6:14: `mcp[2].name` is not lowercase letters, digits and dashes',
-          '6:45: `mcp[2].npm` is not a package of npm at its exact version, as `name@1.2.3` or `@scope/name@1.2.3`',
-          '7:43: `mcp[3].uvx` is not a package of PyPI at its exact version, as `name@1.2.3`',
-          '8:43: `mcp[4].url` is not an address over https, with no user before its host',
-          '9:28: `mcp[5].summary` is empty',
-      ]
-- does: 'the keys of a server written as lists, and its words and secrets as text'
-  proves:
-      - 'mcp.name wrong-type'
-      - 'mcp.summary wrong-type'
-      - 'mcp.npm wrong-type'
-      - 'mcp.uvx wrong-type'
-      - 'mcp.url wrong-type'
-      - 'mcp.args wrong-type'
-      - 'mcp.secrets wrong-type'
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {name: [a], summary: 'A.', npm: 'a@1.0.0'}
-          - {name: b, summary: [b], npm: 'b@1.0.0'}
-          - {name: c, summary: 'C.', npm: [c]}
-          - {name: d, summary: 'D.', uvx: [d]}
-          - {name: e, summary: 'E.', url: [e]}
-          - {name: f, summary: 'F.', npm: 'f@1.0.0', args: x}
-          - {name: g, summary: 'G.', npm: 'g@1.0.0', secrets: x}
-  says:
-      [
-          '4:14: `mcp[0].name` is a list, where text is expected',
-          '5:26: `mcp[1].summary` is a list, where text is expected',
-          '6:37: `mcp[2].npm` is a list, where text is expected',
-          '7:37: `mcp[3].uvx` is a list, where text is expected',
-          '8:37: `mcp[4].url` is a list, where text is expected',
-          '9:54: `mcp[5].args` is text, where a list is expected',
-          '10:57: `mcp[6].secrets` is text, where a list is expected',
-      ]
-- does: 'words of a server that are empty, and secrets that are empty, unknown or unfit'
-  proves:
-      - 'mcp.args empty-text'
-      - 'mcp.secrets too-few'
-      - 'mcp.secrets unknown-key'
-      - 'mcp.secrets.env missing'
-      - 'mcp.secrets.account missing'
-      - 'mcp.secrets.env does-not-fit'
-      - 'mcp.secrets.account does-not-fit'
-      - 'mcp.secrets.env wrong-type'
-      - 'mcp.secrets.account wrong-type'
-  given: |
-      kind: plugin
-      summary: 'Servers.'
-      mcp:
-          - {name: b, summary: 'B.', npm: 'b@1.0.0', args: ['']}
-          - {name: c, summary: 'C.', npm: 'c@1.0.0', secrets: []}
-          - {name: d, summary: 'D.', npm: 'd@1.0.0', secrets: [{env: D, account: d, value: x}]}
-          - {name: e, summary: 'E.', npm: 'e@1.0.0', secrets: [{account: e}]}
-          - {name: f, summary: 'F.', npm: 'f@1.0.0', secrets: [{env: F}]}
-          - {name: g, summary: 'G.', npm: 'g@1.0.0', secrets: [{env: lower, account: G}]}
-          - {name: h, summary: 'H.', npm: 'h@1.0.0', secrets: [{env: [H], account: [h]}]}
-  says:
-      [
-          '4:55: `mcp[0].args[0]` is empty',
-          '5:57: `mcp[1].secrets` holds 0, and it holds at least 1',
-          '6:79: `mcp[2].secrets[0].value` is no key of a secret',
-          '7:58: `mcp[3].secrets[0]` has no `env`',
-          '8:58: `mcp[4].secrets[0]` has no `account`',
-          '9:64: `mcp[5].secrets[0].env` is not a variable of the environment, in capitals, digits and `_`',
-          '9:80: `mcp[5].secrets[0].account` is not lowercase letters, digits and dashes',
-          '10:64: `mcp[6].secrets[0].env` is a list, where text is expected',
-          '10:78: `mcp[6].secrets[0].account` is a list, where text is expected',
-      ]
-- does: 'a skill taken from a folder and a commit that do not fit, or that are missing'
-  proves:
-      - 'skills.from.path does-not-fit'
-      - 'skills.from.commit does-not-fit'
-      - 'skills.from.path missing'
-      - 'skills.from.commit missing'
-      - 'skills.from.path wrong-type'
-      - 'skills.from.commit wrong-type'
-  given: |
-      kind: plugin
-      summary: 'Skills.'
-      skills:
-          - {name: a, summary: 'A.', from: {repo: acme/a, path: '/abs', commit: main}}
-          - {name: b, summary: 'B.', from: {repo: acme/b}}
-          - {name: c, summary: 'C.', from: {repo: acme/c, path: [c], commit: [c]}}
-  says:
-      [
-          '4:59: `skills[0].from.path` is not a folder of the repository, from its root, as `skills/<name>`',
-          '4:75: `skills[0].from.commit` is not the full id of a commit, 40 hexadecimal digits',
-          '5:38: `skills[1].from` has no `path`',
-          '5:38: `skills[1].from` has no `commit`',
-          '6:59: `skills[2].from.path` is a list, where text is expected',
-          '6:72: `skills[2].from.commit` is a list, where text is expected',
-      ]
 - does: 'a summary written as a list'
   proves: ['summary wrong-type']
   given: |
@@ -1054,11 +844,121 @@
       settings:
           - {name: zone, summary: 'The zone.'}
   says: ['1:1: it has no summary']
-- does: 'a remote server alone, and a package of npm given no words'
-  proves: ['mcp.uvx absent', 'mcp.args empty']
+- does: 'MCP servers read from a file of the plugin, each variable given by an account'
+  proves:
+      - 'mcp accepted'
+      - 'mcp.from accepted'
+      - 'mcp.accounts accepted'
+      - 'mcp.accounts one'
   given: |
       kind: plugin
       summary: 'Servers.'
       mcp:
-          - {name: hub, summary: 'Hub.', url: 'https://hub.example/mcp/'}
-          - {name: lore, summary: 'Lore.', npm: 'lore@1.0.0', args: []}
+          from: mcp.json
+          accounts:
+              GITHUB_TOKEN: github
+- does: 'MCP servers that name no account, and a file whose servers ask none'
+  proves: ['mcp.accounts absent', 'skills.repo absent', 'skills.path absent', 'skills.ref absent']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+      mcp:
+          from: mcp.json
+- does: 'MCP servers with an empty map of accounts'
+  proves: ['mcp.accounts empty']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: mcp.json, accounts: {}}
+- does: 'MCP servers written as a list'
+  proves: ['mcp wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: [mcp.json]
+  says: ['3:6: `mcp` is a list, where a map of keys is expected']
+- does: 'MCP servers with a key they do not have, and no file'
+  proves: ['mcp unknown-key', 'mcp.from missing']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {servers: [lore]}
+  says: ['3:6: `mcp` has no `from`', '3:7: `mcp.servers` is no key of MCP servers']
+- does: 'MCP servers whose file is empty or a list, and whose accounts are a list'
+  proves: ['mcp.from empty-text', 'mcp.accounts wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: '', accounts: [github]}
+      skills:
+          - {name: lore, summary: 'Lore.'}
+  says:
+      [
+          '3:13: `mcp.from` is empty',
+          '3:27: `mcp.accounts` is a list, where a map of keys is expected',
+      ]
+- does: 'MCP servers whose file is a list'
+  proves: ['mcp.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: [mcp.json]}
+  says: ['3:13: `mcp.from` is a list, where text is expected']
+- does: 'accounts given to a variable that is not one, and an account that is not a name'
+  proves: ['mcp.accounts does-not-fit']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp:
+          from: mcp.json
+          accounts:
+              github_token: github
+              TOKEN: Git Hub
+  says:
+      [
+          '6:9: `mcp.accounts` names `github_token`, which is not a variable of the environment, in capitals, digits and `_`',
+          '7:16: `mcp.accounts[1]` is not lowercase letters, digits and dashes',
+      ]
+- does: 'a skill whose folder and commit do not fit, or are lists'
+  proves:
+      - 'skills.path does-not-fit'
+      - 'skills.ref does-not-fit'
+      - 'skills.repo does-not-fit'
+      - 'skills.path wrong-type'
+      - 'skills.ref wrong-type'
+      - 'skills.repo wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: '/abs', ref: main}
+          - {name: b, summary: 'B.', repo: [b], path: [b], ref: [b]}
+          - {name: c, summary: 'C.', repo: 'not a repo', path: c, ref: 0123456789abcdef0123456789abcdef01234567}
+  says:
+      [
+          '4:52: `skills[0].path` is not a folder of the repository, from its root, as `skills/<name>`',
+          '4:65: `skills[0].ref` is not the full id of a commit, 40 hexadecimal digits',
+          '5:38: `skills[1].repo` is a list, where text is expected',
+          '5:49: `skills[1].path` is a list, where text is expected',
+          '5:59: `skills[1].ref` is a list, where text is expected',
+          '6:38: `skills[2].repo` is not a repository, as `owner/name`',
+      ]
+- does: 'a skill that names a repository and no commit'
+  proves: ['skills rule.one-source']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: skills/a}
+  says: ['4:32: a skill taken from a repository names its `repo`, its `path` and its `ref` together']
+- does: 'a plugin that names one skill twice'
+  proves: ['. rule.skills-once']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.'}
+          - {name: a, summary: 'A again.'}
+  says: ['3:1: it names the skill a twice: a plugin gives a skill once']

@@ -12,9 +12,12 @@ import {
     later,
     loreNotes,
     loreSteps,
+    mcp,
     noRoot,
+    npx,
     prepared,
     served,
+    skill,
     skilled,
     sumOf,
     writing,
@@ -28,7 +31,7 @@ describe('left', () => {
     // nothing runs; the word given to the day's apply carries it (DECISIONS of 2026-12-10, FLEET-CONSENT).
     test('a skill at another commit and a changed server run only on the word given', async () => {
         // Given - a skill Spwn placed at an older commit, and a server it wrote with another version, in both agents
-        const both = `${skilled(commit)}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const both = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
         const machine = dev(both);
         const older = { args: ['-y', 'lore-mcp@1.0.0'], command: 'npx', type: 'stdio' };
         machine.homeFiles.set('.claude/skills/lore', null);
@@ -76,19 +79,19 @@ describe('left', () => {
         [
             'an MCP-only plugin whose file gains a server',
             served(false),
-            `${served(false)}    - name: more\n      summary: 'More.'\n      npm: 'more-mcp@2.0.0'\n`,
+            `kind: plugin\nsummary: 'Lore.'\n${mcp({ lore: npx('lore-mcp@1.2.3'), more: npx('more-mcp@2.0.0') })}`,
             ['more', 'lore'],
         ],
         [
             'an MCP-only plugin whose server now runs another package under another name',
             served(false),
-            "kind: plugin\nsummary: 'Lore.'\nmcp:\n    - name: other\n      summary: 'Other.'\n      npm: 'other@1.0.0'\n",
+            `kind: plugin\nsummary: 'Lore.'\n${mcp({ other: npx('other@1.0.0') })}`,
             ['other'],
         ],
         [
             'a plugin of skills alone whose file gains a skill',
             skilled(commit),
-            `${skilled(commit)}    - name: more\n      summary: 'More.'\n      from:\n          repo: someone/more\n          path: skills/more\n          commit: ${later}\n`,
+            `${skilled(commit)}${skill('more', later)}`,
             [],
         ],
     ])(
@@ -202,7 +205,7 @@ describe('left', () => {
         ],
     ])('%s takes back what Spwn placed of it alone', async (_what, then) => {
         // Given - the skill and the server carried for both agents beside the owner's own skill, entry and table
-        const both = `${skilled(commit)}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const both = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
         const machine = dev(both);
         const his = 'model = "o9"\n[mcp_servers.mine]\ncommand = "his"\n';
         machine.homeFiles.set('.claude.json', '{"mcpServers":{"mine":{"command":"his"}}}');
@@ -256,7 +259,7 @@ describe('left', () => {
     test('a plugin kept in the file whose file dropped every item is taken back on the word', async () => {
         // Given - an app with a skill and a server carried for both agents beside the owner's own skill, entry and table
         const app = agent('lore');
-        const both = `${app}${skilled(commit).slice(skilled(commit).indexOf('skills:'))}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const both = `${app}${skilled(commit).slice(skilled(commit).indexOf('skills:'))}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
         const machine = dev(both);
         machine.held.add('command:lore');
         const his = 'model = "o9"\n[mcp_servers.mine]\ncommand = "his"\n';

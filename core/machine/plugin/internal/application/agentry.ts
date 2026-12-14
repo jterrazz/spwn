@@ -1,9 +1,11 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Manifest, Skill } from '../../../../plugin/manifest.ts';
+import { sourceOf } from '../../../../plugin/contents.ts';
+import type { Manifest, Skill, Source } from '../../../../plugin/manifest.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import {
+    elsewhere,
     isSaid,
     markLine,
     markOf,
@@ -15,12 +17,13 @@ import {
     sameOwner,
     says,
     skillMark,
-    unplacesSkill,
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import { ledgerOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
-import { goneOf, leftBehind, ownedOf, takesServer } from './owning.ts';
+import { heldElsewhere, heldOf } from './holders.ts';
+import type { Held } from './holders.ts';
+import { goneOf, leftBehind, ownedOf } from './owning.ts';
 import { serverSteps } from './serving.ts';
 
 // value: what the home holds at a path asked: a file and its text, a folder, or nothing.
@@ -107,14 +110,42 @@ export function pathsOf(
     return paths;
 }
 
+// value: the steps of a skill whose folder holds Spwn's mark: none when it holds this commit from this plugin and
+// sum, or names another plugin of the plan; otherwise its placing again, a change of what Spwn placed, marked so.
+function remarked(
+    owner: Owner,
+    from: Source,
+    mark: { readonly text: string; readonly plan: ReadonlySet<string> },
+    placed: () => readonly Given[],
+): readonly Given[] {
+    const read = markRead(mark.text);
+    if (
+        (read.holds === markOf(from) && sameOwner(read.owner, owner)) ||
+        elsewhere(read.owner, owner.plugin, mark.plan)
+    ) {
+        return [];
+    }
+    return placed().map((given) =>
+        isSaid(given.step)
+            ? given
+            : { changed: markLine(from, owner), step: replacing(given.step) },
+    );
+}
+
 // invariant: a skill is placed for an agent where its folder is absent or holds Spwn's mark of another commit or
 // another plugin or sum, the latter a change of what Spwn placed, marked so; one that holds the mark of this commit,
-// plugin and sum plans nothing; a folder without the mark is the owner's, left, and the plan says so. A skill the
-// plugin holds itself, with no `from`, is placed by nothing yet, and the plan says so; so is one a machine without
-// `git` would have to fetch.
-function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): readonly Given[] {
+// plugin and sum plans nothing, and so does one whose mark names another plugin of the plan, which is that plugin's; a
+// folder without the mark is the owner's, left, and the plan says so. A skill that names no repository is placed by
+// nothing yet, and the plan says so; so is one a machine without `git` would have to fetch.
+function skillSteps(
+    owner: Owner,
+    agent: Agent,
+    skill: Skill,
+    seen: { readonly home: Home; readonly plan: ReadonlySet<string> },
+): readonly Given[] {
     const { plugin } = owner;
-    const { from } = skill;
+    const { home } = seen;
+    const from = sourceOf(skill);
     if (from === undefined) {
         return [
             plain(
@@ -140,15 +171,7 @@ function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): reado
                   ),
               ];
     if (mark?.kind === 'file') {
-        const read = markRead(mark.text);
-        if (read.holds === markOf(from) && sameOwner(read.owner, owner)) {
-            return [];
-        }
-        return placed().map((given) =>
-            isSaid(given.step)
-                ? given
-                : { changed: markLine(from, owner), step: replacing(given.step) },
-        );
+        return remarked(owner, from, { plan: seen.plan, text: mark.text }, placed);
     }
     if (folder !== undefined && folder.kind !== 'none') {
         return [
@@ -168,7 +191,8 @@ function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): reado
 // serve yet that a plugin provides gets none of them, and the plan says so. What Spwn placed of the plugin that its file
 // no longer gives, a skill or a server dropped or renamed, is taken back. A plugin of which an item on the machine says
 // another sum changed since it was placed: every step it plans then writes what its file changed, so each is marked
-// with its sum now, and runs only on the word given to the day's apply (DECISIONS of 2026-12-10, FLEET-CONSENT).
+// with its sum now, and runs only on the word given to the day's apply (DECISIONS of 2026-12-10, FLEET-CONSENT). A
+// skill or a server another plugin of the plan holds is placed by that one alone, and the plan says so once.
 export function agentSteps(
     owner: Owner,
     manifest: Manifest,
@@ -177,20 +201,30 @@ export function agentSteps(
         readonly unserved: readonly string[];
         readonly home: Home;
         readonly accounts: ReadonlySet<string>;
+        readonly held?: Held;
     },
 ): readonly Given[] {
     const { plugin } = owner;
+    const held = to.held ?? heldOf([{ manifest, name: plugin }]);
     const skills = manifest.skills ?? [];
-    const servers = manifest.mcp ?? [];
+    const servers = manifest.servers ?? [];
     const found = ownedOf(plugin, to.agents, to.home);
     if (skills.length + servers.length + found.length === 0) {
         return [];
     }
+    const seen = { home: to.home, plan: held.plan };
+    const mine = (names: ReadonlyMap<string, string>, name: string): boolean =>
+        (names.get(name) ?? plugin) === plugin;
     const steps = [
+        ...heldElsewhere(plugin, manifest, held),
         ...to.agents.flatMap((agent) =>
-            skills.flatMap((skill) => skillSteps(owner, agent, skill, to.home)),
+            skills
+                .filter((skill) => mine(held.skills, skill.name))
+                .flatMap((skill) => skillSteps(owner, agent, skill, seen)),
         ),
-        ...servers.flatMap((server) => serverSteps(owner, server, to)),
+        ...servers
+            .filter((server) => mine(held.servers, server.name))
+            .flatMap((server) => serverSteps(owner, server, { ...to, plan: held.plan })),
         ...to.agents.flatMap((agent) =>
             leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home).map(
                 (step): Given => ({ changed: owner.sum, step }),
@@ -215,26 +249,15 @@ export function agentSteps(
         : steps;
 }
 
-// invariant: a plugin taken back takes back what Spwn placed of it and nothing else: each skill whose folder holds
-// Spwn's mark, each JSON entry still the one the ledger says Spwn wrote, each TOML block between Spwn's markers, and
-// each item an earlier file of it placed that its file no longer gives. A plugin the Library no longer gives, or whose
-// file gives no skill and no server, is taken back by what the machine says alone: every item that names it.
+// invariant: a plugin taken back takes back what Spwn placed of it and nothing else, by what the machine says alone:
+// each skill whose mark names it, each JSON entry its ledger gives it, each TOML block that says it; an item another
+// plugin placed, under the same name or not, is left.
 export function agentRemovals(
     plugin: string,
-    manifest: Pick<Manifest, 'mcp' | 'skills'>,
     given: { readonly agents: readonly Agent[]; readonly home: Home },
 ): readonly Step[] {
     const found = ownedOf(plugin, given.agents, given.home);
-    return given.agents.flatMap((agent) => [
-        ...(manifest.skills ?? [])
-            .filter(
-                (skill) =>
-                    given.home.at.get(`${placeOf(agent, skill)}/${skillMark}`)?.kind === 'file',
-            )
-            .map((skill) => unplacesSkill(plugin, agent, skill.name)),
-        ...(manifest.mcp ?? []).flatMap((server) =>
-            takesServer(plugin, agent, server.name, given.home),
-        ),
-        ...leftBehind(plugin, agent, goneOf(found, agent, manifest), given.home),
-    ]);
+    return given.agents.flatMap((agent) =>
+        leftBehind(plugin, agent, goneOf(found, agent, {}), given.home),
+    );
 }

@@ -87,8 +87,9 @@ export function ownedOf(plugin: string, agents: readonly Agent[], home: Home): r
     return found;
 }
 
-// value: the step that takes back an MCP server Spwn wrote for an agent: its block between Spwn's markers in a TOML
-// file, its entry by jq as the ledger says Spwn wrote it in a JSON one; none where neither is there, or with no jq.
+// invariant: an MCP server Spwn wrote for an agent is taken back for the plugin its block or its ledger entry names
+// alone: its block between Spwn's markers in a TOML file, its entry by jq as the ledger says Spwn wrote it in a JSON
+// one; none where neither is there, where they name another plugin or none, or with no jq.
 export function takesServer(
     plugin: string,
     agent: Agent,
@@ -97,12 +98,15 @@ export function takesServer(
 ): readonly Step[] {
     if (agent.format === 'toml') {
         const seen = home.at.get(agent.config);
-        return seen?.kind === 'file' && blockIn(seen.text, name) !== undefined
+        const block = seen?.kind === 'file' ? blockIn(seen.text, name) : undefined;
+        return block !== undefined && blockOwner(block)?.plugin === plugin
             ? [blocksServer(plugin, agent, name, '')]
             : [];
     }
-    const written = ledgered(ledgerIn(agent, home)[name])?.entry;
-    return written === undefined || !home.jq ? [] : [unentersServer(plugin, agent, name, written)];
+    const kept = ledgered(ledgerIn(agent, home)[name]);
+    return kept === undefined || kept.owner?.plugin !== plugin || !home.jq
+        ? []
+        : [unentersServer(plugin, agent, name, kept.entry)];
 }
 
 // value: the steps that take back what Spwn placed of the plugin for one agent and its file no longer gives, the
@@ -123,10 +127,10 @@ export function leftBehind(
 export function goneOf(
     found: readonly Found[],
     agent: Agent,
-    manifest: Pick<Manifest, 'mcp' | 'skills'>,
+    manifest: Pick<Manifest, 'servers' | 'skills'>,
 ): { readonly skills: readonly string[]; readonly servers: readonly string[] } {
     const skills = new Set((manifest.skills ?? []).map((one) => one.name));
-    const servers = new Set((manifest.mcp ?? []).map((one) => one.name));
+    const servers = new Set((manifest.servers ?? []).map((one) => one.name));
     const mine = found.filter((one) => one.agent === agent);
     return {
         servers: mine

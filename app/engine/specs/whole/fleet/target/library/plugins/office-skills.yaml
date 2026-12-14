@@ -6,13 +6,11 @@ requires:
 skills:
     - name: xlsx
       summary: 'Read, write and recalculate a spreadsheet.'
-      from:
-          repo: anthropics/skills
-          path: skills/xlsx
-          commit: c82f95bc9d46711013adb11f692bcd915f559ce0
+      repo: anthropics/skills
+      path: skills/xlsx
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
     - name: pdf
       summary: 'Read, fill, merge and split a PDF.'
-      from:
-          repo: anthropics/skills
-          path: skills/pdf
-          commit: c82f95bc9d46711013adb11f692bcd915f559ce0
+      repo: anthropics/skills
+      path: skills/pdf
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

@@ -122,10 +122,10 @@ function skill(
     folder = 'skills/lore',
 ): {
     readonly skill: { readonly name: string; readonly summary: string };
-    readonly from: { readonly repo: string; readonly path: string; readonly commit: string };
+    readonly from: { readonly repo: string; readonly path: string; readonly ref: string };
 } {
     return {
-        from: { commit: at, path: folder, repo: 'someone/lore' },
+        from: { path: folder, ref: at, repo: 'someone/lore' },
         skill: { name, summary: 'Lore.' },
     };
 }

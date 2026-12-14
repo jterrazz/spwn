@@ -1,7 +1,4 @@
 kind: plugin
 summary: "Playwright's MCP server: a browser an agent drives by its accessibility tree, started by npx at one version and given to each agent of the machine."
 mcp:
-    - name: playwright
-      summary: 'Drive a browser by what its accessibility tree says.'
-      npm: '@playwright/mcp@0.0.87'
-      args: [--headless]
+    from: mcp.json

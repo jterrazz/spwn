@@ -7,6 +7,7 @@ import type { Given } from '../domain/agented.ts';
 import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
 import type { Library } from './gateway/gateway.ts';
+import { heldOf } from './holders.ts';
 import type { Act } from './planning.ts';
 import type { Handed } from './reading.ts';
 
@@ -30,8 +31,8 @@ type Read = { readonly name: string; readonly manifest: Manifest };
 // value: a plugin of a plan, read, with the sum of what the Library gave of it.
 type Summed = Read & { readonly source: string };
 
-function carries(manifest: Pick<Manifest, 'mcp' | 'skills'>): boolean {
-    return (manifest.skills ?? []).length + (manifest.mcp ?? []).length > 0;
+function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean {
+    return (manifest.skills ?? []).length + (manifest.servers ?? []).length > 0;
 }
 
 // value: the commands the plugins given provide, with those of every plugin a record of the machine holds.
@@ -69,7 +70,8 @@ function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
 // the same plan installs are there before them; the home is read once for them all, whenever the machine has an agent
 // Spwn serves, so a plugin still in the file whose file dropped every skill and server takes back what Spwn placed of
 // it. Each item is written with its plugin's sum, which is the record a plugin of skills and servers alone keeps: an
-// item that says another sum is a change of its file.
+// item that says another sum is a change of its file. A skill or a server two plugins of the plan give is held by the
+// first of them in the plan's order (`heldOf`).
 export async function agentActs(
     context: Context,
     handed: Handed,
@@ -95,6 +97,7 @@ export async function agentActs(
         ),
     );
     const accounts = new Set(given.accounts);
+    const held = heldOf(given.read);
     const seen = {
         ...home,
         git: home.git || provided.has('git'),
@@ -106,6 +109,7 @@ export async function agentActs(
             agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
                 accounts,
                 agents: found,
+                held,
                 home: seen,
                 unserved: unservedOf(provided),
             }),
@@ -127,8 +131,10 @@ export async function agentTakings(
     if (given.names.length === 0) {
         return [];
     }
-    const read: { readonly name: string; readonly manifest: Pick<Manifest, 'mcp' | 'skills'> }[] =
-        [];
+    const read: {
+        readonly name: string;
+        readonly manifest: Pick<Manifest, 'servers' | 'skills'>;
+    }[] = [];
     for (const name of given.names) {
         const manifest = await manifestOf(context, handed.library, name);
         read.push({ manifest: manifest !== undefined && carries(manifest) ? manifest : {}, name });
@@ -144,7 +150,7 @@ export async function agentTakings(
     return read.flatMap((one) =>
         acted(
             one.name,
-            agentRemovals(one.name, one.manifest, { agents, home }).map((step) => ({ step })),
+            agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
         ),
     );
 }

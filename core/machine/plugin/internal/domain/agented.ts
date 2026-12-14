@@ -18,9 +18,18 @@ export function sameOwner(one: Owner | undefined, other: Owner): boolean {
     return one?.plugin === other.plugin && one.sum === other.sum;
 }
 
+// value: whether what an item on the machine says it came from is another plugin of the plan, whose item it is.
+export function elsewhere(
+    found: Owner | undefined,
+    plugin: string,
+    plan: ReadonlySet<string>,
+): boolean {
+    return found !== undefined && found.plugin !== plugin && plan.has(found.plugin);
+}
+
 // value: what the mark of a skill says of what it holds: the repository, the folder and the commit.
 export function markOf(from: Source): string {
-    return `https://github.com/${from.repo}.git ${from.path} ${from.commit}`;
+    return `https://github.com/${from.repo}.git ${from.path} ${from.ref}`;
 }
 
 // value: the very line the step writes in a skill's mark.
@@ -85,14 +94,14 @@ export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Sour
     const place = placeOf(agent, skill);
     const { plugin } = owner;
     return writes(
-        `${plugin}: place the skill ${skill.name} for ${agent.command} in ~/${place}, from ${from.repo} ${from.path} at ${from.commit}`,
+        `${plugin}: place the skill ${skill.name} for ${agent.command} in ~/${place}, from ${from.repo} ${from.path} at ${from.ref}`,
         [
             sh,
             '-c',
             placing,
             'sh',
             `https://github.com/${from.repo}.git`,
-            from.commit,
+            from.ref,
             from.path,
             skill.name,
             place,

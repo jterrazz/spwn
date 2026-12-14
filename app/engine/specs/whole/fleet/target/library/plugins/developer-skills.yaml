@@ -5,37 +5,31 @@ requires:
 skills:
     - name: test-driven-development
       summary: 'Write the failing test first, then the code that passes it.'
-      from:
-          repo: obra/superpowers
-          path: skills/test-driven-development
-          commit: 522986dabe61efd8bee711a6ffe30df679cf6195
+      repo: obra/superpowers
+      path: skills/test-driven-development
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
     - name: systematic-debugging
       summary: 'Find the cause of a bug before changing anything.'
-      from:
-          repo: obra/superpowers
-          path: skills/systematic-debugging
-          commit: 522986dabe61efd8bee711a6ffe30df679cf6195
+      repo: obra/superpowers
+      path: skills/systematic-debugging
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
     - name: verification-before-completion
       summary: 'Run the proof before saying a change is done.'
-      from:
-          repo: obra/superpowers
-          path: skills/verification-before-completion
-          commit: 522986dabe61efd8bee711a6ffe30df679cf6195
+      repo: obra/superpowers
+      path: skills/verification-before-completion
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
     - name: code-review
       summary: 'Review a change for correctness, security and clarity.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: engineering/skills/code-review
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/code-review
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: testing-strategy
       summary: 'Decide what to test, at which level, and what proves it.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: engineering/skills/testing-strategy
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/testing-strategy
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: webapp-testing
       summary: 'Test a web app in a real browser with Playwright.'
-      from:
-          repo: anthropics/skills
-          path: skills/webapp-testing
-          commit: c82f95bc9d46711013adb11f692bcd915f559ce0
+      repo: anthropics/skills
+      path: skills/webapp-testing
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

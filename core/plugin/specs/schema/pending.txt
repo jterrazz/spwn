@@ -85,12 +85,6 @@ plugin skills.name does-not-fit
 plugin skills.summary wrong-type
 plugin skills.summary missing
 plugin skills.summary empty-text
-plugin skills.from wrong-type
-plugin skills.from absent
-plugin skills.from unknown-key
-plugin skills.from.repo wrong-type
-plugin skills.from.repo missing
-plugin skills.from.repo does-not-fit
 plugin service wrong-type
 plugin service unknown-key
 plugin service effect
@@ -114,6 +108,4 @@ plugin service.cookies.names empty
 plugin service.cookies.names empty-text
 plugin service.cookies.names effect
 plugin mcp effect
-plugin mcp.args effect
-plugin mcp.secrets effect
-plugin mcp.secrets.env effect
+plugin mcp.from effect

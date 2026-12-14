@@ -1,13 +1,11 @@
 import {
-    arm,
-    atLeast,
     bool,
     defaulted,
     effect,
-    exactlyOne,
     label,
     link,
     list,
+    map,
     maybe,
     object,
     optional,
@@ -23,14 +21,32 @@ import { distinct, filled, name, some, texts } from './words.ts';
 export type Source = {
     readonly repo: string;
     readonly path: string;
-    readonly commit: string;
+    readonly ref: string;
 };
 
-// value: a file read to use what the plugin installs.
+// value: a file read to use what the plugin installs, taken from a folder of a repository at one commit when it names
+// one.
 export type Skill = {
-    readonly from?: Source;
     readonly name: string;
     readonly summary: string;
+    readonly repo?: string;
+    readonly path?: string;
+    readonly ref?: string;
+};
+
+// value: where a skill is taken from, none for a skill that names no repository.
+export function sourceOf(skill: Skill): Source | undefined {
+    const { path, ref, repo } = skill;
+    return path === undefined || ref === undefined || repo === undefined
+        ? undefined
+        : { path, ref, repo };
+}
+
+// value: the MCP servers of a plugin, as its file names them: the `mcpServers` file of its folder they are read from,
+// and the account of the machine each variable that file names is given by.
+export type Mcp = {
+    readonly from: string;
+    readonly accounts?: Readonly<Record<string, string>>;
 };
 
 // value: a secret a server is started with: the variable of its environment that holds it, and the account of the
@@ -40,11 +56,10 @@ export type Secret = {
     readonly account: string;
 };
 
-// value: one MCP server a plugin gives each agent of the machine, pinned to one version: a package started by `npx`
-// or `uvx`, or a remote address.
+// value: one MCP server a plugin gives each agent of the machine, as its `mcpServers` file gives it, pinned to one
+// version: a package started by `npx` or `uvx`, or a remote address.
 export type Server = {
     readonly name: string;
-    readonly summary: string;
     readonly npm?: string;
     readonly uvx?: string;
     readonly url?: string;
@@ -94,102 +109,47 @@ const commit: Type<string> = string(
     pattern('^[0-9a-f]{40}$', 'the full id of a commit, 40 hexadecimal digits'),
 );
 
-const source: Type<Source> = object('a source', 'Where a skill is taken from.', {
-    repo: required(repository, 'The repository that holds the skill.', link),
-    path: required(folder, 'The folder of the repository that holds its `SKILL.md`.', link),
-    commit: required(
-        commit,
-        'The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.',
-        link,
-    ),
-});
-
 export const skill: Type<Skill> = object(
     'a skill',
     'A file read to use what the plugin installs.',
     {
         name: required(name, 'The name it is found by.', label),
         summary: required(filled, 'One sentence, which tells when to read it.', label),
-        from: optional(
-            maybe(source),
-            'Where the skill is taken from, when the plugin does not hold it.',
+        repo: optional(repository, 'The repository that holds the skill.', link),
+        path: optional(folder, 'The folder of the repository that holds its `SKILL.md`.', link),
+        ref: optional(
+            commit,
+            'The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.',
             link,
         ),
     },
+    rule('one-source', 'repo', (given) => {
+        const named = [given.repo, given.path, given.ref].filter((one) => one !== undefined);
+        return named.length === 0 || named.length === 3
+            ? ''
+            : 'a skill taken from a repository names its `repo`, its `path` and its `ref` together';
+    }),
 );
 
 const variable: Type<string> = string(
     pattern('^[A-Z][A-Z0-9_]*$', 'a variable of the environment, in capitals, digits and `_`'),
 );
 
-const secret: Type<Secret> = object(
-    'a secret',
-    'A secret a server is started with: named, never written.',
+export const mcp: Type<Mcp> = object(
+    'MCP servers',
+    'The MCP servers a plugin gives each assistant of the command line, read from a standard `mcpServers` file of its folder.',
     {
-        env: required(
-            variable,
-            'The variable of its environment the server reads it from.',
+        from: required(
+            filled,
+            `The \`mcpServers\` file of the plugin's folder, as Claude Code reads one: each server pinned to one version, each secret a \`\${VAR}\`.`,
             effect,
         ),
-        account: required(
-            name,
-            'The account of the machine whose grant gives it, as `accounts:` of the Machinefile names it.',
+        accounts: optional(
+            map(variable, name),
+            `The account of the machine each \`\${VAR}\` of the file is given by, as \`accounts:\` of the Machinefile names it.`,
             link,
         ),
     },
-);
-
-const secrets: Type<readonly Secret[]> = list(secret, atLeast(1));
-
-const way = exactlyOne('way', 'is started from an `npm` or a `uvx` package, or reached at a `url`');
-
-const npmPackage: Type<string> = string(
-    pattern(
-        String.raw`^(@[a-z0-9][\w.-]*/)?[a-z0-9][\w.-]*@\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$`,
-        'a package of npm at its exact version, as `name@1.2.3` or `@scope/name@1.2.3`',
-    ),
-);
-
-const uvxPackage: Type<string> = string(
-    pattern(
-        String.raw`^[A-Za-z0-9][\w.-]*@\d+(\.\d+)*([a-z0-9.+-]*)$`,
-        'a package of PyPI at its exact version, as `name@1.2.3`',
-    ),
-);
-
-const address: Type<string> = string(
-    pattern(
-        String.raw`^https://[^\s/@?#]+(/[^\s]*)?$`,
-        'an address over https, with no user before its host',
-    ),
-);
-
-export const server: Type<Server> = object(
-    'a server',
-    'One MCP server given to each assistant of the command line on the machine, pinned to one version.',
-    {
-        name: required(name, 'The name each assistant finds it by.', label),
-        summary: required(filled, 'One sentence, which tells what it gives.', label),
-        npm: arm(way, npmPackage, 'The package of npm `npx` starts, at its exact version.', link),
-        uvx: arm(way, uvxPackage, 'The package of PyPI `uvx` starts, at its exact version.', link),
-        url: arm(way, address, 'The address of a remote server, over https.', link),
-        args: optional(texts, 'The words given to the package after its name.', effect),
-        secrets: optional(
-            secrets,
-            'The secrets it is started with, each from an account of the machine; a machine without one of them is not given the server.',
-            effect,
-        ),
-    },
-    rule('args-started', 'args', (given) =>
-        given.url !== undefined && given.args !== undefined
-            ? 'a remote server is started by nobody here, so it takes no `args`'
-            : '',
-    ),
-    rule('one-bearer', 'secrets', (given) =>
-        given.url !== undefined && (given.secrets ?? []).length > 1
-            ? 'a remote server is handed one secret, as its bearer token'
-            : '',
-    ),
 );
 
 const file: Type<File> = object('a file', 'One file a setting puts on a machine.', {

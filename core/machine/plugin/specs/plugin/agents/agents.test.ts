@@ -10,7 +10,9 @@ import {
     later,
     loreNotes,
     loreSteps,
+    mcp,
     noRoot,
+    npx,
     prepared,
     remote,
     served,
@@ -308,7 +310,7 @@ describe('agents', () => {
     // holds no mark and an entry that is not the one Spwn wrote stay.
     test('a plugin taken back takes back only what Spwn placed', async () => {
         // Given - the skill and the server carried for Claude Code, then a skill folder of the owner's for Codex
-        const both = `${skilled(commit)}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const both = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
         const machine = dev(both);
         await carried(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
         machine.homeFiles.set('.codex/skills/lore', null);

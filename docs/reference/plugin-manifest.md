@@ -14,19 +14,19 @@ A file opens with `kind: plugin`, and carries no number: one shape is read, and 
 
 The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.
 
-| Key           | Holds                                                                             | Presence                      | What it is                                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `summary`     | text, never empty                                                                 | required                      | One sentence, which the store shows.                                                                                                                        |
-| `internal`    | `true` or `false`                                                                 | optional, `false` when absent | Plumbing: a plugin the others require, which nobody picks from the store.                                                                                   |
-| `provides`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The commands a machine has once the plugin is on it.                                                                                                        |
-| `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`               | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.                                       |
-| `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, each once | optional                      | What the plugin needs granted in the machine, asked for when it is installed.                                                                               |
-| `app`         | an app                                                                            | optional                      | The one app it installs, named once per manager that can install it.                                                                                        |
-| `manager`     | a manager                                                                         | optional                      | The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.                                  |
-| `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                                                       |
-| `skills`      | list of a skill                                                                   | optional                      | Files read to use what the plugin installs.                                                                                                                 |
-| `mcp`         | list of a server                                                                  | optional                      | The MCP servers it gives each assistant of the command line on the machine, each pinned to one version and written into that assistant's own configuration. |
-| `service`     | a service                                                                         | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                   |
+| Key           | Holds                                                                             | Presence                      | What it is                                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `summary`     | text, never empty                                                                 | required                      | One sentence, which the store shows.                                                                                                                                                                         |
+| `internal`    | `true` or `false`                                                                 | optional, `false` when absent | Plumbing: a plugin the others require, which nobody picks from the store.                                                                                                                                    |
+| `provides`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The commands a machine has once the plugin is on it.                                                                                                                                                         |
+| `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`               | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.                                                                                        |
+| `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, each once | optional                      | What the plugin needs granted in the machine, asked for when it is installed.                                                                                                                                |
+| `app`         | an app                                                                            | optional                      | The one app it installs, named once per manager that can install it.                                                                                                                                         |
+| `manager`     | a manager                                                                         | optional                      | The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.                                                                                   |
+| `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                                                                                                        |
+| `skills`      | list of a skill                                                                   | optional                      | Files read to use what the plugin installs.                                                                                                                                                                  |
+| `mcp`         | MCP servers                                                                       | optional                      | The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration. |
+| `service`     | a service                                                                         | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                                                                    |
 
 ### An app
 
@@ -114,46 +114,22 @@ One file a setting puts on a machine.
 
 A file read to use what the plugin installs.
 
-| Key       | Holds                                      | Presence | What it is                                                       |
-| --------- | ------------------------------------------ | -------- | ---------------------------------------------------------------- |
-| `name`    | text, lowercase letters, digits and dashes | required | The name it is found by.                                         |
-| `summary` | text, never empty                          | required | One sentence, which tells when to read it.                       |
-| `from`    | a source                                   | optional | Where the skill is taken from, when the plugin does not hold it. |
+| Key       | Holds                                                               | Presence | What it is                                                                                                            |
+| --------- | ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `name`    | text, lowercase letters, digits and dashes                          | required | The name it is found by.                                                                                              |
+| `summary` | text, never empty                                                   | required | One sentence, which tells when to read it.                                                                            |
+| `repo`    | text, a repository, as `owner/name`                                 | optional | The repository that holds the skill.                                                                                  |
+| `path`    | text, a folder of the repository, from its root, as `skills/<name>` | optional | The folder of the repository that holds its `SKILL.md`.                                                               |
+| `ref`     | text, the full id of a commit, 40 hexadecimal digits                | optional | The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does. |
 
-### A source
+### MCP servers
 
-Where a skill is taken from.
+The MCP servers a plugin gives each assistant of the command line, read from a standard `mcpServers` file of its folder.
 
-| Key      | Holds                                                               | Presence | What it is                                                                                                            |
-| -------- | ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `repo`   | text, a repository, as `owner/name`                                 | required | The repository that holds the skill.                                                                                  |
-| `path`   | text, a folder of the repository, from its root, as `skills/<name>` | required | The folder of the repository that holds its `SKILL.md`.                                                               |
-| `commit` | text, the full id of a commit, 40 hexadecimal digits                | required | The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does. |
-
-### A server
-
-One MCP server given to each assistant of the command line on the machine, pinned to one version.
-
-| Key       | Holds                                                                               | Presence       | What it is                                                                                                                  |
-| --------- | ----------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | text, lowercase letters, digits and dashes                                          | required       | The name each assistant finds it by.                                                                                        |
-| `summary` | text, never empty                                                                   | required       | One sentence, which tells what it gives.                                                                                    |
-| `npm`     | text, a package of npm at its exact version, as `name@1.2.3` or `@scope/name@1.2.3` | one of a group | The package of npm `npx` starts, at its exact version.                                                                      |
-| `uvx`     | text, a package of PyPI at its exact version, as `name@1.2.3`                       | one of a group | The package of PyPI `uvx` starts, at its exact version.                                                                     |
-| `url`     | text, an address over https, with no user before its host                           | one of a group | The address of a remote server, over https.                                                                                 |
-| `args`    | list of text, never empty                                                           | optional       | The words given to the package after its name.                                                                              |
-| `secrets` | list of a secret, at least 1                                                        | optional       | The secrets it is started with, each from an account of the machine; a machine without one of them is not given the server. |
-
-It is started from an `npm` or a `uvx` package, or reached at a `url`: exactly one of `npm`, `uvx`, `url`.
-
-### A secret
-
-A secret a server is started with: named, never written.
-
-| Key       | Holds                                                            | Presence | What it is                                                                                   |
-| --------- | ---------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `env`     | text, a variable of the environment, in capitals, digits and `_` | required | The variable of its environment the server reads it from.                                    |
-| `account` | text, lowercase letters, digits and dashes                       | required | The account of the machine whose grant gives it, as `accounts:` of the Machinefile names it. |
+| Key        | Holds                                                                                                         | Presence | What it is                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `from`     | text, never empty                                                                                             | required | The `mcpServers` file of the plugin's folder, as Claude Code reads one: each server pinned to one version, each secret a `${VAR}`. |
+| `accounts` | map of text, a variable of the environment, in capitals, digits and `_`, lowercase letters, digits and dashes | optional | The account of the machine each `${VAR}` of the file is given by, as `accounts:` of the Machinefile names it.                      |
 
 ### A service
 

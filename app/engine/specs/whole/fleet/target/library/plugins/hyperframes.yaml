@@ -15,34 +15,29 @@ app:
 skills:
     - name: hyperframes
       summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
-      from:
-          repo: heygen-com/hyperframes
-          path: skills/hyperframes
-          commit: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: hyperframes-cli
       summary: 'Drive the hyperframes command: init, check, preview, render, doctor.'
-      from:
-          repo: heygen-com/hyperframes
-          path: skills/hyperframes-cli
-          commit: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-cli
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: hyperframes-registry
       summary: 'Add the blocks and components of the HyperFrames catalogue to a composition.'
-      from:
-          repo: heygen-com/hyperframes
-          path: skills/hyperframes-registry
-          commit: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-registry
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: media-use
       summary: 'Work with the media of a video: footage, audio, captions and stills.'
-      from:
-          repo: heygen-com/hyperframes
-          path: skills/media-use
-          commit: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+      repo: heygen-com/hyperframes
+      path: skills/media-use
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: remotion-to-hyperframes
       summary: 'Port a Remotion video to HyperFrames.'
-      from:
-          repo: heygen-com/hyperframes
-          path: skills/remotion-to-hyperframes
-          commit: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+      repo: heygen-com/hyperframes
+      path: skills/remotion-to-hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
 checks:
     - name: hyperframes-doctor
       summary: 'HyperFrames finds everything a render needs: its Node, FFmpeg and FFprobe, its Chrome, a font, and 2 GB free for its frames.'

@@ -5,31 +5,26 @@ requires:
 skills:
     - name: explore-data
       summary: 'Profile a dataset before analysing it.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: data/skills/explore-data
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/explore-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: write-query
       summary: 'Write the SQL that answers a question.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: data/skills/write-query
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/write-query
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: statistical-analysis
       summary: 'Test whether a difference is real.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: data/skills/statistical-analysis
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/statistical-analysis
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: data-visualization
       summary: 'Chart a result so it reads at a glance.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: data/skills/data-visualization
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/data-visualization
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: validate-data
       summary: 'Check the numbers before they are reported.'
-      from:
-          repo: anthropics/knowledge-work-plugins
-          path: data/skills/validate-data
-          commit: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/validate-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25

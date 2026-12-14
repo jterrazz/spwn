@@ -27,22 +27,28 @@ function bare(name: string): string | undefined {
 
 // invariant: a file a plugin of the store keeps is read below the plugin's own folder of the store, as the program
 // reads it from the store it carries: by a path of clean steps, none hidden, and none for a plugin of another source.
-function kept(plugin: string, from: string): Uint8Array | undefined {
+function kept(library: Library, plugin: string, from: string): Uint8Array | undefined {
     const name = bare(plugin);
     const steps = from.split('/');
-    if (
-        name === undefined ||
-        steps.some((step) => step === '' || step === '..' || /^[._]/u.test(step))
-    ) {
+    if (steps.some((step) => step === '' || step === '..' || /^[._]/u.test(step))) {
         return undefined;
+    }
+    if (name === undefined) {
+        const given = library.files?.get(from);
+        return given === undefined ? undefined : encoder.encode(given);
     }
     const path = join(folder, name, ...steps);
     return existsSync(path) ? readFileSync(path) : undefined;
 }
 
 // value: the Library of the proofs: the plugins given, each by its Library name and its file's bytes, and beside them
-// every plugin of the store as its file says it, unless the store is left out.
-export type Library = { readonly beside: ReadonlyMap<string, string>; readonly store: boolean };
+// every plugin of the store as its file says it, unless the store is left out; and the files a plugin given beside
+// the store keeps, by the path its file names them by.
+export type Library = {
+    readonly beside: ReadonlyMap<string, string>;
+    readonly store: boolean;
+    readonly files?: ReadonlyMap<string, string>;
+};
 
 const theStore: Library = { beside: new Map(), store: true };
 
@@ -65,7 +71,7 @@ export type Readers = {
 // store keeps for a plugin.
 export function readers(library: Library = theStore): Readers {
     return {
-        file: async (_context, plugin, from) => await Promise.resolve(kept(plugin, from)),
+        file: async (_context, plugin, from) => await Promise.resolve(kept(library, plugin, from)),
         plugin: async (_context, name) => {
             const raw = manifestOf(library, name);
             return await Promise.resolve([raw ?? new Uint8Array(), raw !== undefined] as const);

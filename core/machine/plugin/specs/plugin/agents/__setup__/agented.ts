@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { withDocuments } from '../../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../../extension/key.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
@@ -16,20 +18,63 @@ export function agent(command: string): string {
 
 // value: a plugin of one skill, taken from a repository at the commit given.
 export function skilled(at: string): string {
-    return `kind: plugin\nsummary: 'Lore.'\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: someone/lore\n          path: skills/lore\n          commit: ${at}\n`;
+    return `kind: plugin\nsummary: 'Lore.'\nskills:\n${skill('lore', at)}`;
+}
+
+// value: one skill of a list of skills, taken from `someone/<name>` at the commit given.
+export function skill(name: string, at: string): string {
+    return `    - name: ${name}\n      summary: 'Lore.'\n      repo: someone/${name}\n      path: skills/${name}\n      ref: ${at}\n`;
+}
+
+// value: the `mcpServers` files the plugins of the proofs keep, by the path their file names each by.
+export const mcpFiles = new Map<string, string>();
+
+// value: the key `mcp` of a plugin, its servers kept in a `mcpServers` file named by what it holds, with the account
+// each variable is given by.
+export function mcp(
+    servers: Readonly<Record<string, unknown>>,
+    accounts: Readonly<Record<string, string>> = {},
+): string {
+    const text = `${JSON.stringify({ mcpServers: servers }, undefined, 4)}\n`;
+    const from = `mcp-${createHash('sha256').update(text).digest('hex').slice(0, 12)}.json`;
+    mcpFiles.set(from, text);
+    const given = Object.entries(accounts).map(([key, value]) => `        ${key}: ${value}\n`);
+    return `mcp:\n    from: ${from}\n${given.length > 0 ? `    accounts:\n${given.join('')}` : ''}`;
+}
+
+// value: a server of a `mcpServers` file started by npx, at the package given, with the variables given.
+export function npx(
+    pkg: string,
+    variables: readonly string[] = [],
+): Readonly<Record<string, unknown>> {
+    return {
+        args: ['-y', pkg],
+        command: 'npx',
+        ...(variables.length > 0
+            ? { env: Object.fromEntries(variables.map((one) => [one, `\${${one}}`])) }
+            : {}),
+    };
 }
 
 // value: a plugin of one MCP server started by npx, with a secret from the account `github` when asked.
 export function served(secret: boolean): string {
-    const secrets = secret
-        ? '      secrets:\n          - { env: GITHUB_TOKEN, account: github }\n'
-        : '';
-    return `kind: plugin\nsummary: 'Lore.'\nmcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n${secrets}`;
+    return `kind: plugin\nsummary: 'Lore.'\n${mcp(
+        { lore: npx('lore-mcp@1.2.3', secret ? ['GITHUB_TOKEN'] : []) },
+        secret ? { GITHUB_TOKEN: 'github' } : {},
+    )}`;
 }
 
 // value: a plugin of one remote MCP server, signed in by the account `github`.
-export const remote =
-    "kind: plugin\nsummary: 'Remote.'\nmcp:\n    - name: hub\n      summary: 'Hub.'\n      url: 'https://hub.example/mcp/'\n      secrets:\n          - { env: HUB_TOKEN, account: github }\n";
+export const remote = `kind: plugin\nsummary: 'Remote.'\n${mcp(
+    {
+        hub: {
+            headers: { Authorization: `Bearer \${HUB_TOKEN}` },
+            type: 'http',
+            url: 'https://hub.example/mcp/',
+        },
+    },
+    { HUB_TOKEN: 'github' },
+)}`;
 
 export const claudeEntry = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
 
@@ -42,16 +87,19 @@ export function dev(lore: string, agents: readonly string[] = ['claude', 'codex'
     for (const one of agents) {
         library.set(`@fleet/${one}`, agent(one));
     }
-    const made = inWorld('linux', { beside: library, store: true });
+    const made = inWorld('linux', { beside: library, files: mcpFiles, store: true });
     for (const one of ['jq', 'git', ...agents.map((each) => `command:${each}`)]) {
         made.held.add(one);
     }
     return Object.assign(made, { library });
 }
 
-// value: the sum of a plugin's file as the Library gives it, one that takes no file from the store.
+// value: the sum of a plugin's file as the Library gives it, with its `mcpServers` file when it names one.
 export function sumOf(text: string): string {
-    return source(new TextEncoder().encode(text), []);
+    const from = /\nmcp:\n {4}from: (?<from>\S+)\n/u.exec(text)?.groups?.from;
+    const file = from === undefined ? undefined : mcpFiles.get(from);
+    const encoder = new TextEncoder();
+    return source(encoder.encode(text), file === undefined ? [] : [encoder.encode(file)]);
 }
 
 // value: the key `plugins` of a file that lists the agents and the plugin, with the documents given beside it.

@@ -1,3 +1,4 @@
+import { sourceOf } from '../../../../plugin/contents.ts';
 import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { probes } from './probes.ts';
 import { climbs, controlled, quoted } from './written.ts';
@@ -58,7 +59,7 @@ function repository(repo: string): boolean {
 
 // invariant: a script is fetched over https alone, from an address with no space, no control letter and no user or
 // password before its host.
-function fetchedSafely(url: string): boolean {
+export function fetchedSafely(url: string): boolean {
     const authority = url.slice(https.length).split(/[/?#]/u)[0] ?? '';
     return (
         url.startsWith(https) &&
@@ -171,7 +172,7 @@ function files(manifest: Manifest): readonly string[] {
 
 function skills(manifest: Manifest): readonly string[] {
     return (manifest.skills ?? []).flatMap((skill) => {
-        const { from } = skill;
+        const from = sourceOf(skill);
         if (from === undefined) {
             return [];
         }
@@ -190,27 +191,15 @@ function skills(manifest: Manifest): readonly string[] {
     });
 }
 
-// invariant: a server is reached over https alone, from an address with no user or password before its host, and its
-// words hold no control letter; its secrets are named once each, by the variable that holds them.
-function servers(manifest: Manifest): readonly string[] {
-    return (manifest.mcp ?? []).flatMap((server) => {
-        const said: string[] = [];
-        if (server.url !== undefined && !fetchedSafely(server.url)) {
-            said.push(
-                `its server ${server.name} is reached at ${quoted(server.url)}, which is no plain address of https: a server is reached over https alone, with no space, no control letter and no user or password before its host`,
-            );
-        }
-        if ((server.args ?? []).some(controlled)) {
-            said.push(
-                `its server ${server.name} is started with a word that holds a control letter`,
-            );
-        }
-        const envs = (server.secrets ?? []).map((secret) => secret.env);
-        if (envs.some((env, at) => envs.indexOf(env) !== at)) {
-            said.push(`its server ${server.name} names one variable for two secrets`);
-        }
-        return said;
-    });
+// invariant: the servers' file is taken from the store's folder of files, by a path relative to it that climbs
+// nowhere, as a setting's file is.
+function serversFile(manifest: Manifest): readonly string[] {
+    const from = manifest.mcp?.from;
+    return from === undefined || insideStore(from)
+        ? []
+        : [
+              `its MCP servers' file is taken from ${quoted(from)}, which is no path inside the store's folder: a file is taken by a path relative to it that climbs nowhere`,
+          ];
 }
 
 function scriptSaid(script: Scripted): readonly string[] {
@@ -287,7 +276,7 @@ export function unreached(manifest: Manifest): readonly string[] {
     return [
         ...files(manifest),
         ...skills(manifest),
-        ...servers(manifest),
+        ...serversFile(manifest),
         ...scripts(manifest),
         ...managed(manifest),
         ...probes(manifest),
