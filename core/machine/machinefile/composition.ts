@@ -185,7 +185,7 @@ export function baked(
 // reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read; and the
 // file followed by the machine once made, as `machinefile follow` follows it, through the handle `open` answers, the
 // hour of its nightly update left as the machine had it.
-export function instancing(given: Bake): {
+function instancing(given: Bake): {
     readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
     readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
 } {
@@ -231,4 +231,12 @@ export function followed(
     library?: Library,
 ): ReturnType<typeof declared> {
     return declared(project, open(compose(project, [], undefined, library)), library);
+}
+
+// value: what the fleet is handed of the brick: an image's bake, and what a create `--from` a file reads.
+export function forFleet(given: Bake): {
+    readonly bake: ReturnType<typeof baked>;
+    readonly instances: ReturnType<typeof instancing>;
+} {
+    return { bake: baked(given), instances: instancing(given) };
 }

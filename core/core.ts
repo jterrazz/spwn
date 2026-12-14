@@ -40,9 +40,8 @@ import {
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
-    baked,
     followed,
-    instancing,
+    forFleet,
     compose as machinefile,
     resolved,
 } from './machine/machinefile/composition.ts';
@@ -104,7 +103,8 @@ const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
 function tartOf(grounds: Grounds): Opening {
-    return { ...grounds, installs: grounds.system.installs, runner: grounds.system.programs };
+    const { data, folder, hosting, system } = grounds;
+    return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
 // invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
@@ -143,7 +143,7 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
 
 // value: what the parts compose once for the fleet composed after them: what bakes an image and makes an instance.
 type Builds = {
-    made?: Parameters<typeof baked>[0];
+    by?: ReturnType<typeof forFleet>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
@@ -207,7 +207,7 @@ function spaced(grounds: Grounds): Spaces {
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const files = machinefile(project, keys, ported, library);
-            builds.made = { keys, library, open: given.open(files), project, root: ported };
+            builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
             return [
                 overview(given.needs, given.briefs, given.stopped, given.reads),
                 settings,
@@ -237,7 +237,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         home,
         key: reach.own,
         locks: locks(reach.shelf),
-        machinefiles: fleeted.builds.made && instancing(fleeted.builds.made),
+        machinefiles: fleeted.builds.by?.instances,
         open,
         pages: reach.pages,
         programs: shipped(grounds.guests),
@@ -252,7 +252,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const fleet = owned.reaching(grounds.project.path);
     const built = ownImages({
         builds: {
-            ...(fleeted.builds.made === undefined ? {} : { bake: baked(fleeted.builds.made) }),
+            ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
             mark: owned.mark,
             seal: hereAlone(owned.seal),
             unmark: owned.unmark,
