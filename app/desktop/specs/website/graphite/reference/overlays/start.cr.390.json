@@ -77,5 +77,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Start tmp-bench4? tmp-bench4 tmp-bench4 on Mac mini −8 GB It boots from its disk. spwn start tmp-bench4 Copy esc Cancel ↵ Start"
+    "text": "Start tmp-bench4? tmp-bench4 tmp-bench4 on Mac mini −8 GB It boots from its disk. spwn machines start tmp-bench4 Copy esc Cancel ↵ Start"
 }
