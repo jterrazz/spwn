@@ -90,6 +90,11 @@ const SIGN_IN: State['decided'] = [
     ],
 ];
 
+// value: a decided difference no measured state reaches, since only a typed query lists the Actions: the demo adds two
+// value: rows from its own script state, "Free space on Mac mini…" (`S.freed`) and "Update the macOS system image…"
+// value: (`S.img`); the built palette lists only the acts it forms from what the source serves (each machine's acts,
+// value: Add a device, a spawn per Machinefile), so both are absent. Pinned by found.test.ts.
+
 // value: an act carried out begins an operation on the open machine, whose dot in the sidebar turns busy.
 const BEGUN = '.nl .ni.child[aria-current=page] .dot[data-tone=busy]';
 

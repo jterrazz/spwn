@@ -144,6 +144,17 @@ describe('found', () => {
         ]);
     });
 
+    test("the demo's hand-written Free space and system image rows are not listed (a decided difference)", () => {
+        // Given - the fleet of the demo, searched for both
+        const listed = [
+            ...foundIn(view, needs, 'free space'),
+            ...foundIn(view, needs, 'update the macos'),
+        ].map((one) => one.label);
+
+        // Then - no Actions row says either: the palette lists only acts formed from what the source serves
+        expect(listed).toStrictEqual([]);
+    });
+
     test('⌘Enter on a machine runs the verb its state calls for', () => {
         // Given - the fleet of the demo
         // Then - it holds
