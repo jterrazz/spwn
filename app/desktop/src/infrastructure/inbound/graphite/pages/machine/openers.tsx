@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 
 // value: the overlays a machine's header opens, which the overlays provide: its ⋯ menu from the button that opened
 // value: it, the spawn sheet on a device, and a terminal on the place.
@@ -16,7 +16,7 @@ export const Opening = createContext<null | Openers>(null);
 // opens nothing.
 export function useOpeners(): Openers {
     const provided = useContext(Opening);
-    const announce = useAnnounce();
+    const { announce } = usePage();
     return useMemo(
         () =>
             provided ?? {

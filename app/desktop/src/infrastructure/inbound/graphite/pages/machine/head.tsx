@@ -7,7 +7,7 @@ import type { StateWord as Word } from '../../../../../application/fleet/rules.t
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { StateWord } from '../../parts/state.tsx';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { Acting } from './acting.ts';
 import { capital, factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
@@ -43,7 +43,7 @@ function tileOf(seat: Seat, library: readonly LibraryEntry[]): IconName {
 }
 
 function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     if (fact.kind === 'text') {
         return <span>{fact.text}</span>;
     }

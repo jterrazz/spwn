@@ -5,7 +5,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { TabItem } from './machine.ts';
 
 const ARROWS = {
@@ -42,16 +42,16 @@ export function Bar({
     readonly machine: string;
     readonly open: string;
 }): ReactElement {
-    const navigation = useNavigation();
+    const { filter, open: go } = usePage();
     const keyed = useRef(false);
     const pick = (tab: string): void => {
         const to = { machine, page: 'machine', tab } as const;
         if (keyed.current) {
             keyed.current = false;
-            navigation.filter(to);
+            filter(to);
             return;
         }
-        navigation.open(to);
+        go(to);
     };
     const arrowed = (event: KeyboardEvent<HTMLDivElement>): void => {
         keyed.current = event.key === 'ArrowLeft' || event.key === 'ArrowRight';

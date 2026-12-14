@@ -10,7 +10,7 @@ import type { Acting } from '../../pages/machine/acting.ts';
 import { capital, idOf, runningOn } from '../../pages/machine/machine.ts';
 import { NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import { History } from './journal.tsx';
 import { WidgetBox } from './widget.tsx';
 import type { Widget } from './widgets.ts';
@@ -20,7 +20,7 @@ import sheet from './overview.css?inline';
 type Open = (address: string) => void;
 
 function useOpenAddress(): Open {
-    const { open } = useNavigation();
+    const { open } = usePage();
     return (address) => {
         open(parsed(`#/${address}`).route);
     };

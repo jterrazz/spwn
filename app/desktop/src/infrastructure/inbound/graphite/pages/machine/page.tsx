@@ -8,9 +8,8 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
 import { widgetsOf } from '../../tabs/overview/widgets.ts';
 import type { Acting } from './acting.ts';
@@ -29,8 +28,7 @@ function seriesOf<T>(read: Read<Served<T>>): T | undefined {
 }
 
 function Gone(): ReactElement {
-    const { open } = useNavigation();
-    const announce = useAnnounce();
+    const { announce, open } = usePage();
     return (
         <>
             <header className="ph">
@@ -107,7 +105,7 @@ function OverviewOf({
 
 // value: what a machine's page reads beside its devices, and how it acts from them.
 function useAround(devices: readonly Device[]) {
-    const { clock, fleet } = useFleet();
+    const { clock, fleet } = usePage();
     const needs = valueOf(useRead(fleet.needs)) ?? [];
     const operations = valueOf(useRead(fleet.operations)) ?? [];
     const health = valueOf(useRead(fleet.health));
@@ -131,8 +129,7 @@ function Placed({
     readonly machine: string;
     readonly tab: string;
 }): ReactElement {
-    const { clock, fleet } = useFleet();
-    const { tabs } = useNavigation();
+    const { clock, fleet, tabs } = usePage();
     const { acting, extensions, health, library, needs, now, operations } = useAround(devices);
     const seat = seatOf(devices, machine);
     if (seat === undefined) {
@@ -182,7 +179,7 @@ function Placed({
 // invariant: a machine's page waits for its fleet's first answer before it says the machine is gone, so a first launch
 // draws no false "gone" while the devices are read.
 function MachinePage({ route }: { readonly route: Route }): null | ReactElement {
-    const { fleet } = useFleet();
+    const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     if (route.page !== 'machine' || devices.kind === 'waiting') {
         return <style>{sheet}</style>;

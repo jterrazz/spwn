@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { Body, Widget } from './widgets.ts';
 
 function Figure({
@@ -133,7 +133,7 @@ export function WidgetBox({
     readonly place: string;
     readonly widget: Widget;
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     const spans: CSSProperties & Record<'--w' | '--wm' | '--wp', number> = {
         '--w': widget.w,
         '--wm': widget.wm,

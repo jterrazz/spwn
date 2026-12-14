@@ -5,7 +5,7 @@ import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { day, dur, hm } from '../../../../../application/fleet/said.ts';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import { ago, historyOf } from './history.ts';
 
 function stamp(at: number, now: number): string {
@@ -19,7 +19,7 @@ function Line({
     readonly entry: JournalEntry;
     readonly now: number;
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
@@ -54,7 +54,7 @@ export function History({
     readonly now: number;
     readonly place: string;
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     const groups =
         journal === undefined || isUnserved(journal) ? undefined : historyOf(journal, place, now);
     const action = (
