@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { document } from '../../../../../plugin/manifest.ts';
-import { serversOf } from '../../../../../plugin/servers.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
+import { serversOf } from '../../../../../plugin/servers.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';

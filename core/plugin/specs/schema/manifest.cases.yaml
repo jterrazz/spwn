@@ -952,7 +952,8 @@
       summary: 'Skills.'
       skills:
           - {name: a, summary: 'A.', repo: acme/a, path: skills/a}
-  says: ['4:32: a skill taken from a repository names its `repo`, its `path` and its `ref` together']
+  says:
+      ['4:32: a skill taken from a repository names its `repo`, its `path` and its `ref` together']
 - does: 'a plugin that names one skill twice'
   proves: ['. rule.skills-once']
   given: |
