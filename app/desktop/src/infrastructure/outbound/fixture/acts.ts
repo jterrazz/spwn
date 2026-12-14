@@ -1,0 +1,148 @@
+import type { Ran } from '../../../application/fleet/gateway.ts';
+import type { Operation } from '../../../application/fleet/model.ts';
+import { applied, ruled, setting, spawned } from './changes.ts';
+import type { Running } from './operate.ts';
+import { check, operate, said, text } from './operate.ts';
+import { deleted, followed, forgotten, rebuilt, restarted, started, stopped } from './powered.ts';
+import { nameOf } from './state.ts';
+import type { Mutable } from './state.ts';
+
+function signedIn(run: Running): () => void {
+    return () => {
+        run.state.signed = true;
+    };
+}
+
+function marked(run: Running, key: 'freed' | 'image'): () => void {
+    return () => {
+        run.state[key] = true;
+    };
+}
+
+async function checked(run: Running): Promise<Ran> {
+    const only = text(run.call, 'only');
+    return await check(
+        run,
+        text(run.call, 'machine'),
+        only === '' ? 'all' : [only],
+        only === '' ? 1500 : 1000,
+    );
+}
+
+function kept(run: Running): Ran {
+    const id = text(run.call, 'name');
+    const raw = run.state.machines[id];
+    if (raw !== undefined) {
+        raw.life = 'kept';
+    }
+    run.changed();
+    return said(`${id} is kept`);
+}
+
+function upkept(run: Running): Ran {
+    run.state.upkeep = text(run.call, 'at');
+    run.changed();
+    return said(`Nightly upkeep runs at ${run.state.upkeep}`);
+}
+
+// value: each act of the demo, replayed in memory (demo v9, main.js `A`).
+const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
+    'accounts.sign-in': async (run) =>
+        await operate(run, {
+            done: signedIn(run),
+            label: 'Signing in…',
+            past: 'Signed in',
+            steps: [
+                ['Waiting for the browser', 1800],
+                ['Saving the sign-in in the vault', 700],
+            ],
+            target: text(run.call, 'on'),
+        }),
+    'checks.run': checked,
+    'devices.forget': forgotten,
+    'devices.link': () => said('Paired a new device'),
+    'devices.reach': async (run) =>
+        await operate(run, {
+            label: `Reaching ${nameOf(run.state, text(run.call, 'device'))}…`,
+            past: 'Still no answer from',
+            steps: [['Reaching it over the tailnet', 1500]],
+            target: text(run.call, 'device'),
+        }),
+    'images.update': async (run) =>
+        await operate(run, {
+            done: marked(run, 'image'),
+            label: 'Updating the system image…',
+            past: 'Updated the system image on',
+            steps: [
+                ['Downloading', 2600],
+                ['Checking its signature', 1400],
+            ],
+            target: 'mac-mini',
+        }),
+    'machinefile.apply': applied,
+    'machinefile.follow': followed,
+    'machines.backup': async (run) =>
+        await operate(run, {
+            label: `Backing up ${text(run.call, 'name')}…`,
+            past: 'Backed up',
+            steps: [
+                ['Copying its data', 2600],
+                ['Checking the copy', 1400],
+            ],
+            target: text(run.call, 'name'),
+        }),
+    'machines.create': spawned,
+    'machines.delete': deleted,
+    'machines.keep': kept,
+    'machines.rebuild': rebuilt,
+    'machines.restart': restarted,
+    'machines.start': started,
+    'machines.stop': stopped,
+    'rules.disable': (run) => ruled(run, false),
+    'rules.enable': (run) => ruled(run, true),
+    'settings.set': (run) => setting(run, text(run.call, 'value')),
+    'settings.unset': (run) => setting(run, undefined),
+    'storage.free': async (run) =>
+        await operate(run, {
+            done: marked(run, 'freed'),
+            label: 'Freeing 41 GB…',
+            past: 'Freed 41 GB on',
+            steps: [
+                ['Deleting the system image', 1800],
+                ['Deleting the leftover disk', 1200],
+            ],
+            target: text(run.call, 'device'),
+        }),
+    'upkeep.set': upkept,
+};
+
+// invariant: an act asked with a typed name runs only when the name matches what it is made on; a call the demo has
+// no act for is refused as not built.
+export async function ran(run: Running): Promise<Ran> {
+    const act = ACTS[run.call.name];
+    if (act === undefined) {
+        return { kind: 'refused', said: 'not built yet' };
+    }
+    const target = text(run.call, 'name') || text(run.call, 'device');
+    if (run.answer.kind === 'typed' && run.answer.name !== target) {
+        return { kind: 'refused', said: `The name typed is not ${target}` };
+    }
+    return await act(run);
+}
+
+// value: the operations as a read tells them: a copy of each, so a value told never changes after it was told.
+export function operationsOf(state: Mutable): readonly Operation[] {
+    return state.operations.map((one) => ({
+        cancellable: one.cancellable,
+        id: one.id,
+        label: one.label,
+        spawn: one.spawn,
+        started: one.started,
+        step: one.step,
+        stepStarted: one.stepStarted,
+        steps: one.steps,
+        target: one.target,
+        ...(one.ended === undefined ? {} : { ended: one.ended }),
+        ...(one.said === undefined ? {} : { said: one.said }),
+    }));
+}

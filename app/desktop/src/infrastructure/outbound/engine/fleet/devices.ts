@@ -1,0 +1,203 @@
+import type { Device, Machine } from '../../../../application/fleet/model.ts';
+import type { Follow, Read } from '../../../../application/fleet/read.ts';
+import { brokenAfter, UNSERVED } from '../../../../application/fleet/read.ts';
+import { FIRST_BREAK, heardOnce, NEXT_BREAK } from '../watched.ts';
+import type { Link } from '../watched.ts';
+import { everyOf, heardAt, isObject, textOf } from './asked.ts';
+import type { Listed, Shown } from './listed.ts';
+import { shownOf, THIS_DEVICE, watchedOf } from './listed.ts';
+
+function machineOf(listed: Listed, device: string, shown: Shown | undefined): Machine {
+    const memory = shown?.memory;
+    return {
+        address: UNSERVED,
+        agent: UNSERVED,
+        colour: UNSERVED,
+        cpu: UNSERVED,
+        cpus: shown?.cpus ?? UNSERVED,
+        device,
+        disk: listed.disk ?? UNSERVED,
+        diskFree: UNSERVED,
+        id: listed.id,
+        ip: UNSERVED,
+        life: listed.ephemeral === true ? 'temporary' : 'kept',
+        machinefile: UNSERVED,
+        memory: memory === undefined ? UNSERVED : memory / 1024,
+        name: listed.name,
+        power: listed.state,
+        purpose: UNSERVED,
+        system: UNSERVED,
+        up: UNSERVED,
+        user: UNSERVED,
+    };
+}
+
+function deviceOf(id: string, name: string, local: boolean, machines: Device['machines']): Device {
+    return {
+        address: UNSERVED,
+        cpu: UNSERVED,
+        cpus: UNSERVED,
+        disk: UNSERVED,
+        diskFree: UNSERVED,
+        id,
+        kept: UNSERVED,
+        lastSeen: UNSERVED,
+        local,
+        machinefile: UNSERVED,
+        machines,
+        memory: UNSERVED,
+        model: UNSERVED,
+        name,
+        purpose: UNSERVED,
+        reach: local ? 'ok' : UNSERVED,
+        system: UNSERVED,
+        up: UNSERVED,
+        user: UNSERVED,
+        version: UNSERVED,
+    };
+}
+
+// invariant: the window's calls reach the engine of this device alone: `far: true` on a call says a paired Mac may ask
+// it of this one (core/extension/command.ts, `far`), never that this window reaches a paired device, and the fleet's
+// input names no device. So this device carries the machines the watch tells, and each paired device of devices.list
+// is drawn with its machines unserved.
+function devicesOf(
+    fleet: readonly Listed[],
+    shown: ReadonlyMap<string, Shown>,
+    paired: readonly string[],
+): readonly Device[] {
+    const here = fleet.find((one) => one.kind === THIS_DEVICE);
+    const id = here?.id ?? THIS_DEVICE;
+    const machines = fleet
+        .filter((one) => one !== here)
+        .map((one) => machineOf(one, id, shown.get(one.id)));
+    return [
+        deviceOf(id, here?.title ?? here?.name ?? 'This device', true, machines),
+        ...paired.map((name) => deviceOf(name, name, false, UNSERVED)),
+    ];
+}
+
+// value: what a devices follow holds for its whole life: who it tells, what it last told, the fleet and the paired
+// value: devices last read, each machine's detail and the state it was asked at, and how to stop what it asked.
+type Held = {
+    readonly asked: Map<string, string>;
+    broken: number;
+    fleet: readonly Listed[] | undefined;
+    readonly hangs: (() => void)[];
+    readonly heard: (read: Read<readonly Device[]>) => void;
+    last: Read<readonly Device[]>;
+    readonly link: Link;
+    paired: readonly string[];
+    readonly shown: Map<string, Shown>;
+    stopped: boolean;
+    wait: () => void;
+    watching: () => void;
+};
+
+function tell(held: Held, read: Read<readonly Device[]>): void {
+    if (!held.stopped) {
+        held.last = read;
+        held.heard(read);
+    }
+}
+
+function draw(held: Held): void {
+    if (held.fleet !== undefined) {
+        tell(held, {
+            at: heardAt(held.link),
+            kept: false,
+            kind: 'read',
+            value: devicesOf(held.fleet, held.shown, held.paired),
+        });
+    }
+}
+
+function show(held: Held, machines: readonly Listed[]): void {
+    for (const one of machines) {
+        if (one.kind !== THIS_DEVICE && held.asked.get(one.id) !== one.state) {
+            held.asked.set(one.id, one.state);
+            const asked = { call: 'machines.show', input: { name: one.id }, word: {} };
+            held.hangs.push(
+                heardOnce(held.link.transport, asked, (told) => {
+                    const detail = shownOf(told);
+                    if (detail !== undefined) {
+                        held.shown.set(one.id, detail);
+                        draw(held);
+                    }
+                }),
+            );
+        }
+    }
+}
+
+function open(held: Held): void {
+    let ended = false;
+    held.watching = held.link.transport('machines.watch', {}, (line) => {
+        const read = held.stopped || ended ? undefined : watchedOf(line);
+        if (read === undefined) {
+            return;
+        }
+        if ('broke' in read) {
+            ended = true;
+            held.watching();
+            held.broken += 1;
+            tell(held, brokenAfter(held.last, read.broke));
+            held.wait = held.link.timer.after(held.broken === 1 ? FIRST_BREAK : NEXT_BREAK, () => {
+                open(held);
+            });
+            return;
+        }
+        held.broken = 0;
+        held.fleet = read.fleet;
+        draw(held);
+        show(held, read.fleet);
+    });
+}
+
+function pair(held: Held): void {
+    held.hangs.push(
+        heardOnce(held.link.transport, { call: 'devices.list', input: {}, word: {} }, (told) => {
+            const rows =
+                told.kind === 'answer' && isObject(told.answer)
+                    ? everyOf(told.answer.devices, (row) => textOf(row, 'name'))
+                    : undefined;
+            if (rows !== undefined) {
+                held.paired = rows;
+                draw(held);
+            }
+        }),
+    );
+}
+
+// invariant: the devices follow machines.watch for the window's whole life, reopened after FIRST_BREAK, then
+// NEXT_BREAK while it breaks with no document between; a machine is completed by machines.show once, and again when
+// its state changes; devices.list is asked once. A watch that breaks after it told keeps its devices, said kept.
+export function devicesFollowed(link: Link): Follow<readonly Device[]> {
+    return (heard) => {
+        const held: Held = {
+            asked: new Map(),
+            broken: 0,
+            fleet: undefined,
+            hangs: [],
+            heard,
+            last: { kind: 'waiting' },
+            link,
+            paired: [],
+            shown: new Map(),
+            stopped: false,
+            wait: () => undefined,
+            watching: () => undefined,
+        };
+        heard(held.last);
+        open(held);
+        pair(held);
+        return () => {
+            held.stopped = true;
+            held.wait();
+            held.watching();
+            for (const hang of held.hangs) {
+                hang();
+            }
+        };
+    };
+}
