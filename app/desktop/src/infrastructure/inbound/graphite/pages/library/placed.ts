@@ -50,16 +50,16 @@ export function fitOf(
     }
     const memory = servedOf(entry.memory);
     const answering = devices.filter((device) => servedOf(device.reach) === 'ok');
-    const free = answering.map((device) => [device, freeMemory(device, operations)] as const);
-    if (memory === undefined || free.length === 0 || free.some(([, room]) => room === undefined)) {
+    const measured = answering.map((device) => [device, freeMemory(device, operations)] as const);
+    if (memory === undefined || measured.length === 0 || measured.some(([, room]) => room === undefined)) {
         return { kind: 'unmeasured' };
     }
-    const rooms = free.map(([device, room]) => [device, room ?? 0] as const);
-    const best = rooms.filter(([, room]) => room >= memory).toSorted((a, b) => b[1] - a[1])[0];
+    const frees = measured.map(([device, room]) => [device, room ?? 0] as const);
+    const best = frees.filter(([, room]) => room >= memory).toSorted((a, b) => b[1] - a[1])[0];
     if (best !== undefined) {
         return { kind: 'fits', on: best[0] };
     }
-    const most = Math.max(0, ...rooms.map(([, room]) => room));
+    const most = Math.max(0, ...frees.map(([, room]) => room));
     return { kind: 'needs', said: `Needs ${gb(memory)}, ${gb(most)} free` };
 }
 
