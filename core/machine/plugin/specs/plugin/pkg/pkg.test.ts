@@ -34,7 +34,7 @@ function digestOf(answered: string): string {
 }
 
 // value: the step of the store's Homebrew, as a plan shows it.
-const brewing = `install the package ${url}, of sum sha256:${sum}, with macOS's installer for @spwn/homebrew, for the account admin`;
+const brewing = `install the package ${url}, of sum sha256:${sum}, with macOS's installer for @spwn/homebrew, for the account admin; the package then takes the newest release of Homebrew, which no sum of Spwn pins`;
 
 // value: the words of the step of a package for one account, every program they name from the root swapped for a
 // stand-in in the folder given: curl serves `source`, installer copies the account's file to `seen` as it runs, or

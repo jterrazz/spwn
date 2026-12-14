@@ -51,15 +51,21 @@ const forUser = [
 // value: the account a package is handed: a name of a local account, letters, digits and `_.-`, from a letter or `_`.
 export const accountName = /^[A-Za-z_][\w.-]{0,31}$/u;
 
+// value: what Homebrew's package, the one that installs for one account, does once its pinned bytes are installed:
+// its last script fetches Homebrew's newest release tag from Homebrew's own repository, still under root's `installer`
+// (Homebrew 7.0.21's package, read 2026-12-13), bytes no sum of Spwn pins: an exception the plan says (RECONCILED R6).
+const unpinned =
+    '; the package then takes the newest release of Homebrew, which no sum of Spwn pins';
+
 // value: the step that installs an installer package of macOS for a plugin, as root: it names the address and the
-// sum, and for a package that installs for one account, that account, so the owner consents to the very bytes and
-// the account before the one authorization of the plan.
+// sum, and for a package that installs for one account, that account and the release it then fetches unpinned, so
+// the owner consents to the very bytes, what no sum pins, and the account before the one authorization of the plan.
 export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
     const sentence = `install the package ${pkg.url}, of sum sha256:${pkg.sha256}, with macOS's installer for ${plugin}`;
     const why = 'it runs an installer package of macOS, whose writes are its own';
     if (pkg.user === true) {
         return writesUnknown(
-            `${sentence}, for the account ${user ?? ''}`,
+            `${sentence}, for the account ${user ?? ''}${unpinned}`,
             ['/bin/sh', '-c', forUser, 'sh', pkg.url, pkg.sha256, user ?? ''],
             why,
         ).asRoot();

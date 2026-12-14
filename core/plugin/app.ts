@@ -146,7 +146,7 @@ const pkg: Type<Pkg> = object(
         ),
         user: optional(
             bool(),
-            "Whether the package installs for one account, as Homebrew's does: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
+            "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
             effect,
         ),
     },
