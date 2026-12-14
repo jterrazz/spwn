@@ -1,6 +1,7 @@
 import { Machine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../../extension/machine.ts';
+import { homeAnswers } from '../../__setup__/home.adapter.ts';
 
 const done: Ran = { exit: 0, output: '' };
 
@@ -40,7 +41,12 @@ export class Brewed extends Machine {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...command] = given;
                 const line = command.join(' ');
-                const answered = this.#listing(line) ?? this.#step(line);
+                const answered =
+                    this.#listing(line) ??
+                    this.#step(line) ??
+                    (command[2]?.includes('==spwn-home==') === true
+                        ? homeAnswers(new Map(), new Set(), command)
+                        : undefined);
                 if (answered === undefined) {
                     return await told(...given);
                 }

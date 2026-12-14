@@ -1,0 +1,26 @@
+kind: machinefile
+summary: "A data analyst's computer: Python by uv, notebooks, DuckDB and a Postgres client, the warehouse read-only, and the skills that explore, query and chart."
+tags: [research, data, python, notebooks]
+vm:
+    image:
+        from: '@spwn/ubuntu-24.04'
+    resources: { cpus: 4, memory: 16G, disk: 80G }
+packs:
+    - '@spwn/agent-base'
+plugins:
+    - '@spwn/mise'
+    - '@spwn/uv'
+    - '@spwn/jupyterlab'
+    - '@spwn/duckdb'
+    - '@spwn/postgresql-client'
+    - '@spwn/analyst-skills'
+    - '@spwn/office-skills'
+settings:
+    admin: locked
+checks:
+    duckdb-answers: ok
+    jupyter-kernel: python3
+    disk-used: under-80
+accounts:
+    warehouse: { grant: 'vault:warehouse-readonly' }
+    claude: { grant: 'vault:claude-token' }

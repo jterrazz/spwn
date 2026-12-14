@@ -5,26 +5,66 @@ import {
     label,
     link,
     list,
+    map,
     maybe,
     object,
     optional,
     pattern,
     required,
+    rule,
     string,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
 import { distinct, filled, name, some, texts } from './words.ts';
 
-// value: where a skill is taken from: a repository, as `owner/name`.
+// value: where a skill is taken from: a folder of a repository, as `owner/name`, at one commit, by its full id.
 export type Source = {
     readonly repo: string;
+    readonly path: string;
+    readonly ref: string;
 };
 
-// value: a file read to use what the plugin installs.
+// value: a file read to use what the plugin installs, taken from a folder of a repository at one commit when it names
+// one.
 export type Skill = {
-    readonly from?: Source;
     readonly name: string;
     readonly summary: string;
+    readonly repo?: string;
+    readonly path?: string;
+    readonly ref?: string;
+};
+
+// value: where a skill is taken from, none for a skill that names no repository.
+export function sourceOf(skill: Skill): Source | undefined {
+    const { path, ref, repo } = skill;
+    return path === undefined || ref === undefined || repo === undefined
+        ? undefined
+        : { path, ref, repo };
+}
+
+// value: the MCP servers of a plugin, as its file names them: the `mcpServers` file of its folder they are read from,
+// and the account of the machine each variable that file names is given by.
+export type Mcp = {
+    readonly from: string;
+    readonly accounts?: Readonly<Record<string, string>>;
+};
+
+// value: a secret a server is started with: the variable of its environment that holds it, and the account of the
+// machine whose grant gives it; never a value.
+export type Secret = {
+    readonly env: string;
+    readonly account: string;
+};
+
+// value: one MCP server a plugin gives each agent of the machine, as its `mcpServers` file gives it, pinned to one
+// version: a package started by `npx` or `uvx`, or a remote address.
+export type Server = {
+    readonly name: string;
+    readonly npm?: string;
+    readonly uvx?: string;
+    readonly url?: string;
+    readonly args?: readonly string[];
+    readonly secrets?: readonly Secret[];
 };
 
 // value: one file a setting puts on a machine.
@@ -58,9 +98,16 @@ const repository: Type<string> = string(
     pattern(String.raw`^[\w.-]+/[\w.-]+$`, 'a repository, as `owner/name`'),
 );
 
-const source: Type<Source> = object('a source', 'Where a skill is taken from.', {
-    repo: required(repository, 'The repository that holds the skill.', link),
-});
+const folder: Type<string> = string(
+    pattern(
+        String.raw`^[\w.-]+(/[\w.-]+)*$`,
+        'a folder of the repository, from its root, as `skills/<name>`',
+    ),
+);
+
+const commit: Type<string> = string(
+    pattern('^[0-9a-f]{40}$', 'the full id of a commit, 40 hexadecimal digits'),
+);
 
 export const skill: Type<Skill> = object(
     'a skill',
@@ -68,9 +115,38 @@ export const skill: Type<Skill> = object(
     {
         name: required(name, 'The name it is found by.', label),
         summary: required(filled, 'One sentence, which tells when to read it.', label),
-        from: optional(
-            maybe(source),
-            'Where the skill is taken from, when the plugin does not hold it.',
+        repo: optional(repository, 'The repository that holds the skill.', link),
+        path: optional(folder, 'The folder of the repository that holds its `SKILL.md`.', link),
+        ref: optional(
+            commit,
+            'The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.',
+            link,
+        ),
+    },
+    rule('one-source', 'repo', (given) => {
+        const named = [given.repo, given.path, given.ref].filter((one) => one !== undefined);
+        return named.length === 0 || named.length === 3
+            ? ''
+            : 'a skill taken from a repository names its `repo`, its `path` and its `ref` together';
+    }),
+);
+
+const variable: Type<string> = string(
+    pattern('^[A-Z][A-Z0-9_]*$', 'a variable of the environment, in capitals, digits and `_`'),
+);
+
+export const mcp: Type<Mcp> = object(
+    'MCP servers',
+    'The MCP servers a plugin gives each assistant of the command line, read from a standard `mcpServers` file of its folder.',
+    {
+        from: required(
+            filled,
+            `The \`mcpServers\` file of the plugin's folder, as Claude Code reads one: each server pinned to one version, each secret a \`\${VAR}\`.`,
+            effect,
+        ),
+        accounts: optional(
+            map(variable, name),
+            `The account of the machine each \`\${VAR}\` of the file is given by, as \`accounts:\` of the Machinefile names it.`,
             link,
         ),
     },

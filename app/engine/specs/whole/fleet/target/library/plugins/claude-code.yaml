@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Claude Code, the agent of the command line that does the job, kept up to date by itself.'
+provides:
+    - claude
+app:
+    updates: self
+    from:
+        cask: claude-code
+        bun: '@anthropic-ai/claude-code'
