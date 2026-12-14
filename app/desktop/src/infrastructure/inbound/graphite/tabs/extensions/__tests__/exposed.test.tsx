@@ -1,0 +1,284 @@
+import { button, component, content, heading } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { Follow } from '../../../../../../application/fleet/read.ts';
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { module as accounts } from '../../accounts/tab.tsx';
+import { module as awake } from '../../awake/tab.tsx';
+import { module as network } from '../../network/tab.tsx';
+import { module as passwords } from '../../passwords/tab.tsx';
+import { module as servers } from '../../servers/tab.tsx';
+import { module as storage } from '../../storage/tab.tsx';
+import { module as usage } from '../../usage/tab.tsx';
+import { fixture, silent, unread } from './demo.ts';
+import { drawn, heard } from './drawn.tsx';
+
+const SAID = 'the disk of the machine could not be read';
+
+// value: a read answered once with a value, kept or not, at an instant.
+function answered<T>(value: T, at = 0, kept = false): Follow<T> {
+    return (told) => {
+        told({ at, kept, kind: 'read', value });
+        return () => undefined;
+    };
+}
+
+// value: the fleet as the engine serves it, with one of its reads answered as the engine answers it.
+function engine(over: Partial<Fleet>): Fleet {
+    return { ...fixture('unserved'), ...over };
+}
+
+describe('exposed', () => {
+    test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
+        // Given - development-linux on the fixture
+        const got = heard();
+        const { Tab } = storage;
+
+        // When - the tab is drawn
+        const result = await component.render(
+            drawn(<Tab machine="development-linux" />, fixture(), got),
+            async (visitor) => {
+                await visitor.see(heading('What its disk holds'));
+            },
+        );
+
+        // Then - the demo's legend, and its total
+        expect(result.content.text).toMatch(
+            /120\sGB in all[\s\S]*Its system\s*14\sGB[\s\S]*Programs\s*22\sGB[\s\S]*Its data\s*28\sGB[\s\S]*Caches\s*7\sGB[\s\S]*Free\s*49\sGB/u,
+        );
+        expect(result.html.text).toContain('class="share big"');
+        expect(result.content.text).not.toContain('is not read yet');
+    });
+
+    test('a body whose read has not answered draws bones; one the engine refused says its sentence; one kept says as of when', async () => {
+        // Given - the Storage tab over three engines: silent, refusing, and one whose read is kept from ten minutes before
+        const { Tab } = storage;
+        const kept = {
+            free: 50,
+            parts: [{ name: 'Caches', size: 3 }],
+            rest: { name: 'Everything else', size: 67 },
+            total: 120,
+        };
+        const at = -600_000;
+
+        // When - each is drawn
+        const waiting = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ storage: () => silent() }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(heading('Setting'));
+            },
+        );
+        const refused = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ storage: () => unread(SAID) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(content(SAID));
+            },
+        );
+        const stale = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ storage: () => answered(kept, at, true) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(heading('What its disk holds'));
+            },
+        );
+
+        // Then - bones and no figure; the sentence beside a red dot; the figures under their stamp
+        expect(waiting.html.text).toContain('aria-busy="true"');
+        expect(waiting.content.text).not.toContain('GB');
+        expect(refused.html.text).toMatch(
+            /data-tone="bad"[\s\S]*the disk of the machine could not be read/u,
+        );
+        expect(refused.html.text).not.toContain('aria-busy');
+        expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
+    });
+
+    test('the Network tab lists what listens; on the engine a program and what it is are a dash, as is the sign-in', async () => {
+        // Given - the fixture, then an engine that serves the ports alone
+        const { Tab } = network;
+        const served = {
+            ports: [{ port: 5173, program: UNSERVED, reach: 'the tailnet', what: UNSERVED }],
+            signIn: UNSERVED,
+        };
+
+        // When - each is drawn
+        const demo = await component.render(
+            drawn(<Tab machine="development-linux" />, fixture(), heard()),
+            async (visitor) => {
+                await visitor.see(heading('What listens'));
+            },
+        );
+        const real = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ network: () => answered(served) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(heading('What listens'));
+            },
+        );
+
+        // Then - the demo's rows and its sign-in line; the engine's port with dashes
+        expect(demo.content.text).toMatch(
+            /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
+        );
+        expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
+        expect(real.html.text).toMatch(
+            /<td class="mono n1">5173<\/td><td class="mono">—<\/td><td>—<\/td><td>the tailnet<\/td>/u,
+        );
+        expect(real.content.text).not.toContain('sshd');
+    });
+
+    test('the Accounts tab says each sign-in, and offers to sign in where it is signed out, through Ask', async () => {
+        // Given - development-linux, signed out of GitHub
+        const got = heard();
+        const { Tab } = accounts;
+
+        // When - Sign in… is pressed
+        const result = await component.render(
+            drawn(<Tab machine="development-linux" />, fixture(), got),
+            async (visitor) => {
+                await visitor.see(heading('Signed in here'));
+                await visitor.click(button('Sign in…'));
+            },
+        );
+
+        // Then - both rows, and one act asked
+        expect(result.content.text).toMatch(
+            /GitHub\s*Signed out since yesterday[\s\S]*npm\s*Signed in, from the vault/u,
+        );
+        expect(got.asked.map((one) => one.call)).toStrictEqual([
+            { inputs: { account: 'github', on: 'development-linux' }, name: 'accounts.sign-in' },
+        ]);
+    });
+
+    test('the Passwords tab draws each secret by its name and what it is for, and never anything else of it', async () => {
+        // Given - the fixture, then an engine whose secret carries, against the model, a value
+        const { Tab } = passwords;
+        const leaking = [
+            { kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' },
+        ];
+
+        // When - each is drawn
+        const demo = await component.render(
+            drawn(<Tab machine="development-linux" />, fixture(), heard()),
+            async (visitor) => {
+                await visitor.see(heading('What it can read'));
+            },
+        );
+        const real = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ passwords: () => answered(leaking) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(heading('What it can read'));
+            },
+        );
+
+        // Then - the demo's three rows; the engine's name and kind, and no value in the page
+        expect(demo.content.text).toMatch(
+            /GitHub token\s*for Accounts\s*npm token\s*for Accounts\s*Tailscale key\s*to join the tailnet/u,
+        );
+        expect(real.content.text).toMatch(/deploy-token\s*token/u);
+        expect(real.html.text).not.toContain('hunter2');
+    });
+
+    test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
+        // Given - the web server on the fixture, then a machine of this device on an engine that serves its check alone
+        const { Tab } = servers;
+        const served = {
+            answersIn: UNSERVED,
+            checked: Date.parse('2026-12-13T09:59:00Z'),
+            health: 'its check answers',
+            server: true,
+            uptime: UNSERVED,
+        };
+
+        // When - each is drawn
+        const demo = await component.render(
+            drawn(<Tab machine="web-server" />, fixture(), heard()),
+            async (visitor) => {
+                await visitor.see(content('Uptime'));
+            },
+        );
+        const real = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ servers: () => answered(served) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(content('Uptime'));
+            },
+        );
+
+        // Then - the demo's figures; the engine's dashes and its check's word
+        expect(demo.content.text).toMatch(
+            /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every 30 s/u,
+        );
+        expect(real.content.text).toMatch(
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers/u,
+        );
+    });
+
+    test('on the engine, Keep awake says until when from its read, how the device is powered, and never "Awake now" unread', async () => {
+        // Given - an engine that keeps the device awake until 18:00, then one that serves nothing of it
+        const { Tab } = awake;
+        const kept = { kept: { at: '18:00', kind: 'until' as const }, power: 'Plugged in, 80 %' };
+
+        // When - each is drawn
+        const real = await component.render(
+            drawn(<Tab machine="mac-mini" />, engine({ awake: () => answered(kept) }), heard()),
+            async (visitor) => {
+                await visitor.see(heading('Now'));
+            },
+        );
+        const none = await component.render(
+            drawn(<Tab machine="mac-mini" />, engine({}), heard()),
+            async (visitor) => {
+                await visitor.see(heading('Now'));
+            },
+        );
+
+        // Then - the figure and the power; then a dash
+        expect(real.content.text).toMatch(/Until 18:00\s*Plugged in, 80 %/u);
+        expect(none.content.text).not.toContain('Awake now');
+        expect(none.html.text).toContain('class="fig none"');
+    });
+
+    test('on the engine, Usage draws its series, a sample never read as a gap', async () => {
+        // Given - an engine that serves three samples, the second never read
+        const { Tab } = usage;
+        const series = { bars: [12, 12, 40], gaps: [1], max: 100 };
+
+        // When - the tab is drawn
+        const result = await component.render(
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ usage: () => answered(series) }),
+                heard(),
+            ),
+            async (visitor) => {
+                await visitor.see(heading('CPU'));
+            },
+        );
+
+        // Then - two charts, each with one gap
+        expect(result.html.text.match(/class="gap"/gu)?.length).toBe(2);
+        expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
+    });
+});
