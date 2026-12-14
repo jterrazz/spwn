@@ -32,10 +32,11 @@ function heardOnce<T>(follow: Follow<T>): Read<T> {
     return got;
 }
 
-// value: what the overlays read of a fixture fleet, read once.
-export function aroundIn(fleet: Fleet): Around {
+// value: what the overlays read of a fixture fleet, read once, with the Machinefile of the machine open when one is.
+export function aroundIn(fleet: Fleet, open?: string): Around {
     return aroundOf(
         {
+            ...(open === undefined ? {} : { machinefile: heardOnce(fleet.machinefile(open)) }),
             devices: heardOnce(fleet.devices),
             extensions: heardOnce(fleet.extensions),
             images: heardOnce(fleet.images),

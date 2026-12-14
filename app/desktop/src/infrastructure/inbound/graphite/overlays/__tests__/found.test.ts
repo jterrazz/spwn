@@ -87,6 +87,35 @@ describe('found', () => {
         expect(found.length).toBeLessThanOrEqual(16);
     });
 
+    test('on a machine open, its rebuild says what was installed by hand on it', () => {
+        // Given - the fleet of the demo, development-macos open
+        const open = aroundIn(fleet, 'development-macos').view;
+
+        // When - its rebuild is said
+        const act = actOf(
+            { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+            open,
+            fleet.built,
+        );
+
+        // Then - the reset names ripgrep
+        expect(act.consequences.map((one) => one.text)).toContain(
+            'Reset: everything on its disk, including ripgrep installed by hand',
+        );
+    });
+
+    test('a need names its device by its name, and a need met in a place is not listed', () => {
+        // Given - the fleet of the demo
+        const listed = foundIn(view, needs, '')
+            .filter((one) => one.group === 'Needs you')
+            .map((one) => one.label);
+
+        // Then - the device reads "Mac mini", and the macOS update met in System Settings is left out
+        expect(listed).toContain('Mac mini: its disk is 86 % full');
+        expect(listed.filter((label) => label.startsWith('mac-mini:'))).toStrictEqual([]);
+        expect(listed.filter((label) => label.includes('macOS 26.2'))).toStrictEqual([]);
+    });
+
     test('on a machine, an empty query lists its acts', () => {
         // Given - the fleet of the demo
         const found = foundIn(view, [], '', 'development-linux');
