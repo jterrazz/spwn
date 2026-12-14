@@ -68,11 +68,22 @@ pub fn answered(
     }
 }
 
+// invariant: an ask is the first only once per process: `once` is turned at each, whatever it then finds, so a held
+// invariant: ask is said not yet one time and refused or unreachable at every later one.
+pub fn asked(
+    once: &AtomicBool,
+    tries: usize,
+    send: &dyn Fn() -> io::Result<usize>,
+    wait: &dyn Fn(),
+) -> &'static str {
+    let first = !once.swap(true, Ordering::SeqCst);
+    answered(first, tries, send, wait)
+}
+
 // invariant: the ask of this process, which macOS holds the grant of: the datagram to the group, and nothing the
 // invariant: window or the wire hands.
 pub fn ask() -> &'static str {
-    let first = !ASKED.swap(true, Ordering::SeqCst);
-    answered(first, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))
+    asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))
 }
 
 // invariant: the window's Ask on Local Network takes nothing from the window and asks once, off the main thread and off

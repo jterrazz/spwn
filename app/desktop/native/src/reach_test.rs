@@ -1,9 +1,10 @@
 use std::cell::{Cell, RefCell};
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use super::{answered, held, sent, DATAGRAM, EVERY, GROUP, HOPS, SAID, TRIES};
+use super::{answered, asked as asked_once, held, sent, DATAGRAM, EVERY, GROUP, HOPS, SAID, TRIES};
 
 // value: what macOS answers the datagram of an app Local Network is not granted to, and a failure that is not its hold.
 fn hold() -> io::Result<usize> {
@@ -125,4 +126,17 @@ fn a_failure_that_is_not_the_hold_of_macos_is_never_said_not_yet_nor_allowed() {
     // Then - refused or unreachable, since nothing says a prompt waits
     assert_eq!(unreachable, ("refused-or-unreachable", 3, 2));
     assert_eq!(never, ("refused-or-unreachable", 0, 0));
+}
+
+#[test]
+fn a_process_asks_for_the_first_time_once_whatever_the_ask_found() {
+    // Given - a process that never asked, and a macOS that holds every datagram
+    let once = AtomicBool::new(false);
+    let ask = || asked_once(&once, 2, &hold, &|| ());
+
+    // When - it asks three times
+    let said = [ask(), ask(), ask()];
+
+    // Then - not yet the first time alone, since only that one may have raised the prompt
+    assert_eq!(said, ["not-yet", "refused-or-unreachable", "refused-or-unreachable"]);
 }

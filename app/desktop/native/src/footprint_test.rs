@@ -246,7 +246,8 @@ fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pa
     assert!(sent.contains("socket.set_multicast_ttl_v4(HOPS)?"));
     assert!(sent.contains("socket.send_to(&DATAGRAM, to)"));
     assert_eq!(said_times("sent(", reach), 2);
-    assert!(ask.contains("&|| sent(GROUP)"));
+    assert!(ask.contains("asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))"));
+    assert!(reach.contains("static ASKED: AtomicBool = AtomicBool::new(false);"));
     assert_eq!(said_times("GROUP", reach), 2);
     assert!(reach.contains("pub const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9);"));
     assert!(reach.contains("pub const DATAGRAM: [u8; 1] = [0];"));
