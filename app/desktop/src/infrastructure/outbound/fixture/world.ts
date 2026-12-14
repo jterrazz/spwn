@@ -4,6 +4,7 @@ import type {
     JournalEntry,
     Levels,
     LibraryEntry,
+    Life,
     Machine,
     MachineChecks,
     MachineMachinefile,
@@ -48,6 +49,11 @@ function diskFree(state: Mutable, id: string, raw: Raw): Served<number> {
     return Math.round(raw.disk * 0.41);
 }
 
+// invariant: machines.watch tells a machine temporary when it is ephemeral and kept otherwise, and no other life.
+function engineLife(raw: Raw): Life {
+    return raw.life === 'temporary' ? 'temporary' : 'kept';
+}
+
 function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string, Raw]): Machine {
     const f = <T>(value: Served<T>): Served<T> => shaped(variant, value);
     return {
@@ -61,7 +67,7 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         diskFree: f(diskFree(state, id, raw)),
         id,
         ip: f(known(raw.ip)),
-        life: variant === 'unserved' ? (raw.life === 'temporary' ? 'temporary' : 'kept') : known(raw.life),
+        life: variant === 'unserved' ? engineLife(raw) : known(raw.life),
         machinefile: f(raw.mf),
         memory: raw.mem,
         name: id,
