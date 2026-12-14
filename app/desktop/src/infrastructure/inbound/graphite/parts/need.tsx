@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 
-import { Button, Dot } from '../../../../../../../ui/components/package/src/graphite/index.ts';
 import { Icon } from './icons.tsx';
 
 export type Verb =
@@ -15,9 +14,14 @@ function VerbOf({ verb }: { readonly verb: Verb }): ReactElement {
         return <span className="t3 small">{verb.place}</span>;
     }
     return (
-        <Button disabled={verb.disabled === true} press={verb.press} small>
+        <button
+            className="btn sm"
+            disabled={verb.disabled === true}
+            onClick={verb.press}
+            type="button"
+        >
             {verb.label}
-        </Button>
+        </button>
     );
 }
 
@@ -57,7 +61,7 @@ export function NeedRow({
             className={pinned ? 'row need two pinned' : 'row need'}
             onClick={onRow(toggle)}
         >
-            <Dot tone={now ? 'warn' : undefined} />
+            <i aria-hidden="true" className="dot" data-tone={now ? 'warn' : ''} />
             <div className="tx">
                 <b>{subject}</b>
                 <span className="tip" id={said} role="tooltip">
@@ -76,9 +80,9 @@ export function NeedRow({
                     <Icon name={pinned ? 'down' : 'chev'} />
                 </button>
                 {alternative === undefined ? null : (
-                    <Button press={alternative.press} small weight="quiet">
+                    <button className="btn sm ghost" onClick={alternative.press} type="button">
                         {alternative.label}
-                    </Button>
+                    </button>
                 )}
                 <VerbOf verb={verb} />
             </div>

@@ -1,6 +1,6 @@
 import { component } from '@jterrazz/test';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import { Specimen } from '../specimen.tsx';
@@ -113,25 +113,29 @@ function isMeasures(value: unknown): value is Measures {
 }
 
 // value: what the page computed, carried out of it as the text of one element.
+function Measured({ read }: { readonly read: (root: HTMLElement) => Measures }): ReactElement {
+    const host = useRef<HTMLDivElement>(null);
+    const [said, say] = useState('');
+    useLayoutEffect(() => {
+        if (host.current !== null) {
+            say(JSON.stringify(read(host.current)));
+        }
+    }, [read]);
+    return (
+        <>
+            <style>{[tokens, base, components].join('\n')}</style>
+            <div ref={host}>
+                <Specimen />
+            </div>
+            <pre id="measured">{said}</pre>
+        </>
+    );
+}
+
 async function measured(width: number, read: (root: HTMLElement) => Measures): Promise<Measures> {
-    const result = await component.viewport({ height: 900, width }).render((container) => {
-        const sheet = document.createElement('style');
-        sheet.textContent = [tokens, base, components].join('\n');
-        container.append(sheet);
-        const host = document.createElement('div');
-        container.append(host);
-        const root = createRoot(host);
-        flushSync(() => {
-            root.render(<Specimen />);
-        });
-        const out = document.createElement('pre');
-        out.id = 'measured';
-        out.textContent = JSON.stringify(read(host));
-        container.append(out);
-        return () => {
-            root.unmount();
-        };
-    });
+    const result = await component
+        .viewport({ height: 900, width })
+        .render(<Measured read={read} />);
     const text =
         /<pre id="measured">(?<json>.*?)<\/pre>/su.exec(result.html.text)?.groups?.json ?? '{}';
     const parsed: unknown = JSON.parse(

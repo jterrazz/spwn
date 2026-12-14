@@ -1,43 +1,42 @@
 import { button, component } from '@jterrazz/test';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import { NeedRow, ResolvedNeed } from '../need.tsx';
 
-import components from '../../../../../../../../ui/components/package/src/graphite/components.css?inline';
-import tokens from '../../../../../../../../ui/components/package/src/graphite/tokens.css?inline';
 import parts from '../parts.css?inline';
 
 const SUBJECT = { kind: 'text', name: 'development-linux: not answering' } as const;
 
-const SHEET = <style>{[tokens, components, parts].join('\n')}</style>;
+const SHEET = <style>{parts}</style>;
 
-const pressed: string[] = [];
-
-const RESTART = (
-    <NeedRow
-        alternative={{
-            label: 'Open terminal',
-            press: () => {
-                pressed.push('terminal');
-            },
-        }}
-        now
-        sentence="Its agent has not answered for 92 minutes; a restart brings it back."
-        subject="development-linux: not answering"
-        verb={{
-            label: 'Restart…',
-            press: () => {
-                pressed.push('restart');
-            },
-        }}
-        why="Why: not answering"
-    />
-);
+function restart(pressed: string[]): ReactElement {
+    return (
+        <NeedRow
+            alternative={{
+                label: 'Open terminal',
+                press: () => {
+                    pressed.push('terminal');
+                },
+            }}
+            now
+            sentence="Its agent has not answered for 92 minutes; a restart brings it back."
+            subject="development-linux: not answering"
+            verb={{
+                label: 'Restart…',
+                press: () => {
+                    pressed.push('restart');
+                },
+            }}
+            why="Why: not answering"
+        />
+    );
+}
 
 describe('need', () => {
     test('a need is one line: an amber dot, the subject, one alternative and exactly one verb', async () => {
         // Given - a need of the now band
-        const result = await component.render(RESTART);
+        const result = await component.render(restart([]));
 
         // Then - the sentence is the row's description, the verb last
         await expect(result.tree).toMatch(`- text: "development-linux: not answering"
@@ -55,13 +54,13 @@ describe('need', () => {
         const rest = await component.render(
             <>
                 {SHEET}
-                {RESTART}
+                {restart([])}
             </>,
         );
         const hovered = await component.render(
             <>
                 {SHEET}
-                {RESTART}
+                {restart([])}
             </>,
             async (visitor) => {
                 await visitor.hover(SUBJECT);
@@ -75,8 +74,8 @@ describe('need', () => {
 
     test('a click on the row pins its sentence as a second line, and its verb does not', async () => {
         // Given - the row, clicked on its subject, then its verb pressed
-        pressed.length = 0;
-        const result = await component.render(RESTART, async (visitor) => {
+        const pressed: string[] = [];
+        const result = await component.render(restart(pressed), async (visitor) => {
             await visitor.click(SUBJECT);
             await visitor.click(button('Restart…'));
         });
