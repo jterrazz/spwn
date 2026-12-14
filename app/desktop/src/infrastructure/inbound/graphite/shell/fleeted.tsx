@@ -12,10 +12,10 @@ export type Fleeted = {
     readonly shell?: Shell;
 };
 
-export const Fleeting = createContext<Fleeted | null>(null);
+export const FleetOf = createContext<Fleeted | null>(null);
 
 export function useFleet(): Fleeted {
-    const fleeted = useContext(Fleeting);
+    const fleeted = useContext(FleetOf);
     if (fleeted === null) {
         throw new Error('a page of the window reads the fleet inside its shell');
     }

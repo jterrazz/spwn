@@ -5,7 +5,7 @@ import type { Ask } from '../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Shell as AppShell } from '../../../../application/gateway/shell.ts';
 import { useShellView } from './fleet.ts';
-import { Fleeting } from './fleeted.tsx';
+import { FleetOf } from './fleeted.tsx';
 import type { PageModule, TabModule } from './modules.ts';
 import { Shell } from './shell.tsx';
 
@@ -32,7 +32,7 @@ export function Composed({
         [clock, fleet, shell],
     );
     return (
-        <Fleeting.Provider value={fleeted}>
+        <FleetOf.Provider value={fleeted}>
             <Shell
                 {...(ask === undefined ? {} : { ask })}
                 find={find}
@@ -40,6 +40,6 @@ export function Composed({
                 tabs={tabs}
                 view={view}
             />
-        </Fleeting.Provider>
+        </FleetOf.Provider>
     );
 }
