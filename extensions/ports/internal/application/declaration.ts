@@ -79,7 +79,7 @@ const declareCommand = {
     ],
     on: onMachine,
     plans: true,
-    refuses: ['ports.not-a-port', 'ports.unknown-route', 'ports.unreadable'],
+    refuses: ['ports.not-a-port', 'ports.unknown-route', 'ports.bad-url', 'ports.unreadable'],
 } as const;
 
 const undeclareCommand = {

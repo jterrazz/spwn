@@ -3,6 +3,7 @@ import type { Context, Machine } from '@spwn/core/extension';
 import {
     audience,
     audiences,
+    badURL,
     needsYou,
     notAPort,
     notDeclared,
@@ -20,6 +21,7 @@ import { onMachine, onNetwork, onTailnet } from '../domain/address.ts';
 import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import type { Table } from '../domain/table.ts';
+import { reachable } from '../domain/url.ts';
 import { Alone } from './alone.ts';
 import { Networks } from './networks.ts';
 import { Runner } from './runner.ts';
@@ -182,6 +184,9 @@ export class Ports {
         }
         if (!routes.includes(input.via)) {
             throw unknownRoute.of(input.via);
+        }
+        if (input.url !== '' && !reachable(input.url)) {
+            throw badURL.of(`${machine.name()}: ${String(declared)}`);
         }
         const url = input.url === '' ? {} : { url: input.url };
         return await this.#alone(async () => {

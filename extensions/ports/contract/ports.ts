@@ -33,7 +33,8 @@ export type Listening = {
 // value: one port shared: who reaches it, and the link they reach it at.
 export type Shared = { readonly link: string; readonly port: number; readonly to: string };
 
-// value: one port declared public, what exposes it, and where it is reached, none when only its route is known.
+// value: one port declared public, what exposes it, and where it is reached, none when only its route is known: an
+// http or https URL said by its scheme, its host, its port and its path, never its query nor its fragment.
 export type Declared = { readonly port: number; readonly url?: string; readonly via: string };
 
 // value: an entry of the private network that serves a port Spwn stopped sharing, until the network takes it back.
@@ -120,6 +121,15 @@ export const unknownRoute = new Mode({
     repair: 'name one of cloudflare-tunnel, tailscale-funnel or lan after --via',
     type: declined,
     when: 'the route is none of cloudflare-tunnel, tailscale-funnel and lan',
+});
+
+// invariant: a URL refused is said by the machine and the port it was given for, never by its own words, which may
+// hold a secret.
+export const badURL = new Mode({
+    code: 'ports.bad-url',
+    repair: 'give `--url` a URL such as `https://app.example.com/`, with no user and no password in it',
+    type: declined,
+    when: 'the URL is not an http or https URL with a host and no user in it, so nothing was declared',
 });
 
 export const noTailscale = new Mode({
@@ -256,7 +266,7 @@ export const unshare = {
 
 export const declare = {
     answers: portsDocument,
-    errors: [notAPort, unknownRoute, unreadable],
+    errors: [notAPort, unknownRoute, badURL, unreadable],
     example: 'ports declare 8080 --on mini --via lan',
     inputs: {
         port: { help: 'a port number', how: 'argument' },
