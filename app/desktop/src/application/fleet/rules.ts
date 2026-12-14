@@ -1,5 +1,5 @@
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Device, Levels, Machine, MachineChecks, Need, Operation } from './model.ts';
+import type { Device, Machine, MachineChecks, Need, Operation } from './model.ts';
 import type { Read } from './read.ts';
 import { isUnserved, servedOf } from './read.ts';
 import { day, hm, NB, plural } from './said.ts';
@@ -34,7 +34,13 @@ export function deviceState(device: Device): StateWord {
 // then an operation running on it names it; then its power, then its agent.
 export function machineState(machine: Machine, device: Device, operation?: Operation): StateWord {
     if (device.reach === 'away') {
-        return { key: 'away', label: unreachable(device), silent: false, sub: 'its device is unreachable', tone: 'off' };
+        return {
+            key: 'away',
+            label: unreachable(device),
+            silent: false,
+            sub: 'its device is unreachable',
+            tone: 'off',
+        };
     }
     if (operation !== undefined && operation.ended === undefined) {
         return { key: 'busy', label: operation.label, silent: false, tone: 'busy' };
@@ -47,7 +53,12 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
     }
     if (machine.power !== 'running') {
         const word = machine.power;
-        return { key: 'other', label: `${word.charAt(0).toUpperCase()}${word.slice(1)}`, silent: false, tone: 'off' };
+        return {
+            key: 'other',
+            label: `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
+            silent: false,
+            tone: 'off',
+        };
     }
     if (machine.agent === 'silent') {
         return { key: 'silent', label: 'Not answering', silent: false, tone: 'warn' };
@@ -116,7 +127,12 @@ export function checkRows(fleet: readonly MachineChecks[]): readonly CheckRow[] 
             };
             rows.set(key, row);
             row.machinefiles.add(one.machinefile);
-            const into = check.state === 'fail' ? row.fail : check.state === 'unread' ? row.unread : row.pass;
+            const into =
+                check.state === 'fail'
+                    ? row.fail
+                    : check.state === 'unread'
+                      ? row.unread
+                      : row.pass;
             into.add(one.machine);
         }
     }
@@ -130,7 +146,10 @@ export function checkRows(fleet: readonly MachineChecks[]): readonly CheckRow[] 
         }
     }
     return [...rows.values()].toSorted(
-        (a, b) => b.fail.size - a.fail.size || b.unread.size - a.unread.size || a.area.localeCompare(b.area),
+        (a, b) =>
+            b.fail.size - a.fail.size ||
+            b.unread.size - a.unread.size ||
+            a.area.localeCompare(b.area),
     );
 }
 
@@ -153,7 +172,10 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
     const unchecked = fleet.filter(
         (one) => one.checks.length > 0 && one.checks.every((check) => check.state === 'unread'),
     ).length;
-    const said = fail > 0 ? `${plural(fail, 'check')} fail${fail > 1 ? '' : 's'} on ${plural(failingOn.size, 'machine')}` : 'Every check passes';
+    const said =
+        fail > 0
+            ? `${plural(fail, 'check')} fail${fail > 1 ? '' : 's'} on ${plural(failingOn.size, 'machine')}`
+            : 'Every check passes';
     return {
         fail,
         failing: failingOn.size,
@@ -207,7 +229,8 @@ const ENGINE_WORDS: Readonly<Record<EngineLine['state'], string>> = {
 
 // value: the ghost's name and tooltip: the engine's state, its version when it says one, and the needs of the now band.
 export function engineName(line: EngineLine, now: number): string {
-    const version = line.state === 'running' && line.version !== undefined ? ` · ${line.version}` : '';
+    const version =
+        line.state === 'running' && line.version !== undefined ? ` · ${line.version}` : '';
     const needs = now > 0 ? ` · ${now} need${now === 1 ? 's' : ''} you` : '';
     return `${ENGINE_WORDS[line.state]}${version}${needs}`;
 }
@@ -215,7 +238,11 @@ export function engineName(line: EngineLine, now: number): string {
 // value: the free memory of a device in GB: its memory, less what is kept for macOS and what its running machines
 // value: and the ones an operation holds take; unmeasured when one of those is not served.
 export function freeMemory(device: Device, operations: readonly Operation[]): number | undefined {
-    const [memory, kept, machines] = [servedOf(device.memory), servedOf(device.kept), servedOf(device.machines)];
+    const [memory, kept, machines] = [
+        servedOf(device.memory),
+        servedOf(device.kept),
+        servedOf(device.machines),
+    ];
     if (memory === undefined || kept === undefined || machines === undefined) {
         return undefined;
     }
@@ -231,50 +258,4 @@ export function freeMemory(device: Device, operations: readonly Operation[]): nu
         }
     }
     return memory - kept - held;
-}
-
-// value: where a value is read from: a machine, its device, and whether the place is a device itself.
-export type Place = { readonly device: string; readonly id: string; readonly isDevice: boolean };
-
-// value: one extension resolved on one place: the winning value, where it comes from (all machines, the device, or
-// value: here), the level that holds it, every level of the chain with its value, and the winner's index.
-export type Resolved = {
-    readonly chain: readonly { readonly level: string; readonly value: string | undefined }[];
-    readonly from: 'all' | 'device' | 'here';
-    readonly level: string;
-    readonly value: string;
-    readonly winner: number;
-};
-
-// invariant: the nearest value wins: the machine's own, then its device's, then all machines'. A device reads its
-// device level as its own; a machine joins the chain when it is a machine or holds its own value. An extension of
-// devices alone resolves on no machine.
-export function resolveLevel(levels: Levels, place: Place, deviceOnly: boolean): Resolved | undefined {
-    if (deviceOnly && !place.isDevice) {
-        return undefined;
-    }
-    const own = levels.machines[place.id];
-    const chain = [
-        { level: 'all', value: levels.all },
-        { level: `device:${place.device}`, value: levels.devices[place.device] },
-        ...(!place.isDevice || own !== undefined ? [{ level: place.id, value: own }] : []),
-    ];
-    let winner = -1;
-    chain.forEach((one, index) => {
-        if (one.value !== undefined && one.value !== '') {
-            winner = index;
-        }
-    });
-    const won = chain[winner];
-    if (won?.value === undefined) {
-        return undefined;
-    }
-    const here = won.level === place.id || (place.isDevice && won.level === `device:${place.id}`);
-    return {
-        chain,
-        from: won.level === 'all' ? 'all' : here ? 'here' : 'device',
-        level: won.level,
-        value: won.value,
-        winner,
-    };
 }

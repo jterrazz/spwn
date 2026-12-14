@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
-import type { View } from '../acts.ts';
 import { ENGINE_ACTS } from '../commands.ts';
 import type { Device, Machine } from '../model.ts';
 import { UNSERVED } from '../read.ts';
 import { NB } from '../said.ts';
+import type { View } from '../viewed.ts';
 
 const every = (): boolean => true;
 
@@ -62,32 +62,51 @@ function device(id: string, name: string, machines: readonly Machine[]): Device 
 const dev = machine('development-linux');
 const silent = machine('tmp-desktop1-build', { agent: 'silent', memory: 8 });
 const view: View = {
-    devices: [device('mac-mini', 'Mac mini', [dev, silent]), device('mac-mini-old', 'Mac mini (old)', [machine('studio-infrastructure', { device: 'mac-mini-old' })])],
+    devices: [
+        device('mac-mini', 'Mac mini', [dev, silent]),
+        device('mac-mini-old', 'Mac mini (old)', [
+            machine('studio-infrastructure', { device: 'mac-mini-old' }),
+        ]),
+    ],
     library: [],
     now: Date.parse('2026-12-13T14:00:00'),
     operations: [],
 };
 
-describe('an act, said before it runs (ADR-023)', () => {
+describe('acts', () => {
     test('a stop names its verb and target, says the memory that comes back, and draws the machine going off', () => {
+        // Given - the fleet this proof reads
         // When - the stop of development-linux is formed
-        const act = actOf({ inputs: { names: ['development-linux'] }, name: 'machines.stop' }, view, every);
+        const act = actOf(
+            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            view,
+            every,
+        );
 
         // Then - the demo's words and diagram, the command formed by commandOf
-        expect(act.title).toBe('Stop development-linux?');
-        expect(act.body).toBe(`It shuts down cleanly. Its disk stays; Mac mini gets 16${NB}GB back while it is stopped.`);
-        expect(act.sentence).toBe('Its disk stays.');
-        expect(act.verb).toBe('Stop');
-        expect(act.danger).toBe(false);
-        expect(act.typed).toBeUndefined();
+        expect([act.title, act.body, act.sentence, act.verb]).toStrictEqual([
+            'Stop development-linux?',
+            `It shuts down cleanly. Its disk stays; Mac mini gets 16${NB}GB back while it is stopped.`,
+            'Its disk stays.',
+            'Stop',
+        ]);
+        expect([act.danger, act.typed, act.usual]).toStrictEqual([false, undefined, 2400]);
         expect(act.command).toStrictEqual({ line: 'spwn stop development-linux' });
-        expect(act.diagram).toMatchObject({ after: 'off', device: 'mac-mini', machine: 'development-linux' });
-        expect(act.usual).toBe(2400);
+        expect(act.diagram).toMatchObject({
+            after: 'off',
+            device: 'mac-mini',
+            machine: 'development-linux',
+        });
     });
 
-    test('a delete is dangerous and asks the machine\'s name typed, and lists what it erases', () => {
+    test("a delete is dangerous and asks the machine's name typed, and lists what it erases", () => {
+        // Given - the fleet this proof reads
         // When - the delete is formed
-        const act = actOf({ inputs: { name: 'development-linux' }, name: 'machines.delete' }, view, every);
+        const act = actOf(
+            { inputs: { name: 'development-linux' }, name: 'machines.delete' },
+            view,
+            every,
+        );
 
         // Then - typed name, danger, consequences
         expect([act.danger, act.typed, act.verb, act.title]).toStrictEqual([
@@ -103,16 +122,26 @@ describe('an act, said before it runs (ADR-023)', () => {
     });
 
     test('a restart of a machine that stopped answering says so', () => {
+        // Given - the fleet this proof reads
         // When - the restart of the silent machine is formed
-        const act = actOf({ inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' }, view, every);
+        const act = actOf(
+            { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
+            view,
+            every,
+        );
 
         // Then - the silent machine's sentence
         expect(act.sentence).toBe('It stopped answering. Nothing on its disk is lost.');
     });
 
     test('an unlink is blocked while machines run on the device, each line saying how to clear it', () => {
+        // Given - the fleet this proof reads
         // When - the unlink of the old Mac mini is formed
-        const act = actOf({ inputs: { device: 'mac-mini-old' }, name: 'devices.forget' }, view, every);
+        const act = actOf(
+            { inputs: { device: 'mac-mini-old' }, name: 'devices.forget' },
+            view,
+            every,
+        );
 
         // Then - blocked, typed, its line with the way out
         expect([act.blocked, act.typed, act.danger]).toStrictEqual([true, 'mac-mini-old', true]);
@@ -126,9 +155,12 @@ describe('an act, said before it runs (ADR-023)', () => {
     });
 
     test('an act whose call no engine has is still said, and drawn closed on the engine', () => {
+        // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls
-        const act = actOf({ inputs: { name: 'development-linux' }, name: 'machines.rebuild' }, view, (name) =>
-            ENGINE_ACTS.has(name),
+        const act = actOf(
+            { inputs: { name: 'development-linux' }, name: 'machines.rebuild' },
+            view,
+            (name) => ENGINE_ACTS.has(name),
         );
 
         // Then - its words stand, its command waits
@@ -137,8 +169,13 @@ describe('an act, said before it runs (ADR-023)', () => {
     });
 
     test('a call no builder knows is still confirmed, by its verb and target', () => {
+        // Given - the fleet this proof reads
         // When - an engine's own call is formed
-        const act = actOf({ inputs: { on: 'web', port: '8080' }, name: 'ports.share' }, view, every);
+        const act = actOf(
+            { inputs: { on: 'web', port: '8080' }, name: 'ports.share' },
+            view,
+            every,
+        );
 
         // Then - a plain confirmation with its line
         expect([act.title, act.verb, act.danger]).toStrictEqual(['Share on web?', 'Share', false]);

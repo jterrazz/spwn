@@ -11,7 +11,6 @@ import {
     healthOf,
     machineState,
     needsOf,
-    resolveLevel,
     stampOf,
 } from '../rules.ts';
 import { NB } from '../said.ts';
@@ -111,7 +110,34 @@ function operation(over: Partial<Operation>): Operation {
     };
 }
 
-describe('the state word (F1 A)', () => {
+// value: three machines: one with a failing check and two programs of which one fails, one that passes, one that
+// value: cannot be read.
+const fleet: readonly MachineChecks[] = [
+    {
+        checks: [
+            check('firewall', 'fail'),
+            check('p:git', 'pass', 'Programs'),
+            check('p:node', 'fail', 'Programs'),
+        ],
+        device: 'mac-mini',
+        machine: 'dev',
+        machinefile: 'Dev',
+    },
+    {
+        checks: [check('firewall', 'pass'), check('p:git', 'pass', 'Programs')],
+        device: 'mac-mini',
+        machine: 'web',
+        machinefile: 'Web',
+    },
+    {
+        checks: [check('firewall', 'unread'), check('p:git', 'unread', 'Programs')],
+        device: 'old',
+        machine: 'cluster',
+        machinefile: 'Web',
+    },
+];
+
+describe('rules', () => {
     test('a running machine is normal and silent; every other state keeps its word and its tone', () => {
         // Given - a reachable device and an unreachable one last seen three days ago
         const home = device({});
@@ -128,7 +154,9 @@ describe('the state word (F1 A)', () => {
         ];
 
         // Then - the demo's words, the normal one silent
-        expect(words.map(({ key, label, silent, tone }) => [key, label, tone, silent])).toStrictEqual([
+        expect(
+            words.map(({ key, label, silent, tone }) => [key, label, tone, silent]),
+        ).toStrictEqual([
             ['running', 'Running', 'ok', true],
             ['stopped', 'Stopped', 'off', false],
             ['silent', 'Not answering', 'warn', false],
@@ -154,10 +182,9 @@ describe('the state word (F1 A)', () => {
             ['—', 'off'],
         ]);
     });
-});
 
-describe('the as-of rule', () => {
     test('a value kept says when it was read: seconds under a minute, the hour today, the day before', () => {
+        // Given - the values this proof names
         // Then - the stamps of design-system section 4, the day alone at a device's scale (UI-SPEC section 2)
         expect(asOf(NOW - 12_000, NOW, 'block')).toBe(`12${NB}s ago`);
         expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 12:42');
@@ -166,50 +193,31 @@ describe('the as-of rule', () => {
     });
 
     test('a live value carries no stamp; a kept one does; one never read carries none', () => {
+        // Given - the values this proof names
         // Then - only the kept read is stamped
-        expect(stampOf({ at: NOW - 5 * MINUTE, kept: false, kind: 'read', value: 1 }, NOW)).toBeUndefined();
+        expect(
+            stampOf({ at: NOW - 5 * MINUTE, kept: false, kind: 'read', value: 1 }, NOW),
+        ).toBeUndefined();
         expect(stampOf({ at: NOW - 5 * MINUTE, kept: true, kind: 'read', value: 1 }, NOW)).toBe(
             'as of 13:55',
         );
         expect(stampOf({ kind: 'unread', said: 'no engine answers' }, NOW)).toBeUndefined();
     });
-});
 
-describe('the counting rule (UI-SPEC section 3, Health)', () => {
-    // value: three machines: one with a failing check and two programs of which one fails, one that passes, one that
-    // value: cannot be read.
-    const fleet: readonly MachineChecks[] = [
-        {
-            checks: [
-                check('firewall', 'fail'),
-                check('p:git', 'pass', 'Programs'),
-                check('p:node', 'fail', 'Programs'),
-            ],
-            device: 'mac-mini',
-            machine: 'dev',
-            machinefile: 'Dev',
-        },
-        {
-            checks: [check('firewall', 'pass'), check('p:git', 'pass', 'Programs')],
-            device: 'mac-mini',
-            machine: 'web',
-            machinefile: 'Web',
-        },
-        {
-            checks: [check('firewall', 'unread'), check('p:git', 'unread', 'Programs')],
-            device: 'old',
-            machine: 'cluster',
-            machinefile: 'Web',
-        },
-    ];
-
-    test('one cell is one check on one machine, and a machine\'s programs are one cell', () => {
+    test("one cell is one check on one machine, and a machine's programs are one cell", () => {
+        // Given - the values this proof names
         // When - the rows are counted
         const rows = checkRows(fleet);
 
         // Then - failing rows first, then by area; the programs one row, failing on dev alone
         expect(
-            rows.map((row) => [row.key, [...row.fail], [...row.pass], [...row.unread], [...row.machinefiles]]),
+            rows.map((row) => [
+                row.key,
+                [...row.fail],
+                [...row.pass],
+                [...row.unread],
+                [...row.machinefiles],
+            ]),
         ).toStrictEqual([
             ['programs', ['dev'], ['web'], ['cluster'], ['Dev', 'Web']],
             ['firewall', ['dev'], ['web'], ['cluster'], ['Dev', 'Web']],
@@ -217,7 +225,8 @@ describe('the counting rule (UI-SPEC section 3, Health)', () => {
         expect(rows[0]?.name).toBe('Programs at their declared version');
     });
 
-    test('can\'t check stays outside the fraction and is said apart', () => {
+    test("can't check stays outside the fraction and is said apart", () => {
+        // Given - the values this proof names
         // When - the fleet is summed
         const health = healthOf(fleet);
 
@@ -233,12 +242,11 @@ describe('the counting rule (UI-SPEC section 3, Health)', () => {
     });
 
     test('a fleet where every check passes says so', () => {
+        // Given - the values this proof names
         // Then - the line of a calm fleet
-        expect(healthOf([fleet[1] as MachineChecks]).line).toBe('Every check passes');
+        expect(healthOf(fleet.slice(1, 2)).line).toBe('Every check passes');
     });
-});
 
-describe('the needs order', () => {
     test('the now band first, then soon and can wait, folded into "and N later"', () => {
         // Given - needs in any order
         const listed = [need('a', 'wait'), need('b', 'now'), need('c', 'will'), need('d', 'now')];
@@ -252,18 +260,20 @@ describe('the needs order', () => {
         expect(ordered.wait.map(({ id }) => id)).toStrictEqual(['a']);
         expect(ordered.later).toBe(2);
     });
-});
 
-describe('the ghost pose', () => {
     test('fill while an operation other than a spawn runs, look for a now need, breath for later ones, else sleep', () => {
+        // Given - the values this proof names
         // Then - each pose by its rule, a spawn and an ended operation filling nothing
-        expect(ghostPose([operation({})], [])).toBe('fill');
-        expect(ghostPose([operation({ spawn: true })], [need('a', 'now')])).toBe('look');
-        expect(ghostPose([operation({ ended: NOW })], [need('a', 'will')])).toBe('breath');
-        expect(ghostPose([], [])).toBe('sleep');
+        expect([
+            ghostPose([operation({})], []),
+            ghostPose([operation({ spawn: true })], [need('a', 'now')]),
+            ghostPose([operation({ ended: NOW })], [need('a', 'will')]),
+            ghostPose([], []),
+        ]).toStrictEqual(['fill', 'look', 'breath', 'sleep']);
     });
 
-    test('the ghost is named by the engine\'s state, its version and the needs of the now band', () => {
+    test("the ghost is named by the engine's state, its version and the needs of the now band", () => {
+        // Given - the values this proof names
         // Then - the engine line's tooltip
         expect(engineName({ state: 'running', version: '1.0.0-beta.5' }, 3)).toBe(
             'Engine ready · 1.0.0-beta.5 · 3 need you',
@@ -271,40 +281,5 @@ describe('the ghost pose', () => {
         expect(engineName({ state: 'running' }, 1)).toBe('Engine ready · 1 needs you');
         expect(engineName({ state: 'running' }, 0)).toBe('Engine ready');
         expect(engineName({ at: undefined, state: 'absent' }, 0)).toBe('No engine answers');
-    });
-});
-
-describe('nearest-level resolution (Extensions)', () => {
-    const levels = {
-        all: 'Tailnet only',
-        devices: { old: 'Tailnet only, SSH from the old cluster' },
-        machines: { web: 'Port 8080 shared' },
-    };
-
-    test('the nearest value wins: the machine, then its device, then all machines', () => {
-        // When - three machines are resolved
-        const web = resolveLevel(levels, { device: 'mac-mini', id: 'web', isDevice: false }, false);
-        const cluster = resolveLevel(levels, { device: 'old', id: 'cluster', isDevice: false }, false);
-        const dev = resolveLevel(levels, { device: 'mac-mini', id: 'dev', isDevice: false }, false);
-
-        // Then - each value and where it comes from
-        expect([web?.value, web?.from]).toStrictEqual(['Port 8080 shared', 'here']);
-        expect([cluster?.value, cluster?.from]).toStrictEqual([
-            'Tailnet only, SSH from the old cluster',
-            'device',
-        ]);
-        expect([dev?.value, dev?.from, dev?.chain.length, dev?.winner]).toStrictEqual([
-            'Tailnet only',
-            'all',
-            3,
-            0,
-        ]);
-    });
-
-    test('a device reads its own level as here; an extension of devices alone resolves on no machine', () => {
-        // Then - a device's own value is here; a machine has none for a devices-only extension
-        expect(resolveLevel(levels, { device: 'old', id: 'old', isDevice: true }, true)?.from).toBe('here');
-        expect(resolveLevel(levels, { device: 'old', id: 'cluster', isDevice: false }, true)).toBeUndefined();
-        expect(resolveLevel({ devices: {}, machines: {} }, { device: 'a', id: 'b', isDevice: false }, false)).toBeUndefined();
     });
 });

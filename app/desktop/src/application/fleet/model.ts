@@ -95,9 +95,7 @@ export type Need = {
 export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
-export type Fix =
-    | { readonly tab?: string; readonly where: string }
-    | { readonly verb: string };
+export type Fix = { readonly tab?: string; readonly where: string } | { readonly verb: string };
 
 // value: one declared setting of a machine's Machinefile and what its check found.
 export type Check = {
@@ -195,7 +193,9 @@ export type LibraryEntry = {
     readonly source: string;
     readonly system: Served<System>;
     readonly tags: Served<readonly string[]>;
-    readonly work: Served<readonly (readonly [id: string, name: string, want: string, check: string])[]>;
+    readonly work: Served<
+        readonly (readonly [id: string, name: string, want: string, check: string])[]
+    >;
 };
 
 // value: the values of one extension at each level: all machines, a device and its machines, one machine.
@@ -217,7 +217,7 @@ export type Extension = {
 
 export type Metric = 'cpu' | 'memory';
 
-export type Span = '1h' | '24h' | '6m';
+export type Span = '1h' | '6m' | '24h';
 
 // value: a usage series: its bars, oldest first, and the top of its scale.
 export type Series = { readonly bars: readonly number[]; readonly max: number };

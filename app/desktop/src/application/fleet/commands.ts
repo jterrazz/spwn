@@ -28,7 +28,7 @@ const one = (call: Call, key: string): string => many(call.inputs[key]).join(','
 
 // invariant: a value the shell would split or read is quoted, its quotes escaped; a bare word stays bare.
 function shell(value: string): string {
-    return /^[\w@./:,+-]+$/u.test(value) ? value : `"${value.replaceAll('"', '\\"')}"`;
+    return /^[\w@./:,+-]+$/u.test(value) ? value : `"${value.replaceAll('"', String.raw`\"`)}"`;
 }
 
 const option = (call: Call, key: string, flag = key): string => {
@@ -42,7 +42,8 @@ const level = (call: Call): string =>
 // value: each act's words, as UI-SPEC's confirmations print them (demo v9, src/js/main.js `A`); the grammar of the
 // value: target command line (cli-target G2, `spwn machines stop`) differs, an open question this table alone answers.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
-    'accounts.sign-in': (call) => `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
+    'accounts.sign-in': (call) =>
+        `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
     'checks.run': (call) => `check ${one(call, 'machine')}${option(call, 'only')}`,
     'devices.forget': (call) => `devices unlink ${one(call, 'device')}`,
     'devices.link': (call) => `devices link ${one(call, 'code')}`,
@@ -54,9 +55,11 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         const target = file === '' ? '' : ` --machinefile ${file}`;
         return `apply${machines.length > 0 ? ` ${machines.join(' ')}` : ''}${target}${option(call, 'only')}${option(call, 'keep')}${option(call, 'remove')}`;
     },
-    'machinefile.follow': (call) => `machinefile set ${one(call, 'machine')} ${one(call, 'machinefile')}`,
+    'machinefile.follow': (call) =>
+        `machinefile set ${one(call, 'machine')} ${one(call, 'machinefile')}`,
     'machines.backup': (call) => `backup ${one(call, 'name')}`,
-    'machines.create': (call) => `spawn ${one(call, 'machinefile')}${option(call, 'name')}${option(call, 'on')}`,
+    'machines.create': (call) =>
+        `spawn ${one(call, 'machinefile')}${option(call, 'name')}${option(call, 'on')}`,
     'machines.delete': (call) => `delete ${one(call, 'name')}`,
     'machines.keep': (call) => `keep ${one(call, 'name')}`,
     'machines.rebuild': (call) => `rebuild ${one(call, 'name')}`,

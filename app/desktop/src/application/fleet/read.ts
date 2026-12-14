@@ -33,8 +33,7 @@ export type Read<T> =
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;
 
-// invariant: a read that breaks after it was read keeps its last value, said kept, with the instant it was read; a read
-// never read says why, in the engine's words.
+// invariant: a broken read keeps its last value, said kept; one never read says why.
 export function brokenAfter<T>(last: Read<T>, said: string): Read<T> {
     return last.kind === 'read' ? { ...last, kept: true } : { kind: 'unread', said };
 }

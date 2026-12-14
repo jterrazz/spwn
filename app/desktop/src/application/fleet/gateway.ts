@@ -22,7 +22,9 @@ import type { Follow, Served } from './read.ts';
 export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
 
 // value: what an act became once it ran: done, with the live line that says it; or refused, in a sentence.
-export type Ran = { readonly kind: 'done'; readonly said: string } | { readonly kind: 'refused'; readonly said: string };
+export type Ran =
+    | { readonly kind: 'done'; readonly said: string }
+    | { readonly kind: 'refused'; readonly said: string };
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source.
