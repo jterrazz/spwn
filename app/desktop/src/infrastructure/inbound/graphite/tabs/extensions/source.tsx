@@ -1,38 +1,17 @@
-import { createContext, useContext, useEffect, useInsertionEffect, useMemo, useState } from 'react';
+import { useInsertionEffect, useMemo } from 'react';
 
 import type { Ask } from '../../../../../application/fleet/acts.ts';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Device, Extension, Operation } from '../../../../../application/fleet/model.ts';
-import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
 import { working } from '../../../../../application/gateway/work.ts';
 import { useAsk } from '../../shell/ask.tsx';
+import { useFleet, useRead } from '../../shell/fleeted.tsx';
 import { useAnnounce } from '../../shell/navigation.tsx';
 
 import sheet from './extensions.css?inline';
-
-// invariant: the fleet gateway a page of the extensions reads; the shell gives pages no gateway yet, so whoever
-// composes the window provides it here, and without it the pages draw their bones.
-export const Sourced = createContext<Fleet | null>(null);
-
-export function useFleet(): Fleet | null {
-    return useContext(Sourced);
-}
-
-const WAITING = { kind: 'waiting' } as const;
-
-export function useRead<T>(follow: Follow<T> | undefined): Read<T> {
-    const [read, setRead] = useState<Read<T>>(WAITING);
-    useEffect(() => {
-        if (follow === undefined) {
-            setRead(WAITING);
-            return;
-        }
-        return follow(setRead);
-    }, [follow]);
-    return read;
-}
 
 export function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
@@ -44,7 +23,7 @@ export type Held = {
     readonly begin: Begin;
     readonly devices: readonly Device[] | undefined;
     readonly extensions: readonly Extension[] | undefined;
-    readonly fleet: Fleet | null;
+    readonly fleet: Fleet;
     readonly operations: readonly Operation[];
     readonly run: (call: Call) => void;
 };
@@ -81,12 +60,12 @@ async function asked({ ask, call, fleet, held, say }: Asking): Promise<void> {
 // invariant: every act of these pages goes through Ask, said from the fleet last read; it runs only on an answer, and
 // only when its call has a line.
 export function useHeld(): Held {
-    const fleet = useFleet();
+    const { fleet } = useFleet();
     const ask = useAsk();
     const say = useAnnounce();
-    const devices = valueOf(useRead(fleet?.devices));
-    const extensions = valueOf(useRead(fleet?.extensions));
-    const operations = valueOf(useRead(fleet?.operations)) ?? [];
+    const devices = valueOf(useRead(fleet.devices));
+    const extensions = valueOf(useRead(fleet.extensions));
+    const operations = valueOf(useRead(fleet.operations)) ?? [];
     const work = useMemo(
         () =>
             working(() => {
@@ -102,11 +81,9 @@ export function useHeld(): Held {
             fleet,
             operations,
             run: (call) => {
-                if (fleet !== null) {
-                    work.begin(async () => {
-                        await asked({ ask, call, fleet, held, say });
-                    });
-                }
+                work.begin(async () => {
+                    await asked({ ask, call, fleet, held, say });
+                });
             },
         };
         return held;

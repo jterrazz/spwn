@@ -121,7 +121,7 @@ function useDraft(editing: Editing, held: Held): Drafted {
     const own = levels === undefined ? undefined : valueAt(levels, level);
     const [value, setValue] = useState(own ?? '');
     const call = setCall(extension.id, level, value === '' ? '…' : value);
-    const command = commandOf(call, held.fleet?.built ?? (() => false));
+    const command = commandOf(call, held.fleet.built);
     return {
         above: aboveOf(extension, level, held.devices ?? []),
         command,

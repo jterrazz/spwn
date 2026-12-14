@@ -5,9 +5,10 @@ import type { ReactElement } from 'react';
 import type { Metric, Span } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
+import { useRead } from '../../shell/fleeted.tsx';
 import { powerOf, Unread } from './here.tsx';
 import type { Here } from './here.tsx';
-import { useRead, valueOf } from './source.tsx';
+import { valueOf } from './source.tsx';
 import type { Held } from './source.tsx';
 
 const SPANS: readonly (readonly [Span, string])[] = [
@@ -30,7 +31,7 @@ function UsageChart({
     readonly span: Span;
 }): null | ReactElement {
     const follow = useMemo(
-        () => fleet?.usage(machine, metric, span),
+        () => fleet.usage(machine, metric, span),
         [fleet, machine, metric, span],
     );
     const series = valueOf(useRead(follow));
@@ -60,7 +61,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     const [span, setSpan] = useState<Span>('1h');
     const { fleet } = here.held;
     const probe = useMemo(
-        () => fleet?.usage(here.spot.id, 'cpu', span),
+        () => fleet.usage(here.spot.id, 'cpu', span),
         [fleet, here.spot.id, span],
     );
     const first = valueOf(useRead(probe));

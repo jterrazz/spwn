@@ -4,8 +4,8 @@ import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
 import { Asked } from '../../../shell/ask.tsx';
+import { FleetOf } from '../../../shell/fleeted.tsx';
 import { Announced, Navigated } from '../../../shell/navigation.tsx';
-import { Sourced } from '../source.tsx';
 
 // value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said.
 export type Heard = {
@@ -43,7 +43,9 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                         tabs: [],
                     }}
                 >
-                    <Sourced.Provider value={fleet}>{children}</Sourced.Provider>
+                    <FleetOf.Provider value={{ clock: () => 0, fleet }}>
+                        {children}
+                    </FleetOf.Provider>
                 </Navigated.Provider>
             </Asked.Provider>
         </Announced.Provider>
