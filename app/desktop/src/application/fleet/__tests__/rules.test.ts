@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import type { Check, Device, Machine, MachineChecks, Need, Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
@@ -16,7 +16,7 @@ import {
 import { NB } from '../said.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC, and the instants the proofs speak of around it; the hours
-// value: are said in the runner's zone, UTC, as the harness draws.
+// value: are said in UTC, which the suite pins whatever zone the runner is in.
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -139,6 +139,18 @@ const fleet: readonly MachineChecks[] = [
 ];
 
 describe('rules', () => {
+    const zone = process.env.TZ;
+    beforeAll(() => {
+        process.env.TZ = 'UTC';
+    });
+    afterAll(() => {
+        if (zone === undefined) {
+            delete process.env.TZ;
+        } else {
+            process.env.TZ = zone;
+        }
+    });
+
     test('a running machine is normal and silent; every other state keeps its word and its tone', () => {
         // Given - a reachable device and an unreachable one last seen three days ago
         const home = device({});
