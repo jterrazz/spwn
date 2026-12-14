@@ -2,10 +2,12 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
-import { updates } from '../domain/steps.ts';
+import { way } from '../domain/method.ts';
+import { installs, updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
+import { fetched } from './fetching.ts';
 import type { Act } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -16,8 +18,9 @@ type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: 
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds, each at the
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from
 // the store) refuses the update first, and so does a name its manager no longer holds as exactly one package of that
-// name. A script is asked nothing: what its address serves is read by no update, and runs at the next install that
-// plans it.
+// name. A script fetched from its address is fetched again and runs, as its maker's installer updates what it
+// installed when run again; its step names its address as an install's does, and no body is recorded or compared
+// (DECISIONS of 2026-12-14, the orchestrator's arbitration (b) on S4). A script written in its plugin is asked nothing.
 async function updated(context: Context, at: At, record: Install): Promise<readonly Act[]> {
     const { handed, lists, machine } = at;
     const chosen = await read(context, handed, machine, {
@@ -31,6 +34,18 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     }
     if (one.source !== record.source) {
         throw sourceChanged.of(record.plugin);
+    }
+    const { script } = one.method;
+    if (record.way === 'script' && way(one.method) === 'script' && script !== undefined) {
+        if ((script.run ?? '') !== '') {
+            return [];
+        }
+        const body = await fetched(context, machine, one.name, script.url ?? '');
+        return installs(one.name, app, one.method, {
+            body,
+            held: new Map(),
+            source: one.source,
+        }).map((step) => ({ fetched: true, plugin: one.name, step }));
     }
     const held = await exactly(
         context,
