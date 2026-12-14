@@ -232,6 +232,13 @@ export type Image = {
     readonly usedBy: Served<readonly string[]>;
 };
 
+// value: a disk a deleted machine left on a device, and its size.
+export type Leftover = {
+    readonly device: string;
+    readonly machine: string;
+    readonly size: Served<number>;
+};
+
 // value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
 // value: holds its copy, `trusted`, `untrusted`, `not-placed` or `not-read`; and the version its copy says, only for a
 // value: copy the engine would run and only when it says one.

@@ -4,6 +4,7 @@ import type {
     Device,
     Hypervisor,
     Image,
+    Leftover,
     Metric,
     Permission,
     Series,
@@ -18,6 +19,7 @@ import { needsOf } from './needs.ts';
 import { seriesOf } from './series.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
 import type { Mutable } from './state.ts';
+import { usualOf } from './usual.ts';
 import type { Variant } from './world.ts';
 import {
     devicesOf,
@@ -55,6 +57,11 @@ function imagesOf(updated: boolean): readonly Image[] {
         },
         { name: 'macos-sequoia-base', size: 38, state: 'here', system: 'macOS', usedBy: [] },
     ];
+}
+
+// value: the disk tmp-bench3 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
+function leftoversOf(freed: boolean): readonly Leftover[] {
+    return freed ? [] : [{ device: 'mac-mini', machine: 'tmp-bench3', size: 3 }];
 }
 
 // value: the hypervisor and this device's key: the demo draws neither, so these are the shapes of hypervisor.show and
@@ -176,6 +183,7 @@ export function fixtureFleet(options: Options): Fleet {
             ),
         ),
         journal: follow(() => journalOf(variant, at)),
+        leftovers: follow(() => (variant === 'unserved' ? UNSERVED : leftoversOf(state.freed))),
         library: follow(() => libraryOf(variant)),
         machinefile: (machine) => follow(() => machinefileOf(state, variant, at, machine)),
         needs: follow(() => needsOf(state, at)),
@@ -197,5 +205,6 @@ export function fixtureFleet(options: Options): Fleet {
                           metric,
                       ),
             ),
+        usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),
     };
 }

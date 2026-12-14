@@ -142,6 +142,7 @@ export function engineFleet(link: Link): Fleet {
         }),
         images: imagesFollowed(link),
         journal: answered(link, UNSERVED),
+        leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) =>
             askedOnce(link, {
@@ -161,5 +162,6 @@ export function engineFleet(link: Link): Fleet {
         run: async (call, answer) => await run(link, call, answer),
         source: 'engine',
         usage: () => answered(link, UNSERVED),
+        usual: () => UNSERVED,
     };
 }

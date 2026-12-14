@@ -6,6 +6,7 @@ import type {
     Hypervisor,
     Image,
     JournalEntry,
+    Leftover,
     LibraryEntry,
     MachineChecks,
     MachineMachinefile,
@@ -29,7 +30,8 @@ export type Ran =
     | { readonly kind: 'refused'; readonly said: string };
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
-// value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source.
+// value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
+// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations).
 export type Fleet = {
     readonly built: (call: string) => boolean;
     readonly device: Follow<ThisDevice>;
@@ -40,6 +42,7 @@ export type Fleet = {
     readonly hypervisor: Follow<Hypervisor>;
     readonly images: Follow<readonly Image[]>;
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
+    readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
     readonly machinefile: (machine: string) => Follow<MachineMachinefile>;
     readonly needs: Follow<readonly Need[]>;
@@ -49,4 +52,5 @@ export type Fleet = {
     readonly run: (call: Call, answer: Answer) => Promise<Ran>;
     readonly source: 'engine' | 'fixture';
     readonly usage: (machine: string, metric: Metric, span: Span) => Follow<Served<Series>>;
+    readonly usual: (call: Call) => Served<number>;
 };

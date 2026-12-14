@@ -126,5 +126,5 @@ export const PAST: Readonly<Record<string, string>> = {
     'machines.restart': 'Restarted',
     'machines.start': 'Started',
     'machines.stop': 'Stopped',
-    'storage.free': 'Freed 41 GB on',
+    'storage.free': 'Freed space on',
 };
