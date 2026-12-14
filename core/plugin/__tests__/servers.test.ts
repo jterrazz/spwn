@@ -59,6 +59,14 @@ describe('serversOf', () => {
             `its server hub is sent the header Authorization: a remote server is sent \`${bearer}\` alone`,
         ],
         [
+            'a bearer variable under a header other than Authorization',
+            hub(
+                `{"type":"http","url":"https://hub.example/mcp","headers":{"X-Api-Key":"Bearer ${dollar}{VAR}"}}`,
+            ),
+            {},
+            `its server hub is sent the header X-Api-Key: a remote server is sent \`${bearer}\` alone`,
+        ],
+        [
             'a variable no account gives',
             lore(`{"command":"npx","args":["lore@1.0.0"],"env":{"TOKEN":"${dollar}{TOKEN}"}}`),
             {},
