@@ -15,6 +15,8 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { working } from '../../../../../application/gateway/work.ts';
+import type { Work } from '../../../../../application/gateway/work.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useAsk } from '../../shell/ask.tsx';
@@ -87,7 +89,8 @@ function useReads(fleet: Fleet): Reads {
     };
 }
 
-// invariant: an act runs only once the owner confirmed it, and its outcome is said in the live region.
+// invariant: an act runs only once the owner confirmed it, and what it became is said in the live region, a failure
+// too, never dropped.
 type Asking = { readonly announce: Announce; readonly ask: Ask; readonly fleet: Fleet };
 
 async function asked({ announce, ask, fleet }: Asking, call: Call, view: View): Promise<void> {
@@ -96,6 +99,16 @@ async function asked({ announce, ask, fleet }: Asking, call: Call, view: View): 
         const ran = await fleet.run(call, answer);
         announce(ran.said);
     }
+}
+
+function useWork(announce: Announce): Work {
+    return useMemo(
+        () =>
+            working((error) => {
+                announce(error instanceof Error ? error.message : 'The act could not run.');
+            }),
+        [announce],
+    );
 }
 
 type Pressing = {
@@ -143,6 +156,7 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     const announce = useAnnounce();
     const { open } = useNavigation();
     const openers = useOpeners(useMemo(() => saying(announce), [announce]));
+    const work = useWork(announce);
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
     const machinefile = useRead<MachineMachinefile>(listed);
     const reads = useReads(fleet);
@@ -157,7 +171,9 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
         usual: fleet.usual,
     };
     const act = (call: Call): void => {
-        void asked({ announce, ask, fleet }, call, view);
+        work.begin(async () => {
+            await asked({ announce, ask, fleet }, call, view);
+        });
     };
     const pressed = pressedOf({ act, chosen, fleet, machine, open, openers, setChosen });
     return (
