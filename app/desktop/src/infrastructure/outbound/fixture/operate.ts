@@ -1,0 +1,152 @@
+import type { Answer, Ran } from '../../../application/fleet/gateway.ts';
+import type { Call } from '../../../application/fleet/model.ts';
+import { dur } from '../../../application/fleet/said.ts';
+import type { Timer } from '../engine/watched.ts';
+import { checksOf } from './checks.ts';
+import { nameOf } from './state.ts';
+import type { Instants, Live, Mutable } from './state.ts';
+
+// value: what an act runs with: the call and the owner's answer, the fixture's state and instants, how it tells a
+// value: change, and the clock its steps run on.
+export type Running = {
+    readonly answer: Answer;
+    readonly at: Instants;
+    readonly call: Call;
+    readonly changed: () => void;
+    readonly now: () => number;
+    readonly state: Mutable;
+    readonly timer: Timer;
+};
+
+export type Step = readonly [name: string, usual: number];
+
+// value: each operation's named steps and their usual durations (demo v9, state.js `STEPS`).
+export const STEPS: Readonly<Record<string, readonly Step[]>> = {
+    rebuild: [
+        ['Erasing its disk', 900],
+        ['Copying the system', 900],
+        ['Starting the machine', 1100],
+        ['Applying its Machinefile', 2200],
+    ],
+    restart: [
+        ['Asking it to shut down', 1200],
+        ['Starting the machine', 1100],
+        ['Waiting for it to answer', 2200],
+    ],
+    spawn: [
+        ['The system image', 900],
+        ['Boot', 2000],
+        ['Its agent', 2400],
+        ['Its checks', 2200],
+    ],
+    start: [
+        ['Starting the machine', 1100],
+        ['Waiting for it to answer', 2400],
+        ['Making the connection safe', 900],
+    ],
+    stop: [
+        ['Asking it to shut down', 1500],
+        ['Turning it off', 900],
+    ],
+};
+
+export const text = (call: Call, key: string): string => {
+    const value = call.inputs[key];
+    return typeof value === 'string' ? value : (value ?? []).join(',');
+};
+
+export const list = (call: Call, key: string): readonly string[] => {
+    const value = call.inputs[key];
+    return typeof value === 'string' ? [value] : (value ?? []);
+};
+
+// value: an operation to run: what it is made on, its label while it runs, the past verb of its live line, its steps,
+// value: what it changes once done, and whether it spawns its target.
+export type Planned = {
+    readonly done?: () => void;
+    readonly label: string;
+    readonly past: string;
+    readonly spawn?: boolean;
+    readonly steps: readonly Step[];
+    readonly target: string;
+};
+
+// invariant: an operation runs its steps one after the other on the fixture's clock, each for its usual duration,
+// then runs what it changes and says its live line ("Stopped development-linux in 2.4 s"); a cancelled one stops
+// where it is and changes nothing more.
+export async function operate(run: Running, planned: Planned): Promise<Ran> {
+    const { changed, now, state, timer } = run;
+    const { done, label, past, spawn = false, steps, target } = planned;
+    state.sequence += 1;
+    const operation: Live = {
+        cancellable: false,
+        cancelled: false,
+        id: String(state.sequence),
+        label,
+        spawn,
+        started: now(),
+        step: 0,
+        stepStarted: now(),
+        steps: steps.map(([name, usual]) => ({ name, usual })),
+        target,
+    };
+    state.operations.push(operation);
+    changed();
+    return await new Promise((resolve) => {
+        const next = (): void => {
+            if (operation.cancelled) {
+                resolve({ kind: 'refused', said: `${label} was stopped` });
+                return;
+            }
+            if (operation.step >= steps.length) {
+                operation.ended = now();
+                done?.();
+                operation.said = `${past} ${state.machines[target] === undefined ? target : nameOf(state, target)} in ${dur(operation.ended - operation.started)}`;
+                changed();
+                resolve({ kind: 'done', said: operation.said });
+                return;
+            }
+            timer.after(steps[operation.step]?.[1] ?? 0, () => {
+                operation.step += 1;
+                operation.stepStarted = now();
+                if (operation.step < steps.length) {
+                    changed();
+                }
+                next();
+            });
+        };
+        next();
+    });
+}
+
+export const said = (line: string): Ran => ({ kind: 'done', said: line });
+
+// value: a check reread: its settings are checking for a while, then read again now (main.js `doneCheck`).
+export async function check(
+    run: Running,
+    machine: string,
+    ids: 'all' | readonly string[],
+    ms: number,
+): Promise<Ran> {
+    const { changed, now, state, timer } = run;
+    state.checking[machine] = { all: ids === 'all', ids: ids === 'all' ? [] : ids };
+    changed();
+    return await new Promise((resolve) => {
+        timer.after(ms, () => {
+            state.checking[machine] = undefined;
+            if (ids === 'all') {
+                state.readAt[machine] = now();
+            } else {
+                for (const id of ids) {
+                    state.readAt[`${machine}:${id}`] = now();
+                }
+            }
+            const checks = checksOf(state, run.at, machine);
+            changed();
+            resolve({
+                kind: 'done',
+                said: `Checked ${machine}: ${checks.filter((one) => one.state === 'pass').length} of ${checks.length} pass`,
+            });
+        });
+    });
+}
