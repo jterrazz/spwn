@@ -40,3 +40,16 @@ export function demo(variant: Variant = 'drawn'): {
         },
     };
 }
+
+// value: a read the engine could not answer, never read, with its sentence.
+export function unread<T>(said: string): Follow<T> {
+    return (heard) => {
+        heard({ kind: 'unread', said });
+        return () => undefined;
+    };
+}
+
+// value: a read that has not answered yet.
+export function waiting<T>(): Follow<T> {
+    return () => () => undefined;
+}

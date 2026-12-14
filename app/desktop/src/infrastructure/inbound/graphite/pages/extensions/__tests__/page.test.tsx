@@ -1,11 +1,13 @@
 import { button, component, content, dialog, field, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { fixture } from '../../../tabs/extensions/__tests__/demo.ts';
+import type { Extension } from '../../../../../../application/fleet/model.ts';
+import { fixture, unread, waiting } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
 import { module } from '../page.tsx';
 
 const { Page } = module;
+const SAID = 'The engine does not answer.';
 
 describe('page', () => {
     test('is registered for the Extensions page and for one extension', () => {
@@ -147,8 +149,49 @@ describe('page', () => {
             },
         );
 
-        // Then - no level is drawn from the fixture, and the empty state names the command
+        // Then - no level is drawn from the fixture, and no command no call forms
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain('spwn settings show network');
+        expect(result.content.text).toContain('The levels of Network are not read yet');
+        expect(result.content.text).not.toContain('spwn settings');
+    });
+
+    test('an extensions list that cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+        // Given - the extensions never read
+        const got = heard();
+        const fleet = { ...fixture(), extensions: unread<readonly Extension[]>(SAID) };
+
+        // When - the page is drawn
+        const result = await component.render(
+            drawn(<Page route={{ page: 'extensions' }} />, fleet, got),
+            async (visitor) => {
+                await visitor.see(content(SAID));
+            },
+        );
+
+        // Then - a dash installed, the sentence beside a red dot, no card and no bones
+        expect(result.content.text).toContain('— installed');
+        expect(result.html.text).toMatch(
+            /data-tone="bad"[^>]*><\/i><span class="tx"><b>The engine does not answer\.<\/b>/u,
+        );
+        expect(result.html.text).not.toContain('class="ecard');
+        expect(result.html.text).not.toContain('aria-busy');
+    });
+
+    test('an extensions list not answered yet draws its bones, and no sentence', async () => {
+        // Given - the extensions not answered yet
+        const got = heard();
+        const fleet = { ...fixture(), extensions: waiting<readonly Extension[]>() };
+
+        // When - the page is drawn
+        const result = await component.render(
+            drawn(<Page route={{ page: 'extensions' }} />, fleet, got),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+
+        // Then - the bones alone
+        expect(result.html.text).toContain('aria-busy="true"');
+        expect(result.html.text).not.toContain('data-tone="bad"');
     });
 });

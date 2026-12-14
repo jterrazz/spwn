@@ -8,11 +8,36 @@ import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
 import { module as virtual } from '../../virtual/tab.tsx';
-import { fixture } from './demo.ts';
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { fixture, once, unread, waiting } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
 const MACHINE = { device: false, id: 'development-linux' } as const;
 const DEVICE = { device: true, id: 'mac-mini' } as const;
+const SAID = 'The engine does not answer.';
+
+// value: the engine-shaped fleet, whose Mac mini says its memory and what macOS keeps, and none of its machines' own.
+function memoryUnserved(): Fleet {
+    const devices = once(fixture().devices).map((one) =>
+        one.id === 'mac-mini'
+            ? {
+                  ...one,
+                  machines: (servedOf(one.machines) ?? []).map((machine) => ({
+                      ...machine,
+                      memory: UNSERVED,
+                  })),
+              }
+            : one,
+    );
+    return {
+        ...fixture('unserved'),
+        devices: (heard) => {
+            heard({ at: 0, kept: false, kind: 'read', value: devices });
+            return () => undefined;
+        },
+    };
+}
 
 describe('extension', () => {
     test('one tab per extension, each by its id; Keep awake and Virtualization on devices alone', () => {
@@ -147,7 +172,7 @@ describe('extension', () => {
         expect(got.failed).toStrictEqual([]);
     });
 
-    test('a body no read serves draws its empty state with its command, never figures of the fixture', async () => {
+    test('a body no read serves draws its empty state, never figures of the fixture, and no command of its own', async () => {
         // Given - Backups on development-linux
         const got = heard();
         const { Tab } = backups;
@@ -160,8 +185,9 @@ describe('extension', () => {
             },
         );
 
-        // Then - the empty state and the setting, no backup time
-        expect(result.content.text).toContain('spwn backups development-linux');
+        // Then - the empty state and the setting, no backup time, no command no call forms
+        expect(result.content.text).toContain('is not read yet: no engine call serves its backups');
+        expect(result.content.text).not.toContain('spwn backups');
         expect(result.content.text).toContain('Every night at 03:00, 7 kept');
         expect(result.content.text).not.toContain('03:22');
     });
@@ -181,7 +207,81 @@ describe('extension', () => {
 
         // Then - the empty state with its command, no bars
         expect(result.html.text).not.toContain('class="bars"');
-        expect(result.content.text).toContain('spwn usage development-linux');
+        expect(result.content.text).toContain('no engine call serves its series');
+        expect(result.content.text).not.toContain('spwn usage');
         expect(result.content.text).not.toContain('Every 2 s while watched');
+    });
+
+    test('a tab whose devices cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+        // Given - the devices never read
+        const got = heard();
+        const { Tab } = network;
+
+        // When - the tab is drawn
+        const result = await component.render(
+            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: unread(SAID) }, got),
+            async (visitor) => {
+                await visitor.see(content(SAID));
+            },
+        );
+
+        // Then - the sentence beside a red dot, and no bones
+        expect(result.html.text).toMatch(/data-tone="bad"[^>]*><\/i><span class="tx"><b>The engine does not answer\.<\/b>/u);
+        expect(result.html.text).not.toContain('aria-busy');
+    });
+
+    test('a tab whose extensions cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+        // Given - the extensions never read
+        const got = heard();
+        const { Tab } = usage;
+
+        // When - the tab is drawn
+        const result = await component.render(
+            drawn(<Tab machine="development-linux" />, { ...fixture(), extensions: unread(SAID) }, got),
+            async (visitor) => {
+                await visitor.see(content(SAID));
+            },
+        );
+
+        // Then - the sentence beside a red dot, and no bones
+        expect(result.html.text).toContain('data-tone="bad"');
+        expect(result.html.text).not.toContain('aria-busy');
+    });
+
+    test('a tab whose reads have not answered draws its bones, and no sentence', async () => {
+        // Given - the devices not answered yet
+        const got = heard();
+        const { Tab } = network;
+
+        // When - the tab is drawn
+        const result = await component.render(
+            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: waiting() }, got),
+            async () => {
+                await Promise.resolve();
+            },
+        );
+
+        // Then - the bones alone
+        expect(result.html.text).toContain('aria-busy="true"');
+        expect(result.html.text).not.toContain('data-tone="bad"');
+    });
+
+    test('on the engine, a machine whose memory is not served is a dash in the legend and no share of the bar', async () => {
+        // Given - the Mac mini's memory served, its machines' own not
+        const got = heard();
+        const { Tab } = virtual;
+
+        // When - the Virtualization tab is drawn
+        const result = await component.render(
+            drawn(<Tab machine="mac-mini" />, memoryUnserved(), got),
+            async (visitor) => {
+                await visitor.see(heading('Memory'));
+            },
+        );
+
+        // Then - no machine counts 0 GB, each says a dash, the bar holds macOS alone
+        expect(result.html.text).not.toMatch(/\b0\sGB/u);
+        expect(result.content.text).toMatch(/development-linux\s+—/u);
+        expect(result.html.text).not.toContain('development-linux:');
     });
 });
