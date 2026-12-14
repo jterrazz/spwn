@@ -35,7 +35,6 @@ plugin app.from.brew effect
 plugin app.from.cask effect
 plugin app.from.bun effect
 plugin app.from.uv effect
-plugin app.from.mise effect
 plugin app.from.pkg effect
 plugin app.from.pkg.url effect
 plugin app.from.pkg.sha256 effect

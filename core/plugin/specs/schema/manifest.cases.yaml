@@ -962,3 +962,12 @@
       summary: 'A tool.'
       provides: tool
   says: ['3:11: `provides` is text, where a list is expected']
+- does: 'an app named to mise and Homebrew, which a file pins to a version through mise alone: without mise no step asks the version'
+  proves: ['app.from.mise effect']
+  given: |
+      kind: plugin
+      summary: 'A language.'
+      app:
+          from:
+              mise: node
+              brew: node
