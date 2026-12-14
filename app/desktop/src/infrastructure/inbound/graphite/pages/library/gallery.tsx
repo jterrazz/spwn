@@ -174,8 +174,7 @@ function Body({
 export function Gallery(every: Galleried): ReactElement {
     const [shown, show] = useState<Shown>('cards');
     const laid = galleryOf(every.entries, filterOf(every.query));
-    const chips =
-        laid.kind !== 'all' || every.entries.some((entry) => sectorOf(entry) !== undefined);
+    const chips = every.entries.some((entry) => sectorOf(entry) !== undefined);
     const toggle = <View show={show} shown={shown} />;
     return (
         <>
