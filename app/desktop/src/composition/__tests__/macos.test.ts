@@ -49,6 +49,9 @@ const fixtureIn = (files: ReadonlySet<string>): string[] =>
         .map((file) => relative(SOURCE, file))
         .filter((file) => file.startsWith('infrastructure/outbound/fixture/'));
 
+const pagesIn = (files: ReadonlySet<string>): boolean =>
+    [...files].some((file) => file.endsWith(join('inbound/window/pages/overview/page.tsx')));
+
 describe('macos', () => {
     // invariant: the window of macOS says the name its process names, and no name of its own: where no process names
     // invariant: one, it opens no window (NEXT-NAMES read finding 2, no product default).
@@ -72,11 +75,7 @@ describe('macos', () => {
         const development = loaded(join(SPECS, 'website/__setup__/next.ts'));
 
         // Then - both load the window's pages, and the fixture is loaded by the build of development alone
-        const pages = (files: ReadonlySet<string>): boolean =>
-            [...files].some((file) =>
-                file.endsWith(join('inbound/window/pages/overview/page.tsx')),
-            );
-        expect([pages(release), pages(development)]).toStrictEqual([true, true]);
+        expect([pagesIn(release), pagesIn(development)]).toStrictEqual([true, true]);
         expect(fixtureIn(release)).toStrictEqual([]);
         expect(fixtureIn(development)).toContain('infrastructure/outbound/fixture/fleet.ts');
     });

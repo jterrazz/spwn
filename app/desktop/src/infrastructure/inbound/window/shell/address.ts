@@ -90,3 +90,12 @@ export function useAddress(): Addressed {
         trail: where.trail,
     };
 }
+
+// invariant: whoever holds the window is told each address it moves to, once the move is drawn, whether a press, a
+// invariant: filter, Back or Forward moved it.
+export function useToldAt(at: Addressed, told: ((hash: string) => void) | undefined): void {
+    const { route } = at;
+    useEffect(() => {
+        told?.(globalThis.location.hash);
+    }, [route, told]);
+}

@@ -8,7 +8,7 @@ import { working } from '../../../../application/gateway/work.ts';
 import type { Work } from '../../../../application/gateway/work.ts';
 import { HOME, path, tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
-import { useAddress } from './address.ts';
+import { useAddress, useToldAt } from './address.ts';
 import type { Addressed } from './address.ts';
 import { announcing } from './ask.tsx';
 import { PageGiven } from './context.tsx';
@@ -96,15 +96,6 @@ function usePageContext(
         }),
         [announce, asked, held, clock, filter, fleet, open, route, shell, tabs],
     );
-}
-
-// invariant: whoever holds the window is told each address it moves to, once the move is drawn, whether a press, a
-// invariant: filter, Back or Forward moved it.
-function useMoved(address: Addressed, moved: ((at: string) => void) | undefined): void {
-    const { route } = address;
-    useEffect(() => {
-        moved?.(globalThis.location.hash);
-    }, [route, moved]);
 }
 
 function useArrival(address: Addressed, page: RefObject<HTMLDivElement | null>): void {
@@ -270,7 +261,7 @@ export function Shell(shown: Shown): ReactElement {
         [opened, drawer],
     );
     useArrival(address, page);
-    useMoved(address, shown.moved);
+    useToldAt(address, shown.moved);
     useOwnTab(address, shown.view, shown.tabs);
     useKeys(
         useMemo(
