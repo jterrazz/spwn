@@ -12,6 +12,7 @@ import type { Heard } from './heard.ts';
 import { checksOf, useHeard, valueOf, viewOf } from './heard.ts';
 import { Images } from './images.tsx';
 import { Machinefile } from './machinefile.tsx';
+import { Stated } from './stated.tsx';
 
 import sheet from './library.css?inline';
 
@@ -24,19 +25,26 @@ type Acts = {
 type Acting = Acts & {
     readonly filter: (query: Query) => void;
     readonly heard: Heard;
+    readonly now: number;
     readonly open: (route: Route) => void;
     readonly route: Route;
 };
 
-function Opened({ act, docs, heard, open, route, spawn }: Acting): ReactElement {
+function Found({
+    act,
+    docs,
+    heard,
+    library,
+    open,
+    route,
+    spawn,
+}: Acting & { readonly library: readonly LibraryEntry[] }): ReactElement {
     const id = route.page === 'machinefile' ? route.id : '';
-    const entry = (valueOf(heard.library) ?? []).find(
-        (one) => one.id === id || servedOf(one.file) === id,
-    );
+    const entry = library.find((one) => one.id === id || servedOf(one.file) === id);
     if (entry === undefined) {
         return (
             <header className="ph">
-                <h1>{heard.library.kind === 'read' ? 'No such Machinefile' : 'Library'}</h1>
+                <h1>No such Machinefile</h1>
             </header>
         );
     }
@@ -58,12 +66,31 @@ function Opened({ act, docs, heard, open, route, spawn }: Acting): ReactElement 
     );
 }
 
+// invariant: a Machinefile is looked up in the Library only once it was read: bones and the engine's sentence stand
+// under the Library's name until then, never "No such Machinefile".
+function Opened(opened: Acting): ReactElement {
+    const { heard, now } = opened;
+    return (
+        <>
+            {heard.library.kind === 'read' ? null : (
+                <header className="ph">
+                    <h1>Library</h1>
+                </header>
+            )}
+            <Stated label="Reading the Library" now={now} read={heard.library}>
+                {(library) => <Found {...opened} library={library} />}
+            </Stated>
+        </>
+    );
+}
+
 function Drawn(drawn: Acting): ReactElement {
-    const { act, docs, filter, heard, open, route, spawn } = drawn;
+    const { act, docs, filter, heard, now, open, route, spawn } = drawn;
     if (route.page === 'images') {
         return (
             <Images
-                images={valueOf(heard.images) ?? []}
+                images={heard.images}
+                now={now}
                 open={open}
                 update={(image) => {
                     act({ inputs: { image: image.name }, name: 'images.update' });
@@ -78,8 +105,9 @@ function Drawn(drawn: Acting): ReactElement {
         <Gallery
             devices={valueOf(heard.devices) ?? []}
             docs={docs}
-            entries={valueOf(heard.library) ?? []}
             filter={filter}
+            library={heard.library}
+            now={now}
             open={open}
             operations={valueOf(heard.operations) ?? []}
             query={'query' in route ? route.query : {}}
@@ -122,6 +150,7 @@ function Library(): ReactElement {
                     filter({ page: 'library', query });
                 }}
                 heard={heard}
+                now={clock()}
                 open={open}
                 route={route}
             />

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Bar, View } from './bar.tsx';
 import { Card } from './card.tsx';
@@ -12,6 +13,7 @@ import { Head } from './head.tsx';
 import { fitOf, followersOf, kindOf } from './placed.ts';
 import type { Gallery as Laid, Shelf } from './shelved.ts';
 import { filterOf, galleryOf, sectorOf } from './shelved.ts';
+import { Stated } from './stated.tsx';
 
 // value: how many columns a shelf spans, as the sheet's `--n` reads it.
 const spanOf = (span: number): CSSProperties => Object.fromEntries([['--n', span]]);
@@ -171,20 +173,37 @@ function Body({
 }
 
 // invariant: the sector chips show while a sector is served; on a source that serves none the gallery is one grid.
-export function Gallery(every: Galleried): ReactElement {
+function Shelved(every: Galleried): ReactElement {
     const [shown, show] = useState<Shown>('cards');
     const laid = galleryOf(every.entries, filterOf(every.query));
     const chips = every.entries.some((entry) => sectorOf(entry) !== undefined);
     const toggle = <View show={show} shown={shown} />;
     return (
         <>
-            <Head open={every.open} tab="gallery" />
             <Bar chips={chips} filter={every.filter} query={every.query} />
             {shown === 'files' ? (
                 <Files every={every} shown={toggle} />
             ) : (
                 <Body every={every} laid={laid} toggle={toggle} />
             )}
+        </>
+    );
+}
+
+export function Gallery({
+    library,
+    now,
+    ...given
+}: Omit<Galleried, 'entries'> & {
+    readonly library: Read<readonly LibraryEntry[]>;
+    readonly now: number;
+}): ReactElement {
+    return (
+        <>
+            <Head open={given.open} tab="gallery" />
+            <Stated label="Reading the Library" now={now} read={library}>
+                {(entries) => <Shelved {...given} entries={entries} />}
+            </Stated>
         </>
     );
 }
