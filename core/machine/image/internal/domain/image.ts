@@ -53,23 +53,6 @@ export type Machine = {
     readonly image: { readonly bake: readonly string[]; readonly from: string };
 };
 
-// value: the words of `vm` a Machinefile no longer says, each with what says it now: a machine's size, its lifetime
-// and its network are given when it is made, never baked into its image.
-export const retired: ReadonlyMap<string, string> = new Map([
-    [
-        'lifetime',
-        'vm.lifetime is no word of a Machinefile: a throwaway machine is made with `machines create --ephemeral`, and one made without it is kept',
-    ],
-    [
-        'network',
-        "vm.network is no word of a Machinefile: a machine's network is `machines create --network nat|bridged`",
-    ],
-    [
-        'resources',
-        "vm.resources is no word of a Machinefile: a machine's processors, memory and disk are its template's, or `machines create --cpus <n> --memory <size> --disk <size>`",
-    ],
-]);
-
 function kindOf(value: unknown): string {
     if (Array.isArray(value)) {
         return 'array';
@@ -119,18 +102,9 @@ function texts(value: unknown, where: string): readonly string[] {
 }
 
 // invariant: a document under `vm` is read whole: a word of it this build does not read is refused, never skipped,
-// since a machine built without what its file names is the product lying; a retired word is refused with what says
-// it now, the first of them by its name.
+// since a machine built without what its file names is the product lying.
 export function read(document: string): Machine {
     const parsed: unknown = JSON.parse(document);
-    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        for (const word of Object.keys(parsed).toSorted()) {
-            const said = retired.get(word);
-            if (said !== undefined) {
-                throw new Error(said);
-            }
-        }
-    }
     if (parsed === null) {
         return { image: { bake: [], from: '' } };
     }

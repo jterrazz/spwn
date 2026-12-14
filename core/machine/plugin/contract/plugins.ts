@@ -26,7 +26,6 @@ import {
     planChanged,
     recordUnreadable,
     recordUnwritten,
-    retiredKey,
     rootKept,
     rootRefused,
     rootUnsupervised,
@@ -53,7 +52,6 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
-    retiredKey,
 ];
 
 const acting = [
@@ -65,7 +63,6 @@ const acting = [
     pinnedUnavailable,
     versionAlias,
     heldForbidden,
-    retiredKey,
     noSystem,
     noUser,
     climbsOnHost,
@@ -125,7 +122,6 @@ const planning = [
     sourceChanged,
     noSuchPackage,
     stepFailed,
-    retiredKey,
 ];
 
 export const plan: Reads<typeof pluginsInput, Planned> = {

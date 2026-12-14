@@ -35,7 +35,7 @@ type Peel =
     | { readonly kind: 'pins' };
 
 // value: the readers of a refusal, each the peel one kind of refusal names, tried in their order: a top-level key
-// nothing owns, a word of `vm` the build retired, a plugin no source holds or with no way for the system, an entry of
+// nothing owns, a word of `vm` the build does not read, a plugin no source holds or with no way for the system, an entry of
 // `plugins` written with its pin, a plugin that does not fit the plugin API under `packs` or `plugins`, and last the
 // key whose owner refused what it declares.
 const readers: readonly ((text: string) => Peel | undefined)[] = [
@@ -45,7 +45,7 @@ const readers: readonly ((text: string) => Peel | undefined)[] = [
         return key === undefined ? undefined : { key, kind: 'key', under: '' };
     },
     (text) => {
-        const key = /vm\.(?<key>[\w-]+) is no word of a Machinefile/u.exec(text)?.groups?.key;
+        const key = /under it: vm: json: unknown field "(?<key>[\w-]+)"/u.exec(text)?.groups?.key;
         return key === undefined ? undefined : { key, kind: 'key', under: 'vm' };
     },
     (text) => {

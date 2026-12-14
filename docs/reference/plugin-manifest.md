@@ -159,19 +159,3 @@ Which cookies of a browser session sign a service in.
 | --------- | ------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
 | `domains` | list of text, at least 1, never empty | required | The sites the cookies are read from, each a domain.                                 |
 | `names`   | list of text, never empty             | optional | The names of the cookies that are kept; none listed is every cookie of the domains. |
-
-### The keys that are gone
-
-Each is refused with these words, and nothing under it is read.
-
-- `manifest`: a plugin says its kind and no number, so remove the line.
-- `name`: a plugin is named by its file, `<name>.yaml`, so remove the line.
-- `app.methods`: an app names itself once per manager under `install:`, `install: { brew: ripgrep, apt: [ripgrep] }`, and how it is seen under `installed-if: { path: ... }`.
-- `app.installs`: a plugin that brings a manager says so as `manager: { keys: [...] }`.
-- `app.from`: the managers that install an app are named under `install:`, `install: { brew: ripgrep, apt: [ripgrep] }` (ADR-030).
-- `app.present`: how an app is seen is said once, under `installed-if:`: `{ command: brew }` or `{ path: /opt/homebrew/bin/brew }` (ADR-030).
-- `app.needs`: an app installed as an administrator says `sudo: true` (ADR-030).
-- `app.install.script.creates`: the path a script leaves is said as `installed-if: { path: ... }` (ADR-030).
-- `app.install.script.check`: what tells a script ran is said as `installed-if: { script: ... }` (ADR-030).
-- `app.install.script.needs`: a script run as an administrator says `sudo: true` (ADR-030).
-- `app.install.pkg.user`: Homebrew's own package says `homebrew: true`: the account it installs for is the plan's (ADR-030).

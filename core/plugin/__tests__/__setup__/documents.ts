@@ -33,10 +33,6 @@ export function swapped(given: string, old: string, replacement: string): string
 // that is read whole.
 export type Case = readonly [does: string, given: string, says: readonly string[]];
 
-const retiredNumber =
-    '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line';
-const retiredName =
-    '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line';
 const script =
     '    install:\n        script:\n            - os: macos\n              run: install-it\n';
 const cookies = '    cookies:\n        domains: [notes.example]\n        names: [session]\n';
@@ -50,7 +46,6 @@ export const cases: readonly Case[] = [
         "kind: plugin\nsummary: 'An editor.'\nsettings:\n    - name: editor-theme\n      summary: 'Its theme.'\n",
         [],
     ],
-    ['a number, which a manifest no longer carries', `manifest: 2\n${whole}`, [retiredNumber]],
     [
         'another kind',
         swapped(whole, 'kind: plugin', 'kind: kit'),
@@ -60,11 +55,6 @@ export const cases: readonly Case[] = [
         'no kind',
         swapped(whole, 'kind: plugin\n', ''),
         ['1:1: it has no `kind`: a plugin opens with `kind: plugin`'],
-    ],
-    [
-        'a name, which its file says',
-        swapped(whole, 'kind: plugin\n', 'kind: plugin\nname: editor\n'),
-        [retiredName],
     ],
     ['a plugin it requires, by its Library name', `${whole}requires: ['@spwn/git', bun]\n`, []],
     [
@@ -122,13 +112,6 @@ export const cases: readonly Case[] = [
         swapped(whole, installs, '    bundle: Editor\n'),
         [
             '4:5: its app says neither `install`, the managers that install it, nor `installed-if`, how it is seen',
-        ],
-    ],
-    [
-        'an app written with the retired methods',
-        swapped(whole, installs, '    methods:\n        - os: macos\n          cask: editor\n'),
-        [
-            '4:5: `app.methods` is no key of an app now: an app names itself once per manager under `install:`, `install: { brew: ripgrep, apt: [ripgrep] }`, and how it is seen under `installed-if: { path: ... }`',
         ],
     ],
     [

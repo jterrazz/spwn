@@ -59,11 +59,6 @@ function documentOf(text: string | undefined): Fields | undefined {
     }
 }
 
-// value: the kinds the store no longer has, each with the words of its refusal.
-const retiredKinds: Readonly<Record<string, string>> = {
-    kit: 'a kit is a plugin pack now: write `kind: pack`, in `packs/`',
-};
-
 function entryDeclared(tree: Tree, kindPath: string, name: string): readonly string[] {
     const file = `${kindPath}/${name}.yaml`;
     const entry = documentOf(tree.files.read(file));
@@ -71,14 +66,11 @@ function entryDeclared(tree: Tree, kindPath: string, name: string): readonly str
         return [`${file}: it is no document`];
     }
     const kind = textOf(entry.kind);
-    const said = Object.hasOwn(retiredKinds, kind) ? retiredKinds[kind] : undefined;
     const base = lastOf(kindPath);
     return [
-        ...(said === undefined
-            ? base === kind || base === `${kind}s`
-                ? []
-                : [`${file}: an entry declares its own kind, the one of its folder`]
-            : [`${file}: \`kind: ${kind}\` is no kind now: ${said}`]),
+        ...(base === kind || base === `${kind}s`
+            ? []
+            : [`${file}: an entry declares its own kind, the one of its folder`]),
         ...('name' in entry
             ? [
                   `${file}: \`name\` is no key of an entry: it is named by its file, so remove the line`,

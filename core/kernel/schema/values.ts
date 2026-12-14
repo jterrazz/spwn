@@ -134,7 +134,7 @@ function plainOf(y: Yaml, path: string, top: Top): Plain {
 // a scalar no document of JSON can hold is an error that names its place, and a text that holds no document is
 // nothing, as go-yaml decodes it.
 export function plain(raw: string | Uint8Array, top: Top = 'leaving'): Plain {
-    const reading = new Reading({ file: '', head: '', retired: [], see: '' });
+    const reading = new Reading({ file: '', head: '', see: '' });
     const root = tree(raw, reading);
     const refusals = reading.sorted();
     if (root === null && refusals.length === 1 && refusals.list[0]?.says === 'it is empty') {

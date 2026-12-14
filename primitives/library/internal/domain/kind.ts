@@ -13,22 +13,11 @@ export const kinds: readonly Kind[] = [
     { folder: 'machinefiles', word: 'machinefile' },
 ];
 
-// value: the words of a kind the Library no longer has, each with the words of its refusal: read only to be refused.
-export const retired: ReadonlyMap<string, string> = new Map([
-    ['kit', 'a kit is a plugin pack now: write `kind: pack`, in `packs/`'],
-    ['kits', 'a kit is a plugin pack now: its folder is `packs/`'],
-]);
-
-// invariant: a kind is one of the list, by its word or its folder; a retired word is refused with the one it became,
-// never read as it.
+// invariant: a kind is one of the list, by its word or its folder, and any other word is refused.
 export function kindOf(written: string): Kind {
     const found = kinds.find((kind) => written === kind.word || written === kind.folder);
     if (found !== undefined) {
         return found;
-    }
-    const said = retired.get(written);
-    if (said !== undefined) {
-        throw badKind.of(`${written}: ${said}`);
     }
     throw badKind.of(written);
 }

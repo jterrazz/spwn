@@ -10,7 +10,7 @@ export const badName = new Mode({
 
 export const badKind = new Mode({
     code: 'library.bad-kind',
-    repair: 'give one of the kinds; a kit is a plugin pack now, `pack`',
+    repair: 'give one of the kinds',
     type: refused,
     when: "the kind is none of the Library's: image, plugin, pack, template, machinefile",
 });

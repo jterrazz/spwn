@@ -38,7 +38,7 @@ function shapeAt(root: Shape, path: string): null | Shape {
 // invariant: each refusal a property owes is reached from a document the description allows by one change, made at
 // the property: a key taken out, a value of another form, a key no document has, a word of no list, a text the
 // pattern refuses or that is empty, a list too short or holding one text twice, a group left with none of its keys
-// or given two. A rule across keys and a retired key are written by a person, never mutated.
+// or given two. A rule across keys is written by a person, never mutated.
 function mutations(d: Described, valid: Node): Mutation[] {
     const made: Mutation[] = [];
     const root = d.describe();
@@ -86,10 +86,7 @@ function unreached(d: Described, seeds: number, into: ReadonlySet<string>): stri
     const faults: string[] = [];
     for (const property of d.properties()) {
         for (const obligation of property.owes) {
-            const written =
-                obligation === onASystem ||
-                obligation.startsWith('rule.') ||
-                obligation.startsWith('retired.');
+            const written = obligation === onASystem || obligation.startsWith('rule.');
             if (!written && !into.has(`${property.path} ${obligation}`)) {
                 faults.push(
                     `\`${property.path}\` owes \`${obligation}\`, and no generated document reaches it in ${String(seeds)} seeds`,
@@ -103,7 +100,7 @@ function unreached(d: Described, seeds: number, into: ReadonlySet<string>): stri
 // invariant: what comes free from a description holds on every seed: each generated document is read whole, or is
 // refused by a rule across keys alone; its print read back prints the same; each mutation of it is refused at its
 // property under its obligation; and over the seeds every obligation a document can prove is reached, but a proof
-// on a system, a rule across keys and a retired key, which a person writes. It answers what does not hold.
+// on a system and a rule across keys, which a person writes. It answers what does not hold.
 export function generated(d: Described, seeds: number): string[] {
     const faults: string[] = [];
     const into = new Set<string>();

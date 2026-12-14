@@ -15,7 +15,6 @@ import {
     optional,
     pattern,
     required,
-    retired,
     rule,
     string,
     unique,
@@ -60,6 +59,5 @@ export const recipe = object(
 export const recipes = new Document({
     address: 'docs/recipes.md',
     kind: 'recipe',
-    retired: [retired('title', 'it is `name` now'), retired('steps.roast', 'it is `fry` now')],
     root: recipe,
 });

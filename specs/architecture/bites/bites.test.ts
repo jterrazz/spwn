@@ -61,11 +61,7 @@ import {
     fixturesT05,
     fixturesT06,
 } from './__fixtures__/proofs.ts';
-import {
-    fixturesK01Reached,
-    fixturesS13Reached,
-    fixturesS14Reached,
-} from './__fixtures__/reached.ts';
+import { fixturesK01Reached, fixturesS13Reached } from './__fixtures__/reached.ts';
 import { fixturesE06 } from './__fixtures__/readable.ts';
 import { fixturesW01, fixturesW04 } from './__fixtures__/root.ts';
 import {
@@ -79,13 +75,7 @@ import {
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
 import { fixturesE03 } from './__fixtures__/specified.ts';
-import {
-    fixturesS01,
-    fixturesS02,
-    fixturesS07,
-    fixturesS14,
-    fixturesV04,
-} from './__fixtures__/store.ts';
+import { fixturesS01, fixturesS02, fixturesS07, fixturesV04 } from './__fixtures__/store.ts';
 import { fixturesP04 } from './__fixtures__/treed.ts';
 import { fixturesF01 } from './__fixtures__/unproved.ts';
 import { fixturesI33, wordsKept } from './__fixtures__/words.ts';
@@ -138,8 +128,6 @@ const fixtures: readonly Fixture[] = [
     ...fixturesS01,
     ...fixturesS02,
     ...fixturesS08,
-    ...fixturesS14,
-    ...fixturesS14Reached,
     ...fixturesS09,
     ...fixturesS10,
     ...fixturesS11,
