@@ -18,7 +18,7 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { useAsk } from '../../shell/ask.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { aroundIn, fleetOf, NOW } from './world.ts';
@@ -33,7 +33,7 @@ const CALLS: Readonly<Record<string, Call>> = {
 
 function pageOf(fleet: Fleet, view: View): PageModule {
     function Asking(): ReactElement {
-        const ask = useAsk();
+        const { ask } = usePage();
         const overlays = useOverlays();
         const [said, setSaid] = useState('nothing answered');
         return (
