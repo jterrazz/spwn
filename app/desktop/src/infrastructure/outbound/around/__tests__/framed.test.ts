@@ -50,7 +50,10 @@ function quotedIn(text: string): string[] {
 
 // value: the calls the process of the desktop lets through, as next.rs lists them.
 function letThrough(): string[] {
-    const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
+    const native = readFileSync(
+        new URL('../../../../../native/src/next.rs', import.meta.url),
+        'utf8',
+    );
     return Array.from(
         native.matchAll(
             /pub const (?:ASKED|LIFE|OWN|OPERATIONS|FLEET_ACTS|WINDOW_ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,

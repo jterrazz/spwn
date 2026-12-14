@@ -63,7 +63,7 @@ function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
         : undefined;
 }
 
-// value: each act the graphite window forms that a contract of the engine carries, mapped from the window's inputs to
+// value: each act the window forms that a contract of the engine carries, mapped from the window's inputs to
 // value: that contract's (cited by its file under core/ and extensions/). A `confirm` contract that names what it
 // value: destroys takes that name typed; every other takes the yes.
 const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking[] | undefined>> = {

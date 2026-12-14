@@ -98,7 +98,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the twenty-two reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// the tell of the permissions, the five acts of the graphite window, and the three acts the pages of the program
+// the tell of the permissions, the five acts of the window, and the three acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -402,7 +402,7 @@ fn an_act_carries_its_word_to_the_engine() {
     assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"target\":\"lab\",\"typed\":\"lab\"}\n");
 }
 
-// value: the reads of the fleet the graphite window asks, each of which carries no word.
+// value: the reads of the fleet the window asks, each of which carries no word.
 const FLEET_READS: [&str; 9] = [
     "machines.show",
     "machines.watch",
@@ -442,22 +442,22 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the graphite window the process lets through beside its older lists are these five and no
+// invariant: the acts of the window the process lets through beside its older lists are these five and no
 // other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
 // to 10).
 #[test]
-fn the_acts_of_the_graphite_window_are_these_five() {
+fn the_acts_of_the_window_are_these_five() {
     assert_eq!(
         FLEET_ACTS,
         ["devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"]
     );
 }
 
-// invariant: an act of the graphite window leaves only with the owner's word, his yes or the name he typed (ADR-023):
+// invariant: an act of the window leaves only with the owner's word, his yes or the name he typed (ADR-023):
 // with no word, with what it is made on alone, or with a typed name that is empty, it is refused before it reaches
 // the engine.
 #[test]
-fn an_act_of_the_graphite_window_never_leaves_without_the_owners_word() {
+fn an_act_of_the_window_never_leaves_without_the_owners_word() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
@@ -498,7 +498,7 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
     );
 }
 
-// invariant: an act the graphite window draws that no call of the engine carries never leaves, whatever word it is
+// invariant: an act the window draws that no call of the engine carries never leaves, whatever word it is
 // given (UI-LOTS, the act table, rows 15 to 23), nor does an act of a machinefile no page of that window forms.
 #[test]
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
@@ -521,7 +521,7 @@ fn an_act_no_call_of_the_engine_carries_never_leaves() {
     }
 }
 
-// value: the reads of what an extension exposes on a place, which the graphite window draws its extension tabs from.
+// value: the reads of what an extension exposes on a place, which the window draws its extension tabs from.
 const EXPOSED_READS: [&str; 7] =
     ["accounts.list", "activity.show", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
 

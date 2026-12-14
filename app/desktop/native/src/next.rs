@@ -61,7 +61,7 @@ pub const OWN: [&str; 3] = ["images.update", "setup.init", "setup.own"];
 // the owner's plain yes. The engine judges each one.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
-// value: the acts of the graphite window whose call the engine has and no older list names: a paired device forgotten,
+// value: the acts of the window whose call the engine has and no older list names: a paired device forgotten,
 // a machine made to follow another Machinefile, a machine restarted, and a setting set on a machine or taken back from
 // it. Each one is confirmed in the window before it is asked (ADR-023), so none leaves without the owner's word; the
 // engine judges each one, and asks of each the word its command line asks.

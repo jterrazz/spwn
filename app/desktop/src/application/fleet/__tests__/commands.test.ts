@@ -9,7 +9,7 @@ const engine = (name: string): boolean => ENGINE_ACTS.has(name);
 const oneMachine = (name: string, asked: Call): boolean =>
     ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
 
-// value: the acts the graphite window draws that no contract of the engine carries in any form the window gives them
+// value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
 const CLOSED = [
     'checks.run',
@@ -53,10 +53,10 @@ function sources(folder: URL): URL[] {
     });
 }
 
-// value: every act a page, a tab or an overlay of the graphite window forms, by the name its call is written with.
+// value: every act a page, a tab or an overlay of the window forms, by the name its call is written with.
 function formed(): string[] {
-    const graphite = new URL('../../../infrastructure/inbound/graphite/', import.meta.url);
-    const names = sources(graphite).flatMap((file) =>
+    const tree = new URL('../../../infrastructure/inbound/window/', import.meta.url);
+    const names = sources(tree).flatMap((file) =>
         Array.from(
             readFileSync(file, 'utf8').matchAll(/name: '(?<name>[a-z]+\.[a-z-]+)'/gu),
             (found) => found.groups?.name ?? '',
@@ -290,8 +290,7 @@ describe('commands', () => {
         // Given - the lists of next.rs
         const through = letThrough();
 
-        // Then - no act of ENGINE_ACTS is one the process would refuse, and the process lets through no act beside
-        // them but the Guide's two and the operations' two reads
+        // Then - the process refuses no act of ENGINE_ACTS, and lets through beside them the Guide's and the operations'
         expect([...ENGINE_ACTS].filter((name) => !through.includes(name))).toStrictEqual([]);
         expect(through.filter((name) => !ENGINE_ACTS.has(name)).toSorted()).toStrictEqual([
             'operations.list',
@@ -301,8 +300,8 @@ describe('commands', () => {
         ]);
     });
 
-    test('every act the graphite window forms is carried by the engine or named as drawn closed', () => {
-        // Given - every call name written under the graphite tree
+    test('every act the window forms is carried by the engine or named as drawn closed', () => {
+        // Given - every call name written under the window tree
         const names = formed();
 
         // Then - each is in ENGINE_ACTS or in the closed list, none in both, and the list is not empty

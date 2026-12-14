@@ -7,11 +7,11 @@ import type { Fleet } from '../application/fleet/gateway.ts';
 import { named } from '../application/gateway/shell.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
-import { Overlaid } from '../infrastructure/inbound/graphite/overlays/overlaid.tsx';
-import { Guide } from '../infrastructure/inbound/graphite/pages/guide/guide.tsx';
-import type { Guiding } from '../infrastructure/inbound/graphite/pages/guide/guiding.ts';
-import { registered } from '../infrastructure/inbound/graphite/shell/modules.ts';
-import type { PageModule, TabModule } from '../infrastructure/inbound/graphite/shell/modules.ts';
+import { Overlaid } from '../infrastructure/inbound/window/overlays/overlaid.tsx';
+import { Guide } from '../infrastructure/inbound/window/pages/guide/guide.tsx';
+import type { Guiding } from '../infrastructure/inbound/window/pages/guide/guiding.ts';
+import { registered } from '../infrastructure/inbound/window/shell/modules.ts';
+import type { PageModule, TabModule } from '../infrastructure/inbound/window/shell/modules.ts';
 import { engineFleet } from '../infrastructure/outbound/engine/fleet/fleet.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
@@ -56,13 +56,13 @@ export function failed(error: unknown): void {
 
 // value: every page and every tab of the window, each found by its folder, so no list names them.
 const PAGES = registered(
-    import.meta.glob<PageModule>('../infrastructure/inbound/graphite/pages/*/page.tsx', {
+    import.meta.glob<PageModule>('../infrastructure/inbound/window/pages/*/page.tsx', {
         eager: true,
         import: 'module',
     }),
 );
 const TABS = registered(
-    import.meta.glob<TabModule>('../infrastructure/inbound/graphite/tabs/*/tab.tsx', {
+    import.meta.glob<TabModule>('../infrastructure/inbound/window/tabs/*/tab.tsx', {
         eager: true,
         import: 'module',
     }),

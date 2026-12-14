@@ -1,0 +1,257 @@
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
+
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import { placed } from '../../../../application/fleet/viewed.ts';
+import type { Shell } from '../../../../application/gateway/shell.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
+import { parsed } from '../../../../application/routes/route.ts';
+import type { Openers } from '../pages/machine/openers.tsx';
+import { Opening } from '../pages/machine/openers.tsx';
+import { Composed } from '../shell/composed.tsx';
+import type { PageModule, TabModule } from '../shell/modules.ts';
+import { useVoice } from '../shell/voice.ts';
+import { grownFrom, returned } from './focus.ts';
+import { foundIn, verbOn } from './found.ts';
+import type { Layering, MenuAt, Overlays } from './held.ts';
+import { useActing, useLayering, useOpener } from './held.ts';
+import type { Doing } from './items.ts';
+import { menuOf } from './items.ts';
+import { Layered } from './layered.tsx';
+import { Menu } from './menu.tsx';
+import { Palette } from './palette.tsx';
+import type { Around } from './read.ts';
+import { useAround } from './read.ts';
+import { Toasts, useToasts } from './toasts.tsx';
+
+import sheet from './overlays.css?inline';
+
+export const OverlaysGiven = createContext<null | Overlays>(null);
+
+// invariant: a page or a tab opens an overlay only through the overlays the window holds; it is never drawn outside
+// invariant: them.
+export function useOverlays(): Overlays {
+    const overlays = useContext(OverlaysGiven);
+    if (overlays === null) {
+        throw new Error('an overlay of the window is opened inside its overlays');
+    }
+    return overlays;
+}
+
+function here(): string | undefined {
+    const { route } = parsed(globalThis.location.hash);
+    return route.page === 'machine' ? route.machine : undefined;
+}
+
+// value: the machine whose page is open, followed as the address moves.
+function useHere(): string | undefined {
+    const [open, setOpen] = useState(here);
+    useEffect(() => {
+        const moved = (): void => {
+            setOpen(here());
+        };
+        globalThis.addEventListener('hashchange', moved);
+        return () => {
+            globalThis.removeEventListener('hashchange', moved);
+        };
+    }, []);
+    return open;
+}
+
+// value: the openers a machine's header takes: its ⋯ menu and Spawn here through the overlays; a terminal is not
+// value: built yet and says so.
+function useOpeners(overlays: Overlays, announce: (said: string) => void): Openers {
+    return useMemo(
+        () => ({
+            menu: overlays.menu,
+            spawn: (device) => {
+                overlays.spawn({ on: device });
+            },
+            terminal: () => {
+                announce('Open terminal is not built yet.');
+            },
+        }),
+        [overlays, announce],
+    );
+}
+
+function useLatest(around: Around): RefObject<Around> {
+    const latest = useRef(around);
+    latest.current = around;
+    return latest;
+}
+
+function useCopy(toast: (said: string) => void, begin: Begin): (line: string) => void {
+    return useCallback(
+        (line: string): void => {
+            begin(async () => {
+                try {
+                    await navigator.clipboard.writeText(line);
+                } catch {
+                    return;
+                }
+                toast(`Copied: ${line}`);
+            });
+        },
+        [toast, begin],
+    );
+}
+
+function usePaletted(
+    opener: RefObject<HTMLElement | null>,
+    remember: () => void,
+): readonly [boolean, () => void, () => void] {
+    const [paletted, setPaletted] = useState(false);
+    const toggle = useCallback((): void => {
+        setPaletted((open) => {
+            if (open) {
+                returned(opener.current);
+                return false;
+            }
+            remember();
+            return true;
+        });
+    }, [opener, remember]);
+    const shut = useCallback((): void => {
+        setPaletted(false);
+    }, []);
+    return [paletted, toggle, shut];
+}
+
+type Acted = { readonly around: Around; readonly doing: (what: Doing) => void };
+
+function Menued({
+    around,
+    doing,
+    layering,
+    menued,
+}: Acted & { readonly layering: Layering; readonly menued: MenuAt }): ReactElement {
+    const { opener, setMenued } = layering;
+    const target = placed(around.view, menued.target);
+    return (
+        <Menu
+            choose={(item) => {
+                setMenued(null);
+                doing(item.doing);
+            }}
+            close={() => {
+                setMenued(null);
+                returned(opener.current);
+            }}
+            items={menuOf(around.view, menued.target)}
+            name={target.machine?.name ?? target.device?.name ?? menued.target}
+            x={menued.x}
+            y={menued.y}
+        />
+    );
+}
+
+function Paletted({
+    around,
+    doing,
+    opener,
+    shut,
+}: Acted & {
+    readonly opener: RefObject<HTMLElement | null>;
+    readonly shut: () => void;
+}): ReactElement {
+    return (
+        <Palette
+            close={() => {
+                shut();
+                returned(opener.current);
+            }}
+            find={(query) => foundIn(around.view, around.needs, query, here())}
+            run={(found, verb) => {
+                shut();
+                const mine =
+                    verb && found.machine !== undefined
+                        ? verbOn(around.view, found.machine)
+                        : undefined;
+                doing(mine ?? found.doing);
+            }}
+        />
+    );
+}
+
+type Drawn = {
+    readonly children?: ReactNode;
+    readonly clock: () => number;
+    readonly fleet: Fleet;
+    readonly pages: readonly PageModule[];
+    readonly shell?: Shell;
+    readonly tabs: readonly TabModule[];
+};
+
+// invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
+// invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
+// invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
+// invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
+export function Overlaid({ children, clock, fleet, pages, shell, tabs }: Drawn): ReactElement {
+    const around = useAround(fleet, clock, useHere());
+    const latest = useLatest(around);
+    const layering = useLayering();
+    const [toasts, toast] = useToasts();
+    const voice = useVoice();
+    const acting = useActing(fleet, latest, layering, voice.announce);
+    const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
+    const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
+    const { doing, overlays } = useOpener(latest, layering, acting, loose);
+    const openers = useOpeners(overlays, voice.announce);
+    const ovl = useRef<HTMLDivElement>(null);
+    const { close, layer, menued, opener, shown } = layering;
+    useEffect(() => {
+        grownFrom(opener.current, ovl.current?.querySelector('.sheet, .mmenu') ?? null);
+    }, [layer, menued, opener]);
+    const layered = {
+        announce: voice.announce,
+        begin: acting.begin,
+        close,
+        copy: useCopy(toast, acting.begin),
+        fleet,
+        perform: acting.perform,
+        shown,
+        toast,
+        view: around.view,
+    };
+    return (
+        <OverlaysGiven.Provider value={overlays}>
+            <Opening.Provider value={openers}>
+                <Composed
+                    ask={acting.ask}
+                    clock={clock}
+                    find={palette}
+                    fleet={fleet}
+                    pages={pages}
+                    {...(shell === undefined ? {} : { shell })}
+                    tabs={tabs}
+                    voice={voice}
+                />
+            </Opening.Provider>
+            {children}
+            <style href="window-overlays" precedence="overlays">
+                {sheet}
+            </style>
+            <div id="ovl" ref={ovl}>
+                {layer === null ? null : <Layered around={layered} layer={layer} />}
+                {menued === null ? null : (
+                    <Menued around={around} doing={doing} layering={layering} menued={menued} />
+                )}
+            </div>
+            <div id="pal">
+                {paletted ? (
+                    <Paletted around={around} doing={doing} opener={opener} shut={shut} />
+                ) : null}
+            </div>
+            <Toasts toasts={toasts} />
+        </OverlaysGiven.Provider>
+    );
+}

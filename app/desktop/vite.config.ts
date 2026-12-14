@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
         assetsInlineLimit: 0,
         emptyOutDir: true,
         outDir: mode === 'proof' ? '../../.artifacts/desktop/proof' : 'dist',
-        rolldownOptions: { input: mode === 'proof' ? 'graphite.html' : 'index.html' },
+        rolldownOptions: { input: mode === 'proof' ? 'proof.html' : 'index.html' },
         target: 'esnext',
     },
     clearScreen: false,

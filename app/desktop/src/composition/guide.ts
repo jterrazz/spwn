@@ -7,7 +7,7 @@ import type {
     Guiding,
     Said,
     Walked,
-} from '../infrastructure/inbound/graphite/pages/guide/guiding.ts';
+} from '../infrastructure/inbound/window/pages/guide/guiding.ts';
 import { checked } from '../infrastructure/outbound/around/checked.ts';
 import { NETWORK, PANE, paning, trying } from '../infrastructure/outbound/around/granted.ts';
 import { NAMING } from '../infrastructure/outbound/around/guide.ts';
