@@ -30,7 +30,7 @@ type Read = { readonly name: string; readonly manifest: Manifest };
 // value: a plugin of a plan, read, with the sum of what the Library gave of it.
 type Summed = Read & { readonly source: string };
 
-function carries(manifest: Manifest): boolean {
+function carries(manifest: Pick<Manifest, 'mcp' | 'skills'>): boolean {
     return (manifest.skills ?? []).length + (manifest.mcp ?? []).length > 0;
 }
 
@@ -116,25 +116,31 @@ export async function agentActs(
 // invariant: the skills and MCP servers of the plugins taken back are taken back from every agent of the machine
 // before any app is, and only what Spwn placed: an item's mark, ledger entry or block on the machine, which names the
 // plugin it came from, is what says Spwn placed it, read for every agent Spwn knows, whether its plugin is still there
-// or not.
+// or not. The home is read for every plugin handed back, so one the Library no longer gives, or whose file dropped
+// every skill and server, is taken back by what the machine says, with no manifest.
 export async function agentTakings(
     context: Context,
     handed: Handed,
     machine: Machine,
     given: { readonly names: readonly string[] },
 ): Promise<readonly Act[]> {
-    const read: Read[] = [];
-    for (const name of given.names) {
-        const manifest = await manifestOf(context, handed.library, name);
-        if (manifest !== undefined && carries(manifest)) {
-            read.push({ manifest, name });
-        }
-    }
-    if (read.length === 0) {
+    if (given.names.length === 0) {
         return [];
     }
-    const manifests = read.map((one) => one.manifest);
-    const home = await homeOf(context, machine, pathsOf(manifests, agents));
+    const read: { readonly name: string; readonly manifest: Pick<Manifest, 'mcp' | 'skills'> }[] =
+        [];
+    for (const name of given.names) {
+        const manifest = await manifestOf(context, handed.library, name);
+        read.push({ manifest: manifest !== undefined && carries(manifest) ? manifest : {}, name });
+    }
+    const home = await homeOf(
+        context,
+        machine,
+        pathsOf(
+            read.map((one) => one.manifest),
+            agents,
+        ),
+    );
     return read.flatMap((one) =>
         acted(
             one.name,

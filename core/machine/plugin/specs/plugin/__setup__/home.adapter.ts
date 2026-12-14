@@ -1,3 +1,4 @@
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: the home of a machine of the world: each path from `$HOME` it holds, a file by its text or a folder (`null`).
@@ -182,4 +183,23 @@ export function homeAnswers(
         return blocked(home, args);
     }
     return line === ':' ? { exit: 0, output: '' } : undefined;
+}
+
+// value: a machine of the proofs whose home holds no agent's file and no `jq` or `git` beside it: the one read of the
+// home a removal makes answers every path as nothing, and every other command is answered as the machine was told.
+export function homeless<M extends Machine>(machine: M): M {
+    const told = machine.run.bind(machine);
+    const empty: Home = new Map();
+    Object.defineProperty(machine, 'run', {
+        value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
+            const [, ...argv] = given;
+            const reads = argv[2]?.includes('==spwn-home==') === true;
+            return reads
+                ? await Promise.resolve(
+                      homeAnswers(empty, new Set(), argv) ?? { exit: 1, output: '' },
+                  )
+                : await told(...given);
+        },
+    });
+    return machine;
 }

@@ -17,6 +17,7 @@ import {
     simulates,
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
+import { homeless } from '../__setup__/home.adapter.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -326,7 +327,7 @@ describe('guards', () => {
             plugins: async () => await Promise.resolve(['bunned']),
             shelf: new Shelf(),
         });
-        const mac = newMachine(thisMac, part)
+        const mac = homeless(newMachine(thisMac, part))
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
             .answer('1.4.5\n', 0, 'bun', '--version')

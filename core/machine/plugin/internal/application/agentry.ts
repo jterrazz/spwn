@@ -88,15 +88,12 @@ export async function homeOf(
 
 // value: every path of the home a plan of these plugins reads for these agents: each skill's folder and mark, every
 // mark of Spwn's in each agent's folder of skills, and each agent's configuration and ledger, so what an earlier file
-// of a plugin placed is found whatever its file holds now.
+// of a plugin placed is found whatever its file holds now, and with no file at all.
 export function pathsOf(
-    manifests: readonly Manifest[],
+    manifests: readonly Pick<Manifest, 'skills'>[],
     agents: readonly Agent[],
 ): readonly string[] {
     const paths: string[] = [];
-    if (manifests.length === 0) {
-        return paths;
-    }
     for (const agent of agents) {
         for (const skill of manifests.flatMap((one) => one.skills ?? [])) {
             paths.push(placeOf(agent, skill), `${placeOf(agent, skill)}/${skillMark}`);
@@ -220,10 +217,11 @@ export function agentSteps(
 
 // invariant: a plugin taken back takes back what Spwn placed of it and nothing else: each skill whose folder holds
 // Spwn's mark, each JSON entry still the one the ledger says Spwn wrote, each TOML block between Spwn's markers, and
-// each item an earlier file of it placed that its file no longer gives.
+// each item an earlier file of it placed that its file no longer gives. A plugin the Library no longer gives, or whose
+// file gives no skill and no server, is taken back by what the machine says alone: every item that names it.
 export function agentRemovals(
     plugin: string,
-    manifest: Manifest,
+    manifest: Pick<Manifest, 'mcp' | 'skills'>,
     given: { readonly agents: readonly Agent[]; readonly home: Home },
 ): readonly Step[] {
     const found = ownedOf(plugin, given.agents, given.home);

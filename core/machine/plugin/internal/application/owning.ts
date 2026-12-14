@@ -52,6 +52,11 @@ export type Found = {
     readonly owner: Owner;
 };
 
+// invariant: a skill's name read back from a mark of the home is a name a manifest may give, a lowercase word of
+// letters, digits and dashes, before any step takes it back: a mark found elsewhere, `..` or a dotted folder, is
+// nobody's, and nothing is removed by it.
+const skillName = /^[a-z][a-z0-9-]*$/u;
+
 // value: every item Spwn placed for these agents that says it came from the plugin given: each skill whose mark names
 // it, each JSON entry its ledger gives it, each TOML block that says it.
 export function ownedOf(plugin: string, agents: readonly Agent[], home: Home): readonly Found[] {
@@ -65,8 +70,7 @@ export function ownedOf(plugin: string, agents: readonly Agent[], home: Home): r
                 seen.kind === 'file' &&
                 path.startsWith(prefix) &&
                 path.endsWith(suffix) &&
-                name !== '' &&
-                !name.includes('/')
+                skillName.test(name)
             ) {
                 const { owner } = markRead(seen.text);
                 if (owner?.plugin === plugin) {
@@ -119,7 +123,7 @@ export function leftBehind(
 export function goneOf(
     found: readonly Found[],
     agent: Agent,
-    manifest: Manifest,
+    manifest: Pick<Manifest, 'mcp' | 'skills'>,
 ): { readonly skills: readonly string[]; readonly servers: readonly string[] } {
     const skills = new Set((manifest.skills ?? []).map((one) => one.name));
     const servers = new Set((manifest.mcp ?? []).map((one) => one.name));

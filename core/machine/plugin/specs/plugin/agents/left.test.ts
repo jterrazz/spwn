@@ -11,6 +11,8 @@ import {
     later,
     loreNotes,
     loreSteps,
+    noRoot,
+    prepared,
     served,
     skilled,
     sumOf,
@@ -185,6 +187,92 @@ describe('left', () => {
             [
                 '@fleet/lore: opencode is on the machine, and Spwn does not write its skills and MCP servers yet: it gets none of them',
             ],
+        ]);
+    });
+
+    // invariant: a plugin taken back is taken back by what the machine says, not by its file: one the Library no longer
+    // gives, or whose file gives no skill and no server any more, still takes back every skill, JSON entry and TOML block
+    // whose mark, ledger or block names it, and leaves the owner's.
+    test.each([
+        ['a plugin dropped from the file whose manifest is gone from the Library', undefined],
+        [
+            'a plugin dropped from the file whose file dropped every item',
+            "kind: plugin\nsummary: 'Lore.'\n",
+        ],
+    ])('%s takes back what Spwn placed of it alone', async (_what, then) => {
+        // Given - the skill and the server carried for both agents beside the owner's own skill, entry and table
+        const both = `${skilled(commit)}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const machine = dev(both);
+        const his = 'model = "o9"\n[mcp_servers.mine]\ncommand = "his"\n';
+        machine.homeFiles.set('.claude.json', '{"mcpServers":{"mine":{"command":"his"}}}');
+        machine.homeFiles.set('.codex/config.toml', his);
+        machine.homeFiles.set('.claude/skills/own', null);
+        await carried(machine, { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]' });
+        if (then === undefined) {
+            machine.library.delete('@fleet/lore');
+        } else {
+            machine.library.set('@fleet/lore', then);
+        }
+
+        // When - the file drops the plugin and the key takes it back
+        const plan = await prepared(machine, { plugins: '["@fleet/claude","@fleet/codex"]' }, [
+            '@fleet/lore',
+        ]);
+        const failed = await plan?.carry?.(context, noRoot);
+
+        // Then - Spwn's skill, entry and block are gone from both agents, and every byte of the owner's stays
+        expect([
+            failed?.[1],
+            plan?.removes.map((one) => one.steps.map((step) => step.does())),
+            machine.homeFiles.has('.claude/skills/lore'),
+            machine.homeFiles.has('.codex/skills/lore'),
+            machine.homeFiles.has('.claude/skills/own'),
+            jsonAt(machine, '.claude.json', 'mcpServers'),
+            jsonAt(machine, '.claude/spwn-mcp.json', 'lore'),
+            machine.homeFiles.get('.codex/config.toml'),
+        ]).toStrictEqual([
+            undefined,
+            [
+                [
+                    '@fleet/lore: take back the skill lore of claude from ~/.claude/skills/lore, where Spwn placed it',
+                    '@fleet/lore: take back the MCP server lore from ~/.claude.json of claude, as Spwn wrote it',
+                    '@fleet/lore: take back the skill lore of codex from ~/.codex/skills/lore, where Spwn placed it',
+                    '@fleet/lore: take back the block of the MCP server lore from ~/.codex/config.toml of codex',
+                ],
+            ],
+            false,
+            false,
+            true,
+            { mine: { command: 'his' } },
+            undefined,
+            his,
+        ]);
+    });
+
+    // invariant: a skill's name read back from a mark is held to a manifest's form before anything is taken back by it:
+    // a forged mark one folder up, read as the skill `..`, removes nothing.
+    test('a forged mark named `..` takes nothing back', async () => {
+        // Given - the skill carried for Claude Code, then a mark of Spwn's that climbs out of its folder of skills
+        const machine = dev(skilled(commit), ['claude']);
+        await carried(machine, { plugins: '["@fleet/claude","@fleet/lore"]' });
+        const forged = `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(skilled(commit))}\n`;
+        machine.homeFiles.set('.claude/skills/../.spwn-skill', forged);
+
+        // When - the file drops the plugin and the key takes it back
+        const plan = await prepared(machine, { plugins: '["@fleet/claude"]' }, ['@fleet/lore']);
+        await plan?.carry?.(context, noRoot);
+
+        // Then - the skill alone is taken back, and the forged mark stays where it is
+        expect([
+            plan?.removes.map((one) => one.steps.map((step) => step.does())),
+            machine.homeFiles.get('.claude/skills/../.spwn-skill'),
+        ]).toStrictEqual([
+            [
+                [
+                    '@fleet/lore: take back the skill lore of claude from ~/.claude/skills/lore, where Spwn placed it',
+                ],
+            ],
+            forged,
         ]);
     });
 });
