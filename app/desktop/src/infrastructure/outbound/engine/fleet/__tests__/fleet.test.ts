@@ -58,6 +58,7 @@ describe('fleet', () => {
             one?.cancellable,
         ]).toStrictEqual(['op1', 'Spawning dev-2…', 'dev-2', 1, true, true]);
         expect(one?.steps.every((step) => isUnserved(step.usual))).toBe(true);
+        expect(isUnserved(one?.stepStarted)).toBe(true);
     });
 
     test('an act is asked once with its word, and what it became is said', async () => {

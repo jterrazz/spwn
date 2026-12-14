@@ -81,7 +81,7 @@ export type Resolution =
     | { readonly kind: 'place'; readonly where: string };
 
 // value: one thing that needs the owner: its band, the machine it is about (none for the fleet), its verdict and its
-// value: sentence, how it is met, and at most one alternative link.
+// value: sentence, how it is met, and at most one alternative link; `unread` when its check could not be read at all.
 export type Need = {
     readonly alternative?: { readonly label: string; readonly route: string };
     readonly band: Band;
@@ -90,6 +90,7 @@ export type Need = {
     readonly resolution: Resolution;
     readonly sentence: string;
     readonly text: string;
+    readonly unread?: true;
 };
 
 export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
@@ -206,7 +207,7 @@ export type Levels = {
 };
 
 export type Extension = {
-    readonly deviceOnly: boolean;
+    readonly deviceOnly: Served<boolean>;
     readonly icon: string;
     readonly id: string;
     readonly levels: Served<Levels>;
@@ -274,7 +275,7 @@ export type Operation = {
     readonly spawn: boolean;
     readonly started: number;
     readonly step: number;
-    readonly stepStarted: number;
+    readonly stepStarted: Served<number>;
     readonly steps: readonly OperationStep[];
     readonly target: string;
 };

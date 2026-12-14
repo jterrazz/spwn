@@ -176,6 +176,25 @@ describe('documents', () => {
         ]);
     });
 
+    test('a need whose check could not be read at all carries it, and one read does not', () => {
+        // Given - an engine that answers an unread need and a read one
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).needs);
+
+        // When - it answers
+        engine.of('needs.list')[0]?.tell(
+            line({
+                answer: {
+                    counts: [],
+                    needs: [{ ...NEEDS.needs[1], unread: true }, NEEDS.needs[1]],
+                },
+            }),
+        );
+
+        // Then - only the first says unread
+        expect(valueOf(last(reads)).map((one) => one.unread)).toStrictEqual([true, undefined]);
+    });
+
     test('extensions.list: each extension by its name and summary, its levels unserved', () => {
         // Given - an engine
         const engine = holding();
@@ -226,5 +245,6 @@ describe('documents', () => {
             extension?.tab,
         ]).toStrictEqual(['storage', 'Storage', 'disk', 'Disks.', true]);
         expect(isUnserved(extension?.levels)).toBe(true);
+        expect(isUnserved(extension?.deviceOnly)).toBe(true);
     });
 });
