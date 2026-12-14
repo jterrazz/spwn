@@ -121,6 +121,17 @@ describe('page', () => {
         expect(result.content.text).not.toContain('Proven');
     });
 
+    test('on a source that serves no sector, a search that matches nothing draws the empty state and no chip', async () => {
+        // Given - the Library as the engine serves it, searched for a word no file holds
+        at('#/library/gallery?q=zzzz');
+        const result = await component.render(library(asking(), 'unserved'), async (visitor) => {
+            await visitor.see(content('Nothing in the Library matches.'));
+        });
+
+        // Then - no sector chip offers a sector no entry carries
+        expect(result.html.text).not.toContain('aria-label="Sectors"');
+    });
+
     test('the System images: an older image is updated through the Ask port, and what it became is said', async () => {
         // Given - the System images, Update… confirmed
         at('#/library/images');
