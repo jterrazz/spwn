@@ -1,5 +1,5 @@
 import { api } from '@spwn/core/extension/display';
-import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/core/extension/display';
+import type { Navigation, PageRead } from '@spwn/core/extension/display';
 
 import type {
     Acted,
@@ -14,7 +14,7 @@ import { fedOf } from './operations.ts';
 import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
 import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
-import { unreadTree, why } from './unread.ts';
+import { unreadTree } from './unread.ts';
 import { heardOnce, once, watched } from './watched.ts';
 import type { Link, Timer, Told, Transport, Word } from './watched.ts';
 
@@ -64,18 +64,6 @@ function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
     return verdict.state === 'compatible' ? status : verdict;
 }
 
-// value: the states a read of a page is in, as the engine writes them.
-const STATES = new Set(['absent', 'loading', 'read', 'unanswered', 'unread']);
-
-function isRead(value: unknown): value is PageRead {
-    if (!isObject(value) || typeof value.state !== 'string' || !STATES.has(value.state)) {
-        return false;
-    }
-    return (
-        value.state !== 'read' || (isObject(value.document) && Array.isArray(value.document.blocks))
-    );
-}
-
 function isNavigation(value: unknown): value is Navigation<Space> {
     return (
         isObject(value) &&
@@ -85,18 +73,11 @@ function isNavigation(value: unknown): value is Navigation<Space> {
     );
 }
 
-function isListed(value: unknown): value is ListedPage {
-    return isObject(value) && typeof value.page === 'string' && typeof value.title === 'string';
-}
+// value: what a page of the engine answers in this window, which draws its pages from the fleet's reads and asks the
+// value: engine for none: the process lets neither `pages.read` nor `pages.list` through (`next.rs`, `ASKED`).
+const NO_PAGE: PageRead = { state: 'unread', why: 'this window reads no page of the engine' };
 
-// value: the asked of a page as the call `pages.read` takes it: its name, and the span and the scope picked.
-function input(page: string, asked: Asked): Readonly<Record<string, unknown>> {
-    return {
-        page,
-        ...(asked.span === undefined ? {} : { span: asked.span }),
-        ...(asked.scope === undefined ? {} : { scope: asked.scope }),
-    };
-}
+const nothing = (): undefined => undefined;
 
 // value: the verdict `engine.judge` answers, as a shape: the engine's words carried as they are; a refusal in the
 // value: engine's words; nothing while the engine cannot be reached, the last verdict kept.
@@ -146,40 +127,6 @@ function following(link: Link, heard: (line: EngineLine) => void): () => void {
             stop();
         }
     };
-}
-
-// value: a page, loading until the engine first answers it; then each document it answers, the last one kept while
-// value: the engine cannot be read, and unread, with why, while it was never read. A document the engine gave no
-// value: instant for is dated with the instant the window heard it, live and kept alike, so a page always says when
-// value: it was read.
-function reading(
-    link: Link,
-    asked: Readonly<Record<string, unknown>>,
-    heard: (read: PageRead) => void,
-): () => void {
-    let last: PageRead | undefined;
-    heard({ state: 'loading' });
-    return watched(link, 'pages.read', asked, (told) => {
-        if (told.kind === 'answer' && isRead(told.answer)) {
-            const { answer } = told;
-            const { now } = link.timer;
-            last =
-                answer.state === 'read' && answer.at === undefined && now !== undefined
-                    ? { ...answer, at: now().toISOString() }
-                    : answer;
-            heard(last);
-            return;
-        }
-        if (last?.state === 'read') {
-            heard({ ...last, kept: true });
-            return;
-        }
-        heard(
-            told.kind === 'failure'
-                ? { marked: told.failure.code, state: 'unread', why: told.failure.when }
-                : { state: 'unread', why: why(told, 'a page') },
-        );
-    });
 }
 
 // invariant: what a call is made on is its target alone, and the owner's answer is its word, the yes or the name
@@ -248,9 +195,9 @@ async function acked(
 
 /**
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
- * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
- * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
- * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
+ * the verdict `engine.judge` answers on the extension API this desktop speaks, and its tree is `navigation.read`,
+ * watched. No page is asked of the engine: one read here is unread, with why, and the list of the pages says nothing,
+ * so neither `pages.read` nor `pages.list` ever leaves. A call a document declares is asked once, with its target and the word the
  * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
  * call would carry is asked once, as a read.
  */
@@ -260,14 +207,7 @@ export function nextEngine(transport: Transport, timer: Timer, app: string): Eng
         act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun), app),
         follow: (heard) => following(link, heard),
         operations: (heard) => fedOf(link, heard),
-        list: (heard) =>
-            watched(link, 'pages.list', {}, (told) => {
-                const pages =
-                    told.kind === 'answer' && isObject(told.answer) ? told.answer.pages : undefined;
-                if (Array.isArray(pages) && pages.every(isListed)) {
-                    heard(pages);
-                }
-            }),
+        list: () => nothing,
         navigate: (heard) => {
             let read = false;
             return watched(link, 'navigation.read', {}, (told) => {
@@ -292,6 +232,9 @@ export function nextEngine(transport: Transport, timer: Timer, app: string): Eng
             });
         },
         plan: async (call) => plannedOf(await once(transport, call.call, call.arguments, {})),
-        read: (page, asked, heard) => reading(link, input(page, asked), heard),
+        read: (_page, _asked, heard) => {
+            heard(NO_PAGE);
+            return nothing;
+        },
     };
 }

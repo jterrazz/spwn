@@ -85,9 +85,10 @@ export type Planned =
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
  * `navigation.read`, followed the same way, said once at first and again each time a machine comes or goes; the
- * pages it can read are `pages.list`, each with the line it reads where it is not open; a page is `pages.read`, by
+ * pages it can read are listed by `list`, each with the line it reads where it is not open; a page is `read` by
  * the name its entry opens and under what is `asked` of it, answered once at first, before `read` returns, and
- * again each time what it holds changes. Reading asks the engine for nothing it would do: no page is a gesture. A
+ * again each time what it holds changes. The engine of this tree is asked for no page: the desktop draws its own, and
+ * every other one is answered unread. Reading asks the engine for nothing it would do: no page is a gesture. A
  * call a document declares is made by `act`, which answers later what it became, and never throws; a call that lasts
  * tells `begun` the operation it started the moment the engine acks it, before it ends. The plan a call would carry is
  * read once by `plan`, a read with no word, before that call's word is asked; it never throws either. An engine that
