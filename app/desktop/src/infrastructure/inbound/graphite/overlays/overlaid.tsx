@@ -105,8 +105,8 @@ function useCopy(toast: (said: string) => void, begin: Begin): (line: string) =>
                 } catch {
                     return;
                 }
+                toast(`Copied: ${line}`);
             });
-            toast(`Copied: ${line}`);
         },
         [toast, begin],
     );

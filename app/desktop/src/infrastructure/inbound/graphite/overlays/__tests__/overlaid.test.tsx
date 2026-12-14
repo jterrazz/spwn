@@ -166,6 +166,43 @@ describe('Overlaid', () => {
         expect(result.html.text).toContain('Each machine below falls back');
     });
 
+    test.each([
+        ['takes the command', true],
+        ['refuses it', false],
+    ])('copy says Copied only when the clipboard %s', async (_, takes) => {
+        // Given - a clipboard that takes the command or refuses it
+        const written: string[] = [];
+        const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                writeText: async (line: string): Promise<void> => {
+                    written.push(line);
+                    await Promise.resolve();
+                    if (!takes) {
+                        throw new Error('refused');
+                    }
+                },
+            },
+        });
+        const result = await component.render(drawn(), async (visitor) => {
+            // When - the owner copies the stop's command
+            await visitor.click(button('Open Stop'));
+            await visitor.click(button('Copy the command'));
+            await visitor.press('Escape');
+            await visitor.see(content('cancelled'));
+        });
+        if (clipboard === undefined) {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        } else {
+            Object.defineProperty(navigator, 'clipboard', clipboard);
+        }
+
+        // Then - the command was written, and Copied is said only when the clipboard took it
+        expect(written).toStrictEqual(['spwn stop development-linux']);
+        expect(result.html.text.includes('Copied: spwn stop development-linux')).toBe(takes);
+    });
+
     test('check now says nothing changes', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
