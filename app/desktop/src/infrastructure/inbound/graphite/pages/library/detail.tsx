@@ -81,7 +81,7 @@ export function Detail({
     const [shown, show] = useState(false);
     const [edited, edit] = useState(false);
     const file = servedOf(every.entry.file);
-    const yaml = yamlOf(every.entry, kind);
+    const yaml = yamlOf(every.entry, kind, every.source);
     const followers = followersOf(every.entry.id, every.devices).length;
     const editing = edited && yaml !== undefined && file !== undefined;
     const apply = (): void => {

@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
@@ -28,6 +29,7 @@ type Acting = Acts & {
     readonly now: number;
     readonly open: (route: Route) => void;
     readonly route: Route;
+    readonly source: Fleet['source'];
 };
 
 function Found({
@@ -37,6 +39,7 @@ function Found({
     library,
     open,
     route,
+    source,
     spawn,
 }: Acting & { readonly library: readonly LibraryEntry[] }): ReactElement {
     const id = route.page === 'machinefile' ? route.id : '';
@@ -61,6 +64,7 @@ function Found({
             needs={valueOf(heard.needs) ?? []}
             open={open}
             operations={valueOf(heard.operations) ?? []}
+            source={source}
             spawn={spawn}
         />
     );
@@ -153,6 +157,7 @@ function Library(): ReactElement {
                 now={clock()}
                 open={open}
                 route={route}
+                source={fleet.source}
             />
         </>
     );

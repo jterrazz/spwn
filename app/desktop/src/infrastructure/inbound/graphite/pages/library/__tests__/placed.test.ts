@@ -51,7 +51,9 @@ describe('placed', () => {
         expect(declaredOf(served, 'machine', 'fixture')).toHaveLength(16);
         expect(declaredOf(served, 'machine', 'engine')).toBeUndefined();
         expect(declaredOf(entry('host'), 'device', 'engine')).toBeUndefined();
-        expect(device === undefined ? 'no device' : planOf(served, device, 'engine')).toBeUndefined();
+        expect(
+            device === undefined ? 'no device' : planOf(served, device, 'engine'),
+        ).toBeUndefined();
         expect(yamlOf(served, 'machine', 'engine')).toBeUndefined();
     });
 

@@ -40,7 +40,7 @@ export function Machinefile(every: Opened): ReactElement {
                 <div className="col">
                     <What entry={every.entry} kind={kind} />
                     <Plan every={every} kind={kind} />
-                    <Checks entry={every.entry} kind={kind} />
+                    <Checks entry={every.entry} kind={kind} source={every.source} />
                     <Detail every={every} kind={kind} />
                 </div>
                 <div className="col">

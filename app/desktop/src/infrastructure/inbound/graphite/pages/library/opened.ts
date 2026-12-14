@@ -1,3 +1,4 @@
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type {
     Device,
     LibraryEntry,
@@ -17,5 +18,6 @@ export type Opened = {
     readonly needs: readonly Need[];
     readonly open: (route: Route) => void;
     readonly operations: readonly Operation[];
+    readonly source: Fleet['source'];
     readonly spawn: (entry: LibraryEntry) => void;
 };

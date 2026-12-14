@@ -1,3 +1,4 @@
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
@@ -7,8 +8,12 @@ import type { Kind } from './declared.ts';
 export type PlanLine = { readonly items: readonly string[]; readonly title: string };
 
 // invariant: a spawn's plan is three lines, what it creates, what it installs and the checks that start, each with its
-// list; none when the source serves the size, the system or the programs not.
-export function planOf(entry: LibraryEntry, on: Device): readonly PlanLine[] | undefined {
+// list; none when the source serves the size, the system, the programs or the settings not.
+export function planOf(
+    entry: LibraryEntry,
+    on: Device,
+    source: Fleet['source'],
+): readonly PlanLine[] | undefined {
     const [memory, disk, system, programs, life] = [
         servedOf(entry.memory),
         servedOf(entry.disk),
@@ -16,7 +21,7 @@ export function planOf(entry: LibraryEntry, on: Device): readonly PlanLine[] | u
         servedOf(entry.programs),
         servedOf(entry.life),
     ];
-    const declared = declaredOf(entry, 'machine');
+    const declared = declaredOf(entry, 'machine', source);
     if (
         memory === undefined ||
         disk === undefined ||
@@ -61,7 +66,11 @@ export const jobOf = (file: string): string => fileName(file).replace(/\.yaml$/u
 
 // invariant: the YAML of a Machinefile names each setting on its own line, so that a check can name the line that
 // declares it; none when the source serves what it declares not.
-export function yamlOf(entry: LibraryEntry, kind: Kind): string | undefined {
+export function yamlOf(
+    entry: LibraryEntry,
+    kind: Kind,
+    source: Fleet['source'],
+): string | undefined {
     const [icon, tags, system, memory, disk, programs, folders] = [
         servedOf(entry.icon),
         servedOf(entry.tags),
@@ -71,7 +80,7 @@ export function yamlOf(entry: LibraryEntry, kind: Kind): string | undefined {
         servedOf(entry.programs),
         servedOf(entry.folders),
     ];
-    const declared = declaredOf(entry, kind);
+    const declared = declaredOf(entry, kind, source);
     if (
         icon === undefined ||
         tags === undefined ||

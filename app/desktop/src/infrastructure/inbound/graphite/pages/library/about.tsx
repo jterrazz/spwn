@@ -1,6 +1,7 @@
 import { Dot, Section } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
@@ -154,7 +155,7 @@ export function Plan({ every, kind }: { readonly every: Opened; readonly kind: K
     }
     const fit = fitOf(every.entry, every.devices, every.operations, kind);
     const on = fit.kind === 'fits' ? fit.on : every.devices[0];
-    const lines = on === undefined ? undefined : planOf(every.entry, on);
+    const lines = on === undefined ? undefined : planOf(every.entry, on, every.source);
     const said =
         fit.kind === 'fits'
             ? `Fits on ${fit.on.name}`
@@ -189,11 +190,13 @@ export function Plan({ every, kind }: { readonly every: Opened; readonly kind: K
 export function Checks({
     entry,
     kind,
+    source,
 }: {
     readonly entry: LibraryEntry;
     readonly kind: Kind;
+    readonly source: Fleet['source'];
 }): ReactElement {
-    const declared = declaredOf(entry, kind);
+    const declared = declaredOf(entry, kind, source);
     return (
         <Section title="What it checks">
             {declared === undefined ? (

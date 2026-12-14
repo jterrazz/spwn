@@ -1,3 +1,4 @@
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 
@@ -103,8 +104,16 @@ const DEVICE: readonly Declared[] = [
 ];
 
 // invariant: the settings of a Machinefile are its system's base, a device's own, then one per program, account and
-// piece of work it declares; unmeasured (none) when the source serves its system or one of those lists not.
-export function declaredOf(entry: LibraryEntry, kind: Kind): readonly Declared[] | undefined {
+// piece of work it declares; unmeasured (none) when the source serves its system or one of those lists not, and on
+// the engine source, where no call serves the base and device settings this page holds as the demo's table.
+export function declaredOf(
+    entry: LibraryEntry,
+    kind: Kind,
+    source: Fleet['source'],
+): readonly Declared[] | undefined {
+    if (source === 'engine') {
+        return undefined;
+    }
     const [system, programs, accounts, work] = [
         servedOf(entry.system),
         servedOf(entry.programs),
