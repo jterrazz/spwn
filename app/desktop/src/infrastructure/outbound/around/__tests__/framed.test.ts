@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest';
 
 import type { Mac } from '../../../../application/gateway/shell.ts';
 import { framed } from '../framed.ts';
-import { imaged } from '../imaged.ts';
 import {
     actions,
     asking,
@@ -12,8 +11,6 @@ import {
     BLIND,
     detail,
     GB,
-    IMAGES,
-    listingOf,
     ON_APPLE,
     read,
     readSettled,
@@ -51,16 +48,12 @@ function quotedIn(text: string): string[] {
     return Array.from(text.matchAll(/"(?<name>[^"]+)"/gu), (found) => found.groups?.name ?? '');
 }
 
-// value: the calls the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+// value: the calls the process of the desktop lets through, as next.rs lists them.
 function letThrough(): string[] {
-    const native = ['next.rs', 'acts.generated.rs']
-        .map((file) =>
-            readFileSync(new URL(`../../../../../native/src/${file}`, import.meta.url), 'utf8'),
-        )
-        .join('\n');
+    const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
     return Array.from(
         native.matchAll(
-            /pub const (?:ASKED|LIFE|OWN|OPERATIONS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+            /pub const (?:ASKED|LIFE|OWN|OPERATIONS|FLEET_ACTS|WINDOW_ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
         ),
         (found) => quotedIn(found.groups?.names ?? ''),
     ).flat();
@@ -184,7 +177,7 @@ describe('framed', () => {
         expect(engine.asked).toStrictEqual([]);
     });
 
-    test('a release draws no pressable call its own process refuses, on any page it draws itself', async () => {
+    test('a release draws no pressable call its own process refuses, on any page it draws itself', () => {
         // Given - the calls the process lets through, as next.rs and acts.generated.rs list them
         const through = letThrough();
 
@@ -203,11 +196,8 @@ describe('framed', () => {
             ];
         });
 
-        const listed = imaged(asking().engine, listingOf(IMAGES).read);
-        pages.push(await readSettled(listed, 'around/images'));
-
-        // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through
-        expect(pages.filter((page) => page.state === 'read')).toHaveLength(25);
+        // Then - six steps each were drawn, and Settings, and every call a press reaches is one the process lets through
+        expect(pages.filter((page) => page.state === 'read')).toHaveLength(24);
         expect(through.length).toBeGreaterThan(8);
         const refused = pages
             .flatMap((page) => pressable(page))

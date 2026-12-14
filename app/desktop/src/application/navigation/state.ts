@@ -1,9 +1,8 @@
 import type { Space } from '../gateway/engine.ts';
 
-/** The pages of the desktop's own, which no engine draws: the Guide, its Settings and its Images. */
+/** The pages of the desktop's own, which no engine draws: the Guide and its Settings. */
 export const AROUND = {
     guide: 'around/guide',
-    images: 'around/images',
     settings: 'around/settings',
 } as const;
 
