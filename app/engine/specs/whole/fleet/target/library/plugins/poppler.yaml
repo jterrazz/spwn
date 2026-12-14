@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Poppler, which turns a PDF statement or invoice into text and images.'
+provides:
+    - pdftotext
+    - pdftoppm
+app:
+    from:
+        apt: poppler-utils
+        brew: poppler

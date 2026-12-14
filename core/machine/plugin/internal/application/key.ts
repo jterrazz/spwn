@@ -14,6 +14,7 @@ import type { Policies } from './resolving.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
+import type { Beside } from './whole.ts';
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
 // the key, and the items to take back.
@@ -151,7 +152,8 @@ async function afterAll(
 // value: what one key of the plugins asks of a plan: the plugins it wants, none when the file no longer holds it, the
 // ones to take back, the plugins another key of the file installs before it, which it plans after and leaves to that
 // key, the plugins another key of the file wants after it, which it never takes back, and the plugins the record of
-// another key of the file lists, which that key takes back.
+// another key of the file lists, which that key takes back, and what the other key plans beside this one, over which
+// a skill or an MCP server is held.
 type Keyed = {
     readonly wanted: readonly string[] | undefined;
     readonly gone: readonly string[];
@@ -159,11 +161,22 @@ type Keyed = {
     readonly after?: readonly string[];
     readonly theirs?: readonly string[];
     readonly policies?: Policies;
+    readonly beside?: Beside;
 };
 
 // value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
 // the other key's record takes back, and the ones no record of the machine holds anymore.
 type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] };
+
+// value: the removals of a plan, each plugin taken back with its steps, none for a plugin with no step.
+function removesOf(left: readonly string[], acts: readonly Act[]): Prepared['removes'] {
+    return left
+        .map((item) => ({
+            item,
+            steps: acts.filter((act) => act.plugin === item).map((act) => act.step),
+        }))
+        .filter((removal) => removal.steps.length > 0);
+}
 
 // invariant: the keys `plugins` and `packs` of a Machinefile install through the path of `plugins install` alone,
 // and name no plugin again. A recorded plugin whose file, or a file it takes from the store, changed since its install
@@ -179,7 +192,8 @@ type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] }
 // `plugins.root-unsupervised`, which the Machinefile reads along its chain. Asked to take back, a key takes back only
 // a plugin a record of the machine holds, only what that record says its install added, and never one the file still
 // wants, by either key, or one a plugin it still wants requires; a plugin both records list, the file names under
-// neither, is taken back once, by the key `plugins`.
+// neither, is taken back once, by the key `plugins`. What the plan only says, a skill or an MCP server left and why, is
+// one of its notices, never a step, so a machine where nothing else differs plans nothing.
 export async function prepare(
     context: Context,
     handed: Handed,
@@ -196,12 +210,13 @@ export async function prepare(
                   marks: true,
                   named: [],
                   policies,
+                  beside: keyed.beside,
                   records,
                   wanted,
               })
             : { acts: [], needed: [], notices: [], records: [] };
     const theirs =
-        planned.acts.length > 0
+        planned.acts.length + planned.notices.length > 0
             ? await neededOf(context, handed, machine, { policies, wanted: before })
             : [];
     const wantedStill =
@@ -225,16 +240,12 @@ export async function prepare(
                 return [[], errorOf(error)];
             }
         },
-        removes: left
-            .map((item) => ({
-                item,
-                steps: taking.acts.filter((act) => act.plugin === item).map((act) => act.step),
-            }))
-            .filter((removal) => removal.steps.length > 0),
+        removes: removesOf(left, taking.acts),
         steps: plan.installs.map((act) => act.step),
-        notices: planned.notices
-            .filter((notice) => !theirs.includes(notice.plugin))
-            .map((notice) => notice.says),
+        notices: [
+            ...planned.notices.filter((notice) => !theirs.includes(notice.plugin)),
+            ...taking.notices,
+        ].map((notice) => notice.says),
     };
     return { dropped, plan: prepared };
 }

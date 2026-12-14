@@ -1,0 +1,11 @@
+kind: pack
+summary: 'What every job of the Library starts from: git and who its commits are by, the clock, the finders, the token-lean shell proxy, and Claude Code, the agent that does the job.'
+plugins:
+    - '@spwn/git'
+    - '@spwn/git-identity'
+    - '@spwn/system'
+    - '@spwn/ripgrep'
+    - '@spwn/jq'
+    - '@spwn/rtk'
+    - '@spwn/claude-code'
+    - '@spwn/disk-used'
