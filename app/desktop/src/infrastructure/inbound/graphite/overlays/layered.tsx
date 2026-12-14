@@ -110,7 +110,10 @@ function Upkept({
     readonly upkeep: Upkeeping;
 }): ReactElement {
     const { begin, close, copy, fleet, shown, toast } = around;
-    const call: Call = { inputs: { at: upkeep.at }, name: 'upkeep.set' };
+    const call: Call = {
+        inputs: upkeep.at === undefined ? {} : { at: upkeep.at },
+        name: 'upkeep.set',
+    };
     const run = async (): Promise<void> => {
         const ran = await fleet.run(call, { kind: 'yes' });
         if (ran.kind === 'refused') {
@@ -126,7 +129,10 @@ function Upkept({
             command={commandOf(call, fleet.built)}
             copy={copy}
             pick={(at) => {
-                shown({ kind: 'upkeep', upkeep: { at, now: upkeep.now } });
+                shown({
+                    kind: 'upkeep',
+                    upkeep: upkeep.now === undefined ? { at } : { at, now: upkeep.now },
+                });
             }}
             run={() => {
                 begin(run);

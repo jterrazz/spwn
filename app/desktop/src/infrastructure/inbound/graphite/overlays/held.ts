@@ -15,7 +15,6 @@ import type { Around } from './read.ts';
 import type { Spawn } from './spawning.ts';
 import { fitOf, reachable, spawnable } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
-import { HOURS } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
 // value: the spawn sheet (on a Machinefile, a device), the pairing sheet (with the code the source serves), the
@@ -185,8 +184,8 @@ export function useOpener(
             toast: loose.toast,
             upkeep: () => {
                 remember();
-                const now = around.current.rules?.upkeep ?? HOURS[1] ?? '';
-                shown({ kind: 'upkeep', upkeep: { at: now, now } });
+                const now = around.current.rules?.upkeep;
+                shown({ kind: 'upkeep', upkeep: now === undefined ? {} : { at: now, now } });
             },
         }),
         [remember, shown, setMenued, around, loose.palette, loose.toast],

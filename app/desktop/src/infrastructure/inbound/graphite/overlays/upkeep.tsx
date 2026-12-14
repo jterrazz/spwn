@@ -7,7 +7,9 @@ import { Cancel, Refused, Sheet } from './sheet.tsx';
 // value: the hours Nightly upkeep may run at (the demo's three).
 export const HOURS: readonly string[] = ['01:00', '03:00', '05:00'];
 
-export type Upkeeping = { readonly at: string; readonly now: string; readonly refused?: string };
+// invariant: `now` is the hour the rules serve, and none while they are not served, so no hour shows as set and
+// invariant: every hour can be run; `at` is the hour picked, none until one is.
+export type Upkeeping = { readonly at?: string; readonly now?: string; readonly refused?: string };
 
 export function Upkeep({
     close,
@@ -29,16 +31,20 @@ export function Upkeep({
             <Cancel close={close} />
             <button
                 className="btn pri"
-                disabled={upkeep.at === upkeep.now || 'waits' in command}
+                disabled={upkeep.at === undefined || upkeep.at === upkeep.now || 'waits' in command}
                 onClick={run}
                 type="button"
             >
-                Run at {upkeep.at}
+                {upkeep.at === undefined ? 'Run' : `Run at ${upkeep.at}`}
             </button>
         </>
     );
     return (
-        <Sheet close={close} focus="[aria-pressed=true]" foot={foot}>
+        <Sheet
+            close={close}
+            focus={upkeep.at === undefined ? '.seg button' : '[aria-pressed=true]'}
+            foot={foot}
+        >
             <h2 id="sh-t">When Nightly upkeep runs</h2>
             <p>
                 It deletes old benches, installs security updates and checks every Machinefile,

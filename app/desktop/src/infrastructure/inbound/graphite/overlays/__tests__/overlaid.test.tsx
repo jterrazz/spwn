@@ -17,6 +17,7 @@ import { describe, expect, test } from 'vitest';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
+import { UNSERVED } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
@@ -237,6 +238,54 @@ describe('Overlaid', () => {
 
         // Then - it holds
         expect(result.html.text).toContain('spwn stop development-linux');
+    });
+
+    test('on the engine source, which serves no rules, no hour shows as the one set', async () => {
+        // Given - the engine source, which serves no rules
+        let pressedAtOpen = -1;
+        const result = await component.render(drawn('unserved'), async (visitor) => {
+            // When - the owner opens the upkeep time
+            await visitor.click(button('Change…'));
+            await visitor.see(dialog('When Nightly upkeep runs'));
+            pressedAtOpen = document.querySelectorAll('#ovl [aria-pressed="true"]').length;
+            await visitor.see(disabled(button('Run', { exact: true })));
+        });
+
+        // Then - no hour of the demo is drawn as the one set
+        expect(pressedAtOpen).toBe(0);
+        expect(result.html.text).not.toContain('Run at 03:00');
+    });
+
+    test('with the rules unserved, the verb opens once an hour is picked, the demo hour included', async () => {
+        // Given - a source that carries the upkeep act but serves no rules
+        globalThis.history.replaceState(null, '', '#/machines');
+        const served = fleetOf();
+        const fleet: Fleet = {
+            ...served,
+            rules: (heard) => {
+                heard({ at: NOW, kept: false, kind: 'read', value: UNSERVED });
+                return () => undefined;
+            },
+        };
+        const result = await component.render(
+            <Overlaid
+                clock={() => NOW}
+                fleet={fleet}
+                pages={[pageOf(fleet, aroundIn(fleet).view)]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                // When - the owner opens the upkeep time and picks 03:00
+                await visitor.click(button('Change…'));
+                await visitor.see(dialog('When Nightly upkeep runs'));
+                await visitor.see(disabled(button('Run', { exact: true })));
+                await visitor.click(button('03:00'));
+                await visitor.see(enabled(button('Run at 03:00')));
+            },
+        );
+
+        // Then - the command names the hour picked
+        expect(result.html.text).toContain('spwn upkeep --at 03:00');
     });
 
     test('a new hour runs and is said in a toast', async () => {
