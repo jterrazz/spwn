@@ -44,6 +44,14 @@ function reached(tree: Tree, file: string, home: string, inside: string): string
     return target.zone === kernel ? undefined : doorOf(tree, file, from, inside);
 }
 
+// value: the one contract folder of a brick: `package/contract` when its workspace package is its `package/` folder,
+// value: which a package import alone reaches, and `contract` for every other.
+function contractOf(tree: Tree, owner: string): string {
+    return tree.members.some((member) => member.folder === `${owner}/package`)
+        ? 'package/contract'
+        : 'contract';
+}
+
 // value: what a brick that needs another says of the door it reaches it by, `reach` the file it imports: a contract,
 // the proofs, or the composition root a program or the brick that composes its zone lists.
 function doorOf(tree: Tree, file: string, from: Brick, reach: string): string | undefined {
@@ -55,7 +63,7 @@ function doorOf(tree: Tree, file: string, from: Brick, reach: string): string | 
             ? undefined
             : `${file}: imports the composition root of ${owner}, which a program or the brick that composes its zone alone lists: a brick reaches another through its contract`;
     }
-    return door.slice(0, door.lastIndexOf('/')) === 'contract' || underSpecs(door)
+    return door.slice(0, door.lastIndexOf('/')) === contractOf(tree, owner) || underSpecs(door)
         ? undefined
         : `${file}: imports ${owner}/${door}: ${contractAlone}`;
 }
