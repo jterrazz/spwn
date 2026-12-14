@@ -3,11 +3,13 @@ import type { Mine } from './placed.ts';
 
 // value: one asking of the engine an act is: the call by its name, the input its contract declares and nothing else,
 // value: what it is made on, which the engine places in the input its declaration names and which is therefore never
-// value: written in the input too, the word its contract takes, and what the live line names once it ran.
+// value: written in the input too, the word its contract takes, and what the live line names once it ran; `whole` is
+// value: the sentence the live line says instead, for an act whose target is not what changed.
 export type Asking = {
     readonly call: string;
     readonly input: Readonly<Record<string, string>>;
     readonly said: string;
+    readonly whole?: string;
     readonly target: string;
     readonly word: 'typed' | 'yes';
 };
@@ -136,12 +138,20 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
             ? on('settings.set', text(call, 'for'), 'yes', {
                   name: text(call, 'name'),
                   value: text(call, 'value'),
-              })
+              }).map((asking) => ({
+                  ...asking,
+                  whole: `${text(call, 'name')} set on ${asking.target}`,
+              }))
             : undefined,
     // value: core/machine/setting/contract/settings.ts, `unset` (confirm): {name}, on one machine.
     'settings.unset': (call, mine) =>
         given(call, ['for', 'name']) && level(call, mine)
-            ? on('settings.unset', text(call, 'for'), 'yes', { name: text(call, 'name') })
+            ? on('settings.unset', text(call, 'for'), 'yes', { name: text(call, 'name') }).map(
+                  (asking) => ({
+                      ...asking,
+                      whole: `${text(call, 'name')} removed for ${asking.target}`,
+                  }),
+              )
             : undefined,
 };
 

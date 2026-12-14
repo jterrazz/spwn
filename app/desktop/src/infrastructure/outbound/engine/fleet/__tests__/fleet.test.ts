@@ -107,7 +107,10 @@ describe('fleet', () => {
 
     test.each([
         [
-            { inputs: { bare: 'yes', for: DEV, name: 'awake', value: 'off' }, name: 'settings.set' },
+            {
+                inputs: { bare: 'yes', for: DEV, name: 'awake', value: 'off' },
+                name: 'settings.set',
+            },
             `awake set on ${DEV}`,
         ],
         [

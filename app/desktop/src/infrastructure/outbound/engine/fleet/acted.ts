@@ -34,7 +34,7 @@ export async function run(link: Link, mine: Mine, call: Call, answer: Answer): P
                 said: told.kind === 'failure' ? told.failure.when : unreadOf(told, 'an answer'),
             };
         }
-        done.push(`${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
+        done.push(asking.whole ?? `${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
     }
     return { kind: 'done', said: done.join('; ') };
 }
