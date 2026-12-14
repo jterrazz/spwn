@@ -6,8 +6,8 @@ describe('modules', () => {
     test('takes each module a glob found, in the order of its file', () => {
         // Given - two page files found out of order
         const globbed = {
-            './pages/machines/page.tsx': { module: 'machines' },
-            './pages/library/page.tsx': { module: 'library' },
+            './pages/machines/page.tsx': 'machines',
+            './pages/library/page.tsx': 'library',
         };
 
         // Then - the library comes first, each module once

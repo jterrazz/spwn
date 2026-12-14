@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { Dot } from './dot.tsx';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
 import { OperationLine } from '../parts/operation.tsx';
+import { Dot } from './dot.tsx';
 import type { TreeDevice, TreeMachine } from './view.ts';
 
 type Open = (route: Route) => void;

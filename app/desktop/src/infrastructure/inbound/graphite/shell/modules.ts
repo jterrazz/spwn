@@ -16,14 +16,12 @@ export type TabModule = {
     readonly kind: 'core' | 'extension';
 };
 
-export type Globbed<T> = Readonly<Record<string, { readonly module: T }>>;
-
-export function registered<T>(globbed: Globbed<T>): readonly T[] {
+export function registered<T>(globbed: Readonly<Record<string, T>>): readonly T[] {
     return Object.keys(globbed)
         .toSorted()
         .flatMap((file) => {
             const found = globbed[file];
-            return found === undefined ? [] : [found.module];
+            return found === undefined ? [] : [found];
         });
 }
 

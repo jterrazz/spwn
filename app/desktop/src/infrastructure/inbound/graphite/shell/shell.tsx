@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 
+import type { Ask } from '../../../../application/fleet/acts.ts';
 import { tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { useAddress } from './address.ts';
 import type { Addressed } from './address.ts';
+import { announcing, Asked } from './ask.tsx';
 import { phone, useDrawer } from './drawer.ts';
 import type { Drawer } from './drawer.ts';
 import { useKeys } from './keys.ts';
@@ -21,6 +23,7 @@ import type { ShellView } from './view.ts';
 import sheet from './shell.css?inline';
 
 type Shown = {
+    readonly ask?: Ask;
     readonly find: () => void;
     readonly pages: readonly PageModule[];
     readonly tabs: readonly TabModule[];
@@ -218,29 +221,32 @@ export function Shell(shown: Shown): ReactElement {
             [drawer, shown.find, note],
         ),
     );
+    const asked = useMemo(() => shown.ask ?? announcing(announce), [shown.ask, announce]);
     const navigation = useMemo<Navigation>(
         () => ({ filter, open, route, tabs: shown.tabs }),
         [filter, open, route, shown.tabs],
     );
     return (
         <Announced.Provider value={announce}>
-            <Navigated.Provider value={navigation}>
-                <style>{sheet}</style>
-                <Skip />
-                <Window
-                    address={address}
-                    drawer={drawer}
-                    nav={nav}
-                    note={note}
-                    open={open}
-                    page={page}
-                    setNote={setNote}
-                    shown={shown}
-                />
-                <div aria-live="polite" className="vh-only" id="live" role="status">
-                    {said}
-                </div>
-            </Navigated.Provider>
+            <Asked.Provider value={asked}>
+                <Navigated.Provider value={navigation}>
+                    <style>{sheet}</style>
+                    <Skip />
+                    <Window
+                        address={address}
+                        drawer={drawer}
+                        nav={nav}
+                        note={note}
+                        open={open}
+                        page={page}
+                        setNote={setNote}
+                        shown={shown}
+                    />
+                    <div aria-live="polite" className="vh-only" id="live" role="status">
+                        {said}
+                    </div>
+                </Navigated.Provider>
+            </Asked.Provider>
         </Announced.Provider>
     );
 }
