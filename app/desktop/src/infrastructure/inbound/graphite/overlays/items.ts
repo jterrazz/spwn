@@ -1,0 +1,105 @@
+import type { Call, Device, Machine } from '../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
+import { machineState } from '../../../../application/fleet/rules.ts';
+import type { View } from '../../../../application/fleet/viewed.ts';
+import { placed } from '../../../../application/fleet/viewed.ts';
+import type { IconName } from '../parts/icons.tsx';
+import { runningOn } from './read.ts';
+
+// value: what an entry of a menu or the palette does: ask an act, open a page, or open a sheet.
+export type Doing =
+    | { readonly call: Call; readonly kind: 'act' }
+    | { readonly kind: 'go'; readonly route: string }
+    | { readonly kind: 'pair' }
+    | { readonly kind: 'spawn'; readonly machinefile?: string; readonly on?: string };
+
+export type MenuItem = {
+    readonly danger?: true;
+    readonly disabled?: true;
+    readonly doing: Doing;
+    readonly icon: IconName;
+    readonly label: string;
+    readonly parted?: true;
+};
+
+export const acting = (name: string, inputs: Call['inputs']): Doing => ({
+    call: { inputs, name },
+    kind: 'act',
+});
+
+const history = (id: string): MenuItem => ({
+    doing: { kind: 'go', route: `journal?machine=${encodeURIComponent(id)}` },
+    icon: 'book',
+    label: 'Its history',
+});
+
+function deviceItems(device: Device): readonly MenuItem[] {
+    const away = servedOf(device.reach) === 'away';
+    return [
+        ...(away
+            ? [
+                  {
+                      doing: acting('devices.reach', { device: device.id }),
+                      icon: 'redo' as const,
+                      label: 'Try again now…',
+                  },
+              ]
+            : []),
+        history(device.id),
+        {
+            danger: true,
+            doing: acting('devices.forget', { device: device.id }),
+            icon: 'trash',
+            label: 'Unlink this device…',
+            parted: true,
+        },
+    ];
+}
+
+function machineItems(view: View, device: Device, machine: Machine): readonly MenuItem[] {
+    const { id } = machine;
+    const operation = runningOn(view, id);
+    const { key } = machineState(machine, device, operation);
+    if (key === 'away') {
+        return [history(id)];
+    }
+    const powered: readonly MenuItem[] =
+        key === 'running' || key === 'silent'
+            ? [
+                  {
+                      doing: acting('machines.restart', { name: id }),
+                      icon: 'redo',
+                      label: 'Restart…',
+                  },
+                  { doing: acting('machines.stop', { names: [id] }), icon: 'stop', label: 'Stop…' },
+              ]
+            : [];
+    const busy = operation === undefined ? {} : { disabled: true as const };
+    return [
+        ...powered,
+        {
+            doing: acting('machines.rebuild', { name: id }),
+            icon: 'redo',
+            label: 'Rebuild from its Machinefile…',
+            ...busy,
+        },
+        history(id),
+        {
+            danger: true,
+            doing: acting('machines.delete', { name: id }),
+            icon: 'trash',
+            label: operation === undefined ? 'Delete…' : 'Stop and delete…',
+            parted: true,
+        },
+    ];
+}
+
+// invariant: the ⋯ menu holds the row actions' rules: during an operation Rebuild is closed and Delete becomes "Stop and
+// invariant: delete"; a machine whose device is unreachable offers only its history.
+export function menuOf(view: View, id: string): readonly MenuItem[] {
+    const { device, machine } = placed(view, id);
+    if (device === undefined) {
+        return [];
+    }
+    return machine === undefined ? deviceItems(device) : machineItems(view, device, machine);
+}

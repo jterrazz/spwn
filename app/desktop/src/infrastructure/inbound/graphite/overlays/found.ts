@@ -1,0 +1,195 @@
+import type { Need } from '../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
+import { machineState } from '../../../../application/fleet/rules.ts';
+import { plural } from '../../../../application/fleet/said.ts';
+import type { View } from '../../../../application/fleet/viewed.ts';
+import { driftOf, placed } from '../../../../application/fleet/viewed.ts';
+import type { Doing } from './items.ts';
+import { acting } from './items.ts';
+import { machinesOf, runningOn } from './read.ts';
+import { jobName, spawnable } from './spawning.ts';
+
+// value: one row of the palette: its group, its words, what it says on the right, what it does, and the machine it
+// value: names when it names one.
+export type Found = {
+    readonly doing: Doing;
+    readonly group: string;
+    readonly label: string;
+    readonly machine?: string;
+    readonly said?: string;
+};
+
+type Row = Omit<Found, 'group'>;
+
+// value: the pages the palette opens, in its order.
+const PAGES: readonly (readonly [route: string, label: string])[] = [
+    ['overview', 'Command post'],
+    ['machines', 'Machines'],
+    ['library/gallery', 'Library'],
+    ['journal', 'Journal'],
+    ['overview/health', 'Health'],
+    ['overview/rules', 'Rules'],
+    ['devices', 'Devices'],
+    ['extensions', 'Extensions'],
+    ['settings', 'Settings'],
+];
+
+// value: the most rows the palette shows.
+const ROWS = 16;
+
+function deviceActs(view: View, id: string): readonly Row[] {
+    const device = view.devices.find((one) => one.id === id);
+    if (device === undefined || servedOf(device.reach) === 'away') {
+        return [];
+    }
+    return [
+        { doing: { kind: 'spawn', on: id }, label: `Spawn here on ${device.name}…` },
+        { doing: acting('devices.forget', { device: id }), label: `Unlink ${device.name}…` },
+    ];
+}
+
+function poweredActs(key: string, id: string): readonly Row[] {
+    const start = { doing: acting('machines.start', { name: id }), label: `Start ${id}…` };
+    const stop = { doing: acting('machines.stop', { names: [id] }), label: `Stop ${id}…` };
+    const restart = { doing: acting('machines.restart', { name: id }), label: `Restart ${id}…` };
+    const by: Readonly<Record<string, readonly Row[]>> = {
+        running: [stop, restart],
+        silent: [restart],
+        stopped: [start],
+    };
+    return by[key] ?? [];
+}
+
+function machineActs(view: View, id: string): readonly Row[] {
+    const { device, machine } = placed(view, id);
+    if (device === undefined || machine === undefined) {
+        return deviceActs(view, id);
+    }
+    const { key } = machineState(machine, device, runningOn(view, id));
+    if (key === 'away') {
+        return [];
+    }
+    const drift = driftOf(view, id).length;
+    const apply: readonly Row[] =
+        drift > 0
+            ? [
+                  {
+                      doing: acting('machinefile.apply', { machines: [id] }),
+                      label: `Apply ${plural(drift, 'change')} to ${id}…`,
+                  },
+              ]
+            : [];
+    return [
+        ...poweredActs(key, id),
+        ...apply,
+        { doing: acting('machines.rebuild', { name: id }), label: `Rebuild ${id}…` },
+        { doing: acting('machines.delete', { name: id }), label: `Delete ${id}…` },
+    ];
+}
+
+// value: the verb ⌘Enter runs on a machine's row: what its state calls for, still confirmed.
+export function verbOn(view: View, id: string): Doing | undefined {
+    const { device, machine } = placed(view, id);
+    if (device === undefined || machine === undefined) {
+        return undefined;
+    }
+    const { key } = machineState(machine, device, runningOn(view, id));
+    return poweredActs(key, id)[0]?.doing;
+}
+
+function needDoing(need: Need): Doing | undefined {
+    const { resolution } = need;
+    if (resolution.kind === 'act') {
+        return { call: resolution.call, kind: 'act' };
+    }
+    if (resolution.kind === 'go') {
+        return { kind: 'go', route: resolution.route };
+    }
+    return need.machine === undefined
+        ? undefined
+        : { kind: 'go', route: `machine/${need.machine}/overview` };
+}
+
+function needSaid(need: Need): string | undefined {
+    const { resolution } = need;
+    if (resolution.kind === 'act') {
+        return servedOf(resolution.verb);
+    }
+    return resolution.kind === 'go' ? resolution.verb : undefined;
+}
+
+function neededRows(needs: readonly Need[]): readonly Found[] {
+    return needs.flatMap((need): Found[] => {
+        const doing = needDoing(need);
+        if (doing === undefined) {
+            return [];
+        }
+        const said = needSaid(need);
+        const subject = need.machine === undefined ? '' : `${need.machine}: `;
+        return [
+            {
+                doing,
+                group: 'Needs you',
+                label: `${subject}${need.text}`,
+                ...(said === undefined ? {} : { said }),
+            },
+        ];
+    });
+}
+
+const pageRows = (): readonly Found[] =>
+    PAGES.map(([route, label]) => ({ doing: { kind: 'go', route }, group: 'Go to', label }));
+
+function hereRows(view: View, here: string | undefined): readonly Found[] {
+    if (here === undefined) {
+        return [];
+    }
+    const { device, machine } = placed(view, here);
+    const name = machine?.name ?? device?.name;
+    return name === undefined
+        ? []
+        : machineActs(view, here).map((one) => ({ ...one, group: name }));
+}
+
+function machineRows(view: View): readonly Found[] {
+    return machinesOf(view).map(({ device, machine }) => ({
+        doing: { kind: 'go', route: `machine/${machine.id}/overview` },
+        group: 'Machines',
+        label: machine.name,
+        machine: machine.id,
+        said: machineState(machine, device, runningOn(view, machine.id)).label,
+    }));
+}
+
+function actRows(view: View): readonly Found[] {
+    const rows: readonly Row[] = [
+        ...view.devices.flatMap((device) => [
+            ...machineActs(view, device.id),
+            ...(servedOf(device.machines) ?? []).flatMap((one) => machineActs(view, one.id)),
+        ]),
+        { doing: { kind: 'pair' }, label: 'Add a device…' },
+        ...spawnable(view).map((entry): Row => ({
+            doing: { kind: 'spawn', machinefile: entry.id },
+            label: `Spawn a ${jobName(entry).replace(/^A /u, '')}…`,
+        })),
+    ];
+    return rows.map((one) => ({ ...one, group: 'Actions' }));
+}
+
+// invariant: an empty query lists the needs, then the open machine's acts, then the pages; a query lists every page,
+// invariant: machine and act whose words hold each word typed; at most sixteen rows either way.
+export function foundIn(
+    view: View,
+    needs: readonly Need[],
+    query: string,
+    here?: string,
+): readonly Found[] {
+    const words = query.toLowerCase().trim();
+    if (words === '') {
+        return [...neededRows(needs), ...hereRows(view, here), ...pageRows()].slice(0, ROWS);
+    }
+    const typed = words.split(/\s+/u);
+    return [...pageRows(), ...machineRows(view), ...actRows(view)]
+        .filter((one) => typed.every((word) => one.label.toLowerCase().includes(word)))
+        .slice(0, ROWS);
+}

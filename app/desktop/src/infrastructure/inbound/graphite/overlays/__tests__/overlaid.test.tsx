@@ -1,4 +1,15 @@
-import { button, component, content, dialog, disabled, enabled, field, focused, heading, option } from '@jterrazz/test';
+import {
+    button,
+    component,
+    content,
+    dialog,
+    disabled,
+    enabled,
+    field,
+    focused,
+    heading,
+    option,
+} from '@jterrazz/test';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
@@ -13,11 +24,11 @@ import { Overlaid, useOverlays } from '../overlaid.tsx';
 import { aroundIn, fleetOf, NOW } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
-    Delete: { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
-    Remove: { inputs: { for: 'all', name: 'awake' }, name: 'settings.unset' },
-    'Check now': { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
-    Stop: { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
-    Unlink: { inputs: { device: 'mac-mini' }, name: 'devices.forget' },
+    'Open Delete': { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
+    'Open Remove': { inputs: { for: 'all', name: 'awake' }, name: 'settings.unset' },
+    'Open Check now': { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
+    'Open Stop': { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+    'Open Unlink': { inputs: { device: 'mac-mini' }, name: 'devices.forget' },
 };
 
 function pageOf(fleet: Fleet, view: View): PageModule {
@@ -33,9 +44,12 @@ function pageOf(fleet: Fleet, view: View): PageModule {
                     <button
                         key={name}
                         onClick={() => {
-                            void ask(actOf(call, view, fleet.built)).then((answer) => {
-                                setSaid(answer === undefined ? 'cancelled' : `answered ${answer.kind}`);
-                            });
+                            void (async () => {
+                                const answer = await ask(actOf(call, view, fleet.built));
+                                setSaid(
+                                    answer === undefined ? 'cancelled' : `answered ${answer.kind}`,
+                                );
+                            })();
                         }}
                         type="button"
                     >
@@ -76,22 +90,30 @@ function pageOf(fleet: Fleet, view: View): PageModule {
 function drawn(variant: 'drawn' | 'unserved' = 'drawn'): ReactElement {
     globalThis.history.replaceState(null, '', '#/machines');
     const fleet = fleetOf(variant);
-    return <Overlaid clock={() => NOW} fleet={fleet} pages={[pageOf(fleet, aroundIn(fleet).view)]} tabs={[]} />;
+    return (
+        <Overlaid
+            clock={() => NOW}
+            fleet={fleet}
+            pages={[pageOf(fleet, aroundIn(fleet).view)]}
+            tabs={[]}
+        />
+    );
 }
 
-describe('the confirmation', () => {
-    test('Escape cancels a stop and gives the focus back; Enter confirms it', async () => {
+describe('Overlaid', () => {
+    test('escape cancels a stop and gives the focus back; Enter confirms it', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             // When - the owner opens the stop, cancels it, then confirms it with Enter
-            await visitor.click(button('Stop'));
-            await visitor.see(dialog('Stop development-linux?'));
+            await visitor.click(button('Open Stop'));
+            await visitor.see(heading('Stop development-linux?'));
             await visitor.see(focused(button('Stop')));
             await visitor.see(content('spwn stop development-linux'));
             await visitor.press('Escape');
-            await visitor.gone(dialog('Stop development-linux?'));
-            await visitor.see(focused(button('Stop')));
+            await visitor.gone(heading('Stop development-linux?'));
+            await visitor.see(focused(button('Open Stop')));
             await visitor.see(content('cancelled'));
-            await visitor.click(button('Stop'));
+            await visitor.click(button('Open Stop'));
             await visitor.see(focused(button('Stop')));
             await visitor.press('Enter');
             await visitor.see(content('answered yes'));
@@ -102,63 +124,72 @@ describe('the confirmation', () => {
     });
 
     test('a delete waits for its name to be typed, Enter dead until then', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Delete'));
+            await visitor.click(button('Open Delete'));
             await visitor.see(focused(field('Type tmp-bench4 to confirm')));
             await visitor.see(disabled(button('Delete', { exact: true })));
             await visitor.press('Enter');
-            await visitor.see(dialog('Delete tmp-bench4?'));
+            await visitor.see(heading('Delete tmp-bench4?'));
             await visitor.fill(field('Type tmp-bench4 to confirm'), 'tmp-bench4');
             await visitor.see(enabled(button('Delete', { exact: true })));
             await visitor.press('Enter');
             await visitor.see(content('answered typed'));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('answered typed');
     });
 
     test('an unlink is blocked while machines run on the device', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Unlink'));
+            await visitor.click(button('Open Unlink'));
             await visitor.see(content('Resolve each line above first'));
             await visitor.see(disabled(field('Type mac-mini to confirm')));
             await visitor.see(disabled(button('Unlink', { exact: true })));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('Move or delete it');
     });
 
     test('a dangerous act with no name to type focuses Cancel', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Remove'));
+            await visitor.click(button('Open Remove'));
             await visitor.see(focused(button('Cancel')));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('Each machine below falls back');
     });
 
-    test('Check now says nothing changes', async () => {
+    test('check now says nothing changes', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Check now'));
+            await visitor.click(button('Open Check now'));
             await visitor.see(content('spwn check mac-mini'));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('Nothing on it changes.');
     });
 
     test('an act the source does not carry is drawn closed, with no command invented', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn('unserved'), async (visitor) => {
-            await visitor.click(button('Check now'));
+            await visitor.click(button('Open Check now'));
             await visitor.see(content('Not built yet'));
             await visitor.see(disabled(button('Check now', { exact: true })));
         });
 
+        // Then - it holds
         expect(result.html.text).not.toContain('spwn check mac-mini');
     });
-});
 
-describe('the ⋯ menu', () => {
     test('it opens on its first item and Escape gives the focus back', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('More actions for development-linux'));
             await visitor.see(content('Rebuild from its Machinefile…', { exact: false }));
@@ -166,48 +197,50 @@ describe('the ⋯ menu', () => {
             await visitor.see(focused(button('More actions for development-linux')));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('More actions for development-linux');
     });
-});
 
-describe('the spawn sheet', () => {
     test('a name that exists closes Spawn it; a free one spawns and opens Machines', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Spawn a computer'));
-            await visitor.see(dialog('Spawn a computer', { exact: false }));
-            await visitor.fill(field('Name'), 'development-linux');
+            await visitor.see(heading('Spawn a computer'));
+            await visitor.fill(field('Name', { exact: false }), 'development-linux');
             await visitor.see(content('development-linux exists:', { exact: false }));
             await visitor.see(disabled(button('Spawn it', { exact: false })));
-            await visitor.fill(field('Name'), 'web-9');
-            await visitor.see(content('spwn spawn webdev --name web-9 --on mac-mini'));
+            await visitor.fill(field('Name', { exact: false }), 'web-9');
+            await visitor.see(
+                content('spwn spawn software-developer --name web-9 --on macbook-pro'),
+            );
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));
             await visitor.gone(content('Spawning…', { exact: false }));
             await visitor.see(focused(heading('Machines')));
         });
 
+        // Then - it holds
         expect(globalThis.location.hash).toBe('#/machines');
         expect(result.html.text).not.toContain('Spawn a computer?');
     });
-});
 
-describe('the palette', () => {
-    test('Find opens it, a query finds the act, and Enter asks it', async () => {
+    test('find opens it, a query finds the act, and Enter asks it', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
-            await visitor.click(button('Find or do…', { exact: false }));
+            await visitor.click(button('Find or do (⌘K)'));
             await visitor.see(dialog('Find or do'));
             await visitor.fill(field('Find a machine, a page or an action…'), 'stop dev');
             await visitor.see(option('Stop development-linux…'));
             await visitor.press('Enter');
-            await visitor.see(dialog('Stop development-linux?'));
+            await visitor.see(heading('Stop development-linux?'));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('spwn stop development-linux');
     });
-});
 
-describe('the upkeep sheet', () => {
     test('a new hour runs and is said in a toast', async () => {
+        // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Change…'));
             await visitor.see(dialog('When Nightly upkeep runs'));
@@ -216,6 +249,7 @@ describe('the upkeep sheet', () => {
             await visitor.see(content('Nightly upkeep runs at 05:00', { exact: false }));
         });
 
+        // Then - it holds
         expect(result.html.text).toContain('05:00');
     });
 });

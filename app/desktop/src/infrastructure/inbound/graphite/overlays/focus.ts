@@ -1,0 +1,77 @@
+import type { KeyboardEvent as Pressed } from 'react';
+
+const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select,summary,[tabindex="0"]';
+
+function placeOf(stops: readonly HTMLElement[]): number {
+    const active = document.activeElement;
+    return active instanceof HTMLElement ? stops.indexOf(active) : -1;
+}
+
+// value: the next of `stops` from the one focused, backward or forward, round the ends; the first when none is.
+export function stepped(stops: readonly HTMLElement[], back: boolean): void {
+    const at = placeOf(stops);
+    const step = back ? -1 : 1;
+    stops[at === -1 ? 0 : (at + step + stops.length) % stops.length]?.focus();
+}
+
+// invariant: Tab and Shift+Tab cycle inside an open sheet, menu or palette and never leave it.
+export function trapped(event: Pressed, root: HTMLElement | null): void {
+    if (root === null) {
+        return;
+    }
+    const stops = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (one) => one.offsetParent !== null,
+    );
+    if (stops.length === 0) {
+        return;
+    }
+    event.preventDefault();
+    stepped(stops, event.shiftKey);
+}
+
+// value: the element that opened an overlay: the one focused when it opened, unless that is inside an overlay.
+export function openerNow(): HTMLElement | null {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || active === document.body) {
+        return null;
+    }
+    return active.closest('#ovl, #pal') === null ? active : null;
+}
+
+function usable(opener: HTMLElement | null): opener is HTMLElement {
+    if (opener?.isConnected !== true || opener.offsetParent === null) {
+        return false;
+    }
+    return !(opener instanceof HTMLButtonElement && opener.disabled);
+}
+
+// invariant: a closed overlay gives the focus back to its opener; an opener gone or closed hands it to the page's h1.
+export function returned(opener: HTMLElement | null): void {
+    globalThis.setTimeout(() => {
+        if (usable(opener)) {
+            opener.focus({ preventScroll: true });
+            return;
+        }
+        const heading = document.querySelector<HTMLElement>('.in h1');
+        if (heading !== null) {
+            heading.tabIndex = -1;
+            heading.focus({ preventScroll: true });
+        }
+    }, 0);
+}
+
+// value: an overlay grows from the control that opened it (F12 A): its transform origin is that control's centre.
+export function grownFrom(opener: HTMLElement | null, layer: HTMLElement | null): void {
+    if (opener === null || layer === null || !opener.isConnected) {
+        return;
+    }
+    const [from, box] = [opener.getBoundingClientRect(), layer.getBoundingClientRect()];
+    const x = Math.round(from.left + from.width / 2 - box.left);
+    const y = Math.round(from.top + from.height / 2 - box.top);
+    layer.style.transformOrigin = `${String(x)}px ${String(y)}px`;
+}
+
+// value: opening a page writes its address (`#/machines`), which the shell reads.
+export function opened(route: string): void {
+    globalThis.location.hash = `#/${route}`;
+}

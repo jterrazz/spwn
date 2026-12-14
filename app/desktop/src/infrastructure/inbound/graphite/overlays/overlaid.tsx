@@ -1,0 +1,222 @@
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
+
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import { placed } from '../../../../application/fleet/viewed.ts';
+import { parsed } from '../../../../application/routes/route.ts';
+import { Composed } from '../shell/composed.tsx';
+import type { PageModule, TabModule } from '../shell/modules.ts';
+import { grownFrom, returned } from './focus.ts';
+import { foundIn, verbOn } from './found.ts';
+import type { Layering, MenuAt, Overlays } from './held.ts';
+import { useActing, useLayering, useOpener } from './held.ts';
+import type { Doing } from './items.ts';
+import { menuOf } from './items.ts';
+import { Layered } from './layered.tsx';
+import { Menu } from './menu.tsx';
+import { Palette } from './palette.tsx';
+import type { Around } from './read.ts';
+import { useAround } from './read.ts';
+import { Toasts, useToasts } from './toasts.tsx';
+
+import sheet from './overlays.css?inline';
+
+const Opened = createContext<null | Overlays>(null);
+
+export function useOverlays(): Overlays {
+    const overlays = useContext(Opened);
+    if (overlays === null) {
+        throw new Error('an overlay of the window is opened inside its overlays');
+    }
+    return overlays;
+}
+
+function useAnnouncer(): readonly [string, (said: string) => void] {
+    const [said, setSaid] = useState('');
+    const announce = useCallback((next: string): void => {
+        setSaid('');
+        globalThis.setTimeout(() => {
+            setSaid(next);
+        }, 30);
+    }, []);
+    return [said, announce];
+}
+
+function here(): string | undefined {
+    const { route } = parsed(globalThis.location.hash);
+    return route.page === 'machine' ? route.machine : undefined;
+}
+
+function useLatest(around: Around): RefObject<Around> {
+    const latest = useRef(around);
+    latest.current = around;
+    return latest;
+}
+
+function useCopy(toast: (said: string) => void): (line: string) => void {
+    return useCallback(
+        (line: string): void => {
+            void (async () => {
+                try {
+                    await navigator.clipboard.writeText(line);
+                } catch {
+                    return;
+                }
+            })();
+            toast(`Copied: ${line}`);
+        },
+        [toast],
+    );
+}
+
+function usePaletted(
+    opener: RefObject<HTMLElement | null>,
+    remember: () => void,
+): readonly [boolean, () => void, () => void] {
+    const [paletted, setPaletted] = useState(false);
+    const toggle = useCallback((): void => {
+        setPaletted((open) => {
+            if (open) {
+                returned(opener.current);
+                return false;
+            }
+            remember();
+            return true;
+        });
+    }, [opener, remember]);
+    const shut = useCallback((): void => {
+        setPaletted(false);
+    }, []);
+    return [paletted, toggle, shut];
+}
+
+type Opening = { readonly around: Around; readonly doing: (what: Doing) => void };
+
+function Menued({
+    around,
+    doing,
+    layering,
+    menued,
+}: Opening & { readonly layering: Layering; readonly menued: MenuAt }): ReactElement {
+    const { opener, setMenued } = layering;
+    const target = placed(around.view, menued.target);
+    return (
+        <Menu
+            choose={(item) => {
+                setMenued(null);
+                doing(item.doing);
+            }}
+            close={() => {
+                setMenued(null);
+                returned(opener.current);
+            }}
+            items={menuOf(around.view, menued.target)}
+            name={target.machine?.name ?? target.device?.name ?? menued.target}
+            x={menued.x}
+            y={menued.y}
+        />
+    );
+}
+
+function Paletted({
+    around,
+    doing,
+    opener,
+    shut,
+}: Opening & {
+    readonly opener: RefObject<HTMLElement | null>;
+    readonly shut: () => void;
+}): ReactElement {
+    return (
+        <Palette
+            close={() => {
+                shut();
+                returned(opener.current);
+            }}
+            find={(query) => foundIn(around.view, around.needs, query, here())}
+            run={(found, verb) => {
+                shut();
+                const mine =
+                    verb && found.machine !== undefined
+                        ? verbOn(around.view, found.machine)
+                        : undefined;
+                doing(mine ?? found.doing);
+            }}
+        />
+    );
+}
+
+type Drawn = {
+    readonly children?: ReactNode;
+    readonly clock: () => number;
+    readonly fleet: Fleet;
+    readonly pages: readonly PageModule[];
+    readonly tabs: readonly TabModule[];
+};
+
+// invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
+// invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it.
+export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactElement {
+    const around = useAround(fleet, clock);
+    const latest = useLatest(around);
+    const layering = useLayering();
+    const [toasts, toast] = useToasts();
+    const [said, announce] = useAnnouncer();
+    const acting = useActing(fleet, latest, layering, announce);
+    const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
+    const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
+    const { doing, overlays } = useOpener(latest, layering, acting, loose);
+    const copy = useCopy(toast);
+    const ovl = useRef<HTMLDivElement>(null);
+    const { close, layer, menued, opener, shown } = layering;
+    useEffect(() => {
+        grownFrom(opener.current, ovl.current?.querySelector('.sheet, .mmenu') ?? null);
+    }, [layer, menued, opener]);
+    const layered = {
+        announce,
+        close,
+        copy,
+        fleet,
+        perform: acting.perform,
+        shown,
+        toast,
+        view: around.view,
+    };
+    return (
+        <Opened.Provider value={overlays}>
+            <style>{sheet}</style>
+            <Composed
+                ask={acting.ask}
+                clock={clock}
+                find={palette}
+                fleet={fleet}
+                pages={pages}
+                tabs={tabs}
+            />
+            {children}
+            <div id="ovl" ref={ovl}>
+                {layer === null ? null : <Layered around={layered} layer={layer} />}
+                {menued === null ? null : (
+                    <Menued around={around} doing={doing} layering={layering} menued={menued} />
+                )}
+            </div>
+            <div id="pal">
+                {paletted ? (
+                    <Paletted around={around} doing={doing} opener={opener} shut={shut} />
+                ) : null}
+            </div>
+            <Toasts toasts={toasts} />
+            <div aria-live="polite" className="vh-only" role="status">
+                {said}
+            </div>
+        </Opened.Provider>
+    );
+}

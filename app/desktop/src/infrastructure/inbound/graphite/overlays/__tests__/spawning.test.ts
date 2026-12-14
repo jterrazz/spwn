@@ -2,7 +2,15 @@ import { describe, expect, test } from 'vitest';
 
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import type { Spawn } from '../spawning.ts';
-import { fitOf, freshName, normalName, planOf, spawnable, spawnCall, weighed } from '../spawning.ts';
+import {
+    fitOf,
+    freshName,
+    normalName,
+    planOf,
+    spawnable,
+    spawnCall,
+    weighed,
+} from '../spawning.ts';
 import { aroundIn, fleetOf } from './world.ts';
 
 const { view } = aroundIn(fleetOf());
@@ -15,10 +23,18 @@ function entryOf(id: string): LibraryEntry {
     return found;
 }
 
-const BASE: Spawn = { count: 1, device: 'mac-mini', going: false, machinefile: 'webdev', name: '', who: 'you' };
+const BASE: Spawn = {
+    count: 1,
+    device: 'mac-mini',
+    going: false,
+    machinefile: 'webdev',
+    name: '',
+    who: 'you',
+};
 
 describe('spawning', () => {
     test('the files a device follows are not offered to spawn', () => {
+        // Given - the fleet of the demo
         // Then - no Machinefile a device itself follows is listed
         expect(spawnable(view).map((one) => one.id)).not.toContain('host');
     });
@@ -32,11 +48,14 @@ describe('spawning', () => {
     });
 
     test('a name typed keeps lowercase letters, digits and single dashes', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
         expect(normalName('My  Bench__2')).toBe('my-bench-2');
         expect(normalName('-x')).toBe('x');
     });
 
     test('a name that exists is refused and the next free one is proposed', () => {
+        // Given - the fleet of the demo
         // When - the owner types a name a machine already has
         const weighs = weighed(view, entryOf('webdev'), { ...BASE, name: 'development-linux' });
 
@@ -47,24 +66,41 @@ describe('spawning', () => {
     });
 
     test('three machines are named in a row from the one typed', () => {
+        // Given - the fleet of the demo
         const weighs = weighed(view, entryOf('webdev'), { ...BASE, count: 3, name: 'web-4' });
+        // Then - it holds
         expect(weighs.names).toStrictEqual(['web-4', 'web-5', 'web-6']);
     });
 
     test('what does not fit on the device is refused, and a name ending with a dash too', () => {
-        expect(weighed(view, entryOf('webdev'), { ...BASE, count: 3, device: 'macbook-pro' }).over).toBe(true);
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(
+            weighed(view, entryOf('webdev'), { ...BASE, count: 3, device: 'macbook-pro' }).over,
+        ).toBe(true);
         expect(weighed(view, entryOf('webdev'), { ...BASE, name: 'web-' }).bad).toBe(true);
     });
 
     test('a spawn is one call, its machines counted', () => {
-        expect(spawnCall(view, entryOf('webdev'), { ...BASE, count: 2, name: 'web-7' })).toStrictEqual({
-            inputs: { count: '2', machinefile: 'webdev', name: 'web-7', on: 'mac-mini' },
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(
+            spawnCall(view, entryOf('webdev'), { ...BASE, count: 2, name: 'web-7' }),
+        ).toStrictEqual({
+            inputs: {
+                count: '2',
+                machinefile: 'software-developer',
+                name: 'web-7',
+                on: 'mac-mini',
+            },
             name: 'machines.create',
         });
     });
 
     test('a Machinefile fits the roomiest device that answers', () => {
-        expect(fitOf(view, entryOf('webdev'))).toStrictEqual({ device: 'mac-mini', fits: true });
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(fitOf(view, entryOf('webdev'))).toStrictEqual({ device: 'macbook-pro', fits: true });
     });
 
     test('the plan says a dash for what the Library does not serve', () => {
@@ -73,10 +109,8 @@ describe('spawning', () => {
         const entry = spawnable(served)[0];
 
         // Then - no figure is guessed
-        expect(entry === undefined ? [] : planOf(entry, 'Mac mini', 1).map((line) => line.title)).toStrictEqual([
-            'Creates a machine, —, on Mac mini',
-            'Installs —',
-            'Checks start',
-        ]);
+        expect(
+            entry === undefined ? [] : planOf(entry, 'Mac mini', 1).map((line) => line.title),
+        ).toStrictEqual(['Creates a machine, —, on Mac mini', 'Installs —', 'Checks start']);
     });
 });

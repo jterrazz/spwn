@@ -1,0 +1,209 @@
+import { useEffect, useRef } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+
+import type { Command } from '../../../../application/fleet/commands.ts';
+import { commandOf } from '../../../../application/fleet/commands.ts';
+import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
+import type { View } from '../../../../application/fleet/viewed.ts';
+import { Icon } from '../parts/icons.tsx';
+import { CommandLine } from './command.tsx';
+import { CountField, NameFields, OnField } from './fields.tsx';
+import { iconOf, Listed, Plan } from './listing.tsx';
+import { Over } from './over.tsx';
+import type { Spawn } from './spawning.ts';
+import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
+
+export type Spawning = {
+    readonly built: (name: string) => boolean;
+    readonly change: (spawn: Spawn) => void;
+    readonly close: () => void;
+    readonly copy: (line: string) => void;
+    readonly go: () => void;
+    readonly spawn: Spawn;
+    readonly view: View;
+};
+
+function Head({ entry }: { readonly entry: LibraryEntry }): ReactElement {
+    const licence = servedOf(entry.licence);
+    const why = `Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`;
+    return (
+        <div className="ph" style={{ gap: 'var(--sp3)' }}>
+            <span className="htile">
+                <Icon name={iconOf(entry)} />
+            </span>
+            <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--sp2)', minWidth: 0 }}>
+                <h2 id="sh-t" title={entry.sentence}>
+                    {entry.name}
+                </h2>
+                {servedOf(entry.proof) === 'preview' ? (
+                    <span className="chip pv" title={why}>
+                        Preview
+                    </span>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
+function Foot({
+    close,
+    closed,
+    go,
+    spawn,
+}: {
+    readonly close: () => void;
+    readonly closed: boolean;
+    readonly go: () => void;
+    readonly spawn: Spawn;
+}): ReactElement {
+    const ticks = (
+        <span className="ticks">
+            <i />
+            <i />
+            <i />
+            <i />
+        </span>
+    );
+    return (
+        <div className="ft bar">
+            <button className="btn" onClick={close} type="button">
+                Cancel
+            </button>
+            <button className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
+                {spawn.going ? (
+                    <>{ticks}Spawning…</>
+                ) : (
+                    <>
+                        <Icon name="plus" /> Spawn{' '}
+                        {spawn.count > 1 ? `${String(spawn.count)} machines` : 'it'}
+                    </>
+                )}
+            </button>
+        </div>
+    );
+}
+
+// value: picking another Machinefile clears the name, and moves to the device it fits on when it does not fit here.
+function picked(view: View, spawn: Spawn, device: Device, machinefile: string): Spawn {
+    const entry = spawnable(view).find((one) => one.id === machinefile);
+    const memory = entry === undefined ? undefined : servedOf(entry.memory);
+    const free = freeOn(view, device);
+    const fit = entry === undefined ? undefined : fitOf(view, entry);
+    const short = memory !== undefined && free !== undefined && free < memory * spawn.count;
+    const moved = short && fit?.fits === true ? fit.device : spawn.device;
+    return { ...spawn, device: moved, machinefile, name: '' };
+}
+
+function Detail({
+    command,
+    copy,
+    device,
+    entry,
+    go,
+    sheet,
+}: {
+    readonly command: Command;
+    readonly copy: (line: string) => void;
+    readonly device: Device;
+    readonly entry: LibraryEntry;
+    readonly go: () => void;
+    readonly sheet: Spawning;
+}): ReactElement {
+    const { change, spawn, view } = sheet;
+    const weighs = weighed(view, entry, spawn);
+    const entered = (event: {
+        readonly key: string;
+        readonly preventDefault: () => void;
+    }): void => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            go();
+        }
+    };
+    return (
+        <div className="det">
+            <Head entry={entry} />
+            <OnField
+                change={change}
+                device={device}
+                entry={entry}
+                spawn={spawn}
+                view={view}
+                weighs={weighs}
+            />
+            <NameFields
+                change={change}
+                entered={entered}
+                entry={entry}
+                spawn={spawn}
+                view={view}
+                weighs={weighs}
+            />
+            <CountField change={change} spawn={spawn} />
+            <div className="fld">
+                <span>The plan</span>
+                <Plan lines={planOf(entry, device.name, spawn.count)} />
+            </div>
+            <div id="sp-cli">
+                <CommandLine command={command} copy={copy} />
+            </div>
+        </div>
+    );
+}
+
+// invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
+// invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
+export function SpawnSheet(sheet: Spawning): ReactNode {
+    const { built, change, close, copy, spawn, view } = sheet;
+    const root = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
+        (button ?? root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]'))?.focus();
+    }, []);
+    const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
+    const device = view.devices.find((one) => one.id === spawn.device);
+    if (entry === undefined || device === undefined) {
+        return null;
+    }
+    const command = commandOf(spawnCall(view, entry, spawn), built);
+    const closed = weighed(view, entry, spawn).bad || spawn.going || 'waits' in command;
+    const go = (): void => {
+        if (!closed) {
+            sheet.go();
+        }
+    };
+    return (
+        <Over close={close}>
+            <div
+                aria-labelledby="sh-t"
+                aria-modal="true"
+                className="sheet xl enter"
+                ref={root}
+                role="dialog"
+            >
+                <div className="sheader">
+                    <h2>Spawn a computer</h2>
+                </div>
+                <div className="spw">
+                    <Listed
+                        choose={(id) => {
+                            change(picked(view, spawn, device, id));
+                        }}
+                        picked={entry.id}
+                        view={view}
+                    />
+                    <Detail
+                        command={command}
+                        copy={copy}
+                        device={device}
+                        entry={entry}
+                        go={go}
+                        sheet={sheet}
+                    />
+                </div>
+                <Foot close={close} closed={closed} go={go} spawn={spawn} />
+            </div>
+        </Over>
+    );
+}
