@@ -13,16 +13,16 @@ use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
 
-// value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
-// the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
-// Images lists and its sheet New machine offers (plan amendment 140 (a)), the plan an install's sheet shows before
-// its word (plan amendments 143 (b) and 146), the fleet reads the graphite window draws its pages from, and the seven
-// reads its extension tabs draw what an extension exposes from (a place's accounts, activity, keep-awake, ports,
-// servers and storage, and the vault's list, which answers names and never a value), each a read of the engine that
-// changes nothing, the plan of a Machinefile among them, which an apply's confirmation shows before the owner's word.
-// invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`,
-// and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 27] = [
+// value: the calls the window may read of the engine of this tree, each one some code of the window asks: the engine's
+// line and its verdict on the extension API it speaks, the tree the Guide learns this account's setup from, the
+// hypervisor and the images, the fleet reads the window draws its pages from (the machines followed and each one shown,
+// the needs, the devices and this one, the Library, a machine's Machinefile and the plan an apply's confirmation shows
+// before the owner's word, the extensions and the permissions), and the seven reads its extension tabs draw what an
+// extension exposes from (a place's accounts, activity, keep-awake, ports, servers and storage, and the vault's list,
+// which answers names and never a value), each a read of the engine that changes nothing.
+// invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
+// and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
+pub const ASKED: [&str; 22] = [
     "accounts.list",
     "activity.show",
     "awake.show",
@@ -36,36 +36,30 @@ pub const ASKED: [&str; 27] = [
     "library.list",
     "machinefile.list",
     "machinefile.plan",
-    "machines.list",
     "machines.show",
     "machines.watch",
     "navigation.read",
     "needs.list",
-    "pages.list",
-    "pages.read",
     "permissions.list",
-    "plugins.plan",
     "ports.list",
     "servers.list",
-    "settings.show",
     "storage.show",
     "vault.list",
 ];
 
-// value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two
-// switches of the extensions on its home (plan amendment 145 (a), D9). The engine judges each one.
-pub const LIFE: [&str; 5] = ["machines.start", "machines.stop", "machines.delete", "extensions.on", "extensions.off"];
+// value: the gestures of a machine's life the window offers, which no part's page declares. The engine judges each one.
+pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
-// value: the acts of the desktop's own pages, which no part's page declares: an image fetched and one deleted, from
-// the page Images and from New machine, this Mac named, from the Guide (plan amendment 140 (a)), and this account made
-// the one whose engine runs machines of its own, the remedy the engine hands (QA-FIX-8 ruling). The engine judges each
-// one, and asks of each the word its command line asks.
-pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "setup.own"];
+// value: the acts of the desktop's own, which no part's page declares: an image fetched again, from the Library's
+// System images, this Mac named, from the Guide (plan amendment 140 (a)), and this account made the one whose engine
+// runs machines of its own, the remedy the engine hands (QA-FIX-8 ruling). The engine judges each one, and asks of each
+// the word its command line asks.
+pub const OWN: [&str; 3] = ["images.update", "setup.init", "setup.own"];
 
-// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from,
-// the watch it holds for its whole life, the follow of one, all three reads that carry no word, and the cancel of one,
-// an act that carries the owner's plain yes. The engine judges each one.
-pub const OPERATIONS: [&str; 4] = ["operations.list", "operations.watch", "operations.follow", "operations.cancel"];
+// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
+// and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act that carries
+// the owner's plain yes. The engine judges each one.
+pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: the acts of the graphite window whose call the engine has and no older list names: a paired device forgotten,
 // a machine made to follow another Machinefile, a machine restarted, and a setting set on a machine or taken back from
@@ -79,7 +73,7 @@ pub const FLEET_ACTS: [&str; 5] =
 pub const TOLD: [&str; 1] = ["permissions.tell"];
 
 // value: the reads of `OPERATIONS`, which carry no word.
-const OPERATIONS_READ: [&str; 3] = ["operations.list", "operations.watch", "operations.follow"];
+const OPERATIONS_READ: [&str; 2] = ["operations.list", "operations.watch"];
 
 // value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
 // a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
@@ -89,6 +83,10 @@ pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
 #[path = "acts.generated.rs"]
 mod acts;
 pub use acts::ACTS;
+
+// value: the acts the pages of the program declare that the window forms: an account signed in on a machine, a
+// Machinefile applied, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
+pub const WINDOW_ACTS: [&str; 3] = ["accounts.sign-in", "machinefile.apply", "needs.fix"];
 
 // value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
 // word, which the engine holds against it. A read carries none.
@@ -143,10 +141,10 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS` or
-// `ACTS`, the acts the pages of the program declare, with an input that is an object; a read and a tell carry no word,
-// so nothing read or told is ever confirmed, and an act of `FLEET_ACTS` leaves only with the owner's yes or the name
-// he typed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
+// `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
+// carry no word, so nothing read or told is ever confirmed, and an act of `FLEET_ACTS` leaves only with the owner's yes
+// or the name he typed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
@@ -154,7 +152,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         && !OPERATIONS.contains(&call)
         && !TOLD.contains(&call)
         && !FLEET_ACTS.contains(&call)
-        && !ACTS.contains(&call)
+        && !(WINDOW_ACTS.contains(&call) && ACTS.contains(&call))
     {
         return Some(format!("{call} is no call this desktop asks the engine"));
     }

@@ -10,7 +10,7 @@ use serde_json::json;
 
 use super::{
     ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, LIFE, OPERATIONS,
-    OWN, QUIT_PATIENCE, REACHED, TOLD, UNSAID,
+    OWN, QUIT_PATIENCE, REACHED, TOLD, UNSAID, WINDOW_ACTS,
 };
 
 fn folder(name: &str) -> PathBuf {
@@ -82,63 +82,59 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
-    assert_eq!(refusal("pages.read", &json!({}), &none), None);
+    assert_eq!(refusal("navigation.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
-    for act in ACTS {
+    for act in WINDOW_ACTS {
         assert_eq!(refusal(act, &json!({ "machine": "dev" }), &yes), None);
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
-    assert_eq!(refusal("pages.read", &json!({}), &yes), Some(String::from("pages.read is a read, and a read carries no word")));
+    assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
     assert_eq!(refusal("extensions.get", &json!({}), &none), Some(String::from("extensions.get is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.edit", &json!({}), &yes), Some(String::from("machines.edit is no call this desktop asks the engine")));
-    assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
+    assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the twenty-seven reads of the gateway, the
-// three gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), the five acts of the
-// graphite window, and the acts the pages of the program declare, a machine made and a Mac paired from the Overview
-// among them (plan amendment 125). A call added to any of the lists turns this red until it is named.
+// invariant: what the process lets through is this list and nothing else: the twenty-two reads some code of the window
+// asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
+// the tell of the permissions, the five acts of the graphite window, and the three acts the pages of the program
+// declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
-    let mut through: Vec<&str> =
-        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(TOLD.iter()).chain(FLEET_ACTS.iter()).chain(ACTS.iter()).copied().collect();
+    let mut through: Vec<&str> = ASKED
+        .iter()
+        .chain(LIFE.iter())
+        .chain(OWN.iter())
+        .chain(OPERATIONS.iter())
+        .chain(TOLD.iter())
+        .chain(FLEET_ACTS.iter())
+        .chain(WINDOW_ACTS.iter())
+        .copied()
+        .collect();
     through.sort_unstable();
     assert_eq!(
         through,
         vec![
             "accounts.list",
             "accounts.sign-in",
-            "accounts.sign-out",
             "activity.show",
-            "automations.remove",
-            "awake.keep",
-            "awake.off",
             "awake.show",
             "devices.forget",
             "devices.list",
-            "devices.pair",
             "devices.show",
             "engine.judge",
             "engine.status",
             "extensions.list",
-            "extensions.off",
-            "extensions.on",
             "hypervisor.show",
-            "images.delete",
             "images.list",
             "images.update",
-            "library.copy",
             "library.list",
-            "library.new",
             "machinefile.apply",
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
-            "machines.create",
             "machines.delete",
-            "machines.list",
             "machines.restart",
             "machines.show",
             "machines.start",
@@ -148,39 +144,60 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "needs.fix",
             "needs.list",
             "operations.cancel",
-            "operations.follow",
             "operations.list",
             "operations.watch",
-            "pages.list",
-            "pages.read",
             "permissions.list",
             "permissions.tell",
-            "plugins.install",
-            "plugins.plan",
-            "plugins.remove",
-            "plugins.update",
             "ports.list",
-            "ports.share",
             "servers.list",
             "settings.set",
-            "settings.show",
             "settings.unset",
             "setup.init",
             "setup.own",
-            "sources.add",
-            "storage.erase",
-            "storage.free",
-            "storage.move",
             "storage.show",
             "vault.list",
         ]
     );
 }
 
-// invariant: the images are listed as a read, with no word; an image fetched, one deleted and this Mac named are acts,
-// each carrying the word the owner gave, for the engine to judge (plan amendment 140 (a)).
+// invariant: the acts the pages of the program declare leave only where the window forms them, and only while the
+// program still declares them: every other generated act is refused, whatever word it carries.
 #[test]
-fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
+fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for act in WINDOW_ACTS {
+        assert!(ACTS.contains(&act), "{act} is no act the program declares");
+    }
+    for act in ACTS.iter().filter(|act| !WINDOW_ACTS.contains(act)) {
+        assert_eq!(refusal(act, &json!({}), &yes), Some(format!("{act} is no call this desktop asks the engine")));
+    }
+}
+
+// invariant: the calls only the old window asked are refused now, whatever word they carry: its pages, its tree's
+// places, its plans of an install, its switches of an extension, its Images' delete and its follow of one operation.
+#[test]
+fn the_calls_only_the_old_window_asked_never_leave() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for call in [
+        "extensions.off",
+        "extensions.on",
+        "images.delete",
+        "machines.list",
+        "operations.follow",
+        "pages.list",
+        "pages.read",
+        "plugins.plan",
+        "settings.show",
+    ] {
+        assert_eq!(refusal(call, &json!({}), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
+        assert_eq!(refusal(call, &json!({}), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
+}
+
+// invariant: the images are listed as a read, with no word; an image fetched and this Mac named are acts, each carrying
+// the word the owner gave, for the engine to judge (plan amendment 140 (a)).
+#[test]
+fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     let none = Word::default();
     let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")) };
     assert_eq!(refusal("images.list", &json!({}), &none), None);
@@ -189,7 +206,6 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
         Some(String::from("images.list is a read, and a read carries no word"))
     );
     assert_eq!(refusal("images.update", &json!({ "image": "ubuntu-24.04" }), &none), None);
-    assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
     assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
@@ -201,7 +217,7 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
 fn this_account_is_owned_as_an_act_and_the_machines_are_read_with_no_word() {
     let yes = Word { confirmed: true, target: None, typed: None };
     assert_eq!(refusal("setup.own", &json!({}), &yes), None);
-    assert_eq!(refusal("machines.list", &json!({}), &Word::default()), None);
+    assert_eq!(refusal("machines.watch", &json!({}), &Word::default()), None);
     assert_eq!(
         refusal("machines.wake", &json!({}), &Word::default()),
         Some(String::from("machines.wake is no call this desktop asks the engine"))
@@ -220,13 +236,14 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
     }
 }
 
-// invariant: a machine is made, and a Mac paired, as acts: each carries the name typed in its sheet as its word, for
-// the engine to judge and to ask what it asks; neither is a read.
+// invariant: a machine made and a Mac paired are no acts of this window: the window draws both closed until their
+// calls carry what its sheets ask, so neither leaves, whatever word it carries.
 #[test]
-fn a_machine_made_and_a_mac_paired_are_acts() {
+fn a_machine_made_and_a_mac_paired_never_leave() {
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
-    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), None);
-    assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), None);
+    for call in ["machines.create", "devices.pair"] {
+        assert_eq!(refusal(call, &json!({ "name": "dev" }), &typed), Some(format!("{call} is no call this desktop asks the engine")));
+    }
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
@@ -236,17 +253,6 @@ fn the_hypervisor_is_asked_as_a_read() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
     assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
-}
-
-// invariant: the plan an install would carry is asked as a read, before its word: with no word, never with one, so
-// a plan is never taken for the yes it comes before (plan amendments 143 (b) and 146).
-#[test]
-fn the_plan_of_an_install_is_asked_as_a_read() {
-    let none = Word::default();
-    let typed = Word { confirmed: false, target: None, typed: Some(String::from("@spwn/git")) };
-    let input = json!({ "machine": "dev", "plugin": "@spwn/git" });
-    assert_eq!(refusal("plugins.plan", &input, &none), None);
-    assert_eq!(refusal("plugins.plan", &input, &typed), Some(String::from("plugins.plan is a read, and a read carries no word")));
 }
 
 // invariant: the window tells the engine what it read of the permissions macOS says only to it, by
@@ -261,14 +267,14 @@ fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
     assert_eq!(refusal("permissions.tell", &input, &yes), Some(String::from("permissions.tell carries no word")));
 }
 
-// invariant: the window follows the operations by four calls and no other (LONG-ACTIONS section 4): the list, the watch
-// and the follow are reads, which carry no word; the cancel is an act, which carries the owner's yes.
+// invariant: the window follows the operations by three calls and no other (LONG-ACTIONS section 4): the list and the
+// watch are reads, which carry no word; the cancel is an act, which carries the owner's yes.
 #[test]
 fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
     let none = Word::default();
     let yes = Word { confirmed: true, target: None, typed: None };
-    assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.follow", "operations.cancel"]);
-    for read in ["operations.list", "operations.watch", "operations.follow"] {
+    assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.cancel"]);
+    for read in ["operations.list", "operations.watch"] {
         assert_eq!(refusal(read, &json!({}), &none), None);
         assert_eq!(refusal(read, &json!({}), &yes), Some(format!("{read} is a read, and a read carries no word")));
     }
@@ -397,8 +403,7 @@ fn an_act_carries_its_word_to_the_engine() {
 }
 
 // value: the reads of the fleet the graphite window asks, each of which carries no word.
-const FLEET_READS: [&str; 11] = [
-    "machines.list",
+const FLEET_READS: [&str; 9] = [
     "machines.show",
     "machines.watch",
     "needs.list",
@@ -406,7 +411,6 @@ const FLEET_READS: [&str; 11] = [
     "devices.show",
     "library.list",
     "machinefile.list",
-    "settings.show",
     "extensions.list",
     "permissions.list",
 ];

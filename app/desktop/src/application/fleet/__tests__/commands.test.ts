@@ -27,12 +27,13 @@ const CLOSED = [
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-// value: the acts the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+// value: the acts the process of the desktop lets through, as next.rs lists them; a generated act leaves only where
+// value: `WINDOW_ACTS` names it.
 function letThrough(): string[] {
-    const native = `${read('../../../../native/src/next.rs')}\n${read('../../../../native/src/acts.generated.rs')}`;
+    const native = read('../../../../native/src/next.rs');
     return Array.from(
         native.matchAll(
-            /pub const (?:LIFE|OWN|OPERATIONS|FLEET_ACTS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+            /pub const (?:LIFE|OWN|OPERATIONS|FLEET_ACTS|WINDOW_ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
         ),
         (found) =>
             Array.from(
@@ -285,13 +286,19 @@ describe('commands', () => {
         ).toStrictEqual(['Restart…', 'Sign in…', 'Free space…', 'Update…', 'Keep it…', undefined]);
     });
 
-    test('every act the engine source carries is one the process of the desktop lets through', () => {
-        // Given - the lists of next.rs and acts.generated.rs
+    test('every act the engine source carries is one the process of the desktop lets through, and no other', () => {
+        // Given - the lists of next.rs
         const through = letThrough();
 
-        // Then - no act of ENGINE_ACTS is one the process would refuse
+        // Then - no act of ENGINE_ACTS is one the process would refuse, and the process lets through no act beside
+        // them but the Guide's two and the operations' two reads
         expect([...ENGINE_ACTS].filter((name) => !through.includes(name))).toStrictEqual([]);
-        expect(through).toContain('machines.restart');
+        expect(through.filter((name) => !ENGINE_ACTS.has(name)).toSorted()).toStrictEqual([
+            'operations.list',
+            'operations.watch',
+            'setup.init',
+            'setup.own',
+        ]);
     });
 
     test('every act the graphite window forms is carried by the engine or named as drawn closed', () => {
