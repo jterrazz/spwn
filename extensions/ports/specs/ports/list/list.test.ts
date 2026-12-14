@@ -104,6 +104,106 @@ describe('list', () => {
         expect(box.machine.ran).toStrictEqual([]);
     });
 
+    test('testAnAnswerNeverCarriesADeclaredURLQueryNorFragment: the query and the fragment of a declared URL are kept, and no answer says either', async () => {
+        // Given - a Mac, and a URL whose query holds a token and whose fragment holds another
+        const p = new Ports(unbounded);
+        const box = signedIn();
+        const url = 'https://app.example.com:8443/in?token=hunter2#key=opensesame';
+
+        // When - a port is declared reached there, listed, and another port is taken back
+        const declared = await p.declare(background(), box.handle, {
+            port: '8080',
+            url,
+            via: 'cloudflare-tunnel',
+        });
+        const read = await p.list(background(), box.handle, { all: 'true' });
+        await p.declare(background(), box.handle, { port: '9090', url: '', via: 'lan' });
+        const undeclared = await p.undeclare(background(), box.handle, { port: '9090' });
+        const kept = await box.handle.history(background(), 'ports');
+
+        // Then - each answer says the URL to its path alone, and the table kept holds it whole
+        const said = [
+            { port: 8080, url: 'https://app.example.com:8443/in', via: 'cloudflare-tunnel' },
+        ];
+        const answers = [declared, read, undeclared];
+        expect([
+            answers.map((one) => one.declared),
+            answers.filter((one) => /hunter2|opensesame|[#?]/u.test(JSON.stringify(one))),
+            (kept.at(-1) ?? '').includes(url),
+        ]).toStrictEqual([[said, said, said], [], true]);
+    });
+
+    test.each([
+        'https://user:hunter2@app.example.com/',
+        'https://user@app.example.com',
+        'https://:hunter2@app.example.com:8443/in',
+        'ftp://app.example.com/',
+        'app.example.com',
+        'file:///etc/hosts',
+        'https://',
+        'https:///in',
+        'https://-o/',
+        'https://app.example.com:port/',
+        'https://app.example.com/a b',
+        'https://app.example.com/\u001B[2J',
+    ])(
+        'testADeclaredURLThatIsNoneChangesNothing: %s is refused before anything changes',
+        async (url) => {
+            // Given - a Mac told that 8080 is public over the local network
+            const p = new Ports(unbounded);
+            const box = signedIn();
+            await p.declare(background(), box.handle, { port: '8080', url: '', via: 'lan' });
+
+            // When - it is declared again with a URL that is none, then listed
+            const refused = await failure(
+                p.declare(background(), box.handle, {
+                    port: '8080',
+                    url,
+                    via: 'cloudflare-tunnel',
+                }),
+            );
+            const ran = [...box.machine.ran];
+            const read = await p.list(background(), box.handle, { all: '' });
+
+            // Then - it is refused by its machine and its port, never by its words, and the declaration is what it was
+            expect([refused, read.declared, ran]).toStrictEqual([
+                'ports.bad-url: box: 8080',
+                [{ port: 8080, via: 'lan' }],
+                [],
+            ]);
+        },
+    );
+
+    test('testAURLKeptThatIsNoneIsNotAnswered: a table written before a declaration refused a URL answers its port and its route alone', async () => {
+        // Given - a Mac whose table keeps a URL that names a user and a password, and one of no scheme
+        const p = new Ports(unbounded);
+        const box = signedIn();
+        await box.handle.remember(
+            background(),
+            'ports',
+            JSON.stringify({
+                shares: [],
+                declared: [
+                    { port: 8080, via: 'lan', url: 'https://user:hunter2@app.example.com/in' },
+                    { port: 9090, via: 'lan', url: 'app.example.com?token=hunter2' },
+                ],
+                owed: [],
+            }),
+        );
+
+        // When - its ports are listed
+        const read = await p.list(background(), box.handle, { all: '' });
+
+        // Then - each declaration is answered with no URL, and nothing of either crossed
+        expect([read.declared, JSON.stringify(read).includes('hunter2')]).toStrictEqual([
+            [
+                { port: 8080, via: 'lan' },
+                { port: 9090, via: 'lan' },
+            ],
+            false,
+        ]);
+    });
+
     test('testTheBriefCountsTheSharesAndThePublicOnes', async () => {
         // Given - a Mac that shares nothing, and the line the page says of it
         const p = new Ports(unbounded);
