@@ -20,8 +20,8 @@ function parted(kept: string): readonly [plugin: string, machine: string, found:
     return at === -1 ? [kept, '', false] : [kept.slice(0, at), kept.slice(at + on.length), true];
 }
 
-// value: a record as the memory keeps it, its fields in the order the oracle writes them, the body left out for none,
-// and `begun` written only while the record is begun.
+// value: a record as the memory keeps it, its fields in the order the oracle writes them, and `begun` written only
+// while the record is begun.
 function written(install: Install): Uint8Array {
     return encoder.encode(
         marshal({
@@ -32,7 +32,6 @@ function written(install: Install): Uint8Array {
             names: install.names,
             added: install.added,
             source: install.source,
-            ...(install.body === undefined || install.body === '' ? {} : { body: install.body }),
             ...(install.versions === undefined || install.versions.length === 0
                 ? {}
                 : { versions: install.versions }),

@@ -39,11 +39,8 @@ export function misesName(name: string): boolean {
         : tooled(name);
 }
 
-// value: a SHA-256 sum as an installer package is pinned by: 64 lower-case hexadecimal digits.
-const sum = /^[0-9a-f]{64}$/u;
-
 // invariant: one sentence for each way of an app's `install:` that names more than mise's one tool, or an installer
-// package fetched otherwise than over plain https, or pinned by no SHA-256 sum.
+// package fetched otherwise than over plain https.
 export function installSaid(from: Install): readonly string[] {
     const { mise, pkg } = from;
     const said: string[] = [];
@@ -55,11 +52,6 @@ export function installSaid(from: Install): readonly string[] {
     if (pkg !== undefined && !fetchedSafely(pkg.url)) {
         said.push(
             `its installer package is fetched from ${quoted(pkg.url)}, which is no plain address of https: a package is fetched over https alone, with no space, no control letter and no user or password before its host`,
-        );
-    }
-    if (pkg !== undefined && !sum.test(pkg.sha256)) {
-        said.push(
-            `its installer package is pinned by ${quoted(pkg.sha256)}, which is no SHA-256 sum: a sum is 64 lower-case hexadecimal digits`,
         );
     }
     return said;

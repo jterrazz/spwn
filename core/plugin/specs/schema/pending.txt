@@ -32,7 +32,6 @@ plugin app.install.bun effect
 plugin app.install.uv effect
 plugin app.install.pkg effect
 plugin app.install.pkg.url effect
-plugin app.install.pkg.sha256 effect
 plugin app.install.pkg.homebrew effect
 plugin app.install.script effect
 plugin app.install.script.os effect

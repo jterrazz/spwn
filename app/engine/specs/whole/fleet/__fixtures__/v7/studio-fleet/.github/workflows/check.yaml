@@ -9,17 +9,17 @@ jobs:
     validate:
         runs-on: macos-15
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-            - name: Install spwn by its install script, at a pinned commit of spwn
-              run: curl --fail --silent --show-error --location --proto =https https://raw.githubusercontent.com/jterrazz/spwn/428e41883bb9092f08c41d273a4580407fbbaa3f/scripts/install/install.sh | sh
+            - uses: actions/checkout@v5
+            - name: Install spwn by the install script of its main branch
+              run: curl --fail --silent --show-error --location --proto =https https://raw.githubusercontent.com/jterrazz/spwn/main/scripts/install/install.sh | sh
             - name: Validate the whole repository, read as a folder
               run: spwn library validate .
     secrets:
         runs-on: ubuntu-24.04
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+            - uses: actions/checkout@v5
               with:
                   fetch-depth: 0
-            - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
+            - uses: gitleaks/gitleaks-action@v2
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

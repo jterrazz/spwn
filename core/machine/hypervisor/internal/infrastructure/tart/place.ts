@@ -6,13 +6,11 @@ import { unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
 import { programBound, programIn, sumIn, summed } from './installed.ts';
 
-// value: a release of `tart`: where its archive is fetched, and the sha256 its bytes must have.
-export type Release = { readonly sum: string; readonly url: string };
+// value: a release of `tart`: where its archive is fetched.
+export type Release = { readonly url: string };
 
-// value: the release of `tart` this build places as the engine's own, the one the double of `packages/test` answers as,
-// and the sum of its archive as that release publishes it.
+// value: the release of `tart` this build places as the engine's own, the one the double of `packages/test` answers as.
 export const pinned: Release = {
-    sum: 'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
     url: 'https://github.com/cirruslabs/tart/releases/download/2.42.0/tart.tar.gz',
 };
 
@@ -138,10 +136,6 @@ async function placed(
         release.url,
     );
     const archive = await files.read(context, archiveIn, fetchBound);
-    const got = summed(archive.bytes);
-    if (got !== release.sum) {
-        throw unplaced.of(`${release.url}: its sum is ${got}, and this build pins ${release.sum}`);
-    }
     await bounded(context, runner, { archive: `${data}/${archiveIn}`, url: release.url });
     await ran(
         context,
@@ -180,13 +174,12 @@ export async function swept(context: Context, files: Files): Promise<void> {
 // invariant: the engine's own `tart` is placed only where nothing is: a folder `tart` of the engine's folder of data
 // that holds anything already is `unplaced` and left as it is. It is placed in a folder of its own beside it,
 // `tart.placing-<random>`, made closed to everyone but the engine's account, and lands as `tart` as the last step,
-// whole or not at all, so an engine killed in the middle leaves no `tart` behind. The pinned archive is fetched into
+// whole or not at all, so an engine killed in the middle leaves no `tart` behind. The archive of the release is fetched into
 // that folder as a file by the system's own `curl`, which reads no configuration file, over https alone and handed no
-// variable but the PATH of the system's folders; its bytes, read back through the door of the folder, are held to the
-// sum this build pins; its listing is held to the bounds of an archive; and that same file is unpacked into the folder
+// variable but the PATH of the system's folders; its listing is held to the bounds of an archive; and that same file is unpacked into the folder
 // by the system's own `tar`, so no byte of the release ever passes through what a program says. The archive is then
 // taken away, and the sum of the program placed is recorded beside it, which every run is held to. A fetch that fails,
-// bytes of another sum, an archive past its bounds, an unpack that fails, or any step after the folder was made, is
+// an archive past its bounds, an unpack that fails, or any step after the folder was made, is
 // `unplaced`, and the folder is discarded whole, so nothing lands.
 export async function install(context: Context, placing: Placing, release: Release): Promise<void> {
     const { files } = placing;

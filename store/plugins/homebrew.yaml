@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'What installs the others on macOS: Homebrew, from the 7.0.21 installer package, checked by its sum before anything is installed, for the account the plan runs as, in one admin step; the package then takes the newest release of Homebrew.'
+summary: 'What installs the others on macOS: Homebrew, from its own installer package, the newest its makers publish, for the account the plan runs as, in one admin step.'
 internal: true
 provides:
     - brew
@@ -8,8 +8,7 @@ app:
     installed-if: { path: /opt/homebrew/bin/brew }
     install:
         pkg:
-            url: https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.pkg
-            sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+            url: https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg
             homebrew: true
 manager:
     keys:

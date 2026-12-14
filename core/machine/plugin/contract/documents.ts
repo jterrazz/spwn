@@ -67,11 +67,6 @@ const install = object(
             'the digest of the plugin the owner consented to, every byte of its file and of each file it takes from the store, which a later install or update must find again',
             label,
         ),
-        body: optional(
-            digest,
-            'the digest of the body a script fetched from its address and ran, which a later install or update must fetch again',
-            label,
-        ),
         versions: optional(
             list(versioned),
             'each name its manager was asked for, with the version it answered and the step installed it at; none for a script, and none for a step whose manager the same plan installed until it ran',
@@ -87,9 +82,8 @@ const install = object(
 
 // value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
 // plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
-// hold before, the only ones a removal may take, the digest of the plugin it ran, its source, and for a script fetched
-// from its address the digest of the body it ran; and, until the machine is read again after its last step, that the
-// install is begun.
+// hold before, the only ones a removal may take, the digest of the plugin it ran, its source; and, until the machine is read again after its
+// last step, that the install is begun.
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({

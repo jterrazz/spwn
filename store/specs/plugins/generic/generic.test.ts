@@ -21,34 +21,23 @@ const fromApt: ReadonlyMap<string, readonly string[]> = new Map([
     ['zstd', ['zstd']],
 ]);
 
-// value: the generic tools a Linux machine installs in the home from a release of their own makers, each fetched over
-// https from exactly this release and checked by its sha256 before anything is written, so the bytes the owner
-// consents to are the plugin's own (plan amendments 197 and 205).
-const fromRelease: ReadonlyMap<string, string> = new Map([
-    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/'],
-    ['uv', 'https://github.com/astral-sh/uv/releases/download/0.13.13/'],
+// value: the generic tools a Linux machine installs in the home by the script of their own makers, each fetched from
+// the address its maker serves it at (DECISIONS of 2026-12-14, "answers to the 12 questions", ruling 1).
+const onLinux: ReadonlyMap<string, string> = new Map([
+    ['mise', 'https://mise.run'],
+    ['uv', 'https://astral.sh/uv/install.sh'],
 ]);
 
-// value: the generic tools a Mac installs in the home from a release of their own makers, for Apple's arm64, each
-// fetched from exactly this release, its build for a Mac on arm64 named, and checked by its sha256 (plan amendment
-// 210).
+// value: the generic tools a Mac's gates need in the home, each installed by the script of its own maker, from the
+// address its maker serves it at (plan amendment 210: the build Mac's gate toolchain).
 const onAMac: ReadonlyMap<string, string> = new Map([
-    ['mise', 'https://github.com/jdx/mise/releases/download/v2026.12.5/'],
-    ['rustup', 'https://static.rust-lang.org/rustup/archive/1.29.3/'],
-]);
-const macTargets: ReadonlyMap<string, string> = new Map([
-    ['mise', 'Darwin-arm64) target=macos-arm64;'],
-    ['rustup', 'Darwin-arm64) target=aarch64-apple-darwin;'],
+    ['mise', 'https://mise.run'],
+    ['rustup', 'https://sh.rustup.rs'],
 ]);
 
-// value: whether a macOS method's body names its release, its build for arm64, the sum it checks and how it sums.
-function judged(name: string, run: string): readonly boolean[] {
-    return [
-        run.includes(onAMac.get(name) ?? ' '),
-        run.includes(macTargets.get(name) ?? ' '),
-        run.includes('shasum -a 256'),
-        /want=[0-9a-f]{64}\b/u.test(run),
-    ];
+// value: whether a method is the script of its maker: fetched from that address, or written to fetch it.
+function makers(method: Scripted | undefined, address: string): boolean {
+    return method?.url === address || (method?.run ?? '').includes(`${address} `);
 }
 
 // value: what the spec reads of a method of a plugin: its system, whether it runs as root and its way.
@@ -119,12 +108,11 @@ describe('generic', () => {
         );
     });
 
-    // invariant: each generic tool that installs in the home is a plugin of the store whose one Linux method installs
-    // its maker's release archive, written in the method and fetched from that exact release, never a script its maker
-    // serves at an address and may change any day, never as root (plan amendment 205, PIN-INSTALLERS).
-    test('every generic tool installed in the home installs a release of its maker written in its method, never as root', () => {
-        // Given - each generic tool a release installs, read from the store
-        const read = [...fromRelease.keys()].map((name) => [name, readOf(name)] as const);
+    // invariant: each generic tool that installs in the home is a plugin of the store whose one method for Linux is
+    // the script of its maker, from the address its maker serves it at, never as root.
+    test("every generic tool installed in the home on Linux is installed by its maker's script, never as root", () => {
+        // Given - each generic tool a script installs, read from the store
+        const read = [...onLinux.keys()].map((name) => [name, readOf(name)] as const);
 
         // When - each one's methods for Linux are read
         const said = read.map(([name, { manifest, refusals }]) => {
@@ -132,60 +120,43 @@ describe('generic', () => {
                 (method) => method.os === undefined,
             );
             const [first] = methods;
-            const script = first ?? {};
             return [
                 name,
                 refusals,
                 methods.length,
-                first?.family,
                 first?.sudo ?? false,
-                script.url,
-                (script.run ?? '').includes(fromRelease.get(name) ?? ' '),
+                makers(first, onLinux.get(name) ?? ' '),
             ];
         });
 
-        // Then - none is refused, and each has one Linux method, its release written in it, run as the user
-        expect(said).toStrictEqual(
-            [...fromRelease.keys()].map((name) => [name, [], 1, 'linux', false, undefined, true]),
-        );
+        // Then - none is refused, and each has one Linux method, its maker's script, run as the user
+        expect(said).toStrictEqual([...onLinux.keys()].map((name) => [name, [], 1, false, true]));
     });
 
-    // invariant: the generic tools a Mac's gates need in the home, mise and rustup, each install on macOS its maker's
-    // release for Apple's arm64 alone, written in the method, fetched from that exact release and checked by its sha256
-    // before anything is written, never as root (plan amendment 210: the build Mac's gate toolchain).
-    test('every generic tool a Mac installs in the home installs a release of its maker for arm64 written in its method, checked by its sum, never as root', () => {
+    // invariant: the generic tools a Mac's gates need in the home, mise and rustup, each install on macOS by the
+    // script of its maker, never as root (plan amendment 210: the build Mac's gate toolchain).
+    test("every generic tool a Mac installs in the home is installed by its maker's script, never as root", () => {
         // Given - mise and rustup, read from the store
         const read = [...onAMac.keys()].map((name) => [name, readOf(name)] as const);
 
-        // When - each one's macOS method is read
+        // When - each one's method for macOS is read
         const said = read.map(([name, { manifest, refusals }]) => {
             const methods = (manifest?.app?.install?.script ?? []).filter(
-                (method) => method.os === 'macos',
+                (method) =>
+                    method.os === 'macos' ||
+                    (method.os === undefined && method.family === undefined),
             );
-            const [method] = methods;
+            const [first] = methods;
             return [
                 name,
                 refusals,
                 methods.length,
-                method?.sudo ?? false,
-                method?.url,
-                ...judged(name, method?.run ?? ''),
+                first?.sudo ?? false,
+                makers(first, onAMac.get(name) ?? ' '),
             ];
         });
 
-        // Then - one macOS method each, its release, its build for arm64 and its sum written in it, run as the user
-        expect(said).toStrictEqual(
-            [...onAMac.keys()].map((name) => [
-                name,
-                [],
-                1,
-                false,
-                undefined,
-                true,
-                true,
-                true,
-                true,
-            ]),
-        );
+        // Then - one macOS method each, its maker's script, run as the user
+        expect(said).toStrictEqual([...onAMac.keys()].map((name) => [name, [], 1, false, true]));
     });
 });

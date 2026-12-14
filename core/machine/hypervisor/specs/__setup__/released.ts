@@ -1,7 +1,7 @@
 import type { Folders } from '../../../../engine/system/specs/__setup__/installed.ts';
 import { tarGz } from '../../../../engine/system/specs/files/__setup__/archives.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
-import { programName, summed, sumName } from '../../internal/infrastructure/tart/installed.ts';
+import { programName, sumName } from '../../internal/infrastructure/tart/installed.ts';
 import { install, placeName } from '../../internal/infrastructure/tart/place.ts';
 import { code } from './contract.ts';
 import { diskIn } from './disk.ts';
@@ -29,7 +29,7 @@ export type Placed = {
     readonly sum: string;
 };
 
-// invariant: the engine's own `tart` is installed from the archive handed, pinned to its own sum, into a folder of
+// invariant: the engine's own `tart` is installed from the archive handed, into a folder of
 // data the chain hands, by a `curl` that writes the archive to the file it is told and the computer's own `tar`: the
 // bytes of a real gzip, which are no text, never pass through what a program says.
 export async function placedFrom(folders: Folders, archive: Uint8Array): Promise<Placed> {
@@ -39,7 +39,7 @@ export async function placedFrom(folders: Folders, archive: Uint8Array): Promise
         install(
             background(),
             { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: 'https://example.test/tart.tar.gz' },
+            { url: 'https://example.test/tart.tar.gz' },
         ),
     );
     const program = folder.holds(programName);

@@ -4,7 +4,6 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { tart } from '../../../composition.ts';
 import { unplaced } from '../../../contract/modes.ts';
-import { summed } from '../../../internal/infrastructure/tart/installed.ts';
 import { install, pinned } from '../../../internal/infrastructure/tart/place.ts';
 import { code } from '../../__setup__/contract.ts';
 import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
@@ -14,7 +13,7 @@ import { hosting } from '../__setup__/told.ts';
 
 const context = background();
 
-// value: the bytes of an archive of a release, as a proof pins them.
+// value: the bytes of an archive of a release, as a proof hands them.
 const archive = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80]);
 
 const https = 'https://example.test/tart.tar.gz';
@@ -53,11 +52,7 @@ describe('held', () => {
 
         // When - the engine's own `tart` is installed
         const installed = await code(
-            install(
-                context,
-                { data: folder.root, files: folder.files, runner },
-                { sum: summed(archive), url: https },
-            ),
+            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
         );
 
         // Then - the listing was asked with numbers for owners, the line is unread, and nothing was unpacked or stays
@@ -68,8 +63,8 @@ describe('held', () => {
         ]).toStrictEqual([unplaced.code, ['--disable', '--numeric-owner'], []]);
     });
 
-    test('the engine places the release this build pins, whatever its opener hands it', async () => {
-        // Given - an engine with no `tart` of its own, and a release whose archive is pinned by the proof alone
+    test('the engine places the release this build names, whatever its opener hands it', async () => {
+        // Given - an engine with no `tart` of its own, and a release at an address of the proof alone
         const runner = new Runner({
             '/usr/bin/curl': fetching(archive),
             '/usr/bin/tar': unpacking('a program\n'),
@@ -79,14 +74,10 @@ describe('held', () => {
 
         // When - it is opened, handed that release beside what it is composed of
         // @ts-expect-error -- the composition takes no release: a proof hands one to the internal function alone
-        const opened = await code(tart(context, given, { sum: summed(archive), url: https }));
+        await code(tart(context, given, { url: https }));
 
-        // Then - the release fetched is the pinned one, whose sum the proof's bytes do not have, so nothing is placed
-        expect([opened, runner.asked()[0]?.args?.at(-1), folder.names()]).toStrictEqual([
-            unplaced.code,
-            pinned.url,
-            [],
-        ]);
+        // Then - the release fetched is the one this build names, never the proof's
+        expect(runner.asked()[0]?.args?.at(-1)).toBe(pinned.url);
     });
 
     test('a folder of a placing that is a link is unplaced, naming the folder, and nothing it points at is touched', async () => {

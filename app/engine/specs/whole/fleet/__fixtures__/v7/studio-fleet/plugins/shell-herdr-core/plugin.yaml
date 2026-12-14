@@ -1,21 +1,12 @@
 kind: plugin
-summary: 'herdr-core, the terminal core the owner reaches a bench through, at 0.1.21, each build checked by its sum before anything is written, in ~/.local/bin.'
+summary: "herdr-core, the terminal core the owner reaches a bench through, installed by its maker's script, in ~/.local/bin with hc beside it."
 provides:
     - herdr-core
 path:
     - ~/.local/bin
 app:
     install:
-        release:
-            version: 0.1.21
-            extract: herdr-core
-            to: ~/.local/bin/herdr-core
-            links:
-                - ~/.local/bin/hc
-            targets:
-                linux-arm64:
-                    url: https://releases.herdr.dev/core/0.1.21/herdr-core-linux-aarch64.tar.gz
-                    sha256: e844a2bfab48a226097679d076bc83042fe57fccef5387ef802e5b24e78b529a
-                linux-x64:
-                    url: https://releases.herdr.dev/core/0.1.21/herdr-core-linux-x86_64.tar.gz
-                    sha256: 78424755c10a40dde38a0bdb55c20ac19706e9ae05ed68fc2acf1fcff0d941c1
+        script:
+            url: https://releases.herdr.dev/core/install.sh
+            shell: sh
+            installed-if: { command: herdr-core }

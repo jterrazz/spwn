@@ -150,12 +150,6 @@ function using(does: string, asked: string): Step {
     );
 }
 
-// invariant: mise checks the bytes of a tool it installs against what its own registry answers when the step runs,
-// never against a sum Spwn pins, so the step says it: the trust is mise's registry's, taken on first use (RECONCILED
-// R6), where a script of the store and an installer package are held to a sum their plugin pins.
-export const trusted =
-    '; its bytes are checked by mise against its registry, not by a sum Spwn pins';
-
 // value: mise, which installs a language or a tool of its registry into the user's home at the very version it is
 // asked, the version a file pins (`via: mise`, `version`) resolved to one exact version by mise itself before the plan
 // is shown, and pins it in Spwn's own file of mise. It keeps no install record: what Spwn installed is what its own
@@ -176,13 +170,9 @@ export const mise: Provider = {
         theirs,
     },
     install: ({ pkg, plugin, version: at }) =>
-        using(
-            `install ${exactly(pkg, at)} with mise for ${plugin}${trusted}`,
-            `${toolOf(pkg)}@${at}`,
-        ),
+        using(`install ${exactly(pkg, at)} with mise for ${plugin}`, `${toolOf(pkg)}@${at}`),
     key: 'mise',
-    later: (pkg, plugin, checked) =>
-        using(`install ${pkg} with mise for ${plugin}${checked}${trusted}`, pkg),
+    later: (pkg, plugin, checked) => using(`install ${pkg} with mise for ${plugin}${checked}`, pkg),
     one: 'tool',
     rank: 20,
     records: false,

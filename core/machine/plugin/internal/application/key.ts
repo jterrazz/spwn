@@ -182,9 +182,9 @@ function removesOf(left: readonly string[], acts: readonly Act[]): Prepared['rem
 // and name no plugin again. A recorded plugin whose file, or a file it takes from the store, changed since its install
 // is planned again, each step saying "changed since its install" and its sum now, so the plan's digest names those
 // bytes; its carry runs only on the word given to the day's apply of that plan, never at night, where it is
-// `plugins.source-changed` and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT). A fetched body that is
-// not the one its record ran, the plugin's file changed or not, and a changed way, refuse the whole plan, which names the command that confirms the plugin
-// again by name, `plugins install --confirm`. The two are one
+// `plugins.source-changed` and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT). A changed way
+// refuses the whole plan, which names the command that confirms the plugin again by name, `plugins install
+// --confirm`. The two are one
 // union in order: `plugins` first, then the plugins of the packs it does not install; neither plans a plugin the
 // other's order holds twice. Each record is written before its manager runs and read again after; a step whose writes
 // cannot be said runs only on the owner's word, and on a Mac a script runs confined. Its admin steps run through the

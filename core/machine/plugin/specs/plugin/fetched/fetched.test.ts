@@ -6,7 +6,6 @@ import {
     address,
     aMac,
     bench,
-    bodyDigest,
     confine,
     fetchedPlugin,
     installing,
@@ -19,13 +18,22 @@ import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 
-const fetching = ['curl', '-fsSL', '--globoff', '--proto', '=https', address];
+const fetching = [
+    'curl',
+    '-fsSL',
+    '--globoff',
+    '--proto',
+    '=https',
+    '--proto-redir',
+    '=https',
+    address,
+];
 
 function curls(ran: readonly string[]): number {
     return ran.filter((line) => line.startsWith('curl ')).length;
 }
 
-// value: dev with the fetched plugin and one that requires it, its first body installed and its record read.
+// value: dev with the fetched plugin and one that requires it, installed while its address served its first body.
 async function installedFirst(): Promise<Bench> {
     const benched = bench();
     benched.root.library.set('fetched', fetchedPlugin);
@@ -106,7 +114,7 @@ describe('fetched', () => {
         ]);
     });
 
-    test('testAFetchedScriptRunsTheBytesItHashedAndNothingReadAfter: the bytes fetched once are the bytes that run, and a body that mentions sudo is data', async () => {
+    test('testAFetchedScriptRunsTheBytesItFetchedAndNothingReadAfter: the bytes fetched once are the bytes that run, a body that mentions sudo is data, and no digest of it is recorded', async () => {
         // Given - dev, and an address that serves a body mentioning sudo
         const { dev, root, shelf } = bench();
         root.library.set('fetched', fetchedPlugin);
@@ -118,7 +126,7 @@ describe('fetched', () => {
         const told = await dev.command(...installing('fetched'));
         const record = await recordOf(shelf, context, 'fetched');
 
-        // Then - one fetch, the body ran whole, nothing was read or written between, and the record keeps its digest
+        // Then - one fetch, the body ran whole, nothing was read or written between, and the record holds no body
         expect([
             told[0],
             told[2],
@@ -128,13 +136,13 @@ describe('fetched', () => {
                 (line) =>
                     line.startsWith('cat ') || line.startsWith('mktemp') || line.startsWith('sh /'),
             ),
-            record?.body,
-        ]).toStrictEqual([0, '', 1, true, false, bodyDigest(body)]);
+            Object.keys(record ?? {}).includes('body'),
+        ]).toStrictEqual([0, '', 1, true, false, false]);
     });
 
-    test('testABodyServedDifferentlyAfterTheFetchNeverRuns: a body swapped while root is asked never runs, and the record keeps what ran', async () => {
+    test('testABodyServedDifferentlyAfterTheFetchNeverRuns: a body swapped while root is asked never runs', async () => {
         // Given - dev, and an address that serves another body once root is asked
-        const { dev, root, shelf } = bench();
+        const { dev, root } = bench();
         root.library.set('fetched', fetchedPlugin);
         const [first, swapped] = ['echo first\n', 'echo swapped\n'];
         serve(dev, first);
@@ -146,7 +154,6 @@ describe('fetched', () => {
 
         // When - tool and the fetched plugin are installed in one plan
         const told = await dev.command(...installing('tool', 'fetched'));
-        const record = await recordOf(shelf, context, 'fetched');
 
         // Then - root was asked once, one fetch, the first body ran and the swapped one never
         expect([
@@ -156,8 +163,7 @@ describe('fetched', () => {
             curls(dev.ran),
             dev.ran.includes(`/bin/sh -c ${first}`),
             dev.ran.includes(`/bin/sh -c ${swapped}`),
-            record?.body,
-        ]).toStrictEqual([0, '', 1, 1, true, false, bodyDigest(first)]);
+        ]).toStrictEqual([0, '', 1, 1, true, false]);
     });
 
     test('testABodyPastTheLimitIsRefusedBeforeAnythingRuns: a body past 128 KiB refuses the plan in a sentence that names the limit', async () => {
@@ -184,61 +190,78 @@ describe('fetched', () => {
         ]);
     });
 
-    test('testAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed: a fetched script is recorded with its body, and the same body runs nothing again', async () => {
-        // Given - the fetched plugin installed with its first body
+    test('a fetched script is recorded by its address, and installed again it fetches nothing and runs nothing', async () => {
+        // Given - the fetched plugin installed
         const { dev, shelf } = await installedFirst();
         const first = await recordOf(shelf, context, 'fetched');
         const firstRan = [...dev.ran];
         dev.ran.splice(0);
 
-        // When - it is installed again, its body unchanged
+        // When - it is installed again
         const same = await dev.command(...installing('fetched'));
 
-        // Then - its record keeps the address and the body, nothing was piped, and the same body ran nothing
-        expect([first?.way, first?.body, first?.names, first?.added]).toStrictEqual([
-            'script',
-            bodyDigest('echo first\n'),
-            [address],
-            [],
-        ]);
+        // Then - its record keeps the address, nothing was piped, and the second install fetched and ran nothing
+        expect([first?.way, first?.names, first?.added]).toStrictEqual(['script', [address], []]);
         expect([
             firstRan.includes('/bin/sh -c echo first\n'),
             firstRan.some((line) => line.includes('| sh')),
             same[0],
-            dev.ran.includes('/bin/sh -c echo first\n'),
-        ]).toStrictEqual([true, false, 0, false]);
+            curls(dev.ran),
+            dev.ran.some(shellRan),
+        ]).toStrictEqual([true, false, 0, 0, false]);
     });
 
-    test('testAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed: a changed body is refused to an update and to an install that does not name it, and runs once named again', async () => {
+    // invariant: an update of a plugin installed by the script its maker serves fetches that script again and runs it,
+    // as its maker's installer updates what it installed when run again; its step names the address as an install's
+    // does, and no body is recorded or compared (DECISIONS of 2026-12-14, the orchestrator's arbitration (b) on S4).
+    test('an update of a fetched script fetches it again and runs what its address serves now', async () => {
         // Given - the fetched plugin installed with its first body, then served another
         const { dev, shelf } = await installedFirst();
+        const before = await recordOf(shelf, context, 'fetched');
         serve(dev, 'echo second\n');
         dev.ran.splice(0);
 
-        // When - it is updated, reached without its name, named again, then updated
+        // When - it is updated
         const updated = await dev.command(...updating('fetched'));
-        const reached = await dev.command(...installing('needs-fetched'));
-        const refusedRan = dev.ran.includes('/bin/sh -c echo second\n');
-        const named = await dev.command(...installing('fetched'));
-        const again = await recordOf(shelf, context, 'fetched');
-        const after = await dev.command(...updating('fetched'));
+        const after = await recordOf(shelf, context, 'fetched');
 
-        // Then - refused twice before the script ran; named again the new body ran, is recorded, and updates
-        expect([updated, reached, refusedRan]).toStrictEqual([
-            [2, '', 'plugins.source-changed: fetched: the body of its script changed'],
-            [2, '', 'plugins.source-changed: fetched'],
-            false,
-        ]);
+        // Then - the update fetched once, ran the body served now, showed the fetched step, and kept the record
         expect([
-            named[0],
+            updated[0],
+            updated[2],
+            curls(dev.ran),
             dev.ran.includes('/bin/sh -c echo second\n'),
-            again?.body,
-            after[0],
-            after[2],
-        ]).toStrictEqual([0, true, bodyDigest('echo second\n'), 0, '']);
+            updated[1].includes(
+                `run the install script of fetched, fetched from ${address} as the install runs`,
+            ),
+            after,
+        ]).toStrictEqual([0, '', 1, true, true, before]);
     });
 
-    test("a body that moved under an unchanged file is refused by the key whole, a person's word given or not, and the refusal names the exact command that confirms it", async () => {
+    // invariant: an install holds what the address of a script serves to nothing (DECISIONS of 2026-12-14, "answers to
+    // the 12 questions", ruling 1): a body served differently since the install refuses no install, and is fetched by
+    // none while the plugin's record is settled, named again or not; the update alone runs it again.
+    test('a body served differently since the install refuses no install, named again or not, and none of them fetches or runs it', async () => {
+        // Given - the fetched plugin installed with its first body, then served another
+        const { dev } = await installedFirst();
+        serve(dev, 'echo second\n');
+        dev.ran.splice(0);
+
+        // When - it is reached without its name, then named again
+        const reached = await dev.command(...installing('needs-fetched'));
+        const before = [curls(dev.ran), dev.ran.includes('/bin/sh -c echo second\n')];
+        const named = await dev.command(...installing('fetched'));
+
+        // Then - none refused, and none fetched or ran the script
+        expect([reached[0], reached[2], before]).toStrictEqual([0, '', [0, false]]);
+        expect([
+            named[0],
+            curls(dev.ran),
+            dev.ran.includes('/bin/sh -c echo second\n'),
+        ]).toStrictEqual([0, 0, false]);
+    });
+
+    test('a body served differently under an unchanged file is nothing to the key, which plans no step and fetches nothing', async () => {
         // Given - the fetched plugin installed with its first body, then served another while its file stays
         const { dev, part } = await installedFirst();
         serve(dev, 'echo second\n');
@@ -246,26 +269,17 @@ describe('fetched', () => {
         const key = (part.keys ?? []).find((one) => one.name === 'plugins');
 
         // When - the key is prepared for it, on a person's word and with none
-        const refusals = [];
+        const planned = [];
         for (const asked of [given(context), context]) {
-            refusals.push(
-                await key?.prepare?.(asked, dev, '["fetched"]', []).then(
-                    () => '',
-                    (error: unknown) => (error instanceof Error ? error.message : ''),
-                ),
-            );
+            const prepared = await key?.prepare?.(asked, dev, '["fetched"]', []);
+            planned.push((prepared?.steps ?? []).map((step) => step.does()));
         }
 
-        // Then - both refused before the new body ran
-        const said =
-            'plugins.source-changed: fetched: the body its script fetches changed while its file did not; run `spwn plugins install fetched --on dev --confirm fetched`';
-        expect([refusals, dev.ran.includes('/bin/sh -c echo second\n')]).toStrictEqual([
-            [said, said],
-            false,
-        ]);
+        // Then - no step either time, and nothing fetched
+        expect([planned, curls(dev.ran)]).toStrictEqual([[[], []], 0]);
     });
 
-    test("a body that moved while a byte of the file changed too is refused by the key whole, a person's word given or not: the changed file plans no installer nobody announced", async () => {
+    test('a file changed since the install is planned again by the key, marked, whatever its address serves now, and the plan runs nothing of it', async () => {
         // Given - the fetched plugin installed with its first body, then served another while a byte of its file changed
         const { dev, part, root } = await installedFirst();
         serve(dev, 'echo second\n');
@@ -273,23 +287,15 @@ describe('fetched', () => {
         dev.ran.splice(0);
         const key = (part.keys ?? []).find((one) => one.name === 'plugins');
 
-        // When - the key is prepared for it, on the word and with none
-        const refusals = [];
-        for (const asked of [given(context), context]) {
-            refusals.push(
-                await key?.prepare?.(asked, dev, '["fetched"]', []).then(
-                    () => '',
-                    (error: unknown) => (error instanceof Error ? error.message : ''),
-                ),
-            );
-        }
+        // When - the key is prepared for it
+        const prepared = await key?.prepare?.(given(context), dev, '["fetched"]', []);
+        const does = (prepared?.steps ?? []).map((step) => step.does());
 
-        // Then - both refused before the new body ran, naming the command that confirms it
-        const said =
-            'plugins.source-changed: fetched: the body its script fetches changed since its install; run `spwn plugins install fetched --on dev --confirm fetched`';
-        expect([refusals, dev.ran.includes('/bin/sh -c echo second\n')]).toStrictEqual([
-            [said, said],
-            false,
-        ]);
+        // Then - one step, marked as changed since its install, refused for no body, and nothing of it run by the plan
+        expect([
+            does.length,
+            does.every((one) => one.includes('changed since its install')),
+            dev.ran.some(shellRan),
+        ]).toStrictEqual([1, true, false]);
     });
 });

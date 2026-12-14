@@ -7,7 +7,6 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { tart } from '../../../composition.ts';
 import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { summed } from '../../../internal/infrastructure/tart/installed.ts';
 import { owned } from '../../../internal/infrastructure/tart/owned.ts';
 import { install } from '../../../internal/infrastructure/tart/place.ts';
 import { code } from '../../__setup__/contract.ts';
@@ -20,7 +19,7 @@ import { hosting, macho, ownTart, program, sealed } from '../__setup__/told.ts';
 
 const context = background();
 
-// value: the bytes of an archive of a release, as a proof pins them.
+// value: the bytes of an archive of a release, as a proof hands them.
 const archive = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80]);
 
 const https = 'https://example.test/tart.tar.gz';
@@ -85,11 +84,7 @@ describe('landing', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(
-            context,
-            { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: https },
-        );
+        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
 
         // Then - the folder was at 0700 when the fetch wrote into it, when the listing read it and when the unpack did
         expect(modes).toStrictEqual([0o700, 0o700, 0o700]);
@@ -109,11 +104,7 @@ describe('landing', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(
-            context,
-            { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: https },
-        );
+        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
 
         // Then - none stood while the release was fetched, listed and unpacked, and it stands whole after
         expect([
@@ -158,7 +149,7 @@ describe('landing', () => {
                 install(
                     context,
                     { data: folder.root, files: folder.files, runner },
-                    { sum: summed(archive), url: https },
+                    { url: https },
                 ),
             );
 
@@ -182,11 +173,7 @@ describe('landing', () => {
 
         // When - the engine's own `tart` is installed
         const installed = await code(
-            install(
-                context,
-                { data: folder.root, files: folder.files, runner },
-                { sum: summed(archive), url: https },
-            ),
+            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
         );
 
         // Then - it is placed
@@ -218,7 +205,7 @@ describe('landing', () => {
             owned(
                 context,
                 { data: folder.root, files: folder.files, hosting, installs, runner },
-                { sum: summed(archive), url: https },
+                { url: https },
             ),
         );
 

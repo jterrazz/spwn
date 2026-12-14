@@ -200,7 +200,7 @@ describe('releases', () => {
         }
 
         // Then - the steps of fleet-source and formula ran, and they wrote and deleted nothing
-        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([5, []]);
+        expect([stepsFrom(379_964_600, releases).length, written]).toStrictEqual([6, []]);
     });
 
     test('the step of bench-nat follows forget-on-delete and rewrites no row: a machine record that says no network reads bridged as it is', () => {
@@ -233,7 +233,7 @@ describe('releases', () => {
 
         // Then - bench-nat follows forget-on-delete, its one step read the machines and wrote and deleted nothing
         expect([
-            releases.map((one) => one.release).at(-2),
+            releases.map((one) => one.release).at(-3),
             steps.length,
             listed,
             written,
@@ -247,20 +247,70 @@ describe('releases', () => {
         // When - the steps from fleet-source's stamp are read
         const steps = stepsFrom(731_968_855, releases);
 
-        // Then - formula is appended after fleet-source, then forget-on-delete, bench-nat and setup-l1, each with its step
-        expect(after.slice(-5)).toStrictEqual([
+        // Then - formula is appended after fleet-source, then forget-on-delete, bench-nat, setup-l1 and unpin, each with its step
+        expect(after.slice(-6)).toStrictEqual([
             'fleet-source',
             'formula',
             'forget-on-delete',
             'bench-nat',
             'setup-l1',
+            'unpin',
         ]);
-        expect(steps).toHaveLength(4);
+        expect(steps).toHaveLength(5);
+    });
+
+    // invariant: the step of unpin writes a record that held the sum of its script's body again without it, every other
+    // field as it was, and rewrites no other record.
+    test('the step of unpin is the head: a record that held the sum of a body no longer says it, and every other record is left as it is', () => {
+        // Given - the rows of a memory of setup-l1: a record of a fetched script, and one of a cask
+        const bytes = new TextEncoder();
+        const rows = new Map([
+            [
+                'bun on dev@1',
+                bytes.encode(
+                    '{"kind":"install","machine":"dev@1","plugin":"bun","way":"script","names":["bun"],"added":["bun"],"source":"s","body":"sha256:b","begun":true}',
+                ),
+            ],
+            [
+                'zed on dev@1',
+                bytes.encode(
+                    '{"kind":"install","machine":"dev@1","plugin":"zed","way":"cask","names":["zed"],"added":["zed"],"source":"s"}',
+                ),
+            ],
+        ]);
+        const written: string[] = [];
+
+        // When - every step from setup-l1's stamp runs over them
+        const steps = stepsFrom(1_300_219_708, releases);
+        for (const step of steps) {
+            step({
+                all: () => [],
+                delete: (store, key) => {
+                    written.push(`delete ${store} ${key}`);
+                },
+                list: (store) =>
+                    store === 'plugins.installs'
+                        ? [...rows].map(([key, document]) => ({ document, key, store }))
+                        : [],
+                put: (store, key, document) => {
+                    written.push(`put ${store} ${key} ${new TextDecoder().decode(document)}`);
+                },
+            });
+        }
+
+        // Then - unpin is the head, and its one step rewrote the script's record alone, its sum gone
+        expect([releases.at(-1)?.release, steps.length, written]).toStrictEqual([
+            'unpin',
+            1,
+            [
+                'put plugins.installs bun on dev@1 {"kind":"install","machine":"dev@1","plugin":"bun","way":"script","names":["bun"],"added":["bun"],"source":"s","begun":true}',
+            ],
+        ]);
     });
 
     // invariant: the step of setup-l1 renames the way of a record of Homebrew's formulae to `brew`, the key of its
     // manager, every other field as it was, and rewrites no other record, so an item stays with what installed it.
-    test('the step of setup-l1 is the head: a record of a formula now says brew, and every other record is left as it is', () => {
+    test('the step of setup-l1 follows bench-nat: a record of a formula now says brew, and every other record is left as it is', () => {
         // Given - the rows of a memory of bench-nat: a formula's record and a cask's
         const bytes = new TextEncoder();
         const rows = new Map([
@@ -297,10 +347,10 @@ describe('releases', () => {
             });
         }
 
-        // Then - setup-l1 is the head, and its one step rewrote the formula's record alone, its way now brew
-        expect([releases.at(-1)?.release, steps.length, written]).toStrictEqual([
+        // Then - setup-l1 and unpin ran, and the formula's record alone was rewritten, its way now brew
+        expect([releases.at(-2)?.release, steps.length, written]).toStrictEqual([
             'setup-l1',
-            1,
+            2,
             [
                 'put plugins.installs jq on dev@1 {"kind":"install","machine":"dev@1","plugin":"jq","way":"brew","names":["jq"],"added":["jq"],"source":"s"}',
             ],

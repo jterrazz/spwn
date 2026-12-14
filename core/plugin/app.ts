@@ -43,11 +43,10 @@ export type Scripted = Script & {
     readonly 'installed-if': InstalledIf;
 };
 
-// value: an installer package of macOS, fetched from its address and installed by macOS's `installer` once its bytes
-// are the ones its sum pins; Homebrew's own package says so, as it installs for one account.
+// value: an installer package of macOS, fetched from its address over https and installed by macOS's `installer`;
+// Homebrew's own package says so, as it installs for one account.
 export type Pkg = {
     readonly url: string;
-    readonly sha256: string;
     readonly homebrew?: boolean;
 };
 
@@ -159,21 +158,16 @@ const aptNames: Type<readonly string[]> = list(filled, atLeast(1), orOne());
 
 const pkg: Type<Pkg> = object(
     'an installer package',
-    "An installer package of macOS, fetched from its address and installed by macOS's `installer` as root once its bytes are the ones its sum pins.",
+    "An installer package of macOS, fetched from its address and installed by macOS's `installer` as root.",
     {
         url: required(
             filled,
             'The address the package is fetched from: https, with no password and no space.',
             effect,
         ),
-        sha256: required(
-            filled,
-            'The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.',
-            effect,
-        ),
         homebrew: optional(
             bool(),
-            "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
+            "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
             effect,
         ),
     },
@@ -209,11 +203,7 @@ const install: Type<Install> = object(
             'The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`.',
             effect,
         ),
-        pkg: optional(
-            pkg,
-            'The installer package of macOS that installs it, pinned by its sum, run as root.',
-            effect,
-        ),
+        pkg: optional(pkg, 'The installer package of macOS that installs it, run as root.', effect),
         script: optional(
             scripts,
             'The scripts that install it, one per system they name; two for one system are refused.',

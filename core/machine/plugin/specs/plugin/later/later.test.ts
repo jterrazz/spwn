@@ -42,14 +42,10 @@ function digestOf(answered: string): string {
     return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
 }
 
-// value: the line that stands for the store's script of Bun among what the machine ran: its pinned archive, fetched and
-// checked by the script itself, never a body the engine fetched (plan amendment 205).
-const installerRan = 'the script of @spwn/bun, which places Bun';
-
-// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
 // value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
+// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran
         .slice(from)
@@ -59,9 +55,6 @@ function bunRan(world: World, from = 0): readonly string[] {
                 line.startsWith('curl ') ||
                 line.startsWith('/bin/sh -c') ||
                 line.startsWith('/bin/bash -c'),
-        )
-        .map((line) =>
-            line.startsWith('/bin/sh -c ') && line.includes(bunPlaced) ? installerRan : line,
         );
 }
 
@@ -137,12 +130,12 @@ describe('later', () => {
         // When - it is installed under that digest, on the owner's word
         const [exit, answered, refused] = await dev.command(...installOf(digestOf(planned)));
 
-        // Then - Bun was placed with no fetch by the engine, asked for agent-browser, which it installed at 1.0.0
+        // Then - Bun was placed by the store's script, which fetches its maker's, asked for agent-browser, which it installed at 1.0.0
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
             probed,
-            installerRan,
+            bunPlaced,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
         ]);
@@ -168,7 +161,7 @@ describe('later', () => {
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
             probed,
-            installerRan,
+            bunPlaced,
             'bun pm view agent-browser --json',
         ]);
         expect([dev.held.has('bun'), globals(dev)]).toStrictEqual([true, []]);

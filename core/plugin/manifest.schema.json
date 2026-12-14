@@ -61,17 +61,11 @@
                         },
                         "pkg": {
                             "additionalProperties": false,
-                            "description": "The installer package of macOS that installs it, pinned by its sum, run as root.",
+                            "description": "The installer package of macOS that installs it, run as root.",
                             "properties": {
                                 "homebrew": {
-                                    "description": "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
+                                    "description": "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
                                     "type": "boolean",
-                                    "x-spwn-role": "effect"
-                                },
-                                "sha256": {
-                                    "description": "The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.",
-                                    "minLength": 1,
-                                    "type": "string",
                                     "x-spwn-role": "effect"
                                 },
                                 "url": {
@@ -81,7 +75,7 @@
                                     "x-spwn-role": "effect"
                                 }
                             },
-                            "required": ["url", "sha256"],
+                            "required": ["url"],
                             "type": "object",
                             "x-spwn-role": "effect"
                         },
