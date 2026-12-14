@@ -1,3 +1,4 @@
+import { Dot } from '@spwn/components/graphite';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
@@ -5,7 +6,6 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
 import type { Addressed } from './address.ts';
 import { crumbs } from './crumbs.ts';
-import { Dot } from './dot.tsx';
 import type { Drawer } from './drawer.ts';
 import type { ShellView } from './view.ts';
 
