@@ -6,7 +6,6 @@ import { updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
-import { fetched } from './fetching.ts';
 import type { Act } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -16,8 +15,9 @@ type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: 
 
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds, each at the
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from
-// the store), or a script whose body is no longer the one it ran, refuses the update first, and so does a name its
-// manager no longer holds as exactly one package of that name.
+// the store) refuses the update first, and so does a name its manager no longer holds as exactly one package of that
+// name. A script is asked nothing: what its address serves is read by no update, and runs at the next install that
+// plans it.
 async function updated(context: Context, at: At, record: Install): Promise<readonly Act[]> {
     const { handed, lists, machine } = at;
     const chosen = await read(context, handed, machine, {
@@ -31,13 +31,6 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     }
     if (one.source !== record.source) {
         throw sourceChanged.of(record.plugin);
-    }
-    const { script } = one.method;
-    if (record.way === 'script' && script !== undefined && (script.run ?? '') === '') {
-        const [, digest] = await fetched(context, machine, record.plugin, script.url ?? '');
-        if (digest !== record.body) {
-            throw sourceChanged.of(`${record.plugin}: the body of its script changed`);
-        }
     }
     const held = await exactly(
         context,

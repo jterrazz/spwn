@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
@@ -192,11 +191,6 @@ export function bench(): Bench {
     root.hold('tool', false);
     root.hold('tool-data', false);
     return { dev, packs, part, root, shelf };
-}
-
-// value: the digest of a fetched body, as a record keeps it.
-export function bodyDigest(body: string): string {
-    return `sha256:${createHash('sha256').update(body).digest('hex')}`;
 }
 
 // value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.

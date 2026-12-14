@@ -9,9 +9,6 @@ import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
 
-// value: what every install step of mise says of the bytes it fetches (RECONCILED R6), written out here.
-const trusted = '; its bytes are checked by mise against its registry, not by a sum Spwn pins';
-
 // value: Node, which apt and mise install.
 const node =
     "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        apt: [nodejs]\n        mise: node\n";
@@ -101,19 +98,19 @@ describe('mise', () => {
         [
             'a pin to mise at 22',
             { plugins: pinned('22') },
-            `install node@22 (22.24.0) with mise for @fleet/node${trusted}`,
+            `install node@22 (22.24.0) with mise for @fleet/node`,
             'node@22.24.0',
         ],
         [
             'a version asked with no manager named, which apt cannot install',
             { plugins: '[{"name":"@fleet/node","version":"22"}]' },
-            `install node@22 (22.24.0) with mise for @fleet/node${trusted}`,
+            `install node@22 (22.24.0) with mise for @fleet/node`,
             'node@22.24.0',
         ],
         [
             'managers.prefer: [mise] with no version',
             { plugins: '["@fleet/node"]', managers: '{"prefer":["mise"]}' },
-            `install node (24.1.0) with mise for @fleet/node${trusted}`,
+            `install node (24.1.0) with mise for @fleet/node`,
             'node@24.1.0',
         ],
     ] as const)('on an Ubuntu that holds mise, %s', async (_does, documents, does, asked) => {
@@ -142,9 +139,17 @@ describe('mise', () => {
         const steps = await planned(dev, { plugins: pinned('22') });
 
         // Then - the store's mise is installed first, then Node, checked once mise is installed
-        expect(typeof steps === 'string' ? [steps] : steps.map((one) => one.does)).toStrictEqual([
-            'run the install script of @spwn/mise',
-            `install node@22 with mise for @fleet/node, checked once mise is installed${trusted}`,
+        const does = typeof steps === 'string' ? [steps] : steps.map((one) => one.does);
+        expect([
+            does.length,
+            does[0]?.startsWith(
+                'run the install script of @spwn/mise, fetched from https://mise.run as the install runs, of the plugin sha256:',
+            ),
+            does[1],
+        ]).toStrictEqual([
+            2,
+            true,
+            'install node@22 with mise for @fleet/node, checked once mise is installed',
         ]);
     });
 
@@ -254,7 +259,7 @@ describe('mise', () => {
         [
             'pins it to mise',
             '[{"name":"@fleet/runtime","via":"mise"}]',
-            `install runtime (24.1.0) with mise for @fleet/runtime${trusted}`,
+            `install runtime (24.1.0) with mise for @fleet/runtime`,
         ],
     ] as const)('on an Ubuntu that holds mise, a file that %s', async (_does, plugins, does) => {
         // Given - an Ubuntu of the world that holds mise
@@ -348,12 +353,12 @@ describe('mise', () => {
         expect([planExit, planRefused, doesOf(plan)]).toStrictEqual([
             0,
             '',
-            [`install node@22 (22.24.0) with mise for @fleet/node${trusted}`],
+            [`install node@22 (22.24.0) with mise for @fleet/node`],
         ]);
         expect([exit, refused, doesOf(answered)]).toStrictEqual([
             0,
             '',
-            [`install node@22 (22.24.0) with mise for @fleet/node${trusted}`],
+            [`install node@22 (22.24.0) with mise for @fleet/node`],
         ]);
         expect(dev.held.has('mise:node@22.24.0')).toBe(true);
     });

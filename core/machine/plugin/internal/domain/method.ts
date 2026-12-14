@@ -20,7 +20,7 @@ export type System = {
 
 // value: one way an app is installed: the manager it is asked of, by its key, the names asked of it, the system it
 // is for, what it asks of the machine, for a script its words and how drift sees it, and for an installer package of
-// macOS its address and the sum that pins it.
+// macOS its address.
 export type Method = {
     readonly manager: string;
     readonly names: readonly string[];

@@ -290,9 +290,7 @@ describe('fleet', () => {
         const browser = does.indexOf(
             'install agent-browser (1.0.0) with bun for @spwn/agent-browser',
         );
-        const placed = dev.ran.findIndex(
-            (one) => one.startsWith('/bin/sh -c ') && one.includes(bunPlaced),
-        );
+        const placed = dev.ran.indexOf(bunPlaced);
         expect([
             installer !== -1,
             browser > installer,

@@ -45,11 +45,16 @@ function served(address: string): string {
         : `echo the installer served at ${address}\n`;
 }
 
-// value: the program each installer puts on the guest once it ran, by the address that served it.
-const installers = new Map([[served('https://brew.sh/install.sh'), 'brew']]);
+// value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, and
+// the scripts the makers of Bun and mise serve, which the store names.
+const installers = new Map([
+    [served('https://brew.sh/install.sh'), 'brew'],
+    [served('https://bun.sh/install'), 'bun'],
+    [served('https://mise.run'), 'mise'],
+]);
 
 // value: the program a script written in its plugin puts on the guest, by the words that place it where the user's
-// PATH finds it once its pinned archive passed its sum: the store's Bun and mise, and the fleet's Claude Code (plan
+// PATH finds it: Bun and mise as a fleet held to an earlier commit writes them, and that fleet's Claude Code (plan
 // amendment 205).
 const pinnedPlaces = new Map([
     ['"$HOME/.bun/bin/bun"', 'bun'],

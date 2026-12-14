@@ -127,7 +127,7 @@ describe('plugin', () => {
             number,
             readFileSync(join(zone, 'api.txt'), 'utf8').startsWith(`api: ${String(number)}\n`),
             api.includes('const API = 7\n'),
-        ]).toStrictEqual([13, true, true]);
+        ]).toStrictEqual([14, true, true]);
         expect(ported.filter((name) => declared(name) === '')).toStrictEqual([]);
 
         // Then - the values are those names in camelCase, a struct written as a class, and the type is given again

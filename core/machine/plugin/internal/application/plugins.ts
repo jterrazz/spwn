@@ -104,7 +104,7 @@ export class Plugins {
     // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
     // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
     // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
-    // it takes from the store, and a script fetched from its address the digest of the body it ran: a recorded plugin
+    // it takes from the store: a recorded plugin
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
     // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
@@ -140,8 +140,8 @@ export class Plugins {
 
     // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it
     // is but for the version each name was updated to, read once the manager ran (`reversioned`). `--manager` takes the
-    // records of every key that manager answers to (`keysOf`). A record whose app changed since its install, whose
-    // script's body is no longer the one it ran, or whose manager the file the machine follows forbids for it
+    // records of every key that manager answers to (`keysOf`). A record whose app changed since its install, or whose
+    // manager the file the machine follows forbids for it
     // (`updatable`) refuses the update before anything runs, and so does a manager that, asked again before its first
     // change (before root is asked, or by apt once the plan's refresh of its lists ran), no longer holds a name at the
     // version the plan named.

@@ -74,22 +74,19 @@ type Against = {
     readonly marks?: boolean;
 };
 
-// value: the body a script fetched from its address, and its digest; none for every other way. A plan that fetches
-// nothing reads the body as the one its record ran, so it shows what an install whose script is served unchanged
-// carries, and an install whose body changed since is a plan its digest no longer names.
+// value: the body a script fetched from its address; none for every other way, and none for a plan shown before an
+// install, which fetches nothing.
 async function bodyFor(
     context: Context,
     machine: Machine,
     one: Apped,
-    against: Against & { readonly at: Install | undefined },
-): Promise<readonly [body: string, digest: string]> {
+    against: Against,
+): Promise<string> {
     const { script } = one.method;
     if (way(one.method) !== 'script' || (script?.run ?? '') !== '') {
-        return ['', ''];
+        return '';
     }
-    return against.fetches
-        ? await fetched(context, machine, one.name, script?.url ?? '')
-        : ['', against.at?.body ?? ''];
+    return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
 }
 
 // value: the record an install of one plugin begins, from what the machine holds now, over the record it had, whose
@@ -98,7 +95,7 @@ async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
-    held: { readonly at: Install | undefined; readonly digest: string },
+    at: Install | undefined,
 ): Promise<Install | undefined> {
     const by = way(one.method);
     const base = {
@@ -110,16 +107,15 @@ async function begun(
     };
     const { script } = one.method;
     if (by === 'script' && script !== undefined) {
-        const body = held.digest === '' ? {} : { body: held.digest };
-        return { ...base, added: [], names: [asked(script)], ...body };
+        return { ...base, added: [], names: [asked(script)] };
     }
     const asking = names(one.method);
     if (asking.length === 0) {
         return undefined;
     }
     const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
-    const whole = held.at === undefined ? record : again(recordOf(held.at), record);
-    const versions = (held.at?.versions ?? []).filter((each) => whole.names.includes(each.name));
+    const whole = at === undefined ? record : again(recordOf(at), record);
+    const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
     return {
         ...base,
         added: whole.added,
@@ -129,7 +125,7 @@ async function begun(
 }
 
 // invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for a script no record
-// holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app and body
+// holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app
 // it would run, every step again for one whose record is still begun or that was named
 // again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
 // the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
@@ -149,9 +145,7 @@ async function plannedOne(
     if (at === undefined && (await created(context, machine, one))) {
         return [[], undefined, []];
     }
-    const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
     const { changed, plans } = judged(at, one, {
-        digest,
         machine: machine.name(),
         marks: against.marks ?? false,
         named: against.named,
@@ -159,6 +153,7 @@ async function plannedOne(
     if (!plans) {
         return [[], undefined, []];
     }
+    const body = await bodyFor(context, machine, one, against);
     const marked = changed === undefined ? {} : { changed };
     const { acts, notices } = await actsOf(context, machine, one, {
         ...against,
@@ -168,15 +163,15 @@ async function plannedOne(
     forbids(one, acts.length > 0);
     return [
         acts.map((act) => ({ ...act, ...marked })),
-        await begun(context, machine, one, { at, digest }),
+        await begun(context, machine, one, at),
         notices,
     ];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
-// the record each begins, read against the records of the machine: a recorded plugin whose source or fetched body is the
-// one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin or
-// body changed since refuses the whole plan unless named holds it, or, its file changed, the key marks it (`judged`).
+// the record each begins, read against the records of the machine: a recorded plugin whose source is the
+// one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin
+// changed since refuses the whole plan unless named holds it, or, its file changed, the key marks it (`judged`).
 // The names answered last are every plugin read, the
 // ones required included; apt is asked from an archive read for this plan alone (`reading`).
 export async function installs(

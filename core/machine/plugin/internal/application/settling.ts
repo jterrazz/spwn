@@ -98,7 +98,6 @@ function settledRecord(
         plugin: record.plugin,
         source: record.source,
         way: record.way,
-        ...(record.body === undefined ? {} : { body: record.body }),
         ...(versions === undefined || versions.length === 0 ? {} : { versions }),
     };
 }

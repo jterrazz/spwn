@@ -9,11 +9,9 @@ import { way } from '../domain/method.ts';
 // what the Library gave of it.
 type Read = { readonly name: string; readonly method: Method; readonly source: string };
 
-// value: what a plan holds a recorded plugin against: the digest of the body its script fetched, none for every other
-// way, the plugins named again, whether it marks a plugin whose file changed instead of refusing it, as a Machinefile's
-// key does, and the machine's name.
+// value: what a plan holds a recorded plugin against: the plugins named again, whether it marks a plugin whose file
+// changed instead of refusing it, as a Machinefile's key does, and the machine's name.
 export type Held = {
-    readonly digest: string;
     readonly named: readonly string[];
     readonly marks: boolean;
     readonly machine: string;
@@ -29,10 +27,10 @@ function confirming(plugin: string, machine: string): string {
 
 // invariant: a recorded plugin of which a byte changed since its install. An install that does not name it refuses the
 // whole plan. A changed way refuses it whole, named or not. A plugin named again is planned. For a Machinefile's key, a
-// body its script fetches that is not the one its record ran refuses the whole plan, whether its file changed too or
-// not, since nobody announced that installer; a changed file over the same body plans it again marked with its sum
-// now, which runs only on the word given to the day's apply (`consented`); the key's refusal names the command that
-// confirms the plugin again (DECISIONS of 2026-12-10, FLEET-CONSENT).
+// changed file plans it again marked with its sum now, which runs only on the word given to the day's apply
+// (`consented`); the key's refusal names the command that confirms the plugin again (DECISIONS of 2026-12-10,
+// FLEET-CONSENT). What the address of its script serves is held to nothing: it runs as it is fetched by the install
+// that plans it.
 function changedSince(at: Install, one: Read, held: Held): Judged {
     const named = held.named.includes(one.name);
     if (!named && !held.marks) {
@@ -44,12 +42,6 @@ function changedSince(at: Install, one: Read, held: Held): Judged {
     }
     if (named) {
         return { plans: true };
-    }
-    if ((at.body ?? '') !== held.digest) {
-        const since = at.source === one.source ? 'while its file did not' : 'since its install';
-        throw sourceChanged.of(
-            `${one.name}: the body its script fetches changed ${since}${repair}`,
-        );
     }
     return { changed: one.source, plans: true };
 }
@@ -70,13 +62,13 @@ export function consented(
     }
 }
 
-// invariant: a plugin no record holds is planned; a recorded one whose file and fetched body are the ones its install
-// ran is planned again only while its record is begun; any other is `changedSince`.
+// invariant: a plugin no record holds is planned; a recorded one whose file is the one its install ran is planned again
+// only while its record is begun; any other is `changedSince`.
 export function judged(at: Install | undefined, one: Read, held: Held): Judged {
     if (at === undefined) {
         return { plans: true };
     }
-    if (at.source === one.source && (at.body ?? '') === held.digest) {
+    if (at.source === one.source) {
         return { plans: at.begun === true };
     }
     return changedSince(at, one, held);
