@@ -4,70 +4,6 @@
 .tscroll :focus-visible {
     outline-offset: -2px;
 }
-.tbl {
-    width: 100%;
-    border-collapse: collapse;
-}
-.tbl th {
-    height: 36px;
-    padding: 0 var(--sp3);
-    text-align: left;
-    font: var(--f-label);
-    color: var(--t3);
-    font-weight: 400;
-    box-shadow: inset 0 -1px var(--hair);
-    white-space: nowrap;
-}
-.tbl td {
-    height: var(--row);
-    padding: 0 var(--sp3);
-    box-shadow: inset 0 1px var(--hair);
-    white-space: nowrap;
-}
-.tbl tr:first-child td {
-    box-shadow: none;
-}
-.tbl th:first-child,
-.tbl td:first-child {
-    padding-left: var(--sp4);
-}
-.tbl th:last-child,
-.tbl td:last-child {
-    padding-right: var(--sp4);
-}
-.nbtn {
-    display: flex;
-    align-items: center;
-    gap: var(--sp2);
-    min-width: 0;
-    max-width: 100%;
-    height: var(--ctl-sm);
-    border-radius: var(--r-ctl);
-    font-weight: 500;
-}
-.nbtn .nm {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.nbtn svg {
-    width: 16px;
-    height: 16px;
-    color: var(--t3);
-    flex: none;
-}
-.fig {
-    font: var(--f-fig);
-    letter-spacing: -0.03em;
-    white-space: nowrap;
-}
-.fig small {
-    font: 400 13px/20px var(--font);
-    color: var(--t3);
-    letter-spacing: 0;
-    margin-left: var(--sp1);
-}
 
 .sums {
     display: grid;
@@ -344,33 +280,4 @@ button.mx:hover {
 .rrow .swt {
     grid-column: 3;
     grid-row: 1 / 3;
-}
-.swt {
-    position: relative;
-    width: 36px;
-    height: 20px;
-    border-radius: var(--r-pill);
-    background: var(--s3);
-    flex: none;
-    transition: background-color 0.15s;
-}
-.swt::after {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--t3);
-    transition:
-        transform 0.34s var(--spring),
-        background-color 0.15s;
-}
-.swt[aria-checked='true'] {
-    background: var(--acc);
-}
-.swt[aria-checked='true']::after {
-    transform: translateX(16px);
-    background: var(--onacc);
 }

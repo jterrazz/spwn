@@ -40,12 +40,10 @@ function Child({
             </span>
             <span className="lb">{item.name}</span>
             <span className="tr">
-                {item.spawned === true ? (
-                    // value: the sheet's dot with the demo's one ripple of a spawn just done, which Dot does not draw.
-                    <i aria-hidden="true" className="dot ripple" data-tone="ok" />
-                ) : (
-                    <Dot tone={item.tone} />
-                )}
+                <Dot
+                    ripple={item.spawned === true}
+                    tone={item.spawned === true ? 'ok' : item.tone}
+                />
             </span>
             {item.spawning === undefined ? null : (
                 <span className="nbl">

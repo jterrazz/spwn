@@ -175,7 +175,9 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-machinefile" precedence="tab">
+                {sheet}
+            </style>
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {drawn}
         </>

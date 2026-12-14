@@ -128,16 +128,16 @@ describe('page', () => {
             },
         );
 
-        // Then - each switch is mixed, marked unbuilt and disabled
+        // Then - each switch is mixed, marked unmeasured and disabled
         const switches = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
             (one) => ({
                 mixed: one[0].includes('aria-checked="mixed"'),
                 disabled: one[0].includes('aria-disabled="true"'),
-                unbuilt: one[0].includes('data-unbuilt'),
+                unmeasured: one[0].includes('data-unmeasured') && !one[0].includes('data-unbuilt'),
             }),
         );
         expect(switches).toStrictEqual(
-            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unbuilt: true })),
+            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
         );
     });
 
@@ -158,10 +158,10 @@ describe('page', () => {
             },
         );
 
-        // Then - the first switch is mixed and unbuilt
+        // Then - the first switch is mixed and unmeasured
         const [first] = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)];
         expect(first?.[0]).toContain('aria-checked="mixed"');
-        expect(first?.[0]).toContain('data-unbuilt');
+        expect(first?.[0]).toContain('data-unmeasured');
     });
 
     test("permissions never read say the engine's sentence, and a kept read says when it was read", async () => {

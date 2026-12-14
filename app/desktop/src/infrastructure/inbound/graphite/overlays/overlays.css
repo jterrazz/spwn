@@ -101,9 +101,6 @@
     color: var(--t3);
     font: var(--f-label);
 }
-.fld > .seg {
-    align-self: flex-start;
-}
 .fld input,
 .fld textarea {
     height: var(--ctl);
@@ -594,48 +591,6 @@
     from {
         opacity: 0;
     }
-}
-.seg {
-    display: inline-flex;
-    flex-wrap: wrap;
-    border-radius: var(--r-ctl);
-    box-shadow: inset 0 0 0 1px var(--edge);
-}
-.seg button {
-    height: var(--ctl-sm);
-    padding: 0 var(--sp2);
-    border-radius: var(--r-ctl);
-    color: var(--t3);
-    font: var(--f-label);
-    transition:
-        background-color 0.15s,
-        color 0.15s;
-}
-.seg button:hover {
-    color: var(--t1);
-}
-.seg button[aria-pressed='true'] {
-    background: var(--s2);
-    color: var(--t1);
-    box-shadow: inset 0 0 0 1px var(--edge);
-}
-.cmdline {
-    display: flex;
-    align-items: center;
-    gap: var(--sp2);
-    min-width: 0;
-    padding: var(--sp1) var(--sp1) var(--sp1) var(--sp3);
-    border-radius: var(--r-ctl);
-    background: var(--desk);
-    color: var(--t2);
-}
-.cmdline code {
-    flex: 1;
-    min-width: 0;
-    font: var(--f-mono);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .chip.pv {
     color: var(--t3);

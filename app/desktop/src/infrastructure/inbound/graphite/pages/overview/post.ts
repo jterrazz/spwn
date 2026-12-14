@@ -12,9 +12,9 @@ import type {
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
-import { day, gb, plural } from '../../../../../application/fleet/said.ts';
+import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
-import { ago, capitalised, jobName, pct } from './said.ts';
+import { capitalised, jobName, pct } from './said.ts';
 
 export function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;

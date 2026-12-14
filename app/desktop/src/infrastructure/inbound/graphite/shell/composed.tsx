@@ -7,6 +7,7 @@ import type { Work } from '../../../../application/gateway/work.ts';
 import { useShellView } from './fleet.ts';
 import type { PageModule, TabModule } from './modules.ts';
 import { Shell } from './shell.tsx';
+import type { Voice } from './voice.ts';
 
 export function Composed({
     ask,
@@ -16,6 +17,7 @@ export function Composed({
     pages,
     shell,
     tabs,
+    voice,
     work,
 }: {
     readonly ask?: Ask;
@@ -25,6 +27,7 @@ export function Composed({
     readonly pages: readonly PageModule[];
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
+    readonly voice?: Voice;
     readonly work?: Work;
 }): ReactElement {
     const view = useShellView(fleet, clock);
@@ -38,6 +41,7 @@ export function Composed({
             {...(shell === undefined ? {} : { shell })}
             tabs={tabs}
             view={view}
+            {...(voice === undefined ? {} : { voice })}
             {...(work === undefined ? {} : { work })}
         />
     );

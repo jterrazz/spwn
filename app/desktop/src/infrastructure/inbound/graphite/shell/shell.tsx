@@ -23,8 +23,16 @@ import type { Soon } from './space.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
+import { useVoice } from './voice.ts';
+import type { Voice } from './voice.ts';
 
 import sheet from './shell.css?inline';
+
+// invariant: every sheet of the window is hoisted to the head, none drawn in the page column. A sheet follows the ones
+// invariant: of the levels before its own: the shell's, then the pages', then the tabs', then the overlays', which the
+// invariant: window draws after this shell. The page levels are opened here, empty, so that a page reached later is
+// invariant: still placed before the tabs and the overlays, whichever page was drawn first.
+const LEVELS = ['default', 'medium', 'page', 'tab'] as const;
 
 type Shown = {
     readonly ask?: Ask;
@@ -35,6 +43,7 @@ type Shown = {
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
     readonly view: ShellView;
+    readonly voice?: Voice;
     readonly work?: Work;
 };
 
@@ -47,17 +56,6 @@ function focusHeading(): void {
             heading.focus({ preventScroll: true });
         }
     }, 0);
-}
-
-function useAnnouncer(): readonly [string, (said: string) => void] {
-    const [said, setSaid] = useState('');
-    const announce = useCallback((next: string): void => {
-        setSaid('');
-        globalThis.setTimeout(() => {
-            setSaid(next);
-        }, 30);
-    }, []);
-    return [said, announce];
 }
 
 // invariant: work a page begins where no code awaits it is kept by the composition's work, or by one whose failure is
@@ -245,7 +243,8 @@ export function Shell(shown: Shown): ReactElement {
     const page = useRef<HTMLDivElement>(null);
     const drawer = useDrawer(nav);
     const [note, setNote] = useState<null | Soon>(null);
-    const [said, announce] = useAnnouncer();
+    const own = useVoice();
+    const { announce, said } = shown.voice ?? own;
     const { open: opened } = address;
     const open = useCallback(
         (to: Route): void => {
@@ -268,7 +267,12 @@ export function Shell(shown: Shown): ReactElement {
     const given = usePageContext(shown, address, open, announce);
     return (
         <PageGiven.Provider value={given}>
-            <style>{sheet}</style>
+            <style href="graphite-shell" precedence="shell">
+                {sheet}
+            </style>
+            {LEVELS.map((level) => (
+                <style href={`graphite-level-${level}`} key={level} precedence={level} />
+            ))}
             <Skip />
             <Window
                 address={address}

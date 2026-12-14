@@ -222,8 +222,26 @@ describe('Overlaid', () => {
             await visitor.see(disabled(button('Check now', { exact: true })));
         });
 
-        // Then - it holds
+        // Then - its line is marked closed, never as a route with no page, and no command is said
         expect(result.html.text).not.toContain('spwn check mac-mini');
+        expect(result.html.text).toContain('<div class="cmdline" data-closed=""');
+        expect(result.html.text).not.toContain('data-unbuilt');
+    });
+
+    test('what the overlays say is said in the one live region of the window', async () => {
+        // Given - the fleet of the demo, and a stop confirmed
+        const result = await component.render(drawn(), async (visitor) => {
+            await visitor.click(button('Open Stop'));
+            await visitor.see(focused(button('Stop')));
+            await visitor.press('Enter');
+            await visitor.see(content('answered yes'));
+        });
+
+        // Then - the document holds one live region, the shell's
+        expect(result.html.text.match(/aria-live=/gu)).toHaveLength(1);
+        expect(result.html.text).toContain(
+            '<div aria-live="polite" class="vh-only" id="live" role="status">',
+        );
     });
 
     test('it opens on its first item and Escape gives the focus back', async () => {

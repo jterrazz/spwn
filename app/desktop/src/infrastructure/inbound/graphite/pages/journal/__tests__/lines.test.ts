@@ -1,13 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
-import { NB } from '../../../../../../application/fleet/said.ts';
-import { agoOf, grouped, matching, nightOf, stamped } from '../lines.ts';
+import { grouped, matching, nightOf } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const NIGHT = Date.parse('2026-12-13T03:00:00Z');
-
-const plain = (said: string): string => said.replaceAll(NB, ' ');
 
 const entry = (at: number, more: Partial<JournalEntry> = {}): JournalEntry => ({
     at,
@@ -25,23 +22,6 @@ describe('lines', () => {
         // Then - the first reads today's 03:00, the second yesterday's
         expect(nightOf(NOW)).toBe(NIGHT);
         expect(nightOf(Date.parse('2026-12-13T03:30:00Z'))).toBe(NIGHT - 86_400_000);
-    });
-
-    test('a time is said relative under a day, and by its date beyond it', () => {
-        // Given - ages of 3 s, 30 s, 6 min, 2 h and 30 h
-        // Then - now, seconds, minutes, hours, then the day
-        expect(agoOf(3000, NOW)).toBe('now');
-        expect(plain(agoOf(30_000, NOW))).toBe('30 s ago');
-        expect(plain(agoOf(360_000, NOW))).toBe('6 min ago');
-        expect(plain(agoOf(2 * 3_600_000, NOW))).toBe('2 h ago');
-        expect(agoOf(30 * 3_600_000, NOW)).toBe('Dec 12');
-    });
-
-    test('a tooltip says the hour, and the day too once the line is older than twenty hours', () => {
-        // Given - a line 6 min old and one a day old
-        // Then - the first says its hour, the second its day and hour
-        expect(stamped(NOW - 360_000, NOW)).toBe('09:54');
-        expect(stamped(NOW - 86_400_000, NOW)).toBe('Dec 12, 10:00');
     });
 
     test('lines group as since last night, last night and earlier, newest first inside each', () => {

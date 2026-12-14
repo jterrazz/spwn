@@ -12,7 +12,7 @@ export function Keycap({ children }: { readonly children: string }): ReactElemen
 }
 
 // invariant: a command the source carries is printed whole with its Copy; one it does not is said closed, marked
-// invariant: unbuilt, and no line is invented for it.
+// invariant: `data-closed`, and no line is invented for it.
 export function CommandLine({
     command,
     copy,
@@ -22,7 +22,7 @@ export function CommandLine({
 }): ReactElement {
     if ('waits' in command) {
         return (
-            <div className="cmdline" data-unbuilt="" style={{ marginTop: 'var(--sp1)' }}>
+            <div className="cmdline" data-closed="" style={{ marginTop: 'var(--sp1)' }}>
                 <code>Not built yet</code>
             </div>
         );

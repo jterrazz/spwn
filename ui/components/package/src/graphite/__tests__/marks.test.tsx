@@ -30,6 +30,17 @@ describe('marks', () => {
         ]);
     });
 
+    test('a dot that has just settled ripples once, by its class', async () => {
+        // Given - a green dot asked to ripple, and one not
+        const dots = [await drawn(<Dot ripple tone="ok" />), await drawn(<Dot tone="ok" />)];
+
+        // Then - the ripple is the class the sheet animates once, on the same dot
+        expect(dots).toStrictEqual([
+            '<i aria-hidden="true" class="dot ripple" data-tone="ok"></i>',
+            '<i aria-hidden="true" class="dot" data-tone="ok"></i>',
+        ]);
+    });
+
     test('a chip is a button only when it acts, a tag is a filter, a count names what it counts', async () => {
         // Given - a still chip, a solid chip that acts, a tag and a count
         const chip = await drawn(<Chip>Reports</Chip>);

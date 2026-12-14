@@ -1,5 +1,4 @@
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
-import { day, NB } from '../../../../../application/fleet/said.ts';
 
 // value: how many lines of its journal a machine's Overview shows.
 const LINES = 3;
@@ -36,18 +35,4 @@ export function historyOf(
     return groups
         .map(([name, kept]) => ({ entries: lines.filter(kept), name }))
         .filter((group) => group.entries.length > 0);
-}
-
-// value: how long ago a line was, under a day; its day past that.
-export function ago(ms: number, at: number): string {
-    if (ms < 5000) {
-        return 'now';
-    }
-    if (ms < 60_000) {
-        return `${String(Math.round(ms / 1000))}${NB}s ago`;
-    }
-    if (ms < HOUR) {
-        return `${String(Math.round(ms / 60_000))}${NB}min ago`;
-    }
-    return ms < DAY ? `${String(Math.round(ms / HOUR))}${NB}h ago` : day(at);
 }
