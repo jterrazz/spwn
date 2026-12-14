@@ -156,6 +156,7 @@ describe('machine', () => {
             'backups',
             'servers-',
         ]);
+        expect(tabs('studio-infrastructure').slice(-2)).toStrictEqual(['servers', 'backups-']);
         expect(
             tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
         ).toStrictEqual(['overview']);
