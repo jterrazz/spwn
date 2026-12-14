@@ -11,12 +11,16 @@ const NEXT: Plugin = {
     },
 };
 
+// value: the pages of a proof: the old window's, and the new window's (`graphite.html`), built together in one build,
+// value: since two builds begun together empty the folder they both write.
+const PROOF = ['proof.html', 'graphite.html'];
+
 export default defineConfig(({ mode }) => ({
     build: {
         assetsInlineLimit: 0,
         emptyOutDir: true,
         outDir: mode === 'proof' ? '../../.artifacts/desktop/proof' : 'dist',
-        rolldownOptions: { input: mode === 'proof' ? 'proof.html' : 'index.html' },
+        rolldownOptions: { input: mode === 'proof' ? PROOF : 'index.html' },
         target: 'esnext',
     },
     clearScreen: false,

@@ -1,0 +1,37 @@
+{
+    "flat": {
+        "row01.x": 0,
+        "row01.y": 0,
+        "row01.w": 0,
+        "row01.h": 0,
+        "row02.x": 0,
+        "row02.y": 0,
+        "row02.w": 0,
+        "row02.h": 0,
+        "row03.x": 0,
+        "row03.y": 0,
+        "row03.w": 0,
+        "row03.h": 0,
+        "title01.x": 24,
+        "title01.y": 42.75,
+        "title01.w": 342,
+        "title01.h": 20,
+        "card01.x": 24,
+        "card01.y": 117.5,
+        "card01.w": 165,
+        "card01.h": 44,
+        "card02.x": 201,
+        "card02.y": 117.5,
+        "card02.w": 165,
+        "card02.h": 44,
+        "probe01.x": 24,
+        "probe01.y": 177.5,
+        "probe01.w": 64,
+        "probe01.h": 16
+    },
+    "size": {
+        "height": 844,
+        "width": 390
+    },
+    "text": "Command post Machines Mac mini Harness The harness draws this page to prove itself. One card Two cards hidden for sight transparent words here First choice Second choice Stop Delete"
+}
