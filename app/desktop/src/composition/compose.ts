@@ -14,11 +14,13 @@ import { registered } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { PageModule, TabModule } from '../infrastructure/inbound/window/shell/modules.ts';
 import { engineFleet } from '../infrastructure/outbound/engine/fleet/fleet.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
+import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
 import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
 import type { Launch } from './launch.ts';
 import { questions } from './questions.generated.ts';
+import { refusedOn } from './refused.ts';
 
 /** The desktop app, composed: the system it runs on, and its window opened in a page. */
 export type Desktop = {
@@ -82,11 +84,32 @@ function Drawn({
     return children;
 }
 
-/** The fleet a launch reads: the `fixture` handed in, where asked; else the engine of this tree, over `work`. */
-export function fleetOf(launch: Launch, fixture: Fixture | undefined, work: Work): Fleet {
-    return launch.source === 'fixture' && fixture !== undefined
-        ? fixture(launch.variant)
-        : engineFleet({ timer: windowTimer, transport: tauriTransport(work) });
+/**
+ * What the engine of this tree is reached by: the shell that reads why its start was refused, the work, why the
+ * process started none, `unplaced`, when it says so, and the `transport` of its calls, the window's own when none is.
+ */
+export type Reached = {
+    readonly shell: Shell;
+    readonly transport?: Transport;
+    readonly unplaced?: string;
+    readonly work: Work;
+};
+
+// invariant: the engine a release reads never only says nobody answers: its line carries why the process started
+// invariant: none, or the refusal of its start as the shell reads it, read again on the window's clock (`refused.ts`).
+/** The fleet a launch reads: the `fixture` handed in, where asked; else the engine of this tree, as it is `reached`. */
+export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: Reached): Fleet {
+    if (launch.source === 'fixture' && fixture !== undefined) {
+        return fixture(launch.variant);
+    }
+    const { shell, unplaced, work } = reached;
+    const transport = reached.transport ?? tauriTransport(work);
+    return refusedOn(engineFleet({ timer: windowTimer, transport }), {
+        later: windowTimer.after,
+        shell,
+        ...(unplaced === undefined ? {} : { unplaced }),
+        work,
+    });
 }
 
 /** What the window is composed of: the fleet a launch reads, the Guide's steps, the shell and the work it holds. */
@@ -146,9 +169,22 @@ export function compose(composed: Composed): Desktop {
 
 // invariant: the Guide's steps are the desktop's own over the engine of this tree, and the setup of the account is
 // invariant: made only with the owner's answer to the question its declaration asks.
-/** The desktop over a `shell`, for a `launch`: its fleet, and the Guide over it. */
-export function desktopOn(shell: Shell, work: Work, launch: Launch, fixture?: Fixture): Desktop {
-    const fleet = fleetOf(launch, fixture, work);
+/**
+ * The desktop over a `shell`, for a `launch`: its fleet, and the Guide over it. Its entry hands it the `fixture`, if
+ * any, and why its process started no engine, `unplaced`, when it says so.
+ */
+export function desktopOn(
+    shell: Shell,
+    work: Work,
+    launch: Launch,
+    handed: { readonly fixture?: Fixture; readonly unplaced?: string } = {},
+): Desktop {
+    const { fixture, unplaced } = handed;
+    const fleet = fleetOf(launch, fixture, {
+        shell,
+        ...(unplaced === undefined ? {} : { unplaced }),
+        work,
+    });
     const guide = guiding(stepsOn({ shell, work }), shell, fleet, questionsOf(shell.app));
     return compose({ fleet, guide, launch, shell, work });
 }

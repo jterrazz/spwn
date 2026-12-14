@@ -163,7 +163,11 @@ export function shellOf(heard: Heard, now: number): ShellView {
     const line = valueOf(heard.engine) ?? { state: 'connecting' };
     return {
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
-        engine: { pose: poseOf(operations, heard.needs), said: engineName(line, 0) },
+        engine: {
+            ...(line.state === 'absent' ? { absent: line } : {}),
+            pose: poseOf(operations, heard.needs),
+            said: engineName(line, 0),
+        },
         extensions: namesOf(valueOf(heard.extensions) ?? []),
         machinefiles: namesOf(valueOf(heard.library) ?? []),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.

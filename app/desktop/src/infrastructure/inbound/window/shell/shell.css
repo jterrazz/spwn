@@ -322,6 +322,24 @@
     color: var(--t3);
     font: var(--f-label);
 }
+.nfoot .engsaid {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp2);
+    padding: var(--sp1) var(--sp2) var(--sp2);
+    color: var(--t2);
+    font: var(--f-label);
+    overflow-wrap: anywhere;
+}
+.nfoot .engsaid p {
+    margin: 0;
+}
+.nfoot .engsaid .fresh {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp2);
+}
 .nfoot .gw {
     display: flex;
     color: var(--t2);

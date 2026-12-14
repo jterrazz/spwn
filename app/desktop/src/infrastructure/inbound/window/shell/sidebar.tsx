@@ -6,6 +6,7 @@ import type { Route } from '../../../../application/routes/route.ts';
 import { Ghost } from '../parts/ghost.tsx';
 import { Icon } from '../parts/icons.tsx';
 import type { IconName } from '../parts/icons.tsx';
+import { Refused } from './refused.tsx';
 import { Space } from './space.tsx';
 import type { Soon } from './space.tsx';
 import { current, Tree } from './tree.tsx';
@@ -123,6 +124,7 @@ function EngineLine({
     const name = engineName(view);
     return (
         <nav aria-label="Set up" className="nfoot">
+            {view.engine.absent === undefined ? null : <Refused line={view.engine.absent} />}
             <div className="eng" title={name}>
                 <span aria-label={name} className="gw" role="img">
                     <Ghost pose={view.engine.pose} size={20} />
