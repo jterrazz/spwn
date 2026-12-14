@@ -1,8 +1,11 @@
+import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Ask } from '../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { useShellView } from './fleet.ts';
+import { Fleeted } from './fleeted.tsx';
+import type { Sourced } from './fleeted.tsx';
 import type { PageModule, TabModule } from './modules.ts';
 import { Shell } from './shell.tsx';
 
@@ -22,13 +25,16 @@ export function Composed({
     readonly tabs: readonly TabModule[];
 }): ReactElement {
     const view = useShellView(fleet, clock);
+    const sourced = useMemo<Sourced>(() => ({ clock, fleet }), [clock, fleet]);
     return (
-        <Shell
-            {...(ask === undefined ? {} : { ask })}
-            find={find}
-            pages={pages}
-            tabs={tabs}
-            view={view}
-        />
+        <Fleeted.Provider value={sourced}>
+            <Shell
+                {...(ask === undefined ? {} : { ask })}
+                find={find}
+                pages={pages}
+                tabs={tabs}
+                view={view}
+            />
+        </Fleeted.Provider>
     );
 }
