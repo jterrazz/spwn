@@ -87,7 +87,12 @@ describe('commands', () => {
             'spwn set awake off --for mac-mini',
         ],
         [
-            call('machines.create', { count: '3', machinefile: 'webdev', name: 'dev-1', on: 'mac-mini' }),
+            call('machines.create', {
+                count: '3',
+                machinefile: 'webdev',
+                name: 'dev-1',
+                on: 'mac-mini',
+            }),
             'spwn spawn webdev --name dev-1 --on mac-mini --count 3',
         ],
         [
@@ -146,7 +151,10 @@ describe('commands', () => {
         // Given - a value the shell would expand
         // Then - none of it reaches the shell unescaped
         expect(
-            commandOf(call('settings.set', { for: 'all', name: 'n', value: '$(x) `y` a\\b' }), every),
+            commandOf(
+                call('settings.set', { for: 'all', name: 'n', value: '$(x) `y` a\\b' }),
+                every,
+            ),
         ).toStrictEqual({
             line: String.raw`spwn set n "\$(x) \`y\` a\\b" --for all`,
         });

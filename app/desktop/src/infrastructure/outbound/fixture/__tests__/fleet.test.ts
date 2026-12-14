@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { pinnedToUtc } from '../../../../application/fleet/__tests__/zone.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
 import { fixtureFleet } from '../fleet.ts';
@@ -31,6 +32,8 @@ const factsOf = (ids: readonly string[], keys: readonly string[]): readonly unkn
     ids.map((id) => keys.map((key) => fieldsOf(fieldsOf(DEMO.M)[id])[key] ?? null));
 
 describe('fleet', () => {
+    pinnedToUtc();
+
     test("its devices are the demo's, in its order, with every fact of data.js", () => {
         // Given - the fixture on the demo's hour
         const fleet = fixtureFleet({ timer: clock() });
