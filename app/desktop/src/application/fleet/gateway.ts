@@ -3,6 +3,7 @@ import type {
     Call,
     Device,
     Extension,
+    Hypervisor,
     Image,
     JournalEntry,
     LibraryEntry,
@@ -15,6 +16,7 @@ import type {
     Rules,
     Series,
     Span,
+    ThisDevice,
 } from './model.ts';
 import type { Follow, Served } from './read.ts';
 
@@ -30,10 +32,12 @@ export type Ran =
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source.
 export type Fleet = {
     readonly built: (call: string) => boolean;
+    readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
     readonly engine: Follow<EngineLine>;
     readonly extensions: Follow<readonly Extension[]>;
     readonly health: Follow<Served<readonly MachineChecks[]>>;
+    readonly hypervisor: Follow<Hypervisor>;
     readonly images: Follow<readonly Image[]>;
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;

@@ -2,10 +2,12 @@ import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../application/fleet/gateway.ts';
 import type {
     Device,
+    Hypervisor,
     Image,
     Metric,
     Permission,
     Series,
+    ThisDevice,
 } from '../../../application/fleet/model.ts';
 import type { Follow } from '../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
@@ -54,6 +56,14 @@ function imagesOf(updated: boolean): readonly Image[] {
         { name: 'macos-sequoia-base', size: 38, state: 'here', system: 'macOS', usedBy: [] },
     ];
 }
+
+// value: the hypervisor and this device's key: the demo draws neither, so these are the shapes of hypervisor.show and
+// value: devices.show filled with the values a trusted copy and a paired Mac answer.
+const HYPERVISOR: Hypervisor = { name: 'Tart', trust: 'trusted', version: '2.42.0' };
+const THIS_DEVICE: ThisDevice = {
+    channels: ['devices', 'library', 'machines', 'needs', 'operations'],
+    fingerprint: 'SHA256:q3J4bNEo6gNTQ5zCe6v0C2mZ5N1fGx8YtE7k9rWb1aU',
+};
 
 // value: the macOS permissions of the demo's Settings page (p-settings.js).
 const PERMISSIONS: readonly Permission[] = [
@@ -154,10 +164,12 @@ export function fixtureFleet(options: Options): Fleet {
     const cached = new Map<string, Series>();
     return {
         built: (call) => (variant === 'unserved' ? ENGINE_ACTS.has(call) : true),
+        device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
         extensions: follow(() => extensionsOf(state, variant)),
         health: follow(() => healthOf(state, variant, at)),
+        hypervisor: follow(() => HYPERVISOR),
         images: follow(() =>
             imagesOf(state.image).map((one) =>
                 variant === 'unserved' ? { ...one, size: UNSERVED, usedBy: UNSERVED } : one,

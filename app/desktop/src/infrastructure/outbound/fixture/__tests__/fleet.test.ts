@@ -234,4 +234,27 @@ describe('fleet', () => {
             drawn.built('machines.rebuild'),
         ]).toStrictEqual([false, true, true]);
     });
+
+    test('the hypervisor and this device answer in the shapes of hypervisor.show and devices.show, on every variant', () => {
+        // Given - the drawn fixture and the engine-shaped one
+        const [drawn, unserved] = [
+            fixtureFleet({ timer: clock() }),
+            fixtureFleet({ timer: clock(), variant: 'unserved' }),
+        ];
+
+        // When - each is read
+        const [device, other] = [value(drawn.device), value(unserved.device)];
+
+        // Then - a trusted copy with its version, and this device's fingerprint and channels, the same on both
+        expect([value(drawn.hypervisor), value(unserved.hypervisor)]).toStrictEqual([
+            { name: 'Tart', trust: 'trusted', version: '2.42.0' },
+            { name: 'Tart', trust: 'trusted', version: '2.42.0' },
+        ]);
+        expect([
+            device.fingerprint.slice(0, 7),
+            device.fingerprint.length,
+            device.channels.length > 0,
+            other,
+        ]).toStrictEqual(['SHA256:', 50, true, device]);
+    });
 });

@@ -232,6 +232,19 @@ export type Image = {
     readonly usedBy: Served<readonly string[]>;
 };
 
+// value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
+// value: holds its copy, `trusted`, `untrusted`, `not-placed` or `not-read`; and the version its copy says, only for a
+// value: copy the engine would run and only when it says one.
+export type Hypervisor = {
+    readonly name: string;
+    readonly trust: string;
+    readonly version?: string;
+};
+
+// value: this device as devices.show says it when no device is named: its key's fingerprint, never its key, and the
+// value: channels a device may be paired for.
+export type ThisDevice = { readonly channels: readonly string[]; readonly fingerprint: string };
+
 export type Permission = {
     readonly name: string;
     readonly reason: string;
