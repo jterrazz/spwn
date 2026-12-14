@@ -65,6 +65,13 @@ export function parse(check: string): readonly [Check, boolean] {
     return hostAndPort(check);
 }
 
+// invariant: a check as an answer carries it stops before its query and its fragment, either of which may hold a
+// secret: a URL is said to its path alone, a host and a port as kept; the history and `probe` hold the URL whole.
+export function shown(check: string): string {
+    const cut = check.search(/[#?]/u);
+    return cut === -1 ? check : check.slice(0, cut);
+}
+
 // value: the command the machine runs to ask its check, bounded to five seconds: `curl` for a URL, with no redirect
 // followed, and `nc -z` for a host and a port. It answers 0 when the check is healthy.
 export function probe(check: Check): readonly string[] {

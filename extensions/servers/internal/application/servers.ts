@@ -10,7 +10,7 @@ import {
     unreached,
     unset,
 } from '../../contract/servers.ts';
-import { parse, probe } from '../domain/check.ts';
+import { parse, probe, shown } from '../domain/check.ts';
 
 // value: the history that keeps the check of a server, its last word alone, kept when the server is disabled so the
 // next enable finds it.
@@ -45,7 +45,8 @@ async function asked(context: Context, machine: Machine, check: string): Promise
 }
 
 // invariant: a server answers when a command runs on it; its check is asked only then, from the machine itself, and
-// a check that does not answer is said, never acted on.
+// a check that does not answer is said, never acted on. The check is asked whole and answered cut before its query and
+// its fragment (`shown`), so what one may hold never leaves the engine.
 async function read(context: Context, machine: Machine): Promise<Server> {
     const check = await checked(context, machine);
     let up = false;
@@ -56,7 +57,7 @@ async function read(context: Context, machine: Machine): Promise<Server> {
         up = false;
     }
     const health = up ? await asked(context, machine, check) : unreached;
-    return { machine: machine.name(), server: true, check, up, health };
+    return { machine: machine.name(), server: true, check: shown(check), up, health };
 }
 
 // invariant: whether a machine is a server is its switch of this extension, read and turned through the handle, in

@@ -97,6 +97,35 @@ describe('servers', () => {
         expect([got, after]).toStrictEqual([[0, `${one}\n`, ''], `{"servers":[${one}]}\n`]);
     });
 
+    test('testAnAnswerNeverCarriesACheckQueryNorFragment: the query and the fragment of a check are asked of the machine and kept, and no answer says either', async () => {
+        // Given - a machine, and a check whose query holds a token and whose fragment holds another
+        const machine = web();
+        const secret = `${health}?token=hunter2#key=opensesame`;
+
+        // When - it is enabled with that check, listed, disabled, then enabled again with no check
+        const made = await enabled(machine, secret);
+        const read = await listed(machine);
+        const [, unmade] = await machine.command('servers', 'disable', '--on', 'web', '--yes');
+        const answered = [made, read, unmade, await enabled(machine, '')];
+
+        // Then - each answer says the check to its path alone, and the machine was asked the whole URL each time
+        const one = server(health, true, 'answers');
+        expect([
+            answered,
+            answered.filter((said) => /hunter2|opensesame|[#?]/u.test(said)),
+            machine.ran.filter((ran) => ran.startsWith('curl ')),
+        ]).toStrictEqual([
+            [
+                `${one}\n`,
+                `{"servers":[${one}]}\n`,
+                `${server(health, true, 'answers', false)}\n`,
+                `${one}\n`,
+            ],
+            [],
+            Array.from({ length: 4 }, () => `curl -fsS -o /dev/null --max-time 5 -- ${secret}`),
+        ]);
+    });
+
     test('testACheckGivenAgainReplacesTheOneKept: a check given again replaces the one kept, one that is silent is said, and an enable with none keeps it', async () => {
         // Given - a server whose check answers
         const machine = web();
