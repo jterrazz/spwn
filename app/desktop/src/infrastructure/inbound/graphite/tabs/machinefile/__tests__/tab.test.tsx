@@ -1,4 +1,4 @@
-import { button, component, content } from '@jterrazz/test';
+import { button, component, content, dialog, focused } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
@@ -8,12 +8,11 @@ import type { MachineMachinefile } from '../../../../../../application/fleet/mod
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { module as machinePage } from '../../../pages/machine/page.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 import type { PageContext } from '../../../shell/context.tsx';
-import { Opened } from '../openers.tsx';
-import type { Openers } from '../openers.tsx';
 import { module } from '../tab.tsx';
 import { fixture, NOW } from './joined.ts';
 
@@ -25,31 +24,20 @@ function keep(name: string): void {
 
 type Drawn = {
     readonly asked: Act[];
-    readonly changes: string[];
     readonly opened: Route[];
+    readonly overlays: string[];
     readonly said: string[];
-    readonly whys: string[];
 };
 
 function drawn(
     machine: string,
     fleet: Fleet = fixture(),
-    opened = true,
 ): { readonly page: ReactElement; readonly seen: Drawn } {
-    const seen: Drawn = { asked: [], changes: [], opened: [], said: [], whys: [] };
+    const seen: Drawn = { asked: [], opened: [], overlays: [], said: [] };
     const ask: Ask = async (act) => {
         seen.asked.push(act);
         await Promise.resolve();
         return;
-    };
-    const openers: Openers = {
-        change: (to) => {
-            seen.changes.push(to);
-        },
-        edit: () => undefined,
-        why: (why) => {
-            seen.whys.push(`${why.machine}:${why.setting}:${why.extension ?? 'machinefile'}`);
-        },
     };
     const route: Route = { machine, page: 'machine', tab: 'machinefile' };
     const given: PageContext = {
@@ -69,11 +57,12 @@ function drawn(
         route,
         tabs: [],
     };
-    const tab = <module.Tab machine={machine} />;
     const page = (
-        <PageGiven.Provider value={given}>
-            {opened ? <Opened.Provider value={openers}>{tab}</Opened.Provider> : tab}
-        </PageGiven.Provider>
+        <Overlaying seen={seen.overlays}>
+            <PageGiven.Provider value={given}>
+                <module.Tab machine={machine} />
+            </PageGiven.Provider>
+        </Overlaying>
     );
     return { page, seen };
 }
@@ -149,35 +138,50 @@ describe('tab', () => {
         ]);
     });
 
-    test('an origin glyph opens the Why popover through the opener it is handed', async () => {
+    test("an extension's origin glyph opens the Why popover on its levels, and Escape gives the focus back", async () => {
         // Given - the Mac mini's tab
-        const { page, seen } = drawn('mac-mini');
-        await component.render(page, async (visitor) => {
-            // When - the owner presses the pen of Stays awake and the file of Free disk
+        const { page } = drawn('mac-mini');
+        const result = await component.render(page, async (visitor) => {
+            // When - the owner presses the pen of Stays awake, reads the popover, then closes it
             await visitor.click(button('Changed here'));
-            await visitor.click(button('From its Machinefile'));
+            await visitor.see(dialog('Why this value'));
+            await visitor.see(content('All machines'));
+            await visitor.press('Escape');
+            await visitor.gone(dialog('Why this value'));
+            await visitor.see(focused(button('Changed here')));
         });
 
-        // Then - the opener is told which setting and where it comes from
-        expect(seen.whys).toStrictEqual(['mac-mini:awake:awake', 'mac-mini:diskfree:machinefile']);
+        // Then - nothing was said in its place
+        expect(result.content.text).not.toContain('not built yet');
     });
 
-    test('change… opens the Machinefile change sheet and never asks machinefile.follow without a Machinefile', async () => {
-        // Given - development-macos's tab, with the change sheet, then without it
-        const handed = drawn('development-macos');
-        const alone = drawn('development-macos', fixture(), false);
-        await component.render(handed.page, async (visitor) => {
-            // When - the owner presses Change… on each
-            await visitor.click(button('Change…'));
+    test('a Machinefile origin glyph opens the Why popover on the file, its value and the line that declares it', async () => {
+        // Given - the Mac mini's tab
+        const { page } = drawn('mac-mini');
+        const result = await component.render(page, async (visitor) => {
+            // When - the owner presses the file of Free disk
+            await visitor.click(button('From its Machinefile'));
+            await visitor.see(dialog('Why this value'));
         });
-        await component.render(alone.page, async (visitor) => {
+
+        // Then - its Machinefile declares it, with the value it expects and where
+        expect(result.content.text).toContain(
+            'Declared by its Machinefile. Extensions do not change it.',
+        );
+        expect(result.content.text).toMatch(/At least 15 %[\s\S]*\.yaml:\d+/u);
+    });
+
+    test('change… opens the Machinefile change sheet of the overlays and never asks machinefile.follow', async () => {
+        // Given - development-macos's tab
+        const { page, seen } = drawn('development-macos');
+        await component.render(page, async (visitor) => {
+            // When - the owner presses Change…
             await visitor.click(button('Change…'));
         });
 
-        // Then - the sheet is opened on the machine, the fallback says it is not built, and nothing is asked
-        expect(handed.seen.changes).toStrictEqual(['development-macos']);
-        expect(alone.seen.said).toStrictEqual(['Changing the Machinefile is not built yet.']);
-        expect([...handed.seen.asked, ...alone.seen.asked]).toStrictEqual([]);
+        // Then - the sheet is opened on the machine, and nothing is asked
+        expect(seen.overlays).toStrictEqual(['machinefile development-macos']);
+        expect(seen.asked).toStrictEqual([]);
     });
 
     test('the technical detail shows the file and opens its Machinefile', async () => {
@@ -223,13 +227,15 @@ describe('tab', () => {
         // Given - development-macos on its machine page, its two programs that differ chosen to apply
         globalThis.history.replaceState(null, '', '#/machine/development-macos/machinefile');
         const result = await component.render(
-            <Composed
-                clock={() => NOW}
-                find={() => undefined}
-                fleet={fixture()}
-                pages={[machinePage]}
-                tabs={[module]}
-            />,
+            <Overlaying>
+                <Composed
+                    clock={() => NOW}
+                    find={() => undefined}
+                    fleet={fixture()}
+                    pages={[machinePage]}
+                    tabs={[module]}
+                />
+            </Overlaying>,
             async (visitor) => {
                 await visitor.see(button('Apply 2 changes…'));
 

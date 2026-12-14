@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import type { Route } from '../../../../../../application/routes/route.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { tabsOf } from '../../../shell/modules.ts';
 import type { PageModule } from '../../../shell/modules.ts';
@@ -22,16 +23,18 @@ function Bare({ route }: { readonly route: Route }): ReactElement {
 
 const BARE: PageModule = { Page: Bare, routes: ['machine'] };
 
-function tab(machine: string, variant: Variant = 'drawn'): ReactElement {
+function tab(machine: string, variant: Variant = 'drawn', seen: string[] = []): ReactElement {
     globalThis.history.replaceState(null, '', `#/machine/${machine}/machines`);
     return (
-        <Composed
-            clock={() => Date.parse('2026-12-13T10:00:00Z')}
-            find={() => undefined}
-            fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
-            pages={[BARE]}
-            tabs={[module]}
-        />
+        <Overlaying seen={seen}>
+            <Composed
+                clock={() => Date.parse('2026-12-13T10:00:00Z')}
+                find={() => undefined}
+                fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
+                pages={[BARE]}
+                tabs={[module]}
+            />
+        </Overlaying>
     );
 }
 
@@ -58,6 +61,18 @@ describe('tab', () => {
         expect(result.html.text).not.toContain('class="cbx"');
         expect(result.html.text).not.toContain('class="go hostrow');
         expect(result.content.text).toContain('Spawn here');
+    });
+
+    test('the spawn sheet of the overlays opens from Spawn here, on the device', async () => {
+        // Given - the Mac mini's tab
+        const seen: string[] = [];
+        await component.render(tab('mac-mini', 'drawn', seen), async (visitor) => {
+            // When - the owner presses Spawn here
+            await visitor.click(button('Spawn here'));
+        });
+
+        // Then - the spawn sheet is opened on the Mac mini
+        expect(seen).toStrictEqual(['spawn on mac-mini']);
     });
 
     test('an unreachable device offers no spawn', async () => {

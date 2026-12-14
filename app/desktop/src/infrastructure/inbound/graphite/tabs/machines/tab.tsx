@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { useOverlays } from '../../overlays/overlaid.tsx';
 import { useActing, useFleetwide } from '../../pages/machines/reads.ts';
 import { rowsOf } from '../../pages/machines/rows.ts';
 import { FleetTable } from '../../pages/machines/table.tsx';
@@ -28,6 +29,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
     const { announce, open } = usePage();
     const { seen, view } = useFleetwide();
     const { act } = useActing(view);
+    const overlays = useOverlays();
     const rows = useMemo(
         () => rowsOf(seen).filter((row) => !row.head && row.device === machine),
         [seen, machine],
@@ -46,7 +48,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
     const spawn = (
         <SpawnHere
             press={() => {
-                act({ inputs: { on: machine }, name: 'machines.create' });
+                overlays.spawn({ on: machine });
             }}
         />
     );

@@ -21,7 +21,7 @@ import type { Why } from './why.tsx';
 
 const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
-function whyOf(resolved: Resolved, held: Held, spot: Spot): Why {
+export function whyOf(resolved: Resolved, held: Held, spot: Spot): Why {
     const devices = held.devices ?? [];
     return {
         chain: resolved.chain.map((link) => ({

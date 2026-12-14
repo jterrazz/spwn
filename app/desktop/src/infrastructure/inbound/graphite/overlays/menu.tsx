@@ -1,0 +1,78 @@
+import { useEffect, useRef } from 'react';
+import type { KeyboardEvent as Pressed, ReactElement, RefObject } from 'react';
+
+import { Icon } from '../parts/icons.tsx';
+import { stepped } from './focus.ts';
+import type { MenuItem } from './items.ts';
+
+// value: the width of a ⋯ menu, which it opens right-aligned under its trigger.
+export const MENU_WIDTH = 240;
+
+function keyed(event: Pressed, menu: RefObject<HTMLDivElement | null>, close: () => void): void {
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Tab'].includes(event.key)) {
+        return;
+    }
+    event.preventDefault();
+    const open = [...(menu.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])];
+    stepped(open, event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey));
+}
+
+// invariant: the ⋯ menu takes the focus on its first open item; arrows and Tab cycle its open items; Escape or a press
+// invariant: outside closes it.
+export function Menu({
+    choose,
+    close,
+    items,
+    name,
+    x,
+    y,
+}: {
+    readonly choose: (item: MenuItem) => void;
+    readonly close: () => void;
+    readonly items: readonly MenuItem[];
+    readonly name: string;
+    readonly x: number;
+    readonly y: number;
+}): ReactElement {
+    const menu = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        menu.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    }, []);
+    return (
+        <>
+            <div className="menubg" onClick={close} />
+            <div
+                aria-label={`More actions for ${name}`}
+                className="mmenu enter"
+                onKeyDown={(event) => {
+                    keyed(event, menu, close);
+                }}
+                ref={menu}
+                role="menu"
+                style={{ left: x, top: y }}
+            >
+                {items.map((item) => (
+                    <div key={item.label} style={{ display: 'contents' }}>
+                        {item.parted === true ? <div className="sepr" /> : null}
+                        <button
+                            className={item.danger === true ? 'dng' : undefined}
+                            disabled={item.disabled === true}
+                            onClick={() => {
+                                choose(item);
+                            }}
+                            role="menuitem"
+                            type="button"
+                        >
+                            <Icon name={item.icon} /> {item.label}
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+}
