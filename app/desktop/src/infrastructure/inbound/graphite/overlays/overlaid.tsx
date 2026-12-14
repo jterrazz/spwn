@@ -201,7 +201,8 @@ type Drawn = {
 
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
-// invariant: and its style follows the shell's, so that `.over.top` wins over the top bar's `.top` as in the demo.
+// invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
+// invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
 export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactElement {
     const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
@@ -243,7 +244,9 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
                 />
             </Opening.Provider>
             {children}
-            <style>{sheet}</style>
+            <style href="graphite-overlays" precedence="overlays">
+                {sheet}
+            </style>
             <div id="ovl" ref={ovl}>
                 {layer === null ? null : <Layered around={layered} layer={layer} />}
                 {menued === null ? null : (

@@ -185,11 +185,17 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
     const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     if (route.page !== 'machine' || devices.kind === 'waiting') {
-        return <style>{sheet}</style>;
+        return (
+            <style href="graphite-machine" precedence="page">
+                {sheet}
+            </style>
+        );
     }
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-machine" precedence="page">
+                {sheet}
+            </style>
             {devices.kind === 'unread' ? (
                 <p className="t3">{devices.said}</p>
             ) : (

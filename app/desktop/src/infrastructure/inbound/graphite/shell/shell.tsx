@@ -28,6 +28,12 @@ import sheet from './shell.css?inline';
 
 type Shown = {
     readonly ask?: Ask;
+// invariant: every sheet of the window is hoisted to the head, none drawn in the page column. A sheet follows the ones
+// invariant: of the levels before its own: the shell's, then the pages', then the tabs', then the overlays', which the
+// invariant: window draws after this shell. The page levels are opened here, empty, so that a page reached later is
+// invariant: still placed before the tabs and the overlays, whichever page was drawn first.
+const LEVELS = ['default', 'medium', 'page', 'tab'] as const;
+
     readonly clock: () => number;
     readonly find: () => void;
     readonly fleet: Fleet;
@@ -268,7 +274,12 @@ export function Shell(shown: Shown): ReactElement {
     const given = usePageContext(shown, address, open, announce);
     return (
         <PageGiven.Provider value={given}>
-            <style>{sheet}</style>
+            <style href="graphite-shell" precedence="shell">
+                {sheet}
+            </style>
+            {LEVELS.map((level) => (
+                <style href={`graphite-level-${level}`} key={level} precedence={level} />
+            ))}
             <Skip />
             <Window
                 address={address}

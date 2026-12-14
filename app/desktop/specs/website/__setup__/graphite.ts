@@ -3,7 +3,7 @@
 // invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
 // invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
-// invariant: leaves a card alone on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and
+// invariant: leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its column, `?bare` draws no h1, `?wordy` passes the word budget, and
 // invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
 // invariant: the Graphite components (`foundation.ts`).
 import { createElement } from 'react';
@@ -152,6 +152,7 @@ export function harness(page: Document, asked: URLSearchParams): void {
         openerOf('Delete', 'harness'),
         ...(asked.has('wide') ? [made(page, 'div', { class: 'wide' })] : []),
     ];
+        ...(asked.has('styled') ? [made(page, 'style', {}, ['.styled { margin: 0; }'])] : []),
     const side = made(page, 'nav', { 'aria-label': 'Pages', class: 'side' }, rows);
     const main = made(page, 'main', { class: 'pg' }, column);
     page.head.append(made(page, 'style', {}, [STYLE]));
