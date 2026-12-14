@@ -1,4 +1,6 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copiedFrom, heldIn } from '@spwn/test/copied';
+import type { Copied } from '@spwn/test/copied';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { inTree } from '../../__setup__/homes.ts';
@@ -11,32 +13,33 @@ export type Target = {
     readonly source: 'fleet' | 'library';
 };
 
-// value: the owner's target fleet, the setup college's part 4 written whole, and the Library's five launch jobs written
+// value: the owner's target fleet, studio-fleet's main at the repo design v7 (ADR-028 to ADR-033), and the Library's five launch jobs written
 // as the store will hold them, which no test of the green suite reads: what refuses them is the backlog of the setup
 // lots, red on purpose until they land. The fleet plans its Macs and macOS VMs on the fake macOS, its Linux VMs on the
 // fake Ubuntu, `base` on both; every launch job is planned on both.
 const jobs = ['developer', 'customer-support', 'data-analyst', 'bookkeeper', 'video-editor'];
 export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
     fleet: {
-        folder: join(import.meta.dir, '../target/studio-fleet'),
+        folder: join(import.meta.dir, '../__fixtures__/v7/studio-fleet'),
         planned: {
             linux: [
-                'base',
-                'linux-dev',
-                'agent',
-                'bench',
-                'development-linux',
-                'development-linux-mini',
+                'layer-base',
+                'layer-vm',
+                'layer-ubuntu',
+                'keep-linux-dev',
+                'spawn-agent-developer',
+                'spawn-agent-qa',
+                'spawn-bench-linux',
+                'spawn-sandbox',
             ],
             macos: [
-                'base',
-                'host',
-                'workstation',
-                'jterrazz-macbook-pro',
-                'jterrazz-mac-mini',
-                'macos-build',
-                'macos-bench',
-                'development-macos',
+                'layer-base',
+                'layer-host',
+                'keep-workstation',
+                'keep-always-on-host',
+                'keep-macos-build',
+                'spawn-bench-macos',
+                'spawn-clean-macos',
             ],
         },
         source: 'fleet',
@@ -50,11 +53,24 @@ export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
 
 export const folders = ['machinefiles', 'packs', 'plugins'];
 
-// value: the Library name of every file of a target, by its folder.
+// value: the Library name of every file of a target, by its folder: a file `<name>.yaml`, or a plugin's own folder
+// that holds its `plugin.yaml` (ADR-028).
 export function namesIn(target: Target, folder: string): readonly string[] {
-    return readdirSync(join(target.folder, folder))
-        .filter((file) => file.endsWith('.yaml'))
-        .map((file) => `@${target.source}/${file.slice(0, -'.yaml'.length)}`);
+    const at = join(target.folder, folder);
+    return readdirSync(at)
+        .filter((file) => file.endsWith('.yaml') || existsSync(join(at, file, 'plugin.yaml')))
+        .map((file) => `@${target.source}/${file.replace(/\.yaml$/u, '')}`);
+}
+
+// value: the owner's fleet target held to the commit of studio-fleet's main it was copied from (b418ecb, the repo
+// design v7), by that commit's object and the listing of its tree recorded beside it.
+export function fleetPinned(): Copied {
+    const folder = join(import.meta.dir, '../__fixtures__/v7');
+    return copiedFrom(
+        heldIn(join(folder, 'studio-fleet')),
+        readFileSync(join(folder, 'studio-fleet.commit')),
+        readFileSync(join(folder, 'studio-fleet.tree'), 'utf8'),
+    );
 }
 
 // value: the clone's tree committed by its owner, so the source updated to it reads it.

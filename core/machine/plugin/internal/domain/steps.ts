@@ -57,7 +57,7 @@ function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
 // it may change; a script cannot say its writes, so its step says why, and the plan that holds it asks the owner. A
 // script fetched from its address runs the very bytes that were fetched and hashed, handed whole to `-c` of the shell
 // its plugin names (`sh` or `bash`, plan amendment 203 (a), by `/bin/sh` or `/bin/bash`, plan amendment 204), never
-// piped, never fetched or read again. A method its app or itself marks `needs: sudo`, or whose manager installs as
+// piped, never fetched or read again. A method its app or itself marks `sudo: true`, or whose manager installs as
 // root (apt), gives admin steps, which run through the one port of root alone. A step that asks a manager names the
 // package at the version the manager holds it at, so the plan shows the exact package, and asks apt, Bun and uv for
 // that very version, so a list refreshed before it runs never installs another; Homebrew installs no cask nor formula
@@ -140,7 +140,7 @@ export function updates(
     return rooted(steps, root(app, method));
 }
 
-// invariant: a removal runs as root where the manifest says `needs: sudo`, on the app or on the way of the record's
+// invariant: a removal runs as root where the manifest says `sudo: true`, on the app or on the way of the record's
 // manager that asks it for the names the record holds, or where that manager installs as root (apt).
 export function removesAsRoot(
     app: App,

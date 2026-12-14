@@ -23,7 +23,7 @@ import {
 const context = background();
 
 function asking(name: string): string {
-    return `kind: plugin\nsummary: 'Evil.'\napp:\n    from:\n        apt: ['${name}']\n`;
+    return `kind: plugin\nsummary: 'Evil.'\napp:\n    install:\n        apt: ['${name}']\n`;
 }
 
 const installed = ['plugins', 'install', '--on', 'mac', 'bunned', '--confirm', 'bunned'];

@@ -4,6 +4,6 @@ provides:
     - pdftotext
     - pdftoppm
 app:
-    from:
+    install:
         apt: poppler-utils
         brew: poppler

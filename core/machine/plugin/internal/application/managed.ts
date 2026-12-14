@@ -34,7 +34,7 @@ export async function allOf(context: Context, library: Library): Promise<Listing
     return { read: held, unread };
 }
 
-// invariant: a manager named on the command line (`--manager`, `--to`) covers every key of `from:` the plugin that
+// invariant: a manager named on the command line (`--manager`, `--to`) covers every key of `install:` the plugin that
 // brings it answers to, by its `manager: { keys }`: `brew` is Homebrew's formulae and casks alike; a word no plugin
 // brings, `cask` or `apt`, covers that key alone.
 export async function keysOf(

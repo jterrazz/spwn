@@ -8,6 +8,7 @@ import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { StateWord } from '../../parts/state.tsx';
 import { usePage } from '../../shell/context.tsx';
+import type { Differ } from '../../tabs/machinefile/picked.ts';
 import type { Acting } from './acting.ts';
 import { capital, factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
@@ -75,7 +76,10 @@ function PrimaryVerb({
     const openers = useOpeners();
     return (
         <Button
-            disabled={busy || (primary.kind === 'act' && acting.closed(primary.call))}
+            disabled={
+                busy ||
+                (primary.kind === 'act' && (primary.none === true || acting.closed(primary.call)))
+            }
             {...(primary.icon === undefined ? {} : { icon: <Icon name={primary.icon} /> })}
             press={() => {
                 if (primary.kind === 'spawn') {
@@ -99,7 +103,7 @@ function Verbs({
     state,
 }: {
     readonly acting: Acting;
-    readonly differ: number;
+    readonly differ: Differ;
     readonly operation: Operation | undefined;
     readonly seat: Seat;
     readonly state: Word;
@@ -150,7 +154,7 @@ export function Head({
     state,
 }: {
     readonly acting: Acting;
-    readonly differ: number;
+    readonly differ: Differ;
     readonly library: readonly LibraryEntry[];
     readonly operation: Operation | undefined;
     readonly seat: Seat;

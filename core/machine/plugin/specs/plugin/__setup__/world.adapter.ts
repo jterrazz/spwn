@@ -47,6 +47,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --cask', { exit: 0, output: '' }],
             ['brew list --formula', { exit: 0, output: '' }],
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
+            ['test -e /opt/homebrew/bin/brew', { exit: 0, output: '' }],
         ]),
     ],
     [
@@ -129,7 +130,7 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 // formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
-    if (state.bare && brewed.join(' ') === 'test -x /opt/homebrew/bin/brew') {
+    if (state.bare && /^test -[ex] \/opt\/homebrew\/bin\/brew$/u.test(brewed.join(' '))) {
         return { exit: state.held.has('brew') ? 0 : 1, output: '' };
     }
     if (!state.bare || brewed[0] !== 'brew') {

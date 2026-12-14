@@ -13,17 +13,17 @@ const encoder = new TextEncoder();
 
 // value: a tool apt, Homebrew, Bun and uv can each install, and a script for Linux of its own, seen by what it creates.
 const tool =
-    "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              creates: /usr/local/bin/tool\n";
+    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              installed-if: { path: /usr/local/bin/tool }\n";
 
 // value: an app Homebrew's casks or Bun install.
 const casked =
-    "kind: plugin\nsummary: 'An app.'\napp:\n    from:\n        cask: app\n        bun: app\n";
+    "kind: plugin\nsummary: 'An app.'\napp:\n    install:\n        cask: app\n        bun: app\n";
 
 // value: a tool Bun alone installs.
-const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n";
+const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    install:\n        bun: tool\n";
 
 // value: a tool uv alone installs.
-const uvTool = "kind: plugin\nsummary: 'By uv.'\napp:\n    from:\n        uv: tool\n";
+const uvTool = "kind: plugin\nsummary: 'By uv.'\napp:\n    install:\n        uv: tool\n";
 
 // value: the steps a plan said, or its refusal as the one line it said.
 function linesOf(said: readonly string[] | string): readonly string[] {
@@ -74,18 +74,18 @@ async function planned(
 describe('policy', () => {
     afterEach(settled);
 
-    // invariant: the policy a Machinefile says reaches the plan: `prefer:` picks, among the managers present, the one
+    // invariant: the policy a Machinefile says reaches the plan: `managers.prefer` picks, among the managers present, the one
     // that installs; with none it is the rank, apt first on Ubuntu (ADR-022).
     test.each([
         ['with no policy apt installs it', {}, 'install tool (1.0) with apt for @fleet/tool'],
         [
-            'prefer: [uv] has uv, present, install it',
-            { prefer: '["uv"]' },
+            'managers.prefer: [uv] has uv, present, install it',
+            { managers: '{"prefer":["uv"]}' },
             'install tool (1.0.0) with uv for @fleet/tool',
         ],
         [
-            'deny: [apt] leaves uv, present, to install it',
-            { deny: '["apt"]' },
+            'managers.deny: [apt] leaves uv, present, to install it',
+            { managers: '{"deny":["apt"]}' },
             'install tool (1.0.0) with uv for @fleet/tool',
         ],
     ])('on an Ubuntu that holds uv, %s', async (_does, documents, step) => {
@@ -141,8 +141,12 @@ describe('policy', () => {
             { plugins: '[{"name":"@fleet/tool","via":"snap"}]' },
             'plugins[0]',
         ],
-        ['a preference for a manager no file may name', { prefer: '["snap"]' }, 'snap'],
-        ['a denial of a manager no file may name', { deny: '["snap"]' }, 'snap'],
+        [
+            'a preference for a manager no file may name',
+            { managers: '{"prefer":["snap"]}' },
+            'snap',
+        ],
+        ['a denial of a manager no file may name', { managers: '{"deny":["snap"]}' }, 'snap'],
     ])('%s is refused', async (_does, documents, named) => {
         // Given - an Ubuntu of the world, and the tool
         const dev = world('linux', { '@fleet/tool': tool });
@@ -165,7 +169,9 @@ describe('policy', () => {
         );
 
         // When - a file that prefers uv is planned
-        const steps = await planned(dev, 'plugins', '["@fleet/tool"]', { prefer: '["uv"]' });
+        const steps = await planned(dev, 'plugins', '["@fleet/tool"]', {
+            managers: '{"prefer":["uv"]}',
+        });
 
         // Then - nothing is planned for it, by uv or by apt
         expect(steps).toStrictEqual([]);
@@ -175,8 +181,8 @@ describe('policy', () => {
     // present and preferred wins over Homebrew, and with no policy Homebrew wins by rank; Bun present is never brought.
     test.each([
         [
-            'prefer: [bun] has Bun install it',
-            { prefer: '["bun"]' },
+            'managers.prefer: [bun] has Bun install it',
+            { managers: '{"prefer":["bun"]}' },
             'install tool (1.0.0) with bun for @fleet/tool',
         ],
         [
@@ -195,23 +201,23 @@ describe('policy', () => {
         expect(steps).toStrictEqual([step]);
     });
 
-    // invariant: a word of `deny:` or `prefer:` names a manager whole (`covers`): `deny: [brew]` leaves Homebrew no
-    // cask to install, as `--manager brew` covers its casks, and `deny: [cask]` the casks alone.
+    // invariant: a word of `managers.deny` or `managers.prefer` names a manager whole (`covers`): `managers.deny: [brew]` leaves Homebrew no
+    // cask to install, as `--manager brew` covers its casks, and `managers.deny: [cask]` the casks alone.
     test.each([
         ['with no policy the cask installs it', {}, 'install the cask app (2.0) for @fleet/app'],
         [
-            'deny: [brew] has Bun install it',
-            { deny: '["brew"]' },
+            'managers.deny: [brew] has Bun install it',
+            { managers: '{"deny":["brew"]}' },
             'install app (1.0.0) with bun for @fleet/app',
         ],
         [
-            'deny: [cask] has Bun install it',
-            { deny: '["cask"]' },
+            'managers.deny: [cask] has Bun install it',
+            { managers: '{"deny":["cask"]}' },
             'install app (1.0.0) with bun for @fleet/app',
         ],
         [
-            'prefer: [bun, brew] has Bun install it',
-            { prefer: '["bun","brew"]' },
+            'managers.prefer: [bun, brew] has Bun install it',
+            { managers: '{"prefer":["bun","brew"]}' },
             'install app (1.0.0) with bun for @fleet/app',
         ],
     ])(
@@ -265,7 +271,9 @@ describe('policy', () => {
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'uv:tool']);
 
         // When - a file that prefers apt is planned
-        const steps = await planned(dev, 'plugins', '["@fleet/tool"]', { prefer: '["apt"]' });
+        const steps = await planned(dev, 'plugins', '["@fleet/tool"]', {
+            managers: '{"prefer":["apt"]}',
+        });
 
         // Then - uv keeps it, and apt installs nothing
         expect(linesOf(steps).filter((one) => one.includes('with apt'))).toStrictEqual([]);
@@ -313,7 +321,7 @@ describe('policy', () => {
     });
 
     // invariant: an app that says how it is seen plans no step where it is seen, and requires nothing; where it is
-    // not, its `from:` installs it: the store's Homebrew by its installer package.
+    // not, its `install:` installs it: the store's Homebrew by its installer package.
     test.each([
         ['a Mac that has Homebrew plans nothing', 'macos', [0, '', 0]],
         ['a Mac with no Homebrew plans its installer package', 'bare macos', [0, '', 1]],
@@ -370,11 +378,11 @@ describe('policy', () => {
     });
 
     // invariant: apt takes one package written alone as the list of that one package, as ADR-021 writes it,
-    // `from: { apt: ripgrep }` (R4).
+    // `install: { apt: ripgrep }` (R4).
     test('a tool whose apt package is written alone plans that package with apt', async () => {
         // Given - an Ubuntu of the world, and a tool that names its one apt package alone
         const dev = world('linux', {
-            '@fleet/rg': "kind: plugin\nsummary: 'Ripgrep.'\napp:\n    from: { apt: ripgrep }\n",
+            '@fleet/rg': "kind: plugin\nsummary: 'Ripgrep.'\napp:\n    install: { apt: ripgrep }\n",
         });
 
         // When - the key `plugins` of a file that names it is planned

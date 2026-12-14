@@ -11,10 +11,12 @@ const bare: System = { families: [], os: 'macos', ways: [] };
 
 // value: ripgrep as the store names it: by Homebrew, apt and uv, and a script for Linux of its own.
 const ripgrep: App = {
-    from: {
+    install: {
         apt: ['ripgrep'],
         brew: 'ripgrep',
-        script: [{ creates: '~/.local/bin/rg', family: 'linux', run: 'install-rg' }],
+        script: [
+            { 'installed-if': { path: '~/.local/bin/rg' }, family: 'linux', run: 'install-rg' },
+        ],
         uv: 'ripgrep',
     },
 };
@@ -46,7 +48,7 @@ describe('resolve', () => {
         ],
         [
             'a script is always on the machine, so it wins over a manager the plan would bring',
-            { from: { bun: 'x', script: [{ creates: '~/x', run: 'x' }] } },
+            { install: { bun: 'x', script: [{ 'installed-if': { path: '~/x' }, run: 'x' }] } },
             on(ubuntu),
             'script',
         ],
@@ -150,11 +152,11 @@ describe('resolve', () => {
         },
     );
 
-    // invariant: an item held by Bun, a manager that keeps no record, stays with Bun when `prefer:` names Homebrew:
+    // invariant: an item held by Bun, a manager that keeps no record, stays with Bun when `managers.prefer` names Homebrew:
     // the globals of Bun are what holds it (`held`), and no second copy is installed beside it.
     test('an item held by Bun stays with Bun when prefer names Homebrew', () => {
         // Given - a Mac with Homebrew and Bun, and a tool both can install, held by Bun
-        const tool: App = { from: { brew: 'tool', bun: 'tool' } };
+        const tool: App = { install: { brew: 'tool', bun: 'tool' } };
         const facts = on({ ...brewed, ways: ['brew', 'cask', 'bun'] }, { held: 'bun' });
 
         // When - it is resolved under a policy that prefers Homebrew
@@ -171,7 +173,7 @@ describe('resolve', () => {
         ['Bun present and no policy leaves Homebrew first', unruled, 'brew'],
     ])('%s', (_does, policy: Policy, wins) => {
         // Given - a Mac with Homebrew and Bun, and a tool both can install
-        const tool: App = { from: { brew: 'tool', bun: 'tool' } };
+        const tool: App = { install: { brew: 'tool', bun: 'tool' } };
 
         // When - it is resolved under the policy
         const got = chosen(tool, on({ ...brewed, ways: ['brew', 'cask', 'bun'] }), policy);
@@ -181,10 +183,10 @@ describe('resolve', () => {
     });
 
     // invariant: a manager the machine lacks that is no home manager is brought only when a file names it: under
-    // `prefer:`, `via:`, or as a plugin the plan's file names; otherwise the item is refused with each candidate and why.
+    // `managers.prefer`, `via:`, or as a plugin the plan's file names; otherwise the item is refused with each candidate and why.
     test('bun is brought only when a file names it', () => {
         // Given - an item Bun alone installs
-        const tool: App = { from: { bun: 'tool' } };
+        const tool: App = { install: { bun: 'tool' } };
 
         // When - it is resolved with no file naming Bun, with prefer naming it, and with Bun's plugin named
         const alone = chosen(tool, on(ubuntu));
@@ -193,7 +195,7 @@ describe('resolve', () => {
 
         // Then - only the two that name it bring Bun
         expect([alone, preferred, named]).toStrictEqual([
-            'plugins.no-manager: ripgrep on linux: bun: it is not on the machine, and no file names it under `prefer:` or `via:`',
+            'plugins.no-manager: ripgrep on linux: bun: it is not on the machine, and no file names it under `managers.prefer` or `via:`',
             'bun (brought)',
             'bun (brought)',
         ]);
@@ -217,32 +219,32 @@ describe('resolve', () => {
     // whole, its casks as its formulae, as `--manager brew` reads it; `cask` is the casks alone.
     test.each([
         [
-            'deny: [brew] leaves Homebrew no cask to install',
-            { from: { cask: 'zed' } },
+            'managers.deny: [brew] leaves Homebrew no cask to install',
+            { install: { cask: 'zed' } },
             { deny: ['brew'], prefer: [] },
             'plugins.no-manager: zed on macos: cask: denied',
         ],
         [
-            'deny: [cask] leaves the formula',
-            { from: { brew: 'zed', cask: 'zed' } },
+            'managers.deny: [cask] leaves the formula',
+            { install: { brew: 'zed', cask: 'zed' } },
             { deny: ['cask'], prefer: [] },
             'brew',
         ],
         [
-            'prefer: [bun, brew] orders the cask with Homebrew, after Bun',
-            { from: { bun: 'zed', cask: 'zed' } },
+            'managers.prefer: [bun, brew] orders the cask with Homebrew, after Bun',
+            { install: { bun: 'zed', cask: 'zed' } },
             { deny: [], prefer: ['bun', 'brew'] },
             'bun',
         ],
         [
-            'prefer: [brew, bun] orders the cask with Homebrew, before Bun',
-            { from: { bun: 'zed', cask: 'zed' } },
+            'managers.prefer: [brew, bun] orders the cask with Homebrew, before Bun',
+            { install: { bun: 'zed', cask: 'zed' } },
             { deny: [], prefer: ['brew', 'bun'] },
             'cask',
         ],
         [
             'via: brew keeps the cask',
-            { from: { bun: 'zed', cask: 'zed' } },
+            { install: { bun: 'zed', cask: 'zed' } },
             { deny: [], prefer: [], via: 'brew' },
             'cask',
         ],
@@ -268,10 +270,15 @@ describe('resolve', () => {
         // Given - a Mac with Homebrew, and an app held by its cask
 
         // When - it is resolved under deny: [brew]
-        const resolution = resolve('zed', { from: { cask: 'zed' } }, on(brewed, { held: 'cask' }), {
-            deny: ['brew'],
-            prefer: [],
-        });
+        const resolution = resolve(
+            'zed',
+            { install: { cask: 'zed' } },
+            on(brewed, { held: 'cask' }),
+            {
+                deny: ['brew'],
+                prefer: [],
+            },
+        );
 
         // Then - the cask keeps it, forbidden by the file's word
         expect([resolution.method.manager, resolution.moves, resolution.forbidden]).toStrictEqual([
@@ -286,21 +293,21 @@ describe('resolve', () => {
         // Given - an app Homebrew's casks alone install
 
         // When - a cask is resolved on Ubuntu
-        const got = chosen({ from: { cask: 'zed' } }, on(ubuntu));
+        const got = chosen({ install: { cask: 'zed' } }, on(ubuntu));
 
         // Then - no way for Linux
         expect(got).toBe('plugins.no-method: ripgrep on linux');
     });
 
-    // invariant: the keys of `from:` are the managers this build compiles a provider for, one list in two places held
+    // invariant: the keys of `install:` are the managers this build compiles a provider for, one list in two places held
     // equal: a key no provider owns is refused by the plugin API.
-    test('the keys of from: are the keys of the registry of providers', () => {
+    test('the keys of install: are the keys of the registry of providers', () => {
         // Given - the shape of an app as the plugin API describes it
         const app = document.describe().fields.find((field) => field.key === 'app')?.shape;
-        const from = app?.fields.find((field) => field.key === 'from')?.shape;
+        const install = app?.fields.find((field) => field.key === 'install')?.shape;
 
         // Then - its keys are the registry's
-        expect(from?.fields.map((field) => field.key).toSorted()).toStrictEqual(
+        expect(install?.fields.map((field) => field.key).toSorted()).toStrictEqual(
             [...managerKeys].toSorted(),
         );
     });

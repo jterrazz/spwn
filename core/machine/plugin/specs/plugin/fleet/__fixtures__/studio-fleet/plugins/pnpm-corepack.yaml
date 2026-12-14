@@ -5,7 +5,7 @@ provides:
 requires:
     - '@fleet/mise-toolchain'
 app:
-    from:
+    install:
         script:
             - family: linux
               run: |
@@ -17,7 +17,7 @@ app:
                   printf '#!/bin/sh\nexec corepack pnpm "$@"\n' > "$HOME/.local/bin/pnpm"
                   printf '#!/bin/sh\nexec corepack pnpx "$@"\n' > "$HOME/.local/bin/pnpx"
                   chmod 755 "$HOME/.local/bin/pnpm" "$HOME/.local/bin/pnpx"
-              creates: ~/.local/bin/pnpm
+              installed-if: { path: ~/.local/bin/pnpm }
             - os: macos
               run: |
                   set -eu
@@ -28,4 +28,4 @@ app:
                   printf '#!/bin/sh\nexec corepack pnpm "$@"\n' > "$HOME/.local/bin/pnpm"
                   printf '#!/bin/sh\nexec corepack pnpx "$@"\n' > "$HOME/.local/bin/pnpx"
                   chmod 755 "$HOME/.local/bin/pnpm" "$HOME/.local/bin/pnpx"
-              creates: ~/.local/bin/pnpm
+              installed-if: { path: ~/.local/bin/pnpm }

@@ -3,10 +3,10 @@ summary: 'Distributed version control system.'
 provides:
     - git
 app:
-    from:
+    install:
         apt:
             - git
         script:
             - os: macos
               run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
-              check: xcode-select -p
+              installed-if: { script: xcode-select -p }

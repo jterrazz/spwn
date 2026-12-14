@@ -78,7 +78,7 @@ describe('clauses', () => {
         const before = await recordOf(shelf, context, 'tool');
         root.library.set(
             'tool',
-            "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n",
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n",
         );
         const ran = root.ran.length;
 

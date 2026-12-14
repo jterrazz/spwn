@@ -8,15 +8,15 @@ const encoder = new TextEncoder();
 
 // value: a tool apt and uv can each install.
 const tool =
-    "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n        uv: tool\n";
+    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        uv: tool\n";
 
 // value: an editor Homebrew installs as a cask, and a command it installs as a formula.
-const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    from:\n        cask: zed\n";
-const jq = "kind: plugin\nsummary: 'A command.'\napp:\n    from:\n        brew: jq\n";
+const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        cask: zed\n";
+const jq = "kind: plugin\nsummary: 'A command.'\napp:\n    install:\n        brew: jq\n";
 
 // value: an editor Homebrew installs as a cask or as a formula.
 const both =
-    "kind: plugin\nsummary: 'An editor.'\napp:\n    from:\n        cask: zed\n        brew: zed\n";
+    "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        cask: zed\n        brew: zed\n";
 
 // value: a machine of the world beside the store, with the plugins given, the programs it holds, and what the file it
 // follows declares, by key; none for a machine that follows no file.
@@ -58,13 +58,13 @@ describe('typed', () => {
     afterEach(settled);
 
     // invariant: `plugins plan` and `plugins install` typed by hand on a machine that follows a Machinefile read that
-    // file's `prefer:`, `deny:` and pins, as an apply of it would; a machine that follows no file is unruled, apt first
+    // file's `managers.prefer`, `managers.deny` and pins, as an apply of it would; a machine that follows no file is unruled, apt first
     // on Ubuntu by its rank (R2).
     test.each([
         ['that follows no file, apt installs it', undefined, 'with apt'],
         ['whose file says nothing of managers, apt installs it', {}, 'with apt'],
-        ['whose file prefers uv, uv installs it', { prefer: '["uv"]' }, 'with uv'],
-        ['whose file denies apt, uv installs it', { deny: '["apt"]' }, 'with uv'],
+        ['whose file prefers uv, uv installs it', { managers: '{"prefer":["uv"]}' }, 'with uv'],
+        ['whose file denies apt, uv installs it', { managers: '{"deny":["apt"]}' }, 'with uv'],
         [
             'whose file pins the tool to uv, uv installs it',
             { plugins: '[{"name":"@fleet/tool","via":"uv"}]' },
@@ -99,7 +99,7 @@ describe('typed', () => {
     // is refused by name before anything is removed or run (R2); `--to brew` names Homebrew, whose formula a cask moves
     // to (R3).
     test.each([
-        ['denies brew', { deny: '["brew"]' }, 'the file denies brew'],
+        ['denies brew', { managers: '{"deny":["brew"]}' }, 'the file denies brew'],
         [
             'pins the editor to its cask',
             { plugins: '[{"name":"@fleet/zed","via":"cask"}]' },
@@ -148,7 +148,7 @@ describe('typed', () => {
     test('an update of a tool apt holds, on a machine whose file denies apt, is refused and runs no upgrade', async () => {
         // Given - an Ubuntu whose apt installed the tool, and a file that denies apt
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool'], {
-            deny: '["apt"]',
+            managers: '{"deny":["apt"]}',
         });
         laid(dev, '@fleet/tool', { name: 'tool', raw: tool, way: 'apt' });
         const before = dev.ran.length;
@@ -173,12 +173,12 @@ describe('typed', () => {
         ).toStrictEqual([]);
     });
 
-    // invariant: `deny: [brew]` in the file names Homebrew whole, its casks as its formulae, as `--manager brew` does
+    // invariant: `managers.deny: [brew]` in the file names Homebrew whole, its casks as its formulae, as `--manager brew` does
     // (`covers`): a move never installs a cask under it, and an update never upgrades a cask under it (R2, R3).
     test('on a Mac whose file denies brew, a move of a formula to its cask is refused, and Homebrew runs nothing', async () => {
         // Given - a Mac whose Homebrew installed the editor as a formula, its file denying brew
         const mac = world('bare macos', { '@fleet/zed': both }, ['brew', 'formula:zed'], {
-            deny: '["brew"]',
+            managers: '{"deny":["brew"]}',
         });
         laid(mac, '@fleet/zed', { name: 'zed', raw: both, way: 'brew' });
         const before = mac.ran.length;
@@ -210,7 +210,7 @@ describe('typed', () => {
     test('on a Mac whose file denies brew, an update of a cask record is refused by the word brew', async () => {
         // Given - a Mac whose Homebrew installed the editor as a cask, its file denying brew
         const mac = world('bare macos', { '@fleet/zed': zed }, ['brew', 'cask:zed'], {
-            deny: '["brew"]',
+            managers: '{"deny":["brew"]}',
         });
         laid(mac, '@fleet/zed', { name: 'zed', raw: zed, way: 'cask' });
         const before = mac.ran.length;
@@ -235,7 +235,7 @@ describe('typed', () => {
         ).toStrictEqual([]);
     });
 
-    // invariant: `--manager` names a manager, and covers every key of `from:` the plugin that brings it answers to:
+    // invariant: `--manager` names a manager, and covers every key of `install:` the plugin that brings it answers to:
     // `brew`, Homebrew's, is its formulae and its casks; `cask` is the casks alone (R3).
     test.each([
         ['brew', ['--cask zed', '--formula jq']],

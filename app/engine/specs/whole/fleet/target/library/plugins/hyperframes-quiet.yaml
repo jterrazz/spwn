@@ -4,9 +4,12 @@ requires:
     - '@spwn/hyperframes'
     - '@spwn/jq'
 app:
-    from:
+    install:
         script:
-            check: 'PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"; [ "$(hyperframes telemetry status --json | jq -r .enabled)" = false ]'
+            installed-if:
+                {
+                    script: 'PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"; [ "$(hyperframes telemetry status --json | jq -r .enabled)" = false ]',
+                }
             run: |
                 set -eu
                 PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"

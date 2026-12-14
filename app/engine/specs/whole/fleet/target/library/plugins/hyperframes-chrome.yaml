@@ -3,9 +3,9 @@ summary: "The Chrome HyperFrames renders in: its chrome-headless-shell, the buil
 requires:
     - '@spwn/hyperframes'
 app:
-    from:
+    install:
         script:
-            creates: ~/.cache/hyperframes/chrome
+            installed-if: { path: ~/.cache/hyperframes/chrome }
             run: |
                 set -eu
                 PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"

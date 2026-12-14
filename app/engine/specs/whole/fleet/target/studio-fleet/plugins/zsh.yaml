@@ -1,7 +1,0 @@
-kind: plugin
-summary: 'zsh, the shell the gate scripts of a bench are written for (`#!/bin/zsh`), from apt.'
-provides:
-    - zsh
-app:
-    from:
-        apt: [zsh]

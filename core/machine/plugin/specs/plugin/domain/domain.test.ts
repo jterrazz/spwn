@@ -41,7 +41,7 @@ function said(run: () => unknown): readonly [unknown, string] {
 const ubuntu: System = { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] };
 const mac: System = { families: [], os: 'macos', ways: [] };
 const brewing: System = { families: [], os: 'macos', ways: ['brew', 'cask'] };
-const tool: App = { from: { apt: ['tool', 'tool-data'], cask: 'tool' } };
+const tool: App = { install: { apt: ['tool', 'tool-data'], cask: 'tool' } };
 
 describe('domain', () => {
     afterEach(settled);
@@ -96,11 +96,11 @@ describe('domain', () => {
         const onUbuntu = resolve('tool', tool, { named: [], system: ubuntu }, unruled).method;
         const onMac = resolve('tool', tool, { named: [], system: brewing }, unruled).method;
         const none = said(() =>
-            resolve('tool', { from: { cask: 'tool' } }, { named: [], system: ubuntu }, unruled),
+            resolve('tool', { install: { cask: 'tool' } }, { named: [], system: ubuntu }, unruled),
         );
         const any = resolve(
             'tool',
-            { from: { script: [{ creates: '~/x', run: 'x' }] } },
+            { install: { script: [{ 'installed-if': { path: '~/x' }, run: 'x' }] } },
             { named: [], system: ubuntu },
             unruled,
         ).method;
@@ -121,7 +121,7 @@ describe('domain', () => {
             [
                 '@spwn/homebrew',
                 {
-                    app: { present: { command: 'brew' } },
+                    app: { 'installed-if': { command: 'brew' } },
                     internal: false,
                     manager: { keys: ['cask'] },
                     summary: 'brew',
@@ -130,7 +130,7 @@ describe('domain', () => {
             [
                 '@spwn/bun',
                 {
-                    app: { present: { command: 'bun' } },
+                    app: { 'installed-if': { command: 'bun' } },
                     internal: false,
                     manager: { keys: ['bun'] },
                     summary: 'bun',
@@ -156,7 +156,7 @@ describe('domain', () => {
             [
                 '@spwn/homebrew',
                 {
-                    app: { present: { command: 'brew' } },
+                    app: { 'installed-if': { command: 'brew' } },
                     internal: false,
                     manager: { keys: ['cask', 'brew'] },
                     summary: 'brew',
@@ -165,7 +165,7 @@ describe('domain', () => {
             [
                 '@spwn/casks',
                 {
-                    app: { present: { command: 'casks' } },
+                    app: { 'installed-if': { command: 'casks' } },
                     internal: false,
                     manager: { keys: ['cask'] },
                     summary: 'casks',
@@ -174,7 +174,7 @@ describe('domain', () => {
         ]);
         const jq = resolve(
             'jq',
-            { from: { brew: 'jq' } },
+            { install: { brew: 'jq' } },
             { named: [], system: mac },
             unruled,
         ).method;
@@ -195,7 +195,7 @@ describe('domain', () => {
             [
                 '@spwn/bun',
                 {
-                    app: { present: { command: 'bun' } },
+                    app: { 'installed-if': { command: 'bun' } },
                     internal: false,
                     manager: { keys: ['bun'] },
                     summary: 'bun',
@@ -204,7 +204,7 @@ describe('domain', () => {
             [
                 '@fleet/bun-pinned',
                 {
-                    app: { present: { command: 'bun' } },
+                    app: { 'installed-if': { command: 'bun' } },
                     internal: false,
                     manager: { keys: ['bun'] },
                     summary: 'pinned',
@@ -213,7 +213,7 @@ describe('domain', () => {
         ]);
         const byBun = resolve(
             'tool',
-            { from: { bun: 'tool' } },
+            { install: { bun: 'tool' } },
             { named: [], system: ubuntu },
             { deny: [], prefer: ['bun'] },
         ).method;
@@ -292,7 +292,7 @@ describe('domain', () => {
         },
     );
 
-    // invariant: a step is an admin step when its app or its script says `needs: sudo`, or when its manager installs
+    // invariant: a step is an admin step when its app or its script says `sudo: true`, or when its manager installs
     // as root, as apt does, whatever the manifest says; Homebrew, Bun, uv and a script that says nothing run as the user.
     test.each([
         ['apt, with no need said', {}, { manager: 'apt' }, true],
@@ -300,10 +300,10 @@ describe('domain', () => {
         ['Bun', {}, { manager: 'bun' }, false],
         ['uv', {}, { manager: 'uv' }, false],
         ['a script that says nothing', {}, { manager: 'script' }, false],
-        ['a script that needs sudo', {}, { manager: 'script', needs: ['sudo'] as const }, true],
+        ['a script that runs as an administrator', {}, { manager: 'script', sudo: true }, true],
         [
-            'a script of an app that needs sudo',
-            { needs: ['sudo'] as const },
+            'a script of an app that runs as an administrator',
+            { sudo: true },
             { manager: 'script' },
             true,
         ],

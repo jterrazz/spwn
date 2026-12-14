@@ -1,8 +1,0 @@
-kind: pack
-summary: 'His configurations, each a plain file of his repo: zsh, the starship prompt, git, the ssh stanza, and a quiet login.'
-plugins:
-    - '@fleet/zsh-config'
-    - '@fleet/starship-config'
-    - '@fleet/git-config'
-    - '@fleet/ssh-config'
-    - '@spwn/hushlogin'

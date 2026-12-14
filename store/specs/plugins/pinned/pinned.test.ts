@@ -13,7 +13,7 @@ type Method = {
 };
 
 // value: what the spec reads of a plugin: the scripts of its app.
-type Read = { readonly app?: { readonly from?: { readonly script?: readonly Method[] } } };
+type Read = { readonly app?: { readonly install?: { readonly script?: readonly Method[] } } };
 
 // value: an address a script fetches over https, up to the first space or quote.
 const address = /https:\/\/[^\s"'`)]+/gu;
@@ -108,7 +108,7 @@ function unpinned(name: string, text: string): readonly string[] {
     if (!isRead(parsed)) {
         return [`${name} holds no map of keys`];
     }
-    return (parsed.app?.from?.script ?? []).flatMap((method) => refusalsOfMethod(name, method));
+    return (parsed.app?.install?.script ?? []).flatMap((method) => refusalsOfMethod(name, method));
 }
 
 // value: every plugin of the store, by its name, and the text of its manifest.
@@ -126,7 +126,7 @@ function store(): ReadonlyMap<string, string> {
 
 // value: a manifest of the proofs whose one way is the script given, on the system given.
 function manifestOf(system: string, script: string): string {
-    return `kind: plugin\nsummary: 'A proof.'\napp:\n    from:\n        script:\n            - ${system}\n              creates: ~/.it\n${script}`;
+    return `kind: plugin\nsummary: 'A proof.'\napp:\n    install:\n        script:\n            - ${system}\n              installed-if: { path: ~/.it }\n${script}`;
 }
 
 // value: a body that pins the archive of each Linux architecture and checks its sum before it writes anything.
@@ -218,7 +218,7 @@ describe('pinned', () => {
         ],
         [
             'an architecture left unpinned',
-            manifestOf('needs: []', pinnedBody),
+            manifestOf('sudo: false', pinnedBody),
             ['proof: it pins no archive for macOS on arm64'],
         ],
         [

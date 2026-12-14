@@ -30,7 +30,7 @@ export class Step {
         return new Step({ does, run, unknown: why });
     }
 
-    // value: the same step, claiming to run as root: a claim the manifest's `needs: sudo` or an admin plan holds.
+    // value: the same step, claiming to run as root: a claim the manifest's `sudo: true` or an admin plan holds.
     asRoot(): Step {
         return new Step({ ...this.#said, root: true });
     }

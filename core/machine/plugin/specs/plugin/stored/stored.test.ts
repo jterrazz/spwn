@@ -194,9 +194,9 @@ describe('stored', () => {
         ]);
     });
 
-    // invariant: a manager is one word on the command line and in a file: the keys of `from:` the store's manager
+    // invariant: a manager is one word on the command line and in a file: the keys of `install:` the store's manager
     // plugins answer to (`manager: { keys }`, read by `--manager` and `--to`) are the keys a policy word covers
-    // (`covers`, read by `prefer:`, `deny:` and `via:`), so `brew` never means less in his file than on the line.
+    // (`covers`, read by `managers.prefer`, `managers.deny` and `via:`), so `brew` never means less in his file than on the line.
     test.each([
         ['homebrew', 'brew'],
         ['bun', 'bun'],

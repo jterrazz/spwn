@@ -5,18 +5,32 @@ import { wire } from '../../../../kernel/schema/schema.ts';
 import { plain } from '../domain/tools.ts';
 import type { Policies } from './resolving.ts';
 
-// value: the keys of a Machinefile that say the chain's policy over managers, by their names.
-export const preferKey = 'prefer';
-export const denyKey = 'deny';
+// value: the key of a Machinefile that says the chain's policy over managers (ADR-030), the two keys it replaced,
+// refused with the words of the new one, and the key of its accounts.
+export const managersKey = 'managers';
+export const retiredPolicy: readonly string[] = ['prefer', 'deny'];
 export const accountsKey = 'accounts';
+
+// value: the refusal of a key of the policy ADR-030 moved under `managers`, by the words of the key to write instead.
+export function retiredRefusal(name: string): Error {
+    return new Error(
+        `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`,
+    );
+}
 
 // value: every manager a file may name in its policy: the nine ADR-021 names, those this build compiles a provider
 // for and those it does not yet, so a file written for the managers to come reads now, and a manager it names that
 // no provider here installs is one no plugin of this build can be resolved to.
 const managerWord = wire.words('apt', 'brew', 'bun', 'cask', 'mas', 'mise', 'pkg', 'script', 'uv');
 
-// value: the document of `prefer:` and of `deny:`: managers by their keys.
-export const managersDocument = wire.list(managerWord);
+// value: the document of `managers:`: the order of managers on this chain (`prefer`), and those never used (`deny`),
+// each by its keys.
+export const managersDocument = wire.document('Managers', {
+    deny: wire.sometimes(wire.list(managerWord)),
+    prefer: wire.sometimes(wire.list(managerWord)),
+});
+
+type Managers = { readonly prefer?: readonly string[]; readonly deny?: readonly string[] };
 
 // value: one entry of `plugins:`: a plugin by its Library name, or, for that one item, a name pinned to one manager
 // (`via`) and the version asked of it.
@@ -76,16 +90,17 @@ function accountsIn(raw: string | undefined): readonly string[] {
         : [];
 }
 
-function managersIn(raw: string | undefined): readonly string[] {
-    return raw === undefined || raw === '' || raw === 'null' ? [] : strict(raw, managersDocument);
+function managersIn(raw: string | undefined): Managers {
+    return raw === undefined || raw === '' || raw === 'null' ? {} : strict(raw, managersDocument);
 }
 
-// value: the policy the documents of a file give, each read by its key: the order of `prefer:`, the managers of
-// `deny:`, and the pin of each plugin `plugins:` pins.
+// value: the policy the documents of a file give, each read by its key: the order of `managers.prefer`, the managers
+// of `managers.deny`, and the pin of each plugin `plugins:` pins.
 export function policiesFrom(documents: (key: string) => string | undefined): Policies {
+    const managers = managersIn(documents(managersKey));
     return {
         accounts: accountsIn(documents(accountsKey)),
-        deny: managersIn(documents(denyKey)),
+        deny: managers.deny ?? [],
         pins: new Map(
             entriesIn(documents('plugins'))
                 .filter((one) => one.via !== undefined || one.version !== undefined)
@@ -97,12 +112,12 @@ export function policiesFrom(documents: (key: string) => string | undefined): Po
                     },
                 ]),
         ),
-        prefer: managersIn(documents(preferKey)),
+        prefer: managers.prefer ?? [],
     };
 }
 
 // invariant: the policy a plan of the file reads its managers by is the file's own, from its chain and nothing
-// outside it: the order of `prefer:`, the managers of `deny:`, and the pin of each plugin `plugins:` pins.
+// outside it: the order of `managers.prefer`, the managers of `managers.deny`, and the pin of each plugin `plugins:` pins.
 export function policiesOf(context: Context): Policies {
     const documents = documentsOf(context);
     return policiesFrom((key) => documents.get(key));

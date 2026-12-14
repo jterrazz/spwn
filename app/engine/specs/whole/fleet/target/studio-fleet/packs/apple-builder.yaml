@@ -1,6 +1,0 @@
-kind: pack
-summary: 'What builds for Apple beside the Xcode of the image: CocoaPods, XcodeGen, watchman.'
-plugins:
-    - '@spwn/cocoapods'
-    - '@spwn/xcodegen'
-    - '@spwn/watchman'

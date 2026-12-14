@@ -3,7 +3,7 @@ summary: 'bat, cat with syntax colors and git marks; Debian calls its command ba
 provides:
     - batcat
 app:
-    from:
+    install:
         brew: bat
         apt:
             - bat

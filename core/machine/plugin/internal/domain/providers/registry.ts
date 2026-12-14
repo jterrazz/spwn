@@ -7,8 +7,8 @@ import { pkg } from './pkg.ts';
 import { script } from './script.ts';
 import { uv } from './uv.ts';
 
-// invariant: the one registry of the managers this build compiles, each by the key `from:` names it by: a key of
-// `from:` no provider here owns is refused by the plugin API, which lists the same keys.
+// invariant: the one registry of the managers this build compiles, each by the key `install:` names it by: a key of
+// `install:` no provider here owns is refused by the plugin API, which lists the same keys.
 export const providers: ReadonlyMap<string, Provider> = new Map(
     [apt, brew, cask, bun, uv, mise, pkg, script].map((one) => [one.key, one]),
 );

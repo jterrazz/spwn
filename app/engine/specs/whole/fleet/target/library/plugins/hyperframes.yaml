@@ -8,10 +8,10 @@ requires:
     - '@spwn/fonts'
     - '@spwn/jq'
 app:
-    version: '0.10.41'
-    from:
+    install:
         mise: 'npm:hyperframes'
         bun: hyperframes
+    version: '0.10.41'
 skills:
     - name: hyperframes
       summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'

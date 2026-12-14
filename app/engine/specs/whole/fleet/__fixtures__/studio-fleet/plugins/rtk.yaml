@@ -3,7 +3,7 @@ summary: 'rtk, the token-lean shell proxy every agent of a machine calls, at the
 provides:
     - rtk
 app:
-    from:
+    install:
         script:
             - os: macos
               run: |
@@ -17,7 +17,7 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/rtk" "$HOME/.local/bin/rtk"
                   "$HOME/.local/bin/rtk" --version
-              creates: ~/.local/bin/rtk
+              installed-if: { path: ~/.local/bin/rtk }
             - family: linux
               run: |
                   set -eu
@@ -32,4 +32,4 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/rtk" "$HOME/.local/bin/rtk"
                   "$HOME/.local/bin/rtk" --version
-              creates: ~/.local/bin/rtk
+              installed-if: { path: ~/.local/bin/rtk }

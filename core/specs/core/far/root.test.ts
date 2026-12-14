@@ -85,7 +85,7 @@ const encoder = new TextEncoder();
 
 // value: the manifest of a plugin of the proofs installed on any system by the script written, as the user.
 function scripted(run: string): string {
-    return `kind: plugin\nsummary: 'A script.'\napp:\n    from:\n        script:\n            - run: '${run}'\n              creates: ~/.it\n`;
+    return `kind: plugin\nsummary: 'A script.'\napp:\n    install:\n        script:\n            - run: '${run}'\n              installed-if: { path: ~/.it }\n`;
 }
 
 // value: the words of `link.local`, a call answered at This Mac alone.

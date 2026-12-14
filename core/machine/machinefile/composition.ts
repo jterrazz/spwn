@@ -183,8 +183,9 @@ export function baked(
 
 // value: what the file a machine follows declares under one key, read through the handle of this brick on that
 // machine, which `open` answers: the file's name and the document under the key, empty when it says none; follows is
-// false for a machine that follows no file. The key is the asker's: this brick names none. The file is read as
-// `compose` reads it.
+// false for a machine that follows no file. The key is the asker's: this brick names none, and the asker says whether
+// it reads the key by its leaves (`leaves`), each from the nearest file of the chain that writes it. The file is read
+// as `compose` reads it.
 export function declared(
     project: Door,
     open: Open,
@@ -193,11 +194,13 @@ export function declared(
     context: Context,
     machine: string,
     key: string,
+    leaves?: boolean,
 ) => Promise<readonly [file: string, wanted: string, follows: boolean]> {
     const machinefiles = new Machinefiles(sourced(projectOf(project), library), [], undefined);
-    return async (context, machine, key) => {
+    return async (context, machine, key, leaves = false) => {
         const opened = await open(context, machine);
-        return await machinefiles.declared(context, opened, key);
+        const read = leaves ? { leafed: new Set([key]) } : undefined;
+        return await machinefiles.declared(context, opened, key, read);
     };
 }
 

@@ -4,5 +4,5 @@ provides:
     - psql
     - pg_dump
 app:
-    from:
+    install:
         apt: postgresql-client

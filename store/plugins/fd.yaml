@@ -3,7 +3,7 @@ summary: 'fd, the quick and friendly find; Debian calls its command fdfind.'
 provides:
     - fdfind
 app:
-    from:
+    install:
         brew: fd
         apt:
             - fd-find

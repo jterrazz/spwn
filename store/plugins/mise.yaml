@@ -3,7 +3,7 @@ summary: 'mise, the one manager of the versions of every language, in the home: 
 provides:
     - mise
 app:
-    from:
+    install:
         script:
             - family: linux
               run: |
@@ -21,7 +21,7 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/mise/bin/mise" "$HOME/.local/bin/mise"
                   "$HOME/.local/bin/mise" --version
-              creates: ~/.local/bin/mise
+              installed-if: { path: ~/.local/bin/mise }
             - os: macos
               run: |
                   set -eu
@@ -37,7 +37,7 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/mise/bin/mise" "$HOME/.local/bin/mise"
                   "$HOME/.local/bin/mise" --version
-              creates: ~/.local/bin/mise
+              installed-if: { path: ~/.local/bin/mise }
 manager:
     keys:
         - mise

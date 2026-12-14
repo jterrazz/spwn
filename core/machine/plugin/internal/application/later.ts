@@ -36,7 +36,7 @@ export async function accountOf(
     machine: Machine,
     method: Method,
 ): Promise<string | undefined> {
-    if (way(method) !== 'pkg' || method.pkg?.user !== true) {
+    if (way(method) !== 'pkg' || method.pkg?.homebrew !== true) {
         return undefined;
     }
     const ran = await machine.run(context, '/usr/bin/id', '-un').catch(() => undefined);

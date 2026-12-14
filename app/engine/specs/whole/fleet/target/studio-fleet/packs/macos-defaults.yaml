@@ -1,5 +1,0 @@
-kind: pack
-summary: 'Only what his old setup set on a Mac: the Dock, and Spotlight kept out of ~/Developer.'
-plugins:
-    - '@spwn/dock'
-    - '@spwn/spotlight-exclude'

@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
-import type { App, Manifest, Present } from '../../../../plugin/manifest.ts';
+import type { App, InstalledIf, Manifest } from '../../../../plugin/manifest.ts';
 import { noManager, noMethod } from '../../contract/modes.ts';
 import { always, entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
@@ -9,7 +9,7 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, presentOn, seenBy } from './held.ts';
+import { handHeld, installedOn, seenBy } from './held.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -129,14 +129,14 @@ async function heldBy(
         readonly recorded: string | undefined;
         readonly ways: readonly Method[];
         readonly found: readonly string[];
-        readonly present: Present | undefined;
+        readonly sign: InstalledIf | undefined;
     },
     given: Resolving,
 ): Promise<{ readonly held?: string | undefined; readonly seen: boolean }> {
     const held = item.recorded ?? (await globallyHeld(context, item.ways, item.found, given));
     return {
         held,
-        seen: held === undefined && (await seenBy(context, item.present, given.machine)),
+        seen: held === undefined && (await seenBy(context, item.sign, given.machine)),
     };
 }
 
@@ -208,9 +208,9 @@ async function sticky(
 
 // invariant: the managers of an item are read off the machine before it is resolved, and the plugins its plan names are
 // read for the managers they bring only when the resolution would bring one or refuse, so the verdict never depends on
-// the order the plugins are read in. An app that says how it is seen (`present:`) and that no record and no manager's
-// globals hold plans no step and requires nothing where it is seen, whatever its `from:` names, so an app installed by
-// hand is never installed a second time (ADR-021); not seen, it is resolved by its `from:`, kept by the system's
+// the order the plugins are read in. An app that says how it is seen (`installed-if:`) and that no record and no manager's
+// globals hold plans no step and requires nothing where it is seen, whatever its `install:` names, so an app installed by
+// hand is never installed a second time (ADR-021); not seen, it is resolved by its `install:`, kept by the system's
 // manager whose own list holds it (`handHeld`), and with none for the system it is refused, since no manager of this
 // build installs it.
 async function resolved(
@@ -221,19 +221,19 @@ async function resolved(
 ): Promise<Resolved> {
     const app = manifest.app ?? {};
     const ways = entries(app).filter((each) => fits(each, given.system));
-    const { present } = app;
+    const sign = app['installed-if'];
     const recorded = given.recorded.get(name);
-    if (ways.length === 0 && present !== undefined) {
-        if (await presentOn(context, present, given.machine)) {
+    if (ways.length === 0 && sign !== undefined) {
+        if (await installedOn(context, sign, given.machine)) {
             return { method: undefined, seen: true };
         }
         throw noMethod.of(
-            `${name} on ${given.system.os}: it is not on the machine, and it says only how it is seen (\`present:\`): no way of its \`from:\` installs it there`,
+            `${name} on ${given.system.os}: it is not on the machine, and it says only how it is seen (\`installed-if:\`): no way of its \`install:\` installs it there`,
         );
     }
     const found = await detected(context, ways, given);
     const system = { ...given.system, ways: [...given.system.ways, ...found] };
-    const { held, seen } = await heldBy(context, { found, present, recorded, ways }, given);
+    const { held, seen } = await heldBy(context, { found, recorded, sign, ways }, given);
     if (seen) {
         return { method: undefined, seen: true };
     }

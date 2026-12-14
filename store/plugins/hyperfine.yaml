@@ -3,7 +3,7 @@ summary: 'hyperfine, the benchmark of command lines.'
 provides:
     - hyperfine
 app:
-    from:
+    install:
         brew: hyperfine
         apt:
             - hyperfine

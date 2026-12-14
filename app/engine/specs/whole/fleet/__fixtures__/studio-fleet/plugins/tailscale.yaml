@@ -3,5 +3,5 @@ summary: 'Tailscale, the private network every Mac of the fleet reaches the othe
 app:
     bundle: Tailscale
     updates: self
-    from:
+    install:
         cask: tailscale-app
