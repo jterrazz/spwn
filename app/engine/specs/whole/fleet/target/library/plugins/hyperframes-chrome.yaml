@@ -1,0 +1,13 @@
+kind: plugin
+summary: "The Chrome HyperFrames renders in: its chrome-headless-shell, the build this release of HyperFrames asks for, fetched once into ~/.cache/hyperframes/chrome by HyperFrames' own command."
+requires:
+    - '@spwn/hyperframes'
+app:
+    from:
+        script:
+            creates: ~/.cache/hyperframes/chrome
+            run: |
+                set -eu
+                PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"
+                HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 hyperframes browser ensure
+                HYPERFRAMES_NO_TELEMETRY=1 hyperframes browser path

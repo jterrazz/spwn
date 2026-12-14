@@ -1,37 +1,12 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { endedWithin, homed, inTree, unmade } from '../../__setup__/homes.ts';
+import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
 import { cloned, doesOf, openedOver, said, started } from './fleet.ts';
 import type { Said } from './fleet.ts';
-
-// value: the owner's target fleet, the setup college's part 4 written whole, which no test of the green suite reads:
-// what refuses it is the backlog of the setup lots, red on purpose until they land.
-const target = join(import.meta.dir, '../target/studio-fleet');
-
-// value: the Library name of every file of the target fleet, by its folder.
-function namesIn(folder: string): readonly string[] {
-    return readdirSync(join(target, folder))
-        .filter((file) => file.endsWith('.yaml'))
-        .map((file) => `@fleet/${file.slice(0, -'.yaml'.length)}`);
-}
-
-// value: the Machinefiles of the target each fake system plans: the Macs and the macOS VMs on the fake macOS, the
-// Linux VMs on the fake Ubuntu; `base` on both.
-const planned: Readonly<Record<'linux' | 'macos', readonly string[]>> = {
-    linux: ['base', 'linux-dev', 'agent', 'bench', 'development-linux', 'development-linux-mini'],
-    macos: [
-        'base',
-        'host',
-        'workstation',
-        'jterrazz-macbook-pro',
-        'jterrazz-mac-mini',
-        'macos-build',
-        'macos-bench',
-        'development-macos',
-    ],
-};
+import { committed, folders, namesIn, probesOf, served, targets } from './targets.ts';
+import type { Target } from './targets.ts';
 
 // value: what a refused run said, on one line per line it printed, its streams together.
 function refusal(ran: Said): string {
@@ -52,15 +27,17 @@ function told(system: string, words: readonly string[], ran: Said): void {
     process.stdout.write(`${line}\texit ${String(ran.exit)}\n        ${refusal(ran)}\n`);
 }
 
-// value: what the build refuses and the target keeps: a top-level key of a Machinefile, a word under one, or a
-// plugin a pack or a Machinefile names that no source holds.
+// value: what the build refuses and the target keeps: a top-level key of a Machinefile, a word under one, a plugin a
+// pack or a Machinefile names that no source holds, or the pins of the entries of `plugins`.
 type Peel =
     | { readonly kind: 'key'; readonly key: string; readonly under: string }
-    | { readonly kind: 'names'; readonly names: readonly string[] };
+    | { readonly kind: 'names'; readonly names: readonly string[] }
+    | { readonly kind: 'pins' };
 
 // value: the readers of a refusal, each the peel one kind of refusal names, tried in their order: a top-level key
-// nothing owns, a word of `vm` the build retired, a plugin no source holds or with no way for the system, a plugin
-// that does not fit the plugin API under `packs` or `plugins`, and last the key whose owner refused what it declares.
+// nothing owns, a word of `vm` the build retired, a plugin no source holds or with no way for the system, an entry of
+// `plugins` written with its pin, a plugin that does not fit the plugin API under `packs` or `plugins`, and last the
+// key whose owner refused what it declares.
 const readers: readonly ((text: string) => Peel | undefined)[] = [
     (text) => {
         const key = /nothing in this build owns that key[^\n]*: (?<key>[\w-]+)\n/u.exec(text)
@@ -78,6 +55,10 @@ const readers: readonly ((text: string) => Peel | undefined)[] = [
                 ?.name;
         return name === undefined ? undefined : { kind: 'names', names: [name] };
     },
+    (text) =>
+        /under it: plugins: json: the document holds a document, not a text/u.test(text)
+            ? { kind: 'pins' }
+            : undefined,
     (text) => {
         const name =
             /under it: (?:packs|plugins): [^\n]*does not fit the plugin API[^@]*: (?<name>@[\w/-]+):/u.exec(
@@ -116,15 +97,8 @@ function missingIn(validated: readonly Said[]): readonly string[] {
     return [...new Set(names)].toSorted();
 }
 
-// value: the text of a file with a peel taken out: the lines that name a plugin peeled, or a key and its value, at the
-// top level or under the top-level key named.
-function without(text: string, peel: Peel): string {
-    if (peel.kind === 'names') {
-        return text
-            .split('\n')
-            .filter((line) => !peel.names.some((name) => line.trim() === `- '${name}'`))
-            .join('\n');
-    }
+// value: the text of a file with a key and its value taken out, at the top level or under the top-level key named.
+function withoutKey(text: string, peel: Extract<Peel, { kind: 'key' }>): string {
     const indent = peel.under === '' ? '' : '    ';
     const kept: string[] = [];
     let inside = false;
@@ -147,10 +121,36 @@ function without(text: string, peel: Peel): string {
     return kept.join('\n');
 }
 
+// value: the text of a file with a peel taken out: the lines that name a plugin peeled, an entry's pin with its name
+// kept, or a key and its value.
+function without(text: string, peel: Peel): string {
+    if (peel.kind === 'pins') {
+        return text.replaceAll(
+            /^(?<lead> {4}- )\{ name: (?<name>'[^']+')[^}\n]*\}$/gmu,
+            '$<lead>$<name>',
+        );
+    }
+    if (peel.kind === 'names') {
+        return text
+            .split('\n')
+            .filter((line) => !peel.names.some((name) => line.trim() === `- '${name}'`))
+            .join('\n');
+    }
+    return withoutKey(text, peel);
+}
+
+// value: a target as one engine judges it: on which fake system, through which home, from which clone.
+type Judging = {
+    readonly clone: string;
+    readonly place: Place;
+    readonly system: string;
+    readonly target: Target;
+};
+
 // invariant: what the build refuses is taken out of every Machinefile and pack of the clone, by a commit of its
 // owner, and the source updated to it, so the next refusal behind it shows; each peel is printed, a line of the
 // backlog, never a repair of the target, whose fixture keeps every word.
-function peeled(system: string, place: Place, clone: string, given: Peel): void {
+function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     const emptied: string[] = [];
     if (given.kind === 'names') {
         const packs = join(clone, 'packs');
@@ -160,7 +160,7 @@ function peeled(system: string, place: Place, clone: string, given: Peel): void 
             if (text.includes("    - '")) {
                 writeFileSync(path, text);
             } else {
-                emptied.push(`@fleet/${file.slice(0, -'.yaml'.length)}`);
+                emptied.push(`@${target.source}/${file.slice(0, -'.yaml'.length)}`);
             }
         }
     }
@@ -171,71 +171,62 @@ function peeled(system: string, place: Place, clone: string, given: Peel): void 
         const path = join(machinefiles, file);
         writeFileSync(path, without(readFileSync(path, 'utf8'), peel));
     }
-    for (const args of [
-        ['add', '-A'],
-        [
-            '-c',
-            'user.name=a',
-            '-c',
-            'user.email=a@a',
-            'commit',
-            '-q',
-            '--allow-empty',
-            '-m',
-            'peel',
-        ],
-    ]) {
-        inTree(
-            ['/bin/sh', '-c', 'umask 022 && exec /usr/bin/git "$@"', 'git', '-C', clone, ...args],
-            {
-                HOME: join(clone, '..', '..'),
-                PATH: '/usr/bin:/bin',
-            },
-        );
-    }
+    committed(clone, 'peel');
     const what =
         peel.kind === 'names'
             ? `${String(peel.names.length)} plugins taken out of every pack and Machinefile: ${peel.names.join(' ')}`
-            : peel.under === ''
-              ? peel.key
-              : `${peel.under}.${peel.key}`;
+            : peel.kind === 'pins'
+              ? 'the pins of the entries of plugins, their names kept'
+              : peel.under === ''
+                ? peel.key
+                : `${peel.under}.${peel.key}`;
     process.stdout.write(`${system}\tpeeled, to read what it hid: ${what}\n`);
-    told(system, ['sources', 'update', 'fleet'], said(place, ['sources', 'update', 'fleet']));
+    const update = ['sources', 'update', target.source];
+    told(system, update, said(place, update));
 }
 
-async function judged(system: 'linux' | 'macos'): Promise<void> {
+async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> {
     const { engine, place } = await openedOver(system);
     const made = await started(place);
     process.stdout.write(`${system}\tmachine dev made and started: ${String(made)}\n`);
-    const clone = cloned(homed(), target);
+    const clone = cloned(homed(), target.folder);
+    served(target, clone);
     const ask = (words: readonly string[]): Said => {
         const ran = said(place, words);
         told(system, words, ran);
         return ran;
     };
-    ask(['sources', 'add', 'fleet', '--clone', clone]);
-    const validated = [...namesIn('machinefiles'), ...namesIn('packs'), ...namesIn('plugins')].map(
-        (name) => ask(['library', 'validate', name]),
-    );
+    ask(['sources', 'add', target.source, '--clone', clone]);
+    const validated = folders
+        .flatMap((folder) => namesIn(target, folder))
+        .map((name) => ask(['library', 'validate', name]));
     const missing = missingIn(validated);
     if (missing.length > 0) {
-        peeled(system, place, clone, { kind: 'names', names: missing });
+        peeled({ clone, place, system, target }, { kind: 'names', names: missing });
     }
-    for (const name of planned[system]) {
-        ask(['machinefile', 'validate', `@fleet/${name}`, '--on', 'dev']);
+    for (const probe of probesOf(target)) {
+        const file = `@${target.source}/${probe}`;
+        if (ask(['machinefile', 'follow', file, '--on', 'dev']).exit === 0) {
+            ask(['machinefile', 'plan', '--on', 'dev']);
+            ask(['machinefile', 'unfollow', '--on', 'dev', '--yes']);
+        }
+    }
+    for (const name of target.planned[system]) {
+        const file = `@${target.source}/${name}`;
+        ask(['machinefile', 'validate', file, '--on', 'dev']);
         for (let round = 0; round < 40; round += 1) {
-            const followed = ask(['machinefile', 'follow', `@fleet/${name}`, '--on', 'dev']);
+            const followed = ask(['machinefile', 'follow', file, '--on', 'dev']);
             const ran =
                 followed.exit === 0 ? ask(['machinefile', 'plan', '--on', 'dev']) : followed;
             const peel = ran.exit === 0 ? undefined : refusedWord(ran);
             if (peel === undefined) {
                 break;
             }
-            peeled(system, place, clone, peel);
+            peeled({ clone, place, system, target }, peel);
         }
         const steps = doesOf(said(place, ['machinefile', 'plan', '--on', 'dev', '--json']).stdout);
         process.stdout.write(
-            `${system}\t@fleet/${name} plans ${String(steps.length)} steps once peeled\n`,
+            `${system}\t${file} plans ${String(steps.length)} steps once peeled\n`,
         );
         ask(['machinefile', 'plan', '--on', 'dev', '--phase', 'image']);
         ask(['machinefile', 'unfollow', '--on', 'dev', '--yes']);
@@ -244,10 +235,12 @@ async function judged(system: 'linux' | 'macos'): Promise<void> {
     process.stdout.write(`${system}\tengine ended: ${String(await endedWithin(engine))}\n`);
 }
 
-// invariant: the target is judged on the fake Ubuntu then the fake macOS, each in an engine and a home of its own,
-// removed after; the run ends 1 while anything refuses it.
-await judged('linux');
-await judged('macos');
+// invariant: a target is judged on the fake Ubuntu then the fake macOS, each in an engine and a home of its own,
+// removed after: the fleet bare, the Library's jobs when the first argument says `library`; the run ends 1 while
+// anything refuses it.
+const target = process.argv[2] === 'library' ? targets.library : targets.fleet;
+await judged(target, 'linux');
+await judged(target, 'macos');
 await unmade();
 process.stdout.write(`refused: ${String(refused)}\n`);
 process.exitCode = refused === 0 ? 0 : 1;

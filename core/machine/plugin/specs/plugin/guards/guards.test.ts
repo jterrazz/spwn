@@ -17,6 +17,7 @@ import {
     simulates,
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
+import { homeless } from '../__setup__/home.adapter.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -61,6 +62,17 @@ const outside =
 
 const unlit = 'echo fine\n';
 
+// value: the `mcpServers` files the evil plugin keeps, by the path its file names each by.
+const evilServers: Readonly<Record<string, string>> = {
+    'control.json': String.raw`{"mcpServers":{"lore":{"command":"npx","args":["lore@1.0.0","a\u0007b"]}}}`,
+    'moving.json': '{"mcpServers":{"lore":{"command":"npx","args":["-y","lore@latest"]}}}',
+    'plain.json': '{"mcpServers":{"hub":{"type":"http","url":"http://hub.example/mcp"}}}',
+    'twice.json':
+        '{"mcpServers":{"lore":{"command":"npx","args":["lore@1.0.0"]},"lore":{"command":"npx","args":["lore@1.0.0"]}}}',
+    'valued.json':
+        '{"mcpServers":{"lore":{"command":"npx","args":["lore@1.0.0"],"env":{"TOKEN":"s3cret"}}}}',
+};
+
 describe('guards', () => {
     afterEach(settled);
 
@@ -82,8 +94,48 @@ describe('guards', () => {
         ],
         [
             'a skill taken from a repository that climbs',
-            `skills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: ../..\n${app}`,
+            `skills:\n    - name: lore\n      summary: 'Lore.'\n      repo: ../..\n      path: lore\n      ref: 0123456789abcdef0123456789abcdef01234567\n${app}`,
             'plugins.unfit: evil: its skill lore is taken from "../..", which is no repository: write it as `owner/name`, neither of them `.` or `..`',
+        ],
+        [
+            'a skill taken from a folder that climbs',
+            `skills:\n    - name: lore\n      summary: 'Lore.'\n      repo: someone/lore\n      path: skills/../../etc\n      ref: 0123456789abcdef0123456789abcdef01234567\n${app}`,
+            'plugins.unfit: evil: its skill lore is taken from the folder "skills/../../etc", which climbs: a folder of the repository is named from its root, with no `.` or `..`',
+        ],
+        [
+            'an MCP server started with a control letter',
+            `mcp:\n    from: control.json\n${app}`,
+            'plugins.unfit: evil: its server lore is started with a word that holds a control letter',
+        ],
+        [
+            'an MCP server given a value where a variable is',
+            `mcp:\n    from: valued.json\n    accounts:\n        TOKEN: one\n${app}`,
+            `plugins.unfit: evil: the variable TOKEN of its server lore is given "s3cret": a variable is handed under its own name, \`TOKEN: \${TOKEN}\`, never as a value; its account for TOKEN is given to no \${TOKEN} of "valued.json"`,
+        ],
+        [
+            'an MCP server named twice',
+            `mcp:\n    from: twice.json\n${app}`,
+            'plugins.unfit: evil: its MCP servers\' file "twice.json" is refused: it names the server lore twice: a plugin gives a server once',
+        ],
+        [
+            'an MCP server at no exact version',
+            `mcp:\n    from: moving.json\n${app}`,
+            'plugins.unfit: evil: its server lore is started by "npx" with "lore@latest": a server is started by `npx` or `uvx`, its package first at its exact version, as `@scope/name@1.2.3`',
+        ],
+        [
+            "an MCP servers' file the store does not hold",
+            `mcp:\n    from: absent.json\n${app}`,
+            'plugins.unfit: evil: its MCP servers\' file "absent.json" is not read from the store\'s folder, so what it puts on a machine cannot be consented to',
+        ],
+        [
+            'an MCP server reached over plain http',
+            `mcp:\n    from: plain.json\n${app}`,
+            'plugins.unfit: evil: its server hub is reached at "http://hub.example/mcp", which is no address of https',
+        ],
+        [
+            "an MCP servers' file that climbs out of the store",
+            `mcp:\n    from: ../../etc/mcp.json\n${app}`,
+            'plugins.unfit: evil: its MCP servers\' file is taken from "../../etc/mcp.json", which is no path inside the store\'s folder: a file is taken by a path relative to it that climbs nowhere',
         ],
         [
             'a script fetched from a file of the machine',
@@ -95,6 +147,9 @@ describe('guards', () => {
         async (_what, manifest, sentence) => {
             // Given - dev, and a plugin whose manifest names a place a plugin may not reach
             const { dev, root, shelf } = bench();
+            for (const [from, servers] of Object.entries(evilServers)) {
+                root.files.set(`evil/${from}`, servers);
+            }
             root.library.set('evil', `kind: plugin\nsummary: 'Evil.'\n${manifest}`);
 
             // When - it is installed on the owner's word
@@ -117,7 +172,7 @@ describe('guards', () => {
         root.files.set('fine/theme', '{}');
         root.library.set(
             'fine',
-            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: vercel-labs/agent-browser\napp:\n    from:\n        script:\n            - url: https://bun.sh/install\n              creates: ~/.it\n",
+            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      repo: vercel-labs/agent-browser\n      path: skills/agent-browser\n      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e\napp:\n    from:\n        script:\n            - url: https://bun.sh/install\n              creates: ~/.it\n",
         );
         dev.answer(
             unlit,
@@ -311,7 +366,7 @@ describe('guards', () => {
             plugins: async () => await Promise.resolve(['bunned']),
             shelf: new Shelf(),
         });
-        const mac = newMachine(thisMac, part)
+        const mac = homeless(newMachine(thisMac, part))
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
             .answer('1.4.5\n', 0, 'bun', '--version')

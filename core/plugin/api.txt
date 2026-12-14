@@ -1,4 +1,4 @@
-api: 11
+api: 12
 
 face core/plugin/plugin.ts
     Effect  core/plugin/plugin.ts
@@ -13,10 +13,13 @@ face core/plugin/manifest.ts
     From  core/plugin/app.ts
     Manager  core/plugin/app.ts
     Manifest  core/plugin/manifest.ts
+    Mcp  core/plugin/contents.ts
     Pkg  core/plugin/app.ts
     Present  core/plugin/app.ts
     Script  core/plugin/app.ts
     Scripted  core/plugin/app.ts
+    Secret  core/plugin/contents.ts
+    Server  core/plugin/contents.ts
     Service  core/plugin/contents.ts
     Setting  core/plugin/contents.ts
     Skill  core/plugin/contents.ts
@@ -331,6 +334,22 @@ export type File = {
     readonly from: string;
     readonly to: string;
 };
+export type Mcp = {
+    readonly from: string;
+    readonly accounts?: Readonly<Record<string, string>>;
+};
+export type Secret = {
+    readonly env: string;
+    readonly account: string;
+};
+export type Server = {
+    readonly name: string;
+    readonly npm?: string;
+    readonly uvx?: string;
+    readonly url?: string;
+    readonly args?: readonly string[];
+    readonly secrets?: readonly Secret[];
+};
 export type Service = {
     readonly cookies?: Cookies;
     readonly entry: readonly string[];
@@ -343,12 +362,16 @@ export type Setting = {
     readonly effect: boolean;
 };
 export type Skill = {
-    readonly from?: Source;
     readonly name: string;
     readonly summary: string;
+    readonly repo?: string;
+    readonly path?: string;
+    readonly ref?: string;
 };
 export type Source = {
     readonly repo: string;
+    readonly path: string;
+    readonly ref: string;
 };
 
 file core/plugin/manifest.ts
@@ -361,6 +384,8 @@ export type Manifest = {
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly skills?: readonly Skill[];
+    readonly mcp?: Mcp;
+    readonly servers?: readonly Server[];
     readonly service?: Service;
     readonly summary: string;
     readonly internal: boolean;
@@ -383,6 +408,6 @@ export declare class Effect {
     });
     sound(): Error | undefined;
 }
-export declare const api = 11;
-    = 11
+export declare const api = 12;
+    = 12
 export declare function said(given: Step): Error | undefined;

@@ -9,8 +9,8 @@ import { FleetTable } from '../../pages/machines/table.tsx';
 import type { Acts } from '../../pages/machines/table.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 
 import sheet from '../../pages/machines/machines.css?inline';
 
@@ -25,8 +25,7 @@ function SpawnHere({ press }: { readonly press: () => void }): ReactElement {
 // value: a device's Machines tab: its machines drawn as the Machines page draws a card, without the device's own row
 // value: and without a checkbox; Spawn here while the device answers.
 function Machines({ machine }: { readonly machine: string }): ReactElement {
-    const { open } = useNavigation();
-    const announce = useAnnounce();
+    const { announce, open } = usePage();
     const { seen, view } = useFleetwide();
     const { act } = useActing(view);
     const rows = useMemo(

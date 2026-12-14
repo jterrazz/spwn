@@ -13,5 +13,6 @@ app:
 skills:
     - name: agent-browser
       summary: 'Drive agent-browser, the browser automation command.'
-      from:
-          repo: vercel-labs/agent-browser
+      repo: vercel-labs/agent-browser
+      path: skills/agent-browser
+      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e

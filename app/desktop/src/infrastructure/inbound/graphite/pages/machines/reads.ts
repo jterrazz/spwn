@@ -13,10 +13,7 @@ import type {
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { working } from '../../../../../application/gateway/work.ts';
-import { useAsk } from '../../shell/ask.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
 
 const METRICS: readonly Metric[] = ['cpu', 'memory'];
@@ -28,7 +25,7 @@ function valueOf<T>(read: Read<T>): T | undefined {
 // value: the usage series of every machine shown, followed while the page shows, by `id:metric`; a series the source
 // value: does not serve is left out, and its meter draws unmeasured.
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
-    const { fleet } = useFleet();
+    const { fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
     const key = ids.join(' ');
     useEffect(() => {
@@ -76,7 +73,7 @@ export type Fleetwide = {
 // value: what the Machines page and a device's Machines tab read: the devices with their machines, the checks, the
 // value: Library's names, the operations running and each machine's usage.
 export function useFleetwide(): Fleetwide {
-    const { clock, fleet } = useFleet();
+    const { clock, fleet } = usePage();
     const devices = useRead(fleet.devices);
     const health = useRead<Served<readonly MachineChecks[]>>(fleet.health);
     const library = useRead<readonly LibraryEntry[]>(fleet.library);
@@ -122,17 +119,8 @@ export type Acting = {
 // formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence. A press
 // begins the act as a work kept until it settles, and a work that throws is said in place as a refusal.
 export function useActing(view: View): Acting {
-    const { fleet } = useFleet();
-    const ask = useAsk();
-    const announce = useAnnounce();
+    const { announce, ask, begin, fleet } = usePage();
     const [refused, setRefused] = useState<string | undefined>();
-    const work = useMemo(
-        () =>
-            working((error) => {
-                setRefused(error instanceof Error ? error.message : String(error));
-            }),
-        [],
-    );
     const acting = useCallback(
         async (call: Call, confirmed?: () => void): Promise<void> => {
             const asked = actOf(call, view, fleet.built);
@@ -153,11 +141,15 @@ export function useActing(view: View): Acting {
     );
     const act = useCallback(
         (call: Call, confirmed?: () => void): void => {
-            work.begin(async () => {
-                await acting(call, confirmed);
+            begin(async () => {
+                try {
+                    await acting(call, confirmed);
+                } catch (error) {
+                    setRefused(error instanceof Error ? error.message : String(error));
+                }
             });
         },
-        [work, acting],
+        [begin, acting],
     );
     return { act, refused };
 }

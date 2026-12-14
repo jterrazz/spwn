@@ -3,20 +3,19 @@ import type { ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Route } from '../../../../../application/routes/route.ts';
+import { usePage } from '../context.tsx';
 import type { PageModule } from '../modules.ts';
-import { useAnnounce, useNavigation } from '../navigation.tsx';
 import { Shell } from '../shell.tsx';
 import { Space } from '../space.tsx';
 import type { ShellView } from '../view.ts';
-import { SHOWN } from './shown.ts';
+import { FLEET, SHOWN } from './shown.ts';
 
 function Named({ route }: { readonly route: Route }): ReactElement {
     return <h1>{route.page}</h1>;
 }
 
 function Filtering({ route }: { readonly route: Route }): ReactElement {
-    const { filter } = useNavigation();
-    const announce = useAnnounce();
+    const { announce, filter } = usePage();
     return (
         <>
             <h1>{route.page}</h1>
@@ -55,7 +54,7 @@ function at(hash: string): void {
 }
 
 function shell(find: () => void = () => undefined, view: ShellView = SHOWN): ReactElement {
-    return <Shell find={find} pages={PAGES} tabs={[]} view={view} />;
+    return <Shell clock={() => 0} find={find} fleet={FLEET} pages={PAGES} tabs={[]} view={view} />;
 }
 
 describe('shell', () => {

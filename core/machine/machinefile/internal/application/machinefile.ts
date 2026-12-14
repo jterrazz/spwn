@@ -52,8 +52,7 @@ export class Machinefiles {
     readonly #owners: Owners;
     readonly #root: Root | undefined;
 
-    // invariant: a key is found by its name among the keys the program was given, and no name is written in this
-    // brick.
+    // invariant: a key is found by its name among the keys the program was given; no name is written in this brick.
     constructor(files: Files, keys: readonly Key[], root: Root | undefined) {
         this.#files = files;
         this.#owners = ownersOf(keys);

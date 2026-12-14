@@ -38,6 +38,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        budget: 90,
         decided: [],
         demo: '/machines?checks=fail',
         id: 'failing',
@@ -47,6 +48,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        budget: 90,
         decided: [],
         demo: '/machines?host=mac-mini',
         id: 'device',

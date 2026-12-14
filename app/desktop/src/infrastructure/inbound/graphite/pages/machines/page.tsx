@@ -7,8 +7,8 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
 import { Filters } from './filters.tsx';
@@ -86,7 +86,7 @@ function Bulk({
     readonly chosen: readonly Row[];
     readonly clear: () => void;
 }): ReactElement {
-    const announce = useAnnounce();
+    const { announce } = usePage();
     const running = chosen.filter((row) => row.state.key === 'running').map((row) => row.id);
     const stop = (): void => {
         if (running.length === 0) {
@@ -119,7 +119,7 @@ function Bulk({
 }
 
 function Empty({ set }: { readonly set: Setter }): ReactElement {
-    const announce = useAnnounce();
+    const { announce } = usePage();
     return (
         <div className="blk">
             <EmptyState
@@ -189,7 +189,7 @@ function Head({ act, count }: { readonly act: Act; readonly count: number }): Re
 
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
-    const { filter, open } = useNavigation();
+    const { filter, open } = usePage();
     const { seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useMemo(() => rowsOf(seen), [seen]);

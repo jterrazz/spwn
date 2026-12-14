@@ -263,6 +263,34 @@
             "type": "object",
             "x-spwn-role": "effect"
         },
+        "mcp": {
+            "additionalProperties": false,
+            "description": "The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration.",
+            "properties": {
+                "accounts": {
+                    "additionalProperties": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string"
+                    },
+                    "description": "The account of the machine each `${VAR}` of the file is given by, as `accounts:` of the Machinefile names it.",
+                    "propertyNames": {
+                        "pattern": "^[A-Z][A-Z0-9_]*$",
+                        "type": "string"
+                    },
+                    "type": "object",
+                    "x-spwn-role": "link"
+                },
+                "from": {
+                    "description": "The `mcpServers` file of the plugin's folder, as Claude Code reads one: each server pinned to one version, each secret a `${VAR}`.",
+                    "minLength": 1,
+                    "type": "string",
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": ["from"],
+            "type": "object",
+            "x-spwn-role": "effect"
+        },
         "permissions": {
             "description": "What the plugin needs granted in the machine, asked for when it is installed.",
             "items": {
@@ -412,26 +440,29 @@
                 "additionalProperties": false,
                 "description": "A file read to use what the plugin installs.",
                 "properties": {
-                    "from": {
-                        "additionalProperties": false,
-                        "description": "Where the skill is taken from, when the plugin does not hold it.",
-                        "properties": {
-                            "repo": {
-                                "description": "The repository that holds the skill.",
-                                "pattern": "^[\\w.-]+/[\\w.-]+$",
-                                "type": "string",
-                                "x-spwn-role": "link"
-                            }
-                        },
-                        "required": ["repo"],
-                        "type": "object",
-                        "x-spwn-role": "link"
-                    },
                     "name": {
                         "description": "The name it is found by.",
                         "pattern": "^[a-z][a-z0-9-]*$",
                         "type": "string",
                         "x-spwn-role": "label"
+                    },
+                    "path": {
+                        "description": "The folder of the repository that holds its `SKILL.md`.",
+                        "pattern": "^[\\w.-]+(/[\\w.-]+)*$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "ref": {
+                        "description": "The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.",
+                        "pattern": "^[0-9a-f]{40}$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "repo": {
+                        "description": "The repository that holds the skill.",
+                        "pattern": "^[\\w.-]+/[\\w.-]+$",
+                        "type": "string",
+                        "x-spwn-role": "link"
                     },
                     "summary": {
                         "description": "One sentence, which tells when to read it.",
@@ -441,7 +472,8 @@
                     }
                 },
                 "required": ["name", "summary"],
-                "type": "object"
+                "type": "object",
+                "x-spwn-rules": ["one-source"]
             },
             "type": "array",
             "x-spwn-role": "effect"
@@ -456,5 +488,5 @@
     "required": ["kind", "summary"],
     "title": "plugin",
     "type": "object",
-    "x-spwn-rules": ["holds-something", "service-provides"]
+    "x-spwn-rules": ["holds-something", "skills-once", "service-provides"]
 }
