@@ -1,7 +1,6 @@
 import { button, component, content, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { pinnedToUtc } from '../../../../../../application/fleet/__tests__/zone.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
@@ -31,8 +30,6 @@ function engine(over: Partial<Fleet>): Fleet {
 }
 
 describe('exposed', () => {
-    pinnedToUtc();
-
     test("the Storage tab draws what the machine's disk holds, part by part, and what is free", async () => {
         // Given - development-linux on the fixture
         const got = heard();
@@ -55,7 +52,7 @@ describe('exposed', () => {
     });
 
     test('a body whose read has not answered draws bones; one the engine refused says its sentence; one kept says as of when', async () => {
-        // Given - the Storage tab over three engines: silent, refusing, and one whose read is kept from 09:40
+        // Given - the Storage tab over three engines: silent, refusing, and one whose read is kept from ten minutes before
         const { Tab } = storage;
         const kept = {
             free: 50,
@@ -63,11 +60,15 @@ describe('exposed', () => {
             rest: { name: 'Everything else', size: 67 },
             total: 120,
         };
-        const at = Date.parse('2026-12-13T09:40:00Z');
+        const at = -600_000;
 
         // When - each is drawn
         const waiting = await component.render(
-            drawn(<Tab machine="development-linux" />, engine({ storage: () => silent() }), heard()),
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ storage: () => silent() }),
+                heard(),
+            ),
             async (visitor) => {
                 await visitor.see(heading('Setting'));
             },
@@ -96,7 +97,9 @@ describe('exposed', () => {
         // Then - bones and no figure; the sentence beside a red dot; the figures under their stamp
         expect(waiting.html.text).toContain('aria-busy="true"');
         expect(waiting.content.text).not.toContain('GB');
-        expect(refused.html.text).toMatch(/data-tone="bad"[\s\S]*the disk of the machine could not be read/u);
+        expect(refused.html.text).toMatch(
+            /data-tone="bad"[\s\S]*the disk of the machine could not be read/u,
+        );
         expect(refused.html.text).not.toContain('aria-busy');
         expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
     });
@@ -131,6 +134,7 @@ describe('exposed', () => {
         expect(demo.content.text).toMatch(
             /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
         );
+        expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
         expect(real.html.text).toMatch(
             /<td class="mono n1">5173<\/td><td class="mono">—<\/td><td>—<\/td><td>the tailnet<\/td>/u,
         );
@@ -163,7 +167,9 @@ describe('exposed', () => {
     test('the Passwords tab draws each secret by its name and what it is for, and never anything else of it', async () => {
         // Given - the fixture, then an engine whose secret carries, against the model, a value
         const { Tab } = passwords;
-        const leaking = [{ kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' }];
+        const leaking = [
+            { kind: 'token', name: 'deploy-token', purpose: UNSERVED, value: 'hunter2' },
+        ];
 
         // When - each is drawn
         const demo = await component.render(
@@ -192,7 +198,7 @@ describe('exposed', () => {
     });
 
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
-        // Given - the web server on the fixture, then on an engine that serves its check alone
+        // Given - the web server on the fixture, then a machine of this device on an engine that serves its check alone
         const { Tab } = servers;
         const served = {
             answersIn: UNSERVED,
@@ -210,7 +216,11 @@ describe('exposed', () => {
             },
         );
         const real = await component.render(
-            drawn(<Tab machine="web-server" />, engine({ servers: () => answered(served) }), heard()),
+            drawn(
+                <Tab machine="development-linux" />,
+                engine({ servers: () => answered(served) }),
+                heard(),
+            ),
             async (visitor) => {
                 await visitor.see(content('Uptime'));
             },
@@ -221,7 +231,7 @@ describe('exposed', () => {
             /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every 30 s/u,
         );
         expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*09:59\s*its check answers/u,
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers/u,
         );
     });
 

@@ -1,0 +1,61 @@
+import type { Served } from './read.ts';
+
+// value: one part of what a disk holds, by its name, in GB.
+export type StoragePart = { readonly name: string; readonly size: number };
+
+// value: what the disk of a place holds, in GB: its parts, everything else it holds when the source says it, what is
+// value: free, and its whole.
+export type Storage = {
+    readonly free: number;
+    readonly parts: readonly StoragePart[];
+    readonly rest?: StoragePart;
+    readonly total: number;
+};
+
+// value: one port that listens on a place: its number, the program that holds it, who can reach it, and what it is.
+export type Port = {
+    readonly port: number;
+    readonly program: Served<string>;
+    readonly reach: string;
+    readonly what: Served<string>;
+};
+
+// value: how a place is reached: the ports that listen on it, and how one signs in to it.
+export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };
+
+// value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence
+// value: that says so.
+export type Account = {
+    readonly id: string;
+    readonly name: string;
+    readonly said: string;
+    readonly signedIn: boolean;
+};
+
+// value: whether a place is a server, what its check answered in a sentence, when it was asked, and the two figures
+// value: only some sources keep: its uptime in percent over 30 days and how long it takes to answer, in ms.
+export type Serving = {
+    readonly answersIn: Served<number>;
+    readonly checked: number;
+    readonly health: string;
+    readonly server: boolean;
+    readonly uptime: Served<number>;
+};
+
+// value: whether a device is kept from sleeping: until an hour of its day, not at all, or awake as far as its source
+// value: says, with no term.
+export type Kept =
+    | { readonly at: string; readonly kind: 'until' }
+    | { readonly kind: 'awake' }
+    | { readonly kind: 'may-sleep' };
+
+// value: a device's keep-awake as it was read, and how the device is powered, in a sentence.
+export type Awake = { readonly kept: Kept; readonly power: Served<string> };
+
+// invariant: a secret of the vault is its name, its kind and what it is for. Its value is no field of the window's
+// invariant: model: no read answers one, and nothing the window holds could carry one.
+export type Secret = {
+    readonly kind: string;
+    readonly name: string;
+    readonly purpose: Served<string>;
+};

@@ -1,37 +1,64 @@
 import { Section, ShareBar } from '@spwn/components/graphite';
 import type { Slot } from '@spwn/components/graphite';
+import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
+import type {
+    Awake as AwakeRead,
+    Kept as KeptOf,
+} from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../../application/fleet/rules.ts';
+import { freeMemory, stampOf } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
-import { capital, powerOf, Unserved } from './here.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
+import { DASH } from './exposed.tsx';
+import { capital, powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
-function awakeOf(
-    value: string,
-    answers: boolean,
-): { readonly figure: string; readonly rest: string; readonly until: boolean } {
-    const until = /^(?<figure>Until \d\d:\d\d), then (?<rest>.+)$/u.exec(value)?.groups;
-    if (until?.figure !== undefined && until.rest !== undefined) {
-        return { figure: until.figure, rest: capital(until.rest), until: true };
+// value: what is said under the figure: what the setting's value says comes after it ("Until 18:00, then while
+// value: machines run"), the whole value under "Awake now", and otherwise how the device is powered, when a call says
+// value: it.
+function restOf(figure: string, awake: KeptOf | undefined, value: string, power: string): string {
+    const then = `${figure}, then `;
+    if (value.startsWith(then)) {
+        return capital(value.slice(then.length));
     }
-    return answers
-        ? { figure: 'Awake now', rest: value, until: false }
-        : { figure: '—', rest: '', until: false };
+    return awake?.kind === 'awake' ? value : power;
 }
 
-export function Awake({ here }: { readonly here: Here }): ReactElement {
-    const value = here.resolved?.value ?? '';
-    const answers = powerOf(here) === 'on';
-    const { figure, rest, until } = awakeOf(value, answers);
+function figureOf(kept: KeptOf | undefined): string {
+    if (kept === undefined) {
+        return DASH;
+    }
+    if (kept.kind === 'until') {
+        return `Until ${kept.at}`;
+    }
+    return kept.kind === 'awake' ? 'Awake now' : 'May sleep';
+}
+
+function Kept({
+    awake,
+    here,
+    stamp,
+}: {
+    readonly awake: AwakeRead | undefined;
+    readonly here: Here;
+    readonly stamp: string | undefined;
+}): ReactElement {
+    const figure = figureOf(awake?.kept);
+    const power = awake === undefined ? undefined : servedOf(awake.power);
+    const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
     return (
         <Section pad title="Now">
-            <div className={answers ? 'fig' : 'fig none'} style={{ font: 'var(--f-verdict)' }}>
+            <div
+                className={awake === undefined ? 'fig none' : 'fig'}
+                style={{ font: 'var(--f-verdict)' }}
+            >
                 {figure}
             </div>
             {rest === '' ? null : <div className="mt">{rest}</div>}
-            {until ? (
+            {stamp === undefined ? null : <div className="mt mono">{stamp}</div>}
+            {awake?.kept.kind === 'until' ? (
                 <button
                     className="btn sm foot"
                     onClick={() => {
@@ -48,6 +75,23 @@ export function Awake({ here }: { readonly here: Here }): ReactElement {
             ) : null}
         </Section>
     );
+}
+
+// invariant: whether a device is kept awake is said from its own read and from nothing else: bones while it has not
+// invariant: answered, the engine's sentence when it could not be read, and a dash when no call serves it, never
+// invariant: "Awake now" on a device nobody asked.
+export function Awake({ here }: { readonly here: Here }): ReactElement {
+    const { fleet } = here.held;
+    const follow = useMemo(() => fleet.awake(here.spot.id), [fleet, here.spot.id]);
+    const { clock } = usePage();
+    const read = useRead(follow);
+    if (read.kind === 'waiting') {
+        return <div aria-busy="true" className="bones" />;
+    }
+    if (read.kind === 'unread') {
+        return <Unread said={read.said} />;
+    }
+    return <Kept awake={servedOf(read.value)} here={here} stamp={stampOf(read, clock())} />;
 }
 
 const SLOTS: Readonly<Record<string, Slot>> = {

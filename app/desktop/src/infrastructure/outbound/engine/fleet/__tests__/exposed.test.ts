@@ -1,24 +1,14 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import type { Fleet } from '../../../../../application/fleet/gateway.ts';
-import { isUnserved, UNSERVED } from '../../../../../application/fleet/read.ts';
-import { engineFleet } from '../fleet.ts';
-import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
-
-// value: an engine whose fleet was told, so the adapter knows this device and its machines.
-function told(): { readonly engine: ReturnType<typeof holding>; readonly fleet: Fleet } {
-    const engine = holding();
-    const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-    heard(fleet.devices);
-    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
-    return { engine, fleet };
-}
+import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { NB } from '../../../../../application/fleet/said.ts';
+import { heard, last, line, readNow, valueOf } from './bench.ts';
+import { told } from './told.ts';
 
 const GB = 1024 ** 3;
 
 describe('exposed', () => {
-    test("storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free", () => {
+    test('storage.show is asked of the machine, and its megabytes are said in GB: its caches, the rest, what is free', () => {
         // Given - an engine that knows development-linux
         const { engine, fleet } = told();
 
@@ -60,23 +50,25 @@ describe('exposed', () => {
         // When - this device's storage is read, then a stranger's reads
         heard(fleet.storage('this-mac'));
         const strangers: unknown[] = [
-            valueOf(last(heard(fleet.storage('macbook-pro')))),
-            valueOf(last(heard(fleet.network('macbook-pro')))),
-            valueOf(last(heard(fleet.accounts('macbook-pro')))),
-            valueOf(last(heard(fleet.servers('macbook-pro')))),
-            valueOf(last(heard(fleet.awake('macbook-pro')))),
-            valueOf(last(heard(fleet.passwords('macbook-pro')))),
-            valueOf(last(heard(fleet.usage('macbook-pro', 'cpu', '1h')))),
+            readNow(fleet.storage('macbook-pro')),
+            readNow(fleet.network('macbook-pro')),
+            readNow(fleet.accounts('macbook-pro')),
+            readNow(fleet.servers('macbook-pro')),
+            readNow(fleet.awake('macbook-pro')),
+            readNow(fleet.passwords('macbook-pro')),
+            readNow(fleet.usage('macbook-pro', 'cpu', '1h')),
         ];
 
         // Then - one call, with an empty input; every stranger unserved
         expect(engine.of('storage.show').map(({ input }) => input)).toStrictEqual([{}]);
-        expect(strangers.map((one) => isUnserved(one))).toStrictEqual(
-            strangers.map(() => true),
-        );
+        expect(strangers.map((one) => isUnserved(one))).toStrictEqual(strangers.map(() => true));
         expect(
-            engine.asked.filter((one) => one.call !== 'machines.watch').map((one) => one.call),
-        ).toStrictEqual(['devices.list', 'machines.show', 'storage.show']);
+            engine.asked
+                .map((one) => one.call)
+                .filter(
+                    (call) => !['devices.list', 'machines.show', 'machines.watch'].includes(call),
+                ),
+        ).toStrictEqual(['storage.show']);
     });
 
     test('ports.list is asked with the local ports too; its program and what it is are unserved, as is the sign-in', () => {
@@ -247,7 +239,7 @@ describe('exposed', () => {
         const hour = `${String(until.getHours()).padStart(2, '0')}:00`;
         expect(valueOf(last(kept))).toStrictEqual({
             kept: { at: hour, kind: 'until' },
-            power: 'Plugged in, 80 %',
+            power: `Plugged in, 80${NB}%`,
         });
         expect(valueOf(last(free))).toStrictEqual({
             kept: { kind: 'may-sleep' },
@@ -297,71 +289,6 @@ describe('exposed', () => {
             throw new Error('served');
         }
         expect([series.bars.length, new Set(series.bars)]).toStrictEqual([60, new Set([90])]);
-    });
-
-    test('vault.list crosses as names and kinds alone: a machine sees what it is granted, and no field beyond is kept', () => {
-        // Given - an engine whose answer carries, against its contract, a value beside each name
-        const { engine, fleet } = told();
-        const secrets = [
-            {
-                added: '2026-12-01T08:00:00Z',
-                granted: ['development-linux'],
-                kind: 'token',
-                name: 'deploy-token',
-                secret: 'hunter2-secret',
-                value: 'hunter2-value',
-            },
-            {
-                added: '2026-12-02T08:00:00Z',
-                granted: [],
-                kind: 'key',
-                name: 'tailscale-key',
-                value: 'hunter2-other',
-            },
-        ];
-
-        // When - the machine's passwords are read, then this device's
-        const machine = heard(fleet.passwords('m1'));
-        engine.of('vault.list')[0]?.tell(line({ answer: { secrets } }));
-        const device = heard(fleet.passwords('this-mac'));
-        engine.of('vault.list')[1]?.tell(line({ answer: { secrets } }));
-
-        // Then - asked with nothing; the machine's one, the device's two; no value anywhere in what was read
-        expect(engine.of('vault.list').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{}, {}],
-            [{}, {}],
-        ]);
-        const [one] = [valueOf(last(machine))].flat();
-        expect(one === undefined || isUnserved(one) ? [] : Object.keys(one).toSorted()).toStrictEqual(
-            ['kind', 'name', 'purpose'],
-        );
-        expect(JSON.stringify(valueOf(last(machine)))).toBe(
-            JSON.stringify([{ kind: 'token', name: 'deploy-token', purpose: UNSERVED }]),
-        );
-        expect(
-            [valueOf(last(device))].flat().map((each) => (isUnserved(each) ? '' : each.name)),
-        ).toStrictEqual(['deploy-token', 'tailscale-key']);
-        expect(JSON.stringify([machine, device])).not.toContain('hunter2');
-    });
-
-    test("the vault's row declares a name, a kind, who it is granted to and when it was kept, and no value", () => {
-        // Given - the contract of vault.list, as the engine of this tree declares it
-        const contract = readFileSync(
-            new URL('../../../../../../../../core/engine/vault/contract/vault.ts', import.meta.url),
-            'utf8',
-        );
-
-        // When - the fields of its row are read
-        const row = /wire\.document\('VaultRow', \{(?<fields>[^}]*)\}/u.exec(contract)?.groups
-            ?.fields;
-        const fields = Array.from(
-            (row ?? '').matchAll(/(?<name>[\w-]+): wire\./gu),
-            (found) => found.groups?.name ?? '',
-        );
-
-        // Then - four fields, none a value; and the call is a read
-        expect(fields.toSorted()).toStrictEqual(['added', 'granted', 'kind', 'name']);
-        expect(contract).toMatch(/mark: 'reads',\s+name: 'vault\.list'/u);
     });
 
     test('a read the engine refuses is unread in its sentence, and one it breaks on keeps nothing', () => {

@@ -55,7 +55,12 @@ describe('exposed', () => {
         // When - the network of three places is read
         const rows = ['mac-mini', 'web-server', 'development-linux'].map((place) => {
             const network = served(value(fleet.network(place)));
-            return [network.signIn, ...network.ports.map((one) => Object.values(one).join(' | '))];
+            return [
+                network.signIn,
+                ...network.ports.map((one) =>
+                    [one.port, one.program, one.reach, one.what].map(String).join(' | '),
+                ),
+            ];
         });
 
         // Then - p-machine.js `mNetwork`
@@ -164,8 +169,12 @@ describe('exposed', () => {
         // Then - p-machine.js `WIDGETS.awake`
         expect(before.kept).toStrictEqual({ at: '18:00', kind: 'until' });
         expect(after.kept).toStrictEqual({ kind: 'may-sleep' });
-        expect(served(value(fleet.awake('macbook-pro'))).kept).toStrictEqual({ kind: 'awake' });
-        expect(isUnserved(value(fleet.awake('mac-mini-old')))).toBe(true);
+        const [other, away] = [
+            value(fleet.awake('macbook-pro')),
+            value(fleet.awake('mac-mini-old')),
+        ];
+        expect(served(other).kept).toStrictEqual({ kind: 'awake' });
+        expect(isUnserved(away)).toBe(true);
     });
 
     test('the engine-shaped variant serves none of what an extension exposes', () => {
