@@ -6,7 +6,7 @@ import type { Size, Spans } from './grid.ts';
 import { accountsOf, awakeOf, backupOf, roomOf } from './levelled.ts';
 import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 
-export type { Around, Body, Segment } from './body.ts';
+export type { Around, Body } from './body.ts';
 
 export type Widget = Spans & {
     readonly body: Body;
