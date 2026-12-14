@@ -73,5 +73,5 @@ export function grownFrom(opener: HTMLElement | null, layer: HTMLElement | null)
 
 // value: opening a page writes its address (`#/machines`), which the shell reads.
 export function opened(route: string): void {
-    globalThis.location.hash = `#/${route}`;
+    globalThis.location.assign(`#/${route}`);
 }

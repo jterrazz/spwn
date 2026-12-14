@@ -5,6 +5,8 @@ import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import { actOf } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
+import { working } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
 import { opened, openerNow, returned } from './focus.ts';
 import type { Doing } from './items.ts';
@@ -82,7 +84,11 @@ export function useLayering(): Layering {
     return { close, layer, menued, opener, remember, setMenued, shown };
 }
 
-export type Acting = { readonly ask: Ask; readonly perform: (call: Call) => Promise<void> };
+export type Acting = {
+    readonly ask: Ask;
+    readonly begin: Begin;
+    readonly perform: (call: Call) => void;
+};
 
 // invariant: the overlays are the window's Ask: an act runs only on the owner's yes, and what it became is said in
 // invariant: the live region, a refusal included.
@@ -101,17 +107,26 @@ export function useActing(
             }),
         [remember, shown],
     );
-    const perform = useCallback(
-        async (call: Call): Promise<void> => {
-            const answer = await ask(actOf(call, around.current.view, fleet.built));
-            if (answer !== undefined) {
-                const ran = await fleet.run(call, answer);
-                announce(ran.said);
-            }
-        },
-        [ask, fleet, announce, around],
+    const { begin } = useMemo(
+        () =>
+            working((error) => {
+                announce(error instanceof Error ? error.message : String(error));
+            }),
+        [announce],
     );
-    return { ask, perform };
+    const perform = useCallback(
+        (call: Call): void => {
+            begin(async () => {
+                const answer = await ask(actOf(call, around.current.view, fleet.built));
+                if (answer !== undefined) {
+                    const ran = await fleet.run(call, answer);
+                    announce(ran.said);
+                }
+            });
+        },
+        [ask, begin, fleet, announce, around],
+    );
+    return { ask, begin, perform };
 }
 
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one
@@ -179,7 +194,7 @@ export function useOpener(
     const doing = useCallback(
         (what: Doing): void => {
             if (what.kind === 'act') {
-                void acting.perform(what.call);
+                acting.perform(what.call);
             } else if (what.kind === 'go') {
                 shown(null);
                 opened(what.route);

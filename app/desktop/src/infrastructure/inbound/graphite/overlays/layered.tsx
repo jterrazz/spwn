@@ -4,6 +4,7 @@ import { commandOf } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { Confirmation } from './confirm.tsx';
@@ -21,17 +22,18 @@ export const SPAWN_CLOSE_MS = 300;
 
 export type Around = {
     readonly announce: (said: string) => void;
+    readonly begin: Begin;
     readonly close: () => void;
     readonly copy: (line: string) => void;
     readonly fleet: Fleet;
-    readonly perform: (call: Call) => Promise<void>;
+    readonly perform: (call: Call) => void;
     readonly shown: (next: Layer | null) => void;
     readonly toast: (said: string) => void;
     readonly view: View;
 };
 
 function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: Spawn }): ReactNode {
-    const { announce, close, copy, fleet, shown, view } = around;
+    const { announce, begin, close, copy, fleet, shown, view } = around;
     const go = (): void => {
         const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
         if (entry === undefined) {
@@ -43,12 +45,12 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
             shown(null);
             opened('machines');
             returned(null);
-            void (async () => {
+            begin(async () => {
                 const ran = await fleet.run(call, { kind: 'yes' });
                 if (ran.kind === 'refused') {
                     announce(ran.said);
                 }
-            })();
+            });
         }, SPAWN_CLOSE_MS);
     };
     return (
@@ -73,17 +75,17 @@ function Changed({
     readonly around: Around;
     readonly changing: Changing;
 }): ReactElement {
-    const { announce, close, copy, fleet, shown, view } = around;
+    const { announce, begin, close, copy, fleet, shown, view } = around;
     const call: Call = {
         inputs: { machine: changing.machine, machinefile: changing.picked ?? '<machinefile>' },
         name: 'machinefile.follow',
     };
     const change = (): void => {
         close();
-        void (async () => {
+        begin(async () => {
             const ran = await fleet.run(call, { kind: 'yes' });
             announce(ran.said);
-        })();
+        });
     };
     return (
         <MachinefileChange
@@ -107,7 +109,7 @@ function Upkept({
     readonly around: Around;
     readonly upkeep: Upkeeping;
 }): ReactElement {
-    const { close, copy, fleet, shown, toast } = around;
+    const { begin, close, copy, fleet, shown, toast } = around;
     const call: Call = { inputs: { at: upkeep.at }, name: 'upkeep.set' };
     const run = async (): Promise<void> => {
         const ran = await fleet.run(call, { kind: 'yes' });
@@ -127,7 +129,7 @@ function Upkept({
                 shown({ kind: 'upkeep', upkeep: { at, now: upkeep.now } });
             }}
             run={() => {
-                void run();
+                begin(run);
             }}
             upkeep={upkeep}
         />
@@ -150,7 +152,7 @@ export function Layered({
                 shown(null);
                 opened(consequence.route);
             } else if (consequence.call !== undefined) {
-                void perform(consequence.call);
+                perform(consequence.call);
             }
         };
         return (

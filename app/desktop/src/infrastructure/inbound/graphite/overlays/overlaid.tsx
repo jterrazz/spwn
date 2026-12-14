@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
@@ -61,19 +62,19 @@ function useLatest(around: Around): RefObject<Around> {
     return latest;
 }
 
-function useCopy(toast: (said: string) => void): (line: string) => void {
+function useCopy(toast: (said: string) => void, begin: Begin): (line: string) => void {
     return useCallback(
         (line: string): void => {
-            void (async () => {
+            begin(async () => {
                 try {
                     await navigator.clipboard.writeText(line);
                 } catch {
                     return;
                 }
-            })();
+            });
             toast(`Copied: ${line}`);
         },
-        [toast],
+        [toast, begin],
     );
 }
 
@@ -174,7 +175,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
     const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
-    const copy = useCopy(toast);
+    const copy = useCopy(toast, acting.begin);
     const ovl = useRef<HTMLDivElement>(null);
     const { close, layer, menued, opener, shown } = layering;
     useEffect(() => {
@@ -182,6 +183,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     }, [layer, menued, opener]);
     const layered = {
         announce,
+        begin: acting.begin,
         close,
         copy,
         fleet,
