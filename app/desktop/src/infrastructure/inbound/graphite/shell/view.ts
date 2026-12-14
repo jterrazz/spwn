@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 
+import type { Tone } from '../../../../application/fleet/rules.ts';
 import type { Pose } from '../parts/ghost.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import type { OperationLine } from '../parts/operation.tsx';
-import type { Tone } from './dot.tsx';
 
 export type Spawning = Omit<ComponentProps<typeof OperationLine>, 'size'>;
 

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-export type Tone = 'busy' | 'off' | 'ok' | 'warn';
+import type { Tone } from '../../../../application/fleet/rules.ts';
 
 // value: the status dot of the Graphite sheet, drawn as the markup it styles: this tree does not import ui/components.
 export function Dot({ tone }: { readonly tone: Tone }): ReactElement {
