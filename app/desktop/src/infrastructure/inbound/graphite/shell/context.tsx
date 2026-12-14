@@ -29,8 +29,8 @@ export type PageContext = {
 
 export const PageGiven = createContext<null | PageContext>(null);
 
-// invariant: the one way a page or a tab reads what the shell gives it; a page lot adds a field here, never a context
-// of its own.
+// invariant: the one way a page or a tab reads what the shell gives it: what a page needs of the shell is a field of
+// `PageContext`, never a context of the page's own.
 export function usePage(): PageContext {
     const given = useContext(PageGiven);
     if (given === null) {
