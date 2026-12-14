@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the twenty-seven reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the twenty-two reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -454,17 +454,22 @@ fn the_acts_of_the_window_are_these_five() {
 }
 
 // invariant: an act of the window leaves only with the owner's word, his yes or the name he typed (ADR-023):
-// with no word, with what it is made on alone, or with a typed name that is empty, it is refused before it reaches
-// the engine.
+// with no word, with what it is made on alone, or with a typed name that is empty or blank, it is refused before it
+// reaches the engine.
 #[test]
 fn an_act_of_the_window_never_leaves_without_the_owners_word() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
     let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
+    let blank = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from(" \t")) };
     for act in FLEET_ACTS {
         assert_eq!(
             refusal(act, &json!({}), &unnamed),
+            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
+        );
+        assert_eq!(
+            refusal(act, &json!({}), &blank),
             Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
         );
         assert_eq!(refusal(act, &json!({}), &yes), None);

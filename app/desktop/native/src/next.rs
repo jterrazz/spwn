@@ -57,8 +57,9 @@ pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete
 pub const OWN: [&str; 3] = ["images.update", "setup.init", "setup.own"];
 
 // value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
-// and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act that carries
-// the owner's plain yes. The engine judges each one.
+// and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window
+// sends with the owner's plain yes. This process refuses a word on the two reads and checks none on the cancel: it
+// hands the cancel on with the word it carries, and the engine alone holds it to the yes and judges each one.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: the acts of the window whose call the engine has and no older list names: a paired device forgotten,
@@ -102,10 +103,10 @@ impl Word {
         self.confirmed || self.target.is_some() || self.typed.is_some()
     }
 
-    // value: whether the owner gave his word: his yes, or the name he typed, which is never empty. What a call is made
-    // on is no word.
+    // value: whether the owner gave his word: his yes, or the name he typed, which is never empty nor blank. What a
+    // call is made on is no word.
     fn given(&self) -> bool {
-        self.confirmed || self.typed.as_deref().is_some_and(|name| !name.is_empty())
+        self.confirmed || self.typed.as_deref().is_some_and(|name| !name.trim().is_empty())
     }
 }
 
