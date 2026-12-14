@@ -6,7 +6,10 @@ import { ALLOWED, FIRST, REFUSED } from './walked.ts';
 describe('walk', () => {
     test('the Guide has four steps, and a fifth before Ready only where the account is to be set up for machines', () => {
         // Given - a Guide whose engine asks for no setup, and one whose engine does
-        const asked = { ...FIRST, machines: { made: false, said: ['warn', 'Not set up'] } } as const;
+        const asked = {
+            ...FIRST,
+            machines: { made: false, said: ['warn', 'Not set up'] },
+        } as const;
 
         // Then - four steps, then five with Machines before Ready
         expect(stepsOf(FIRST)).toStrictEqual(['name', 'reach', 'close', 'ready']);
@@ -40,30 +43,35 @@ describe('walk', () => {
     test('the ghost sleeps through the walk and wakes at Ready, breathing only when nothing is missing', () => {
         // Given - the walk before Ready, then Ready with Local Network allowed, not allowed, and on another chip
         const allowed = { ...FIRST, network: ALLOWED };
-        const other = { ...allowed, mac: { chip: 'other', said: ['bad', 'Not Apple silicon'] } } as const;
+        const other = {
+            ...allowed,
+            mac: { chip: 'other', said: ['bad', 'Not Apple silicon'] },
+        } as const;
 
         // Then - asleep until Ready, awake there, and looking on where something is missing
-        expect(['name', 'reach', 'close', 'machines'].map((step) => poseOf(step as 'name', allowed))).toStrictEqual([
-            'sleep',
-            'sleep',
-            'sleep',
-            'sleep',
-        ]);
+        expect(
+            (['name', 'reach', 'close', 'machines'] as const).map((step) => poseOf(step, allowed)),
+        ).toStrictEqual(['sleep', 'sleep', 'sleep', 'sleep']);
         expect(poseOf('ready', allowed)).toBe('breath');
         expect(poseOf('ready', FIRST)).toBe('look');
         expect(poseOf('ready', other)).toBe('look');
     });
 
-    test('Ready says the name the owner typed, what is missing, or that no machine runs here, in the name of its app', () => {
+    test('the last step says the name the owner typed, what is missing, or that no machine runs here, in the name of its app', () => {
         // Given - Ready with everything allowed, with Local Network refused, and on a chip that is not Apple silicon
         const allowed = { ...FIRST, network: ALLOWED };
         const refused = { ...FIRST, network: REFUSED };
-        const other = { ...allowed, mac: { chip: 'other', said: ['bad', 'Not Apple silicon'] } } as const;
+        const other = {
+            ...allowed,
+            mac: { chip: 'other', said: ['bad', 'Not Apple silicon'] },
+        } as const;
         const drawn = { app: 'Spwn Next', name: 'Spwn' };
 
         // Then - the typed name is never renamed, and every other sentence names the app
         expect(headOf('ready', allowed, drawn).title).toBe('Spwn is ready');
-        expect(headOf('ready', allowed, { app: 'Spwn Next', name: '' }).title).toBe('Spwn Next is ready');
+        expect(headOf('ready', allowed, { app: 'Spwn Next', name: '' }).title).toBe(
+            'Spwn Next is ready',
+        );
         expect(headOf('ready', refused, drawn)).toStrictEqual({
             said: 'Local Network: find it in Settings, under Permissions, and in the Inbox. Spwn Next reminds you once per version.',
             title: 'Spwn Next runs. One thing is missing.',
@@ -76,7 +84,7 @@ describe('walk', () => {
         });
     });
 
-    test('Ready sums this device, Local Network, the login item and Notifications, each as it is', () => {
+    test('the last step sums this device, Local Network, the login item and Notifications, each as it is', () => {
         // Given - a login item macOS holds for approval, Notifications turned off, Local Network refused
         const held = {
             ...FIRST,

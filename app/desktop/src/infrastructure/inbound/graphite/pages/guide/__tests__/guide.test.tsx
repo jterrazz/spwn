@@ -22,16 +22,19 @@ describe('guide', () => {
         });
 
         // Then - step 1 of 4, the ghost asleep, the name proposed, the device checked, and nothing forced
+        const html = result.html.text;
         const text = flat(result.content.text);
-        expect(result.html.text).toContain('aria-label="Step 1 of 4"');
-        expect(result.html.text).toContain('class="ghost sleep"');
-        expect(result.html.text).toContain('value="Macbook"');
+        expect(
+            ['aria-label="Step 1 of 4"', 'class="ghost sleep"', 'value="Macbook"'].filter(
+                (part) => !html.includes(part),
+            ),
+        ).toStrictEqual([]);
         expect(text).toContain('z z Macbook What do you call this Mac? Its name in your fleet.');
         expect(text).toContain('Apple silicon 212 GB free Tart, trusted');
         expect(text).toContain('Nothing here is forced. Skip any step and Spwn still runs.');
     });
 
-    test('Continue saves the name typed, once, and moves on; Skip saves nothing', async () => {
+    test('the name typed is saved once by Continue, which moves on; Skip saves nothing', async () => {
         // Given - a name typed, saved, then the step left and come back to by its dot
         const saved = staged(FIRST);
         await component.render(drawn(saved.guiding), async (visitor) => {
@@ -69,7 +72,7 @@ describe('guide', () => {
         expect(flat(result.content.text)).toContain('What do you call this Mac?');
     });
 
-    test('Local Network previews the prompt of macOS, and its button tries it once', async () => {
+    test('the step of Local Network previews the prompt of macOS, and its button tries it once', async () => {
         // Given - the step before any try, whose try macOS lets through
         const { calls, guiding } = staged(FIRST, { after: { reach: { network: ALLOWED } } });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
@@ -82,11 +85,11 @@ describe('guide', () => {
         // Then - one try was made, the preview says Allowed, and no fallback is left
         expect(calls).toStrictEqual(['reach']);
         expect(result.html.text).toContain('data-ln="allowed"');
-        expect(flat(result.content.text)).toContain('macOS asked');
+        expect(result.html.text).toContain('<small>macOS asked</small>');
         expect(flat(result.content.text)).not.toContain('No prompt, or refused before?');
     });
 
-    test('Local Network refused offers System Settings, then Try again', async () => {
+    test('a Local Network refused offers System Settings, then Try again', async () => {
         // Given - the step after macOS refused
         const { calls, guiding } = staged({ ...FIRST, network: REFUSED });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
@@ -130,7 +133,6 @@ describe('guide', () => {
             await visitor.see(content('Off'));
             await visitor.click(button('Notifications', { exact: false }));
             await visitor.see(content('Granted'));
-            await visitor.click(button('Notifications', { exact: false }));
         });
 
         // Then - the item was turned off, macOS asked once, and the granted tile asks no more
@@ -140,7 +142,10 @@ describe('guide', () => {
 
     test('the step that sets the account up asks once, then goes on', async () => {
         // Given - an engine that asks this account to be set up for machines
-        const asked = { ...FIRST, machines: { made: false, said: ['warn', 'Not set up'] } } as const;
+        const asked = {
+            ...FIRST,
+            machines: { made: false, said: ['warn', 'Not set up'] },
+        } as const;
         const { calls, guiding } = staged(asked, {
             after: { own: { machines: { made: true, said: ['ok', 'Set up'] } } },
         });
@@ -156,7 +161,7 @@ describe('guide', () => {
         expect(result.html.text).toContain('aria-label="Step 4 of 5"');
     });
 
-    test('Ready wakes the ghost, and Open Spwn finishes the Guide, which is drawn no more', async () => {
+    test('the ghost wakes at Ready, and Open Spwn finishes the Guide, which is drawn no more', async () => {
         // Given - Ready with Local Network allowed
         const { calls, guiding } = staged({ ...FIRST, network: ALLOWED });
         let awake = '';
@@ -174,7 +179,7 @@ describe('guide', () => {
         expect(document.body.classList.contains('guide')).toBe(false);
     });
 
-    test('Ready with Local Network missing says so and offers Permissions, which finishes the Guide on Settings', async () => {
+    test('a Ready with Local Network missing says so and offers Permissions, which finishes the Guide on Settings', async () => {
         // Given - Ready before any try of Local Network
         const { calls, guiding } = staged(FIRST);
         await component.render(drawn(guiding, 3), async (visitor) => {

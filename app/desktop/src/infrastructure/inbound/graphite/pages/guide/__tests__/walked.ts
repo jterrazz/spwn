@@ -32,13 +32,13 @@ export function staged(
 ): Staged {
     const calls: string[] = [];
     let walked = first;
-    let hear: (walked: Walked) => void = () => undefined;
+    const told: { hear: (walked: Walked) => void } = { hear: () => undefined };
     const made = async (act: string): Promise<Ran> => {
         calls.push(act);
         const changed = asked.after?.[act];
         if (changed !== undefined) {
             walked = { ...walked, ...changed };
-            hear(walked);
+            told.hear(walked);
         }
         return await Promise.resolve(asked.answers?.[act] ?? { kind: 'done', said: 'Done.' });
     };
@@ -50,7 +50,7 @@ export function staged(
                 calls.push('finish');
             },
             follow: (heard) => {
-                hear = heard;
+                told.hear = heard;
                 heard(walked);
                 return () => undefined;
             },
