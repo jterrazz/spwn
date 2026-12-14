@@ -1,4 +1,4 @@
-import { Specimen, graphite } from '@spwn/components/graphite/specimen';
+import { graphite, Specimen } from '@spwn/components/graphite/specimen';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
