@@ -18,11 +18,17 @@ function tooled(name: string): boolean {
 }
 
 // invariant: a version a file pins an item to is a plain version: letters, digits and `._+-`, from a letter or a digit
-// (`22`, `1.27.3`, `lts`); never a prefix a manager reads as more (`ref:`, `path:`, `prefix:`), a path or a space.
+// (`22`, `1.27.3`, `3.13.0rc1`); never a prefix a manager reads as more (`ref:`, `path:`, `prefix:`), a path or a space.
+// A manager of exact versions further asks a version from a digit (`aliased`): `lts` is plain, and still refused there.
 const plainVersion = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/u;
 
 export function plain(version: string): boolean {
     return plainVersion.test(version);
+}
+
+// value: whether a version is an alias (`lts`, `latest`) to a manager of exact versions, not a version from a digit.
+export function aliased(version: string): boolean {
+    return !/^\d/u.test(version);
 }
 
 // value: whether a name asked of mise is one tool, alone or with the plain version a file pins it to.

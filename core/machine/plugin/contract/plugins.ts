@@ -36,6 +36,7 @@ import {
     unfit,
     unknown,
     unknownWrites,
+    versionAlias,
     widens,
 } from './modes.ts';
 
@@ -46,6 +47,7 @@ const reading = [
     noMethod,
     noManager,
     pinnedUnavailable,
+    versionAlias,
     noSystem,
     silent,
     recordUnreadable,
@@ -58,6 +60,7 @@ const acting = [
     noMethod,
     noManager,
     pinnedUnavailable,
+    versionAlias,
     heldForbidden,
     noSystem,
     noUser,
@@ -107,6 +110,7 @@ const planning = [
     noMethod,
     noManager,
     pinnedUnavailable,
+    versionAlias,
     heldForbidden,
     noSystem,
     noUser,

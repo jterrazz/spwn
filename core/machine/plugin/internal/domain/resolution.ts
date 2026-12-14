@@ -1,9 +1,10 @@
 import type { App } from '../../../../plugin/manifest.ts';
-import { noManager, noMethod, pinnedUnavailable } from '../../contract/modes.ts';
+import { noManager, noMethod, pinnedUnavailable, versionAlias } from '../../contract/modes.ts';
 import type { Provider } from '../../contract/provider.ts';
 import { always, entries, fits } from './method.ts';
 import type { Method, System } from './method.ts';
 import { providerOf } from './providers/registry.ts';
+import { aliased } from './tools.ts';
 
 // value: the chain's policy over managers, merged from its files and nothing else: its order (`prefer`), the managers
 // it never uses (`deny`), and, for one item, the manager it is pinned to (`via`) and the version asked of it.
@@ -54,18 +55,33 @@ function exact(one: Method): boolean {
     return providerOf(one.manager)?.can.versions === 'exact';
 }
 
-function rankOf(key: string, prefer: readonly string[]): readonly [number, number, string] {
+// value: where a way stands: `prefer:`'s order, a manager of exact versions last where nothing pins, rank, key.
+function rankOf(
+    key: string,
+    prefer: readonly string[],
+    pinned: boolean,
+): readonly [number, number, number, string] {
     const at = prefer.findIndex((word) => covers([word], key));
-    return [at === -1 ? prefer.length : at, providerOf(key)?.rank ?? 100, key];
+    const unasked = !pinned && providerOf(key)?.can.versions === 'exact' ? 1 : 0;
+    return [at === -1 ? prefer.length : at, unasked, providerOf(key)?.rank ?? 100, key];
 }
 
-function before(prefer: readonly string[]): (a: Method, b: Method) => number {
+// invariant: a manager of exact versions, mise, is the way of an item a file pins a version or a manager to; asked
+// for neither, it brings no version of its own worth its registry's trust on first use (RECONCILED R6), so it ranks
+// after every other way the item names, a script pinned by its sum included, unless `prefer:` orders it: Bun is
+// installed by its pinned script, and by mise only where a file pins it there.
+function before(policy: Policy): (a: Method, b: Method) => number {
+    const pinned = policy.version !== undefined || policy.via !== undefined;
     return (a, b) => {
-        const [one, other] = [rankOf(a.manager, prefer), rankOf(b.manager, prefer)];
+        const [one, other] = [
+            rankOf(a.manager, policy.prefer, pinned),
+            rankOf(b.manager, policy.prefer, pinned),
+        ];
         return (
             one[0] - other[0] ||
             one[1] - other[1] ||
-            (one[2] < other[2] ? -1 : one[2] > other[2] ? 1 : 0)
+            one[2] - other[2] ||
+            (one[3] < other[3] ? -1 : one[3] > other[3] ? 1 : 0)
         );
     };
 }
@@ -136,8 +152,13 @@ function chosen(
     const { version } = policy;
     if (version !== undefined) {
         left = fell.keep(left, exact, `it cannot install version ${version}`);
+        if (left.length > 0 && aliased(version)) {
+            throw versionAlias.of(
+                `${name}: the file pins version ${JSON.stringify(version)}, which is no version but an alias: ${left.map((one) => one.manager).join(', ')} installs the exact version it is asked, so a pin to it starts with a digit, never \`lts\`, \`latest\` or another name it resolves as it chooses`,
+            );
+        }
     }
-    const ordered = left.toSorted(before(policy.prefer));
+    const ordered = left.toSorted(before(policy));
     const present = ordered.find((one) => always(one.manager) || system.ways.includes(one.manager));
     if (present !== undefined) {
         return fell.won(present, 'it is on the machine', false);
@@ -186,7 +207,8 @@ function versioned(resolution: Resolution, version: string | undefined): Resolut
 // it is kept by, a `deny` of it or a `via` to another, the resolution says so (`forbidden`), and a plan that would run
 // a step of it is refused rather than run the forbidden manager or a second one (`planning.ts`). Otherwise the denied
 // are dropped; a `via` keeps its manager alone and never falls back; a version asked drops the managers that cannot
-// install one; then the order of `prefer`, the managers' rank and their key; the first whose manager the machine holds
+// install one, and an alias asked of the ones left (`lts`) refuses; then the order of `prefer`, a manager of exact
+// versions after the others where nothing pins the item, the managers' rank and their key; the first whose manager the machine holds
 // wins, the script always held, so a manager present beats a preferred absent one; else the first whose manager the
 // plan may install (the system's home manager, one `prefer` or `via` names, or one whose plugin a file of the plan
 // names), which the plan then installs first; else a refusal that lists every candidate and why it fell.

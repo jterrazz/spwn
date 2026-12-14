@@ -43,6 +43,13 @@ export const pinnedUnavailable = new Mode({
     when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
 
+export const versionAlias = new Mode({
+    code: 'plugins.version-alias',
+    repair: 'pin the version itself under `version:`, from a digit (`22`, `22.24.0`), never `lts`, `latest` or another name',
+    type: refused,
+    when: 'a Machinefile pins a version a manager of exact versions would read as an alias, a name it resolves to a version of its own choosing',
+});
+
 export const managerForbidden = new Mode({
     code: 'plugins.manager-forbidden',
     repair: 'name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file',

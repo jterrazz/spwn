@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'The Bun runtime, which also installs the commands written for it.'
+summary: 'The Bun runtime, which also installs the commands written for it: by its pinned script, or by mise where a file pins it there.'
 internal: true
 provides:
     - bun
@@ -30,6 +30,7 @@ app:
                   ln -sf bun "$HOME/.bun/bin/bunx"
                   "$HOME/.bun/bin/bun" --version
               creates: ~/.bun/bin/bun
+        mise: bun
 manager:
     keys:
         - bun

@@ -217,6 +217,47 @@ describe('mise', () => {
         ]);
     });
 
+    // invariant: a pin to a manager of exact versions names a version, from a digit: an alias such a manager resolves as
+    // it chooses, `lts`, `latest` or any other name, is refused by its sentence before anything is asked of mise (R2).
+    test.each(['lts', 'latest', 'hydrogen'])(
+        'a pin to mise at %s is refused as an alias',
+        async (version) => {
+            // Given - an Ubuntu of the world that holds mise
+            const dev = world('linux', ['mise']);
+
+            // When - a file pins Node to mise at that alias
+            const said = await planned(dev, { plugins: pinned(version) });
+
+            // Then - refused by its sentence, and mise never asked to resolve it
+            expect(said).toBe(
+                `plugins.version-alias: @fleet/node: the file pins version "${version}", which is no version but an alias: mise installs the exact version it is asked, so a pin to it starts with a digit, never \`lts\`, \`latest\` or another name it resolves as it chooses`,
+            );
+            expect(dev.ran.some((line) => line.includes(' latest '))).toBe(false);
+        },
+    );
+
+    // invariant: the store's Bun is installed by its script pinned by sum wherever no file pins it to mise, mise on the
+    // machine or not, and by mise where a file pins it there (`via: mise`), at the version mise resolves (R5).
+    test.each([
+        ['names it alone', '["@spwn/bun"]', 'run the install script of @spwn/bun'],
+        [
+            'pins it to mise',
+            '[{"name":"@spwn/bun","via":"mise"}]',
+            `install bun (24.1.0) with mise for @spwn/bun${trusted}`,
+        ],
+    ] as const)('on an Ubuntu that holds mise, a file that %s', async (_does, plugins, does) => {
+        // Given - an Ubuntu of the world that holds mise
+        const dev = world('linux', ['mise']);
+
+        // When - a file that names the store's Bun is planned
+        const steps = await planned(dev, { plugins });
+
+        // Then - the one step of Bun is its script's, or mise's
+        expect(typeof steps === 'string' ? steps : steps.map((one) => one.does)).toStrictEqual([
+            does,
+        ]);
+    });
+
     // invariant: a pin is honoured against what Spwn's own file of mise holds: a tool held there at a version the pin
     // does not admit, or at one it reads only as a longer number, is installed at the version the pin resolves to.
     test.each([
