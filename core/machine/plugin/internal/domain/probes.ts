@@ -38,8 +38,19 @@ function signSaid(sign: InstalledIf | undefined, whose: string): readonly string
     ];
 }
 
-// value: one sentence for each path a probe of the manifest reads that is not read alike everywhere, and for a
-// command it is seen by that is no plain word.
+// invariant: an app is seen by a `command` or a `path` alone: no reader of this build runs a `script` sign of an app,
+// so one would leave the app unseen, an installer package installed again by every plan and an app seen by nothing
+// else said absent; a script of the app is seen by its own `installed-if: { script }` all the same.
+function appSignSaid(sign: InstalledIf | undefined): readonly string[] {
+    return sign?.script === undefined
+        ? []
+        : [
+              'its app is seen by a `script`, which nothing reads for an app yet: an app is seen by one `command` on the PATH or one `path` on the machine',
+          ];
+}
+
+// value: one sentence for each path a probe of the manifest reads that is not read alike everywhere, for a command
+// it is seen by that is no plain word, and for an app seen by a script.
 export function probes(manifest: Manifest): readonly string[] {
     const app = manifest.app ?? {};
     return [
@@ -47,5 +58,6 @@ export function probes(manifest: Manifest): readonly string[] {
             signSaid(script['installed-if'], 'its script'),
         ),
         ...signSaid(app['installed-if'], 'its app'),
+        ...appSignSaid(app['installed-if']),
     ];
 }

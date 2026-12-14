@@ -6,11 +6,13 @@ import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 
 // value: what the file a machine follows declares under one key, as the engine reads it: the file's name, the
-// document under the key, empty when it says none, and whether the machine follows a file at all.
+// document under the key, empty when it says none, and whether the machine follows a file at all; a key read by its
+// leaves (`leaves`) is resolved leaf by leaf over the chain.
 export type Declared = (
     context: Context,
     machine: string,
     key: string,
+    leaves?: boolean,
 ) => Promise<readonly [file: string, wanted: string, follows: boolean]>;
 
 // invariant: a command typed by hand, `plugins install`, `plan`, `move` or `update`, on a machine that follows a
@@ -32,7 +34,7 @@ export async function followedPolicies(
     }
     const read = new Map<string, string>();
     for (const key of [managersKey, pluginsKey, packsKey, accountsKey]) {
-        const [, wanted] = await declared(context, machine.name(), key);
+        const [, wanted] = await declared(context, machine.name(), key, key === managersKey);
         read.set(key, wanted);
     }
     return {

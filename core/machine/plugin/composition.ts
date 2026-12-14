@@ -1,7 +1,7 @@
 import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
-import { keeps } from '../../extension/filed.ts';
+import { byLeaf, keeps } from '../../extension/filed.ts';
 import { defineKey, Key } from '../../extension/key.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { refusal, strict } from '../../extension/strict.ts';
@@ -84,13 +84,18 @@ function namesOf(document: readonly unknown[]): readonly string[] {
     return entriesOf(document).map((one) => one.name);
 }
 
-// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
+// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`). Its
+// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before ADR-030: a file
+// that writes `managers.prefer` alone keeps the denials its base wrote, and one that writes `managers.deny` alone
+// keeps the base's order (ADR-023).
 function policyKey(): Key {
-    return defineKey({
-        name: managersKey,
-        plan: async () => await Promise.resolve([]),
-        wanted: managersDocument,
-    });
+    return byLeaf(
+        defineKey({
+            name: managersKey,
+            plan: async () => await Promise.resolve([]),
+            wanted: managersDocument,
+        }),
+    );
 }
 
 // invariant: a key of the policy ADR-030 moved under `managers` is refused whatever it holds, by the words of the key
