@@ -152,7 +152,9 @@ describe('page', () => {
         // Then - the stop names the two running machines (one does not answer), and its line is formed by the fleet's commands
         expect(result.content.text).toContain('Apply to 4…');
         expect(asked.map((act) => act.command)).toStrictEqual([
-            { line: 'spwn stop development-linux development-macos' },
+            {
+                line: 'spwn machines stop development-linux && spwn machines stop development-macos',
+            },
         ]);
     });
 

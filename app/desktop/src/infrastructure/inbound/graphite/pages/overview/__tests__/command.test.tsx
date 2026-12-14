@@ -101,7 +101,7 @@ describe('command post', () => {
 
         // Then - the act was asked with fleet's words and command line, and the met need is gone
         expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
-            ['Restart tmp-desktop1-build?', { line: 'spwn restart tmp-desktop1-build' }],
+            ['Restart tmp-desktop1-build?', { line: 'spwn machines restart tmp-desktop1-build' }],
         ]);
         expect(flat(result.content.text)).not.toContain('stopped answering');
     });

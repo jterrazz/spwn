@@ -99,7 +99,9 @@ describe('page', () => {
                 await visitor.see(focused(field('Network')));
                 await visitor.fill(field('Network'), 'Tailnet and LAN');
                 await visitor.see(
-                    content('spwn set network "Tailnet and LAN" --for mac-mini --with-machines'),
+                    content(
+                        'spwn settings set network "Tailnet and LAN" --on mac-mini --with-machines',
+                    ),
                 );
                 await visitor.click(button('Set on Mac mini and its 4 machines'));
                 await visitor.gone(dialog('Network for Mac mini and its machines'));
@@ -109,7 +111,7 @@ describe('page', () => {
         // Then - the placeholder and the reach were drawn, and one act was asked with its line
         expect(result.html.text).not.toContain('class="over"');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn set network "Tailnet and LAN" --for mac-mini --with-machines' },
+            { line: 'spwn settings set network "Tailnet and LAN" --on mac-mini --with-machines' },
         ]);
         expect(got.failed).toStrictEqual([]);
     });

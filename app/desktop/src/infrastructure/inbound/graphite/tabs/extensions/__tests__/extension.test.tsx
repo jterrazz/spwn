@@ -147,7 +147,7 @@ describe('extension', () => {
         expect(result.content.text).toContain(
             'Servers is not set for development-linux. Where it is set: only on web-server, studio-infrastructure.',
         );
-        expect(result.content.text).toContain('spwn set servers … --for development-linux');
+        expect(result.content.text).toContain('spwn settings set servers … --on development-linux');
     });
 
     test('the Keep awake tab of the Mac mini says until when, and stops through Ask', async () => {
@@ -167,7 +167,7 @@ describe('extension', () => {
         expect(result.content.text).toContain('Until 18:00');
         expect(result.content.text).toContain('While machines run');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn set awake off --for mac-mini' },
+            { line: 'spwn settings set awake off --on mac-mini' },
         ]);
         expect(got.failed).toStrictEqual([]);
     });
