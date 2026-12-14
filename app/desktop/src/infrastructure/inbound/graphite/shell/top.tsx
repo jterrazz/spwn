@@ -1,0 +1,134 @@
+import { Dot } from '@spwn/components/graphite';
+import { Fragment } from 'react';
+import type { ReactElement } from 'react';
+
+import type { Route } from '../../../../application/routes/route.ts';
+import { Icon } from '../parts/icons.tsx';
+import type { Addressed } from './address.ts';
+import { crumbs } from './crumbs.ts';
+import type { Drawer } from './drawer.ts';
+import type { ShellView } from './view.ts';
+
+type Open = (route: Route) => void;
+
+type Placed = { readonly open: Open; readonly route: Route; readonly view: ShellView };
+
+function Crumbs({ open, route, view }: Placed): ReactElement {
+    const path = crumbs(route, view);
+    return (
+        <nav aria-label="Breadcrumb" className="crumbs">
+            {path.map((crumb, index) => {
+                const { to } = crumb;
+                if (to === undefined || index === path.length - 1) {
+                    return <b key={crumb.label}>{crumb.label}</b>;
+                }
+                return (
+                    <Fragment key={crumb.label}>
+                        <button
+                            onClick={() => {
+                                open(to);
+                            }}
+                            type="button"
+                        >
+                            {crumb.label}
+                        </button>
+                        <span aria-hidden="true">›</span>
+                    </Fragment>
+                );
+            })}
+        </nav>
+    );
+}
+
+function Chip({ open, route, view }: Placed): null | ReactElement {
+    const here = route.page === 'machine' ? route.machine : null;
+    const others = view.running.filter((each) => each.target !== here);
+    const first = others[0];
+    if (first === undefined) {
+        return null;
+    }
+    return (
+        <button
+            className="opchip"
+            onClick={() => {
+                open({ machine: first.target, page: 'machine', tab: 'overview' });
+            }}
+            type="button"
+        >
+            <Dot tone="busy" />
+            {others.length === 1 ? first.label : `${others.length} operations`}
+        </button>
+    );
+}
+
+function Moves({
+    address,
+    drawer,
+}: {
+    readonly address: Addressed;
+    readonly drawer: Drawer;
+}): ReactElement {
+    return (
+        <>
+            <button
+                aria-expanded={drawer.open}
+                aria-label={drawer.open ? 'Close the menu' : 'Open the menu'}
+                className="ib navt"
+                onClick={() => {
+                    drawer.show(!drawer.open);
+                }}
+                type="button"
+            >
+                <Icon name="menu" />
+            </button>
+            <button
+                aria-label="Back"
+                className="ib"
+                data-do="back"
+                disabled={address.trail.behind.length === 0}
+                onClick={address.back}
+                type="button"
+            >
+                <Icon name="back" />
+            </button>
+            <button
+                aria-label="Forward"
+                className="ib"
+                data-do="fwd"
+                disabled={address.trail.ahead.length === 0}
+                onClick={address.forward}
+                type="button"
+            >
+                <Icon name="fwd" />
+            </button>
+        </>
+    );
+}
+
+export function Top({
+    address,
+    drawer,
+    find,
+    open,
+    view,
+}: {
+    readonly address: Addressed;
+    readonly drawer: Drawer;
+    readonly find: () => void;
+    readonly open: Open;
+    readonly view: ShellView;
+}): ReactElement {
+    return (
+        <header className="top">
+            <Moves address={address} drawer={drawer} />
+            <Crumbs open={open} route={address.route} view={view} />
+            <span className="sp" />
+            <Chip open={open} route={address.route} view={view} />
+            <button aria-label="Find or do (⌘K)" className="find" onClick={find} type="button">
+                <Icon name="search" />
+                <span>Find or do…</span>
+                <kbd>⌘K</kbd>
+            </button>
+        </header>
+    );
+}

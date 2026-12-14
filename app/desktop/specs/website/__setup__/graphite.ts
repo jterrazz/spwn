@@ -1,11 +1,21 @@
-// invariant: the page of the graphite build until the shell lands (lot UI-3 replaces this file): a self-test page
-// invariant: the harness measures against itself and runs its checks on. Each word of its address breaks one rule on
-// invariant: purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic
-// invariant: "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone
-// invariant: on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses
-// invariant: the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of the Graphite
-// invariant: components (`foundation.ts`).
+// invariant: the page of the graphite build: on an address that names a route (`#/overview`) the shell of the new window,
+// invariant: composed on the fixture, with every page and tab a lot has built; on any other address the harness's
+// invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
+// invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
+// invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
+// invariant: leaves a card alone on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and
+// invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
+// invariant: the Graphite components (`foundation.ts`).
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 
+import { Composed } from '../../../src/infrastructure/inbound/graphite/shell/composed.tsx';
+import { registered } from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
+import type {
+    PageModule,
+    TabModule,
+} from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
+import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { foundation } from './foundation.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
@@ -154,9 +164,55 @@ export function harness(page: Document, asked: URLSearchParams): void {
     }
 }
 
+const PAGES = import.meta.glob<PageModule>(
+    '../../../src/infrastructure/inbound/graphite/pages/*/page.tsx',
+    {
+        eager: true,
+        import: 'module',
+    },
+);
+const TABS = import.meta.glob<TabModule>(
+    '../../../src/infrastructure/inbound/graphite/tabs/*/tab.tsx',
+    {
+        eager: true,
+        import: 'module',
+    },
+);
+
+function shell(page: Document): void {
+    const root = page.createElement('div');
+    // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
+    root.style.display = 'contents';
+    page.body.append(root);
+    page.title = 'Spwn';
+    const fleet = fixtureFleet({
+        timer: {
+            after: (ms, then) => {
+                const waiting = globalThis.setTimeout(then, ms);
+                return () => {
+                    globalThis.clearTimeout(waiting);
+                };
+            },
+            now: () => new Date(),
+        },
+    });
+    createRoot(root).render(
+        createElement(Composed, {
+            clock: () => Date.now(),
+            // value: the palette is lot UI-11's; until it lands, ⌘K and Find open nothing.
+            find: () => undefined,
+            fleet,
+            pages: registered(PAGES),
+            tabs: registered(TABS),
+        }),
+    );
+}
+
 const ASKED = new URLSearchParams(globalThis.location.search);
 
-if (ASKED.has('foundation')) {
+if (globalThis.location.hash.startsWith('#/')) {
+    shell(globalThis.document);
+} else if (ASKED.has('foundation')) {
     foundation(globalThis.document);
 } else {
     harness(globalThis.document, ASKED);
