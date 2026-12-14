@@ -52,6 +52,11 @@ export function withheld(context: Context): Context {
     return withValue(withValue(context, givenKey, false), namedKey, undefined);
 }
 
+// invariant: a run whose word is withheld is told apart from one whose word is not given yet, as a plan shown by day.
+export function isWithheld(context: Context): boolean {
+    return value(context, givenKey) === false;
+}
+
 // invariant: a name typed again after `--confirm` and matched by the process that holds the call gives the word too.
 export function named(context: Context, name: string): Context {
     return withValue(given(context), namedKey, name);

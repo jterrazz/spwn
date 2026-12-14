@@ -1,4 +1,4 @@
-import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
+import { isGiven, isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged } from '../../contract/modes.ts';
@@ -49,7 +49,7 @@ function changedSince(at: Install, one: Read, held: Held): Judged {
 // invariant: a step of a plugin planned again since its file changed runs only on the word given to the day's apply
 // of the plan that shows it, by whoever drives that apply, a person or an agent, since nothing tells the two apart;
 // the night withholds the word, so there a changed plugin is `plugins.source-changed` before anything of the plan runs
-// or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT).
+// or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT), and its plan fetched none of its scripts (`fetchable`).
 export function consented(
     context: Context,
     acts: readonly { readonly plugin: string; readonly changed?: string }[],
@@ -60,6 +60,11 @@ export function consented(
             `${changed.plugin}: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives`,
         );
     }
+}
+
+// invariant: the night, which `consented` refuses a changed plugin, fetches no script of it.
+export function fetchable(context: Context, changed: string | undefined): boolean {
+    return changed === undefined || !isWithheld(context);
 }
 
 // invariant: a plugin no record holds is planned; a recorded one whose file is the one its install ran is planned again

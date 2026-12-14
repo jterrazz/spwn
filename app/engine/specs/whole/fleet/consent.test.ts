@@ -119,8 +119,8 @@ describe('consent', () => {
     }, 240_000);
 
     // invariant: the night never gives the word, whatever the call that beats it carries: after `sources update` changed
-    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them, and the
-    // plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
+    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them and
+    // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
     // 2026-12-11, finding 1).
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
         // Given - an Ubuntu following @fleet/linux-dev at this UTC hour, its night seen an hour ahead, then rtk changed
@@ -159,7 +159,7 @@ describe('consent', () => {
         await again.stdin.end();
         const ended = await endedWithin(again);
 
-        // Then - the beat ran nothing of rtk's script, which its plan may fetch, and the plan still holds it, marked
+        // Then - the beat neither fetched nor ran rtk's script, and the plan still holds it, marked
         expect([
             [shut, closed, ended],
             made,
@@ -180,7 +180,7 @@ describe('consent', () => {
             [0, ''],
         ]);
         expect([
-            ran.filter((line) => line.includes(rtkServed) && !line.startsWith('curl ')),
+            ran.filter((line) => line.includes(rtkServed)),
             planned.length > 0,
             planned.every((one) => changedRtk.test(one)),
         ]).toStrictEqual([[], true, true]);

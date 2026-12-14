@@ -14,7 +14,7 @@ import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { agentActs, agentTakings, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
-import { judged } from './judged.ts';
+import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -74,8 +74,8 @@ type Against = {
     readonly marks?: boolean;
 };
 
-// value: the body a script fetched from its address; none for every other way, and none for a plan shown before an
-// install, which fetches nothing.
+// value: the body a script fetched from its address; none for every other way, none for a plan shown before an
+// install, which fetches nothing, and none for a changed plugin the night plans (`fetchable`).
 async function bodyFor(
     context: Context,
     machine: Machine,
@@ -153,7 +153,10 @@ async function plannedOne(
     if (!plans) {
         return [[], undefined, []];
     }
-    const body = await bodyFor(context, machine, one, against);
+    const body = await bodyFor(context, machine, one, {
+        ...against,
+        fetches: against.fetches && fetchable(context, changed),
+    });
     const marked = changed === undefined ? {} : { changed };
     const { acts, notices } = await actsOf(context, machine, one, {
         ...against,
