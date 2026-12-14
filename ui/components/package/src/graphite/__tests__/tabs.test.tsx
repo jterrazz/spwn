@@ -47,12 +47,12 @@ describe('tabs', () => {
         await expect(result.tree).toMatch(`- button "Show the tabs on the left": ‹
 - tablist "Sections":
   - tab "Overview"
-  - tab "Machinefile1 problem" [selected]: Machinefile1
+  - tab "Machinefile 1 problem" [selected]: Machinefile 1
   - tab "Usage"
   - tab "Backups"
 - button "Show the tabs on the right": ›`);
         expect(result.html.text).toContain(
-            '<button aria-selected="true" data-tab="machinefile" role="tab" tabindex="0" type="button"><span class="tl">Machinefile</span><span aria-label="1 problem" class="tn">1</span></button><span aria-hidden="true" class="tdiv"></span><button aria-selected="false" class="tx-ext" data-tab="usage" role="tab" tabindex="-1" title="Added by the Usage extension" type="button">',
+            '<button aria-selected="true" data-tab="machinefile" role="tab" tabindex="0" type="button"><span class="tl">Machinefile</span> <span aria-label="1 problem" class="tn">1</span></button><span aria-hidden="true" class="tdiv"></span><button aria-selected="false" class="tx-ext" data-tab="usage" role="tab" tabindex="-1" title="Added by the Usage extension" type="button">',
         );
     });
 

@@ -10,6 +10,18 @@ const SUBJECT = { kind: 'text', name: 'development-linux: not answering' } as co
 
 const SHEET = <style>{parts}</style>;
 
+// invariant: the pointer an earlier test left may rest where the row mounts, so the rest state moves it beside the row first.
+const ELSEWHERE = { kind: 'text', name: 'Elsewhere on the page' } as const;
+
+// invariant: the card fades for 150 ms, so a state is read once every transition of the page has ended.
+async function settled(): Promise<void> {
+    await Promise.all(
+        document.getAnimations().map(async (animation) => {
+            await animation.finished;
+        }),
+    );
+}
+
 function restart(pressed: string[]): ReactElement {
     return (
         <NeedRow
@@ -50,20 +62,27 @@ describe('need', () => {
     });
 
     test('its sentence shows as a raised card on hover, and is transparent otherwise', async () => {
-        // Given - the row under the sheets, first at rest, then hovered
+        // Given - the row under the sheets, first with the pointer moved beside it, then hovered
         const rest = await component.render(
             <>
                 {SHEET}
+                <p>Elsewhere on the page</p>
                 {restart([])}
             </>,
+            async (visitor) => {
+                await visitor.hover(ELSEWHERE);
+                await settled();
+            },
         );
         const hovered = await component.render(
             <>
                 {SHEET}
+                <p>Elsewhere on the page</p>
                 {restart([])}
             </>,
             async (visitor) => {
                 await visitor.hover(SUBJECT);
+                await settled();
             },
         );
 

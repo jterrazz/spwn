@@ -93,7 +93,7 @@ function componentsOf(root: HTMLElement): Measures {
     const tab = style('.tabs button');
     return {
         button: `${box('.btn:not(.pri):not(.dng):not(.sm)')} ${style('.btn:not(.pri)').boxShadow} | ${style('.btn.pri').backgroundColor} on ${style('.btn.pri').color} | ${style('.btn.dng').color} | ${box('.btn.sm')}`,
-        chart: `${bars.length} in ${style('.bars').height} ${paint(bars.at(0))} ${paint(bars.at(-1))}`,
+        chart: `${bars.length} in ${style('.bars').height} ${paint(bars.at(0))} ${paint(bars.at(-1))} | ${style('.axis').color} ${first(style('.axis').fontFamily)}`,
         chip: `${box('.chip')} | ${style('.tag').height} ${style('.tag').color}`,
         dot: `${style('.dot[data-tone=ok]').width} ${style('.dot[data-tone=ok]').backgroundColor} | ${style('.dot[data-tone=busy]').animationName} ${style('.dot[data-tone=busy]').animationDuration} | ${style('.dot[data-tone=off]').boxShadow} | ${style('.st .dot').width}`,
         health: `${style('.hfrac').gridTemplateColumns} ${style('.hfrac .mono').textAlign} ${style('.hfrac i').height} ${style('.hfrac i b').backgroundColor}`,
@@ -267,7 +267,7 @@ const COMPONENTS: readonly (readonly [string, string])[] = [
     ['health', '40px 40px right 4px rgb(255, 178, 36)'],
     ['meter', '3px rgb(255, 178, 36) "Geist Mono"'],
     ['share', '8px 14px 2px rgb(191, 57, 122)'],
-    ['chart', '60 in 96px rgb(102, 102, 102) rgb(255, 178, 36)'],
+    ['chart', '60 in 96px rgb(102, 102, 102) rgb(255, 178, 36) | rgb(102, 102, 102) "Geist Mono"'],
     ['tabs', '40px 13px 500 8px 4px 2px rgb(237, 237, 237)'],
     ['chip', '20px r999px | 20px rgb(143, 143, 143)'],
     ['ring', '24 2.5 var(--warn)'],
