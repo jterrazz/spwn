@@ -1,0 +1,51 @@
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
+import type { Variant } from '../../../../outbound/fixture/world.ts';
+import { aroundOf } from '../read.ts';
+import type { Around } from '../read.ts';
+
+// value: the instant every proof of the new window is drawn at (the harness's CLOCK).
+export const NOW = Date.parse('2026-12-13T10:00:00Z');
+
+export function fleetOf(variant: Variant = 'drawn'): Fleet {
+    return fixtureFleet({
+        timer: {
+            after: (ms, then) => {
+                const waiting = globalThis.setTimeout(then, ms);
+                return () => {
+                    globalThis.clearTimeout(waiting);
+                };
+            },
+            now: () => new Date(NOW),
+        },
+        variant,
+    });
+}
+
+function heardOnce<T>(follow: Follow<T>): Read<T> {
+    let got: Read<T> = { kind: 'waiting' };
+    const stop = follow((read) => {
+        got = read;
+    });
+    stop();
+    return got;
+}
+
+// value: what the overlays read of a fixture fleet, read once.
+export function aroundIn(fleet: Fleet): Around {
+    return aroundOf(
+        {
+            devices: heardOnce(fleet.devices),
+            extensions: heardOnce(fleet.extensions),
+            images: heardOnce(fleet.images),
+            leftovers: heardOnce(fleet.leftovers),
+            library: heardOnce(fleet.library),
+            needs: heardOnce(fleet.needs),
+            operations: heardOnce(fleet.operations),
+            rules: heardOnce(fleet.rules),
+        },
+        NOW,
+        fleet.usual,
+    );
+}
