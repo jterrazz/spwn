@@ -15,10 +15,10 @@ export type Column = {
 // value: a device's columns under its name: the device first, then its machines in their order.
 export type Group = { readonly columns: readonly Column[]; readonly name: string };
 
-export type Cell = 'empty' | 'fail' | 'pass' | 'unread';
+export type Mark = 'empty' | 'fail' | 'pass' | 'unread';
 
 export type MatrixRow = {
-    readonly cells: readonly Cell[];
+    readonly cells: readonly Mark[];
     readonly declared: string;
     readonly failing: boolean;
     readonly key: string;
@@ -55,7 +55,7 @@ export function matrixOf(devices: readonly Device[], health: readonly MachineChe
     const groups = devices.map(groupOf);
     const columns = groups.flatMap((group) => group.columns);
     const rows = checkRows(health).map((row) => ({
-        cells: columns.map((column): Cell => {
+        cells: columns.map((column): Mark => {
             if (row.fail.has(column.id)) {
                 return 'fail';
             }

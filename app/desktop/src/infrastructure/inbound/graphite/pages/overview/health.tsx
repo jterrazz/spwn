@@ -7,7 +7,7 @@ import { Icon } from '../../parts/icons.tsx';
 import { useFleet, useRead } from '../../shell/fleeted.tsx';
 import { useNavigation } from '../../shell/navigation.tsx';
 import { matrixOf } from './matrix.ts';
-import type { Cell, Column, Matrix, MatrixRow } from './matrix.ts';
+import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
 import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
 
 function CellOf({
@@ -16,7 +16,7 @@ function CellOf({
     open,
     row,
 }: {
-    readonly cell: Cell;
+    readonly cell: Mark;
     readonly column: Column;
     readonly open: (route: Route) => void;
     readonly row: MatrixRow;
