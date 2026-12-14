@@ -123,6 +123,11 @@ describe('guards', () => {
             'plugins.unfit: evil: its server lore is started by "npx" with "lore@latest": a server is started by `npx` or `uvx`, its package first at its exact version, as `@scope/name@1.2.3`',
         ],
         [
+            "an MCP servers' file the store does not hold",
+            `mcp:\n    from: absent.json\n${app}`,
+            'plugins.unfit: evil: its MCP servers\' file "absent.json" is not read from the store\'s folder, so what it puts on a machine cannot be consented to',
+        ],
+        [
             'an MCP server reached over plain http',
             `mcp:\n    from: plain.json\n${app}`,
             'plugins.unfit: evil: its server hub is reached at "http://hub.example/mcp", which is no address of https',
