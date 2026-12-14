@@ -183,25 +183,26 @@ const TABS = import.meta.glob<TabModule>(
 );
 
 // value: the demo's machine header and tab bar, 120 px tall on a desktop and 160 px under 720 px, then the page's stack.
-const STAND_IN = '.bare-head { height: 120px; } @media (max-width: 720px) { .bare-head { height: 160px; } }';
+const STAND_IN =
+    '.bare-head { height: 120px; } @media (max-width: 720px) { .bare-head { height: 160px; } }';
 
 function standIn(tabs: readonly TabModule[]): PageModule {
     return {
-        Page: ({ route }): ReactElement | null => {
+        Page: ({ route }): null | ReactElement => {
             if (route.page !== 'machine') {
                 return null;
             }
             const tab = tabs.find((each) => each.id === route.tab);
+            const heading = createElement('h1', { className: 'vh-only' }, route.machine);
+            const head = createElement('div', { className: 'bare-head' }, heading);
+            const body =
+                tab === undefined ? null : createElement(tab.Tab, { machine: route.machine });
             return createElement(
                 Fragment,
                 null,
                 createElement('style', null, STAND_IN),
-                createElement(
-                    'div',
-                    { className: 'bare-head' },
-                    createElement('h1', { className: 'vh-only' }, route.machine),
-                ),
-                tab === undefined ? null : createElement(tab.Tab, { machine: route.machine }),
+                head,
+                body,
             );
         },
         routes: ['machine'],
@@ -225,14 +226,16 @@ function shell(page: Document, alone: boolean): void {
             now: () => new Date(),
         },
     });
+    const tabs = registered(TABS);
+    const pages = alone ? [standIn(tabs)] : registered(PAGES);
     createRoot(root).render(
         createElement(Composed, {
             clock: () => Date.now(),
             // value: the palette is lot UI-11's; until it lands, ⌘K and Find open nothing.
             find: () => undefined,
             fleet,
-            pages: alone ? [standIn(registered(TABS))] : registered(PAGES),
-            tabs: registered(TABS),
+            pages,
+            tabs,
         }),
     );
 }
