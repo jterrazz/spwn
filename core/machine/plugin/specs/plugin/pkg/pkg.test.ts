@@ -65,7 +65,7 @@ function accountWords(
         })
             .run()[2]
             ?.replace('/var/tmp/.homebrew_pkg_user.plist', given.place)
-            .replace('/usr/bin/curl', stand('curl', `cp "${given.source}" "$5"`))
+            .replace('/usr/bin/curl', stand('curl', `cp "${given.source}" "$7"`))
             .replace('/usr/bin/shasum', stand('shasum', 'sha256sum "$3"'))
             .replace(
                 '/usr/sbin/installer',
@@ -77,7 +77,7 @@ function accountWords(
             .replace('/usr/sbin/chown', stand('chown', 'true'))
             .replace('/usr/bin/stat', stand('stat', 'echo "0 600 1"'))
             .replaceAll('/usr/bin/plutil', stand('plutil', plutil))
-            .replaceAll('/usr/bin/mktemp', 'mktemp')
+            .replaceAll('/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX', 'mktemp -d')
             .replaceAll('/bin/chmod', 'chmod')
             .replaceAll('/bin/mv', given.raced ? stand('mv', 'mkdir "$3" && mv "$@"') : 'mv')
             .replaceAll('/bin/rm', 'rm') ?? ''
@@ -177,7 +177,7 @@ describe('pkg', () => {
                 chmodSync(path, 0o755);
                 return path;
             };
-            const curl = stand('curl', `cp "${source}" "$5"`);
+            const curl = stand('curl', `cp "${source}" "$7"`);
             const shasum = stand('shasum', 'sha256sum "$3"');
             const installer = stand('installer', `touch "${join(folder, 'installed')}"`);
             const words = packaged('@fleet/app', {
@@ -188,7 +188,7 @@ describe('pkg', () => {
                 ?.replace('/usr/bin/curl', curl)
                 .replace('/usr/bin/shasum', shasum)
                 .replace('/usr/sbin/installer', installer)
-                .replaceAll('/usr/bin/mktemp', 'mktemp')
+                .replaceAll('/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX', 'mktemp -d')
                 .replaceAll('/bin/rm', 'rm');
 
             // When - the step's words run, handed the address and the sum as its own words
@@ -360,4 +360,27 @@ describe('pkg', () => {
             refused.includes(says),
         ]).toStrictEqual([2, true, true]);
     });
+
+    // invariant: the package is fetched over https alone, redirects included, into a folder named for it under the
+    // system's own temporary folder, never one a variable of the environment points elsewhere.
+    test.each([false, true])(
+        'the words of the package step (for one account: %s) fetch over https alone',
+        (user) => {
+            // Given - a package of Homebrew, for one account or not
+            const words =
+                packaged('@spwn/homebrew', {
+                    sha256: sum,
+                    url,
+                    ...(user ? { user: true } : {}),
+                }).run()[2] ?? '';
+
+            // Then - curl refuses any other protocol, redirects included; the folder is named under /private/tmp
+            expect([
+                words.includes(
+                    '/usr/bin/curl -fsSL --proto =https --proto-redir =https -o "$tmp/package.pkg" "$1"',
+                ),
+                words.includes('tmp=$(/usr/bin/mktemp -d /private/tmp/spwn-pkg.XXXXXX)'),
+            ]).toStrictEqual([true, true]);
+        },
+    );
 });
