@@ -5,6 +5,8 @@ import { Tabs } from '../tabs.tsx';
 
 const still = (): void => undefined;
 
+const lined = (): string => document.querySelector<HTMLElement>('.uline')?.style.width ?? '';
+
 const ARROWS = {
     left: { icon: <b>‹</b>, label: 'Show the tabs on the left' },
     right: { icon: <b>›</b>, label: 'Show the tabs on the right' },
@@ -85,5 +87,45 @@ describe('tabs', () => {
 
         // Then - each arrow picked its neighbour of the open tab
         expect(picked).toStrictEqual(['b', 'c']);
+    });
+
+    test('the underline is placed again once the fonts are loaded, at the width the open tab then has', async () => {
+        // Given - a tab 61 px wide in the fallback face, and a font load that has not ended
+        let width = 61;
+        const fonts = Promise.withResolvers<undefined>();
+        const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+            configurable: true,
+            get: () => width,
+        });
+        Object.defineProperty(document, 'fonts', {
+            configurable: true,
+            value: { ready: fonts.promise },
+        });
+        let first = '';
+
+        // When - the face loads and the tab becomes 57 px wide
+        await component.render(
+            <Tabs
+                arrows={ARROWS}
+                items={[{ id: 'overview', label: 'Overview' }]}
+                label="Sections"
+                open="overview"
+                pick={still}
+            />,
+            async () => {
+                first = lined();
+                width = 57;
+                fonts.resolve(undefined);
+                await expect.poll(lined).toBe('41px');
+            },
+        );
+        if (before !== undefined) {
+            Object.defineProperty(HTMLElement.prototype, 'offsetWidth', before);
+        }
+        Reflect.deleteProperty(document, 'fonts');
+
+        // Then - the line was 8 px inside the fallback's tab on each side, then inside the loaded face's
+        expect(first).toBe('45px');
     });
 });
