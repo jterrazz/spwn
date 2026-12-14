@@ -2,19 +2,14 @@ import {
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    realpathSync,
     rmSync,
     statSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import type { Step } from '../../../../../kernel/step/step.ts';
 import { homeOf } from '../../../internal/application/agentry.ts';
 import {
     blocksServer,
@@ -22,133 +17,26 @@ import {
     markOf,
     placesSkill,
     unentersServer,
+    unplacesSkill,
 } from '../../../internal/domain/agented.ts';
-import { agents, markersOf } from '../../../internal/domain/agents.ts';
-import type { Agent } from '../../../internal/domain/agents.ts';
-
-const path = '/usr/bin:/bin';
-
-const owner = { plugin: '@fleet/lore', sum: `sha256:${'a'.repeat(64)}` };
-
-// value: an agent of the table, by its command.
-function agentOf(command: string): Agent {
-    const found = agents.find((one) => one.command === command);
-    if (found === undefined) {
-        throw new Error(`no agent ${command}`);
-    }
-    return found;
-}
-
-const claude = agentOf('claude');
-const codex = agentOf('codex');
-
-// value: words run in this computer's own `/bin/sh` world from `/`, with the home given: the exit.
-function ran(home: string, words: readonly string[]): number {
-    const done = Bun.spawnSync([...words], {
-        cwd: '/',
-        env: { HOME: home, PATH: path },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    });
-    return done.exitCode;
-}
-
-// value: a machine whose one run is this computer's own, from `/`, with the home and the PATH given.
-function shell(home: string, bin: string): Parameters<typeof homeOf>[1] {
-    return {
-        name: () => 'dev',
-        run: async (_context, ...words) => {
-            const done = Bun.spawnSync([...words], {
-                cwd: '/',
-                env: { HOME: home, PATH: bin },
-                stderr: 'pipe',
-                stdout: 'pipe',
-            });
-            return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
-        },
-    };
-}
-
-// value: a folder of programs holding only those named, each a link to this computer's own.
-function programs(root: string, names: readonly string[]): string {
-    const bin = join(root, 'bin');
-    mkdirSync(bin);
-    for (const name of names) {
-        symlinkSync(Bun.which(name, { PATH: path }) ?? `/usr/bin/${name}`, join(bin, name));
-    }
-    return bin;
-}
-
-// value: the very words of a step, its repository's address replaced by a local one, as a guest runs them.
-function local(step: Step, url: string): readonly string[] {
-    const words = [...step.run()];
-    words[4] = url;
-    return words;
-}
-
-// value: every folder the proofs made, removed after each.
-const roots: string[] = [];
-
-// value: a home of the proof's own, and a repository beside it whose one commit holds the skill `lore` with its
-// `SKILL.md`, a folder `empty` with none, served to a fetch by its full id.
-function world(): { home: string; url: string; commit: string; root: string } {
-    const made = mkdtempSync(join(tmpdir(), 'spwn-agents-'));
-    const root = realpathSync(made);
-    roots.push(root);
-    const home = join(root, 'home');
-    const repo = join(root, 'repo');
-    mkdirSync(home);
-    mkdirSync(join(repo, 'skills', 'lore'), { recursive: true });
-    mkdirSync(join(repo, 'skills', 'empty'), { recursive: true });
-    writeFileSync(join(repo, 'skills', 'lore', 'SKILL.md'), '---\nname: lore\n---\nLore.\n');
-    writeFileSync(join(repo, 'skills', 'empty', 'README.md'), 'none\n');
-    const git = (...args: readonly string[]): string => {
-        const done = Bun.spawnSync(
-            ['git', '-c', 'user.name=proof', '-c', 'user.email=proof@spwn.invalid', ...args],
-            { cwd: repo, env: { HOME: root, PATH: path }, stderr: 'pipe', stdout: 'pipe' },
-        );
-        return done.stdout.toString().trim();
-    };
-    git('init', '-q');
-    git('config', 'uploadpack.allowAnySHA1InWant', 'true');
-    git('add', '.');
-    git('commit', '-q', '-m', 'one');
-    return { commit: git('rev-parse', 'HEAD'), home, root, url: `file://${repo}` };
-}
-
-function skill(
-    name: string,
-    at: string,
-    folder = 'skills/lore',
-): {
-    readonly skill: { readonly name: string; readonly summary: string };
-    readonly from: { readonly repo: string; readonly path: string; readonly ref: string };
-} {
-    return {
-        from: { path: folder, ref: at, repo: 'someone/lore' },
-        skill: { name, summary: 'Lore.' },
-    };
-}
-
-function place(
-    at: { home: string; url: string },
-    name: string,
-    commit: string,
-    folder?: string,
-): number {
-    const one = skill(name, commit, folder);
-    return ran(at.home, local(placesSkill(owner, claude, one.skill, one.from), at.url));
-}
-
-// value: the owner's file with the servers given, as jq writes it: his keys in their order, his big number untouched.
-function jqText(servers: Readonly<Record<string, unknown>>): string {
-    const shaped = JSON.stringify({ theme: 'dark', n: 0, mcpServers: servers }, undefined, 2);
-    return `${shaped.replace('"n": 0', '"n": 12345678901234567890')}\n`;
-}
-
-function text(file: string): string {
-    return existsSync(file) ? readFileSync(file, 'utf8') : '';
-}
+import { markersOf } from '../../../internal/domain/agents.ts';
+import {
+    body,
+    claude,
+    codex,
+    jqText,
+    local,
+    owner,
+    place,
+    programs,
+    ran,
+    roots,
+    shell,
+    skill,
+    text,
+    twin,
+    world,
+} from './__setup__/shell.ts';
 
 describe('scripts', () => {
     afterEach(() => {
@@ -268,6 +156,90 @@ describe('scripts', () => {
 
         // Then - his lines all stay, and the block is at the end
         expect([exit, text(file)]).toStrictEqual([0, `${kept}${start}\nnew\n${end}\n`]);
+    });
+
+    // invariant: a skill is taken back only while its mark, read when the step runs, names the plugin it is taken back
+    // for: one the plugin added in the same apply placed over it stays.
+    test('a skill another plugin placed over in the same apply is not taken back', () => {
+        // Given - @fleet/lore's skill, then @fleet/twin's placed over it in the apply that drops @fleet/lore
+        const at = world();
+        const one = skill('lore', at.commit);
+        const dest = join(at.home, '.claude', 'skills', 'lore');
+        const first = ran(at.home, local(placesSkill(owner, claude, one.skill, one.from), at.url));
+        const over = ran(at.home, local(placesSkill(twin, claude, one.skill, one.from), at.url));
+
+        // When - @fleet/lore's take-back runs after, then @fleet/twin's
+        const taken = ran(at.home, unplacesSkill(owner.plugin, claude, 'lore').run());
+        const kept = text(join(dest, '.spwn-skill'));
+        const theirs = ran(at.home, unplacesSkill(twin.plugin, claude, 'lore').run());
+
+        // Then - @fleet/twin's skill stays with its mark through @fleet/lore's take-back, and goes by its own
+        expect([[first, over, taken, theirs], kept, existsSync(dest)]).toStrictEqual([
+            [0, 0, 0, 0],
+            `${at.url} skills/lore ${at.commit} ${twin.plugin} ${twin.sum}\n`,
+            false,
+        ]);
+    });
+
+    // invariant: an entry is taken back only while the ledger, read when the step runs, says the plugin it is taken
+    // back for wrote it: the same entry another plugin wrote in the same apply stays, with its ledger entry.
+    test('a JSON entry another plugin wrote over in the same apply is not taken back', () => {
+        // Given - @fleet/lore's server, then @fleet/twin's same entry written over it
+        const at = world();
+        const file = join(at.home, '.claude.json');
+        const ledger = join(at.home, '.claude', 'spwn-mcp.json');
+        const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
+        const first = ran(
+            at.home,
+            entersServer(owner, claude, 'lore', { before: null, now }).run(),
+        );
+        const over = ran(at.home, entersServer(twin, claude, 'lore', { before: now, now }).run());
+
+        // When - @fleet/lore's take-back runs after, then @fleet/twin's
+        const taken = ran(at.home, unentersServer(owner.plugin, claude, 'lore', now).run());
+        const kept = [JSON.parse(text(file)), JSON.parse(text(ledger))];
+        const theirs = ran(at.home, unentersServer(twin.plugin, claude, 'lore', now).run());
+
+        // Then - @fleet/twin's entry and ledger entry stay through @fleet/lore's take-back, and go by its own
+        expect([
+            [first, over, taken, theirs],
+            kept,
+            JSON.parse(text(file)),
+            JSON.parse(text(ledger)),
+        ]).toStrictEqual([
+            [0, 0, 0, 0],
+            [
+                { mcpServers: { lore: now } },
+                { lore: { entry: now, plugin: twin.plugin, sum: twin.sum } },
+            ],
+            { mcpServers: {} },
+            {},
+        ]);
+    });
+
+    // invariant: a block is taken back only while its first line, read when the step runs, says the plugin it is taken
+    // back for: the block another plugin wrote in the same apply stays, every line of his around it too.
+    test('a TOML block another plugin wrote over in the same apply is not taken back', () => {
+        // Given - Codex's file with his model, @fleet/lore's block, then @fleet/twin's written over it
+        const at = world();
+        const file = join(at.home, '.codex', 'config.toml');
+        mkdirSync(join(at.home, '.codex'));
+        writeFileSync(file, 'model = "o9"\n');
+        const [start, end] = markersOf('lore');
+        const first = ran(at.home, blocksServer(owner.plugin, codex, 'lore', body(owner)).run());
+        const over = ran(at.home, blocksServer(twin.plugin, codex, 'lore', body(twin)).run());
+
+        // When - @fleet/lore's take-back runs after, then @fleet/twin's
+        const taken = ran(at.home, blocksServer(owner.plugin, codex, 'lore', '').run());
+        const kept = text(file);
+        const theirs = ran(at.home, blocksServer(twin.plugin, codex, 'lore', '').run());
+
+        // Then - @fleet/twin's block stays through @fleet/lore's take-back, and goes by its own
+        expect([[first, over, taken, theirs], kept, text(file)]).toStrictEqual([
+            [0, 0, 0, 0],
+            `model = "o9"\n${start}\n${body(twin)}\n${end}\n`,
+            'model = "o9"\n',
+        ]);
     });
 
     // invariant: a configuration his dotfiles link stays a link, and the file it names is written, its mode kept.

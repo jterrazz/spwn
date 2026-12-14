@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {
     carried,
+    claudeEntry,
     commit,
     context,
     dev,
@@ -21,6 +22,12 @@ import type { Dev } from './__setup__/agented.ts';
 
 // value: a plugin of the skill and the MCP server `lore`, both as `@fleet/lore` gives them.
 const lore = `${skilled(commit)}${mcp({ lore: npx('lore-mcp@1.2.3') })}`;
+
+// value: a plugin that gives the skill and the MCP server `lore` as @fleet/lore does, from a file of its own.
+const twin = lore.replace("summary: 'Lore.'", "summary: 'Twin.'");
+
+// value: a plugin that gives a skill and an MCP server `lore` from another repository and another package.
+const other = `kind: plugin\nsummary: 'Pack.'\nskills:\n${skill('lore', later).replace('someone/lore', 'other/lore')}${mcp({ lore: npx('other-mcp@2.0.0') })}`;
 
 const all = { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore","@fleet/pack"]' };
 
@@ -44,10 +51,7 @@ describe('shared', () => {
     // plan settles after one carry and the night finds nothing to refuse.
     test.each([
         ['the same skill and the same server', lore],
-        [
-            'another skill and another server under the same names',
-            `kind: plugin\nsummary: 'Pack.'\nskills:\n${skill('lore', later).replace('someone/lore', 'other/lore')}${mcp({ lore: npx('other-mcp@2.0.0') })}`,
-        ],
+        ['another skill and another server under the same names', other],
     ])('two plugins giving %s place it once, then plan nothing', async (_what, pack) => {
         // Given - @fleet/lore and @fleet/pack, both giving the skill and the server `lore`, for Claude Code and Codex
         const machine = dev(lore);
@@ -119,5 +123,49 @@ describe('shared', () => {
             machine.homeFiles.get('.claude.json'),
             machine.homeFiles.get('.codex/config.toml'),
         ]).toStrictEqual([[], true, true, claude, codex]);
+    });
+
+    // invariant: each take-back step proves, when it runs, that the item still names the plugin it is taken back for:
+    // a plugin dropped from the file in the apply that adds another giving the same names leaves the new one's skill,
+    // JSON entry, ledger entry and TOML block, which its install wrote first, and the next plan has no step.
+    test('a plugin dropped for another giving the same names in one apply leaves the other its items', async () => {
+        // Given - @fleet/lore carried, then the file drops it and lists @fleet/pack, which gives the same names
+        const machine = dev(lore);
+        await carried(
+            machine,
+            { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]' },
+            given(context),
+        );
+        machine.library.set('@fleet/pack', twin);
+        const now = { plugins: '["@fleet/claude","@fleet/codex","@fleet/pack"]' };
+
+        // When - the one apply installs @fleet/pack and takes @fleet/lore back, then the file is planned again
+        const plan = await prepared(machine, now, ['@fleet/lore']);
+        const [, failed] = (await plan?.carry?.(given(context), noRoot)) ?? [[], undefined];
+        const again = await planned(machine, now);
+        const mark = `https://github.com/someone/lore.git skills/lore ${commit} @fleet/pack ${sumOf(twin)}\n`;
+
+        // Then - the take-back was planned, and @fleet/pack's items are all there with its mark; nothing after
+        expect([
+            plan?.removes.map((one) => one.item),
+            failed,
+            machine.homeFiles.get('.claude/skills/lore/.spwn-skill'),
+            machine.homeFiles.get('.codex/skills/lore/.spwn-skill'),
+            jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
+            jsonAt(machine, '.claude/spwn-mcp.json', 'lore', 'plugin'),
+            machine.homeFiles.get('.codex/config.toml')?.includes('# spwn plugin @fleet/pack '),
+            machine.homeFiles.get('.codex/config.toml')?.includes('# spwn plugin @fleet/lore '),
+            again[0],
+        ]).toStrictEqual([
+            ['@fleet/lore'],
+            undefined,
+            mark,
+            mark,
+            claudeEntry,
+            '@fleet/pack',
+            true,
+            false,
+            [],
+        ]);
     });
 });

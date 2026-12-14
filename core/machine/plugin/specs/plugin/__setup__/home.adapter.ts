@@ -69,8 +69,9 @@ function placed(
     return { exit: 0, output: '' };
 }
 
-function unplaced(home: Home, [place = '']: readonly string[]): Ran {
-    if (home.has(`${place}/.spwn-skill`)) {
+function unplaced(home: Home, [place = '', plugin = '']: readonly string[]): Ran {
+    const owner = (home.get(`${place}/.spwn-skill`) ?? '').trim().split(/\s+/u)[3];
+    if (plugin !== '' && owner === plugin) {
         home.delete(place);
         home.delete(`${place}/.spwn-skill`);
     }
@@ -107,8 +108,11 @@ function entered(
 
 function unentered(
     home: Home,
-    [file = '', ledger = '', key = '', name = '', written = '']: readonly string[],
+    [file = '', ledger = '', key = '', name = '', written = '', plugin = '']: readonly string[],
 ): Ran {
+    if (recordOf(objectOf(home.get(ledger))[name]).plugin !== plugin) {
+        return { exit: 0, output: '' };
+    }
     const config = objectOf(home.get(file));
     const held = recordOf(config[key]);
     const told: unknown = JSON.parse(written);
@@ -124,13 +128,17 @@ function unentered(
 }
 
 // value: a text with every whole block between the markers given cut out, as awk cuts it: a start with no end after it
-// keeps itself and every line after it, and an end with no start before it stays.
-function cut(text: string, start: string, end: string): string {
+// keeps itself and every line after it, and an end with no start before it stays; with an owner given, a block whose
+// first line does not say it stays whole.
+function cut(text: string, start: string, end: string, owner?: string): string {
     const lines = text.split('\n');
     let held: string[] | undefined;
     const kept: string[] = [];
     for (const line of lines.slice(0, lines.at(-1) === '' ? -1 : undefined)) {
         if (held !== undefined && line === end) {
+            if (owner !== undefined && !(held[1] ?? end).startsWith(owner)) {
+                kept.push(...held, line);
+            }
             held = undefined;
         } else if (held === undefined) {
             if (line === start) {
@@ -146,8 +154,12 @@ function cut(text: string, start: string, end: string): string {
     return kept.length === 0 ? '' : `${kept.join('\n')}\n`;
 }
 
-function blocked(home: Home, [file = '', start = '', end = '', body = '']: readonly string[]): Ran {
-    const text = cut(home.get(file) ?? '', start, end);
+function blocked(
+    home: Home,
+    [file = '', start = '', end = '', body = '', plugin = '']: readonly string[],
+): Ran {
+    const owner = body === '' ? `# spwn plugin ${plugin} ` : undefined;
+    const text = cut(home.get(file) ?? '', start, end, owner);
     home.set(file, body === '' ? text : `${text}${start}\n${body}\n${end}\n`);
     return { exit: 0, output: '' };
 }
@@ -170,7 +182,7 @@ export function homeAnswers(
     if (line.includes('git init')) {
         return placed(home, args);
     }
-    if (line.includes('.spwn-skill" ]; then rm')) {
+    if (line.includes('.spwn-skill" ]; then read')) {
         return unplaced(home, args);
     }
     if (line.includes('--argjson old')) {

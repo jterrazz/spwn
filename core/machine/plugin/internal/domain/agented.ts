@@ -87,8 +87,13 @@ const placing = [
     'mv "$tmp/$path" "$dest"',
 ].join('\n');
 
-// invariant: a skill is taken back only where its folder holds Spwn's mark.
-const unplacing = `d="$HOME/$1"; if [ -f "$d/${skillMark}" ]; then rm -rf "$d"; fi`;
+// invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
+// names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays.
+const unplacing = [
+    'd="$HOME/$1" p=$2 o=',
+    `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
+    'if [ -n "$p" ] && [ "$o" = "$p" ]; then rm -rf "$d"; fi',
+].join('\n');
 
 export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Source): Step {
     const place = placeOf(agent, skill);
@@ -116,7 +121,7 @@ export function unplacesSkill(plugin: string, agent: Agent, name: string): Step 
     const place = `${agent.skills}/${name}`;
     return writes(
         `${plugin}: take back the skill ${name} of ${agent.command} from ~/${place}, where Spwn placed it`,
-        [sh, '-c', unplacing, 'sh', place],
+        [sh, '-c', unplacing, 'sh', place, plugin],
         `~/${place}`,
     );
 }
@@ -145,12 +150,16 @@ const entering = [
     `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" 'if ((.[$k] // {})[$n] // null) == $old or ((.[$k] // {})[$n] // null) == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
 ].join('\n');
 
-// invariant: an entry is taken back only while it is the one the ledger says Spwn wrote; then the ledger forgets it.
+// invariant: an entry is taken back only while the ledger, read when the step runs, says the plugin it is taken back
+// for wrote it, and only while it is the entry Spwn wrote; then the ledger forgets it. An entry another plugin wrote
+// under that name since the plan was read stays, and so does its ledger entry.
 const unentering = [
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5',
+    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 p=$6',
     'f=$(real "$f") l=$(real "$l")',
+    '[ -s "$l" ] || exit 0',
+    `[ "$(jq -r --arg n "$n" --arg p "$p" 'if ((.[$n] | objects | .plugin) // null) == $p then "mine" else "" end' "$l" 2>/dev/null || :)" = mine ] || exit 0`,
     `if [ -s "$f" ]; then put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" 'if ((.[$k] // {})[$n] // null) == $v then del(.[$k][$n]) else . end'; fi`,
     `if [ -s "$l" ]; then put "$l" jq --arg n "$n" 'del(.[$n])'; fi`,
 ].join('\n');
@@ -196,6 +205,7 @@ export function unentersServer(plugin: string, agent: Agent, name: string, writt
             agent.key,
             name,
             JSON.stringify(written),
+            plugin,
         ],
         `~/${agent.config}`,
         `~/${ledgerOf(agent)}`,
@@ -205,15 +215,18 @@ export function unentersServer(plugin: string, agent: Agent, name: string, writt
 // invariant: a TOML configuration changes only between the markers of the server's block: a block is cut out only
 // whole, from its start marker to its end marker; a start marker with no end after it, and an end marker with no start
 // before it, are kept with every line after them. The block is then written again at the end of the file when it has
-// lines, every line of the file ending with a line end; every other byte stays as it was.
+// lines, every line of the file ending with a line end; every other byte stays as it was. A block taken back, with no
+// lines to write, is cut only when its first line, read when the step runs, says the plugin it is taken back for: a
+// block another plugin wrote there since the plan was read stays.
 const blocking = [
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" b=$2 e=$3 body=$4',
+    'f="$HOME/$1" b=$2 e=$3 body=$4 p=$5',
     'f=$(real "$f")',
     'mkdir -p "$(dirname "$f")"',
     'touch "$f"',
-    `whole() { awk -v b="$b" -v e="$e" 'held && $0==e {held=0; kept=""; next} held {kept=kept $0 "\\n"; next} $0==b {held=1; kept=$0 "\\n"; next} {print} END {if (held) printf "%s", kept}'; if [ -n "$body" ]; then printf '%s\\n%s\\n%s\\n' "$b" "$body" "$e"; fi; }`,
+    'if [ -n "$body" ]; then o=; else o="# spwn plugin $p "; fi',
+    `whole() { awk -v b="$b" -v e="$e" -v o="$o" 'held && $0==e {held=0; if (!ours) printf "%s%s\\n", kept, $0; kept=""; next} held {if (first) {first=0; ours=(o=="" || index($0, o)==1)} kept=kept $0 "\\n"; next} $0==b {held=1; first=1; ours=(o==""); kept=$0 "\\n"; next} {print} END {if (held) printf "%s", kept}'; if [ -n "$body" ]; then printf '%s\\n%s\\n%s\\n' "$b" "$body" "$e"; fi; }`,
     'put "$f" whole',
 ].join('\n');
 
@@ -225,7 +238,7 @@ export function blocksServer(plugin: string, agent: Agent, name: string, body: s
             : `${plugin}: write the MCP server ${name} into ~/${agent.config} for ${agent.command}, between Spwn's markers`;
     return writes(
         does,
-        [sh, '-c', blocking, 'sh', agent.config, start, end, body],
+        [sh, '-c', blocking, 'sh', agent.config, start, end, body, plugin],
         `~/${agent.config}`,
     );
 }
