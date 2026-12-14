@@ -1,0 +1,111 @@
+.mh .ph > div:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+}
+.mh .ph .acts {
+    flex: none;
+    flex-wrap: nowrap;
+}
+.mh .nm {
+    display: flex;
+    align-items: center;
+    gap: var(--sp3);
+    min-width: 0;
+}
+.mh .nm > * {
+    flex: none;
+}
+.mh .nm h1 {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mh h1 {
+    font: var(--f-page);
+    letter-spacing: -0.02em;
+}
+.mh .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: 0 var(--sp2);
+    height: 20px;
+    margin-top: var(--sp1);
+    color: var(--t2);
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+}
+.mh .facts > * {
+    flex: none;
+}
+.mh .facts > :first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mh .facts > * + *::before {
+    content: '·';
+    padding-right: var(--sp2);
+    color: var(--t3);
+}
+.mh .facts .lnk {
+    color: var(--t2);
+}
+.mh .away2 {
+    color: var(--t3);
+    margin-top: var(--sp1);
+}
+.more {
+    width: var(--ctl);
+    padding: 0;
+    justify-content: center;
+}
+@media (max-width: 720px) {
+    .ph {
+        flex-wrap: wrap;
+    }
+    .ph .acts {
+        margin-left: 0;
+        justify-content: flex-start;
+        width: 100%;
+    }
+    .mh .facts {
+        height: 16px;
+        font: var(--f-label);
+    }
+    .mh h1 {
+        font: var(--f-verdict);
+    }
+    .mh .nm {
+        flex-wrap: wrap;
+        row-gap: var(--sp1);
+    }
+    .mh .nm h1 {
+        flex: 0 1 auto;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+}
+.op {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp3);
+    padding: var(--sp4);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+.op .hd {
+    display: flex;
+    gap: var(--sp2);
+    align-items: center;
+}
+.op .hd b {
+    font-weight: 600;
+}
