@@ -131,66 +131,6 @@
 .tscroll {
     overflow-x: auto;
 }
-.tbl {
-    width: 100%;
-    border-collapse: collapse;
-}
-.tbl th {
-    height: 36px;
-    padding: 0 var(--sp3);
-    text-align: left;
-    font: var(--f-label);
-    color: var(--t3);
-    font-weight: 400;
-    box-shadow: inset 0 -1px var(--hair);
-    white-space: nowrap;
-}
-.tbl td {
-    height: var(--row);
-    padding: 0 var(--sp3);
-    box-shadow: inset 0 1px var(--hair);
-    white-space: nowrap;
-}
-.tbl tr:first-child td {
-    box-shadow: none;
-}
-.tbl th:first-child,
-.tbl td:first-child {
-    padding-left: var(--sp4);
-}
-.tbl th:last-child,
-.tbl td:last-child {
-    padding-right: var(--sp4);
-}
-.tbl tr.go {
-    cursor: pointer;
-}
-.tbl tr.go:hover td {
-    background: var(--s2);
-}
-.tbl tr.go:active td {
-    background: var(--s3);
-}
-.tbl .num,
-.tbl .n1 {
-    width: 1%;
-    white-space: nowrap;
-}
-.tbl .num {
-    text-align: right;
-    font: var(--f-mono);
-}
-.tbl .r {
-    text-align: right;
-}
-.tbl .name {
-    max-width: 280px;
-}
-.wgrid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--gap);
-}
 .wg {
     grid-column: span var(--w, 3);
     display: flex;
@@ -230,17 +170,6 @@
 }
 .wg .list {
     margin: 0 calc(-1 * var(--sp4)) calc(-1 * var(--sp4));
-}
-.fig {
-    font: var(--f-fig);
-    letter-spacing: -0.03em;
-    white-space: nowrap;
-}
-.fig small {
-    font: 400 13px/20px var(--font);
-    color: var(--t3);
-    letter-spacing: 0;
-    margin-left: var(--sp1);
 }
 .wg .mt {
     color: var(--t3);
@@ -285,79 +214,6 @@
         font-size: 24px;
         line-height: 32px;
     }
-}
-.kv {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--sp2) var(--sp5);
-}
-.kv dt {
-    color: var(--t3);
-}
-.kv dd {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.seg {
-    display: inline-flex;
-    flex-wrap: wrap;
-    border-radius: var(--r-ctl);
-    box-shadow: inset 0 0 0 1px var(--edge);
-}
-.seg button {
-    height: var(--ctl-sm);
-    padding: 0 var(--sp2);
-    border-radius: var(--r-ctl);
-    color: var(--t3);
-    font: var(--f-label);
-    transition:
-        background-color 0.15s,
-        color 0.15s;
-}
-.seg button:hover {
-    color: var(--t1);
-}
-.seg button[aria-pressed='true'] {
-    background: var(--s2);
-    color: var(--t1);
-    box-shadow: inset 0 0 0 1px var(--edge);
-}
-.cmdline {
-    display: flex;
-    align-items: center;
-    gap: var(--sp2);
-    min-width: 0;
-    padding: var(--sp1) var(--sp1) var(--sp1) var(--sp3);
-    border-radius: var(--r-ctl);
-    background: var(--desk);
-    color: var(--t2);
-}
-.cmdline code {
-    flex: 1;
-    min-width: 0;
-    font: var(--f-mono);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.pop {
-    position: fixed;
-    z-index: 95;
-    width: 320px;
-    max-width: calc(100vw - 32px);
-    padding: var(--sp3) var(--sp4);
-    border-radius: var(--r-row);
-    background: var(--s0);
-    box-shadow:
-        0 0 0 1px var(--edge),
-        0 16px 40px rgb(0 0 0/60%);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp2);
-}
-.pop h3 {
-    font: var(--f-title);
 }
 .chain {
     display: flex;
@@ -439,9 +295,6 @@
 .fld > span {
     color: var(--t3);
     font: var(--f-label);
-}
-.fld > .seg {
-    align-self: flex-start;
 }
 .fld input,
 .fld textarea {
