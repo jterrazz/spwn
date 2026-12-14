@@ -1,103 +1,230 @@
-import { button, component } from '@jterrazz/test';
-import type { Navigation } from '@spwn/core/extension/display';
+import { button, clock, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Call, Engine, Space } from '../../application/gateway/engine.ts';
+import type { EngineLine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { compose } from '../compose.ts';
+import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
+import { fixtureFleet } from '../../infrastructure/outbound/fixture/fleet.ts';
+import { compose, fleetOf, questionsOf, windowOf } from '../compose.ts';
+import type { Fixture, Reached } from '../compose.ts';
+import { guiding } from '../guide.ts';
+import { keeping, keptOf, launched, stepsOn, walking } from '../launch.ts';
+import type { Launch } from '../launch.ts';
+import { READ_AGAIN } from '../refused.ts';
 
-// value: the work the proofs begin in: a work that fails fails the proof that began it.
-const work = working((error) => {
-    throw error;
-});
-
-// value: a tree that lists the Overview of the Machine space, the page a first launch opens.
-const LISTED: Navigation<Space> = {
-    agent: [],
-    machine: [
-        { entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }] },
-    ],
-    os: [],
+// value: the socket of an engine nobody answers, and the transport that says so of every call.
+const SOCKET = '/h/.local/state/spwn-next/engine.sock';
+const NOBODY: Transport = (_call, _input, heard) => {
+    heard({ at: SOCKET, kind: 'absent', said: 'none' });
+    return () => undefined;
 };
 
-// value: the label of the button the engine hands for quitting it, which asks the owner yes before it is made.
-const QUIT = 'Quit the engine';
+// value: the fixture as a build of development hands it, on the window's clock.
+const FIXTURE: Fixture = (variant) =>
+    fixtureFleet({
+        timer: {
+            after: (ms, then) => {
+                const waiting = globalThis.setTimeout(then, ms);
+                return () => {
+                    globalThis.clearTimeout(waiting);
+                };
+            },
+        },
+        variant,
+    });
 
-// value: an engine that runs, lists nothing, reads every page as refused with Quit as its remedy, and holds each call.
-function quitting(calls: Call[]): Engine {
+type Stood = { readonly drawn: () => number; readonly shell: Shell };
+
+// value: a shell that keeps what it is given, starting from `held`, and counts each time it is told the page drew.
+function stood(held?: string): Stood {
+    let kept = held;
+    let drawn = 0;
     return {
-        act: async (call) => {
-            calls.push(call);
-            return await Promise.resolve({ says: 'Done.', state: 'done' as const });
-        },
-        follow: (heard) => {
-            heard({ state: 'running' });
-            return () => undefined;
-        },
-        list: (heard) => {
-            heard([]);
-            return () => undefined;
-        },
-        navigate: (heard) => {
-            heard(LISTED);
-            return () => undefined;
-        },
-        plan: async () =>
-            await Promise.resolve({ state: 'refused' as const, why: 'no plan is read here' }),
-        read: (_page, _asked, heard) => {
-            heard({
-                remedy: {
-                    asks: { kind: 'yes' },
-                    call: 'engine.quit',
-                    kind: 'call',
-                    label: QUIT,
-                    weight: 'primary',
-                },
-                state: 'unread',
-                why: 'the engine is asked to quit',
-            });
-            return () => undefined;
+        drawn: () => drawn,
+        shell: {
+            allow: () => undefined,
+            app: 'Spwn',
+            drawn: () => {
+                drawn += 1;
+            },
+            keep: (text) => {
+                kept = text;
+            },
+            kept: () => kept,
+            mac: { chip: 'apple', free: 212_000_000_000, name: 'Macbook' },
+            system: 'macos',
         },
     };
 }
 
-describe('compose', () => {
-    // invariant: the window compose opens asks each call's question in the name of the app its shell names: the
-    // invariant: release's Spwn asks "Quit Spwn?", next's Spwn Next asks "Quit Spwn Next?" (plan amendment 191,
-    // invariant: NEXT-NAMES read finding 1).
-    test.each(['Spwn', 'Spwn Next'])(
-        '%s: the window compose opens asks the question of a call in the name of its app',
-        async (app) => {
-            // Given - the desktop composed over the shell of the channel's app, and an engine whose page hands Quit
-            const calls: Call[] = [];
-            const shell: Shell = {
-                allow: () => undefined,
-                app,
-                drawn: () => undefined,
-                keep: () => undefined,
-                kept: () => undefined,
-                system: 'macos',
-            };
-            const desktop = compose(shell, work, quitting(calls));
-
-            // When - it is opened in a page, and Quit is pressed
-            const result = await component.render(
-                (container) => {
-                    container.id = 'desktop';
-                    return desktop.open(container.ownerDocument);
-                },
-                async (visitor) => {
-                    await visitor.click(button(QUIT));
-                },
-            );
-
-            // Then - the question names that app, never another, and nothing is made before the owner's yes
-            expect({
-                asked: result.content.text.includes(`Quit ${app}?`),
-                calls: calls.length,
-                other: result.content.text.includes(app === 'Spwn' ? 'Spwn Next' : 'Quit Spwn?'),
-            }).toStrictEqual({ asked: true, calls: 0, other: false });
-        },
+// value: the window a launch draws over the fixture, with the Guide of the desktop's own steps.
+function drawnOn(on: Stood, launch: Launch) {
+    const work = working(() => undefined);
+    const fleet = FIXTURE('drawn');
+    const guide = guiding(
+        stepsOn({ shell: on.shell, transport: () => () => undefined, work }),
+        on.shell,
+        fleet,
+        questionsOf('Spwn'),
     );
+    return windowOf({ fleet, guide, launch, shell: on.shell, work });
+}
+
+describe('compose', () => {
+    test('a release reads the engine even where its entry hands a fixture, and a build of development the fixture', () => {
+        // Given - a fixture handed in, as only a build of development's entry does
+        const reached = { shell: stood().shell, work: working(() => undefined) };
+
+        // Then - a release never draws it, a build of development does unless it asks for the engine
+        expect(fleetOf(launched('release', []), FIXTURE, reached).source).toBe('engine');
+        expect(fleetOf(launched('dev', []), FIXTURE, reached).source).toBe('fixture');
+        expect(fleetOf(launched('dev', ['--source', 'engine']), FIXTURE, reached).source).toBe(
+            'engine',
+        );
+        expect(fleetOf(launched('dev', []), undefined, reached).source).toBe('engine');
+    });
+
+    test("a release says why its process started no engine, and its engine's refusal once the shell read it (R3)", async () => {
+        // Given - two releases nobody answers: a process that said why, and a shell that read a refused memory
+        using scheduler = clock.run('2026-12-06T10:00:00Z');
+        const work = working((error) => {
+            throw error;
+        });
+        const stops: (() => void)[] = [];
+        const lines = (reached: Partial<Reached>): EngineLine[] => {
+            const heard: EngineLine[] = [];
+            stops.push(
+                fleetOf(launched('release', []), undefined, {
+                    shell: stood().shell,
+                    transport: NOBODY,
+                    work,
+                    ...reached,
+                }).engine((read) => {
+                    if (read.kind === 'read') {
+                        heard.push(read.value);
+                    }
+                }),
+            );
+            return heard;
+        };
+
+        // When - the line of each is followed, and the shell has answered
+        const unplaced = lines({ unplaced: 'Move Spwn to Applications.' });
+        const refused = lines({
+            shell: {
+                ...stood().shell,
+                fresh: async () =>
+                    await Promise.resolve({ aside: 'memory.db.bak', state: 'aside' }),
+                refused: async () =>
+                    await Promise.resolve({ fresh: true, said: 'the memory holds another shape' }),
+            },
+        });
+        await clock.advance(100);
+        for (const stop of stops) {
+            stop();
+        }
+
+        // Then - neither only says nobody answers: the process's reason, and the engine's words with the fresh memory
+        expect([unplaced.at(-1), refused.at(-1)]).toStrictEqual([
+            { at: SOCKET, state: 'absent', unplaced: 'Move Spwn to Applications.' },
+            {
+                at: SOCKET,
+                fresh: true,
+                state: 'absent',
+                unplaced: "Spwn's engine refused to open: the memory holds another shape.",
+            },
+        ]);
+    });
+
+    test("a release reads its engine's refusal again on the window's clock while nobody answers (PREVIEW-FIX)", async () => {
+        // Given - a release whose engine nobody answers, and a shell that counts its reads of the refusal
+        using scheduler = clock.run('2026-12-06T10:00:00Z');
+        const work = working((error) => {
+            throw error;
+        });
+        let reads = 0;
+        const shell: Shell = {
+            ...stood().shell,
+            refused: async (): Promise<undefined> => {
+                reads += 1;
+                await Promise.resolve();
+            },
+        };
+        const fleet = fleetOf(launched('release', []), undefined, {
+            shell,
+            transport: NOBODY,
+            work,
+        });
+        const stop = fleet.engine(() => undefined);
+        await clock.advance(100);
+        const first = reads;
+
+        // When - three of the window's waits pass
+        await clock.advance(3 * READ_AGAIN);
+        stop();
+
+        // Then - read once at the first line, then again at each wait
+        expect([first, reads - first]).toStrictEqual([1, 3]);
+    });
+
+    test('the window tells the shell it drew, draws no Guide once walked, and keeps each route it moves to', async () => {
+        // Given - a shell that kept the Machines page, after the Guide was walked
+        globalThis.history.replaceState(null, '', '#/machines');
+        const on = stood(keeping(walking(undefined), '#/machines'));
+
+        // When - the window is drawn, then a press moves it to the Library
+        const result = await component.render(
+            drawnOn(on, launched('release', [])),
+            async (visitor) => {
+                await visitor.see(heading('Machines'));
+                await visitor.click(button('Library'));
+                await visitor.see(heading('Library'));
+            },
+        );
+
+        // Then - it told the shell once, drew no Guide, and kept the route it moved to beside the Guide's mark
+        expect([on.drawn(), result.html.text.includes('id="guide"')]).toStrictEqual([1, false]);
+        expect(keptOf(on.shell.kept())).toStrictEqual({
+            guide: 'walked',
+            route: '#/library/gallery',
+        });
+    });
+
+    test('a first launch draws the Guide over the Command post, and keeps the route without the mark', async () => {
+        // Given - a shell that kept nothing, on the window's first address
+        globalThis.history.replaceState(null, '', '#/overview');
+        const on = stood();
+
+        // When - the window is drawn
+        const result = await component.render(
+            drawnOn(on, launched('release', [])),
+            async (visitor) => {
+                await visitor.see(heading('Command post'));
+                await visitor.see(heading('What do you call this Mac?'));
+            },
+        );
+
+        // Then - the Guide is over the window, and what is kept is the route alone, so the next launch draws it again
+        expect(result.html.text).toContain('id="guide"');
+        expect(keptOf(on.shell.kept())).toStrictEqual({ route: '#/overview' });
+    });
+
+    test('opens nothing where the page has no mount', () => {
+        // Given - a desktop over a shell that kept a route
+        const on = stood(keeping(walking(undefined), '#/devices'));
+        const asked = compose({
+            fleet: FIXTURE('drawn'),
+            launch: launched('dev', ['--page', 'settings']),
+            shell: on.shell,
+            work: working(() => undefined),
+        });
+
+        // When - the desktop is opened in a page with no mount, and in no page at all
+        asked.open(globalThis.document)();
+        asked.open(undefined)();
+
+        // Then - nothing was drawn and the shell was never told a page drew
+        expect([on.drawn(), asked.system]).toStrictEqual([0, 'macos']);
+    });
 });

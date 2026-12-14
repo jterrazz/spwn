@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import { ANSWERED_TRIES } from '../answered.ts';
-import { chosen, launched } from '../launch.ts';
+import { stepsOn } from '../launch.ts';
 
 // value: a shell whose read says the notifications not asked until its read `answeredAt`, granted from then on, and
 // value: which counts its Allows and its reads.
@@ -45,7 +45,7 @@ describe('answered', () => {
         const { allowed, shell } = answeringAt(5);
         let waits = 0;
         const work = working(() => undefined);
-        const engine = chosen(launched('release', []), undefined, {
+        const engine = stepsOn({
             after: (_ms, then) => {
                 waits += 1;
                 then();
@@ -88,7 +88,7 @@ describe('answered', () => {
         const { reads, shell } = answeringAt(Number.POSITIVE_INFINITY);
         let waits = 0;
         const work = working(() => undefined);
-        const engine = chosen(launched('release', []), undefined, {
+        const engine = stepsOn({
             after: (_ms, then) => {
                 waits += 1;
                 then();
@@ -129,7 +129,7 @@ describe('answered', () => {
         const { allowed, shell } = answeringAt(Number.POSITIVE_INFINITY);
         let waits = 0;
         const work = working(() => undefined);
-        const engine = chosen(launched('release', []), undefined, {
+        const engine = stepsOn({
             after: (_ms, then) => {
                 waits += 1;
                 then();
@@ -172,7 +172,7 @@ describe('answered', () => {
                     'touch-id': 'unavailable',
                 }),
         };
-        chosen(launched('release', []), undefined, {
+        stepsOn({
             after: () => () => undefined,
             shell,
             transport: (call, input, _heard, word) => {
@@ -210,7 +210,7 @@ describe('answered', () => {
             },
         };
         const work = working(() => undefined);
-        chosen(launched('release', []), undefined, {
+        stepsOn({
             after: () => () => undefined,
             shell,
             transport: (call) => {

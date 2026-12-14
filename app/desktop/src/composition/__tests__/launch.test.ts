@@ -1,153 +1,79 @@
-import { clock } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
-import type { Mac, Refusal, Shell } from '../../application/gateway/shell.ts';
+import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { demoEngine } from '../../infrastructure/outbound/demo/demo.ts';
-import { chosen, firstOpened, launched, starting } from '../launch.ts';
-import type { Demo } from '../launch.ts';
-import { READ_AGAIN, refusalSaid, refusedIn } from '../refused.ts';
-
-// value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
-async function refused(): Promise<Refusal> {
-    return await Promise.resolve({
-        said: 'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
-    });
-}
+import { guidedAt, keeping, keptOf, launched, openedAt, stepsOn, walking } from '../launch.ts';
 
 describe('launch', () => {
-    test('a release draws the engine and reads no word of its launch', () => {
-        // Given - a release started with every word a build of development reads
-        const launch = launched('release', [
-            '--source',
-            'demo',
-            '--variant',
-            'failed',
-            '--page',
-            'os/overview',
-            '--collapsed',
-            '--find',
-            'linux',
-        ]);
+    test('a release reads its fleet from the engine and reads no word of its launch', () => {
+        // Given - the words a build of development would read
+        const words = ['--source', 'fixture', '--variant', 'calm', '--page', 'machines'];
 
-        // Then - none of them is read: the engine of this tree, which the app starts, where the shell kept the desktop
-        expect(launch).toStrictEqual({
-            collapsed: false,
-            page: undefined,
-            sought: undefined,
-            variant: 'drawn',
-            source: 'engine',
-        });
+        // When - a release is launched with them
+        const launch = launched('release', words);
+
+        // Then - it reads the engine, opens where the shell kept it, and heard none of them
+        expect(launch).toStrictEqual({ page: undefined, source: 'engine', variant: 'drawn' });
     });
 
-    test('a launch on a shell that kept nothing opens the Guide, unless it asks for a page; a kept desktop opens where it was', () => {
-        // Given - a release and a demo, each on a shell that kept nothing, one asking for a page, and one that kept the desktop
-        const release = launched('release', []);
-        const demo = launched('dev', []);
-        const paged = launched('dev', ['--page', 'os/overview']);
-
-        // When - each is opened on what its shell kept
-        const opened = [
-            firstOpened(release, undefined),
-            firstOpened(demo, undefined),
-            firstOpened(paged, undefined),
-            firstOpened(release, '{"page":"machine/overview"}'),
-        ].map((launch) => launch.page);
-
-        // Then - the two first launches open the Guide, the page asked is kept, and a kept desktop asks for none
-        expect(opened).toStrictEqual(['around/guide', 'around/guide', 'os/overview', undefined]);
-    });
-
-    test('a build of development with no word draws the demo as drawn', () => {
-        // Given - a build of development started with no word of its own
-        const launch = launched('dev', []);
-
-        // Then - nothing is asked for but the demo
-        expect(launch).toStrictEqual({
-            collapsed: false,
-            page: undefined,
-            sought: undefined,
-            variant: 'drawn',
-            source: 'demo',
-        });
-    });
-
-    test('a build of development reads its source, its variant, its page, its bar and what Find seeks, and no unknown variant', () => {
-        // Given - a launch that asks for each, and one that asks for a variant the demo has not
-        const asked = launched('dev', [
+    test('a build of development draws the fixture as drawn, unless its words ask for the engine, a variant or a page', () => {
+        // Given - a build of development launched with no word, with each word, and with an unknown variant
+        const plain = launched('dev', []);
+        const worded = launched('dev', [
             '--source',
             'engine',
             '--variant',
-            'failed',
+            'unserved',
             '--page',
-            'os/overview',
-            '--collapsed',
-            '--find',
-            'linux',
+            'machine/mac-mini/overview',
         ]);
-        const unknown = launched('dev', ['--variant', 'broken', '--source', 'elsewhere']);
 
-        // Then - each word is read, and what is unknown falls back to the demo as drawn
-        expect(asked).toStrictEqual({
-            collapsed: true,
-            page: 'os/overview',
-            sought: 'linux',
-            variant: 'failed',
+        // Then - no word asks for the fixture as drawn, and each word is read; an unknown variant asks for drawn
+        expect(plain).toStrictEqual({ page: undefined, source: 'fixture', variant: 'drawn' });
+        expect(worded).toStrictEqual({
+            page: 'machine/mac-mini/overview',
             source: 'engine',
+            variant: 'unserved',
         });
-        expect(unknown.variant).toBe('drawn');
-        expect(unknown.source).toBe('demo');
-        expect(launched('dev', ['--source', 'replaced']).source).toBe('demo');
+        expect(launched('dev', ['--variant', 'loud']).variant).toBe('drawn');
     });
 
-    test('a shell started by a launch says the page asked once, then what it kept', () => {
-        // Given - a shell that kept a page and a width, started on another page
-        const kept = JSON.stringify({ page: 'machine/overview', width: 300 });
-        const shell: Shell = {
-            app: 'Spwn',
-            allow: () => undefined,
-            drawn: () => undefined,
-            keep: () => undefined,
-            kept: () => kept,
-            system: 'macos',
-        };
-        const started = starting(shell, launched('dev', ['--page', 'agent/overview']));
+    test('a launch opens on the page it asks for, else on the route the shell kept, else on none', () => {
+        // Given - a shell that kept a route
+        const held = keeping(undefined, '#/library');
 
-        // Then - the first read opens the page asked and keeps the rest, and the next is the shell's own
-        expect(JSON.parse(started.kept() ?? '')).toStrictEqual({
-            collapsed: false,
-            page: 'agent/overview',
-            width: 300,
-        });
-        expect(started.kept()).toBe(kept);
-        expect(starting(shell, launched('dev', []))).toBe(shell);
-        expect(starting(shell, launched('dev', ['--find', 'linux'])).sought).toBe('linux');
+        // Then - the page asked wins, the route kept comes next, and nothing kept opens the Command post
+        expect(openedAt(launched('dev', ['--page', 'devices']), held)).toBe('#/devices');
+        expect(openedAt(launched('release', []), held)).toBe('#/library');
+        expect(openedAt(launched('release', []), undefined)).toBeUndefined();
     });
 
-    test('the demo a launch draws is handed what the shell read of this Mac', () => {
-        // Given - a shell that read an Apple silicon Mac, and a demo that keeps what it is handed
-        const mac: Mac = { chip: 'apple', free: 64_000_000_000 };
-        const shell: Shell = {
-            app: 'Spwn',
-            allow: () => undefined,
-            drawn: () => undefined,
-            keep: () => undefined,
-            kept: () => undefined,
-            mac,
-            system: 'macos',
-        };
-        const handed: (Mac | undefined)[] = [];
-        const demo: Demo = (_variant, read) => {
-            handed.push(read.mac);
-            return demoEngine('drawn', [], {}, { app: 'Spwn', allow: () => undefined });
-        };
+    test('what the shell kept is read for its route and its mark alone, and a text that is no such object is nothing', () => {
+        // Given - a text kept with a stray key, one with words that are no route and no walk, and texts of no object
+        const stray = '{"route":"#/devices","guide":"walked","page":"x"}';
 
-        // When - a build of development is launched on the demo
-        chosen(launched('dev', []), demo, { shell, work: working(() => undefined) });
+        // Then - a route that is no address of the window and a mark that is no walk are not read
+        expect(keptOf(stray)).toStrictEqual({
+            guide: 'walked',
+            route: '#/devices',
+        });
+        expect(keptOf('{"route":"devices","guide":"yes"}')).toStrictEqual({});
+        expect(keptOf('not json')).toStrictEqual({});
+        expect(keptOf('null')).toStrictEqual({});
+    });
 
-        // Then - the demo was handed that Mac
-        expect(handed).toStrictEqual([mac]);
+    test('the Guide is drawn at every launch until it is walked, whatever route the window kept meanwhile', () => {
+        // Given - a window that kept a route, then the Guide walked, then another route
+        const moved = keeping(undefined, '#/machines');
+        const walked = walking(moved);
+        const after = keeping(walked, '#/devices');
+
+        // Then - the Guide is drawn before its walk and never after it, and the route never takes the mark's place
+        expect(guidedAt(launched('release', []), undefined)).toBe(true);
+        expect(guidedAt(launched('release', []), moved)).toBe(true);
+        expect(guidedAt(launched('release', []), walked)).toBe(false);
+        expect(guidedAt(launched('release', []), after)).toBe(false);
+        expect(keptOf(after)).toStrictEqual({ guide: 'walked', route: '#/devices' });
     });
 
     test('a release draws the step This Mac from what the shell read, through the engine it starts', () => {
@@ -162,7 +88,7 @@ describe('launch', () => {
             system: 'macos',
         };
         const asked: string[] = [];
-        const engine = chosen(launched('release', []), undefined, {
+        const engine = stepsOn({
             shell,
             transport: (call) => {
                 asked.push(call);
@@ -182,145 +108,6 @@ describe('launch', () => {
             on: { badge: { text: '21 GB free, 50 GB needed', tone: 'warn' } },
         });
         expect(asked).toStrictEqual(['hypervisor.show']);
-    });
-
-    test('a refused start of the engine is said in the window in its own words, with its repair (R3)', async () => {
-        // Given - an engine nobody answers, and a shell whose engine refused its start as an old install refuses
-        const work = working((error) => {
-            throw error;
-        });
-        const lines: EngineLine[] = [];
-        const absent: Engine = {
-            act: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
-            follow: (heard) => {
-                heard({ at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' });
-                return () => undefined;
-            },
-            list: () => () => undefined,
-            navigate: () => () => undefined,
-            plan: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
-            read: () => () => undefined,
-        };
-
-        // When - the line of the engine is followed, and the shell has read the refusal
-        refusedIn(absent, { app: 'Spwn', refused }, work).follow((line) => {
-            lines.push(line);
-        });
-        await work.settled();
-
-        // Then - nobody answers, then the same line with the engine's sentence and its repair
-        expect(lines).toStrictEqual([
-            { at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' },
-            {
-                at: '/h/.local/state/spwn-next/engine.sock',
-                state: 'absent',
-                unplaced:
-                    "Spwn's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
-            },
-        ]);
-    });
-
-    test("a release reads its engine's refusal again on the window's clock while nobody answers (PREVIEW-FIX)", async () => {
-        // Given - a release whose engine nobody answers, and a shell that counts its reads of the refusal
-        using scheduler = clock.run('2026-12-06T10:00:00Z');
-        const work = working((error) => {
-            throw error;
-        });
-        let reads = 0;
-        const shell: Shell = {
-            app: 'Spwn',
-            allow: () => undefined,
-            drawn: () => undefined,
-            keep: () => undefined,
-            kept: () => undefined,
-            refused: async (): Promise<undefined> => {
-                reads += 1;
-                await Promise.resolve();
-            },
-            system: 'macos',
-        };
-        const engine = chosen(launched('release', []), undefined, {
-            shell,
-            transport: (_call, _input, heard) => {
-                heard({
-                    at: '/h/.local/state/spwn-next/engine.sock',
-                    kind: 'absent',
-                    said: 'none',
-                });
-                return () => undefined;
-            },
-            work,
-        });
-        const stop = engine.follow(() => undefined);
-        await clock.advance(100);
-        const first = reads;
-
-        // When - three of the window's waits pass
-        await clock.advance(3 * READ_AGAIN);
-        stop();
-
-        // Then - read once at the first line, then again at each wait
-        expect([first, reads - first]).toStrictEqual([1, 3]);
-    });
-
-    test.each([
-        ['nothing said', '', undefined],
-        [
-            'a refusal with no repair',
-            'the home is not absolute\n',
-            "Spwn's engine refused to open: the home is not absolute.",
-        ],
-    ] as const)(
-        'a refusal of the start is said from what the engine wrote: %s (R3)',
-        (_case, said, sentence) => {
-            // Given - what the engine wrote on its stream of errors
-            const written = said;
-
-            // Then - the window's sentence, or none
-            expect(refusalSaid(written, 'Spwn')).toBe(sentence);
-        },
-    );
-
-    test('a line that says nobody answers and already says why keeps that reason, and the shell is not asked (R3)', async () => {
-        // Given - a line that carries why the app started no engine, and a shell that counts its reads
-        const work = working((error) => {
-            throw error;
-        });
-        let asked = 0;
-        const lines: EngineLine[] = [];
-        const placed: Engine = {
-            act: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
-            follow: (heard) => {
-                heard({ at: '/x', state: 'absent', unplaced: 'move it to /Applications' });
-                return () => undefined;
-            },
-            list: () => () => undefined,
-            navigate: () => () => undefined,
-            plan: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
-            read: () => () => undefined,
-        };
-
-        // When - it is followed
-        refusedIn(
-            placed,
-            {
-                app: 'Spwn',
-                refused: async () => {
-                    asked += 1;
-                    return await Promise.resolve({ said: 'other' });
-                },
-            },
-            work,
-        ).follow((line) => {
-            lines.push(line);
-        });
-        await work.settled();
-
-        // Then - its own reason alone, and no read of the refusal
-        expect([lines, asked]).toStrictEqual([
-            [{ at: '/x', state: 'absent', unplaced: 'move it to /Applications' }],
-            0,
-        ]);
     });
 
     test('a page that draws the permissions reads them again each time the window comes back to the front', async () => {
@@ -351,7 +138,7 @@ describe('launch', () => {
             system: 'macos',
         };
         const work = working(() => undefined);
-        const engine = chosen(launched('release', []), undefined, {
+        const engine = stepsOn({
             shell,
             transport: () => () => undefined,
             work,

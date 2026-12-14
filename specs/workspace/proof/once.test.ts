@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 // invariant: another file's page was loading, so a page asked for in that moment was a 404 or never drew.
 const desktop = fileURLToPath(new URL('../../../app/desktop/', import.meta.url));
 
-// value: the scripts of the desktop's package that run the website project.
-const RUNNING = ['measure', 'test:stories'];
+// value: the script of the desktop's package that runs the website project.
+const RUNNING = ['test:stories'];
 
 // value: the command that builds the proof, as those scripts begin.
 const BUILD = 'vite build --mode proof && ';

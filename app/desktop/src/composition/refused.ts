@@ -1,6 +1,11 @@
+import type { Fleet } from '../application/fleet/gateway.ts';
+import type { Read } from '../application/fleet/read.ts';
 import type { Engine, EngineLine } from '../application/gateway/engine.ts';
 import type { Refusal, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
+
+/** What says the engine's line: followed, it says the line again each time it changes. */
+export type Lined = Pick<Engine, 'follow'>;
 
 /**
  * The refusal of an engine's start as the window of the app named `app` says it, from the lines the engine wrote on its
@@ -24,7 +29,7 @@ export function refusalSaid(lines: string, app: string): string | undefined {
 }
 
 // value: why an engine nobody answers refused to open, as a line says it: none, or its sentence, `fresh` when a fresh
-// memory repairs it.
+// value: memory repairs it.
 type Known = { readonly fresh?: true; readonly unplaced?: string };
 
 function sameKnown(one: Known, other: Known): boolean {
@@ -67,7 +72,7 @@ const nothing = (): void => undefined;
 // invariant: refusal is read again every `READ_AGAIN` while that line is the last, since a line is said once and the
 // invariant: process learns the refusal only once the engine it started has ended, which may come after the first
 // invariant: read (PREVIEW-FIX, the preview of 2026-12-06's finding 1); another line, or the end of the follow, stops it.
-export function refusedIn<Followed extends Engine>(
+export function refusedIn<Followed extends Lined>(
     engine: Followed,
     shell: Pick<Shell, 'app' | 'fresh' | 'refused'>,
     work: Work,
@@ -120,6 +125,60 @@ export function refusedIn<Followed extends Engine>(
                 waiting();
                 unfollow();
             };
+        },
+    };
+}
+
+/** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
+export function unplacedIn<Followed extends Lined>(
+    engine: Followed,
+    unplaced: string | undefined,
+): Followed {
+    if (unplaced === undefined) {
+        return engine;
+    }
+    return {
+        ...engine,
+        follow: (heard) =>
+            engine.follow((line) => {
+                heard(line.state === 'absent' ? { ...line, unplaced } : line);
+            }),
+    };
+}
+
+/** What the composition reaches the refusal by: the shell that reads it, the work, why no engine was started, a wait. */
+export type Refusing = {
+    readonly later?: Later;
+    readonly shell: Pick<Shell, 'app' | 'fresh' | 'refused'>;
+    readonly unplaced?: string;
+    readonly work: Work;
+};
+
+// invariant: the line a fleet follows is the engine's, said with why the process started none and with the refusal of
+// invariant: its start, at the instant of the read it was told with; a read that holds no line passes as it is, and
+// invariant: every other read of the fleet is untouched.
+export function refusedOn(fleet: Fleet, refusing: Refusing): Fleet {
+    const { later, shell, unplaced, work } = refusing;
+    return {
+        ...fleet,
+        engine: (heard) => {
+            let last: Extract<Read<EngineLine>, { readonly kind: 'read' }> | undefined;
+            const lined: Lined = {
+                follow: (said) =>
+                    fleet.engine((read) => {
+                        if (read.kind === 'read') {
+                            last = read;
+                            said(read.value);
+                        } else {
+                            heard(read);
+                        }
+                    }),
+            };
+            return refusedIn(unplacedIn(lined, unplaced), shell, work, later).follow((line) => {
+                if (last !== undefined) {
+                    heard({ ...last, value: line });
+                }
+            });
         },
     };
 }

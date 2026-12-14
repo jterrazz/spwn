@@ -1,48 +1,35 @@
-import type { Chooses, Engine } from '../application/gateway/engine.ts';
 import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
-import { AROUND } from '../application/navigation/state.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
-import { imaged } from '../infrastructure/outbound/around/imaged.ts';
-import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
-import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
-import { imagesOf } from '../infrastructure/outbound/engine/images.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
 import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { answering } from './answered.ts';
-import { refusedIn } from './refused.ts';
+import type { Framed } from './confirmed.ts';
 
 /**
- * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
- * opens on, when one is asked; whether its bar is `collapsed`; and what Find opens on, when it is `sought`.
+ * What a launch asks of the desktop: the `source` its fleet is read from; the `variant` the fixture answers in; and
+ * the `page` it opens on, as the address of a route (`machines`, `machine/mac-mini/overview`), when one is asked.
  */
 export type Launch = {
-    readonly collapsed: boolean;
     readonly page: string | undefined;
-    readonly sought: string | undefined;
+    readonly source: 'engine' | 'fixture';
     readonly variant: Variant;
-    readonly source: 'demo' | 'engine';
 };
 
 /** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
 export type Profile = 'dev' | 'release';
 
 // value: the launch of a release: the engine of this tree, which the app starts as its child, where the shell kept the
-// value: desktop, and nothing a word could change.
-const RELEASED: Launch = {
-    collapsed: false,
-    page: undefined,
-    sought: undefined,
-    variant: 'drawn',
-    source: 'engine',
-};
+// value: window, and nothing a word could change.
+const RELEASED: Launch = { page: undefined, source: 'engine', variant: 'drawn' };
 
-// value: the sources a word of a build of development can ask for; any other word asks for the demo.
-const SOURCES = ['engine'] as const;
+// value: the variants a word of a build of development can ask the fixture for; any other word asks for `drawn`.
+const VARIANTS: readonly Variant[] = ['calm', 'drawn', 'unserved'];
 
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);
@@ -50,10 +37,10 @@ function after(words: readonly string[], flag: string): string | undefined {
 }
 
 /**
- * A launch, from the profile of its build and the words it was started with. A release draws the engine of this tree,
- * which it starts, and reads no word, so no build that ships shows the demo's Macs as real ones. A build of development
- * draws the demo unless `--source engine` asks for the engine of this tree, and reads `--variant` and one of the demo's, `--page`
- * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for
+ * A launch, from the profile of its build and the words it was started with. A release reads its fleet from the engine
+ * of this tree, which it starts, and reads no word, so no build that ships draws the fixture's machines as real ones. A
+ * build of development draws the fixture unless `--source engine` asks for the engine of this tree, and reads
+ * `--variant` and one of the fixture's, and `--page` and the address of a route; a word that is none of them asks for
  * nothing.
  */
 export function launched(profile: Profile, words: readonly string[]): Launch {
@@ -61,72 +48,85 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
         return RELEASED;
     }
     const variant = after(words, '--variant');
-    const source = after(words, '--source');
     return {
-        collapsed: words.includes('--collapsed'),
         page: after(words, '--page'),
-        sought: after(words, '--find'),
+        source: after(words, '--source') === 'engine' ? 'engine' : 'fixture',
         variant: VARIANTS.find((known) => known === variant) ?? 'drawn',
-        source: SOURCES.find((known) => known === source) ?? 'demo',
     };
 }
 
-/** A first launch, on a shell that kept nothing, opens the Guide unless it asks for a page (QA-REAL's finding 4). */
-export function firstOpened(launch: Launch, kept: string | undefined): Launch {
-    return kept === undefined && launch.page === undefined
-        ? { ...launch, page: AROUND.guide }
-        : launch;
+// value: what the app keeps between two launches: the address of the route the window was last on, and whether the
+// value: Guide was walked to its end.
+type Kept = { readonly guide?: 'walked'; readonly route?: string };
+
+/** What the shell `held`, as the window reads it; nothing of a text that is no such object. */
+export function keptOf(held: string | undefined): Kept {
+    try {
+        const value: unknown = JSON.parse(held ?? '');
+        if (typeof value !== 'object' || value === null) {
+            return {};
+        }
+        const guide: unknown = Reflect.get(value, 'guide');
+        const route: unknown = Reflect.get(value, 'route');
+        return {
+            ...(guide === 'walked' ? { guide } : {}),
+            ...(typeof route === 'string' && route.startsWith('#/') ? { route } : {}),
+        };
+    } catch {
+        return {};
+    }
+}
+
+/** Where a launch opens the window: the page asked, else the route kept, else none (the Command post). */
+export function openedAt(launch: Launch, held: string | undefined): string | undefined {
+    return launch.page === undefined ? keptOf(held).route : `#/${launch.page}`;
+}
+
+/** What the shell keeps once the window moved to `route`: beside the Guide's mark, never in its place. */
+export function keeping(held: string | undefined, route: string): string {
+    return JSON.stringify({ ...keptOf(held), route });
+}
+
+/** The text the shell keeps once the Guide was walked to its end, over what it `held`. */
+export function walking(held: string | undefined): string {
+    return JSON.stringify({ ...keptOf(held), guide: 'walked' });
+}
+
+/** Whether a launch draws the Guide: every one until it was walked to its end, unless it asks for a page. */
+export function guidedAt(launch: Launch, held: string | undefined): boolean {
+    return launch.page === undefined && keptOf(held).guide !== 'walked';
 }
 
 /**
- * The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for, which
- * reaches `allow` when the owner presses Allow for the notifications, and whose Guide says the `mac` the shell read.
- */
-export type Demo = (variant: Variant, shell: Pick<Shell, 'allow' | 'app' | 'mac'>) => Engine;
-
-/**
- * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
- * through the process, framed by the Guide, Settings and Images, which the desktop draws itself from what the shell
- * and the engine read. The process is reached by the `transport` handed, the window's own over `work` when none is;
- * when the process says why it started no engine, `unplaced`, or the shell reads why the engine refused to open, each
- * line that says nobody answers carries it. The window's own timer waits between two reads of macOS, unless a proof
+ * The steps the Guide reads: the engine of this tree, asked through the process, framed by the desktop's own pages,
+ * which it draws from what the shell and the engine read. The process is reached by the `transport` handed, the
+ * window's own over `work` when none is. The window's own timer waits between two reads of macOS, unless a proof
  * hands `after`.
  */
-export function chosen(
-    launch: Launch,
-    demo: Demo | undefined,
-    reached: {
-        readonly after?: Timer['after'];
-        readonly shell: Shell;
-        readonly transport?: Transport;
-        readonly unplaced?: string;
-        readonly work: Work;
-    },
-): Chooses & Engine {
+export function stepsOn(reached: {
+    readonly after?: Timer['after'];
+    readonly shell: Shell;
+    readonly transport?: Transport;
+    readonly work: Work;
+}): Framed {
     const { shell } = reached;
-    if (launch.source === 'demo' && demo !== undefined) {
-        return demo(launch.variant, shell);
-    }
     const transport = reached.transport ?? tauriTransport(reached.work);
-    const around = framed(
+    return framed(
         nextEngine(transport, windowTimer, shell.app),
         shell,
         hypervisorOf(transport),
         permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
     );
-    const images = imaged(around, imagesOf(transport));
-    const placed = unplacedIn(images, reached.unplaced);
-    return refusedIn(placed, shell, reached.work, windowTimer.after);
 }
 
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
 // invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
 // invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
-// invariant: notifications, every open page reads them again once macOS says the owner answered (`answered.ts`). Each
+// invariant: notifications, every open step reads them again once macOS says the owner answered (`answered.ts`). Each
 // invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)), and the window reads and tells
-// invariant: once at launch and at each focus whatever page is open, so the engine's status and the menu bar never wait
-// invariant: for a page that draws the permissions (GUIDE-FIX-C finding 2).
+// invariant: once at launch and at each focus whatever it draws, so the engine's status and the menu bar never wait
+// invariant: for the Guide (GUIDE-FIX-C finding 2).
 function permittedBy(
     shell: Shell,
     work: Work,
@@ -182,58 +182,6 @@ function permittedBy(
                 open = false;
                 stop?.();
             };
-        },
-    };
-}
-
-/** The engine followed with why the app started none, `unplaced`, beside each line that says nobody answers. */
-export function unplacedIn<Followed extends Engine>(
-    engine: Followed,
-    unplaced: string | undefined,
-): Followed {
-    if (unplaced === undefined) {
-        return engine;
-    }
-    return {
-        ...engine,
-        follow: (heard) =>
-            engine.follow((line) => {
-                heard(line.state === 'absent' ? { ...line, unplaced } : line);
-            }),
-    };
-}
-
-function read(text: string | undefined): Record<string, unknown> {
-    try {
-        const value: unknown = JSON.parse(text ?? '');
-        return typeof value === 'object' && value !== null ? { ...value } : {};
-    } catch {
-        return {};
-    }
-}
-
-/**
- * The shell as a launch starts it: what it kept, with the page and the bar the launch asks for in their place, and
- * Find open on what it seeks. A launch that asks for none of them starts where the shell kept the desktop.
- */
-export function starting(shell: Shell, launch: Launch): Shell {
-    const seeking = launch.sought === undefined ? shell : { ...shell, sought: launch.sought };
-    if (launch.page === undefined && !launch.collapsed) {
-        return seeking;
-    }
-    let first = true;
-    return {
-        ...seeking,
-        kept: () => {
-            if (!first) {
-                return shell.kept();
-            }
-            first = false;
-            return JSON.stringify({
-                ...read(shell.kept()),
-                collapsed: launch.collapsed,
-                ...(launch.page === undefined ? {} : { page: launch.page }),
-            });
         },
     };
 }

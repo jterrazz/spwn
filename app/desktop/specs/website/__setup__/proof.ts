@@ -1,84 +1,229 @@
-import type { Engine } from '../../../src/application/gateway/engine.ts';
-import type { Shell } from '../../../src/application/gateway/shell.ts';
+// invariant: the page of the proof build: on an address that names a route (`#/overview`) the shell of the new window,
+// invariant: composed on the fixture with its overlays and every page and tab built, and on `?unserved#/overview` on the
+// invariant: fixture answering as the engine does today, every field no call serves unserved, and on `?guide#/overview`
+// invariant: with the Guide of the first launch over it, staged by the other words of the address (`guided.ts`); on any other address the harness's
+// invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
+// invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
+// invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
+// invariant: leaves a card alone on its row, `?error` throws, `?styled` draws a style sheet in its column, `?bare` draws no h1, `?wordy` passes the word budget, and
+// invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
+// invariant: the components of the design system (`foundation.ts`).
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+
 import { working } from '../../../src/application/gateway/work.ts';
-import { compose, failed } from '../../../src/composition/compose.ts';
-import { chosen, launched, starting } from '../../../src/composition/launch.ts';
-import type { Launch } from '../../../src/composition/launch.ts';
-import { nextEngine } from '../../../src/infrastructure/outbound/engine/engine.ts';
-import { windowTimer } from '../../../src/infrastructure/outbound/engine/tauri.ts';
-import { macosShell } from '../../../src/infrastructure/outbound/shell/macos.ts';
-import { demoed } from './demoed.ts';
-import { operating } from './operating.ts';
-import {
-    absentTransport,
-    lostTransport,
-    olderTransport,
-    recordedTransport,
-    recordingEngine,
-    unmarkedTransport,
-} from './recorded.ts';
-import { refusing } from './refusals.ts';
+import { Overlaid } from '../../../src/infrastructure/inbound/window/overlays/overlaid.tsx';
+import { Guide } from '../../../src/infrastructure/inbound/window/pages/guide/guide.tsx';
+import { registered } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
+import type {
+    PageModule,
+    TabModule,
+} from '../../../src/infrastructure/inbound/window/shell/modules.ts';
+import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
+import { foundation } from './foundation.ts';
+import { guided } from './guided.ts';
 
-// invariant: a proof draws the demo, as a launch does, with a feed of operations under `?source=operating`, unless its
-// invariant: page asks for a recording, played back in place of
-// invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket
-// invariant: and no adapter; `?source=engine` is that engine through its adapter, over the socket its recording plays,
-// invariant: lost in the middle of every read of a page with `?lost`, one that judges the desktop of a newer extension
-// invariant: API than its own with `?older`, one in a home with no marker with `?unmarked`, and one that does not run
-// invariant: because it refused its start with `?refused=memory` or `?refused=foreign`, read by the shell. The build of
-// invariant: the application never holds this file. The proof holds one work, as the entry does.
-const work = working(failed);
+// value: the style of the self-test page, on the 4 px scale.
+const STYLE = `
+body { margin: 0; background: #0e0e10; color: #e8e8ea; font: 14px/20px sans-serif; }
+.win { display: grid; grid-template-columns: 256px minmax(0, 1fr); height: 100vh; }
+.side { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+.side .row { height: 32px; padding: 0 8px; line-height: 32px; }
+.pg { min-width: 0; overflow: auto; padding: 24px; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.pcard { padding: 12px; border-radius: 8px; background: #1c1c20; }
+.probe { width: 64px; height: 16px; background: #8577ff; }
+.moved { margin-left: 4px; }
+.vh-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ghostly { opacity: 0; }
+.wide { width: 2000px; height: 4px; }
+.sheet { position: fixed; inset: 160px 25% auto; padding: 16px; border-radius: 12px; background: #24242a; }
+@media (max-width: 719px) { .win { grid-template-columns: minmax(0, 1fr); } .side { display: none; } }
+`;
 
-// value: the Mac a proof's shell says it read, since a browser has no process to read one: Apple silicon, with the
-// value: room of the reference's This Mac free; and the app it names, the release's, which no process names here.
-const mac = macosShell(work, { app: 'Spwn', mac: { chip: 'apple', free: 182_000_000_000 } });
+type Inside = readonly (Node | string)[];
 
-// value: the shell of the proof: the Mac's, whose engine refused its start as `?refused=` names, when it names one.
-function shellOf(asked: URLSearchParams): Shell {
-    const refused = asked.get('refused');
-    return refused === null ? mac : refusing(mac, refused);
+function made<K extends keyof HTMLElementTagNameMap>(
+    page: Document,
+    tag: K,
+    attributes: Readonly<Record<string, string>>,
+    inside: Inside = [],
+): HTMLElementTagNameMap[K] {
+    const element = page.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+    }
+    element.append(...inside);
+    return element;
 }
 
-async function asking(asked: URLSearchParams, launch: Launch, shell: Shell): Promise<Engine> {
-    const source = asked.get('source') ?? 'demo';
-    if (source === 'demo') {
-        return chosen(launch, demoed, { shell, work });
+type Confirming = {
+    readonly careless: boolean;
+    readonly opener: HTMLButtonElement;
+    readonly overlay: HTMLElement;
+    readonly page: Document;
+    readonly typed?: string;
+    readonly verb: string;
+};
+
+function confirming(asked: Confirming): void {
+    const { opener, page, typed, verb } = asked;
+    const verbButton = made(page, 'button', { type: 'button' }, [verb]);
+    const field = made(page, 'input', { 'aria-label': 'Name', autocomplete: 'off' });
+    const question = made(page, 'p', {}, [`${verb} the harness?`]);
+    const cancel = made(page, 'button', { type: 'button' }, ['Cancel']);
+    const shown =
+        typed === undefined
+            ? [question, cancel, verbButton]
+            : [question, field, cancel, verbButton];
+    const sheet = made(
+        page,
+        'div',
+        { 'aria-label': `${verb} harness`, 'aria-modal': 'true', class: 'sheet', role: 'dialog' },
+        shown,
+    );
+    const ready = (): boolean => typed === undefined || field.value === typed;
+    const keyed = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape' || event.key === 'Enter') {
+            event.preventDefault();
+        }
+        if (event.key === 'Escape') {
+            closed(false);
+        }
+        if (event.key === 'Enter' && ready()) {
+            closed(true);
+        }
+    };
+    function closed(done: boolean): void {
+        page.removeEventListener('keydown', keyed, true);
+        sheet.remove();
+        if (done) {
+            page.body.dataset.done = verb;
+        }
+        if (done || !asked.careless) {
+            opener.focus();
+        }
     }
-    if (source === 'operating') {
-        return operating(chosen(launch, demoed, { shell, work }));
+    verbButton.disabled = !ready();
+    field.addEventListener('input', () => {
+        verbButton.disabled = !ready();
+    });
+    verbButton.addEventListener('click', () => {
+        closed(true);
+    });
+    page.addEventListener('keydown', keyed, true);
+    asked.overlay.append(sheet);
+    (typed === undefined ? verbButton : field).focus();
+}
+
+/** The self-test page of the harness, drawn in `page`, breaking the rules its address names. */
+export function harness(page: Document, asked: URLSearchParams): void {
+    const overlay = made(page, 'div', { id: 'ovl' });
+    const openerOf = (verb: string, typed?: string): HTMLButtonElement => {
+        const button = made(page, 'button', { type: 'button' }, [verb]);
+        button.addEventListener('click', () => {
+            const careless = asked.has('careless');
+            confirming(
+                typed === undefined
+                    ? { careless, opener: button, overlay, page, verb }
+                    : { careless, opener: button, overlay, page, typed, verb },
+            );
+        });
+        return button;
+    };
+    const rows = ['Command post', 'Machines', 'Mac mini'].map((name) =>
+        made(page, 'div', { class: 'row' }, [name]),
+    );
+    const cards = ['One card', 'Two cards', ...(asked.has('lone') ? ['Three cards'] : [])].map(
+        (card) => made(page, 'div', { class: 'pcard' }, [card]),
+    );
+    const options = ['First choice', 'Second choice'].map((choice) =>
+        made(page, 'option', {}, [choice]),
+    );
+    const many = Array.from({ length: 30 }, () => 'word').join(' ');
+    const column: Node[] = [
+        made(page, asked.has('bare') ? 'div' : 'h1', {}, ['Harness']),
+        made(page, 'p', {}, ['The harness draws this page to prove itself.']),
+        ...(asked.has('mac')
+            ? [made(page, 'p', {}, ['On this', made(page, 'b', {}, ['Mac'])])]
+            : []),
+        ...(asked.has('wordy') ? [made(page, 'p', {}, [many])] : []),
+        made(page, 'div', { class: 'pgrid' }, cards),
+        made(page, 'div', { class: asked.has('moved') ? 'probe moved' : 'probe' }),
+        made(page, 'span', { class: 'vh-only' }, ['hidden for sight']),
+        made(page, 'span', { class: 'ghostly' }, ['transparent words here']),
+        made(page, 'select', { 'aria-label': 'Choice' }, options),
+        openerOf('Stop'),
+        openerOf('Delete', 'harness'),
+        ...(asked.has('wide') ? [made(page, 'div', { class: 'wide' })] : []),
+        ...(asked.has('styled') ? [made(page, 'style', {}, ['.styled { margin: 0; }'])] : []),
+    ];
+    const side = made(page, 'nav', { 'aria-label': 'Pages', class: 'side' }, rows);
+    const main = made(page, 'main', { class: 'pg' }, column);
+    page.head.append(made(page, 'style', {}, [STYLE]));
+    page.title = 'Spwn, the harness';
+    page.body.append(made(page, 'div', { class: 'win' }, [side, main]), overlay);
+    if (asked.has('error')) {
+        setTimeout(() => {
+            throw new Error('the harness throws on purpose');
+        }, 0);
     }
-    if (source === 'recording') {
-        return recordingEngine();
-    }
-    if (asked.has('lost')) {
-        return nextEngine(lostTransport, windowTimer, shell.app);
-    }
-    if (asked.has('unmarked')) {
-        return chosen(launch, undefined, { shell, transport: unmarkedTransport, work });
-    }
-    if (asked.has('refused')) {
-        return chosen(launch, undefined, { shell, transport: absentTransport, work });
-    }
-    return nextEngine(
-        asked.has('older') ? olderTransport : recordedTransport,
-        windowTimer,
-        shell.app,
+}
+
+const PAGES = import.meta.glob<PageModule>(
+    '../../../src/infrastructure/inbound/window/pages/*/page.tsx',
+    {
+        eager: true,
+        import: 'module',
+    },
+);
+const TABS = import.meta.glob<TabModule>(
+    '../../../src/infrastructure/inbound/window/tabs/*/tab.tsx',
+    {
+        eager: true,
+        import: 'module',
+    },
+);
+
+async function shell(page: Document): Promise<void> {
+    const root = page.createElement('div');
+    // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
+    root.style.display = 'contents';
+    page.body.append(root);
+    page.title = 'Spwn';
+    // value: the demo's calm preview (`#/overview?calm=1`, F11 A) is the fleet when nothing is wrong: its fixture.
+    const calm =
+        new URLSearchParams(globalThis.location.hash.split('?')[1] ?? '').get('calm') === '1';
+    const fleet = fixtureFleet({
+        timer: {
+            after: (ms, then) => {
+                const waiting = globalThis.setTimeout(then, ms);
+                return () => {
+                    globalThis.clearTimeout(waiting);
+                };
+            },
+            now: () => new Date(),
+        },
+        variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
+    });
+    const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
+    const work = working(globalThis.reportError);
+    const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
+    createRoot(root).render(
+        createElement(
+            Overlaid,
+            { clock: () => Date.now(), fleet, pages: registered(PAGES), tabs: registered(TABS) },
+            over,
+        ),
     );
 }
 
-// invariant: what a proof's page asks is read as the words of a launch: `?variant=empty&page=machine/overview
-// invariant: &collapsed` is `--variant empty --page machine/overview --collapsed`.
-function worded(asked: URLSearchParams): string[] {
-    return [...asked.entries()].flatMap(([name, value]) =>
-        name === 'source' ? [] : [`--${name}`, value],
-    );
-}
+const ASKED = new URLSearchParams(globalThis.location.search);
 
-/** The desktop of a proof: the same composition, over the source its page asks for. */
-export async function proof(asked: URLSearchParams, page: Document): Promise<() => void> {
-    const launch = launched('dev', worded(asked));
-    const shell = shellOf(asked);
-    return compose(starting(shell, launch), work, await asking(asked, launch, shell)).open(page);
+if (globalThis.location.hash.startsWith('#/')) {
+    await shell(globalThis.document);
+} else if (ASKED.has('foundation')) {
+    foundation(globalThis.document);
+} else {
+    harness(globalThis.document, ASKED);
 }
-
-void proof(new URLSearchParams(globalThis.location.search), globalThis.document);

@@ -4,7 +4,14 @@ import { join } from 'node:path';
 
 import { channels } from '../../../core/kernel/configuration/channels.ts';
 import type { Channel } from '../../../core/kernel/configuration/channels.ts';
-import { bundleOf, catalogue, demoSaid, everySaid, sentence, stringOf } from './__setup__/plist.ts';
+import {
+    bundleOf,
+    catalogue,
+    everySaid,
+    fixtureSaid,
+    sentence,
+    stringOf,
+} from './__setup__/plist.ts';
 
 const all = Object.keys(channels).filter((one): one is Channel => one in channels);
 
@@ -106,14 +113,14 @@ describe('bundle', () => {
     );
 
     test.each(all)(
-        '%s: the bundle installed is a release build: its window holds no demo, so it draws the engine',
+        '%s: the bundle installed is a release build: its window holds no fixture, so it draws the engine',
         (channel) => {
             // Given - the program of the app the channel's script built, the page it serves held in it as written
             const held = readFileSync(bundleOf(channel).program).toString('latin1');
 
-            // Then - it holds the window every build draws, and not one sentence of the demo (amendment 136 (a))
+            // Then - it holds the window every build draws, and not one sentence of the fixture (amendment 136 (a))
             expect(held).toContain(everySaid);
-            expect(held).not.toContain(demoSaid);
+            expect(held).not.toContain(fixtureSaid);
         },
     );
 

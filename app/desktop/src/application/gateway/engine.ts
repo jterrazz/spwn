@@ -85,9 +85,10 @@ export type Planned =
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
  * `navigation.read`, followed the same way, said once at first and again each time a machine comes or goes; the
- * pages it can read are `pages.list`, each with the line it reads where it is not open; a page is `pages.read`, by
+ * pages it can read are listed by `list`, each with the line it reads where it is not open; a page is `read` by
  * the name its entry opens and under what is `asked` of it, answered once at first, before `read` returns, and
- * again each time what it holds changes. Reading asks the engine for nothing it would do: no page is a gesture. A
+ * again each time what it holds changes. The engine of this tree is asked for no page: the desktop draws its own, and
+ * every other one is answered unread. Reading asks the engine for nothing it would do: no page is a gesture. A
  * call a document declares is made by `act`, which answers later what it became, and never throws; a call that lasts
  * tells `begun` the operation it started the moment the engine acks it, before it ends. The plan a call would carry is
  * read once by `plan`, a read with no word, before that call's word is asked; it never throws either. An engine that
@@ -102,26 +103,6 @@ export type Engine = {
     readonly plan: (call: CallLine) => Promise<Planned>;
     readonly read: (page: string, asked: Asked, heard: (read: PageRead) => void) => () => void;
 };
-
-/**
- * One thing a field of a sheet may be given, of those the engine listed: the `value` the call carries, and the `label`
- * it is read by.
- */
-export type Choice = { readonly label: string; readonly value: string };
-
-/**
- * What a field of a sheet is chosen from, by the call and the input it fills: `heard` is told the choices the engine
- * listed, or none when they could not be read; what it returns hangs the asking up. A field no engine lists for is
- * typed.
- */
-export type Choices = (
-    call: string,
-    input: string,
-    heard: (choices: readonly Choice[] | undefined) => void,
-) => () => void;
-
-/** An engine that also lists what a field of a sheet is chosen from; none lists nothing, and its fields are typed. */
-export type Chooses = { readonly choices?: Choices };
 
 /**
  * One image the engine knows, as `images.list` answers it: its `name`, the `system` its machines run, and its `state`

@@ -2,7 +2,7 @@ import type { Action, Question } from '@spwn/core/extension/display';
 
 import type { Answer, Ran } from '../application/fleet/gateway.ts';
 import type { Acted, Confirmed, Engine } from '../application/gateway/engine.ts';
-import type { Asked } from '../infrastructure/inbound/graphite/pages/guide/guiding.ts';
+import type { Asked } from '../infrastructure/inbound/window/pages/guide/guiding.ts';
 
 /** The engine as the Guide is handed it, framed by the desktop's own pages (`launch.ts`, `chosen`). */
 export type Framed = Pick<Engine, 'act' | 'navigate' | 'read'>;

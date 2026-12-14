@@ -4,14 +4,14 @@ import { describe, expect, test } from 'vitest';
 import type { Fleet } from '../../application/fleet/gateway.ts';
 import type { Granted, Reached, Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { Guide } from '../../infrastructure/inbound/graphite/pages/guide/guide.tsx';
-import type { Walked } from '../../infrastructure/inbound/graphite/pages/guide/guiding.ts';
+import { Guide } from '../../infrastructure/inbound/window/pages/guide/guide.tsx';
+import type { Walked } from '../../infrastructure/inbound/window/pages/guide/guiding.ts';
 import { EVERY } from '../../infrastructure/outbound/engine/watched.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
 import { questionsOf } from '../compose.ts';
-import { guidedAt, guiding } from '../guide.ts';
-import { chosen, launched } from '../launch.ts';
+import { guiding } from '../guide.ts';
+import { guidedAt, keeping, launched, stepsOn } from '../launch.ts';
 
 const GB = 1_000_000_000;
 
@@ -121,7 +121,7 @@ function stood(found: Reached, own = false): Stood {
 function launchedOn(on: Stood) {
     const work = working(() => undefined);
     const launch = launched('release', []);
-    const engine = chosen(launch, undefined, {
+    const engine = stepsOn({
         shell: on.shell,
         transport: on.transport,
         work,
@@ -162,14 +162,33 @@ describe('guide', () => {
         expect(guidedAt(launched('release', []), on.shell.kept())).toBe(false);
     });
 
-    test('a Guide left before its end is drawn again, and a launch that asks for a page draws none', () => {
-        // Given - a shell that kept nothing, since the Guide was never finished
+    test('a Guide left before its end is drawn again, even once the window kept a route; a launch that asks for a page draws none', () => {
+        // Given - a shell that kept a route the window moved to while its Guide was not finished
         const on = stood('allowed');
+        on.shell.keep(keeping(on.shell.kept(), '#/machines'));
 
-        // Then - the next launch is still a first one, unless it asks for a page
+        // Then - the next launch still draws the Guide, unless it asks for a page
+        expect(on.shell.kept()).toBe('{"route":"#/machines"}');
         expect(guidedAt(launched('release', []), on.shell.kept())).toBe(true);
-        expect(guidedAt(launched('dev', ['--page', 'machine/overview']), undefined)).toBe(false);
-        expect(guidedAt(launched('dev', ['--page', 'around/guide']), '{"page":"x"}')).toBe(true);
+        expect(guidedAt(launched('dev', ['--page', 'machines']), undefined)).toBe(false);
+    });
+
+    test('a Guide finished after the window kept a route keeps both, and is not drawn again', () => {
+        // Given - a release whose window kept a route before its Guide was walked
+        const on = stood('allowed');
+        on.shell.keep(keeping(on.shell.kept(), '#/machines'));
+        const { guide, stop } = launchedOn(on);
+
+        // When - the Guide is finished
+        guide.finish();
+        stop();
+
+        // Then - the route and the mark are both kept, and no later launch draws the Guide
+        expect(JSON.parse(on.shell.kept() ?? '')).toStrictEqual({
+            guide: 'walked',
+            route: '#/machines',
+        });
+        expect(guidedAt(launched('release', []), on.shell.kept())).toBe(false);
     });
 
     test('what the Guide reads is the steps of the desktop, from the device and the macOS its shell read', async () => {

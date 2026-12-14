@@ -214,6 +214,17 @@ export function engineName(line: EngineLine, now: number): string {
     return `${ENGINE_WORDS[line.state]}${version}${needs}`;
 }
 
+/** The line of an engine nobody answers. */
+export type Absent = Extract<EngineLine, { readonly state: 'absent' }>;
+
+// invariant: an engine nobody answers is said with where and why, in the words its line carries; only a line that
+// invariant: carries none says to reopen the app, which alone starts its engine (plan amendments 125 and 140 (a)).
+export function absentSaid(line: Absent, app: string): string {
+    return line.at === undefined
+        ? `No engine is installed on this Mac. Open ${app} to install it.`
+        : `No engine answers at ${line.at}. ${line.unplaced ?? `Quit and reopen ${app} to start it.`}`;
+}
+
 // value: the free memory of a device in GB: its memory, less what is kept for macOS and what its running machines
 // value: and the ones an operation holds take; unmeasured when one of those is not served.
 export function freeMemory(device: Device, operations: readonly Operation[]): number | undefined {
