@@ -28,16 +28,15 @@ afterAll(async () => {
 // in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
 const identityWritten = 'home: git config --file .config/git/spwn-identity user.email ';
 
-// value: the steps of the bench that fetch the script their maker serves, as the install runs: Bun's, mise's and uv's,
-// which the store declares, and Claude Code's, herdr-core's and rtk's, which the fleet declares, each by the address it
-// names. Sorted, as a plan's order is the brick's.
+// value: the steps of the bench that fetch the script their maker serves, as the install runs: mise's, which the store
+// declares, and Claude Code's, herdr-core's and rtk's, which the fleet declares, each by the address it names. Bun's and
+// uv's are written scripts that fetch their maker's with its switch that leaves the shell's startup files alone, so
+// their steps name no address. Sorted, as a plan's order is the brick's.
 const fetchedInstalls: readonly string[] = [
     'run the install script of @fleet/claude-code, fetched from https://claude.ai/install.sh',
     'run the install script of @fleet/herdr-core, fetched from https://releases.herdr.dev/core/install.sh',
     'run the install script of @fleet/rtk, fetched from https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh',
-    'run the install script of @spwn/bun, fetched from https://bun.sh/install',
     'run the install script of @spwn/mise, fetched from https://mise.run',
-    'run the install script of @spwn/uv, fetched from https://astral.sh/uv/install.sh',
 ];
 
 // value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words

@@ -53,8 +53,31 @@ function endsWellUnfetched(run: string): boolean {
     );
 }
 
+// value: the scripts of makers that edit the shell's startup files unless told not to, by the address they are served
+// at, each with the switch that tells it not to: uv's, its maker's documented environment variable; rustup's, its
+// argument; Bun's, which edits the file of the shell `SHELL` names and only prints the line for `sh` (each read
+// 2026-12-14).
+const startupEditors: ReadonlyMap<string, string> = new Map([
+    ['https://astral.sh/uv/install.sh', 'UV_NO_MODIFY_PATH=1'],
+    ['https://bun.sh/install', 'SHELL=/bin/sh'],
+    ['https://sh.rustup.rs', '--no-modify-path'],
+]);
+
+// invariant: Spwn removes only what it installed, and writes a startup file of the shell only inside its own managed
+// block (DECISIONS of 2026-12-13): a maker's script that edits those files outside any block leaves edits no removal
+// takes back, so a script of such a maker is written to run it with its switch that leaves them alone.
+function editsStartupFiles(name: string, method: Method, fetched: readonly string[]): readonly string[] {
+    return fetched.flatMap((one) => {
+        const switched = startupEditors.get(one);
+        return switched === undefined || (method.run ?? '').includes(switched)
+            ? []
+            : [`${name}: its script runs ${one}, which edits the shell's startup files, without ${switched}`];
+    });
+}
+
 // value: what is wrong with one script of a plugin: an address it is fetched from, or one its words fetch, that is
-// not of https, and a download its words pipe to a shell with nothing that fails the script when the fetch fails.
+// not of https, a download its words pipe to a shell with nothing that fails the script when the fetch fails, and a
+// maker's script run without its switch that leaves the shell's startup files alone.
 function refusalsOfMethod(name: string, method: Method): readonly string[] {
     const fetched = [
         ...(method.url === undefined ? [] : [method.url]),
@@ -69,6 +92,7 @@ function refusalsOfMethod(name: string, method: Method): readonly string[] {
                   `${name}: its script pipes a download to a shell and ends well when the fetch fails: no \`set -e\` and \`set -o pipefail\` before the pipe`,
               ]
             : []),
+        ...editsStartupFiles(name, method, fetched),
     ];
 }
 
@@ -147,7 +171,7 @@ describe('official', () => {
         [
             'a download piped to a shell on one line, which ends well when the fetch fails',
             manifestOf(
-                "              run: curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
+                "              run: curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n",
             ),
             [
                 'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
@@ -179,6 +203,38 @@ describe('official', () => {
             ],
         ],
         [
+            "uv's script fetched from its address, which cannot carry its switch",
+            manifestOf('              url: https://astral.sh/uv/install.sh\n'),
+            [
+                "proof: its script runs https://astral.sh/uv/install.sh, which edits the shell's startup files, without UV_NO_MODIFY_PATH=1",
+            ],
+        ],
+        [
+            "rustup's script run without its switch",
+            manifestOf(
+                "              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
+            ),
+            [
+                "proof: its script runs https://sh.rustup.rs, which edits the shell's startup files, without --no-modify-path",
+            ],
+        ],
+        [
+            "Bun's script fetched and run by bash with the owner's shell",
+            manifestOf(
+                "              run: |\n                  set -eu\n                  curl -fsSL https://bun.sh/install -o \"$d/install\"\n                  bash \"$d/install\"\n",
+            ),
+            [
+                "proof: its script runs https://bun.sh/install, which edits the shell's startup files, without SHELL=/bin/sh",
+            ],
+        ],
+        [
+            "uv's script fetched to a file and run with its switch",
+            manifestOf(
+                '              run: |\n                  set -eu\n                  curl -LsSf https://astral.sh/uv/install.sh -o "$d/install.sh"\n                  UV_NO_MODIFY_PATH=1 sh "$d/install.sh"\n',
+            ),
+            [],
+        ],
+        [
             "a maker's script fetched from its address",
             manifestOf('              url: https://mise.run\n'),
             [],
@@ -186,7 +242,7 @@ describe('official', () => {
         [
             "a maker's script piped to a shell with its arguments, by a script that stops on a failed fetch",
             manifestOf(
-                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto \'=https\' -sSf https://sh.rustup.rs | sh -s -- -y\n                  "$HOME/.cargo/bin/rustup" --version\n',
+                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto \'=https\' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n                  "$HOME/.cargo/bin/rustup" --version\n',
             ),
             [],
         ],
@@ -226,5 +282,30 @@ describe('official', () => {
             true,
             false,
         ]);
+    });
+
+    // invariant: uv's and Bun's written scripts, which fetch their makers' to a file and run it, end in failure when
+    // their download fails, so the engine never records either installed on a machine the installer never reached. They
+    // run in `sh`, the shell a written script runs by, with a `curl` that fails first on its PATH and a home of its own.
+    test.each(['uv', 'bun'])("%s's script fails when its download fails", (name) => {
+        // Given - the script, a curl that fails as a refused fetch does, and a home no file of the owner's is in
+        const parsed: unknown = Bun.YAML.parse(store().get(name) ?? '');
+        const run = (isRead(parsed) ? (parsed.app?.install?.script ?? []) : [])[0]?.run ?? '';
+        const home = mkdtempSync(join(tmpdir(), `spwn-${name}-`));
+        const bin = join(home, 'bin');
+        mkdirSync(bin);
+        writeFileSync(join(bin, 'curl'), '#!/bin/sh\nexit 22\n');
+        chmodSync(join(bin, 'curl'), 0o755);
+
+        // When - the script runs
+        const ran = Bun.spawnSync(['sh', '-c', run], {
+            env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        });
+        rmSync(home, { force: true, recursive: true });
+
+        // Then - it is a written script that fetches its maker's, and it ends in failure
+        expect([run.includes(' https://'), ran.exitCode === 0]).toStrictEqual([true, false]);
     });
 });

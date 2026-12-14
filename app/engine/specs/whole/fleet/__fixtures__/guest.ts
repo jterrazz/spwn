@@ -46,17 +46,23 @@ function served(address: string): string {
 }
 
 // value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, the
-// scripts the makers of Bun and mise serve, which the store names, and Claude Code's, which the fleet names.
+// script mise's maker serves, which the store names, and Claude Code's, which the fleet names.
 const installers = new Map([
     [served('https://brew.sh/install.sh'), 'brew'],
-    [served('https://bun.sh/install'), 'bun'],
     [served('https://mise.run'), 'mise'],
     [served('https://claude.ai/install.sh'), 'claude'],
 ]);
 
-// value: the program a script puts on the guest, by its served bytes.
+// value: the program each written script puts on the guest once it ran, by the address of its maker's script it
+// fetches: Bun's, which the store writes so its maker's script edits no startup file of the shell.
+const written = new Map([['https://bun.sh/install', 'bun']]);
+
+// value: the program a script puts on the guest, by its served bytes, or by the address a written script fetches.
 function installedBy(body: string): string | undefined {
-    return installers.get(body);
+    return (
+        installers.get(body) ??
+        [...written].find(([address]) => body.includes(`${address} `))?.[1]
+    );
 }
 
 const done: Ran = { exit: 0, output: '' };
