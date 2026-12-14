@@ -31,7 +31,7 @@ type Read = { readonly name: string; readonly manifest: Manifest };
 // value: a plugin of a plan, read, with the sum of what the Library gave of it.
 type Summed = Read & { readonly source: string };
 
-function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean {
+export function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean {
     return (manifest.skills ?? []).length + (manifest.servers ?? []).length > 0;
 }
 
@@ -71,13 +71,15 @@ function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
 // Spwn serves, so a plugin still in the file whose file dropped every skill and server takes back what Spwn placed of
 // it. Each item is written with its plugin's sum, which is the record a plugin of skills and servers alone keeps: an
 // item that says another sum is a change of its file. A skill or a server two plugins of the plan give is held by the
-// first of them in the plan's order (`heldOf`).
+// first of them in the file's whole union in its carry order (`heldOf` over `whole`), and an item that names another
+// plugin of that union is that plugin's.
 export async function agentActs(
     context: Context,
     handed: Handed,
     machine: Machine,
     given: {
         readonly read: readonly Summed[];
+        readonly whole: readonly Read[];
         readonly records: readonly Install[];
         readonly accounts: readonly string[];
     },
@@ -97,7 +99,7 @@ export async function agentActs(
         ),
     );
     const accounts = new Set(given.accounts);
-    const held = heldOf(given.read);
+    const held = heldOf(given.whole);
     const seen = {
         ...home,
         git: home.git || provided.has('git'),

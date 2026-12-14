@@ -12,7 +12,9 @@ import {
     mcp,
     noRoot,
     npx,
+    packOf,
     prepared,
+    preparedKey,
     skill,
     skilled,
     sumOf,
@@ -166,6 +168,78 @@ describe('shared', () => {
             true,
             false,
             [],
+        ]);
+    });
+
+    // invariant: one holder over the whole file: a plugin under `plugins:` and a pack whose plugin gives the same names
+    // are held in the file's carry order, so the key `packs` notes the plugin under `plugins:` gives them and plans no
+    // step; the first apply places once, and the next plan of both keys is empty, never a change of the plugin.
+    test.each([
+        ['the same skill and the same server', twin],
+        ['another skill and another server under the same names', other],
+    ])('a plugin and a pack giving %s place it once over the file', async (_what, pack) => {
+        // Given - @fleet/lore under `plugins:`, and the pack `kit` of @fleet/pack giving the same names
+        const machine = dev(lore);
+        machine.library.set('@fleet/pack', pack);
+        machine.packs.set('kit', packOf(['@fleet/pack']));
+        const file = {
+            packs: '["kit"]',
+            plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]',
+        };
+        const both = async (): Promise<readonly (readonly string[])[]> => {
+            const plugins = await preparedKey(machine, 'plugins', file);
+            const packs = await preparedKey(machine, 'packs', file);
+            return [
+                (plugins?.steps ?? []).map((step) => step.does()),
+                (packs?.steps ?? []).map((step) => step.does()),
+                packs?.notes ?? [],
+            ];
+        };
+        const apply = async (worded: typeof context): Promise<readonly (Error | undefined)[]> => {
+            const failed: (Error | undefined)[] = [];
+            for (const key of ['plugins', 'packs']) {
+                const plan = await preparedKey(machine, key, file);
+                const [, error] = (await plan?.carry?.(worded, noRoot)) ?? [[], undefined];
+                failed.push(error);
+            }
+            return failed;
+        };
+
+        // When - planned, applied on the day's word, planned again, then applied at night
+        const first = await both();
+        const day = await apply(given(context));
+        const again = await both();
+        const start = machine.ran.length;
+        const night = await apply(context);
+
+        // Then - @fleet/lore places once, the key `packs` only notes it; then no step and no write in either key
+        const notes = [
+            '@fleet/pack: the skill lore is given by @fleet/lore, so @fleet/pack does not place it',
+            '@fleet/pack: the MCP server lore is given by @fleet/lore, so @fleet/pack does not place it',
+        ];
+        expect([
+            first[0]?.filter((one) => one.startsWith('@fleet/')),
+            first.slice(1),
+            day,
+            again,
+            night,
+            machine.ran.slice(start).filter(writing),
+            machine.homeFiles.get('.claude/skills/lore/.spwn-skill'),
+            jsonAt(machine, '.claude/spwn-mcp.json', 'lore', 'plugin'),
+        ]).toStrictEqual([
+            [
+                `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
+                `@fleet/lore: place the skill lore for codex in ~/.codex/skills/lore, from someone/lore skills/lore at ${commit}`,
+                '@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone',
+                "@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers",
+            ],
+            [[], notes],
+            [undefined, undefined],
+            [[], [], notes],
+            [undefined, undefined],
+            [],
+            `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(lore)}\n`,
+            '@fleet/lore',
         ]);
     });
 });

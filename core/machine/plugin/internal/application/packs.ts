@@ -58,6 +58,12 @@ export async function preparePlugins(
         told.gone.length > 0 ? await packed(context, handed, namesUnder(context, packsKey)) : [];
     const { plan } = await prepare(context, handed, machine, {
         after,
+        beside: async () => ({
+            after: await packed(context, handed, namesUnder(context, packsKey)).catch(
+                (): readonly string[] => [],
+            ),
+            before: [],
+        }),
         gone: told.gone,
         policies: {
             ...policiesOf(context),
@@ -85,6 +91,8 @@ export async function preparePacks(
     const record = recordOf(context);
     const { dropped, plan } = await prepare(context, handed, machine, {
         before: namesUnder(context, pluginsKey),
+        beside: async () =>
+            await Promise.resolve({ after: [], before: namesUnder(context, pluginsKey) }),
         gone: told.gone,
         policies: {
             ...policiesOf(context),

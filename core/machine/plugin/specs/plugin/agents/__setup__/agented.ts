@@ -78,8 +78,12 @@ export const remote = `kind: plugin\nsummary: 'Remote.'\n${mcp(
 
 export const claudeEntry = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
 
-// value: a machine of the world beside the store, and the plugins its Library gives, which a proof may write again.
-export type Dev = ReturnType<typeof inWorld> & { readonly library: Map<string, string> };
+// value: a machine of the world beside the store, the plugins its Library gives and the packs it reads, which a proof
+// may write again.
+export type Dev = ReturnType<typeof inWorld> & {
+    readonly library: Map<string, string>;
+    readonly packs: Map<string, string>;
+};
 
 // value: an Ubuntu with `jq`, `git` and the agents given, and the plugin `@fleet/lore` as given.
 export function dev(lore: string, agents: readonly string[] = ['claude', 'codex']): Dev {
@@ -87,11 +91,17 @@ export function dev(lore: string, agents: readonly string[] = ['claude', 'codex'
     for (const one of agents) {
         library.set(`@fleet/${one}`, agent(one));
     }
-    const made = inWorld('linux', { beside: library, files: mcpFiles, store: true });
+    const packs = new Map<string, string>();
+    const made = inWorld('linux', { beside: library, files: mcpFiles, store: true }, packs);
     for (const one of ['jq', 'git', ...agents.map((each) => `command:${each}`)]) {
         made.held.add(one);
     }
-    return Object.assign(made, { library });
+    return Object.assign(made, { library, packs });
+}
+
+// value: a pack of the plugins named.
+export function packOf(plugins: readonly string[]): string {
+    return `kind: pack\nsummary: 'A pack.'\nplugins:\n${plugins.map((one) => `    - '${one}'\n`).join('')}`;
 }
 
 // value: the sum of a plugin's file as the Library gives it, with its `mcpServers` file when it names one.
@@ -116,6 +126,18 @@ export async function prepared(
         new Map(),
     );
     return await found?.prepare?.(filed, machine, listed, gone);
+}
+
+// value: the key named of a file of the documents given, its own document the one the documents give it.
+export async function preparedKey(
+    machine: Dev,
+    key: string,
+    documents: Readonly<Record<string, string>>,
+    gone: readonly string[] = [],
+): Promise<Prepared | undefined> {
+    const found = (machine.part.keys ?? []).find((one) => one.name === key);
+    const filed = withDocuments(context, new Map(Object.entries(documents)), new Map());
+    return await found?.prepare?.(filed, machine, documents[key] ?? '', gone);
 }
 
 // value: the words of the steps the plan gives the plugin `@fleet/lore`.

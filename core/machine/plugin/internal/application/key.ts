@@ -6,7 +6,7 @@ import { recordUnwritten } from '../../contract/modes.ts';
 import { still } from './exact.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act } from './planning.ts';
+import type { Act, Beside } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
@@ -151,7 +151,8 @@ async function afterAll(
 // value: what one key of the plugins asks of a plan: the plugins it wants, none when the file no longer holds it, the
 // ones to take back, the plugins another key of the file installs before it, which it plans after and leaves to that
 // key, the plugins another key of the file wants after it, which it never takes back, and the plugins the record of
-// another key of the file lists, which that key takes back.
+// another key of the file lists, which that key takes back, and what the other key plans beside this one, over which
+// a skill or an MCP server is held.
 type Keyed = {
     readonly wanted: readonly string[] | undefined;
     readonly gone: readonly string[];
@@ -159,11 +160,22 @@ type Keyed = {
     readonly after?: readonly string[];
     readonly theirs?: readonly string[];
     readonly policies?: Policies;
+    readonly beside?: Beside;
 };
 
 // value: a key's plan, and the plugins handed to take back that it no longer keeps: the ones it takes back, the ones
 // the other key's record takes back, and the ones no record of the machine holds anymore.
 type Answered = { readonly plan: Prepared; readonly dropped: readonly string[] };
+
+// value: the removals of a plan, each plugin taken back with its steps, none for a plugin with no step.
+function removesOf(left: readonly string[], acts: readonly Act[]): Prepared['removes'] {
+    return left
+        .map((item) => ({
+            item,
+            steps: acts.filter((act) => act.plugin === item).map((act) => act.step),
+        }))
+        .filter((removal) => removal.steps.length > 0);
+}
 
 // invariant: the keys `plugins` and `packs` of a Machinefile install through the path of `plugins install` alone,
 // and name no plugin again. A recorded plugin whose file, or a file it takes from the store, changed since its install
@@ -197,6 +209,7 @@ export async function prepare(
                   marks: true,
                   named: [],
                   policies,
+                  beside: keyed.beside,
                   records,
                   wanted,
               })
@@ -228,12 +241,7 @@ export async function prepare(
                 return [[], errorOf(error)];
             }
         },
-        removes: left
-            .map((item) => ({
-                item,
-                steps: taking.acts.filter((act) => act.plugin === item).map((act) => act.step),
-            }))
-            .filter((removal) => removal.steps.length > 0),
+        removes: removesOf(left, taking.acts),
         steps: plan.installs.map((act) => act.step),
         notes: planned.acts
             .filter((act) => act.said === true && !theirs.includes(act.plugin))

@@ -12,12 +12,12 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
-import { agentActs, agentTakings, manifestOf } from './giving.ts';
+import { agentActs, agentTakings, carries, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
 import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
-import type { Handed } from './reading.ts';
+import type { Chosen, Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
 
@@ -162,6 +162,44 @@ async function plannedOne(
     ];
 }
 
+// value: what the other key of the file plans beside this one: the plugins it lists before this key's plugins, and
+// those it lists after them.
+export type Beside = () => Promise<{
+    readonly before: readonly string[];
+    readonly after: readonly string[];
+}>;
+
+// invariant: a skill or an MCP server is held over the file's whole union in its carry order, the plugins under
+// `plugins:` and what they require first, then the plugins of the packs, each once, so both keys of the file decide
+// the same holder and see the same plugins of the plan; the other key's plugins are read only when a plugin of this
+// plan gives a skill or a server, and a plan of no file is its own union.
+async function wholeOf(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: {
+        readonly chosen: readonly Chosen[];
+        readonly beside?: Beside | undefined;
+        readonly policies?: Policies | undefined;
+    },
+): Promise<readonly Chosen[]> {
+    const { chosen } = given;
+    if (given.beside === undefined || !chosen.some((one) => carries(one.manifest))) {
+        return chosen;
+    }
+    const { after, before } = await given.beside();
+    const of = async (wanted: readonly string[]): Promise<readonly Chosen[]> =>
+        wanted.length === 0
+            ? []
+            : await read(context, handed, machine, {
+                  policies: given.policies,
+                  requiring: true,
+                  wanted,
+              });
+    const all = [...(await of(before)), ...chosen, ...(await of(after))];
+    return all.filter((one, at) => all.findIndex((other) => other.name === one.name) === at);
+}
+
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
 // the record each begins, read against the records of the machine: a recorded plugin whose source or fetched body is the
 // one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin or
@@ -175,6 +213,7 @@ export async function installs(
     given: Against & {
         readonly wanted: readonly string[];
         readonly policies?: Policies | undefined;
+        readonly beside?: Beside | undefined;
     },
 ): Promise<Planned> {
     return await reading(context, machine, async (lists) => {
@@ -209,6 +248,7 @@ export async function installs(
                 accounts: given.policies?.accounts ?? [],
                 read: chosen,
                 records: given.records,
+                whole: await wholeOf(context, handed, machine, { ...given, chosen }),
             })),
         );
         return { acts, needed, records };
