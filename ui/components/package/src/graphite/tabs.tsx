@@ -107,7 +107,7 @@ function useEdges(bar: RefObject<HTMLElement | null>): readonly [Edges, () => vo
 }
 
 // invariant: the underline is placed under the open tab when that tab changes, sliding from where it was, and placed
-// invariant: again, without a slide, once the page's fonts are loaded: a tab measured in the fallback face is wider or
+// invariant: again, without a slide, each time the page's fonts end a load: a tab measured in the fallback face is wider or
 // invariant: narrower than in its own, and the line keeps the tab's width, never the first draw's.
 function useOpen(
     bar: RefObject<HTMLElement | null>,
@@ -137,16 +137,13 @@ function useOpen(
         place(true);
     }, [place, open]);
     useEffect(() => {
-        let drawn = true;
-        const again = async (): Promise<void> => {
-            await globalThis.document.fonts.ready;
-            if (drawn) {
-                place(false);
-            }
+        const again = (): void => {
+            place(false);
         };
-        void again();
+        const { fonts } = globalThis.document;
+        fonts.addEventListener('loadingdone', again);
         return () => {
-            drawn = false;
+            fonts.removeEventListener('loadingdone', again);
         };
     }, [place]);
     return line;

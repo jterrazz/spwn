@@ -90,19 +90,16 @@ describe('tabs', () => {
     });
 
     test('the underline is placed again once the fonts are loaded, at the width the open tab then has', async () => {
-        // Given - a tab 61 px wide in the fallback face, and a font load that has not ended
+        // Given - a tab 61 px wide in the fallback face, and fonts whose load has not ended
         let width = 61;
-        const fonts = Promise.withResolvers<undefined>();
+        const fonts = new EventTarget();
         const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
         Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
             configurable: true,
             get: () => width,
         });
-        Object.defineProperty(document, 'fonts', {
-            configurable: true,
-            value: { ready: fonts.promise },
-        });
-        let first = '';
+        Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+        const lines: string[] = [];
 
         // When - the face loads and the tab becomes 57 px wide
         await component.render(
@@ -114,10 +111,11 @@ describe('tabs', () => {
                 pick={still}
             />,
             async () => {
-                first = lined();
+                lines.push(lined());
                 width = 57;
-                fonts.resolve(undefined);
-                await expect.poll(lined).toBe('41px');
+                fonts.dispatchEvent(new Event('loadingdone'));
+                lines.push(lined());
+                await Promise.resolve();
             },
         );
         if (before !== undefined) {
@@ -126,6 +124,6 @@ describe('tabs', () => {
         Reflect.deleteProperty(document, 'fonts');
 
         // Then - the line was 8 px inside the fallback's tab on each side, then inside the loaded face's
-        expect(first).toBe('45px');
+        expect(lines).toStrictEqual(['45px', '41px']);
     });
 });

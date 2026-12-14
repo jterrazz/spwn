@@ -153,13 +153,14 @@ describe('page', () => {
     test("the header's Apply says the programs it changes, read from the machine's Machinefile", async () => {
         // Given - development-macos, whose Node is behind and whose xcodes is missing, and an Ask that keeps the act
         at('#/machine/development-macos/overview');
-        const asked: Act[] = [];
+        const asked = Promise.withResolvers<Act>();
         const none: Answer | undefined = undefined;
         const ask: Ask = async (act) => {
-            asked.push(act);
+            asked.resolve(act);
             await Promise.resolve();
             return none;
         };
+        const acts: Act[] = [];
         await component.render(
             <Composed
                 ask={ask}
@@ -171,15 +172,14 @@ describe('page', () => {
             />,
             async (visitor) => {
                 // When - the owner presses the header's Apply (the need below it carries the same words)
-                await visitor.see(heading('development-macos'));
-                await expect.poll(() => header()?.textContent.trim()).toBe('Apply 2 changes…');
+                await visitor.see(content('Node is behind and xcodes is missing.'));
                 header()?.click();
-                await expect.poll(() => asked.length).toBe(1);
+                acts.push(await asked.promise);
             },
         );
 
         // Then - the confirmation lists each change and the program installed by hand, never the bare sentence
-        expect(asked.map((act) => [act.verb, act.body])).toStrictEqual([
+        expect(acts.map((act) => [act.verb, act.body])).toStrictEqual([
             [
                 'Apply 2 changes',
                 'Node is updated to 24.11.1; xcodes 1.6 is installed. ripgrep, installed by hand, stays.',
