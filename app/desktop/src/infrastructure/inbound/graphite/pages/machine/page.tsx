@@ -10,6 +10,8 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
+import { differOf } from '../../tabs/machinefile/picked.ts';
+import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
 import { widgetsOf } from '../../tabs/overview/widgets.ts';
 import type { Acting } from './acting.ts';
@@ -17,7 +19,7 @@ import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
 import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
-import { differOf, failingOf, idOf, runningOn, seatOf, stateOf, tabItemsOf } from './machine.ts';
+import { failingOf, idOf, runningOn, seatOf, stateOf, tabItemsOf } from './machine.ts';
 import type { Seat } from './machine.ts';
 
 import sheet from './machine.css?inline';
@@ -130,6 +132,7 @@ function Placed({
     readonly tab: string;
 }): ReactElement {
     const { clock, fleet, tabs } = usePage();
+    const { chosen } = usePicks();
     const { acting, extensions, health, library, needs, now, operations } = useAround(devices);
     const seat = seatOf(devices, machine);
     if (seat === undefined) {
@@ -144,7 +147,7 @@ function Placed({
             <div className="headwrap">
                 <Head
                     acting={acting}
-                    differ={differOf(health, machine)}
+                    differ={differOf(health, machine, chosen(machine))}
                     library={library}
                     operation={operation}
                     seat={seat}
@@ -190,7 +193,9 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
             {devices.kind === 'unread' ? (
                 <p className="t3">{devices.said}</p>
             ) : (
-                <Placed devices={devices.value} machine={route.machine} tab={route.tab} />
+                <Picking>
+                    <Placed devices={devices.value} machine={route.machine} tab={route.tab} />
+                </Picking>
             )}
         </>
     );
