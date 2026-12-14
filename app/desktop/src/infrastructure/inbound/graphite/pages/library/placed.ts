@@ -51,7 +51,11 @@ export function fitOf(
     const memory = servedOf(entry.memory);
     const answering = devices.filter((device) => servedOf(device.reach) === 'ok');
     const measured = answering.map((device) => [device, freeMemory(device, operations)] as const);
-    if (memory === undefined || measured.length === 0 || measured.some(([, room]) => room === undefined)) {
+    if (
+        memory === undefined ||
+        measured.length === 0 ||
+        measured.some(([, room]) => room === undefined)
+    ) {
         return { kind: 'unmeasured' };
     }
     const frees = measured.map(([device, room]) => [device, room ?? 0] as const);
