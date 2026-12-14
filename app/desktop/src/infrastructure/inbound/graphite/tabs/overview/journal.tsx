@@ -4,13 +4,9 @@ import type { ReactElement } from 'react';
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
-import { day, dur, hm } from '../../../../../application/fleet/said.ts';
+import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
 import { usePage } from '../../shell/context.tsx';
-import { ago, historyOf } from './history.ts';
-
-function stamp(at: number, now: number): string {
-    return now - at > 20 * 3_600_000 ? `${day(at)}, ${hm(at)}` : hm(at);
-}
+import { historyOf } from './history.ts';
 
 function Line({
     entry,
@@ -23,7 +19,7 @@ function Line({
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
-                {ago(now - entry.at, entry.at)}
+                {ago(now - entry.at, now)}
             </time>
             <span className="who">{entry.who}</span>
             <span className="what">

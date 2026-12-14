@@ -1,8 +1,7 @@
 import type { EngineLine } from '../gateway/engine.ts';
 import type { Device, Machine, MachineChecks, Need, Operation } from './model.ts';
-import type { Read } from './read.ts';
 import { isUnserved, servedOf } from './read.ts';
-import { day, hm, NB, plural } from './said.ts';
+import { day, plural } from './said.ts';
 
 export type Tone = 'busy' | 'off' | 'ok' | 'warn';
 
@@ -64,26 +63,6 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
         return { key: 'silent', label: 'Not answering', silent: false, tone: 'warn' };
     }
     return { key: 'running', label: 'Running', silent: true, tone: 'ok' };
-}
-
-// value: the scale a stamp is said at: a block of a page, or a device's whole card, which says the day alone.
-export type Scale = 'block' | 'device';
-
-// invariant: a stamp is always the engine's read time: "N s ago" under a minute, "as of HH:MM" the same day, and the
-// day before that, with its hour at the scale of a block.
-export function asOf(at: number, now: number, scale: Scale): string {
-    if (now - at < 60_000) {
-        return `${Math.max(0, Math.round((now - at) / 1000))}${NB}s ago`;
-    }
-    if (new Date(at).toDateString() === new Date(now).toDateString()) {
-        return `as of ${hm(at)}`;
-    }
-    return scale === 'device' ? `as of ${day(at)}` : `as of ${day(at)}, ${hm(at)}`;
-}
-
-// value: the stamp a read carries: none while it is live or was never read.
-export function stampOf<T>(read: Read<T>, now: number, scale: Scale = 'block'): string | undefined {
-    return read.kind === 'read' && read.kept ? asOf(read.at, now, scale) : undefined;
 }
 
 // value: one row of the Health matrix: a check, or a machine's programs as one, with the machines it passes, fails

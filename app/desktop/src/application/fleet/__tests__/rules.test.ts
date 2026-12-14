@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 import type { Check, Device, Machine, MachineChecks, Need, Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
 import {
-    asOf,
     checkRows,
     deviceState,
     engineName,
@@ -11,15 +10,12 @@ import {
     healthOf,
     machineState,
     needsOf,
-    stampOf,
 } from '../rules.ts';
-import { NB } from '../said.ts';
 import { pinnedToUtc } from './zone.ts';
 
 // value: the proof harness's clock, 2026-12-13 10:00 UTC, and the instants the proofs speak of around it; the hours
 // value: are said in UTC, which the suite pins whatever zone the runner is in.
 const NOW = Date.parse('2026-12-13T10:00:00Z');
-const MINUTE = 60_000;
 const DAY = 86_400_000;
 
 function machine(over: Partial<Machine>): Machine {
@@ -185,27 +181,6 @@ describe('rules', () => {
             ['Unreachable · last seen Dec 10', 'off'],
             ['—', 'off'],
         ]);
-    });
-
-    test('a value kept says when it was read: seconds under a minute, the hour today, the day before', () => {
-        // Given - the values this proof names
-        // Then - the stamps of design-system section 4, the day alone at a device's scale (UI-SPEC section 2)
-        expect(asOf(NOW - 12_000, NOW, 'block')).toBe(`12${NB}s ago`);
-        expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 08:42');
-        expect(asOf(Date.parse('2026-12-09T10:02:00Z'), NOW, 'block')).toBe('as of Dec 9, 10:02');
-        expect(asOf(NOW - 3 * DAY, NOW, 'device')).toBe('as of Dec 10');
-    });
-
-    test('a live value carries no stamp; a kept one does; one never read carries none', () => {
-        // Given - the values this proof names
-        // Then - only the kept read is stamped
-        expect(
-            stampOf({ at: NOW - 5 * MINUTE, kept: false, kind: 'read', value: 1 }, NOW),
-        ).toBeUndefined();
-        expect(stampOf({ at: NOW - 5 * MINUTE, kept: true, kind: 'read', value: 1 }, NOW)).toBe(
-            'as of 09:55',
-        );
-        expect(stampOf({ kind: 'unread', said: 'no engine answers' }, NOW)).toBeUndefined();
     });
 
     test("one cell is one check on one machine, and a machine's programs are one cell", () => {

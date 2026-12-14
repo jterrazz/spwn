@@ -2,7 +2,7 @@ import { Dot } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Read } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/rules.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 
 // value: the rows held in place of a part of the Library its source has not answered yet.
 const BONES = ['first', 'second', 'third'] as const;
