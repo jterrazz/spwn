@@ -90,7 +90,7 @@ async function run(link: Link, seen: Seen, call: Call, answer: Answer): Promise<
 // of that plan is kept for the apply only while this read serves it.
 function machinefileFollowed(link: Link, seen: Seen, machine: string): Follow<MachineMachinefile> {
     return (heard) => {
-        let planned = (): void => undefined;
+        let planned: (() => void) | undefined;
         seen.delete(machine);
         heard({ kind: 'waiting' });
         const listed = heardOnce(
@@ -110,9 +110,8 @@ function machinefileFollowed(link: Link, seen: Seen, machine: string): Follow<Ma
                 planned = heardOnce(
                     link.transport,
                     { call: 'machinefile.plan', input: { machine }, word: {} },
-                    (answered) => {
-                        const plan =
-                            answered.kind === 'answer' ? planOf(answered.answer) : undefined;
+                    (read) => {
+                        const plan = read.kind === 'answer' ? planOf(read.answer) : undefined;
                         if (plan === undefined) {
                             return;
                         }
@@ -129,7 +128,7 @@ function machinefileFollowed(link: Link, seen: Seen, machine: string): Follow<Ma
         );
         return () => {
             listed();
-            planned();
+            planned?.();
         };
     };
 }

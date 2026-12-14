@@ -1,5 +1,4 @@
 import { readdirSync, readFileSync } from 'node:fs';
-
 import { describe, expect, test } from 'vitest';
 
 import { commandOf, ENGINE_ACTS, verbOf } from '../commands.ts';
@@ -7,6 +6,8 @@ import type { Call } from '../model.ts';
 
 const every = (): boolean => true;
 const engine = (name: string): boolean => ENGINE_ACTS.has(name);
+const oneMachine = (name: string, asked: Call): boolean =>
+    ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
 
 // value: the acts the graphite window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
@@ -70,7 +71,10 @@ function call(name: string, inputs: Call['inputs']): Call {
 describe('commands', () => {
     test.each([
         [call('machines.start', { name: 'dev' }), 'spwn machines start dev'],
-        [call('machines.stop', { names: ['dev', 'web'] }), 'spwn machines stop dev && spwn machines stop web'],
+        [
+            call('machines.stop', { names: ['dev', 'web'] }),
+            'spwn machines stop dev && spwn machines stop web',
+        ],
         [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
         [call('machines.rebuild', { name: 'dev' }), 'spwn rebuild dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
@@ -263,9 +267,9 @@ describe('commands', () => {
         const names = formed();
 
         // Then - each is in ENGINE_ACTS or in the closed list, none in both, and the list is not empty
-        expect(names.filter((name) => !ENGINE_ACTS.has(name) && !CLOSED.includes(name))).toStrictEqual(
-            [],
-        );
+        expect(
+            names.filter((name) => !ENGINE_ACTS.has(name) && !CLOSED.includes(name)),
+        ).toStrictEqual([]);
         expect(CLOSED.filter((name) => ENGINE_ACTS.has(name))).toStrictEqual([]);
         expect(names).toContain('machines.restart');
         expect(names).not.toContain('devices.pair');
@@ -273,15 +277,12 @@ describe('commands', () => {
 
     test('a form the source does not carry is drawn closed, though its name is carried', () => {
         // Given - a source that carries a setting on one machine only
-        const built = (name: string, asked: Call): boolean =>
-            ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
-
         // Then - the level above waits, the machine has its line
         expect(
-            commandOf(call('settings.set', { for: 'all', name: 'n', value: 'v' }), built),
+            commandOf(call('settings.set', { for: 'all', name: 'n', value: 'v' }), oneMachine),
         ).toStrictEqual({ waits: 'not built yet' });
         expect(
-            commandOf(call('settings.set', { for: 'dev', name: 'n', value: 'v' }), built),
+            commandOf(call('settings.set', { for: 'dev', name: 'n', value: 'v' }), oneMachine),
         ).toStrictEqual({ line: 'spwn settings set n "v" --on dev' });
     });
 });

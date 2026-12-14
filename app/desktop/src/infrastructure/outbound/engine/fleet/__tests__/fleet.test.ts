@@ -4,6 +4,8 @@ import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, last, line, readNow, valueOf } from './bench.ts';
 
+const APPLY = { inputs: { machines: ['dev'] }, name: 'machinefile.apply' };
+
 describe('fleet', () => {
     test('the reads no engine call serves answer unserved at once, and ask nothing', () => {
         // Given - an engine
@@ -119,7 +121,10 @@ describe('fleet', () => {
             ['machinefile.follow', { machinefile: 'webdev' }, { confirmed: true, target: 'dev' }],
         ],
         [
-            { inputs: { bare: 'yes', for: 'dev', name: 'awake', value: 'off' }, name: 'settings.set' },
+            {
+                inputs: { bare: 'yes', for: 'dev', name: 'awake', value: 'off' },
+                name: 'settings.set',
+            },
             ['settings.set', { name: 'awake', value: 'off' }, { confirmed: true, target: 'dev' }],
         ],
         [
@@ -155,7 +160,7 @@ describe('fleet', () => {
         expect(engine.asked.map((one) => [one.call, one.input, one.word])).toStrictEqual([
             [name, input, word],
         ]);
-        expect((await ran).kind).toBe('done');
+        await expect(ran).resolves.toMatchObject({ kind: 'done' });
         expect(fleet.built(call.name, call)).toBe(true);
     });
 
@@ -177,7 +182,13 @@ describe('fleet', () => {
         { inputs: {}, name: 'devices.link' },
         { inputs: { name: 'dev', key: 'ssh-ed25519 AAAA' }, name: 'devices.pair' },
         {
-            inputs: { count: '1', machinefile: 'webdev', name: 'dev-2', names: ['dev-2'], on: 'mac-mini' },
+            inputs: {
+                count: '1',
+                machinefile: 'webdev',
+                name: 'dev-2',
+                names: ['dev-2'],
+                on: 'mac-mini',
+            },
             name: 'machines.create',
         },
         { inputs: { name: '' }, name: 'machines.start' },
@@ -211,7 +222,10 @@ describe('fleet', () => {
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
 
         // When - a restart is run with a name typed, and a delete with the yes alone
-        void fleet.run({ inputs: { name: 'dev' }, name: 'machines.restart' }, { kind: 'typed', name: 'x' });
+        void fleet.run(
+            { inputs: { name: 'dev' }, name: 'machines.restart' },
+            { kind: 'typed', name: 'x' },
+        );
         void fleet.run({ inputs: { name: 'dev' }, name: 'machines.delete' }, { kind: 'yes' });
         await Promise.resolve();
 
@@ -222,27 +236,32 @@ describe('fleet', () => {
         ]);
     });
 
-    test('an apply runs the plan the window read, handed by its digest, and none it did not read', async () => {
-        // Given - an engine, and the Machinefile of dev followed
+    test('an apply of a machine whose plan was not read here is never asked', async () => {
+        // Given - an engine, and no Machinefile read
         const engine = holding();
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-        const apply = { inputs: { machines: ['dev'] }, name: 'machinefile.apply' };
 
-        // When - an apply is run before any plan was read
-        const early = await fleet.run(apply, { kind: 'yes' });
+        // When - an apply is run with the yes
+        const early = await fleet.run(APPLY, { kind: 'yes' });
 
-        // Then - nothing asked
+        // Then - nothing asked, and why
         expect(early).toStrictEqual({
             kind: 'refused',
             said: 'the plan of dev was not read here: open its Machinefile tab, then apply',
         });
         expect(engine.asked).toStrictEqual([]);
+    });
 
-        // When - its Machinefile is read: the list, then the plan, both reads with no word
+    test('an apply runs the plan the window read, handed by its digest, and that plan once', async () => {
+        // Given - an engine, and the Machinefile of dev read: the list, then the plan, both with no word
+        const engine = holding();
+        const fleet = engineFleet({ timer: clock(), transport: engine.transport });
         const reads = heard(fleet.machinefile('dev'));
-        engine
-            .of('machinefile.list')[0]
-            ?.tell(line({ answer: { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] } }));
+        engine.of('machinefile.list')[0]?.tell(
+            line({
+                answer: { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
+            }),
+        );
         engine.of('machinefile.plan')[0]?.tell(
             line({
                 answer: {
@@ -257,29 +276,24 @@ describe('fleet', () => {
             }),
         );
 
-        // Then - the plan served beside the file, in the engine's words
-        expect(engine.of('machinefile.plan').map(({ input, word }) => [input, word])).toStrictEqual([
-            [{ machine: 'dev' }, {}],
-        ]);
+        // When - the apply is run with the yes and the engine answers, then it is run again
+        const ran = fleet.run(APPLY, { kind: 'yes' });
+        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
+        const done = await ran;
+        const again = await fleet.run(APPLY, { kind: 'yes' });
+
+        // Then - the plan served in the engine's words, its digest handed on that machine, and spent once it ran
         expect(valueOf(last(reads)).plan).toStrictEqual({
             digest: '6f5fd6b874e3a3ad',
             steps: ['install bun 1.3', 'set the timezone to UTC'],
         });
-
-        // When - the apply is run with the yes, and the engine answers
-        const ran = fleet.run(apply, { kind: 'yes' });
-        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
-
-        // Then - that digest handed, on that machine; and once it ran, the plan is spent
-        expect(
-            engine.of('machinefile.apply').map(({ input, word }) => [input, word]),
-        ).toStrictEqual([[{ seen: '6f5fd6b874e3a3ad' }, { confirmed: true, target: 'dev' }]]);
-        await expect(ran).resolves.toStrictEqual({
-            kind: 'done',
-            said: 'Applied its Machinefile to dev',
-        });
-        expect((await fleet.run(apply, { kind: 'yes' })).kind).toBe('refused');
-        expect(engine.of('machinefile.apply')).toHaveLength(1);
+        expect(done).toStrictEqual({ kind: 'done', said: 'Applied its Machinefile to dev' });
+        expect(again.kind).toBe('refused');
+        expect(engine.asked.map((one) => [one.call, one.input, one.word])).toStrictEqual([
+            ['machinefile.list', { machine: 'dev' }, {}],
+            ['machinefile.plan', { machine: 'dev' }, {}],
+            ['machinefile.apply', { seen: '6f5fd6b874e3a3ad' }, { confirmed: true, target: 'dev' }],
+        ]);
     });
 
     test('a plan the engine refuses, or one this desktop cannot read, leaves the file drawn and no apply to run', async () => {
@@ -288,22 +302,29 @@ describe('fleet', () => {
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
         const dev = heard(fleet.machinefile('dev'));
         const web = heard(fleet.machinefile('web'));
-        const listed = line({ answer: { files: [{ file: 'a.yaml', matches: true, source: 'project' }] } });
+        const listed = line({
+            answer: { files: [{ file: 'a.yaml', matches: true, source: 'project' }] },
+        });
 
         // When - both lists answer, then the plans
         engine.of('machinefile.list')[0]?.tell(listed);
         engine.of('machinefile.list')[1]?.tell(listed);
         engine
             .of('machinefile.plan')[0]
-            ?.tell(line({ failure: { code: 'machinefile.follows-none', when: 'it follows no file' } }));
+            ?.tell(
+                line({ failure: { code: 'machinefile.follows-none', when: 'it follows no file' } }),
+            );
         engine.of('machinefile.plan')[1]?.tell(line({ answer: { digest: '', steps: [] } }));
 
         // Then - each file stays read with no plan, and neither apply is asked
         expect(valueOf(last(dev)).plan).toBeUndefined();
         expect(valueOf(last(web)).plan).toBeUndefined();
-        expect(
-            (await fleet.run({ inputs: { machines: ['dev', 'web'] }, name: 'machinefile.apply' }, { kind: 'yes' })).kind,
-        ).toBe('refused');
+        await expect(
+            fleet.run(
+                { inputs: { machines: ['dev', 'web'] }, name: 'machinefile.apply' },
+                { kind: 'yes' },
+            ),
+        ).resolves.toMatchObject({ kind: 'refused' });
         expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
 

@@ -200,7 +200,9 @@ describe('Overlaid', () => {
 
         // Then - the command was written, and Copied is said only when the clipboard took it
         expect(written).toStrictEqual(['spwn machines stop development-linux']);
-        expect(result.html.text.includes('Copied: spwn machines stop development-linux')).toBe(takes);
+        expect(result.html.text.includes('Copied: spwn machines stop development-linux')).toBe(
+            takes,
+        );
     });
 
     test('check now says nothing changes', async () => {

@@ -26,8 +26,9 @@ const list = (call: Call, key: string): readonly string[] => {
 function given(call: Call, keys: readonly string[], may: readonly string[] = []): boolean {
     const held = Object.keys(call.inputs);
     return (
-        keys.every((key) => list(call, key).length > 0 && list(call, key).every((one) => one !== '')) &&
-        held.every((key) => keys.includes(key) || may.includes(key))
+        keys.every(
+            (key) => list(call, key).length > 0 && list(call, key).every((one) => one !== ''),
+        ) && held.every((key) => keys.includes(key) || may.includes(key))
     );
 }
 

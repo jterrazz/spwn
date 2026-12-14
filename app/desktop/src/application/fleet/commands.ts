@@ -95,8 +95,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.rebuild': (call) => `rebuild ${one(call, 'name')}`,
     'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
-    'machines.stop': (call) =>
-        each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
+    'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
     'rules.disable': (call) => `rules disable ${one(call, 'rule')}`,
     'rules.enable': (call) => `rules enable ${one(call, 'rule')}`,
@@ -117,8 +116,7 @@ function grammar(call: Call): string {
     return `${call.name.split('.').join(' ')}${inputs}`;
 }
 
-// value: the id of the need a call meets, when a need read on this Mac carries it: the engine then runs the call
-// value: the need holds, asked by that id (`needs.fix`).
+// value: the id of the need a call meets, when a need read on this Mac carries it (`needs.fix` asks by it).
 export const needOf = (call: Call): string => one(call, 'need');
 
 // invariant: the line of an act is formed here alone, from its call; a call the source does not carry, or not in the
