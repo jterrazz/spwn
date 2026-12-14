@@ -66,12 +66,18 @@ const startupEditors: ReadonlyMap<string, string> = new Map([
 // invariant: Spwn removes only what it installed, and writes a startup file of the shell only inside its own managed
 // block (DECISIONS of 2026-12-13): a maker's script that edits those files outside any block leaves edits no removal
 // takes back, so a script of such a maker is written to run it with its switch that leaves them alone.
-function editsStartupFiles(name: string, method: Method, fetched: readonly string[]): readonly string[] {
+function editsStartupFiles(
+    name: string,
+    method: Method,
+    fetched: readonly string[],
+): readonly string[] {
     return fetched.flatMap((one) => {
         const switched = startupEditors.get(one);
         return switched === undefined || (method.run ?? '').includes(switched)
             ? []
-            : [`${name}: its script runs ${one}, which edits the shell's startup files, without ${switched}`];
+            : [
+                  `${name}: its script runs ${one}, which edits the shell's startup files, without ${switched}`,
+              ];
     });
 }
 
@@ -221,7 +227,7 @@ describe('official', () => {
         [
             "Bun's script fetched and run by bash with the owner's shell",
             manifestOf(
-                "              run: |\n                  set -eu\n                  curl -fsSL https://bun.sh/install -o \"$d/install\"\n                  bash \"$d/install\"\n",
+                '              run: |\n                  set -eu\n                  curl -fsSL https://bun.sh/install -o "$d/install"\n                  bash "$d/install"\n',
             ),
             [
                 "proof: its script runs https://bun.sh/install, which edits the shell's startup files, without SHELL=/bin/sh",
