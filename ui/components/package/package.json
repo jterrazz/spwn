@@ -8,7 +8,8 @@
         ".": "./src/index.ts",
         "./components.css": "./src/components.css",
         "./graphite": "./contract/graphite.ts",
-        "./graphite.css": "./src/graphite/graphite.css"
+        "./graphite/specimen": "./contract/specimen.ts",
+        "./graphite.css": "./contract/graphite.css"
     },
     "scripts": {
         "test": "vitest --run"
