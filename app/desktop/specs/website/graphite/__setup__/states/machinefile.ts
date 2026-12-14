@@ -24,22 +24,22 @@ const PARTS: readonly Part[] = [
     ['code', 'pre.code', 'pre.code'],
 ];
 
-// value: until the machine page lands (lot UI-7), the tab is drawn alone (`?alone`) under a stand-in as tall as the
-// value: demo's header and tab bar, so the frame says the header's and the tab bar's words on the demo alone.
-const ALONE: Decided = [
+// value: the tab is drawn inside lot UI-7's machine page; every part of its body matches the demo's to 0.01 px, and the
+// value: frame's words differ by the style sheets the built page carries inside it and the header's words, UI-7's.
+const PAGE: Decided = [
     'text',
-    "the machine's header and its tab bar are lot UI-7's: until it lands the tab is drawn alone under a stand-in of their height, so the frame's words differ by theirs alone; the tab's own words are proved by its component tests",
+    "the built frame's words also carry the style sheets of the machine page and of the tab, and the machine header's words are lot UI-7's; the tab's own words are proved by its component tests",
 ];
 
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
     budget: 90,
-    decided: [ALONE],
+    decided: [PAGE],
     demo: `/machine/${machine}/machinefile`,
     id,
     lot: 'machinefile',
     parts: PARTS,
     ...(press === undefined ? {} : { press }),
-    route: `?alone#/machine/${machine}/machinefile`,
+    route: `#/machine/${machine}/machinefile`,
     widths: [1440, 390],
 });
 
