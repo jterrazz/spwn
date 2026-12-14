@@ -27,7 +27,7 @@ export const PROVEN: readonly RawFile[] = [
             ['npm', 'npm'],
             ['model', 'Model provider'],
         ],
-        dirs: ['~/work', '~/scratch', '~/.cache/agent'],
+        dirs: ['~/work', '~/scratch', '~/agent/cache'],
         work: [
             ['docker', 'Docker', 'Answers', 'docker info'],
             ['egress', 'Outbound network', 'Listed hosts only', 'spwn egress --check'],
