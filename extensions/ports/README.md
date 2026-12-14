@@ -40,6 +40,7 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 - Sharing the machine's ssh, 22, or a port of the system, below 1024.
 - Serving a share again by itself: a share whose entry the network no longer serves is forgotten at the next beat, so a share never outlives the machine that served it.
 - Reading a file of a home: its one grant is `run-on-machine`.
+- Answering a declared URL's query or its fragment, or taking a URL that names a user: either may hold a secret, so `ports declare` refuses, as `ports.bad-url`, a URL that is not http or https with a host and no user, and every answer says a URL by its scheme, its host, its port and its path, while the table keeps it whole. A URL kept that a declaration would refuse is not answered.
 
 ## What is a seed here
 

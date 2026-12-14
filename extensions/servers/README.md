@@ -37,6 +37,7 @@ It is the first extension that is on for some machines and off for the others: i
 - Running a command that changes a machine: a server is read by `true` and its check, and nothing else runs on it.
 - Writing the Machinefile, or a switch but its own, through the handle.
 - Acting on a check that does not answer: it is said, never a restart.
+- Answering a check's query or its fragment: either may hold a secret, so every answer says a URL by its scheme, its host, its port and its path, while the history and the command that asks it keep it whole.
 - Root: being a server needs none, so it declares no plan of `Admin`.
 
 ## What is a seed here

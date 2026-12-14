@@ -1,4 +1,4 @@
-import { parse, probe } from '../check.ts';
+import { parse, probe, shown } from '../check.ts';
 
 const curl = ['curl', '-fsS', '-o', '/dev/null', '--max-time', '5', '--'];
 
@@ -58,4 +58,25 @@ describe('check', () => {
             [],
         ]);
     });
+
+    test.each([
+        ['https://web.example/health?token=hunter2', 'https://web.example/health'],
+        ['https://web.example:8443/up#key=opensesame', 'https://web.example:8443/up'],
+        ['http://[::1]:8080/up?a=1#b', 'http://[::1]:8080/up'],
+        ['https://web.example#key?still', 'https://web.example'],
+        ['https://web.example/health', 'https://web.example/health'],
+        ['web:5432', 'web:5432'],
+        ['', ''],
+    ])(
+        'testACheckIsShownToItsPathAlone: %s is said %s, never its query nor its fragment',
+        (check, said) => {
+            // Given - a check, some with a query or a fragment that holds a secret
+
+            // When - it is written as an answer carries it
+            const answered = shown(check);
+
+            // Then - it stops before the first of the two
+            expect(answered).toBe(said);
+        },
+    );
 });
