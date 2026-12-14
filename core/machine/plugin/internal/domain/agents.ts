@@ -207,17 +207,3 @@ export function unpaired(text: string, name: string): boolean {
     }
     return inside;
 }
-
-// value: whether a TOML text declares the server's table outside Spwn's block: the owner's own, never written over.
-export function ownedElsewhere(text: string, name: string): boolean {
-    const [start, end] = markersOf(name);
-    let inside = false;
-    for (const line of text.split('\n')) {
-        if (line === start || line === end) {
-            inside = line === start;
-        } else if (!inside && line.trim() === `[mcp_servers.${name}]`) {
-            return true;
-        }
-    }
-    return false;
-}

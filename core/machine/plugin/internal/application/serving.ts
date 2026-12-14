@@ -9,15 +9,9 @@ import {
     says,
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
-import {
-    blockIn,
-    entryOf,
-    ledgerOf,
-    ownedElsewhere,
-    tomlBody,
-    unpaired,
-} from '../domain/agents.ts';
+import { blockIn, entryOf, ledgerOf, tomlBody, unpaired } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
+import { claimed } from '../domain/claimed.ts';
 import type { Home, Seen } from './agentry.ts';
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -155,12 +149,23 @@ function tomlSteps(owner: Owner, agent: Agent, server: Server, home: Home): read
             ),
         ];
     }
-    if (ownedElsewhere(text, server.name)) {
+    const claim = claimed(text, server.name);
+    if (claim === 'owner') {
         return [
             plain(
                 says(
                     plugin,
                     `~/${agent.config} holds an MCP server ${server.name} of the owner's: it is left, and Spwn's is not written for ${agent.command}`,
+                ),
+            ),
+        ];
+    }
+    if (claim === 'unsure') {
+        return [
+            plain(
+                says(
+                    plugin,
+                    `~/${agent.config} holds \`mcp_servers\` in a form Spwn does not read for sure, which may hold an MCP server ${server.name} of the owner's: the file is left as it is, and Spwn's is not written for ${agent.command}`,
                 ),
             ),
         ];
