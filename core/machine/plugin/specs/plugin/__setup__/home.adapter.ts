@@ -96,7 +96,7 @@ function entered(
     const value: unknown = JSON.parse(now);
     const current = recordOf(config[key])[name];
     const before: unknown = JSON.parse(old);
-    if (!same(current, before) && !same(current, value)) {
+    if (current !== undefined && !same(current, before) && !same(current, value)) {
         return { exit: 5, output: `jq: error: the entry ${name} is not spwn's\n` };
     }
     kept[name] = { entry: value, plugin, sum };

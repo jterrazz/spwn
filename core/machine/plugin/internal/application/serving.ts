@@ -1,8 +1,6 @@
 import type { Server } from '../../../../plugin/manifest.ts';
 import {
-    blockOwner,
     blocksServer,
-    elsewhere,
     entersServer,
     ownerLine,
     plain,
@@ -181,28 +179,11 @@ function tomlSteps(owner: Owner, agent: Agent, server: Server, home: Home): read
     return block === undefined ? [plain(step)] : [{ changed: body, step: replacing(step) }];
 }
 
-// value: whether what an agent's configuration holds under the server's name was written by Spwn from another plugin
-// of the plan, as its ledger entry or its block says: that plugin's, which this one leaves.
-function theirs(
-    plugin: string,
-    agent: Agent,
-    name: string,
-    seen: { readonly home: Home; readonly plan: ReadonlySet<string> },
-): boolean {
-    if (agent.format === 'json') {
-        const ledger = parsed(seen.home.at.get(ledgerOf(agent)));
-        const owner = ledgered(ledger?.[name])?.owner;
-        return elsewhere(owner, plugin, seen.plan);
-    }
-    const file = seen.home.at.get(agent.config);
-    const block = file?.kind === 'file' ? blockIn(file.text, name) : undefined;
-    return block !== undefined && elsewhere(blockOwner(block), plugin, seen.plan);
-}
-
 // invariant: a server is written into each agent's own configuration, by its key in a JSON file or between Spwn's
 // markers in a TOML one, each with the plugin and sum it came from; a server whose secret comes from an account the machine does not have is given to no agent,
-// and the plan says so. Its secrets are written as references to the variables that hold them, never as values. What
-// another plugin of the plan wrote under its name is that plugin's, and is left.
+// and the plan says so. Its secrets are written as references to the variables that hold them, never as values. Only the
+// plugin that holds the server over the whole file plans it, so what any other plugin wrote under its name is written
+// over, a change of what Spwn placed, marked so.
 export function serverSteps(
     owner: Owner,
     server: Server,
@@ -210,10 +191,8 @@ export function serverSteps(
         readonly agents: readonly Agent[];
         readonly home: Home;
         readonly accounts: ReadonlySet<string>;
-        readonly plan?: ReadonlySet<string>;
     },
 ): readonly Given[] {
-    const seen = { home: to.home, plan: to.plan ?? new Set([owner.plugin]) };
     const lacking = missing(server, to.accounts);
     if (lacking.length > 0) {
         return [
@@ -226,10 +205,8 @@ export function serverSteps(
         ];
     }
     return to.agents.flatMap((agent) =>
-        theirs(owner.plugin, agent, server.name, seen)
-            ? []
-            : agent.format === 'json'
-              ? jsonSteps(owner, agent, server, to.home)
-              : tomlSteps(owner, agent, server, to.home),
+        agent.format === 'json'
+            ? jsonSteps(owner, agent, server, to.home)
+            : tomlSteps(owner, agent, server, to.home),
     );
 }

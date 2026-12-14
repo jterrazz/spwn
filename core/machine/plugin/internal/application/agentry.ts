@@ -5,7 +5,6 @@ import { sourceOf } from '../../../../plugin/contents.ts';
 import type { Manifest, Skill, Source } from '../../../../plugin/manifest.ts';
 import { stepFailed } from '../../contract/modes.ts';
 import {
-    elsewhere,
     isSaid,
     markLine,
     markOf,
@@ -111,18 +110,16 @@ export function pathsOf(
 }
 
 // value: the steps of a skill whose folder holds Spwn's mark: none when it holds this commit from this plugin and
-// sum, or names another plugin of the plan; otherwise its placing again, a change of what Spwn placed, marked so.
+// sum; otherwise its placing again, a change of what Spwn placed, marked so, whichever plugin the mark names, since
+// the plugin that plans it holds the name over the whole file.
 function remarked(
     owner: Owner,
     from: Source,
-    mark: { readonly text: string; readonly plan: ReadonlySet<string> },
+    text: string,
     placed: () => readonly Given[],
 ): readonly Given[] {
-    const read = markRead(mark.text);
-    if (
-        (read.holds === markOf(from) && sameOwner(read.owner, owner)) ||
-        elsewhere(read.owner, owner.plugin, mark.plan)
-    ) {
+    const read = markRead(text);
+    if (read.holds === markOf(from) && sameOwner(read.owner, owner)) {
         return [];
     }
     return placed().map((given) =>
@@ -134,17 +131,12 @@ function remarked(
 
 // invariant: a skill is placed for an agent where its folder is absent or holds Spwn's mark of another commit or
 // another plugin or sum, the latter a change of what Spwn placed, marked so; one that holds the mark of this commit,
-// plugin and sum plans nothing, and so does one whose mark names another plugin of the plan, which is that plugin's; a
-// folder without the mark is the owner's, left, and the plan says so. A skill that names no repository is placed by
-// nothing yet, and the plan says so; so is one a machine without `git` would have to fetch.
-function skillSteps(
-    owner: Owner,
-    agent: Agent,
-    skill: Skill,
-    seen: { readonly home: Home; readonly plan: ReadonlySet<string> },
-): readonly Given[] {
+// plugin and sum plans nothing. Only the plugin that holds the skill over the whole file plans it, so a mark of any
+// other plugin is written over, never left to freeze what no manifest pins; a folder without the mark is the owner's,
+// left, and the plan says so. A skill that names no repository is placed by nothing yet, and the plan says so; so is one
+// a machine without `git` would have to fetch.
+function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): readonly Given[] {
     const { plugin } = owner;
-    const { home } = seen;
     const from = sourceOf(skill);
     if (from === undefined) {
         return [
@@ -171,7 +163,7 @@ function skillSteps(
                   ),
               ];
     if (mark?.kind === 'file') {
-        return remarked(owner, from, { plan: seen.plan, text: mark.text }, placed);
+        return remarked(owner, from, mark.text, placed);
     }
     if (folder !== undefined && folder.kind !== 'none') {
         return [
@@ -212,7 +204,6 @@ export function agentSteps(
     if (skills.length + servers.length + found.length === 0) {
         return [];
     }
-    const seen = { home: to.home, plan: held.plan };
     const mine = (names: ReadonlyMap<string, string>, name: string): boolean =>
         (names.get(name) ?? plugin) === plugin;
     const steps = [
@@ -220,11 +211,11 @@ export function agentSteps(
         ...to.agents.flatMap((agent) =>
             skills
                 .filter((skill) => mine(held.skills, skill.name))
-                .flatMap((skill) => skillSteps(owner, agent, skill, seen)),
+                .flatMap((skill) => skillSteps(owner, agent, skill, to.home)),
         ),
         ...servers
             .filter((server) => mine(held.servers, server.name))
-            .flatMap((server) => serverSteps(owner, server, { ...to, plan: held.plan })),
+            .flatMap((server) => serverSteps(owner, server, to)),
         ...to.agents.flatMap((agent) =>
             leftBehind(plugin, agent, goneOf(found, agent, manifest), to.home).map(
                 (step): Given => ({ changed: owner.sum, step }),

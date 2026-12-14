@@ -125,6 +125,28 @@ describe('scripts', () => {
         ]);
     });
 
+    // invariant: no entry is nobody's: a step planned over the entry another plugin wrote, which that plugin's take-back
+    // removed before the step ran, writes the entry and its ledger entry.
+    test('a JSON entry planned over an entry taken back since is written', () => {
+        // Given - Claude Code's file with his theme and no `lore`, the step planned over @fleet/pack's entry
+        const at = world();
+        const file = join(at.home, '.claude.json');
+        writeFileSync(file, '{"theme":"dark"}\n');
+        const now = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
+        const before = { args: ['-y', 'other-mcp@2.0.0'], command: 'npx', type: 'stdio' };
+
+        // When - Spwn's server is written
+        const entered = ran(at.home, entersServer(owner, claude, 'lore', { before, now }).run());
+        const ledger = text(join(at.home, '.claude', 'spwn-mcp.json'));
+
+        // Then - the entry is written beside his theme, and the ledger names the plugin
+        expect([entered, JSON.parse(text(file)), JSON.parse(ledger)]).toStrictEqual([
+            0,
+            { mcpServers: { lore: now }, theme: 'dark' },
+            { lore: { entry: now, plugin: owner.plugin, sum: owner.sum } },
+        ]);
+    });
+
     // invariant: a block is cut only whole: his lines around it stay, and markers out of their pairs keep every line.
     test.each([
         ['no block', 'model = "o9"\n[profile.x]\n', 'model = "o9"\n[profile.x]\n'],

@@ -71,8 +71,8 @@ function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
 // Spwn serves, so a plugin still in the file whose file dropped every skill and server takes back what Spwn placed of
 // it. Each item is written with its plugin's sum, which is the record a plugin of skills and servers alone keeps: an
 // item that says another sum is a change of its file. A skill or a server two plugins of the plan give is held by the
-// first of them in the file's whole union in its carry order (`heldOf` over `whole`), and an item that names another
-// plugin of that union is that plugin's.
+// first of them in the file's whole union in its carry order (`heldOf` over `whole`), which writes over an item that
+// names any other plugin, a change of what Spwn placed.
 export async function agentActs(
     context: Context,
     handed: Handed,

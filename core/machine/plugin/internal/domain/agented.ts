@@ -18,15 +18,6 @@ export function sameOwner(one: Owner | undefined, other: Owner): boolean {
     return one?.plugin === other.plugin && one.sum === other.sum;
 }
 
-// value: whether what an item on the machine says it came from is another plugin of the plan, whose item it is.
-export function elsewhere(
-    found: Owner | undefined,
-    plugin: string,
-    plan: ReadonlySet<string>,
-): boolean {
-    return found !== undefined && found.plugin !== plugin && plan.has(found.plugin);
-}
-
 // value: what the mark of a skill says of what it holds: the repository, the folder and the commit.
 export function markOf(from: Source): string {
     return `https://github.com/${from.repo}.git ${from.path} ${from.ref}`;
@@ -134,8 +125,9 @@ const inPlace = [
     'put() { p=$1; shift; t=$(mktemp "$p.XXXXXX"); cp -p "$p" "$t"; "$@" < "$p" > "$t" || { s=$?; rm -f "$t"; return $s; }; mv "$t" "$p"; }',
 ];
 
-// invariant: an entry is written by its key alone, every other key of the file kept as jq reads it, only over an entry
-// that is the one Spwn wrote before or the one it writes now: an entry of the owner's under that name refuses the step.
+// invariant: an entry is written by its key alone, every other key of the file kept as jq reads it, only over no entry
+// or one that is the one Spwn wrote before or the one it writes now: an entry of the owner's under that name refuses
+// the step. No entry is nobody's, so a step planned over an entry another plugin's step took back first still writes.
 // The ledger is written first, the entry with the plugin and sum it came from, so a step cut short leaves an entry Spwn
 // knows, never one it would take for his.
 const entering = [
@@ -147,7 +139,7 @@ const entering = [
     `[ -s "$f" ] || printf '{}\\n' > "$f"`,
     `[ -s "$l" ] || printf '{}\\n' > "$l"`,
     `put "$l" jq --arg n "$n" --arg p "$p" --arg s "$s" --argjson v "$v" '.[$n] = {plugin: $p, sum: $s, entry: $v}'`,
-    `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" 'if ((.[$k] // {})[$n] // null) == $old or ((.[$k] // {})[$n] // null) == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
+    `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" '((.[$k] // {})[$n] // null) as $e | if $e == null or $e == $old or $e == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
 ].join('\n');
 
 // invariant: an entry is taken back only while the ledger, read when the step runs, says the plugin it is taken back

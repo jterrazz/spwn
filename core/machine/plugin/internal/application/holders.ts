@@ -3,9 +3,8 @@ import { plain, says } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 
 // value: which plugin of a plan holds each skill and each MCP server by its name: the first in the plan's order that
-// gives it; and the names of every plugin of the plan.
+// gives it.
 export type Held = {
-    readonly plan: ReadonlySet<string>;
     readonly skills: ReadonlyMap<string, string>;
     readonly servers: ReadonlyMap<string, string>;
 };
@@ -30,7 +29,7 @@ export function heldOf(
             }
         }
     }
-    return { plan: new Set(read.map((one) => one.name)), servers, skills };
+    return { servers, skills };
 }
 
 // value: the notes that say which skills and servers of the plugin another plugin of the plan holds, one each.
