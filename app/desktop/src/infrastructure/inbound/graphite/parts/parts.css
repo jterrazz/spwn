@@ -1,0 +1,213 @@
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp3);
+    padding: var(--sp4);
+    color: var(--t3);
+}
+.empty .acts {
+    display: flex;
+    gap: var(--sp3);
+    align-items: center;
+    flex-wrap: wrap;
+}
+.ghost {
+    flex: none;
+    color: var(--t2);
+    overflow: visible;
+}
+.empty .ghost {
+    color: var(--t4);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ghost.breath .gb {
+        animation: gbreath 4s ease-in-out infinite;
+        transform-origin: 48px 72px;
+    }
+    .ghost.look .gb {
+        animation: glook 1.6s var(--ease) infinite alternate;
+        transform-origin: 48px 72px;
+    }
+    .ghost.fill .gf {
+        animation: gfill 1.4s ease-in-out infinite;
+        transform-origin: 48px 80px;
+    }
+    .ghost.sleep .gb {
+        animation: gbreath 6s ease-in-out infinite;
+        transform-origin: 48px 72px;
+    }
+}
+@keyframes gbreath {
+    50% {
+        transform: scale(1.04, 0.97);
+    }
+}
+@keyframes glook {
+    to {
+        transform: translateY(-4px) rotate(4deg);
+    }
+}
+@keyframes gfill {
+    0% {
+        transform: scaleY(0.2);
+    }
+    100% {
+        transform: scaleY(1);
+    }
+}
+.segs {
+    display: flex;
+    gap: var(--g2);
+    height: 3px;
+    min-width: 64px;
+}
+.segs i {
+    position: relative;
+    display: block;
+    height: 100%;
+    border-radius: var(--r-pill);
+    background: var(--s3);
+    overflow: hidden;
+}
+.segs i b {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--busy);
+}
+.segs i.done b {
+    width: 100%;
+    background: var(--t2);
+}
+.segs.thin {
+    height: 2px;
+    margin-top: var(--g2);
+}
+.segs.big {
+    height: 8px;
+    width: 100%;
+}
+.row.need {
+    position: relative;
+}
+.nx {
+    display: grid;
+    place-items: center;
+    width: var(--ctl-sm);
+    height: var(--ctl-sm);
+    border-radius: var(--r-ctl);
+    color: var(--t3);
+}
+.nx:hover {
+    color: var(--t1);
+    background: var(--s3);
+}
+.nx svg {
+    width: 12px;
+    height: 12px;
+}
+.row.need .tip {
+    position: absolute;
+    z-index: 20;
+    left: var(--sp6);
+    top: calc(100% - var(--sp1));
+    max-width: 360px;
+    padding: var(--sp2) var(--sp3);
+    border-radius: var(--r-row);
+    background: var(--s0);
+    box-shadow:
+        0 0 0 1px var(--edge),
+        0 16px 40px rgb(0 0 0/60%);
+    color: var(--t2);
+    font: var(--f-label);
+    white-space: normal;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+.row.need:hover .tip,
+.row.need:focus-within .tip {
+    opacity: 1;
+}
+@media (max-width: 720px) {
+    .row.need .tip {
+        left: var(--sp4);
+        right: var(--sp4);
+        max-width: none;
+    }
+}
+.row.need {
+    cursor: default;
+}
+.row.need.pinned .tip {
+    position: static;
+    display: block;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    color: var(--t2);
+}
+.row.need .nx {
+    display: none;
+}
+@media (hover: none) {
+    .row.need {
+        cursor: pointer;
+    }
+    .row.need .nx {
+        display: grid;
+    }
+    .row.need:hover .tip,
+    .row.need:focus-within .tip {
+        opacity: 0;
+    }
+    .row.need.pinned .tip {
+        opacity: 1;
+    }
+}
+.okc {
+    display: grid;
+    place-items: center;
+    width: 8px;
+    height: 8px;
+    color: var(--ok);
+}
+.okc svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+}
+.row.gone {
+    overflow: hidden;
+    color: var(--t3);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .row.gone {
+        animation: gone 0.9s var(--ease) forwards;
+    }
+}
+@keyframes gone {
+    0%,
+    45% {
+        min-height: var(--row);
+        max-height: var(--row);
+        opacity: 1;
+    }
+    100% {
+        min-height: 0;
+        max-height: 0;
+        opacity: 0;
+    }
+}
+@media (max-width: 720px) {
+    .row.need .tx b {
+        white-space: normal;
+    }
+}
+.asof .asv {
+    opacity: 0.6;
+}
