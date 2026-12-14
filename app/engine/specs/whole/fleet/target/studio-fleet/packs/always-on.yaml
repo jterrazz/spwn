@@ -1,5 +1,0 @@
-kind: pack
-summary: 'What keeps a host up: it never sleeps, and it restarts after a power cut.'
-plugins:
-    - '@spwn/never-sleeps'
-    - '@spwn/restart-after-power-cut'

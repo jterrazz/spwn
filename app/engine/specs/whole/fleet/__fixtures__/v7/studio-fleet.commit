@@ -1,0 +1,21 @@
+tree 6d799d91b5cb8c8fc2decd3ab6bb09e7858b61bc
+parent d27d0971eb41d695fad412b1b466624fbb4adc68
+author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797203665 +0100
+committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797203665 +0100
+
+feat(fleet): the repository becomes the v7 design, definitions only
+
+The owner moved main to the v7 design on 2026-12-14 ("ok tu peux merge sur
+main direct tkt et faire tout"). The root keeps machinefiles/, packs/ and
+plugins/; a plugin is a folder with plugin.yaml beside the files, scripts
+and programs it owns; Machinefiles are definitions named layer-, keep- and
+spawn-, and a machine is an instance spwn holds. The keys follow spwn's
+ADR-028 to ADR-033 (install:, installed-if:, managers:, image:, size:,
+update-at:, files:, the Dock's { spacer } map).
+
+The released spwn does not read this layout or these keys yet: until the
+KEYS lot and L3 land, a machine that follows this repository refuses its
+plan and changes nothing. The previous tree is d27d097.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MnUR2f9VbX6mtJr6gxiGD7

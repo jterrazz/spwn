@@ -16,6 +16,7 @@ import {
     valuesOf,
     valuesOfDev,
 } from './__setup__/fleet.ts';
+import { fleetPinned } from './__setup__/targets.ts';
 
 afterAll(async () => {
     await unmade();
@@ -61,8 +62,8 @@ const readOnAMac: readonly string[] = [
     'run the install script of @fleet/macos-shell-path',
 ];
 
-// value: the plugins of the fixture written under `from:` ahead of studio-fleet, which takes them in its companion
-// change (SETUP-L1, U15); once it lands the fixture is synced again and this list is empty.
+// value: the plugins of the fixture written ahead of studio-fleet's b78c3555, in ADR-030's words since lot KEYS:
+// studio-fleet's v7 tree holds them so, and once the fixture is synced to it this list is empty.
 const aheadOfFleet = [
     'bun-pinned',
     'claude-code',
@@ -102,6 +103,23 @@ describe('fleet', () => {
                 'packs/README.md',
                 'plugins/README.md',
             ],
+        });
+    });
+
+    // invariant: the fleet target is studio-fleet's main at the repo design v7 as it is, byte for byte, every file of it
+    // held to the commit recorded beside it (lot KEYS).
+    test('the fleet target is studio-fleet at the v7 commit it records, whole', () => {
+        // Given - the target of the fleet, and the commit's object and tree listing recorded beside it
+        const held = fleetPinned;
+
+        // When - the target is held to the commit it records
+        const copied = held();
+
+        // Then - it is that commit, whole, and differs in nothing
+        expect(copied).toStrictEqual({
+            commit: 'b418ecb433afa26d4a6112890db5228357487f72',
+            differences: [],
+            left: [],
         });
     });
 
