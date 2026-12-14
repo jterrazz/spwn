@@ -1,6 +1,4 @@
-// value: the values of the demo's fixture (demo v9 final, src/js/data.js, state.js, p-fleet.js), evaluated by the
-// value: demo's own code at 2026-12-13 14:00 and copied here; every instant is said as its distance from that hour.
-export const DEMO = {
+{
     "needs": [
         {
             "id": "silent",
@@ -28,10 +26,7 @@ export const DEMO = {
             "sub": "41 GB can be freed: an unused system image and a leftover disk.",
             "verb": "Free space…",
             "do": "free:mac-mini",
-            "alt": [
-                "See what",
-                "machine/mac-mini/storage"
-            ]
+            "alt": ["See what", "machine/mac-mini/storage"]
         },
         {
             "id": "drift",
@@ -41,10 +36,7 @@ export const DEMO = {
             "sub": "Node is behind and xcodes is missing.",
             "verb": "Apply 2 changes…",
             "do": "apply:development-macos",
-            "alt": [
-                "See what differs",
-                "machine/development-macos/machinefile"
-            ]
+            "alt": ["See what differs", "machine/development-macos/machinefile"]
         },
         {
             "id": "img",
@@ -1109,21 +1101,9 @@ export const DEMO = {
                 "Build bench",
                 "Small web server"
             ],
-            "fail": [
-                "development-macos"
-            ],
-            "pass": [
-                "mac-mini",
-                "development-linux",
-                "tmp-bench4",
-                "macbook-pro",
-                "web-server"
-            ],
-            "unread": [
-                "tmp-desktop1-build",
-                "mac-mini-old",
-                "studio-infrastructure"
-            ]
+            "fail": ["development-macos"],
+            "pass": ["mac-mini", "development-linux", "tmp-bench4", "macbook-pro", "web-server"],
+            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
         },
         {
             "k": "updates",
@@ -1136,9 +1116,7 @@ export const DEMO = {
                 "Build bench",
                 "Small web server"
             ],
-            "fail": [
-                "macbook-pro"
-            ],
+            "fail": ["macbook-pro"],
             "pass": [
                 "mac-mini",
                 "development-linux",
@@ -1146,43 +1124,24 @@ export const DEMO = {
                 "tmp-bench4",
                 "web-server"
             ],
-            "unread": [
-                "tmp-desktop1-build",
-                "mac-mini-old",
-                "studio-infrastructure"
-            ]
+            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
         },
         {
             "k": "diskfree",
             "area": "System",
             "name": "Free disk",
-            "mf": [
-                "Spwn device"
-            ],
-            "fail": [
-                "mac-mini"
-            ],
-            "pass": [
-                "macbook-pro"
-            ],
-            "unread": [
-                "mac-mini-old"
-            ]
+            "mf": ["Spwn device"],
+            "fail": ["mac-mini"],
+            "pass": ["macbook-pro"],
+            "unread": ["mac-mini-old"]
         },
         {
             "k": "github",
             "area": "Accounts",
             "name": "GitHub",
-            "mf": [
-                "Software developer's computer",
-                "macOS app developer's computer"
-            ],
-            "fail": [
-                "development-linux"
-            ],
-            "pass": [
-                "development-macos"
-            ],
+            "mf": ["Software developer's computer", "macOS app developer's computer"],
+            "fail": ["development-linux"],
+            "pass": ["development-macos"],
             "unread": []
         },
         {
@@ -1205,11 +1164,7 @@ export const DEMO = {
                 "macbook-pro",
                 "web-server"
             ],
-            "unread": [
-                "tmp-desktop1-build",
-                "mac-mini-old",
-                "studio-infrastructure"
-            ]
+            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
         },
         {
             "k": "login",
@@ -1231,134 +1186,78 @@ export const DEMO = {
                 "macbook-pro",
                 "web-server"
             ],
-            "unread": [
-                "tmp-desktop1-build",
-                "mac-mini-old",
-                "studio-infrastructure"
-            ]
+            "unread": ["tmp-desktop1-build", "mac-mini-old", "studio-infrastructure"]
         },
         {
             "k": "encryption",
             "area": "Security",
             "name": "Disk encryption",
-            "mf": [
-                "Software developer's computer",
-                "Build bench",
-                "Small web server"
-            ],
+            "mf": ["Software developer's computer", "Build bench", "Small web server"],
             "fail": [],
-            "pass": [
-                "development-linux",
-                "tmp-bench4",
-                "web-server"
-            ],
-            "unread": [
-                "tmp-desktop1-build",
-                "studio-infrastructure"
-            ]
+            "pass": ["development-linux", "tmp-bench4", "web-server"],
+            "unread": ["tmp-desktop1-build", "studio-infrastructure"]
         },
         {
             "k": "filevault",
             "area": "Security",
             "name": "FileVault",
-            "mf": [
-                "Spwn device",
-                "macOS app developer's computer"
-            ],
+            "mf": ["Spwn device", "macOS app developer's computer"],
             "fail": [],
-            "pass": [
-                "mac-mini",
-                "development-macos",
-                "macbook-pro"
-            ],
-            "unread": [
-                "mac-mini-old"
-            ]
+            "pass": ["mac-mini", "development-macos", "macbook-pro"],
+            "unread": ["mac-mini-old"]
         },
         {
             "k": "gatekeeper",
             "area": "Security",
             "name": "Gatekeeper",
-            "mf": [
-                "Spwn device",
-                "macOS app developer's computer"
-            ],
+            "mf": ["Spwn device", "macOS app developer's computer"],
             "fail": [],
-            "pass": [
-                "mac-mini",
-                "development-macos",
-                "macbook-pro"
-            ],
-            "unread": [
-                "mac-mini-old"
-            ]
+            "pass": ["mac-mini", "development-macos", "macbook-pro"],
+            "unread": ["mac-mini-old"]
         },
         {
             "k": "awake",
             "area": "System",
             "name": "Stays awake",
-            "mf": [
-                "Spwn device"
-            ],
+            "mf": ["Spwn device"],
             "fail": [],
-            "pass": [
-                "mac-mini",
-                "macbook-pro"
-            ],
-            "unread": [
-                "mac-mini-old"
-            ]
+            "pass": ["mac-mini", "macbook-pro"],
+            "unread": ["mac-mini-old"]
         },
         {
             "k": "acct:npm",
             "area": "Accounts",
             "name": "npm",
-            "mf": [
-                "Software developer's computer"
-            ],
+            "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": [
-                "development-linux"
-            ],
+            "pass": ["development-linux"],
             "unread": []
         },
         {
             "k": "acct:model",
             "area": "Accounts",
             "name": "Model provider",
-            "mf": [
-                "Software developer's computer"
-            ],
+            "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": [
-                "development-linux"
-            ],
+            "pass": ["development-linux"],
             "unread": []
         },
         {
             "k": "w:docker",
             "area": "Its work",
             "name": "Docker",
-            "mf": [
-                "Software developer's computer"
-            ],
+            "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": [
-                "development-linux"
-            ],
+            "pass": ["development-linux"],
             "unread": []
         },
         {
             "k": "w:egress",
             "area": "Its work",
             "name": "Outbound network",
-            "mf": [
-                "Software developer's computer"
-            ],
+            "mf": ["Software developer's computer"],
             "fail": [],
-            "pass": [
-                "development-linux"
-            ],
+            "pass": ["development-linux"],
             "unread": []
         }
     ],
@@ -2641,196 +2540,61 @@ export const DEMO = {
     },
     "cpu1h": {
         "a": [
-            25.183666657749562,
-            25.272727842493914,
-            23.870094506716356,
-            22.425364062148333,
-            22.965317307425813,
-            20.54578058566556,
-            23.33807630463975,
-            20.272479985557545,
-            25.805273161182964,
-            25.967579095066036,
-            22.881881424710507,
-            19.046180298660232,
-            19.84488297767755,
-            20.918284366898643,
-            24.2434915812002,
-            23.81679854271583,
-            32.952857958666975,
-            30.71796986899953,
-            30.505123303596186,
-            25.984687229738217,
-            24.267966862118705,
-            21.739882500462528,
-            20.451427931779858,
-            19.959433275576757,
-            18.606012683649794,
-            27.575786173993173,
-            28.535946726480432,
-            26.099247277715563,
-            26.09571390503652,
-            26.734407469658983,
-            26.362618560553237,
-            26.342133609833894,
-            29.00274680146929,
-            31.02523572838012,
-            29.019135804699427,
-            30.03715041628884,
-            25.106150782921976,
-            27.942273741675482,
-            24.426346677891118,
-            40.77385312885523,
-            38.20855546560427,
-            38.12604006103657,
-            32.72154473171344,
-            32.76939757900505,
-            30.956134941745226,
-            25.86389569188163,
-            21.39486255569605,
-            24.542200091528617,
-            21.824673909275536,
-            20.709720002944188,
-            23.18182282477381,
-            25.24309502452516,
-            27.98821937549503,
-            24.562787036043538,
-            22.809154939170885,
-            24.519968549164165,
-            25.131194354683842,
-            21.72270282889473,
-            23.63480943247295,
-            20.639676959051496
+            25.183666657749562, 25.272727842493914, 23.870094506716356, 22.425364062148333,
+            22.965317307425813, 20.54578058566556, 23.33807630463975, 20.272479985557545,
+            25.805273161182964, 25.967579095066036, 22.881881424710507, 19.046180298660232,
+            19.84488297767755, 20.918284366898643, 24.2434915812002, 23.81679854271583,
+            32.952857958666975, 30.71796986899953, 30.505123303596186, 25.984687229738217,
+            24.267966862118705, 21.739882500462528, 20.451427931779858, 19.959433275576757,
+            18.606012683649794, 27.575786173993173, 28.535946726480432, 26.099247277715563,
+            26.09571390503652, 26.734407469658983, 26.362618560553237, 26.342133609833894,
+            29.00274680146929, 31.02523572838012, 29.019135804699427, 30.03715041628884,
+            25.106150782921976, 27.942273741675482, 24.426346677891118, 40.77385312885523,
+            38.20855546560427, 38.12604006103657, 32.72154473171344, 32.76939757900505,
+            30.956134941745226, 25.86389569188163, 21.39486255569605, 24.542200091528617,
+            21.824673909275536, 20.709720002944188, 23.18182282477381, 25.24309502452516,
+            27.98821937549503, 24.562787036043538, 22.809154939170885, 24.519968549164165,
+            25.131194354683842, 21.72270282889473, 23.63480943247295, 20.639676959051496
         ],
         "max": 100
     },
     "cpu24": {
         "a": [
-            6.782835227879696,
-            7.155537562239916,
-            6.916316541446373,
-            7.75429709421862,
-            7.737059227402658,
-            8.227299493441254,
-            7.54859839733272,
-            6.931002800573045,
-            6.722048146709918,
-            6.794147988223751,
-            5.790479049874508,
-            6.176631192119636,
-            5.339537185427235,
-            4.967269385128443,
-            4.769696505330259,
-            4.84661558994352,
-            5.277594354323329,
-            5.62496542113329,
-            5.397593162329559,
-            6.181333194616004,
-            5.596012103684235,
-            5.947967563843159,
-            5.889413046347938,
-            6.382890565707372,
-            5.322424712993223,
-            4.73321224117709,
-            4.049413181633216,
-            4.021053401214251,
-            3.8879474250245423,
-            4.833936638929475,
-            4.372519024813223,
-            5.133984855159299,
-            4.595276653732823,
-            4.651239798656626,
-            5.426657674756615,
-            5.688458514291247,
-            4.937032466062094,
-            6.063588345148959,
-            5.609141255812075,
-            6.016230174197299,
-            5.787572844188807,
-            5.791338512023655,
-            5.253094103761372,
-            4.959624601335362,
-            5.044651278117191,
-            5.578991641940164,
-            6.449562843407569,
-            6.339126235629856,
-            6.552976220822115,
-            5.571346146500979,
-            5.129067208998339,
-            6.294323434333105,
-            5.694722566363791,
-            6.386788139855614,
-            6.783073872264575,
-            5.857695067413791,
-            5.209938874534843,
-            5.497995370679758,
-            5.79946761303655,
-            4.978007320003242
+            6.782835227879696, 7.155537562239916, 6.916316541446373, 7.75429709421862,
+            7.737059227402658, 8.227299493441254, 7.54859839733272, 6.931002800573045,
+            6.722048146709918, 6.794147988223751, 5.790479049874508, 6.176631192119636,
+            5.339537185427235, 4.967269385128443, 4.769696505330259, 4.84661558994352,
+            5.277594354323329, 5.62496542113329, 5.397593162329559, 6.181333194616004,
+            5.596012103684235, 5.947967563843159, 5.889413046347938, 6.382890565707372,
+            5.322424712993223, 4.73321224117709, 4.049413181633216, 4.021053401214251,
+            3.8879474250245423, 4.833936638929475, 4.372519024813223, 5.133984855159299,
+            4.595276653732823, 4.651239798656626, 5.426657674756615, 5.688458514291247,
+            4.937032466062094, 6.063588345148959, 5.609141255812075, 6.016230174197299,
+            5.787572844188807, 5.791338512023655, 5.253094103761372, 4.959624601335362,
+            5.044651278117191, 5.578991641940164, 6.449562843407569, 6.339126235629856,
+            6.552976220822115, 5.571346146500979, 5.129067208998339, 6.294323434333105,
+            5.694722566363791, 6.386788139855614, 6.783073872264575, 5.857695067413791,
+            5.209938874534843, 5.497995370679758, 5.79946761303655, 4.978007320003242
         ],
         "max": 100
     },
     "mem": {
         "a": [
-            35.57628040059353,
-            38.91764542741002,
-            32.721417995126686,
-            36.09954821040784,
-            30.27309040921661,
-            26.03617868003768,
-            31.06769526249483,
-            29.189961931477892,
-            26.416801207529158,
-            23.259286145025825,
-            29.621333074454093,
-            31.704777912728666,
-            32.50009320748858,
-            33.22908044827454,
-            36.046048321195116,
-            32.93501559511758,
-            32.094059352198144,
-            31.84273159416257,
-            34.85376751942382,
-            39.46450481934586,
-            48.16231844422055,
-            41.63824928682225,
-            37.34685877667566,
-            36.38342330793897,
-            44.06942846759283,
-            36.34275340488019,
-            35.32877704927638,
-            30.83847266419417,
-            37.23773873278246,
-            37.948652939983766,
-            31.96672948859926,
-            32.01004074538711,
-            36.966104117932744,
-            31.50271416661368,
-            29.384491639548987,
-            31.62838529395141,
-            33.21877385639747,
-            32.087615237334404,
-            37.94623025370786,
-            38.040088875872044,
-            35.667770199446956,
-            41.97739563536469,
-            38.1621512958758,
-            32.2990940667357,
-            40.95270358166214,
-            34.220948217644306,
-            36.095967731523196,
-            39.486905694512124,
-            36.02986585975336,
-            34.22637687880804,
-            35.83057384179925,
-            42.19423454105335,
-            47.112625122329256,
-            55.24748890214593,
-            47.0439742035516,
-            49.60772630170626,
-            52.43918329409159,
-            48.30947665225443,
-            47.50680455503093,
-            50.119031837526094
+            35.57628040059353, 38.91764542741002, 32.721417995126686, 36.09954821040784,
+            30.27309040921661, 26.03617868003768, 31.06769526249483, 29.189961931477892,
+            26.416801207529158, 23.259286145025825, 29.621333074454093, 31.704777912728666,
+            32.50009320748858, 33.22908044827454, 36.046048321195116, 32.93501559511758,
+            32.094059352198144, 31.84273159416257, 34.85376751942382, 39.46450481934586,
+            48.16231844422055, 41.63824928682225, 37.34685877667566, 36.38342330793897,
+            44.06942846759283, 36.34275340488019, 35.32877704927638, 30.83847266419417,
+            37.23773873278246, 37.948652939983766, 31.96672948859926, 32.01004074538711,
+            36.966104117932744, 31.50271416661368, 29.384491639548987, 31.62838529395141,
+            33.21877385639747, 32.087615237334404, 37.94623025370786, 38.040088875872044,
+            35.667770199446956, 41.97739563536469, 38.1621512958758, 32.2990940667357,
+            40.95270358166214, 34.220948217644306, 36.095967731523196, 39.486905694512124,
+            36.02986585975336, 34.22637687880804, 35.83057384179925, 42.19423454105335,
+            47.112625122329256, 55.24748890214593, 47.0439742035516, 49.60772630170626,
+            52.43918329409159, 48.30947665225443, 47.50680455503093, 50.119031837526094
         ],
         "max": 64
     },
@@ -3149,75 +2913,26 @@ export const DEMO = {
             "disk": 120,
             "ship": 1,
             "launch": 1,
-            "tags": [
-                "Dev",
-                "github",
-                "docker",
-                "linux"
-            ],
+            "tags": ["Dev", "github", "docker", "linux"],
             "d": "Clones, builds, tests and opens pull requests.",
             "progs": [
-                [
-                    "git",
-                    "2.47"
-                ],
-                [
-                    "GitHub CLI",
-                    "latest"
-                ],
-                [
-                    "Node",
-                    "latest 24"
-                ],
-                [
-                    "Bun",
-                    "1.3"
-                ],
-                [
-                    "uv",
-                    "0.5"
-                ],
-                [
-                    "Docker",
-                    "27"
-                ],
-                [
-                    "Claude Code",
-                    "latest"
-                ]
+                ["git", "2.47"],
+                ["GitHub CLI", "latest"],
+                ["Node", "latest 24"],
+                ["Bun", "1.3"],
+                ["uv", "0.5"],
+                ["Docker", "27"],
+                ["Claude Code", "latest"]
             ],
             "acc": [
-                [
-                    "github",
-                    "GitHub"
-                ],
-                [
-                    "npm",
-                    "npm"
-                ],
-                [
-                    "model",
-                    "Model provider"
-                ]
+                ["github", "GitHub"],
+                ["npm", "npm"],
+                ["model", "Model provider"]
             ],
-            "dirs": [
-                "~/work",
-                "~/scratch",
-                "~/.cache/agent"
-            ],
+            "dirs": ["~/work", "~/scratch", "~/.cache/agent"],
             "work": [
-                [
-                    "docker",
-                    "Docker",
-                    "Answers",
-                    "docker info"
-                ],
-                [
-                    "egress",
-                    "Outbound network",
-                    "Listed hosts only",
-                    "spwn egress --check"
-                ]
+                ["docker", "Docker", "Answers", "docker info"],
+                ["egress", "Outbound network", "Listed hosts only", "spwn egress --check"]
             ],
             "guard": [
                 "A deploy key for one repository",
@@ -3235,60 +2950,21 @@ export const DEMO = {
             "disk": 20,
             "ship": 1,
             "launch": 1,
-            "tags": [
-                "Support",
-                "helpdesk",
-                "browser-profile",
-                "web-apps"
-            ],
+            "tags": ["Support", "helpdesk", "browser-profile", "web-apps"],
             "d": "The help desk, inbox and knowledge base, signed in.",
-            "progs": [
-                [
-                    "Chromium",
-                    "latest"
-                ]
-            ],
+            "progs": [["Chromium", "latest"]],
             "acc": [
-                [
-                    "helpdesk",
-                    "Help desk"
-                ],
-                [
-                    "kb",
-                    "Knowledge base"
-                ],
-                [
-                    "orders",
-                    "Orders, read only"
-                ],
-                [
-                    "chat",
-                    "Team chat"
-                ]
+                ["helpdesk", "Help desk"],
+                ["kb", "Knowledge base"],
+                ["orders", "Orders, read only"],
+                ["chat", "Team chat"]
             ],
-            "dirs": [
-                "~/macros",
-                "~/policies",
-                "~/transcripts"
-            ],
+            "dirs": ["~/macros", "~/policies", "~/transcripts"],
             "work": [
-                [
-                    "policies",
-                    "Refund policies",
-                    "Under 7 days old",
-                    "find ~/policies -mtime -7"
-                ],
-                [
-                    "tz",
-                    "Time zone",
-                    "The support region",
-                    "timedatectl"
-                ]
+                ["policies", "Refund policies", "Under 7 days old", "find ~/policies -mtime -7"],
+                ["tz", "Time zone", "The support region", "timedatectl"]
             ],
-            "guard": [
-                "Order data is read only",
-                "Sensitive replies stay drafts for a person"
-            ],
+            "guard": ["Order data is read only", "Sensitive replies stay drafts for a person"],
             "lic": "A help-desk seat",
             "file": "@spwn/customer-support.yaml"
         },
@@ -3301,73 +2977,26 @@ export const DEMO = {
             "disk": 80,
             "ship": 1,
             "launch": 1,
-            "tags": [
-                "Research",
-                "data",
-                "python",
-                "notebooks"
-            ],
+            "tags": ["Research", "data", "python", "notebooks"],
             "d": "Notebooks and a dashboard tool, the warehouse read only.",
             "progs": [
-                [
-                    "uv",
-                    "0.5"
-                ],
-                [
-                    "Jupyter",
-                    "4"
-                ],
-                [
-                    "DuckDB",
-                    "1.1"
-                ],
-                [
-                    "dbt",
-                    "1.9"
-                ],
-                [
-                    "Metabase",
-                    "0.52"
-                ]
+                ["uv", "0.5"],
+                ["Jupyter", "4"],
+                ["DuckDB", "1.1"],
+                ["dbt", "1.9"],
+                ["Metabase", "0.52"]
             ],
             "acc": [
-                [
-                    "warehouse",
-                    "Warehouse, read only"
-                ],
-                [
-                    "bi",
-                    "Dashboard tool"
-                ],
-                [
-                    "github",
-                    "GitHub"
-                ]
+                ["warehouse", "Warehouse, read only"],
+                ["bi", "Dashboard tool"],
+                ["github", "GitHub"]
             ],
-            "dirs": [
-                "~/data/raw",
-                "~/data/work",
-                "~/reports",
-                "~/notebooks"
-            ],
+            "dirs": ["~/data/raw", "~/data/work", "~/reports", "~/notebooks"],
             "work": [
-                [
-                    "wh",
-                    "Warehouse",
-                    "Answers select 1",
-                    "duckdb -c \"select 1\""
-                ],
-                [
-                    "raw",
-                    "Raw data folder",
-                    "Read only",
-                    "stat ~/data/raw"
-                ]
+                ["wh", "Warehouse", "Answers select 1", "duckdb -c \"select 1\""],
+                ["raw", "Raw data folder", "Read only", "stat ~/data/raw"]
             ],
-            "guard": [
-                "A read-only database role",
-                "A memory limit per notebook"
-            ],
+            "guard": ["A read-only database role", "A memory limit per notebook"],
             "file": "@spwn/data-analyst.yaml"
         },
         {
@@ -3379,58 +3008,22 @@ export const DEMO = {
             "disk": 40,
             "ship": 1,
             "launch": 1,
-            "tags": [
-                "Finance",
-                "accounting",
-                "encrypted",
-                "web-apps"
-            ],
+            "tags": ["Finance", "accounting", "encrypted", "web-apps"],
             "d": "Books, bank feeds and receipts, reconciled daily.",
             "progs": [
-                [
-                    "Chromium",
-                    "latest"
-                ],
-                [
-                    "LibreOffice",
-                    "24"
-                ],
-                [
-                    "OCR tools",
-                    "latest"
-                ]
+                ["Chromium", "latest"],
+                ["LibreOffice", "24"],
+                ["OCR tools", "latest"]
             ],
             "acc": [
-                [
-                    "ledger",
-                    "Accounting"
-                ],
-                [
-                    "bank",
-                    "Bank, read only"
-                ],
-                [
-                    "receipts",
-                    "Receipts inbox"
-                ]
+                ["ledger", "Accounting"],
+                ["bank", "Bank, read only"],
+                ["receipts", "Receipts inbox"]
             ],
-            "dirs": [
-                "~/clients",
-                "~/exports"
-            ],
+            "dirs": ["~/clients", "~/exports"],
             "work": [
-                [
-                    "feed",
-                    "Bank feed",
-                    "Refreshed within 24 h",
-                    "spwn check bank-feed"
-                ],
-                [
-                    "backup",
-                    "Last export",
-                    "Backed up within 24 h",
-                    "spwn check backup ~/exports"
-                ]
+                ["feed", "Bank feed", "Refreshed within 24 h", "spwn check bank-feed"],
+                ["backup", "Last export", "Backed up within 24 h", "spwn check backup ~/exports"]
             ],
             "guard": [
                 "Payments and filings wait for a person",
@@ -3448,65 +3041,24 @@ export const DEMO = {
             "disk": 200,
             "ship": 1,
             "launch": 1,
-            "tags": [
-                "Video",
-                "macos",
-                "resolve",
-                "ffmpeg"
-            ],
+            "tags": ["Video", "macos", "resolve", "ffmpeg"],
             "d": "Footage in, a finished cut out.",
             "progs": [
-                [
-                    "DaVinci Resolve",
-                    "21.1"
-                ],
-                [
-                    "ffmpeg",
-                    "7"
-                ],
-                [
-                    "HandBrake",
-                    "1.9"
-                ]
+                ["DaVinci Resolve", "21.1"],
+                ["ffmpeg", "7"],
+                ["HandBrake", "1.9"]
             ],
             "acc": [
-                [
-                    "stock",
-                    "Stock footage"
-                ],
-                [
-                    "youtube",
-                    "YouTube Studio"
-                ],
-                [
-                    "drive",
-                    "Delivery drive"
-                ]
+                ["stock", "Stock footage"],
+                ["youtube", "YouTube Studio"],
+                ["drive", "Delivery drive"]
             ],
-            "dirs": [
-                "~/Footage/raw",
-                "~/Footage/proxies",
-                "~/Projects",
-                "~/Exports"
-            ],
+            "dirs": ["~/Footage/raw", "~/Footage/proxies", "~/Projects", "~/Exports"],
             "work": [
-                [
-                    "scratch",
-                    "Free disk",
-                    "Over 100 GB",
-                    "df -h ~"
-                ],
-                [
-                    "raw",
-                    "Raw footage folder",
-                    "Read only",
-                    "stat ~/Footage/raw"
-                ]
+                ["scratch", "Free disk", "Over 100 GB", "df -h ~"],
+                ["raw", "Raw footage folder", "Read only", "stat ~/Footage/raw"]
             ],
-            "guard": [
-                "Raw footage is read only",
-                "Edits by timeline files when Studio is absent"
-            ],
+            "guard": ["Raw footage is read only", "Edits by timeline files when Studio is absent"],
             "lic": "DaVinci Resolve Studio, for its agent link",
             "file": "@spwn/video-editor.yaml"
         },
@@ -3518,56 +3070,20 @@ export const DEMO = {
             "mem": 4,
             "disk": 20,
             "ship": 1,
-            "tags": [
-                "Sales",
-                "crm",
-                "outreach",
-                "web-apps"
-            ],
+            "tags": ["Sales", "crm", "outreach", "web-apps"],
             "d": "Finds leads, writes first emails, logs the CRM.",
-            "progs": [
-                [
-                    "Chromium",
-                    "latest"
-                ]
-            ],
+            "progs": [["Chromium", "latest"]],
             "acc": [
-                [
-                    "crm",
-                    "CRM"
-                ],
-                [
-                    "mail",
-                    "Mailbox"
-                ],
-                [
-                    "cal",
-                    "Calendar"
-                ]
+                ["crm", "CRM"],
+                ["mail", "Mailbox"],
+                ["cal", "Calendar"]
             ],
-            "dirs": [
-                "~/lists",
-                "~/sequences",
-                "~/call-notes"
-            ],
+            "dirs": ["~/lists", "~/sequences", "~/call-notes"],
             "work": [
-                [
-                    "dkim",
-                    "Sending domain",
-                    "SPF and DKIM set",
-                    "dig txt"
-                ],
-                [
-                    "cap",
-                    "Daily sends",
-                    "Under the cap",
-                    "spwn check send-cap"
-                ]
+                ["dkim", "Sending domain", "SPF and DKIM set", "dig txt"],
+                ["cap", "Daily sends", "Under the cap", "spwn check send-cap"]
             ],
-            "guard": [
-                "A daily send limit",
-                "A person approves each new template"
-            ],
+            "guard": ["A daily send limit", "A person approves each new template"],
             "lic": "Sales Navigator and enrichment",
             "file": "@spwn/sales-prospecting.yaml"
         },
@@ -3579,57 +3095,21 @@ export const DEMO = {
             "mem": 8,
             "disk": 40,
             "ship": 1,
-            "tags": [
-                "Research",
-                "web-apps",
-                "pdf",
-                "notes"
-            ],
+            "tags": ["Research", "web-apps", "pdf", "notes"],
             "d": "Reads the web, writes a sourced brief.",
             "progs": [
-                [
-                    "Chromium",
-                    "latest"
-                ],
-                [
-                    "Zotero",
-                    "7"
-                ],
-                [
-                    "pandoc",
-                    "3.5"
-                ],
-                [
-                    "Obsidian",
-                    "latest"
-                ]
+                ["Chromium", "latest"],
+                ["Zotero", "7"],
+                ["pandoc", "3.5"],
+                ["Obsidian", "latest"]
             ],
             "acc": [
-                [
-                    "news",
-                    "News subscriptions"
-                ],
-                [
-                    "notes",
-                    "Cloud notes"
-                ]
+                ["news", "News subscriptions"],
+                ["notes", "Cloud notes"]
             ],
-            "dirs": [
-                "~/sources",
-                "~/notes",
-                "~/briefs"
-            ],
-            "work": [
-                [
-                    "src",
-                    "Every brief",
-                    "Has its sources",
-                    "spwn check sources ~/briefs"
-                ]
-            ],
-            "guard": [
-                "Every visited address is logged"
-            ],
+            "dirs": ["~/sources", "~/notes", "~/briefs"],
+            "work": [["src", "Every brief", "Has its sources", "spwn check sources ~/briefs"]],
+            "guard": ["Every visited address is logged"],
             "lic": "News and database subscriptions",
             "file": "@spwn/researcher.yaml"
         },
@@ -3641,64 +3121,24 @@ export const DEMO = {
             "mem": 16,
             "disk": 100,
             "ship": 1,
-            "tags": [
-                "Design",
-                "macos",
-                "figma",
-                "brand"
-            ],
+            "tags": ["Design", "macos", "figma", "brand"],
             "d": "Design apps, brand folder and fonts, ready.",
             "progs": [
-                [
-                    "Figma",
-                    "latest"
-                ],
-                [
-                    "Inkscape",
-                    "1.4"
-                ],
-                [
-                    "ImageMagick",
-                    "7"
-                ]
+                ["Figma", "latest"],
+                ["Inkscape", "1.4"],
+                ["ImageMagick", "7"]
             ],
             "acc": [
-                [
-                    "figma",
-                    "Figma"
-                ],
-                [
-                    "adobe",
-                    "Adobe or Affinity"
-                ],
-                [
-                    "brand",
-                    "Brand drive"
-                ]
+                ["figma", "Figma"],
+                ["adobe", "Adobe or Affinity"],
+                ["brand", "Brand drive"]
             ],
-            "dirs": [
-                "~/Brand",
-                "~/Work",
-                "~/Exports"
-            ],
+            "dirs": ["~/Brand", "~/Work", "~/Exports"],
             "work": [
-                [
-                    "fonts",
-                    "Brand fonts",
-                    "Installed",
-                    "fc-list"
-                ],
-                [
-                    "brand",
-                    "Brand folder",
-                    "Matches its hash list",
-                    "spwn check hashes ~/Brand"
-                ]
+                ["fonts", "Brand fonts", "Installed", "fc-list"],
+                ["brand", "Brand folder", "Matches its hash list", "spwn check hashes ~/Brand"]
             ],
-            "guard": [
-                "The brand folder is read only",
-                "Exports is the only output"
-            ],
+            "guard": ["The brand folder is read only", "Exports is the only output"],
             "lic": "Adobe or Affinity",
             "file": "@spwn/graphic-designer.yaml"
         },
@@ -3710,54 +3150,22 @@ export const DEMO = {
             "mem": 8,
             "disk": 60,
             "ship": 1,
-            "tags": [
-                "Ops",
-                "legal",
-                "encrypted",
-                "macos"
-            ],
+            "tags": ["Ops", "legal", "encrypted", "macos"],
             "d": "A locked-down desk for contracts and redlines.",
             "progs": [
-                [
-                    "Microsoft Word",
-                    "16"
-                ],
-                [
-                    "PDF tools",
-                    "latest"
-                ]
+                ["Microsoft Word", "16"],
+                ["PDF tools", "latest"]
             ],
             "acc": [
-                [
-                    "practice",
-                    "Practice management"
-                ],
-                [
-                    "filing",
-                    "Court e-filing"
-                ],
-                [
-                    "mail",
-                    "Mailbox"
-                ]
+                ["practice", "Practice management"],
+                ["filing", "Court e-filing"],
+                ["mail", "Mailbox"]
             ],
-            "dirs": [
-                "~/Matters",
-                "~/Templates",
-                "~/Redlines"
-            ],
+            "dirs": ["~/Matters", "~/Templates", "~/Redlines"],
             "work": [
-                [
-                    "sync",
-                    "Matter folders",
-                    "Never synced outside",
-                    "spwn check sync ~/Matters"
-                ]
+                ["sync", "Matter folders", "Never synced outside", "spwn check sync ~/Matters"]
             ],
-            "guard": [
-                "Every file read is logged",
-                "A person reviews before any filing"
-            ],
+            "guard": ["Every file read is logged", "A person reviews before any filing"],
             "lic": "Microsoft 365 and practice management",
             "file": "@spwn/paralegal.yaml"
         },
@@ -3769,48 +3177,17 @@ export const DEMO = {
             "mem": 4,
             "disk": 20,
             "ship": 1,
-            "tags": [
-                "Ops",
-                "hiring",
-                "crm",
-                "web-apps"
-            ],
+            "tags": ["Ops", "hiring", "crm", "web-apps"],
             "d": "Sourcing, outreach and the applicant tracker.",
-            "progs": [
-                [
-                    "Chromium",
-                    "latest"
-                ]
-            ],
+            "progs": [["Chromium", "latest"]],
             "acc": [
-                [
-                    "ats",
-                    "Applicant tracker"
-                ],
-                [
-                    "li",
-                    "LinkedIn"
-                ],
-                [
-                    "mail",
-                    "Mailbox"
-                ]
+                ["ats", "Applicant tracker"],
+                ["li", "LinkedIn"],
+                ["mail", "Mailbox"]
             ],
-            "dirs": [
-                "~/roles",
-                "~/resumes"
-            ],
-            "work": [
-                [
-                    "crit",
-                    "Each role",
-                    "Has its criteria",
-                    "spwn check criteria ~/roles"
-                ]
-            ],
-            "guard": [
-                "It ranks and drafts, never rejects"
-            ],
+            "dirs": ["~/roles", "~/resumes"],
+            "work": [["crit", "Each role", "Has its criteria", "spwn check criteria ~/roles"]],
+            "guard": ["It ranks and drafts, never rejects"],
             "lic": "LinkedIn Recruiter and an applicant tracker",
             "file": "@spwn/recruiter.yaml"
         },
@@ -3822,60 +3199,23 @@ export const DEMO = {
             "mem": 8,
             "disk": 60,
             "ship": 1,
-            "tags": [
-                "Dev",
-                "testing",
-                "playwright",
-                "browsers"
-            ],
+            "tags": ["Dev", "testing", "playwright", "browsers"],
             "d": "Browsers, a recorder and a ticket per defect.",
             "progs": [
-                [
-                    "Playwright",
-                    "1.57"
-                ],
-                [
-                    "Chromium",
-                    "latest"
-                ],
-                [
-                    "Firefox",
-                    "latest"
-                ]
+                ["Playwright", "1.57"],
+                ["Chromium", "latest"],
+                ["Firefox", "latest"]
             ],
             "acc": [
-                [
-                    "tracker",
-                    "Bug tracker"
-                ],
-                [
-                    "staging",
-                    "Staging app"
-                ]
+                ["tracker", "Bug tracker"],
+                ["staging", "Staging app"]
             ],
-            "dirs": [
-                "~/specs",
-                "~/runs",
-                "~/recordings"
-            ],
+            "dirs": ["~/specs", "~/runs", "~/recordings"],
             "work": [
-                [
-                    "stg",
-                    "Staging",
-                    "Reachable",
-                    "curl -fsS $STAGING"
-                ],
-                [
-                    "pii",
-                    "Test data",
-                    "No real personal data",
-                    "spwn check pii ~/runs"
-                ]
+                ["stg", "Staging", "Reachable", "curl -fsS $STAGING"],
+                ["pii", "Test data", "No real personal data", "spwn check pii ~/runs"]
             ],
-            "guard": [
-                "Staging credentials only, never production",
-                "Recording on by default"
-            ],
+            "guard": ["Staging credentials only, never production", "Recording on by default"],
             "file": "@spwn/qa-tester.yaml"
         },
         {
@@ -3886,64 +3226,24 @@ export const DEMO = {
             "mem": 4,
             "disk": 30,
             "ship": 1,
-            "tags": [
-                "Ops",
-                "infra",
-                "ssh",
-                "audit"
-            ],
+            "tags": ["Ops", "infra", "ssh", "audit"],
             "d": "A jump box with consoles, runbooks and an audit log.",
             "progs": [
-                [
-                    "Ansible",
-                    "11"
-                ],
-                [
-                    "Terraform",
-                    "1.10"
-                ],
-                [
-                    "kubectl",
-                    "1.32"
-                ]
+                ["Ansible", "11"],
+                ["Terraform", "1.10"],
+                ["kubectl", "1.32"]
             ],
             "acc": [
-                [
-                    "idp",
-                    "Identity provider"
-                ],
-                [
-                    "cloud",
-                    "Cloud, read only"
-                ],
-                [
-                    "mdm",
-                    "Device management"
-                ]
+                ["idp", "Identity provider"],
+                ["cloud", "Cloud, read only"],
+                ["mdm", "Device management"]
             ],
-            "dirs": [
-                "~/runbooks",
-                "~/inventory",
-                "~/audit"
-            ],
+            "dirs": ["~/runbooks", "~/inventory", "~/audit"],
             "work": [
-                [
-                    "keys",
-                    "SSH keys",
-                    "In the vault, not on disk",
-                    "spwn check keys"
-                ],
-                [
-                    "audit",
-                    "Every command",
-                    "Appends to the audit log",
-                    "spwn check audit"
-                ]
+                ["keys", "SSH keys", "In the vault, not on disk", "spwn check keys"],
+                ["audit", "Every command", "Appends to the audit log", "spwn check audit"]
             ],
-            "guard": [
-                "Read-only roles by default",
-                "Every write waits for a person"
-            ],
+            "guard": ["Read-only roles by default", "Every write waits for a person"],
             "file": "@spwn/it-admin.yaml"
         },
         {
@@ -3953,42 +3253,17 @@ export const DEMO = {
             "sys": "macos",
             "mem": 12,
             "disk": 90,
-            "tags": [
-                "Dev",
-                "macos",
-                "xcode"
-            ],
+            "tags": ["Dev", "macos", "xcode"],
             "d": "Xcode tools, Node and the Swift test bench.",
             "progs": [
-                [
-                    "Node",
-                    "latest 24"
-                ],
-                [
-                    "xcodes",
-                    "1.6"
-                ],
-                [
-                    "GitHub CLI",
-                    "latest"
-                ],
-                [
-                    "Claude Code",
-                    "latest"
-                ]
+                ["Node", "latest 24"],
+                ["xcodes", "1.6"],
+                ["GitHub CLI", "latest"],
+                ["Claude Code", "latest"]
             ],
-            "acc": [
-                [
-                    "github",
-                    "GitHub"
-                ]
-            ],
-            "dirs": [
-                "~/work"
-            ],
-            "guard": [
-                "It can only open pull requests"
-            ],
+            "acc": [["github", "GitHub"]],
+            "dirs": ["~/work"],
+            "guard": ["It can only open pull requests"],
             "file": "development-macos.yaml"
         },
         {
@@ -3999,34 +3274,16 @@ export const DEMO = {
             "mem": 8,
             "disk": 40,
             "life": "temporary",
-            "tags": [
-                "Dev",
-                "ci",
-                "temporary"
-            ],
+            "tags": ["Dev", "ci", "temporary"],
             "d": "A clean machine the release gate builds on, then throws away.",
             "progs": [
-                [
-                    "Node",
-                    "latest 24"
-                ],
-                [
-                    "Bun",
-                    "1.3"
-                ],
-                [
-                    "Docker",
-                    "27"
-                ]
+                ["Node", "latest 24"],
+                ["Bun", "1.3"],
+                ["Docker", "27"]
             ],
             "acc": [],
-            "dirs": [
-                "~/build"
-            ],
-            "guard": [
-                "No account signed in",
-                "Deleted after the gate"
-            ],
+            "dirs": ["~/build"],
+            "guard": ["No account signed in", "Deleted after the gate"],
             "file": "bench.yaml"
         },
         {
@@ -4037,25 +3294,12 @@ export const DEMO = {
             "mem": 4,
             "disk": 30,
             "life": "always on",
-            "tags": [
-                "Ops",
-                "caddy",
-                "always-on"
-            ],
+            "tags": ["Ops", "caddy", "always-on"],
             "d": "Serves a site to your own devices, and restarts itself.",
-            "progs": [
-                [
-                    "Caddy",
-                    "2.8"
-                ]
-            ],
+            "progs": [["Caddy", "2.8"]],
             "acc": [],
-            "dirs": [
-                "~/site"
-            ],
-            "guard": [
-                "One port, on your tailnet only"
-            ],
+            "dirs": ["~/site"],
+            "guard": ["One port, on your tailnet only"],
             "file": "web-server.yaml"
         },
         {
@@ -4065,25 +3309,15 @@ export const DEMO = {
             "sys": "macos",
             "mem": 0,
             "disk": 0,
-            "tags": [
-                "spwn"
-            ],
+            "tags": ["spwn"],
             "d": "A computer of yours that runs machines: secured, awake when needed, its virtualization set.",
             "progs": [
-                [
-                    "Spwn engine",
-                    "1.0"
-                ],
-                [
-                    "Tailscale",
-                    "1.80"
-                ]
+                ["Spwn engine", "1.0"],
+                ["Tailscale", "1.80"]
             ],
             "acc": [],
             "dirs": [],
-            "guard": [
-                "Room kept for macOS itself"
-            ],
+            "guard": ["Room kept for macOS itself"],
             "file": "@spwn/device-macos.yaml"
         }
     ],
@@ -4207,18 +3441,9 @@ export const DEMO = {
         ]
     },
     "UPKEEP_AT": "03:00",
-    "SECTORS": [
-        "Dev",
-        "Design",
-        "Video",
-        "Finance",
-        "Support",
-        "Sales",
-        "Research",
-        "Ops"
-    ],
+    "SECTORS": ["Dev", "Design", "Video", "Finance", "Support", "Sales", "Research", "Ops"],
     "NIGHT": -39600000,
     "SILENT": -5520000,
     "AWAY": -259200000,
     "READ_PROGS": -120000
-};
+}

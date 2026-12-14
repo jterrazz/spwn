@@ -12,9 +12,11 @@ import type {
 import type { Served } from '../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
 import { checksOf, driftOf, extrasOf, fileOf } from './checks.ts';
-import { EXTENSIONS, FILES, journalAt, rulesAt } from './data.ts';
-import type { Raw, RawExtension } from './data.ts';
-import { everyOne, hosts, kids, nameOf } from './state.ts';
+import { FILES } from './files.ts';
+import { EXTENSIONS } from './found.ts';
+import { JOURNAL, RULES } from './history.ts';
+import type { Raw, RawExtension } from './shapes.ts';
+import { everyOne, hosts, instantOf, kids, nameOf } from './state.ts';
 import type { Instants, Mutable } from './state.ts';
 
 // value: how the fixture answers: `drawn`, every value of the demo; `unserved`, shaped as the engine answers, every
@@ -22,10 +24,18 @@ import type { Instants, Mutable } from './state.ts';
 export type Variant = 'calm' | 'drawn' | 'unserved';
 
 const known = <T>(value: null | T | undefined, why = 'unmeasured'): Served<T> =>
-    value === null || value === undefined ? { unserved: why } : value;
+    value ?? { unserved: why };
+
+// value: each machine named that the fixture still holds, with its raw values.
+const entriesOf = (state: Mutable, ids: readonly string[]): readonly (readonly [string, Raw])[] =>
+    ids.flatMap((id) => {
+        const raw = state.machines[id];
+        return raw === undefined ? [] : [[id, raw] as const];
+    });
 
 // value: a field kept on the engine-shaped variant only when the engine serves it.
-const shaped = <T>(variant: Variant, value: Served<T>): Served<T> => (variant === 'unserved' ? UNSERVED : value);
+const shaped = <T>(variant: Variant, value: Served<T>): Served<T> =>
+    variant === 'unserved' ? UNSERVED : value;
 
 // value: free disk, as the demo reads it (data.js `diskFree`): the Mac mini's own, a reachable device's, a machine's.
 function diskFree(state: Mutable, id: string, raw: Raw): Served<number> {
@@ -38,8 +48,7 @@ function diskFree(state: Mutable, id: string, raw: Raw): Served<number> {
     return Math.round(raw.disk * 0.41);
 }
 
-function machineOf(state: Mutable, variant: Variant, id: string): Machine {
-    const raw = state.machines[id] as Raw;
+function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string, Raw]): Machine {
     const f = <T>(value: Served<T>): Served<T> => shaped(variant, value);
     return {
         address: f(raw.addr),
@@ -65,8 +74,7 @@ function machineOf(state: Mutable, variant: Variant, id: string): Machine {
 }
 
 export function devicesOf(state: Mutable, variant: Variant, at: Instants): readonly Device[] {
-    return hosts(state).map((id) => {
-        const raw = state.machines[id] as Raw;
+    return entriesOf(state, hosts(state)).map(([id, raw]) => {
         const local = raw.local === 1;
         const f = <T>(value: Served<T>): Served<T> => shaped(variant, value);
         return {
@@ -80,7 +88,12 @@ export function devicesOf(state: Mutable, variant: Variant, at: Instants): reado
             lastSeen: f(raw.reach === 'ok' ? { unserved: 'it answers' } : at.away),
             local,
             machinefile: f(raw.mf),
-            machines: variant === 'unserved' && !local ? UNSERVED : kids(state, id).map((kid) => machineOf(state, variant, kid)),
+            machines:
+                variant === 'unserved' && !local
+                    ? UNSERVED
+                    : entriesOf(state, kids(state, id)).map((kid) =>
+                          machineOf(state, variant, kid),
+                      ),
             memory: f(raw.mem),
             model: f(known(raw.model)),
             name: nameOf(state, id),
@@ -94,22 +107,41 @@ export function devicesOf(state: Mutable, variant: Variant, at: Instants): reado
     });
 }
 
-export function healthOf(state: Mutable, variant: Variant, at: Instants): Served<readonly MachineChecks[]> {
+export function healthOf(
+    state: Mutable,
+    variant: Variant,
+    at: Instants,
+): Served<readonly MachineChecks[]> {
     if (variant === 'unserved') {
         return UNSERVED;
     }
-    return everyOne(state).map((id) => {
-        const raw = state.machines[id] as Raw;
-        return { checks: checksOf(state, at, id), device: raw.host ?? id, machine: id, machinefile: fileOf(raw.mf).n };
-    });
+    return entriesOf(state, everyOne(state)).map(([id, raw]) => ({
+        checks: checksOf(state, at, id),
+        device: raw.host ?? id,
+        machine: id,
+        machinefile: fileOf(raw.mf).n,
+    }));
 }
 
-export function machinefileOf(state: Mutable, variant: Variant, at: Instants, id: string): MachineMachinefile {
+export function machinefileOf(
+    state: Mutable,
+    variant: Variant,
+    at: Instants,
+    id: string,
+): MachineMachinefile {
     const raw = state.machines[id];
     if (raw === undefined) {
-        return { checks: UNSERVED, drift: UNSERVED, extras: UNSERVED, file: UNSERVED, machine: id, matches: UNSERVED, source: UNSERVED };
+        return {
+            checks: UNSERVED,
+            drift: UNSERVED,
+            extras: UNSERVED,
+            file: UNSERVED,
+            machine: id,
+            matches: UNSERVED,
+            source: UNSERVED,
+        };
     }
-    const file = fileOf(raw.mf).file;
+    const { file } = fileOf(raw.mf);
     const checks = checksOf(state, at, id);
     const f = <T>(value: Served<T>): Served<T> => shaped(variant, value);
     return {
@@ -145,7 +177,11 @@ function levelsOf(state: Mutable, extension: RawExtension): Levels {
             }),
         );
     const all = levelValue(state, extension, 'all');
-    return { ...(all === undefined || all === '' ? {} : { all }), devices: pick('host:'), machines: pick('') };
+    return {
+        ...(all === undefined || all === '' ? {} : { all }),
+        devices: pick('host:'),
+        machines: pick(''),
+    };
 }
 
 // value: where an extension is set, in one line (data.js `setWhere`): "All machines; web-server changes it".
@@ -157,7 +193,9 @@ function setWhere(state: Mutable, extension: RawExtension): string {
     }
     for (const host of hosts(state)) {
         if (levels.devices[host] !== undefined) {
-            said.push(`${nameOf(state, host)}${extension.hostOnly === 1 ? '' : ' and its machines'}`);
+            said.push(
+                `${nameOf(state, host)}${extension.hostOnly === 1 ? '' : ' and its machines'}`,
+            );
         }
     }
     const own = Object.keys(levels.machines).map((id) => nameOf(state, id));
@@ -210,12 +248,16 @@ export function rulesOf(state: Mutable, variant: Variant, at: Instants): Served<
         return UNSERVED;
     }
     return {
-        rules: rulesAt(at).map((one, index) => ({
+        rules: RULES.map((one, index) => ({
             kind: one.k,
             last:
                 one.last === null
                     ? undefined
-                    : { at: one.last.t, count: one.last.n, ...(one.last.retried === undefined ? {} : { retried: one.last.retried }) },
+                    : {
+                          at: instantOf(one.last.t, at),
+                          count: one.last.n,
+                          ...(one.last.retried === undefined ? {} : { retried: one.last.retried }),
+                      },
             on: state.rules[index] ?? false,
             sentence: one.s,
         })),
@@ -227,8 +269,8 @@ export function journalOf(variant: Variant, at: Instants): Served<readonly Journ
     if (variant === 'unserved') {
         return UNSERVED;
     }
-    return journalAt(at).map((one) => ({
-        at: one.t,
+    return JOURNAL.map((one) => ({
+        at: instantOf(one.t, at),
         duration: one.d,
         night: one.night === 1,
         what: one.what,
