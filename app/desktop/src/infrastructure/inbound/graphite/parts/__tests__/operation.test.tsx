@@ -5,7 +5,6 @@ import { describe, expect, test } from 'vitest';
 
 import { OperationLine } from '../operation.tsx';
 
-import tokens from '../../../../../../../../ui/components/package/src/graphite/tokens.css?inline';
 import parts from '../parts.css?inline';
 
 const SPAWN = [
@@ -38,7 +37,7 @@ describe('operation', () => {
         // Given - the three sizes, drawn under the parts' sheet, their heights read by the page
         const result = await component.render((container) => {
             const sheet = document.createElement('style');
-            sheet.textContent = `${tokens}\n${parts}`;
+            sheet.textContent = parts;
             container.append(sheet);
             const host = document.createElement('div');
             container.append(host);
