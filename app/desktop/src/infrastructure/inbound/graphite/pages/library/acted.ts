@@ -1,18 +1,15 @@
 import { useCallback } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
-import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { IconName } from '../../parts/icons.tsx';
-import { useAsk } from '../../shell/ask.tsx';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 
 // invariant: every act of the Library is confirmed through the Ask port first (ADR-023), its command line formed by
 // commandOf alone, and it runs only on the answer the owner gave; what it became is said in the live region.
-export function useAct(fleet: Fleet, view: () => View): (call: Call) => Promise<void> {
-    const ask = useAsk();
-    const announce = useAnnounce();
+export function useAct(view: () => View): (call: Call) => Promise<void> {
+    const { announce, ask, fleet } = usePage();
     return useCallback(
         async (call: Call): Promise<void> => {
             const answer = await ask(actOf(call, view(), fleet.built));

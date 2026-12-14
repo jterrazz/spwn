@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { working } from '../../../../../application/gateway/work.ts';
-import type { Route } from '../../../../../application/routes/route.ts';
-import { useFleet } from '../../shell/fleeted.tsx';
+import type { Query, Route } from '../../../../../application/routes/route.ts';
+import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { useAct } from './acted.ts';
 import { Gallery } from './gallery.tsx';
 import type { Heard } from './heard.ts';
@@ -18,16 +15,20 @@ import { Machinefile } from './machinefile.tsx';
 
 import sheet from './library.css?inline';
 
-type Acting = {
+type Acts = {
     readonly act: (call: Call) => void;
     readonly docs: () => void;
-    readonly heard: Heard;
-    readonly route: Route;
     readonly spawn: (entry: LibraryEntry) => void;
 };
 
-function Opened({ act, docs, heard, route, spawn }: Acting): ReactElement {
-    const { open } = useNavigation();
+type Acting = Acts & {
+    readonly filter: (query: Query) => void;
+    readonly heard: Heard;
+    readonly open: (route: Route) => void;
+    readonly route: Route;
+};
+
+function Opened({ act, docs, heard, open, route, spawn }: Acting): ReactElement {
     const id = route.page === 'machinefile' ? route.id : '';
     const entry = (valueOf(heard.library) ?? []).find(
         (one) => one.id === id || servedOf(one.file) === id,
@@ -58,8 +59,7 @@ function Opened({ act, docs, heard, route, spawn }: Acting): ReactElement {
 }
 
 function Drawn(drawn: Acting): ReactElement {
-    const { filter, open } = useNavigation();
-    const { act, docs, heard, route, spawn } = drawn;
+    const { act, docs, filter, heard, open, route, spawn } = drawn;
     if (route.page === 'images') {
         return (
             <Images
@@ -79,9 +79,7 @@ function Drawn(drawn: Acting): ReactElement {
             devices={valueOf(heard.devices) ?? []}
             docs={docs}
             entries={valueOf(heard.library) ?? []}
-            filter={(query) => {
-                filter({ page: 'library', query });
-            }}
+            filter={filter}
             open={open}
             operations={valueOf(heard.operations) ?? []}
             query={'query' in route ? route.query : {}}
@@ -90,22 +88,16 @@ function Drawn(drawn: Acting): ReactElement {
     );
 }
 
-function useActs(fleet: Fleet, heard: Heard, clock: () => number): Omit<Acting, 'heard' | 'route'> {
-    const announce = useAnnounce();
+// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port, begun in the page's
+// work so that a failure is said in the live region; a Machinefile the Library does not hold says so in its place.
+function Library(): ReactElement {
+    const { announce, begin, clock, filter, fleet, open, route } = usePage();
+    const heard = useHeard(fleet);
     const view = useCallback(() => viewOf(heard, fleet, clock()), [heard, fleet, clock]);
-    const asked = useAct(fleet, view);
-    // invariant: an act begun by a press has no code to await it, so it is begun in a work that keeps it until it
-    // settles, and a failure is said in the live region, never dropped.
-    const work = useMemo(
-        () =>
-            working((error) => {
-                announce(error instanceof Error ? error.message : String(error));
-            }),
-        [announce],
-    );
-    return useMemo(() => {
+    const asked = useAct(view);
+    const acts = useMemo<Acts>(() => {
         const act = (call: Call): void => {
-            work.begin(async () => {
+            begin(async () => {
                 await asked(call);
             });
         };
@@ -118,21 +110,21 @@ function useActs(fleet: Fleet, heard: Heard, clock: () => number): Omit<Acting, 
                 act({ inputs: { machinefile: entry.id }, name: 'machines.create' });
             },
         };
-    }, [asked, announce, work]);
-}
-
-// invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port; a Machinefile the
-// Library does not hold says so in its place.
-function Library({ route }: { readonly route: Route }): ReactElement {
-    const { clock, fleet } = useFleet();
-    const heard = useHeard(fleet);
-    const acts = useActs(fleet, heard, clock);
+    }, [asked, announce, begin]);
     return (
         <>
             <style href="graphite-library" precedence="default">
                 {sheet}
             </style>
-            <Drawn {...acts} heard={heard} route={route} />
+            <Drawn
+                {...acts}
+                filter={(query) => {
+                    filter({ page: 'library', query });
+                }}
+                heard={heard}
+                open={open}
+                route={route}
+            />
         </>
     );
 }
