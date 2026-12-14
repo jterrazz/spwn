@@ -6,7 +6,7 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Shell as App } from '../../../../application/gateway/shell.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import type { Work } from '../../../../application/gateway/work.ts';
-import { tabOf } from '../../../../application/routes/route.ts';
+import { HOME, path, tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { useAddress } from './address.ts';
 import type { Addressed } from './address.ts';
@@ -27,6 +27,9 @@ import { useVoice } from './voice.ts';
 import type { Voice } from './voice.ts';
 
 import sheet from './shell.css?inline';
+
+// value: where a route no page draws sends the owner: the Command post.
+const COMMAND_POST = `#/${path(HOME)}`;
 
 // invariant: every sheet of the window is hoisted to the head, none drawn in the page column. A sheet follows the ones
 // invariant: of the levels before its own: the shell's, then the pages', then the tabs', then the overlays', which the
@@ -166,8 +169,8 @@ function Column({
             <div className="pg" ref={page}>
                 <div className="in">
                     {drawn === undefined ? (
-                        <p className="unbuilt" data-unbuilt="">
-                            Not built yet
+                        <p className="nowhere">
+                            No such place. <a href={COMMAND_POST}>Go to the Command post</a>
                         </p>
                     ) : (
                         <drawn.Page route={address.route} />

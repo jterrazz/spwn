@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
+import type { Shell } from '../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
 import type { Openers } from '../pages/machine/openers.tsx';
@@ -186,6 +187,7 @@ type Drawn = {
     readonly clock: () => number;
     readonly fleet: Fleet;
     readonly pages: readonly PageModule[];
+    readonly shell?: Shell;
     readonly tabs: readonly TabModule[];
 };
 
@@ -193,7 +195,7 @@ type Drawn = {
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
 // invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
 // invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
-export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactElement {
+export function Overlaid({ children, clock, fleet, pages, shell, tabs }: Drawn): ReactElement {
     const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
     const layering = useLayering();
@@ -204,7 +206,6 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
     const openers = useOpeners(overlays, voice.announce);
-    const copy = useCopy(toast, acting.begin);
     const ovl = useRef<HTMLDivElement>(null);
     const { close, layer, menued, opener, shown } = layering;
     useEffect(() => {
@@ -214,7 +215,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
         announce: voice.announce,
         begin: acting.begin,
         close,
-        copy,
+        copy: useCopy(toast, acting.begin),
         fleet,
         perform: acting.perform,
         shown,
@@ -230,6 +231,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
                     find={palette}
                     fleet={fleet}
                     pages={pages}
+                    {...(shell === undefined ? {} : { shell })}
                     tabs={tabs}
                     voice={voice}
                 />
