@@ -18,15 +18,16 @@ import type { Upkeeping } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
 // value: the spawn sheet (on a Machinefile, a device), the pairing sheet (with the code the source serves), the
-// value: Machinefile change of a machine, the upkeep time, the palette, and a toast.
+// value: Machinefile change of a machine, the upkeep time, the palette, and a toast. A sheet is handed the element
+// value: that opened it when there is one, to give the focus back there; else the one focused when it opened.
 export type Overlays = {
-    readonly machinefile: (machine: string) => void;
+    readonly machinefile: (machine: string, trigger?: HTMLElement) => void;
     readonly menu: (target: string, trigger: HTMLElement) => void;
     readonly pair: (code?: string) => void;
     readonly palette: () => void;
-    readonly spawn: (from?: Opening) => void;
+    readonly spawn: (from?: Opening, trigger?: HTMLElement) => void;
     readonly toast: (said: string) => void;
-    readonly upkeep: () => void;
+    readonly upkeep: (trigger?: HTMLElement) => void;
 };
 
 export type Opening = { readonly machinefile?: string; readonly on?: string };
@@ -160,8 +161,8 @@ export function useOpener(
     const { remember, setMenued, shown } = layering;
     const overlays = useMemo<Overlays>(
         () => ({
-            machinefile: (machine) => {
-                remember();
+            machinefile: (machine, trigger) => {
+                remember(trigger);
                 shown({ changing: { machine }, kind: 'machinefile' });
             },
             menu: (target, trigger) => {
@@ -174,16 +175,16 @@ export function useOpener(
                 shown(code === undefined ? { kind: 'pair' } : { code, kind: 'pair' });
             },
             palette: loose.palette,
-            spawn: (from) => {
+            spawn: (from, trigger) => {
                 const spawn = spawnOf(around.current, from);
                 if (spawn !== undefined) {
-                    remember();
+                    remember(trigger);
                     shown({ kind: 'spawn', spawn });
                 }
             },
             toast: loose.toast,
-            upkeep: () => {
-                remember();
+            upkeep: (trigger) => {
+                remember(trigger);
                 const now = around.current.rules?.upkeep;
                 shown({ kind: 'upkeep', upkeep: now === undefined ? {} : { at: now, now } });
             },

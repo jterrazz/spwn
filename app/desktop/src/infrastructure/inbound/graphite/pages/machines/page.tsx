@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
+import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
@@ -19,8 +20,6 @@ import { FleetTable } from './table.tsx';
 import type { Acts, Selecting } from './table.tsx';
 
 import sheet from './machines.css?inline';
-
-const SPAWN: Call = { inputs: {}, name: 'machines.create' };
 
 type Act = (call: Call, confirmed?: () => void) => void;
 
@@ -167,14 +166,15 @@ function Cards({
     );
 }
 
-function Head({ act, count }: { readonly act: Act; readonly count: number }): ReactElement {
+function Head({ count }: { readonly count: number }): ReactElement {
+    const overlays = useOverlays();
     return (
         <PageHead
             actions={
                 <Button
                     icon={<Icon name="plus" />}
                     press={() => {
-                        act(SPAWN);
+                        overlays.spawn();
                     }}
                     weight="primary"
                 >
@@ -212,7 +212,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             <style href="graphite-machines" precedence="default">
                 {sheet}
             </style>
-            <Head act={act} count={rows.length} />
+            <Head count={rows.length} />
             <Filters
                 check={query.check === undefined ? undefined : checkName(seen, query.check)}
                 devices={rows.filter((row) => row.head).map((row) => [row.device, row.name])}

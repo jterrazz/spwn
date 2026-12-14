@@ -5,6 +5,7 @@ import type { Answer } from '../../../../../../application/fleet/gateway.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import { FIXED_NOW } from '../../../../../outbound/fixture/state.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 
@@ -29,8 +30,14 @@ export function flat(text: string): string {
     return text.replaceAll(/\s+/gu, ' ').replaceAll(' :', ':');
 }
 
-// value: the window at an address on the fixture's fleet, its acts' steps run at once, on the proof's fixed clock.
-export function windowAt(hash: string, variant: Variant = 'drawn', ask?: Ask): ReactElement {
+// value: the window at an address on the fixture's fleet, its acts' steps run at once, on the proof's fixed clock; what
+// value: it opens of the overlays is written in `seen`.
+export function windowAt(
+    hash: string,
+    variant: Variant = 'drawn',
+    ask?: Ask,
+    seen: string[] = [],
+): ReactElement {
     globalThis.history.replaceState(null, '', hash);
     const fleet = fixtureFleet({
         timer: {
@@ -45,13 +52,15 @@ export function windowAt(hash: string, variant: Variant = 'drawn', ask?: Ask): R
         variant,
     });
     return (
-        <Composed
-            {...(ask === undefined ? {} : { ask })}
-            clock={() => FIXED_NOW}
-            find={() => undefined}
-            fleet={fleet}
-            pages={[module]}
-            tabs={[]}
-        />
+        <Overlaying seen={seen}>
+            <Composed
+                {...(ask === undefined ? {} : { ask })}
+                clock={() => FIXED_NOW}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>
     );
 }

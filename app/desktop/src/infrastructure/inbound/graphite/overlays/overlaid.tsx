@@ -32,10 +32,12 @@ import { Toasts, useToasts } from './toasts.tsx';
 
 import sheet from './overlays.css?inline';
 
-const Opened = createContext<null | Overlays>(null);
+export const OverlaysGiven = createContext<null | Overlays>(null);
 
+// invariant: a page or a tab opens an overlay only through the overlays the window holds; it is never drawn outside
+// invariant: them.
 export function useOverlays(): Overlays {
-    const overlays = useContext(Opened);
+    const overlays = useContext(OverlaysGiven);
     if (overlays === null) {
         throw new Error('an overlay of the window is opened inside its overlays');
     }
@@ -229,7 +231,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
         view: around.view,
     };
     return (
-        <Opened.Provider value={overlays}>
+        <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
                 <Composed
                     ask={acting.ask}
@@ -257,6 +259,6 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
             <div aria-live="polite" className="vh-only" role="status">
                 {said}
             </div>
-        </Opened.Provider>
+        </OverlaysGiven.Provider>
     );
 }

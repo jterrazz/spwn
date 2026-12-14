@@ -22,6 +22,21 @@ describe('rules', () => {
         expect(result.html.text).toContain('aria-checked="false"');
     });
 
+    test('the upkeep sheet of the overlays opens from Change…', async () => {
+        // Given - Rules on the demo's fleet
+        const seen: string[] = [];
+        await component.render(
+            windowAt('#/overview/rules', 'drawn', undefined, seen),
+            async (visitor) => {
+                // When - the owner presses Change… beside the upkeep time
+                await visitor.click(button('Change…'));
+            },
+        );
+
+        // Then - the upkeep sheet is opened, nothing else
+        expect(seen).toStrictEqual(['upkeep']);
+    });
+
     test('unserved: draws a dash, never the fixture rules', async () => {
         // Given - Rules on a source that serves none
         const result = await component.render(
