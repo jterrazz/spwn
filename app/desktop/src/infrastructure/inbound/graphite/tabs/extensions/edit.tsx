@@ -40,7 +40,13 @@ function trapped(event: KeyboardEvent<HTMLDivElement>): void {
     }
 }
 
-function CommandLine({ command }: { readonly command: Command }): ReactElement {
+function CommandLine({
+    begin,
+    command,
+}: {
+    readonly begin: Held['begin'];
+    readonly command: Command;
+}): ReactElement {
     return (
         <div className="cmdline" style={{ marginTop: 'var(--sp1)' }}>
             <code>{'line' in command ? command.line : command.waits}</code>
@@ -50,7 +56,9 @@ function CommandLine({ command }: { readonly command: Command }): ReactElement {
                 disabled={!('line' in command)}
                 onClick={() => {
                     if ('line' in command) {
-                        void globalThis.navigator.clipboard?.writeText(command.line);
+                        begin(async () => {
+                            await globalThis.navigator.clipboard?.writeText(command.line);
+                        });
                     }
                 }}
                 type="button"
@@ -199,7 +207,7 @@ export function EditSheet({
                         </button>
                     </div>
                 )}
-                <CommandLine command={draft.command} />
+                <CommandLine begin={held.begin} command={draft.command} />
             </div>
             <div className="ft">
                 <button className="btn" onClick={close} type="button">

@@ -39,7 +39,9 @@ function Network({ here }: { readonly here: Here }): ReactElement {
                         aria-label="Copy the command"
                         className="btn sm ghost"
                         onClick={() => {
-                            void globalThis.navigator.clipboard?.writeText(line);
+                            here.held.begin(async () => {
+                                await globalThis.navigator.clipboard?.writeText(line);
+                            });
                         }}
                         type="button"
                     >
