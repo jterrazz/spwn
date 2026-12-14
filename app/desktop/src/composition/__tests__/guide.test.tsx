@@ -1,4 +1,4 @@
-import { button, component, heading } from '@jterrazz/test';
+import { button, clock, component, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../application/fleet/gateway.ts';
@@ -6,7 +6,9 @@ import type { Granted, Reached, Shell } from '../../application/gateway/shell.ts
 import { working } from '../../application/gateway/work.ts';
 import { Guide } from '../../infrastructure/inbound/graphite/pages/guide/guide.tsx';
 import type { Walked } from '../../infrastructure/inbound/graphite/pages/guide/guiding.ts';
+import { EVERY } from '../../infrastructure/outbound/engine/watched.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
+import { ANSWERED_EVERY } from '../answered.ts';
 import { guidedAt, guiding } from '../guide.ts';
 import { chosen, launched } from '../launch.ts';
 
@@ -29,12 +31,16 @@ type Stood = {
 
 // value: a macOS and an engine that stand in: the shell remembers each press that reaches it and what it keeps, a try
 // value: of Local Network finds what `found` says, and the engine keeps the name it is given and, when `own` is set,
-// value: hands a tree that carries its remedy for an account not set up, until it is asked to set it up.
+// value: answers each read of the tree with its remedy for an account not set up, until it is asked to set it up.
 function stood(found: Reached, own = false): Stood {
     const pressed: string[] = [];
     const asked: Stood['asked'] = [];
     let kept: string | undefined;
-    let granted: Granted = { login: 'not-asked', notifications: 'not-asked', 'touch-id': 'unavailable' };
+    let granted: Granted = {
+        login: 'not-asked',
+        notifications: 'not-asked',
+        'touch-id': 'unavailable',
+    };
     let remedy = own;
     const tree = (): string =>
         JSON.stringify({
@@ -59,7 +65,6 @@ function stood(found: Reached, own = false): Stood {
                 os: [],
             },
         });
-    let trees: ((line: string) => void) | undefined;
     return {
         asked,
         pressed,
@@ -102,12 +107,8 @@ function stood(found: Reached, own = false): Stood {
             if (call === 'setup.own') {
                 remedy = false;
                 heard({ kind: 'line', line: JSON.stringify({ answer: {} }) });
-                trees?.(tree());
             }
             if (call === 'navigation.read') {
-                trees = (line) => {
-                    heard({ kind: 'line', line });
-                };
                 heard({ kind: 'line', line: tree() });
             }
             return () => undefined;
@@ -120,7 +121,6 @@ function launchedOn(on: Stood) {
     const work = working(() => undefined);
     const launch = launched('release', []);
     const engine = chosen(launch, undefined, {
-        after: () => () => undefined,
         shell: on.shell,
         transport: on.transport,
         work,
@@ -190,17 +190,19 @@ describe('guide', () => {
     });
 
     test('every act of a step reaches the desktop, which hands it the shell or the engine', async () => {
-        // Given - a release whose macOS lets Local Network through
+        // Given - a release whose macOS lets Local Network through, on the window's clock
+        using scheduler = clock.run('2026-12-13T10:00:00Z');
         const on = stood('allowed');
         const { guide, read, stop, work } = launchedOn(on);
         await work.settled();
 
-        // When - each step acts: the name, a try, the pane, the login item on, then Notifications
+        // When - each step acts: the name, a try, the pane, the login item on, then Notifications, read again a second on
         const named = await guide.name('Studio');
         const reached = await guide.reach();
         await guide.pane();
         await guide.login(true);
         await guide.notify();
+        await clock.advance(ANSWERED_EVERY);
         await work.settled();
         stop();
 
@@ -217,7 +219,7 @@ describe('guide', () => {
         });
     });
 
-    test('Local Network dropped by macOS is read refused, and the login item is turned off by the same switch', async () => {
+    test('a Local Network dropped by macOS is read refused, and the login item is turned off by the same switch', async () => {
         // Given - a release whose macOS drops the try
         const on = stood('dropped');
         const { guide, read, stop, work } = launchedOn(on);
@@ -243,14 +245,16 @@ describe('guide', () => {
     });
 
     test('an account not set up for machines adds its step, whose act is the remedy of the engine with the owner yes', async () => {
-        // Given - a release whose engine hands the remedy for an account not set up
+        // Given - a release whose engine hands the remedy for an account not set up, on the window's clock
+        using scheduler = clock.run('2026-12-13T10:00:00Z');
         const on = stood('allowed', true);
         const { guide, read, stop, work } = launchedOn(on);
         await work.settled();
         const before = read.last?.machines;
 
-        // When - the step sets the account up
+        // When - the step sets the account up, and the tree is read again
         await guide.own();
+        await clock.advance(EVERY);
         await work.settled();
         stop();
 
