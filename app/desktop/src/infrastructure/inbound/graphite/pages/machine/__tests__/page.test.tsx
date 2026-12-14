@@ -1,0 +1,147 @@
+import { button, component, content, disabled, heading } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import { Composed } from '../../../shell/composed.tsx';
+import type { TabModule } from '../../../shell/modules.ts';
+import { module } from '../page.tsx';
+import { fleetOf, NOW, STAND_INS } from './fixture.tsx';
+
+function at(hash: string): void {
+    globalThis.history.replaceState(null, '', hash);
+}
+
+function machine(tabs: readonly TabModule[] = []) {
+    return (
+        <Composed
+            clock={() => NOW}
+            find={() => undefined}
+            fleet={fleetOf()}
+            pages={[module]}
+            tabs={tabs}
+        />
+    );
+}
+
+const focusedTab = (): null | string =>
+    document.activeElement instanceof HTMLElement
+        ? (document.activeElement.dataset.tab ?? null)
+        : null;
+
+describe('page', () => {
+    test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
+        // Given - development-linux, no other lot's tab registered
+        at('#/machine/development-linux/overview');
+        const result = await component.render(machine(), async (visitor) => {
+            await visitor.see(heading('development-linux'));
+            await visitor.see(content('Signed out of GitHub'));
+        });
+
+        // Then - its facts, its verbs, its one tab, its widgets in the demo's order, its last lines
+        expect(result.content.text).toMatch(
+            /Software developer's computer[\s\S]*on Mac mini[\s\S]*used by you and 3 agents/u,
+        );
+        expect(result.html.text.match(/role="tab"/gu)).toHaveLength(1);
+        expect(
+            result.html.text.match(/aria-label="(?:CPU|Memory|Disk|Accounts|Last backup)"/gu),
+        ).toStrictEqual([
+            'aria-label="CPU"',
+            'aria-label="Memory"',
+            'aria-label="Disk"',
+            'aria-label="Accounts"',
+            'aria-label="Last backup"',
+        ]);
+        expect(result.content.text).toMatch(
+            /Its history[\s\S]*Since last night[\s\S]*Opened a terminal/u,
+        );
+        expect(result.errors.text).toBe('');
+    });
+
+    test('moves between its tabs with the arrow keys, the focus kept on the tab', async () => {
+        // Given - the Mac mini with every tab later lots register, its Overview tab focused
+        at('#/machine/mac-mini/overview');
+        const seen: (null | string)[] = [];
+        await component.render(machine(STAND_INS), async (visitor) => {
+            await visitor.see(heading('Mac mini'));
+            document.querySelector<HTMLElement>('[data-tab="overview"]')?.focus();
+
+            // When - the owner presses the right arrow twice, then the left arrow
+            await visitor.press('ArrowRight');
+            await visitor.see(content('the tab of mac-mini'));
+            seen.push(focusedTab(), globalThis.location.hash);
+            await visitor.press('ArrowRight');
+            seen.push(focusedTab());
+            await visitor.press('ArrowLeft');
+            seen.push(focusedTab(), globalThis.location.hash);
+        });
+
+        // Then - each arrow opened the next tab in place and kept the keyboard on it
+        expect(seen).toStrictEqual([
+            'machinefile',
+            '#/machine/mac-mini/machinefile',
+            'machines',
+            'machinefile',
+            '#/machine/mac-mini/machinefile',
+        ]);
+    });
+
+    test('opens a tab pressed, with the count of its failing checks', async () => {
+        // Given - development-linux with the stand-in tabs
+        at('#/machine/development-linux/overview');
+        const result = await component.render(machine(STAND_INS), async (visitor) => {
+            await visitor.see(heading('development-linux'));
+            document.querySelector<HTMLElement>('[data-tab="storage"]')?.click();
+            await visitor.see(content('the tab of development-linux'));
+        });
+
+        // Then - the address is the tab's, the Machinefile counts one problem, the unset tab says so
+        expect(globalThis.location.hash).toBe('#/machine/development-linux/storage');
+        expect(result.html.text).toContain('aria-label="1 problem"');
+        expect(result.html.text).toContain('title="Not set on this machine"');
+    });
+
+    test('draws an unreachable device with no terminal and its figures unmeasured', async () => {
+        // Given - the old Mac mini
+        at('#/machine/mac-mini-old/overview');
+        const result = await component.render(machine(), async (visitor) => {
+            await visitor.see(heading('Mac mini (old)'));
+            await visitor.gone(button('Open terminal'));
+        });
+
+        // Then - its word, its last reading
+        expect(result.content.text).toContain('Unreachable');
+        expect(result.content.text).toContain('Last checked Dec 10, 10:00');
+    });
+
+    test('asks every act and opens its menu through the openers, which say they are not built yet', async () => {
+        // Given - development-linux
+        at('#/machine/development-linux/overview');
+        const result = await component.render(machine(), async (visitor) => {
+            // When - the owner presses Sign in, then the menu
+            await visitor.click(button('Sign in…'));
+            await visitor.see(
+                content('Sign development-linux in to GitHub? The confirmation is not built yet.'),
+            );
+            await visitor.click(button('More actions for development-linux'));
+            await visitor.see(content('The menu is not built yet.'));
+        });
+
+        // Then - nothing ran, and nothing was said wrong
+        expect(result.errors.text).toBe('');
+    });
+
+    test('closes a verb the stopped machine cannot take, and says a deleted machine is gone', async () => {
+        // Given - the stopped bench, then a machine that does not exist
+        at('#/machine/tmp-bench4/overview');
+        await component.render(machine(), async (visitor) => {
+            await visitor.see(disabled(button('Open terminal')));
+            await visitor.see(button('Start'));
+        });
+        at('#/machine/tmp-bench3/overview');
+        const gone = await component.render(machine(), async (visitor) => {
+            await visitor.see(heading('This machine is gone'));
+        });
+
+        // Then - the gone page says where its lines stay
+        expect(gone.content.text).toContain('It was deleted. Its journal lines stay.');
+    });
+});

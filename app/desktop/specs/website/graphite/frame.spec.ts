@@ -31,15 +31,17 @@ const FRAME_END = '⌘K';
 // value: what the shell draws in the page column while no page lot has registered one.
 const UNBUILT = ' Not built yet';
 
-// invariant: the frame says the demo's words: the built text, its unbuilt page column taken off, equals the reference's
-// invariant: text cut where the page column starts, right after the top bar's ⌘K. The `text` decided difference covers
-// invariant: the page column alone, since this holds every word before it.
+// invariant: the frame says the demo's words: the built text, its unbuilt page column taken off, starts with the
+// invariant: reference's text cut where the page column starts, right after the top bar's ⌘K, and a page drawn in the
+// invariant: column follows it. The `text` decided difference covers the page column alone, since this holds every
+// invariant: word before it; the page's own words are its lot's measure.
 function wordsFailing(state: State, engine: Engine, width: Width, built: string): string[] {
     const reference = recorded(state, engine, width).text;
     const end = reference.indexOf(FRAME_END);
     const frame = end === -1 ? reference : reference.slice(0, end + FRAME_END.length);
     const drawn = built.endsWith(UNBUILT) ? built.slice(0, -UNBUILT.length) : built;
-    return drawn === frame ? [] : [`words: reference "${frame}", built "${built}"`];
+    const framed = drawn === frame || drawn.startsWith(`${frame} `);
+    return framed ? [] : [`words: reference "${frame}", built "${built}"`];
 }
 
 const CASES = STATES.filter((state) => state.lot === 'shell').flatMap((state) =>

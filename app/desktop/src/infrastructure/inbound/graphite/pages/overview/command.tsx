@@ -1,0 +1,123 @@
+import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import { useMemo } from 'react';
+import type { ReactElement } from 'react';
+
+import type { Device, Need } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
+import { stampOf } from '../../../../../application/fleet/rules.ts';
+import { Ghost } from '../../parts/ghost.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
+import { useAct, useView } from './acting.ts';
+import { Rooms, Spawn, Summary } from './blocks.tsx';
+import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
+import type { Around } from './needs.tsx';
+import { checkedAgo, everyOne, lastCheck, served, valueOf } from './post.ts';
+
+function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
+    const named: Record<string, string> = {};
+    for (const device of devices) {
+        named[device.id] = device.name;
+        for (const machine of servedOf(device.machines) ?? []) {
+            named[machine.id] = machine.name;
+        }
+    }
+    return named;
+}
+
+function Unread({ said }: { readonly said: string }): ReactElement {
+    return (
+        <div className="row">
+            <Dot tone="bad" />
+            <span className="tx">
+                <b>{said}</b>
+            </span>
+        </div>
+    );
+}
+
+// invariant: the needs band says only what was read: bones while waiting, the engine's sentence when it could not be
+// read, then the now band, or the calm when nothing needs the owner now and nothing was just met.
+function Needs({
+    all,
+    around,
+    checked,
+    needs,
+    now,
+}: {
+    readonly all: number;
+    readonly around: Around;
+    readonly checked: string;
+    readonly needs: Read<readonly Need[]>;
+    readonly now: number;
+}): ReactElement {
+    const list = valueOf(needs);
+    const present = useMemo(() => list?.filter((one) => one.band === 'now'), [list]);
+    const gone = useGone(present);
+    if (needs.kind !== 'read') {
+        return (
+            <Section title="Needs you">
+                {needs.kind === 'unread' ? <Unread said={needs.said} /> : <div className="row" />}
+            </Section>
+        );
+    }
+    const stamp = stampOf(needs, now);
+    const nowBand = present ?? [];
+    if (nowBand.length === 0 && gone.length === 0) {
+        const later = <Later around={around} needs={needs.value} />;
+        return (
+            <section aria-label="Needs you" className="sx calm">
+                <div className="calmart">
+                    <Ghost pose="sleep" size={120} />
+                    <p className="verdict">{`All ${String(all)} in order`}</p>
+                    <span className="t3">{`Last check ${checked}`}</span>
+                </div>
+                {needs.value.some((one) => one.band !== 'now') ? (
+                    <div className="blk">{later}</div>
+                ) : null}
+            </section>
+        );
+    }
+    return (
+        <Section
+            description={stamp}
+            title={nowBand.length > 0 ? `Needs you · ${String(nowBand.length)}` : 'Needs you'}
+        >
+            {gone.map((need) => (
+                <GoneLine around={around} key={`gone-${need.id}`} need={need} />
+            ))}
+            {nowBand.map((need) => (
+                <NeedLine around={around} key={need.id} need={need} />
+            ))}
+            <Later around={around} needs={needs.value} />
+        </Section>
+    );
+}
+
+export function CommandPost(): ReactElement {
+    const { clock, fleet, open } = usePage();
+    const view = useView();
+    const act = useAct(view);
+    const needs = useRead(fleet.needs);
+    const health = served(useRead(fleet.health));
+    const rules = served(useRead(fleet.rules));
+    const journal = served(useRead(fleet.journal));
+    const now = clock();
+    const all = everyOne(view.devices);
+    const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
+    return (
+        <>
+            <PageHead title="Command post" />
+            <Needs
+                all={all}
+                around={around}
+                checked={checkedAgo(lastCheck(health), now)}
+                needs={needs}
+                now={now}
+            />
+            <Summary health={health} journal={journal} open={open} rules={rules} />
+            <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
+            <Spawn library={view.library} open={open} />
+        </>
+    );
+}
