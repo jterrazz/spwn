@@ -38,46 +38,53 @@ export function byLeaves(leafed: Names, below: Chain, key: string, own: Given): 
 // value: whether a file extends another, through any number of files between them.
 export type Extends = (file: string, other: string) => boolean;
 
-// invariant: a key read by its leaves that two files give, neither extending the other, is merged by its leaves: each
-// leaf given by one of them, or alike by both, is kept with the file that gave it; of a leaf the two give through
-// different files, the one given by a file that extends the other's is kept, as the nearest file wins a leaf, so a
-// leaf one parent inherits from a base the other parent rewrites is the rewrite. A leaf given differently by two files
-// neither of which extends the other refuses the chain by both their names and the leaf. Undefined when a document of
-// either is no map, which is then read whole.
+// invariant: a key read by its leaves that parents give is merged by its leaves, each leaf decided on its own by the
+// files that gave it, whatever file the parent's whole document is said to come from: the same file counts once, a
+// file another giver extends is left out, as the nearest file wins a leaf, so a leaf one parent inherits from a base
+// the other parent rewrites is the rewrite. Of the givers left, all must give the leaf alike, or the chain is refused
+// by two of their names and the leaf, whatever the order of the parents. Undefined when a document of any is no map,
+// which is then read whole.
 export function mergedByLeaves(
     key: string,
-    kept: readonly Given[],
+    candidates: readonly Given[],
     extending: Extends,
 ): Given | undefined {
-    const merged = new Map<string, string>();
-    const files = new Map<string, string>();
-    for (const one of kept) {
+    const givers = new Map<string, Map<string, string>>();
+    for (const one of candidates) {
         const written = keys(one.document);
         if (written === undefined) {
             return undefined;
         }
         const given = filesOf(one);
         for (const leaf of written) {
-            const file = given.get(leaf.key) ?? one.file;
-            const held = files.get(leaf.key);
-            if (held === undefined || extending(file, held)) {
-                merged.set(leaf.key, leaf.raw);
-                files.set(leaf.key, file);
-            } else if (
-                held !== file &&
-                !extending(held, file) &&
-                merged.get(leaf.key) !== leaf.raw
-            ) {
-                throw badExtends.of(
-                    `${held} and ${file} give ${key}.${leaf.key} differently, and neither extends the other`,
-                );
-            }
+            const by = givers.get(leaf.key) ?? new Map<string, string>();
+            by.set(given.get(leaf.key) ?? one.file, leaf.raw);
+            givers.set(leaf.key, by);
         }
     }
-    const [first] = kept;
-    return first === undefined
+    const merged = new Map<string, string>();
+    const files = new Map<string, string>();
+    for (const [leaf, by] of givers) {
+        const nearest = [...by].filter(
+            ([file]) => ![...by.keys()].some((other) => other !== file && extending(other, file)),
+        );
+        const [first, ...rest] = nearest;
+        if (first === undefined) {
+            continue;
+        }
+        const other = rest.find(([, raw]) => raw !== first[1]);
+        if (other !== undefined) {
+            throw badExtends.of(
+                `${first[0]} and ${other[0]} give ${key}.${leaf} differently, and neither extends the other`,
+            );
+        }
+        merged.set(leaf, first[1]);
+        files.set(leaf, first[0]);
+    }
+    const [head] = candidates;
+    return head === undefined
         ? undefined
-        : { document: marshalMap(merged), file: first.file, leaves: files };
+        : { document: marshalMap(merged), file: head.file, leaves: files };
 }
 
 // invariant: a key two files give, neither extending the other, is given alike by both, or the chain is refused by

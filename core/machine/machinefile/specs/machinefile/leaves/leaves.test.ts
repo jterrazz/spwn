@@ -137,4 +137,139 @@ describe('leaves', () => {
             [0, 'image.yaml'],
         ]);
     });
+
+    // invariant: a parent merged by its leaves from several files keeps each leaf's file, so a leaf a sibling's base
+    // gives is never taken for the merged parent's whole, and the order of `extends` changes nothing.
+    test('a leaf a three-level parent merged from two files gives is kept whatever the order of extends', async () => {
+        // Given - two layers each writing a leaf, a vm layer over one, a role over both, and both orders over it
+        const project = await projectOf({
+            'layer-base.yaml': 'policy: { prefer: [a] }\n',
+            'layer-ubuntu.yaml': 'policy: { deny: [d] }\n',
+            'layer-vm.yaml': 'extends: layer-base.yaml\n',
+            'keep-linux-dev.yaml': 'extends: [layer-vm.yaml, layer-ubuntu.yaml]\n',
+            'base-first.yaml': 'extends: [layer-base.yaml, keep-linux-dev.yaml]\n',
+            'keep-first.yaml': 'extends: [keep-linux-dev.yaml, layer-base.yaml]\n',
+        });
+        const policy = byLeaf(
+            defineKey({
+                name: 'policy',
+                plan: async () => await Promise.resolve([]),
+                wanted: wire.any(),
+            }),
+        );
+        const machine = machineOf('dev', compose(project.files, [policy], undefined));
+        const reading = declared(project.files, async () => await Promise.resolve(machine));
+
+        // When - `policy` is read and its deny leaf explained on each order
+        const seen = [];
+        for (const file of ['base-first.yaml', 'keep-first.yaml']) {
+            await remember(background(), machine, follows, { file });
+            const [, merged] = await reading(background(), 'dev', 'policy', true);
+            const [exit, answered] = await machine.command(
+                'machinefile',
+                'explain',
+                '--on',
+                'dev',
+                'policy.deny',
+                '--file',
+                file,
+            );
+            seen.push([merged, exit, /"from":"(?<from>[^"]*)"/u.exec(answered)?.groups?.from]);
+        }
+
+        // Then - both orders keep both leaves, and the deny leaf is the image layer's
+        expect(seen).toStrictEqual([
+            ['{"deny":["d"],"prefer":["a"]}', 0, 'layer-ubuntu.yaml'],
+            ['{"deny":["d"],"prefer":["a"]}', 0, 'layer-ubuntu.yaml'],
+        ]);
+    });
+
+    // invariant: a parent merged from two files beside a parent that extends one of them keeps the other file's leaf,
+    // and the leaf the extending parent rewrites is the rewrite.
+    test('a parent merged from two files keeps its other leaf beside a parent rewriting one of them', async () => {
+        // Given - two files each writing a leaf, a parent over both, a rewriter of the first, a role over the two
+        const project = await projectOf({
+            'a.yaml': 'policy: { order: [a] }\n',
+            'b.yaml': 'policy: { denied: [b] }\n',
+            'merged.yaml': 'extends: [a.yaml, b.yaml]\n',
+            'rewrite.yaml': 'extends: a.yaml\npolicy: { order: [p] }\n',
+            'role.yaml': 'extends: [merged.yaml, rewrite.yaml]\n',
+        });
+        const policy = byLeaf(
+            defineKey({
+                name: 'policy',
+                plan: async () => await Promise.resolve([]),
+                wanted: wire.any(),
+            }),
+        );
+        const machine = machineOf('dev', compose(project.files, [policy], undefined));
+        await remember(background(), machine, follows, { file: 'role.yaml' });
+        const reading = declared(project.files, async () => await Promise.resolve(machine));
+
+        // When - `policy` is read by its leaves on the role, and each leaf is explained
+        const [, merged] = await reading(background(), 'dev', 'policy', true);
+        const told = [];
+        for (const leaf of ['policy.order', 'policy.denied']) {
+            const [exit, answered] = await machine.command(
+                'machinefile',
+                'explain',
+                '--on',
+                'dev',
+                leaf,
+                '--file',
+                'role.yaml',
+            );
+            told.push([exit, /"from":"(?<from>[^"]*)"/u.exec(answered)?.groups?.from]);
+        }
+
+        // Then - the second file's leaf is kept, and the first file's leaf is the rewrite
+        expect(merged).toBe('{"denied":["b"],"order":["p"]}');
+        expect(told).toStrictEqual([
+            [0, 'rewrite.yaml'],
+            [0, 'b.yaml'],
+        ]);
+    });
+
+    // invariant: a leaf is judged once every parent's givers of it are known: a giver another one extends is left out
+    // first, so whether the chain passes or refuses never hangs on the order of the parents.
+    test('a leaf given by a base, a file over it and an unrelated file alike with the latter is read the same in every order', async () => {
+        // Given - a base, a file over it and an unrelated one giving another value alike, a third value, two orders
+        const project = await projectOf({
+            'x.yaml': 'policy: { order: [a] }\n',
+            'z.yaml': 'extends: x.yaml\npolicy: { order: [b] }\n',
+            'y.yaml': 'policy: { order: [b] }\n',
+            'w.yaml': 'policy: { order: [w] }\n',
+            'unrelated-first.yaml': 'extends: [y.yaml, x.yaml, z.yaml]\n',
+            'base-first.yaml': 'extends: [x.yaml, z.yaml, y.yaml]\n',
+            'clash-first.yaml': 'extends: [w.yaml, x.yaml, z.yaml]\n',
+            'clash-last.yaml': 'extends: [x.yaml, z.yaml, w.yaml]\n',
+        });
+        const machine = machineOf('dev', compose(project.files, [], undefined));
+        const reading = declared(project.files, async () => await Promise.resolve(machine));
+
+        // When - each role is read by its leaves
+        const seen = [];
+        for (const file of [
+            'unrelated-first.yaml',
+            'base-first.yaml',
+            'clash-first.yaml',
+            'clash-last.yaml',
+        ]) {
+            await remember(background(), machine, follows, { file });
+            seen.push(
+                await reading(background(), 'dev', 'policy', true).then(
+                    ([, merged]) => merged,
+                    (error: unknown) => fails(error),
+                ),
+            );
+        }
+
+        // Then - the alike pair passes in both orders, and the third value refuses in both
+        expect(seen).toStrictEqual([
+            '{"order":["b"]}',
+            '{"order":["b"]}',
+            'machinefile.bad-extends: w.yaml and z.yaml give policy.order differently, and neither extends the other',
+            'machinefile.bad-extends: z.yaml and w.yaml give policy.order differently, and neither extends the other',
+        ]);
+    });
 });

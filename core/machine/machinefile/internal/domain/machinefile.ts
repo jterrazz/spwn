@@ -164,11 +164,17 @@ class Resolver {
         return given;
     }
 
-    // invariant: of what parents give a key, what a file below another one gives is left out, the same file's counts
-    // once, and what is left gives it alike or is refused; a key read by its leaves is merged by them instead.
+    // invariant: a key read by its leaves is merged by them from every candidate, each leaf judged by the file that
+    // gave it, never by the file a candidate's whole document is said to come from. Any other key, or one whose
+    // document is no map: of what parents give it, what a file below another one gives is left out, the same file's
+    // counts once, and what is left gives it alike or is refused.
     #merged(key: string, candidates: readonly Given[]): Given {
         const over = (file: string, other: string): boolean =>
             (this.#below.get(file) ?? []).includes(other);
+        const leafed = this.#leafed.has(key) ? mergedByLeaves(key, candidates, over) : undefined;
+        if (leafed !== undefined) {
+            return leafed;
+        }
         const kept: Given[] = [];
         for (const one of candidates) {
             const lower = candidates.some((other) => over(other.file, one.file));
@@ -176,10 +182,7 @@ class Resolver {
                 kept.push(one);
             }
         }
-        return (
-            (this.#leafed.has(key) ? mergedByLeaves(key, kept, over) : undefined) ??
-            alike(key, kept)
-        );
+        return alike(key, kept);
     }
 }
 
