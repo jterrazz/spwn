@@ -1,0 +1,30 @@
+kind: machinefile
+summary: "A bookkeeper's computer: the books and the bank in a browser, receipts read by OCR, spreadsheets that recalculate, and the skills that reconcile and close; payments and filings stay with a person."
+tags: [finance, accounting, encrypted, web-apps]
+vm:
+    image:
+        from: '@spwn/ubuntu-24.04'
+    resources: { cpus: 2, memory: 4G, disk: 40G }
+packs:
+    - '@spwn/agent-base'
+plugins:
+    - '@spwn/agent-browser'
+    - '@spwn/uv'
+    - '@spwn/libreoffice'
+    - '@spwn/poppler'
+    - '@spwn/tesseract'
+    - '@spwn/bookkeeper-skills'
+    - '@spwn/office-skills'
+    - '@spwn/clock-synced'
+    - '@spwn/disk-encrypted'
+settings:
+    admin: locked
+checks:
+    disk-encrypted: 'on'
+    clock-synced: 'on'
+    browser-ready: ok
+    disk-used: under-80
+accounts:
+    accounting: sign-in
+    bank: sign-in
+    claude: { grant: 'vault:claude-token' }

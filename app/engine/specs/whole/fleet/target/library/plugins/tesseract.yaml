@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Tesseract, the OCR engine that reads a scanned receipt.'
+provides:
+    - tesseract
+app:
+    from:
+        apt: tesseract-ocr
+        brew: tesseract

@@ -51,6 +51,9 @@ class Generator {
             case 'list': {
                 return this.list(shape);
             }
+            case 'map': {
+                return this.map(shape);
+            }
             case 'object': {
                 return this.object(shape);
             }
@@ -58,6 +61,21 @@ class Generator {
                 throw new TypeError(`schema: no document is generated of the form ${shape.form}`);
             }
         }
+    }
+
+    map(shape: Shape): Node {
+        const n = new Node(mapping, 0, 0);
+        const patterns = shape.limits.map((one) => one.pattern).filter((one) => one !== '');
+        const count = this.intN(3);
+        const start = this.intN(8);
+        for (let i = 0; i < count && shape.of !== null; i++) {
+            const key = fitting(patterns, start + i);
+            if (!n.keys.some((one) => one.text === key)) {
+                n.keys.push(word(key));
+                n.items.push(this.node(shape.of, start + i));
+            }
+        }
+        return n;
     }
 
     list(shape: Shape): Node {

@@ -1,0 +1,6 @@
+kind: plugin
+summary: "GitHub's own MCP server, reached remotely and signed in by the machine's GitHub account, given to each agent of the machine."
+mcp:
+    from: mcp.json
+    accounts:
+        GITHUB_PERSONAL_ACCESS_TOKEN: github

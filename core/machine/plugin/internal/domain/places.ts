@@ -1,3 +1,4 @@
+import { sourceOf } from '../../../../plugin/contents.ts';
 import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { probes } from './probes.ts';
 import { fromSaid, misesName } from './tools.ts';
@@ -160,13 +161,35 @@ function files(manifest: Manifest): readonly string[] {
 }
 
 function skills(manifest: Manifest): readonly string[] {
-    return (manifest.skills ?? []).flatMap((skill) =>
-        skill.from === undefined || repository(skill.from.repo)
-            ? []
-            : [
-                  `its skill ${skill.name} is taken from ${quoted(skill.from.repo)}, which is no repository: write it as \`owner/name\`, neither of them \`.\` or \`..\``,
-              ],
-    );
+    return (manifest.skills ?? []).flatMap((skill) => {
+        const from = sourceOf(skill);
+        if (from === undefined) {
+            return [];
+        }
+        return [
+            ...(repository(from.repo)
+                ? []
+                : [
+                      `its skill ${skill.name} is taken from ${quoted(from.repo)}, which is no repository: write it as \`owner/name\`, neither of them \`.\` or \`..\``,
+                  ]),
+            ...(from.path.split('/').some(climbs)
+                ? [
+                      `its skill ${skill.name} is taken from the folder ${quoted(from.path)}, which climbs: a folder of the repository is named from its root, with no \`.\` or \`..\``,
+                  ]
+                : []),
+        ];
+    });
+}
+
+// invariant: the servers' file is taken from the store's folder of files, by a path relative to it that climbs
+// nowhere, as a setting's file is.
+function serversFile(manifest: Manifest): readonly string[] {
+    const from = manifest.mcp?.from;
+    return from === undefined || insideStore(from)
+        ? []
+        : [
+              `its MCP servers' file is taken from ${quoted(from)}, which is no path inside the store's folder: a file is taken by a path relative to it that climbs nowhere`,
+          ];
 }
 
 function scriptSaid(script: Scripted): readonly string[] {
@@ -244,6 +267,7 @@ export function unreached(manifest: Manifest): readonly string[] {
     return [
         ...files(manifest),
         ...skills(manifest),
+        ...serversFile(manifest),
         ...scripts(manifest),
         ...managed(manifest),
         ...probes(manifest),

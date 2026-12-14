@@ -1,11 +1,13 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
+import { serversOf } from '../../../../../plugin/servers.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
+import { unreachedServers } from '../../domain/served.ts';
 import { quoted } from '../../domain/written.ts';
 
 // value: a plugin's file of the Library by its name, as the program hands it: its bytes, and whether a source holds
@@ -48,6 +50,33 @@ async function taken(
     return [held, said];
 }
 
+// value: the manifest with the servers its `mcpServers` file gives, and that file's bytes, which the plugin's digest
+// holds; the sentences that refuse it otherwise: a file the store does not give, or one `serversOf` refuses.
+async function served(
+    context: Context,
+    kept: Kept | undefined,
+    name: string,
+    manifest: Manifest,
+): Promise<readonly [manifest: Manifest, file: Uint8Array | undefined, said: readonly string[]]> {
+    const { mcp } = manifest;
+    if (mcp === undefined) {
+        return [manifest, undefined, []];
+    }
+    const bytes = await kept?.(context, name, mcp.from).catch(() => undefined);
+    if (bytes === undefined) {
+        return [
+            manifest,
+            undefined,
+            [
+                `its MCP servers' file ${quoted(mcp.from)} is not read from the store's folder, so what it puts on a machine cannot be consented to`,
+            ],
+        ];
+    }
+    const [servers, said] = serversOf(bytes, mcp);
+    const placed = said.length > 0 ? said : unreachedServers(servers);
+    return [{ ...manifest, servers }, bytes, placed];
+}
+
 // invariant: a pack's file is read through the one description of a pack: one that does not fit it, a setting or a
 // pack named in it included, is refused whole, every sentence of its refusal said.
 function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
@@ -62,7 +91,8 @@ function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
 // refused, every sentence of its refusal said, and never read in part. One that fits and names a place no plugin may
 // reach is refused the same way, every place said, before anything of it is written, fetched or run; and so is one
 // that takes a file the store does not give, or any file when no reader of the store is handed, since the owner
-// consents to bytes that were read. A file is read from the store only by a path the places allow.
+// consents to bytes that were read; the servers' file is one of them, summed after the settings' files. A file is read
+// from the store only by a path the places allow.
 export function files(
     read: Read | undefined,
     names: Names | undefined,
@@ -93,11 +123,15 @@ export function files(
             if (said.length > 0 || manifest === undefined) {
                 throw unfit.of(`${name}: ${said.join('; ')}`);
             }
+            const [given, file, refused] = await served(context, kept, name, manifest);
+            if (refused.length > 0) {
+                throw unfit.of(`${name}: ${refused.join('; ')}`);
+            }
             const [held, unread] = await taken(context, kept, name, manifest);
             if (unread.length > 0) {
                 throw unfit.of(`${name}: ${unread.join('; ')}`);
             }
-            return [manifest, true, source(raw, held)];
+            return [given, true, source(raw, file === undefined ? held : [...held, file])];
         },
         plugins: async (context) => (names === undefined ? [] : await names(context)),
     };

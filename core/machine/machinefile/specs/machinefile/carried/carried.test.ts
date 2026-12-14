@@ -8,7 +8,7 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
-import { applied, applies, plan, record } from '../../../contract/documents.ts';
+import { applied, applies, diff, plan, record } from '../../../contract/documents.ts';
 import { Carrier } from '../__setup__/carrier.ts';
 import {
     eachWord,
@@ -102,6 +102,47 @@ describe('carried', () => {
             undefined,
             [{ key: 'carried', says: 'his file wins' }],
             true,
+        ]);
+    });
+
+    // invariant: what a key's plan says with no step rides on its row of the diff, whatever the row's state, and never
+    // makes a row changed: a key that plans nothing and says something is present, and says it.
+    test('what a carried key says with no step rides on its row of the diff, and leaves it present', async () => {
+        // Given - a key that plans no step and says one thing, and one that plans a step and says it too
+        const idle = new Carrier();
+        idle.notices = ['his file wins'];
+        const busy = new Carrier();
+        busy.notices = ['his file wins'];
+        const [none, one] = [
+            await projectOf({ Machinefile: 'carried: []\n' }),
+            await projectOf({ Machinefile: 'carried: [hello]\n' }),
+        ];
+        const still = machineOf('dev', compose(none.files, [idle.key()], new Held().port));
+        const moving = machineOf('dev', compose(one.files, [busy.key()], new Held().port));
+
+        // When - each machine is compared with its file
+        const [, quietly] = await still.command(
+            'machinefile',
+            'diff',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
+        const [, busily] = await moving.command(
+            'machinefile',
+            'diff',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
+
+        // Then - both rows carry the notice; the one that plans nothing stays present
+        const rows = [strict(quietly, diff).rows, strict(busily, diff).rows].map((each) =>
+            each.map((row) => [row.key, row.state, row.notices]),
+        );
+        expect(rows).toStrictEqual([
+            [['carried', 'present', ['his file wins']]],
+            [['carried', 'changed', ['his file wins']]],
         ]);
     });
 
