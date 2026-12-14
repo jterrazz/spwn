@@ -80,7 +80,8 @@ function LineFacts({
     }
 }
 
-// value: the ring line: what the checks found, then Check now and, on a machine, Change….
+// value: the ring line: what the checks found, then Check now and, on a machine, Change…, which opens the Machinefile
+// value: change sheet: machinefile.follow is never asked before a Machinefile is picked there.
 export function RingLine({
     pressed,
     seen,
@@ -89,7 +90,6 @@ export function RingLine({
     readonly seen: Seen;
 }): ReactElement {
     const check: Call = { inputs: { machine: seen.machine }, name: 'checks.run' };
-    const change: Call = { inputs: { machine: seen.machine }, name: 'machinefile.follow' };
     return (
         <div className="mfline">
             <LineFacts kept={seen.kept} line={seen.line} />
@@ -104,9 +104,15 @@ export function RingLine({
                     </Act>
                 )}
                 {seen.change ? (
-                    <Act call={change} className="btn sm" pressed={pressed}>
+                    <button
+                        className="btn sm"
+                        onClick={(event) => {
+                            pressed.change(event.currentTarget);
+                        }}
+                        type="button"
+                    >
                         Change…
-                    </Act>
+                    </button>
                 ) : null}
             </div>
         </div>

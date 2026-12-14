@@ -15,15 +15,11 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { working } from '../../../../../application/gateway/work.ts';
-import type { Work } from '../../../../../application/gateway/work.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { useAsk } from '../../shell/ask.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import type { Announce } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
-import type { Announce } from '../../shell/navigation.tsx';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { MachinefileBody } from './body.tsx';
 import { saying, useOpeners } from './openers.tsx';
 import type { Openers } from './openers.tsx';
@@ -101,16 +97,6 @@ async function asked({ announce, ask, fleet }: Asking, call: Call, view: View): 
     }
 }
 
-function useWork(announce: Announce): Work {
-    return useMemo(
-        () =>
-            working((error) => {
-                announce(error instanceof Error ? error.message : 'The act could not run.');
-            }),
-        [announce],
-    );
-}
-
 type Pressing = {
     readonly act: (call: Call) => void;
     readonly chosen: Readonly<Record<string, boolean>>;
@@ -128,6 +114,9 @@ function pressedOf(pressing: Pressing): Pressed {
     return {
         act: pressing.act,
         built: (call) => fleet.built(call.name),
+        change: (opener) => {
+            openers.change(machine, opener);
+        },
         edit: (verb, opener) => {
             openers.edit({ extension: verb.extension, level: verb.level }, opener);
         },
@@ -151,12 +140,8 @@ function pressedOf(pressing: Pressing): Pressed {
 // invariant: machinefile.list is asked once each time the tab opens (17 s measured) and never polled; the tab draws
 // "Checking…" until it answers.
 function MachinefileTab({ machine }: { readonly machine: string }): ReactElement {
-    const { clock, fleet } = useFleet();
-    const ask = useAsk();
-    const announce = useAnnounce();
-    const { open } = useNavigation();
+    const { announce, ask, begin, clock, fleet, open } = usePage();
     const openers = useOpeners(useMemo(() => saying(announce), [announce]));
-    const work = useWork(announce);
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
     const machinefile = useRead<MachineMachinefile>(listed);
     const reads = useReads(fleet);
@@ -171,7 +156,7 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
         usual: fleet.usual,
     };
     const act = (call: Call): void => {
-        work.begin(async () => {
+        begin(async () => {
             await asked({ announce, ask, fleet }, call, view);
         });
     };

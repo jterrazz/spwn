@@ -6,10 +6,10 @@ import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { MachineMachinefile } from '../../../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
+import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
-import { Asked } from '../../../shell/ask.tsx';
-import { FleetOf } from '../../../shell/fleeted.tsx';
-import { Navigated } from '../../../shell/navigation.tsx';
+import { PageGiven } from '../../../shell/context.tsx';
+import type { PageContext } from '../../../shell/context.tsx';
 import { Opened } from '../openers.tsx';
 import type { Openers } from '../openers.tsx';
 import { module } from '../tab.tsx';
@@ -19,46 +19,55 @@ const silent: Follow<MachineMachinefile> = () => () => undefined;
 
 type Drawn = {
     readonly asked: Act[];
+    readonly changes: string[];
     readonly opened: Route[];
+    readonly said: string[];
     readonly whys: string[];
 };
 
 function drawn(
     machine: string,
     fleet: Fleet = fixture(),
+    opened = true,
 ): { readonly page: ReactElement; readonly seen: Drawn } {
-    const seen: Drawn = { asked: [], opened: [], whys: [] };
+    const seen: Drawn = { asked: [], changes: [], opened: [], said: [], whys: [] };
     const ask: Ask = async (act) => {
         seen.asked.push(act);
         await Promise.resolve();
         return;
     };
     const openers: Openers = {
+        change: (to) => {
+            seen.changes.push(to);
+        },
         edit: () => undefined,
         why: (why) => {
             seen.whys.push(`${why.machine}:${why.setting}:${why.extension ?? 'machinefile'}`);
         },
     };
     const route: Route = { machine, page: 'machine', tab: 'machinefile' };
+    const given: PageContext = {
+        announce: (said) => {
+            seen.said.push(said);
+        },
+        ask,
+        begin: working((error) => {
+            seen.said.push(String(error));
+        }).begin,
+        clock: () => NOW,
+        filter: () => undefined,
+        fleet,
+        open: (to) => {
+            seen.opened.push(to);
+        },
+        route,
+        tabs: [],
+    };
+    const tab = <module.Tab machine={machine} />;
     const page = (
-        <FleetOf.Provider value={{ clock: () => NOW, fleet }}>
-            <Asked.Provider value={ask}>
-                <Navigated.Provider
-                    value={{
-                        filter: () => undefined,
-                        open: (to) => {
-                            seen.opened.push(to);
-                        },
-                        route,
-                        tabs: [],
-                    }}
-                >
-                    <Opened.Provider value={openers}>
-                        <module.Tab machine={machine} />
-                    </Opened.Provider>
-                </Navigated.Provider>
-            </Asked.Provider>
-        </FleetOf.Provider>
+        <PageGiven.Provider value={given}>
+            {opened ? <Opened.Provider value={openers}>{tab}</Opened.Provider> : tab}
+        </PageGiven.Provider>
     );
     return { page, seen };
 }
@@ -145,6 +154,24 @@ describe('tab', () => {
 
         // Then - the opener is told which setting and where it comes from
         expect(seen.whys).toStrictEqual(['mac-mini:awake:awake', 'mac-mini:diskfree:machinefile']);
+    });
+
+    test('Change… opens the Machinefile change sheet and never asks machinefile.follow without a Machinefile', async () => {
+        // Given - the Mac mini's tab, with the change sheet, then without it
+        const handed = drawn('mac-mini');
+        const alone = drawn('mac-mini', fixture(), false);
+        await component.render(handed.page, async (visitor) => {
+            // When - the owner presses Change… on each
+            await visitor.click(button('Change…'));
+        });
+        await component.render(alone.page, async (visitor) => {
+            await visitor.click(button('Change…'));
+        });
+
+        // Then - the sheet is opened on the machine, the fallback says it is not built, and nothing is asked
+        expect(handed.seen.changes).toStrictEqual(['mac-mini']);
+        expect(alone.seen.said).toStrictEqual(['Changing the Machinefile is not built yet.']);
+        expect([...handed.seen.asked, ...alone.seen.asked]).toStrictEqual([]);
     });
 
     test('the technical detail shows the file and opens its Machinefile', async () => {

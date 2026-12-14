@@ -6,6 +6,7 @@ import type { Setting, Verb } from './seen.ts';
 export type Pressed = {
     readonly act: (call: Call) => void;
     readonly built: (call: Call) => boolean;
+    readonly change: (opener: HTMLElement) => void;
     readonly edit: (verb: Extract<Verb, { kind: 'edit' }>, opener: HTMLElement) => void;
     readonly go: (route: string) => void;
     readonly pick: (name: string, apply: boolean) => void;
