@@ -1,0 +1,56 @@
+.swt {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: var(--r-pill);
+    background: var(--s3);
+    flex: none;
+    transition: background-color 0.15s;
+}
+.swt::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--t3);
+    transition:
+        transform 0.34s var(--spring),
+        background-color 0.15s;
+}
+.swt[aria-checked='true'] {
+    background: var(--acc);
+}
+.swt[aria-checked='true']::after {
+    transform: translateX(16px);
+    background: var(--onacc);
+}
+.setrow {
+    display: flex;
+    align-items: center;
+    gap: var(--sp3);
+    min-height: var(--row2);
+    padding: var(--sp2) var(--sp4);
+    box-shadow: inset 0 1px var(--hair);
+}
+.setrow:first-child {
+    box-shadow: none;
+}
+.setrow .tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.setrow .tx b {
+    font-weight: 500;
+}
+.setrow .tx span {
+    color: var(--t3);
+}
+.swt[data-unbuilt] {
+    opacity: 0.4;
+    cursor: default;
+}
