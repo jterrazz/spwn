@@ -166,15 +166,18 @@ describe('shell', () => {
         expect(find).toHaveBeenCalledTimes(2);
     });
 
-    test('a route no page draws yet says it is not built yet', async () => {
-        // Given - the Journal, which no page draws
+    test('a route no page draws says there is no such place, and leads to the Command post', async () => {
+        // Given - the Journal, which no page of this window draws
         at('#/journal');
         const result = await component.render(shell(), async (visitor) => {
-            await visitor.see(content('Not built yet'));
+            await visitor.see(content('Go to the Command post'));
         });
 
-        // Then - the breadcrumb still names the place
+        // Then - the breadcrumb still names the place, and the way back is the Command post
         expect(result.html.text).toContain('<b>Journal</b>');
+        expect(result.html.text).toContain(
+            'No such place. <a href="#/overview">Go to the Command post</a>',
+        );
     });
 
     test('shows a running operation as a chip on other pages, never on its own machine', async () => {

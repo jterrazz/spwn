@@ -133,7 +133,7 @@ describe('page', () => {
             (one) => ({
                 mixed: one[0].includes('aria-checked="mixed"'),
                 disabled: one[0].includes('aria-disabled="true"'),
-                unmeasured: one[0].includes('data-unmeasured') && !one[0].includes('data-unbuilt'),
+                unmeasured: one[0].includes('data-unmeasured'),
             }),
         );
         expect(switches).toStrictEqual(
