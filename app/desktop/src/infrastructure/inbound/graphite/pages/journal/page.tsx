@@ -270,7 +270,9 @@ function Page({ route }: { readonly route: Route }): ReactElement {
     const known = knownOf(devices);
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-journal" precedence="medium">
+                {sheet}
+            </style>
             {entries === undefined ? (
                 <Unserved read={journal} />
             ) : (

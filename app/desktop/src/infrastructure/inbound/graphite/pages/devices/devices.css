@@ -81,3 +81,13 @@
     color: var(--t3);
     flex: none;
 }
+@media (max-width: 720px) {
+    header.ph {
+        flex-wrap: wrap;
+    }
+    header.ph .acts {
+        margin-left: 0;
+        justify-content: flex-start;
+        width: 100%;
+    }
+}

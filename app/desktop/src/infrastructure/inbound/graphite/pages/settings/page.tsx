@@ -126,7 +126,9 @@ function Page(): ReactElement {
     const switches = useSwitches(shell, announce);
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-settings" precedence="medium">
+                {sheet}
+            </style>
             <PageHead title="Settings" />
             <Section title={app}>
                 {SWITCHES.map(([title, detail], at) => (

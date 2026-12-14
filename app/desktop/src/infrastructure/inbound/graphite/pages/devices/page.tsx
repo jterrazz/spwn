@@ -184,7 +184,9 @@ function Page(): ReactElement {
     const add = useAdd(listed, running);
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-devices" precedence="medium">
+                {sheet}
+            </style>
             <PageHead
                 actions={
                     <Button icon={<Icon name="plus" />} press={add} weight="primary">
