@@ -1,20 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Act } from '../../../../../application/fleet/acts.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
-import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { useAsk } from '../../shell/ask.tsx';
 import { useFleet } from '../../shell/fleeted.tsx';
 import { useAnnounce } from '../../shell/navigation.tsx';
-
-// value: one read followed for as long as the part that draws it is drawn: waiting until its first answer.
-export function useRead<T>(follow: Follow<T>): Read<T> {
-    const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
-    useEffect(() => follow(setRead), [follow]);
-    return read;
-}
 
 export function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
