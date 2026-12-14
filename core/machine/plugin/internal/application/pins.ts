@@ -6,18 +6,9 @@ import { itemIn, itemName } from '../domain/item.ts';
 import { plain } from '../domain/tools.ts';
 import type { Policies } from './resolving.ts';
 
-// value: the key of a Machinefile that says the chain's policy over managers (ADR-030), the two keys it replaced,
-// refused with the words of the new one, and the key of its accounts.
+// value: the key of a Machinefile that says the chain's policy over managers (ADR-030), and the key of its accounts.
 export const managersKey = 'managers';
-export const retiredPolicy: readonly string[] = ['prefer', 'deny'];
 export const accountsKey = 'accounts';
-
-// value: the refusal of a key of the policy ADR-030 moved under `managers`, by the words of the key to write instead.
-export function retiredRefusal(name: string): Error {
-    return new Error(
-        `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`,
-    );
-}
 
 // value: every manager a file may name in its policy: the nine ADR-021 names, those this build compiles a provider
 // for and those it does not yet, so a file written for the managers to come reads now, and a manager it names that

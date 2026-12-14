@@ -1,5 +1,3 @@
-api: 39
-
 face core/extension/index.ts
     Action  core/kernel/confirmation/confirmation.ts
     Adapted  core/extension/adapter.ts

@@ -98,13 +98,5 @@ export function keys(described: Described): string {
     const root = described.describe();
     page += `A file opens with \`kind: ${described.named()}\`, and carries no number: one shape is read, and a file that does not fit is refused with its line, its column and what to change.\n`;
     section(root, `The keys of ${root.noun}`);
-    const gone = described.gone();
-    if (gone.length > 0) {
-        page +=
-            '\n### The keys that are gone\n\nEach is refused with these words, and nothing under it is read.\n\n';
-        for (const hint of gone) {
-            page += `- \`${hint.path}\`: ${hint.says}.\n`;
-        }
-    }
     return page;
 }

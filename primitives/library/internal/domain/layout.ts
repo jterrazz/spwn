@@ -1,7 +1,6 @@
 import { plain } from '@spwn/core/kernel/schema/schema';
 import type { Plain } from '@spwn/core/kernel/schema/schema';
 
-import { retired } from './kind.ts';
 import type { Kind } from './kind.ts';
 import { named } from './name.ts';
 
@@ -71,11 +70,8 @@ export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
     const says: string[] = [];
     const kept = document.get('kind');
     const written = typeof kept === 'string' ? kept : '';
-    const retiredAs = retired.get(written);
     if (written === '') {
         says.push(`it has no \`kind\`: a file of ${kind.folder} opens with \`kind: ${kind.word}\``);
-    } else if (retiredAs !== undefined) {
-        says.push(`\`kind: ${written}\` is no kind now: ${retiredAs}`);
     } else if (written !== kind.word) {
         says.push(
             `it says \`kind: ${written}\`, and a file of ${kind.folder} says \`kind: ${kind.word}\``,
@@ -90,9 +86,6 @@ export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
         says.push(
             '`format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
         );
-    }
-    if (document.has('kits')) {
-        says.push('`kits` is no key now: a kit is a plugin pack, so write `packs`');
     }
     for (const reference of references(raw)) {
         try {

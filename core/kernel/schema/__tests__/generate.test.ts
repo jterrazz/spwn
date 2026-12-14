@@ -61,7 +61,6 @@ const pot = new Document({
 // value: a document that reads with one description and says it has another: what a derivation that lies looks like.
 const lying: Described = {
     describe: () => recipes.describe(),
-    gone: () => [],
     judge: (file, raw) => lax.judge(file, raw),
     named: () => recipes.named(),
     page: () => recipes.page(),

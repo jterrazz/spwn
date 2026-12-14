@@ -18,7 +18,6 @@ import type { App, Manager } from './app.ts';
 import { mcp, service, setting, skill } from './contents.ts';
 import type { Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
-import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
@@ -163,7 +162,6 @@ function described(): Document<Manifest> {
     return new Document({
         address: 'docs/reference/plugin-manifest.md',
         kind: 'plugin',
-        retired,
         root: plugin,
         sentences,
     });

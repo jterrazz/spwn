@@ -5,7 +5,7 @@ import type { Property } from './properties.ts';
 import type { Reading } from './reading.ts';
 import type { Refusals } from './refusals.ts';
 import { always, fallback, fielded, joined, shaped } from './shape.ts';
-import type { Across, Choice, Field, Hint, oneOf, Presence, Shape, sometimes } from './shape.ts';
+import type { Across, Choice, Field, oneOf, Presence, Shape, sometimes } from './shape.ts';
 import { missing, reads, typeOf } from './types.ts';
 import type { Bound, Read, Type } from './types.ts';
 import { nearest, subject, wrong } from './wording.ts';
@@ -141,23 +141,12 @@ function strangers(site: Site, noun: string, known: readonly string[]): void {
         if (known.includes(key.text)) {
             continue;
         }
-        const gone = joined(path, key.text).replaceAll(/\[\d+\]/gu, '');
-        const hint = r.retired.find((one) => one.path === gone);
-        if (hint === undefined) {
-            r.refused(
-                key,
-                new Fault({ path, rule: 'unknown-key' }),
-                `\`${joined(path, key.text)}\` is no key of ${noun}`,
-                nearest(key.text, known),
-            );
-        } else {
-            r.refuse(
-                key,
-                '',
-                `retired.${gone}`,
-                `\`${joined(path, key.text)}\` is no key of ${noun} now: ${hint.says}`,
-            );
-        }
+        r.refused(
+            key,
+            new Fault({ path, rule: 'unknown-key' }),
+            `\`${joined(path, key.text)}\` is no key of ${noun}`,
+            nearest(key.text, known),
+        );
     }
 }
 
@@ -220,7 +209,6 @@ export function object<const F extends Fields>(
 // value: a document as the tools that derive from it see it, whatever value it reads.
 export type Described = {
     readonly describe: () => Shape;
-    readonly gone: () => readonly Hint[];
     readonly judge: (file: string, raw: string | Uint8Array) => readonly [Node | null, Refusals];
     readonly named: () => string;
     readonly page: () => string;

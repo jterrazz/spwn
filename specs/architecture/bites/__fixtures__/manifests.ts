@@ -25,15 +25,6 @@ export const fixturesS08: readonly Fixture[] = [
     },
     {
         rule: 'S-08',
-        breaks: 'a manifest that still carries a number',
-        patch: { [file]: `manifest: 2\n${timezone}` },
-        says: refused(
-            '1:1',
-            '`manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line',
-        ),
-    },
-    {
-        rule: 'S-08',
         breaks: 'a manifest that says no kind',
         patch: { [file]: timezone.replace('kind: plugin\n', '') },
         says: refused('1:1', 'it has no `kind`: a plugin opens with `kind: plugin`'),

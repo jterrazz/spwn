@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
-import { alive, answers, endedWithin, homed, inTree, opened, soon } from './homes.ts';
+import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from './homes.ts';
 import type { Place } from './homes.ts';
 import { ownPath } from './kept.ts';
 
@@ -138,6 +138,11 @@ export const notOpen = 'Spwn Next is not open. Open it: spwn-next open\n';
 // value: a `tart` that writes down every run of it, word by word, in the file given, and answers nothing.
 export function recording(runs: string): string {
     return `#!/bin/sh\necho "$*" >> '${runs}'\n`;
+}
+
+// invariant: the pid is written in the lock after the socket is bound, so an engine holds its place once both say so.
+export async function holding(place: Place, engine: { readonly pid: number }): Promise<boolean> {
+    return (await answers(place.socket)) && pidOf(place) === engine.pid;
 }
 
 // value: whether the engine of that pid is gone and its socket with it, and a second engine takes its place at once,
