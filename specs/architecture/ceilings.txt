@@ -1,4 +1,4 @@
-api ceiling 38
+api ceiling 39
 app/cli/presentation/presenter/pending.txt ceiling 123
 app/cli/specs/stories/pending.txt ceiling 456
 compared floor 111
@@ -15,7 +15,7 @@ packages/test/systems/dropped.txt ceiling 5
 packages/test/systems/pending.txt ceiling 57
 packages/test/systems/typed.txt ceiling 3
 packages/test/systems/unattested.txt ceiling 56
-plugin-api ceiling 10
+plugin-api ceiling 11
 specs/acceptance/pending.txt ceiling 17
 specs/architecture/baseline.txt ceiling 24
 specs/architecture/channels/owed.txt ceiling 0

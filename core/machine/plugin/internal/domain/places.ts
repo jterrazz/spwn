@@ -1,9 +1,9 @@
 import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { probes } from './probes.ts';
-import { climbs, controlled, quoted } from './written.ts';
+import { fromSaid, misesName } from './tools.ts';
+import { climbs, controlled, fetchedSafely, quoted } from './written.ts';
 
 const home = '~/';
-const https = 'https://';
 
 // invariant: a file lands below the home of the machine's user, by a path from `~/` that climbs nowhere.
 function landsHome(to: string): boolean {
@@ -54,19 +54,6 @@ function insideStore(from: string): boolean {
 // invariant: a repository is `owner/name`, neither of them `.` or `..`, so no address built from it climbs.
 function repository(repo: string): boolean {
     return !repo.split('/').some(climbs);
-}
-
-// invariant: a script is fetched over https alone, from an address with no space, no control letter and no user or
-// password before its host.
-function fetchedSafely(url: string): boolean {
-    const authority = url.slice(https.length).split(/[/?#]/u)[0] ?? '';
-    return (
-        url.startsWith(https) &&
-        authority !== '' &&
-        !authority.includes('@') &&
-        !/\s/u.test(url) &&
-        !controlled(url)
-    );
 }
 
 // invariant: apt is asked for the name of one package alone. apt reads more than a name in a word: a leading `-` is
@@ -139,6 +126,9 @@ export function named(way: string, name: string): boolean {
         }
         case 'uv': {
             return indexed(name);
+        }
+        case 'mise': {
+            return misesName(name);
         }
         default: {
             return true;
@@ -224,6 +214,7 @@ function managed(manifest: Manifest): readonly string[] {
                 `its app asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
         );
     const { brew, bun, cask, uv } = from;
+    said.push(...fromSaid(from));
     if (cask !== undefined && !casked(cask)) {
         said.push(
             `its app asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,

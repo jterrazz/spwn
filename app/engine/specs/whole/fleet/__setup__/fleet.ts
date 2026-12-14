@@ -51,13 +51,8 @@ const emulated: readonly string[] = [
     'curl',
     'dpkg-query',
     'git',
-    'mkdir',
-    'mktemp',
-    'rm',
-    'sh',
-    'sudo',
-    'uname',
 ];
+const emulatedMore: readonly string[] = ['mise', 'mkdir', 'mktemp', 'rm', 'sh', 'sudo', 'uname'];
 
 // value: what an emulated guest kept of its runs: every run, as root or as the user, what it holds, and the runs it
 // had no answer for.
@@ -140,7 +135,7 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
     writeFileSync(state, JSON.stringify({ held: [], ran: [], refused: [], system }));
     const programs = join(place.machines, 'programs');
     mkdirSync(programs, { mode: 0o700, recursive: true });
-    for (const name of emulated) {
+    for (const name of [...emulated, ...emulatedMore]) {
         writeFileSync(
             join(programs, name),
             `exec '${process.execPath}' '${guestProgram}' '${state}' '${name}' "$@"\n`,

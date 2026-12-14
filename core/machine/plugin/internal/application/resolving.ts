@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as declared } from '../../../../kernel/failure/failure.ts';
 import type { App, Manifest, Present } from '../../../../plugin/manifest.ts';
 import { noManager, noMethod } from '../../contract/modes.ts';
-import { entries, fits } from '../domain/method.ts';
+import { always, entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
@@ -77,7 +77,7 @@ async function detected(
         if (
             provider === undefined ||
             provider.home !== undefined ||
-            one.manager === 'script' ||
+            always(one.manager) ||
             given.system.ways.includes(one.manager) ||
             found.includes(one.manager)
         ) {
@@ -227,7 +227,7 @@ async function resolved(
             return { method: undefined, seen: true };
         }
         throw noMethod.of(
-            `${name} on ${given.system.os}: it is not on the machine, and it says only how it is seen (\`present:\`): no manager of this build installs it before the pkg provider (L2)`,
+            `${name} on ${given.system.os}: it is not on the machine, and it says only how it is seen (\`present:\`): no way of its \`from:\` installs it there`,
         );
     }
     const found = await detected(context, ways, given);

@@ -1,21 +1,22 @@
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Command } from '../../../../../engine/system/contract/local.ts';
-import type { RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
-import type { Machine as Handle, Ran } from '../../../../../extension/machine.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
+import { miseAnswers, misePlaced, pkgAnswers } from './mise.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
-// version, as apt and Homebrew print it.
+// version, as apt and Homebrew print it; a cask whose token ends in `-installer` is shipped as an installer package.
 const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     [
         /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u,
         (name) => `Package: ${name}\nVersion: 1.0\n`,
     ],
-    [/^brew info --cask --json=v2 (?<name>\S+)$/u, (name) => cask(name)],
+    [
+        /^brew info --cask --json=v2 (?<name>\S+)$/u,
+        (name) => cask(name, name, name.endsWith('-installer')),
+    ],
     [
         /^brew info --formula --json=v2 (?<name>\S+)$/u,
         (name) =>
@@ -45,7 +46,13 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
         ]),
     ],
-    ['bare macos', new Map<string, Ran>([['uname -s', { exit: 0, output: 'Darwin\n' }]])],
+    [
+        'bare macos',
+        new Map<string, Ran>([
+            ['uname -s', { exit: 0, output: 'Darwin\n' }],
+            ['/usr/bin/id -un', { exit: 0, output: 'admin\n' }],
+        ]),
+    ],
 ]);
 
 // value: the words by which the store's `@spwn/bun` writes Bun where the user's PATH finds it, once its pinned archive
@@ -65,7 +72,11 @@ const installers = new Map([[served(brewInstaller), 'brew']]);
 
 // value: the program a script puts on the machine, by its served bytes or by the words that place Bun.
 function installedBy(body: string): string | undefined {
-    return installers.get(body) ?? (body.includes(bunPlaced) ? 'bun' : undefined);
+    return (
+        installers.get(body) ??
+        (body.includes(bunPlaced) ? 'bun' : undefined) ??
+        (body.includes(misePlaced) ? 'mise' : undefined)
+    );
 }
 
 // value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
@@ -86,6 +97,7 @@ type Held = {
     readonly fails: Set<string>;
     readonly listExit: number;
     readonly bare: boolean;
+    readonly packages: ReadonlyMap<string, string>;
 };
 
 // value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07):
@@ -205,6 +217,8 @@ function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??
         uvAnswers(state.held, argv) ??
+        miseAnswers(state.held, argv) ??
+        pkgAnswers(state.held, state.packages, argv) ??
         scriptAnswers(state, argv) ??
         pathAnswers(state, argv) ??
         shellAnswers(state, argv)
@@ -240,13 +254,15 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 // Homebrew hold one package of every name asked, at a version (apt at 1.0 unless `archive` says otherwise), and it
 // holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the store's pinned
 // archive of Bun ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
-// says otherwise. What a step installs is on it after, unless `fails` names its first words. Every command no plan
-// asks answers as a program the machine lacks.
+// says otherwise. What a step installs is on it after, unless `fails` names its first words. The installer packages
+// its network serves are `packages`, each address with the sum of its bytes. Every command no plan asks answers as a
+// program the machine lacks.
 export class World extends Machine {
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();
     readonly held = new Set<string>();
+    readonly packages = new Map<string, string>();
     listExit = 0;
     readonly bare: boolean;
 
@@ -262,33 +278,4 @@ export class World extends Machine {
             },
         });
     }
-}
-
-function words(command: Command): string {
-    return [command.program, ...(command.args ?? [])].join(' ');
-}
-
-// value: root in a guest of the world, as `sudo -n` over the machine's own run gives it: each admin step of the plan
-// authorized runs on the machine, and a command that is none of them, word for word, is refused.
-export async function rootOf(_context: Context, machine: Handle): Promise<RootPort> {
-    return await Promise.resolve({
-        authorize: async (_asked, admin) =>
-            await Promise.resolve({
-                end: async () => {
-                    await Promise.resolve();
-                },
-                run: async (context, command) => {
-                    const line = words(command);
-                    if (!admin.some((step) => words(step.command) === line)) {
-                        throw new Error(`no step of the plan runs ${line} as root`);
-                    }
-                    const ran = await machine.run(
-                        context,
-                        command.program,
-                        ...(command.args ?? []),
-                    );
-                    return { errors: '', exit: ran.exit, output: ran.output };
-                },
-            }),
-    });
 }

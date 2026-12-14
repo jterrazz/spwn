@@ -43,6 +43,20 @@ export const pinnedUnavailable = new Mode({
     when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
 
+export const versionAlias = new Mode({
+    code: 'plugins.version-alias',
+    repair: 'pin the version itself under `version:`, from a digit (`22`, `22.24.0`), never `lts`, `latest` or another name',
+    type: refused,
+    when: 'a Machinefile pins a version a manager of exact versions would read as an alias, a name it resolves to a version of its own choosing',
+});
+
+export const climbsOnHost = new Mode({
+    code: 'plugins.climbs-on-host',
+    repair: 'install it in a machine of the fleet, or by another way its plugin names under `from:`',
+    type: refused,
+    when: 'a cask shipped as an installer package would have Homebrew reach root by itself on This Mac, an admin command the plan neither names nor authorizes once',
+});
+
 export const managerForbidden = new Mode({
     code: 'plugins.manager-forbidden',
     repair: 'name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file',
@@ -62,6 +76,13 @@ export const noSystem = new Mode({
     repair: 'check that `machines list` shows it running and that `machines exec` reaches it, then run it again',
     type: failed,
     when: 'the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin',
+});
+
+export const noUser = new Mode({
+    code: 'plugins.no-user',
+    repair: 'check that `machines exec <machine> id -un` names the account the machine runs as, then run it again',
+    type: failed,
+    when: 'the machine named no account the plan runs as, which an installer package that installs for one account is handed, so nothing was planned',
 });
 
 export const silent = new Mode({

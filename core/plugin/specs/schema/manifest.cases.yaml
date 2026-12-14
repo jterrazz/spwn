@@ -22,6 +22,8 @@
       - 'app.from.brew absent'
       - 'app.from.bun absent'
       - 'app.from.uv absent'
+      - 'app.from.mise absent'
+      - 'app.from.pkg absent'
       - 'app.from.script absent'
       - 'manager absent'
       - 'settings accepted'
@@ -776,7 +778,10 @@
       app:
           from: {cask: tool}
       manager: {keys: [snap]}
-  says: ['5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `bun`, `uv`']
+  says:
+      [
+          '5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `bun`, `uv`, `mise`',
+      ]
 - does: 'a manager with no key'
   proves: ['manager.keys too-few']
   given: |
@@ -804,3 +809,165 @@
           from: {cask: tool}
       manager: {keys: brew}
   says: ['5:17: `manager.keys` is text, where a list is expected']
+- does: 'an app named to mise, an installer package of macOS pinned by its sum, and a plugin that brings mise'
+  proves:
+      - 'app.from.mise accepted'
+      - 'app.from.pkg accepted'
+      - 'app.from.pkg.url accepted'
+      - 'app.from.pkg.sha256 accepted'
+      - 'app.from.pkg.user accepted'
+      - 'manager.keys word.mise'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              mise: node
+              pkg:
+                  url: https://get.example/tool.pkg
+                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+                  user: true
+          present: {paths: [/opt/tool/bin]}
+      manager:
+          keys: [mise]
+- does: 'an installer package that installs for every account'
+  proves: ['app.from.pkg.user absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {paths: [/opt/tool/bin]}
+          from:
+              pkg:
+                  url: https://get.example/tool.pkg
+                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+- does: 'an installer package whose account is written as text'
+  proves: ['app.from.pkg.user wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          present: {paths: [/opt/tool/bin]}
+          from:
+              pkg:
+                  url: https://get.example/tool.pkg
+                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+                  user: admin
+  says: ['9:19: `app.from.pkg.user` is text, where `true` or `false` is expected']
+- does: 'an installer package that says no presence'
+  proves: ['app rule.package-is-seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from:
+              pkg:
+                  url: https://get.example/tool.pkg
+                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
+  says:
+      [
+          '4:5: its app is installed by an installer package and says no `present`, how it is seen once installed',
+      ]
+- does: 'a mise tool written as a list'
+  proves: ['app.from.mise wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {mise: [node]}
+  says: ['4:18: `app.from.mise` is a list, where text is expected']
+- does: 'an empty mise tool'
+  proves: ['app.from.mise empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {mise: ''}
+  says: ['4:18: `app.from.mise` is empty']
+- does: 'an installer package written as text'
+  proves: ['app.from.pkg wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: https://get.example/tool.pkg}
+  says: ['4:17: `app.from.pkg` is text, where a map of keys is expected']
+- does: 'an installer package with a key it does not have'
+  proves: ['app.from.pkg unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: {url: https://get.example/tool.pkg, sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b, signer: me}}
+  says: ['4:127: `app.from.pkg.signer` is no key of an installer package']
+- does: 'an installer package with no address'
+  proves: ['app.from.pkg.url missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: {sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b}}
+  says: ['4:17: `app.from.pkg` has no `url`']
+- does: 'an installer package with no sum'
+  proves: ['app.from.pkg.sha256 missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: {url: https://get.example/tool.pkg}}
+  says: ['4:17: `app.from.pkg` has no `sha256`']
+- does: 'an installer package whose address and sum are lists'
+  proves: ['app.from.pkg.url wrong-type', 'app.from.pkg.sha256 wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: {url: [a], sha256: [b]}}
+  says:
+      [
+          '4:23: `app.from.pkg.url` is a list, where text is expected',
+          '4:36: `app.from.pkg.sha256` is a list, where text is expected',
+      ]
+- does: 'an installer package whose address and sum are empty'
+  proves: ['app.from.pkg.url empty-text', 'app.from.pkg.sha256 empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          from: {pkg: {url: '', sha256: ''}}
+  says: ['4:23: `app.from.pkg.url` is empty', '4:35: `app.from.pkg.sha256` is empty']
+- does: 'a summary written as a list'
+  proves: ['summary wrong-type']
+  given: |
+      kind: plugin
+      summary: [a tool]
+  says: ['2:10: `summary` is a list, where text is expected']
+- does: 'a plugin with no summary'
+  proves: ['summary missing']
+  given: |
+      kind: plugin
+      provides: [tool]
+  says: ['1:1: it has no summary']
+- does: 'internal written as text'
+  proves: ['internal wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      internal: maybe
+  says: ['3:11: `internal` is text, where `true` or `false` is expected']
+- does: 'provides written as text'
+  proves: ['provides wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      provides: tool
+  says: ['3:11: `provides` is text, where a list is expected']
+- does: 'an app named to mise and Homebrew, which a file pins to a version through mise alone: without mise no step asks the version'
+  proves: ['app.from.mise effect']
+  given: |
+      kind: plugin
+      summary: 'A language.'
+      app:
+          from:
+              mise: node
+              brew: node

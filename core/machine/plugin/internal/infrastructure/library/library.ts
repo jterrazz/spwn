@@ -25,8 +25,8 @@ export type Kept = (
     from: string,
 ) => Promise<Uint8Array | undefined>;
 
-// value: every file the settings of a manifest take from the store, read; and one sentence for each the store does
-// not give.
+// value: every file the settings of a manifest take from beside its file, read: from the store for a plugin of the
+// store, from its source's folder beside it otherwise; and one sentence for each neither gives.
 async function taken(
     context: Context,
     kept: Kept | undefined,
@@ -39,7 +39,7 @@ async function taken(
         const bytes = await kept?.(context, name, file.from).catch(() => undefined);
         if (bytes === undefined) {
             said.push(
-                `its file ${quoted(file.from)} is not read from the store's folder, so what it puts on a machine cannot be consented to`,
+                `its file ${quoted(file.from)} is read neither from the store nor from the folder beside the plugin's file in its source, so what it puts on a machine cannot be consented to`,
             );
         } else {
             held.push(bytes);

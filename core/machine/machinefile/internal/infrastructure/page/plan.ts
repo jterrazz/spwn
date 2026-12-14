@@ -1,4 +1,4 @@
-import { asksYes, plain, warn } from '../../../../../extension/page.ts';
+import { asksYes, notice, plain, warn } from '../../../../../extension/page.ts';
 import type { Document } from '../../../../../extension/page.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { table } from '../../../../../kernel/page/blocks.ts';
@@ -14,8 +14,9 @@ function counted(steps: number): string {
 }
 
 // invariant: the presenter is pure: it folds what `machinefile.plan` answered into the page of a machine's
-// Machinefile, and says nothing the answer did not give: the file, the digest of the plan, and each step in its order,
-// by its key, what it does and what it runs, an admin step marked. Its head offers Apply on a plan that holds a step:
+// Machinefile, and says nothing the answer did not give: the file, the digest of the plan, what a key's plan says with no
+// step, each a notice by its key, and each step in its order, by its key, what it does and what it runs, an admin step
+// marked. Its head offers Apply on a plan that holds a step:
 // made on the machine the plan is of, it hands back the digest of this very plan as `seen` and asks a yes, so the
 // engine runs that plan or nothing, and refuses it once the plan is no longer the one shown.
 export function plan(answer: string): Document {
@@ -45,6 +46,9 @@ export function plan(answer: string): Document {
                       }),
                   ],
         blocks: [
+            ...(read.notices ?? []).map((one) =>
+                notice({ detail: one.says, title: one.key, tone: plain }),
+            ),
             facts({
                 facts: [
                     fact({ label: 'File', value: file }),

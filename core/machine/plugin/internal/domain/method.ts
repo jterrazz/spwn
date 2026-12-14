@@ -1,5 +1,5 @@
 import { holder } from '../../../../plugin/held.ts';
-import type { App, Manifest, Script, Scripted } from '../../../../plugin/manifest.ts';
+import type { App, Manifest, Pkg, Script, Scripted } from '../../../../plugin/manifest.ts';
 import { sudo } from '../../../../plugin/words.ts';
 import { providerOf, providers } from './providers/registry.ts';
 
@@ -13,7 +13,8 @@ export type System = {
 };
 
 // value: one way an app is installed: the manager it is asked of, by its key, the names asked of it, the system it
-// is for, what it asks of the machine, and for a script its words and how drift sees it.
+// is for, what it asks of the machine, for a script its words and how drift sees it, and for an installer package of
+// macOS its address and the sum that pins it.
 export type Method = {
     readonly manager: string;
     readonly names: readonly string[];
@@ -23,6 +24,7 @@ export type Method = {
     readonly script?: Script;
     readonly creates?: string | undefined;
     readonly check?: string | undefined;
+    readonly pkg?: Pkg;
 };
 
 function scripted(entry: Scripted): Method {
@@ -57,11 +59,14 @@ export function entries(app: App): readonly Method[] {
     if (from.apt !== undefined) {
         named.push(packaged('apt', from.apt));
     }
-    for (const key of ['brew', 'cask', 'bun', 'uv'] as const) {
+    for (const key of ['brew', 'cask', 'bun', 'uv', 'mise'] as const) {
         const name = from[key];
         if (name !== undefined) {
             named.push(packaged(key, [name]));
         }
+    }
+    if (from.pkg !== undefined) {
+        named.push({ ...packaged('pkg', []), pkg: from.pkg });
     }
     named.push(...(from.script ?? []).map(scripted));
     return named;
@@ -103,9 +108,14 @@ export function managersOf(manifest: Manifest | undefined): readonly string[] {
     return manifest?.manager?.keys ?? [];
 }
 
+// value: whether every system a manager runs on holds it: a script's shell, macOS's `installer`.
+export function always(given: string): boolean {
+    return providerOf(given)?.always === true;
+}
+
 // invariant: what the chosen method requires besides the plugin's own `requires`: the plugin that brings its
-// manager, when the machine does not already hold it. A manager the system gives (apt on Debian) or a script requires
-// nothing; the plugins are the Library's, by name, and of several that bring the manager, the one `holder` picks
+// manager, when the machine does not already hold it. A manager the system gives (apt on Debian) or one every system
+// holds (a script, macOS's `installer`) requires nothing; the plugins are the Library's, by name, and of several that bring the manager, the one `holder` picks
 // brings it, as the setting brick picks the plugin of a setting.
 export function brings(
     method: Method,
@@ -113,7 +123,7 @@ export function brings(
     library: ReadonlyMap<string, Manifest>,
 ): readonly string[] {
     const given = way(method);
-    if (given === 'script' || system.ways.includes(given)) {
+    if (always(given) || system.ways.includes(given)) {
         return [];
     }
     const giving = holder(library, (manifest) => managersOf(manifest).includes(given));

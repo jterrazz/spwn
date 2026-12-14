@@ -9,7 +9,8 @@ import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { bunPlaced, rootOf } from '../__setup__/world.adapter.ts';
+import { rootOf } from '../__setup__/sudo.adapter.ts';
+import { bunPlaced } from '../__setup__/world.adapter.ts';
 
 // value: the step of agent-browser a plan names before Bun is on the machine.
 const checkedLater =

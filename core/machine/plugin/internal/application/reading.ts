@@ -3,7 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnreadable } from '../../contract/modes.ts';
-import { brings, way } from '../domain/method.ts';
+import { always, brings, way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
 import { named } from '../domain/places.ts';
@@ -109,7 +109,7 @@ function bringing(
     walking: Walking,
 ): readonly string[] {
     const by = way(one.method);
-    if (one.seen || by === 'script' || walk.system.ways.includes(by)) {
+    if (one.seen || always(by) || walk.system.ways.includes(by)) {
         return [];
     }
     if (walk.all === undefined) {

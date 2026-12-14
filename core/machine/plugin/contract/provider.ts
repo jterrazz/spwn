@@ -18,19 +18,31 @@ export type Runs = {
 
 // value: how a manager is asked, as the user, whether it holds exactly one package of a name: the words it runs,
 // given the options that say which lists it reads, and how its answer reads as the version it holds that very name
-// at, or none.
+// at, or none; and, for a manager that may reach root by itself, whether that answer says the package would (`climbs`).
 export type Asking = {
     readonly asks: (name: string, options: readonly string[]) => readonly string[];
     readonly holds: (name: string, output: string) => string;
+    readonly climbs?: ((output: string) => boolean) | undefined;
 };
 
 // value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the
 // names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
-// two names (`normal`), as uv lists `my_tool` as `my-tool`.
+// two names (`normal`), as uv lists `my_tool` as `my-tool`; and, for a manager that lists each version it holds, whether
+// one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
+// another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
 export type Globals = {
     readonly asks: readonly string[];
     readonly names: (output: string) => readonly string[];
     readonly normal?: ((name: string) => string) | undefined;
+    readonly meets?: ((listed: string, name: string) => boolean) | undefined;
+    readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
+};
+
+// value: a name a file of a manager other than Spwn's own pins, the version it asks, and that file.
+export type Pinned = {
+    readonly name: string;
+    readonly version: string;
+    readonly file: string;
 };
 
 // value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
@@ -45,7 +57,9 @@ export type Exact = {
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
 // holds itself, and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
-// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole. Its reads are words
+// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
+// system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
+// never brought. Its reads are words
 // a machine runs as the user (`detect`, `exact`); its steps are built pure from what those reads answered, so the
 // digest of a plan is stable, and it never runs a write itself.
 export type Provider = {
@@ -56,6 +70,7 @@ export type Provider = {
     readonly runs: Runs;
     readonly rank: number;
     readonly home?: 'linux' | 'macos' | undefined;
+    readonly always?: true | undefined;
     readonly can: Can;
     readonly records: boolean;
     readonly writes: readonly string[];

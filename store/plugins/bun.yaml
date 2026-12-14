@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'The Bun runtime, which also installs the commands written for it.'
+summary: 'The Bun runtime, which also installs the commands written for it, by its script pinned by sum.'
 internal: true
 provides:
     - bun

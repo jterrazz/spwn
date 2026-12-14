@@ -32,10 +32,12 @@ export type Carried = {
 export type AsRoot = (context: Context, admin: Step) => Promise<Ran>;
 
 // value: one plan of a key that carries out its own steps: the steps the core shows, digests and asks the rights
-// for, the removals of the items it was handed, and the act that carries them out once that plan was approved.
+// for, the removals of the items it was handed, what the plan says with no step (`notices`), which the core shows and
+// never digests, and the act that carries them out once that plan was approved.
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
+    readonly notices?: readonly string[];
     // invariant: it carries out the steps it was prepared with and no other, in their order, the removals after, and
     // runs an admin step only through root, which the core hands it holding the one authorization of the whole plan. It
     // answers each step that ran, in order; an error stops it, and what ran before is answered with it.

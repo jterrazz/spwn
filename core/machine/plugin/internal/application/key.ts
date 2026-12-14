@@ -199,7 +199,7 @@ export async function prepare(
                   records,
                   wanted,
               })
-            : { acts: [], needed: [], records: [] };
+            : { acts: [], needed: [], notices: [], records: [] };
     const theirs =
         planned.acts.length > 0
             ? await neededOf(context, handed, machine, { policies, wanted: before })
@@ -232,6 +232,9 @@ export async function prepare(
             }))
             .filter((removal) => removal.steps.length > 0),
         steps: plan.installs.map((act) => act.step),
+        notices: planned.notices
+            .filter((notice) => !theirs.includes(notice.plugin))
+            .map((notice) => notice.says),
     };
     return { dropped, plan: prepared };
 }

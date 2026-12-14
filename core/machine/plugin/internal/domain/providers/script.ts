@@ -4,6 +4,7 @@ import type { Provider } from '../../../contract/provider.ts';
 // its steps built from the body it fetched or the words it runs (`steps.ts`), never seen by a manager's list. A plan
 // reads the path it `creates` (`planning.ts`, `created`); the `check:` it answers is read by nothing until L5.
 export const script: Provider = {
+    always: true,
     can: { batch: false, behind: false, root: 'never', versions: 'latest' },
     detect: ['true'],
     key: 'script',
