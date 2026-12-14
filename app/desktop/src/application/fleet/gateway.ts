@@ -1,4 +1,5 @@
 import type { EngineLine } from '../gateway/engine.ts';
+import type { Account, Awake, Network, Secret, Serving, Storage } from './exposed.ts';
 import type {
     Call,
     Device,
@@ -31,8 +32,12 @@ export type Ran =
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
-// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations).
+// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
+// value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
+// value: its usage) is read by the place's id, a device's or a machine's.
 export type Fleet = {
+    readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
+    readonly awake: (device: string) => Follow<Served<Awake>>;
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
@@ -46,11 +51,15 @@ export type Fleet = {
     readonly library: Follow<readonly LibraryEntry[]>;
     readonly machinefile: (machine: string) => Follow<MachineMachinefile>;
     readonly needs: Follow<readonly Need[]>;
+    readonly network: (place: string) => Follow<Served<Network>>;
     readonly operations: Follow<readonly Operation[]>;
+    readonly passwords: (place: string) => Follow<Served<readonly Secret[]>>;
     readonly permissions: Follow<readonly Permission[]>;
     readonly rules: Follow<Served<Rules>>;
     readonly run: (call: Call, answer: Answer) => Promise<Ran>;
+    readonly servers: (place: string) => Follow<Served<Serving>>;
     readonly source: 'engine' | 'fixture';
+    readonly storage: (place: string) => Follow<Served<Storage>>;
     readonly usage: (machine: string, metric: Metric, span: Span) => Follow<Served<Series>>;
     readonly usual: (call: Call) => Served<number>;
 };

@@ -16,10 +16,16 @@ use tauri::State;
 // value: the calls the desktop may read of the engine of this tree: the reads of its gateway, the engine's verdict on
 // the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
 // Images lists and its sheet New machine offers (plan amendment 140 (a)), the plan an install's sheet shows before
-// its word (plan amendments 143 (b) and 146), and the fleet reads the graphite window draws its pages from, each a
-// read of the engine that changes nothing, the plan of a Machinefile among them, which an apply's confirmation shows
-// before the owner's word.
-pub const ASKED: [&str; 20] = [
+// its word (plan amendments 143 (b) and 146), the fleet reads the graphite window draws its pages from, and the seven
+// reads its extension tabs draw what an extension exposes from (a place's accounts, activity, keep-awake, ports,
+// servers and storage, and the vault's list, which answers names and never a value), each a read of the engine that
+// changes nothing, the plan of a Machinefile among them, which an apply's confirmation shows before the owner's word.
+// invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`,
+// and no pattern, prefix or generated list ever adds one.
+pub const ASKED: [&str; 27] = [
+    "accounts.list",
+    "activity.show",
+    "awake.show",
     "devices.list",
     "devices.show",
     "engine.judge",
@@ -39,7 +45,11 @@ pub const ASKED: [&str; 20] = [
     "pages.read",
     "permissions.list",
     "plugins.plan",
+    "ports.list",
+    "servers.list",
     "settings.show",
+    "storage.show",
+    "vault.list",
 ];
 
 // value: the gestures of a machine's life the place of a machine offers, which no part's page declares, and the two

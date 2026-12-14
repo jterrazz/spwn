@@ -159,13 +159,14 @@ describe('extension', () => {
         const result = await component.render(
             drawn(<Tab machine="mac-mini" />, fixture(), got),
             async (visitor) => {
+                await visitor.see(content('While machines run'));
                 await visitor.click(button('Stop keeping awake…'));
+                await visitor.see(content('May sleep'));
             },
         );
 
-        // Then - the figure, the rest of its value, one act with its line
+        // Then - the figure and the rest of its value were said, it may sleep once stopped, one act with its line
         expect(result.content.text).toContain('Until 18:00');
-        expect(result.content.text).toContain('While machines run');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
             { line: 'spwn settings set awake off --on mac-mini' },
         ]);

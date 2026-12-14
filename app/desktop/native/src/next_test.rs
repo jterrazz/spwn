@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the twenty reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the twenty-seven reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -96,10 +96,10 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the twenty reads of the gateway, the three
-// gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), the five acts of the graphite
-// window, and the acts the pages of the program declare, a machine made and a Mac paired from the Overview among them
-// (plan amendment 125). A call added to any of the lists turns this red until it is named.
+// invariant: what the process lets through is this list and nothing else: the twenty-seven reads of the gateway, the
+// three gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), the five acts of the
+// graphite window, and the acts the pages of the program declare, a machine made and a Mac paired from the Overview
+// among them (plan amendment 125). A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
     let mut through: Vec<&str> =
@@ -108,11 +108,14 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
     assert_eq!(
         through,
         vec![
+            "accounts.list",
             "accounts.sign-in",
             "accounts.sign-out",
+            "activity.show",
             "automations.remove",
             "awake.keep",
             "awake.off",
+            "awake.show",
             "devices.forget",
             "devices.list",
             "devices.pair",
@@ -156,7 +159,9 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "plugins.plan",
             "plugins.remove",
             "plugins.update",
+            "ports.list",
             "ports.share",
+            "servers.list",
             "settings.set",
             "settings.show",
             "settings.unset",
@@ -166,6 +171,8 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "storage.erase",
             "storage.free",
             "storage.move",
+            "storage.show",
+            "vault.list",
         ]
     );
 }
@@ -501,5 +508,64 @@ fn an_act_no_call_of_the_engine_carries_never_leaves() {
         "machines.cleanup",
     ] {
         assert_eq!(refusal(call, &json!({}), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
+}
+
+// value: the reads of what an extension exposes on a place, which the graphite window draws its extension tabs from.
+const EXPOSED_READS: [&str; 7] =
+    ["accounts.list", "activity.show", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
+
+// value: every act of the nouns those reads belong to, none of which the reads let through.
+const EXPOSED_ACTS: [&str; 16] = [
+    "accounts.sign-in",
+    "accounts.sign-out",
+    "awake.keep",
+    "awake.off",
+    "ports.https",
+    "ports.share",
+    "ports.unshare",
+    "servers.disable",
+    "servers.enable",
+    "storage.erase",
+    "storage.free",
+    "storage.move",
+    "vault.add",
+    "vault.grant",
+    "vault.remove",
+    "vault.revoke",
+];
+
+// invariant: each read of what an extension exposes is let through with no word, and refused with any of the three: a
+// read never confirms, never types a name, and names its machine in its input alone.
+#[test]
+fn each_read_an_extension_tab_draws_is_asked_with_no_word() {
+    let words = [
+        Word { confirmed: true, target: None, typed: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+    ];
+    for call in EXPOSED_READS {
+        assert!(ASKED.contains(&call), "{call} is not asked");
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), None, "{call}");
+        for word in &words {
+            assert_eq!(refusal(call, &json!({}), word), Some(format!("{call} is a read, and a read carries no word")), "{call}");
+        }
+        assert!(!ACTS.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call), "{call}");
+    }
+}
+
+// invariant: the reads added no act: no act of their nouns is among the reads, and the vault's four acts, which keep,
+// give and take a secret, are let through by no list at all.
+#[test]
+fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
+    for call in EXPOSED_ACTS {
+        assert!(!ASKED.contains(&call), "{call} is asked as a read");
+    }
+    for call in ["vault.add", "vault.grant", "vault.remove", "vault.revoke", "vault.show", "vault.get", "vault.read"] {
+        assert_eq!(
+            refusal(call, &json!({}), &Word::default()),
+            Some(format!("{call} is no call this desktop asks the engine")),
+            "{call}"
+        );
     }
 }

@@ -225,8 +225,13 @@ export type Metric = 'cpu' | 'memory';
 
 export type Span = '1h' | '6m' | '24h';
 
-// value: a usage series: its bars, oldest first, and the top of its scale.
-export type Series = { readonly bars: readonly number[]; readonly max: number };
+// value: a usage series: its bars, oldest first, and the top of its scale; `gaps` names the bars never measured, each
+// value: holding the measure nearest before it, so that none is ever read as a zero.
+export type Series = {
+    readonly bars: readonly number[];
+    readonly gaps?: readonly number[];
+    readonly max: number;
+};
 
 export type ImageState = 'absent' | 'fetching' | 'here' | 'older';
 
