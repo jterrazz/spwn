@@ -147,11 +147,38 @@
         "disclose01.x": 288,
         "disclose01.y": 880,
         "disclose01.w": 150.52,
-        "disclose01.h": 20
+        "disclose01.h": 20,
+        "body01.x": 288,
+        "body01.y": 236,
+        "body01.w": 1096,
+        "body01.h": 32,
+        "body02.x": 288,
+        "body02.y": 300,
+        "body02.w": 1096,
+        "body02.h": 80,
+        "body03.x": 288,
+        "body03.y": 412,
+        "body03.w": 1096,
+        "body03.h": 80,
+        "body04.x": 288,
+        "body04.y": 524,
+        "body04.w": 1096,
+        "body04.h": 212,
+        "body05.x": 288,
+        "body05.y": 768,
+        "body05.w": 1096,
+        "body05.h": 80,
+        "body06.x": 288,
+        "body06.y": 880,
+        "body06.w": 150.52,
+        "body06.h": 20
     },
     "size": {
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini › development-macos › Machinefile Find or do… ⌘K development-macos Running macOS app developer's computer on Mac mini up 7 h Apply 2 changes… Open terminal ⋯ Overview Machinefile 2 Passwords Accounts Usage Storage Network Backups Servers 8/10 checked 2 min ago Check now Change… Security 4 pass System 1 pass Programs 2 differences · 2 chosen Node 24.10 → 24.11.1 Failed Apply Keep xcodes missing → 1.6 Failed Apply Keep 2 pass Also on this machine, not declared: ripgrep 14.1 Keep… Remove… Accounts 1 pass Show the technical detail"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini › development-macos › Machinefile Find or do… ⌘K development-macos Running macOS app developer's computer on Mac mini up 7 h Apply 2 changes… Open terminal ⋯ Overview Machinefile 2 Passwords Accounts Usage Storage Network Backups Servers 8/10 checked 2 min ago Check now Change… Security 4 pass System 1 pass Programs 2 differences · 2 chosen Node 24.10 → 24.11.1 Failed Apply Keep xcodes missing → 1.6 Failed Apply Keep 2 pass Also on this machine, not declared: ripgrep 14.1 Keep… Remove… Accounts 1 pass Show the technical detail",
+    "words": {
+        "body": "8/10 checked 2 min ago Check now Change… Security 4 pass System 1 pass Programs 2 differences · 2 chosen Node 24.10 → 24.11.1 Failed Apply Keep xcodes missing → 1.6 Failed Apply Keep 2 pass Also on this machine, not declared: ripgrep 14.1 Keep… Remove… Accounts 1 pass Show the technical detail"
+    }
 }

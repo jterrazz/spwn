@@ -1,8 +1,11 @@
 /** A width a state is drawn at: the desktop's window, or a phone. */
 export type Width = 390 | 1440;
 
-/** A part of a page that is measured: its name, where the demo draws it and where the built page does. */
-export type Part = readonly [name: string, reference: string, built: string];
+/**
+ * A part of a page that is measured: its name, where the demo draws it and where the built page does, and `words`
+ * when what it says is compared too, word for word, whatever the frame's `text` decided.
+ */
+export type Part = readonly [name: string, reference: string, built: string, words?: 'words'];
 
 /** A difference that was decided: the part it covers (a name, a numbered one, or `text`) and why. */
 export type Decided = readonly [part: string, reason: string];

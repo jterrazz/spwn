@@ -54,6 +54,36 @@ describe('harness', () => {
         ).toStrictEqual(['probe01.x']);
     });
 
+    test('the words of a part marked so are compared whatever the frame text decided, and no style rule is a word', async () => {
+        // Given - a frame saying words beside a style sheet and a script, its paragraph measured with its words
+        const { page } = await opened(await browserOf('cr'), 1440);
+        await page.setContent(
+            '<div class="win"><style>.said { color: red }</style><p class="said">Four pass</p><script>void 0</script></div>',
+        );
+        const said = await measured(page, [['said', '.said', '.said', 'words']], 'built');
+        await page.context().close();
+        const state: State = {
+            ...self(),
+            decided: [['text', 'the frame says other words on purpose']],
+            parts: [['said', '.said', '.said', 'words']],
+        };
+        const other = { ...said, text: 'Other', words: { said: 'Five pass' } };
+
+        // Then - neither the rules nor the script are read, and the part's words stay compared under `text`
+        expect(said.text).toBe('Four pass');
+        expect(said.words).toStrictEqual({ said: 'Four pass' });
+        expect(differing(state, said, other).map((row) => row.split(':')[0])).toStrictEqual([
+            'said.words',
+        ]);
+        expect(
+            differing(
+                { ...state, decided: [...state.decided, ['said', 'its words differ on purpose']] },
+                said,
+                other,
+            ),
+        ).toStrictEqual([]);
+    });
+
     test('the words counted are the ones a visitor sees', async () => {
         // Given - the self-test page, with words hidden for sight, transparent words and a select
         const { page } = await drawn('');
