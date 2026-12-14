@@ -5,7 +5,7 @@ import { FIXED_NOW, fresh, instantsAt } from '../../../../../outbound/fixture/st
 import { devicesOf, libraryOf } from '../../../../../outbound/fixture/world.ts';
 import { declaredOf } from '../declared.ts';
 import { fitOf, followersOf, kindOf, specOf } from '../placed.ts';
-import { yamlOf } from '../planned.ts';
+import { planOf, yamlOf } from '../planned.ts';
 
 const LIBRARY = libraryOf('drawn');
 const DEVICES = devicesOf(fresh(false), 'drawn', instantsAt(FIXED_NOW));
@@ -37,9 +37,22 @@ describe('placed', () => {
 
         // Then - nothing is drawn from a guess
         expect(fitOf(served, DEVICES, [], 'machine')).toStrictEqual({ kind: 'unmeasured' });
-        expect(declaredOf(served, 'machine')).toBeUndefined();
+        expect(declaredOf(served, 'machine', 'fixture')).toBeUndefined();
         expect(specOf(served, 'machine')).toBeUndefined();
-        expect(yamlOf(served, 'machine')).toBeUndefined();
+        expect(yamlOf(served, 'machine', 'fixture')).toBeUndefined();
+    });
+
+    test('on the engine source, the base and device settings no engine call serves leave the checks unmeasured', () => {
+        // Given - a Machinefile whose every field is served, read from the engine
+        const served = entry('webdev');
+        const device = DEVICES.find((one) => one.id === 'mac-mini');
+
+        // Then - the settings, the plan and the YAML draw a dash, never the page's table of @spwn/base
+        expect(declaredOf(served, 'machine', 'fixture')).toHaveLength(16);
+        expect(declaredOf(served, 'machine', 'engine')).toBeUndefined();
+        expect(declaredOf(entry('host'), 'device', 'engine')).toBeUndefined();
+        expect(device === undefined ? 'no device' : planOf(served, device, 'engine')).toBeUndefined();
+        expect(yamlOf(served, 'machine', 'engine')).toBeUndefined();
     });
 
     test('its followers are the devices that follow it, then the machines', () => {

@@ -19,7 +19,7 @@ describe('planned', () => {
     test('its plan is three lines: what it creates, what it installs, the checks that start', () => {
         // Given - the developer's job on the Mac mini
         const device = DEVICES.find((one) => one.id === 'mac-mini');
-        const plan = device === undefined ? undefined : planOf(entry('webdev'), device);
+        const plan = device === undefined ? undefined : planOf(entry('webdev'), device, 'fixture');
 
         // Then - the demo's words
         expect(plan?.map((line) => line.title)).toStrictEqual([
@@ -36,7 +36,7 @@ describe('planned', () => {
 
     test('its YAML names each setting on its own line, with where the owner fixes it', () => {
         // Given - the video editor's job, a macOS one
-        const yaml = yamlOf(entry('video'), 'machine') ?? '';
+        const yaml = yamlOf(entry('video'), 'machine', 'fixture') ?? '';
 
         // Then - the head, the image and a check with its resolution
         expect(yaml.split('\n').slice(0, 7)).toStrictEqual([
