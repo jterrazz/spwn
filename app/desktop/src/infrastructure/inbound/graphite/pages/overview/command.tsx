@@ -7,8 +7,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/rules.ts';
 import { Ghost } from '../../parts/ghost.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
@@ -96,8 +95,7 @@ function Needs({
 }
 
 export function CommandPost(): ReactElement {
-    const { clock, fleet } = useFleet();
-    const { open } = useNavigation();
+    const { clock, fleet, open } = usePage();
     const view = useView();
     const act = useAct(view);
     const needs = useRead(fleet.needs);

@@ -4,8 +4,7 @@ import type { ReactElement } from 'react';
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
-import { useNavigation } from '../../shell/navigation.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { matrixOf } from './matrix.ts';
 import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
 import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
@@ -178,8 +177,7 @@ const LEGEND = (
 // invariant: Health says the fleet's checks by the counting rule the Checks tile shares; while no source serves them
 // it draws a dash, never the fixture's figures.
 export function Health(): ReactElement {
-    const { clock, fleet } = useFleet();
-    const { open } = useNavigation();
+    const { clock, fleet, open } = usePage();
     const health = served(useRead(fleet.health));
     const devices = valueOf(useRead(fleet.devices)) ?? [];
     if (health === undefined) {

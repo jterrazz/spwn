@@ -29,6 +29,7 @@ export {
     enumOf,
     exactlyOne,
     list,
+    map,
     maybe,
     nonEmpty,
     optional,

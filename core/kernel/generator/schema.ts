@@ -32,6 +32,17 @@ function listOf(shape: Shape): Keyed {
         : list;
 }
 
+function mapOf(shape: Shape): Keyed {
+    if (shape.of === null) {
+        throw new TypeError('generator: a map is described with no value');
+    }
+    return {
+        additionalProperties: structure(shape.of),
+        propertyNames: textOf(shape),
+        type: 'object',
+    };
+}
+
 function applyListLimit(list: Keyed, limit: Limit): void {
     if (limit.rule === 'too-few') {
         list.minItems = limit.min;
@@ -91,6 +102,9 @@ function structure(shape: Shape): Keyed {
         }
         case 'list': {
             return listOf(shape);
+        }
+        case 'map': {
+            return mapOf(shape);
         }
         case 'object': {
             return objectOf(shape);

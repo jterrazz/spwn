@@ -1,0 +1,32 @@
+kind: machinefile
+summary: "A software developer's computer: a clean Linux workstation where an agent clones, builds, tests and opens pull requests, with its trade's habits as skills."
+tags: [dev, github, docker, linux]
+vm:
+    image:
+        from: '@spwn/ubuntu-24.04'
+    resources: { cpus: 4, memory: 8G, disk: 60G }
+packs:
+    - '@spwn/agent-base'
+plugins:
+    - '@spwn/git-signing'
+    - '@spwn/gh'
+    - '@spwn/fd'
+    - '@spwn/build-essential'
+    - '@spwn/docker'
+    - '@spwn/mise'
+    - '@spwn/uv'
+    - '@spwn/bun'
+    - { name: '@spwn/node', via: mise, version: '24.22.2' }
+    - '@spwn/agent-browser'
+    - '@spwn/developer-skills'
+    - '@spwn/github-mcp'
+settings:
+    admin: locked
+checks:
+    git-identity: set
+    github-auth: signed-in
+    docker-daemon: answers
+    disk-used: under-80
+accounts:
+    github: { grant: 'vault:github-token' }
+    claude: { grant: 'vault:claude-token' }

@@ -1,5 +1,5 @@
 import { Fault } from './fault.ts';
-import { sequence, text, yesNo } from './node.ts';
+import { mapping, sequence, text, yesNo } from './node.ts';
 import type { Node } from './node.ts';
 import type { Reading } from './reading.ts';
 import { always, fallback, limited, oneOf, shaped, sometimes } from './shape.ts';
@@ -177,6 +177,45 @@ export function list<T>(of: Type<T>, ...rules: readonly ListRule[]): Type<readon
             }
         }
         return listLimits(n, path, r, limits) && whole ? read : missing;
+    });
+}
+
+// value: keys a person names, each a text its key type holds to, and the value each holds, of one type: `accounts:
+// { GITHUB_TOKEN: github }`. A key that does not fit is refused at the map, by the words its limit says; a value is read
+// at the map's place in the list of its entries, `accounts[0]`, so its refusal is the map's property.
+export function map<V>(key: Type<string>, of: Type<V>): Type<Readonly<Record<string, V>>> {
+    const { limits } = key.shape();
+    return typeOf(shaped('map', { limits, of: of.shape() }), (n, path, r) => {
+        if (n.form !== mapping) {
+            r.refuse(n, path, 'wrong-type', wrong(path, n, 'a map of keys'));
+            return missing;
+        }
+        const read: Record<string, V> = {};
+        let whole = true;
+        for (const [i, named] of n.keys.entries()) {
+            const misfit = limits.find(
+                (limit) => limit.pattern !== '' && !new RegExp(limit.pattern, 'u').test(named.text),
+            );
+            if (named.form !== text || misfit !== undefined) {
+                const says = misfit?.says ?? 'a text';
+                r.refuse(
+                    named,
+                    path,
+                    'does-not-fit',
+                    `${subject(path)} names \`${named.text}\`, which is not ${says}`,
+                );
+                whole = false;
+                continue;
+            }
+            const held = n.items[i];
+            const one = held === undefined ? missing : of[reads](held, `${path}[${String(i)}]`, r);
+            if (one === missing) {
+                whole = false;
+            } else {
+                read[named.text] = one;
+            }
+        }
+        return whole ? read : missing;
     });
 }
 

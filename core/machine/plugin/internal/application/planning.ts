@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { App, Manifest } from '../../../../plugin/manifest.ts';
+import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { entries, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -12,7 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
-import type { Library } from './gateway/gateway.ts';
+import { agentActs, agentTakings, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
 import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
@@ -20,6 +20,8 @@ import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
+import { wholeOf } from './whole.ts';
+import type { Beside } from './whole.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
@@ -184,6 +186,7 @@ export async function installs(
     given: Against & {
         readonly wanted: readonly string[];
         readonly policies?: Policies | undefined;
+        readonly beside?: Beside | undefined;
     },
 ): Promise<Planned> {
     return await reading(context, machine, async (lists) => {
@@ -192,11 +195,12 @@ export async function installs(
         const needed: string[] = [];
         const notices: Notice[] = [];
         const brought = new Set<string>();
-        for (const one of await read(context, handed, machine, {
+        const chosen = await read(context, handed, machine, {
             requiring: true,
             wanted: given.wanted,
             policies: given.policies,
-        })) {
+        });
+        for (const one of chosen) {
             needed.push(one.name);
             const { app } = one.manifest;
             if (one.method !== undefined && app !== undefined) {
@@ -214,22 +218,16 @@ export async function installs(
                 }
             }
         }
+        const agented = await agentActs(context, handed, machine, {
+            accounts: given.policies?.accounts ?? [],
+            read: chosen,
+            records: given.records,
+            whole: await wholeOf(context, handed, machine, { ...given, chosen }),
+        });
+        acts.push(...agented.acts);
+        notices.push(...agented.notices);
         return { acts, needed, notices, records };
     });
-}
-
-// value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.
-async function manifestOf(
-    context: Context,
-    library: Library,
-    name: string,
-): Promise<Manifest | undefined> {
-    try {
-        const [manifest] = await library.plugin(context, name);
-        return manifest;
-    } catch {
-        return undefined;
-    }
 }
 
 // invariant: the steps that take back the plugins named that a record of the machine holds, each bounded by its
@@ -241,7 +239,8 @@ export async function removals(
     machine: Machine,
     given: { readonly records: readonly Install[]; readonly names: readonly string[] },
 ): Promise<Planned> {
-    const acts: Act[] = [];
+    const taking = await agentTakings(context, handed, machine, given);
+    const acts: Act[] = [...taking.acts];
     const removing: Install[] = [];
     for (const name of given.names) {
         const record = given.records.find((one) => one.plugin === name);
@@ -267,5 +266,5 @@ export async function removals(
         );
         removing.push(record);
     }
-    return { acts, needed: [], notices: [], records: removing };
+    return { acts, needed: [], notices: taking.notices, records: removing };
 }

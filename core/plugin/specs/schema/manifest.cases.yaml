@@ -41,8 +41,10 @@
       - 'skills one'
       - 'skills.name accepted'
       - 'skills.summary accepted'
-      - 'skills.from accepted'
-      - 'skills.from.repo accepted'
+      - 'skills.repo accepted'
+      - 'skills.path accepted'
+      - 'skills.ref accepted'
+      - 'mcp absent'
       - 'service absent'
   given: |
       kind: plugin
@@ -67,8 +69,9 @@
       skills:
           - name: editor
             summary: 'Use the editor.'
-            from:
-                repo: acme/editor-skill
+            repo: acme/editor-skill
+            path: skills/editor
+            ref: 0123456789abcdef0123456789abcdef01234567
 - does: 'a service alone, with the cookies that sign it in'
   proves:
       - 'service accepted'
@@ -143,7 +146,10 @@
   given: |
       kind: plugin
       summary: 'The clock.'
-  says: ['1:1: it holds nothing: a plugin is an app, settings, skills, a service, or a mix of them']
+  says:
+      [
+          '1:1: it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them',
+      ]
 - does: 'a service shown as no command'
   proves: ['. rule.service-provides']
   given: |
@@ -942,6 +948,16 @@
       kind: plugin
       summary: [a tool]
   says: ['2:10: `summary` is a list, where text is expected']
+- does: 'commands and plugins required written as empty lists'
+  proves: ['provides empty', 'requires empty']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      provides: []
+      requires: []
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: []
 - does: 'a plugin with no summary'
   proves: ['summary missing']
   given: |
@@ -971,3 +987,122 @@
           from:
               mise: node
               brew: node
+- does: 'MCP servers read from a file of the plugin, each variable given by an account'
+  proves:
+      - 'mcp accepted'
+      - 'mcp.from accepted'
+      - 'mcp.accounts accepted'
+      - 'mcp.accounts one'
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp:
+          from: mcp.json
+          accounts:
+              GITHUB_TOKEN: github
+- does: 'MCP servers that name no account, and a file whose servers ask none'
+  proves: ['mcp.accounts absent', 'skills.repo absent', 'skills.path absent', 'skills.ref absent']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+      mcp:
+          from: mcp.json
+- does: 'MCP servers with an empty map of accounts'
+  proves: ['mcp.accounts empty']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: mcp.json, accounts: {}}
+- does: 'MCP servers written as a list'
+  proves: ['mcp wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: [mcp.json]
+  says: ['3:6: `mcp` is a list, where a map of keys is expected']
+- does: 'MCP servers with a key they do not have, and no file'
+  proves: ['mcp unknown-key', 'mcp.from missing']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {servers: [lore]}
+  says: ['3:6: `mcp` has no `from`', '3:7: `mcp.servers` is no key of MCP servers']
+- does: 'MCP servers whose file is empty or a list, and whose accounts are a list'
+  proves: ['mcp.from empty-text', 'mcp.accounts wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: '', accounts: [github]}
+      skills:
+          - {name: lore, summary: 'Lore.'}
+  says:
+      [
+          '3:13: `mcp.from` is empty',
+          '3:27: `mcp.accounts` is a list, where a map of keys is expected',
+      ]
+- does: 'MCP servers whose file is a list'
+  proves: ['mcp.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: [mcp.json]}
+  says: ['3:13: `mcp.from` is a list, where text is expected']
+- does: 'accounts given to a variable that is not one, and an account that is not a name'
+  proves: ['mcp.accounts does-not-fit']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp:
+          from: mcp.json
+          accounts:
+              github_token: github
+              TOKEN: Git Hub
+  says:
+      [
+          '6:9: `mcp.accounts` names `github_token`, which is not a variable of the environment, in capitals, digits and `_`',
+          '7:16: `mcp.accounts[1]` is not lowercase letters, digits and dashes',
+      ]
+- does: 'a skill whose folder and commit do not fit, or are lists'
+  proves:
+      - 'skills.path does-not-fit'
+      - 'skills.ref does-not-fit'
+      - 'skills.repo does-not-fit'
+      - 'skills.path wrong-type'
+      - 'skills.ref wrong-type'
+      - 'skills.repo wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: '/abs', ref: main}
+          - {name: b, summary: 'B.', repo: [b], path: [b], ref: [b]}
+          - {name: c, summary: 'C.', repo: 'not a repo', path: c, ref: 0123456789abcdef0123456789abcdef01234567}
+  says:
+      [
+          '4:52: `skills[0].path` is not a folder of the repository, from its root, as `skills/<name>`',
+          '4:65: `skills[0].ref` is not the full id of a commit, 40 hexadecimal digits',
+          '5:38: `skills[1].repo` is a list, where text is expected',
+          '5:49: `skills[1].path` is a list, where text is expected',
+          '5:59: `skills[1].ref` is a list, where text is expected',
+          '6:38: `skills[2].repo` is not a repository, as `owner/name`',
+      ]
+- does: 'a skill that names a repository and no commit'
+  proves: ['skills rule.one-source']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: skills/a}
+  says:
+      ['4:32: a skill taken from a repository names its `repo`, its `path` and its `ref` together']
+- does: 'a plugin that names one skill twice'
+  proves: ['. rule.skills-once']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.'}
+          - {name: a, summary: 'A again.'}
+  says: ['3:1: it names the skill a twice: a plugin gives a skill once']

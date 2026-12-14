@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'A check that the clock follows network time, since a ticket, a bank feed or a signature is dated by it.'
+checks:
+    - name: clock-synced
+      summary: 'Whether the clock is synchronised with network time.'
+      values: ['on', 'off']
+      read:
+          family: linux
+          run: '[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && echo on || echo off'
+      fix: 'Turn network time on: `timedatectl set-ntp true`.'

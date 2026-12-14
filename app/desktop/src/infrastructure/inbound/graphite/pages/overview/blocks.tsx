@@ -11,7 +11,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
 import { checksTile, jobsOf, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
@@ -150,7 +150,7 @@ export function Spawn({
     readonly library: readonly LibraryEntry[];
     readonly open: (route: Route) => void;
 }): ReactElement {
-    const announce = useAnnounce();
+    const { announce } = usePage();
     return (
         <Section
             action={

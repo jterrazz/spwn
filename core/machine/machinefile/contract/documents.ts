@@ -152,6 +152,8 @@ export type Writes = {
 
 const paths = wire.list(wire.text());
 
+const sentences = wire.list(wire.text());
+
 const writes = wire.document('Writes', {
     does: wire.text(),
     files: wire.sometimes(paths),
@@ -159,12 +161,14 @@ const writes = wire.document('Writes', {
 });
 
 // value: where a machine differs from its file under one key, and, asked with --files, each file the steps would
-// write, or why a step cannot say them.
+// write, or why a step cannot say them; and what its plan says with no step
+// (`notices`), which changes no state.
 export type Row = {
     readonly key: string;
     readonly state: string;
     readonly steps?: readonly Step[];
     readonly writes?: readonly Writes[];
+    readonly notices?: readonly string[];
 };
 
 const row = wire.document('MachinefileRow', {
@@ -172,6 +176,7 @@ const row = wire.document('MachinefileRow', {
     state: wire.text(),
     steps: wire.sometimes(wire.list(step)),
     writes: wire.sometimes(wire.list(writes)),
+    notices: wire.sometimes(sentences),
 });
 
 export type Diff = {

@@ -4,8 +4,7 @@ import type { ReactElement } from 'react';
 import type { Rule } from '../../../../../application/fleet/model.ts';
 import { hm, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 import { served } from './post.ts';
 
@@ -72,9 +71,7 @@ const CHANGE = { color: 'var(--t2)' } as const;
 // invariant: a rule is switched only through a confirmation, its call naming the rule by its place counted from one;
 // while no source serves the rules the page draws a dash.
 export function Rules(): ReactElement {
-    const { fleet } = useFleet();
-    const { open } = useNavigation();
-    const announce = useAnnounce();
+    const { announce, fleet, open } = usePage();
     const act = useAct(useView());
     const rules = served(useRead(fleet.rules));
     if (rules === undefined) {

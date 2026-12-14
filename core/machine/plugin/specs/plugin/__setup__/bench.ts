@@ -8,6 +8,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
+import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
 import { Shelf } from './shelf.adapter.ts';
 
@@ -182,7 +183,7 @@ export function bench(): Bench {
         root: root.port,
         shelf,
     });
-    const dev = readsTheArchive(newMachine('dev', part))
+    const dev = readsTheArchive(homeless(newMachine('dev', part)))
         .answer('Linux\n', 0, 'uname', '-s')
         .answer('', 0, '/bin/sh', '-c', 'install-it');
     root.machine = dev;
@@ -226,7 +227,7 @@ export function aMac(
         plugins: async () => await Promise.resolve(['script', 'zed']),
         shelf,
     });
-    const machine = newMachine('mac', part)
+    const machine = homeless(newMachine('mac', part))
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
         .answer(cask('zed'), 0, 'brew', 'info', '--cask', '--json=v2', 'zed')
@@ -257,7 +258,7 @@ export function bunned(answer: string, exit: number): Machine {
         plugins: async () => await Promise.resolve(['bunned']),
         shelf: new Shelf(),
     });
-    return newMachine('mac', part)
+    return homeless(newMachine('mac', part))
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('', 0, 'brew', 'list', '--cask')
         .answer('1.4.5\n', 0, 'bun', '--version')

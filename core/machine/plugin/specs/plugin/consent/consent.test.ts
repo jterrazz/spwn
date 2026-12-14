@@ -63,7 +63,7 @@ describe('consent', () => {
         ['a setting that puts a file on the machine', keys],
         [
             'a skill taken from a repository',
-            "skills:\n    - name: lore\n      summary: 'Lore.'\n      from:\n          repo: someone/lore\n",
+            "skills:\n    - name: lore\n      summary: 'Lore.'\n      repo: someone/lore\n      path: lore\n      ref: 0123456789abcdef0123456789abcdef01234567\n",
         ],
         ['a permission it asks for', 'permissions: [full-disk-access]\n'],
         ['a plugin it requires', 'requires: [plain]\n'],
