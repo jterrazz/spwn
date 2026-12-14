@@ -1,4 +1,4 @@
-import { applied, followersOf, stopped } from './applied.ts';
+import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
 import { deleted, rebuilt, unlinked } from './erased.ts';
@@ -9,7 +9,8 @@ import { gb } from './said.ts';
 import type { Said, View } from './viewed.ts';
 import { deviceName, drawn, placed, plain, size, text } from './viewed.ts';
 
-// value: an act as its confirmation says it (ADR-023), with its call and the command line that call is.
+// value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
+// value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
 export type Act = Said & { readonly call: Call; readonly command: Command };
 
 // value: the port every act goes through: it shows the confirmation and answers what the owner said, or none when he
@@ -269,8 +270,10 @@ function lined(call: Call, view: View): Call {
 // invariant: every act is said from its call and the fleet last read, how long it usually takes only as the source
 // says it, and its command line is formed by commandOf alone; a call the source does not carry, or not in the form it
 // is given, keeps its words and draws its button closed. A call that meets a need read on this Mac is said in the
-// words of the act it is, and its line is the one that fixes that need.
-export function actOf(call: Call, view: View, built: Built): Act {
+// words of the act it is, and its line is the one that fixes that need. What runs on the owner's answer is the act's
+// call, never the call the page formed: it alone names the plans the confirmation drew.
+export function actOf(formed: Call, view: View, built: Built): Act {
+    const call = shown(formed, view);
     const said = SAID[call.name]?.(call, view) ?? named(call);
     const usual = view.usual === undefined ? undefined : servedOf(view.usual(call));
     return {

@@ -117,21 +117,31 @@ function followed(view: View, file: string): Said {
     );
 }
 
+// value: one machine's steps in an apply to several, each named by its machine, or that its plan holds none.
+const stepped = (machine: string, steps: readonly string[]): readonly Consequence[] =>
+    steps.length > 0
+        ? steps.map((step) => ({ text: `${machine}: ${step}` }))
+        : [{ text: `${machine}: its plan holds no step`, tone: 'ok' }];
+
+// invariant: an apply to several machines says the plan of each, step by step in the engine's words, once every plan is
+// invariant: in the view, since those are the plans its digests name; until then it says a count from the served
+// invariant: drift, and carries no digest.
 function several(view: View, machines: readonly string[]): Said {
+    const plans = machines.map((one) => view.machinefiles?.[one]?.plan);
+    const read = plans.every((one) => one !== undefined);
     return plain(
         machines.join(' '),
         {
-            body: 'Each is brought back to its Machinefile. What was installed by hand stays.',
+            body: read
+                ? 'Spwn runs these steps, and nothing else.'
+                : 'Each is brought back to its Machinefile. What was installed by hand stays.',
             title: `Apply their Machinefile to ${plural(machines.length, 'machine')}?`,
             verb: `Apply to ${machines.length}`,
         },
         {
-            consequences: machines.map((one) =>
-                line(
-                    one,
-                    view.machinefiles?.[one]?.plan?.steps.length ?? driftOf(view, one).length,
-                ),
-            ),
+            consequences: read
+                ? machines.flatMap((one, index) => stepped(one, plans[index]?.steps ?? []))
+                : machines.map((one) => line(one, driftOf(view, one).length)),
         },
     );
 }
@@ -197,4 +207,24 @@ export function applied(call: Call, view: View): Said {
     return machines.length > 1
         ? several(view, machines)
         : single(view, machine ?? '', list(call, 'only'));
+}
+
+// invariant: the digest an apply is handed rides its call, and is written here alone, from the view its confirmation
+// invariant: is said from: one per machine, in their order, only when the call names machines and nothing else (the
+// invariant: form whose confirmation draws the plans) and every one of those plans is in that view. A digest a page
+// invariant: wrote is dropped. So the plan that runs is the plan that was drawn, or the form is closed.
+export function shown(call: Call, view: View): Call {
+    if (call.name !== 'machinefile.apply') {
+        return call;
+    }
+    const inputs = Object.fromEntries(
+        Object.entries(call.inputs).filter(([key]) => key !== 'seen'),
+    );
+    const machines = list(call, 'machines');
+    const digests = machines.flatMap((one) => view.machinefiles?.[one]?.plan?.digest ?? []);
+    const whole = Object.keys(inputs).length === 1 && machines.length > 0;
+    return {
+        inputs: whole && digests.length === machines.length ? { ...inputs, seen: digests } : inputs,
+        name: call.name,
+    };
 }

@@ -133,6 +133,31 @@ export function commandOf(call: Call, built: Built): Command {
     return { line: `spwn ${words === undefined ? grammar(call) : words(call)}` };
 }
 
+// value: the words that read what an extension exposes on a place, as the target command line writes them (cli-target
+// value: COMMANDS.md): the keep-awake and the vault are this device's and name no place.
+const READS: Readonly<Record<string, (spot: string) => string>> = {
+    accounts: (spot) => `accounts list --on ${spot}`,
+    awake: () => 'awake show',
+    network: (spot) => `ports list --on ${spot}`,
+    passwords: () => 'vault list',
+    servers: (spot) => `servers list --on ${spot}`,
+    storage: (spot) => `storage show --on ${spot}`,
+};
+
+// value: the extensions the target command line gives no noun to read.
+const UNREAD: ReadonlySet<string> = new Set(['backups', 'usage', 'virtualization']);
+
+// invariant: the read line an empty state prints is formed here alone, from the extension and the place; an
+// invariant: extension the command line has no noun for prints none, and any other is read as the setting it is.
+export function readOf(extension: string, spot: string): string | undefined {
+    if (UNREAD.has(extension)) {
+        return undefined;
+    }
+    const words = READS[extension];
+    const on = shell(spot);
+    return `spwn ${words === undefined ? `settings show ${shell(extension)} --on ${on}` : words(on)}`;
+}
+
 // value: the verb a need's row shows for the call that meets it.
 const VERBS: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Sign in…',

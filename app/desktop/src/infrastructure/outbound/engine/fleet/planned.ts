@@ -2,21 +2,15 @@ import type { MachineMachinefile } from '../../../../application/fleet/model.ts'
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { heardOnce } from '../watched.ts';
 import type { Link } from '../watched.ts';
-import type { Seen } from './acted.ts';
 import { heardAt, unreadOf } from './asked.ts';
 import { machinefileOf, planOf } from './documents.ts';
 
 // invariant: a machine's Machinefile is read once per subscription, never in a loop: machinefile.list first, then, for
-// a file the machine follows and the engine did not refuse, the plan an apply would run, served beside it; the digest
-// of that plan is kept for the apply only while this read serves it.
-export function machinefileFollowed(
-    link: Link,
-    seen: Seen,
-    machine: string,
-): Follow<MachineMachinefile> {
+// a file the machine follows and the engine did not refuse, the plan an apply would run, served beside it. The plan
+// is kept nowhere else: an apply is handed the digest of the plan its confirmation drew, from the view it was said from.
+export function machinefileFollowed(link: Link, machine: string): Follow<MachineMachinefile> {
     return (heard) => {
         let planned: (() => void) | undefined;
-        seen.delete(machine);
         heard({ kind: 'waiting' });
         const listed = heardOnce(
             link.transport,
@@ -40,7 +34,6 @@ export function machinefileFollowed(
                         if (plan === undefined) {
                             return;
                         }
-                        seen.set(machine, plan.digest);
                         heard({
                             at: heardAt(link),
                             kept: false,

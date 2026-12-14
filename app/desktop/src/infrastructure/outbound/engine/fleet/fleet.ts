@@ -2,17 +2,18 @@ import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call, Device, Image, Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
-import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
+import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { nextEngine } from '../engine.ts';
 import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import type { Seen } from './acted.ts';
 import { answered, askedOnce, heardAt } from './asked.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
+import { mineOf, placedOf } from './placed.ts';
+import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { secretsOf } from './vault.ts';
@@ -67,9 +68,6 @@ function imagesFollowed(link: Link): Follow<readonly Image[]> {
     };
 }
 
-// value: the devices last read through this fleet, by which a place is found.
-type Known = { devices: readonly Device[] | undefined };
-
 function remembered(follow: Follow<readonly Device[]>, known: Known): Follow<readonly Device[]> {
     return (heard) =>
         follow((read) => {
@@ -78,26 +76,6 @@ function remembered(follow: Follow<readonly Device[]>, known: Known): Follow<rea
             }
             heard(read);
         });
-}
-
-// value: a place the engine of this device answers for: this device itself, asked with no machine named, or one of its
-// value: machines, asked by its id and known by its name too.
-type Placed = { readonly machine?: string; readonly names: readonly string[] };
-
-// invariant: a read of a place reaches the engine of this device alone: a paired device, its machines, and a place no
-// invariant: read of the devices told yet are found nowhere, and nothing is asked for them.
-function placedOf(known: Known, place: string): Placed | undefined {
-    const here = known.devices?.find((one) => one.local);
-    if (here === undefined) {
-        return undefined;
-    }
-    if (here.id === place) {
-        return { names: [] };
-    }
-    const machine = (servedOf(here.machines) ?? []).find((one) => one.id === place);
-    return machine === undefined
-        ? undefined
-        : { machine: machine.id, names: [machine.id, machine.name] };
 }
 
 // value: one read of what an extension exposes on a place: the call asked, what it takes beside its machine, whether
@@ -191,11 +169,11 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known: Known = { devices: undefined };
-    const seen: Seen = new Map();
+    const mine = mineOf(known);
     return {
         ...exposed(link, known),
         built: (name: string, call?: Call) =>
-            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call) !== undefined,
+            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, mine) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: remembered(devicesFollowed(link), known),
         engine: (heard) =>
@@ -217,7 +195,7 @@ export function engineFleet(link: Link): Fleet {
         journal: answered(link, UNSERVED),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: (machine) => machinefileFollowed(link, seen, machine),
+        machinefile: (machine) => machinefileFollowed(link, machine),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: operationsFollowed(link),
         permissions: askedOnce(link, {
@@ -226,7 +204,7 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         rules: answered(link, UNSERVED),
-        run: async (call, answer) => await run(link, seen, call, answer),
+        run: async (call, answer) => await run(link, mine, call, answer),
         source: 'engine',
         usual: () => UNSERVED,
     };

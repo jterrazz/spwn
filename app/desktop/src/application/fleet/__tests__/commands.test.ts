@@ -249,22 +249,25 @@ describe('commands', () => {
         ['usage', undefined],
         ['backups', undefined],
         ['virtualization', undefined],
-    ] as const)('the read line of %s on a place is the one the command line names, or none', (extension, read) => {
-        // Given - an extension and a place
-        // When - its read line is formed
-        const formed = readOf(extension, 'development-linux');
+    ] as const)(
+        'the read line of %s on a place is the one the command line names, or none',
+        (extension, printed) => {
+            // Given - an extension and a place
+            // When - its read line is formed
+            const got = readOf(extension, 'development-linux');
 
-        // Then - the line of COMMANDS.md, and none for an extension it gives no noun
-        expect(formed).toBe(read);
-    });
+            // Then - the line of COMMANDS.md, and none for an extension it gives no noun
+            expect(got).toBe(printed);
+        },
+    );
 
     test('a read line quotes a place the shell would split', () => {
         // Given - a place whose name holds a space
         // When - the read line of its storage is formed
-        const formed = readOf('storage', 'my machine');
+        const got = readOf('storage', 'my machine');
 
         // Then - the place is quoted
-        expect(formed).toBe('spwn storage show --on "my machine"');
+        expect(got).toBe('spwn storage show --on "my machine"');
     });
 
     test("a need's verb is named from its call, and a call no table names has none", () => {

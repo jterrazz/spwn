@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { actOf } from '../../../../../application/fleet/acts.ts';
-import type { MachineMachinefile } from '../../../../../application/fleet/model.ts';
-import type { View } from '../../../../../application/fleet/viewed.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, heard, holding, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
@@ -11,30 +8,6 @@ import { told } from './told.ts';
 const DEV = 'development-linux';
 const PAIRED = 'macbook-pro';
 const FAR = 'far-machine';
-const APPLY = { inputs: { machines: [DEV] }, name: 'machinefile.apply' };
-const LISTED = line({
-    answer: { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
-});
-const PLANNED = line({
-    answer: {
-        digest: '6f5fd6b874e3a3ad',
-        file: 'dev.yaml',
-        machine: DEV,
-        steps: [
-            { does: 'install bun 1.3', key: 'plugins', run: 'mise use bun@1.3' },
-            { does: 'set the timezone to UTC', key: 'settings', run: 'timedatectl' },
-        ],
-    },
-});
-
-// value: the view a Machinefile tab says an act from: the file it last read of its machine, and nothing else.
-const viewOf = (file: MachineMachinefile): View => ({
-    devices: [],
-    library: [],
-    machinefiles: { [file.machine]: file },
-    now: 0,
-    operations: [],
-});
 
 describe('fleet', () => {
     test('the reads no engine call serves answer unserved at once, and ask nothing', () => {
@@ -109,13 +82,11 @@ describe('fleet', () => {
             { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
             { kind: 'typed', name: 'tmp-bench4' },
         );
-        engine
-            .of('machines.delete')[0]
-            ?.tell(
-                line({
-                    failure: { code: 'machine.no-machine', when: 'no machine is named tmp-bench4' },
-                }),
-            );
+        engine.of('machines.delete')[0]?.tell(
+            line({
+                failure: { code: 'machine.no-machine', when: 'no machine is named tmp-bench4' },
+            }),
+        );
 
         // Then - the target never written in the input too, the word carried, the outcome said
         expect(engine.of('machines.stop').map(({ input, word }) => [input, word])).toStrictEqual([
@@ -203,7 +174,10 @@ describe('fleet', () => {
         },
         { inputs: { for: 'all', name: 'network' }, name: 'settings.unset' },
         { inputs: { for: DEV, name: 'network', with: 'machines' }, name: 'settings.unset' },
-        { inputs: { bare: 'yes', for: 'this-mac', name: 'awake', value: 'off' }, name: 'settings.set' },
+        {
+            inputs: { bare: 'yes', for: 'this-mac', name: 'awake', value: 'off' },
+            name: 'settings.set',
+        },
         { inputs: { bare: 'yes', for: PAIRED, name: 'awake', value: 'off' }, name: 'settings.set' },
         { inputs: { for: FAR, name: 'network', value: 'x' }, name: 'settings.set' },
         { inputs: { for: 'this-mac', name: 'network' }, name: 'settings.unset' },
@@ -289,7 +263,10 @@ describe('fleet', () => {
         const { engine, fleet } = told();
 
         // When - a restart is run with a name typed, and a delete with the yes alone
-        void fleet.run({ inputs: { name: DEV }, name: 'machines.restart' }, { kind: 'typed', name: 'x' });
+        void fleet.run(
+            { inputs: { name: DEV }, name: 'machines.restart' },
+            { kind: 'typed', name: 'x' },
+        );
         void fleet.run({ inputs: { name: DEV }, name: 'machines.delete' }, { kind: 'yes' });
         await Promise.resolve();
 
@@ -303,113 +280,6 @@ describe('fleet', () => {
             ['machines.restart', { confirmed: true, target: DEV }],
             ['machines.delete', { confirmed: true, target: DEV }],
         ]);
-    });
-
-    test('an apply pressed between the list and the plan is closed, and never asked once the plan lands', async () => {
-        // Given - the Machinefile of development-linux being read: its list answered, its plan not yet
-        const { engine, fleet } = told();
-        const reads = heard(fleet.machinefile(DEV));
-        engine.of('machinefile.list')[0]?.tell(LISTED);
-
-        // When - Apply is pressed on what is read, the plan then lands, and the owner confirms what he was shown
-        const act = actOf(APPLY, viewOf(valueOf(last(reads))), fleet.built);
-        engine.of('machinefile.plan')[0]?.tell(PLANNED);
-        const ran = await fleet.run(act.call, { kind: 'yes' });
-        const bare = await fleet.run(APPLY, { kind: 'yes' });
-
-        // Then - the confirmation drew no plan, so it is closed, and no apply is asked: not for its call, not for the
-        // call the page formed
-        expect(valueOf(last(reads)).plan?.digest).toBe('6f5fd6b874e3a3ad');
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
-        expect([ran, bare]).toStrictEqual([
-            { kind: 'refused', said: 'not built yet' },
-            { kind: 'refused', said: 'not built yet' },
-        ]);
-        expect(engine.of('machinefile.apply')).toStrictEqual([]);
-    });
-
-    test('an apply said from a view that holds no plan is never asked, though the tab read one before', async () => {
-        // Given - the Machinefile of development-linux read with its plan, and the tab left
-        const { engine, fleet } = told();
-        const leave = fleet.machinefile(DEV)(() => undefined);
-        engine.of('machinefile.list')[0]?.tell(LISTED);
-        engine.of('machinefile.plan')[0]?.tell(PLANNED);
-        leave();
-
-        // When - an apply is said from the Machines page, whose view holds no Machinefile, and confirmed
-        const act = actOf(APPLY, { devices: [], library: [], now: 0, operations: [] }, fleet.built);
-        const ran = await fleet.run(act.call, { kind: 'yes' });
-
-        // Then - closed, and nothing asked
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
-        expect(engine.of('machinefile.apply')).toStrictEqual([]);
-    });
-
-    test('an apply runs the plan its confirmation drew, handed by the digest of that plan', async () => {
-        // Given - the Machinefile of development-linux read: the list, then the plan, both with no word
-        const { engine, fleet } = told();
-        const reads = heard(fleet.machinefile(DEV));
-        engine.of('machinefile.list')[0]?.tell(LISTED);
-        engine.of('machinefile.plan')[0]?.tell(PLANNED);
-
-        // When - the apply is said from what was read, confirmed, and the engine answers
-        const act = actOf(APPLY, viewOf(valueOf(last(reads))), fleet.built);
-        const ran = fleet.run(act.call, { kind: 'yes' });
-        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
-
-        // Then - the steps drawn are the engine's, and the apply carries their digest on that machine
-        expect(act.consequences).toStrictEqual([
-            { text: 'install bun 1.3' },
-            { text: 'set the timezone to UTC' },
-        ]);
-        expect(act.command).toStrictEqual({ line: `spwn machinefile apply --on ${DEV}` });
-        await expect(ran).resolves.toStrictEqual({
-            kind: 'done',
-            said: `Applied its Machinefile to ${DEV}`,
-        });
-        expect(
-            ['machinefile.list', 'machinefile.plan', 'machinefile.apply'].flatMap((name) =>
-                engine.of(name).map((one) => [one.call, one.input, one.word]),
-            ),
-        ).toStrictEqual([
-            ['machinefile.list', { machine: DEV }, {}],
-            ['machinefile.plan', { machine: DEV }, {}],
-            ['machinefile.apply', { seen: '6f5fd6b874e3a3ad' }, { confirmed: true, target: DEV }],
-        ]);
-    });
-
-    test('a plan the engine refuses, or one this desktop cannot read, leaves the file drawn and no apply to run', async () => {
-        // Given - an engine whose plan fails for development-linux and has no digest for tmp-bench4
-        const { engine, fleet } = told();
-        const dev = heard(fleet.machinefile(DEV));
-        const bench = heard(fleet.machinefile('tmp-bench4'));
-
-        // When - both lists answer, then the plans
-        engine.of('machinefile.list')[0]?.tell(LISTED);
-        engine.of('machinefile.list')[1]?.tell(LISTED);
-        engine
-            .of('machinefile.plan')[0]
-            ?.tell(
-                line({ failure: { code: 'machinefile.follows-none', when: 'it follows no file' } }),
-            );
-        engine.of('machinefile.plan')[1]?.tell(line({ answer: { digest: '', steps: [] } }));
-        const act = actOf(
-            { inputs: { machines: [DEV, 'tmp-bench4'] }, name: 'machinefile.apply' },
-            {
-                ...viewOf(valueOf(last(dev))),
-                machinefiles: { [DEV]: valueOf(last(dev)), 'tmp-bench4': valueOf(last(bench)) },
-            },
-            fleet.built,
-        );
-
-        // Then - each file stays read with no plan, and neither apply is asked
-        expect(valueOf(last(dev)).plan).toBeUndefined();
-        expect(valueOf(last(bench)).plan).toBeUndefined();
-        await expect(fleet.run(act.call, { kind: 'yes' })).resolves.toMatchObject({
-            kind: 'refused',
-        });
-        expect(engine.of('machinefile.apply')).toStrictEqual([]);
     });
 
     test('a call no engine has is never asked, and is refused as not built', async () => {

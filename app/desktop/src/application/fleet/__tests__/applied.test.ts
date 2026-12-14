@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
+import type { Call } from '../model.ts';
 import type { View } from '../viewed.ts';
 import { call, engine, unservedFile } from './engine.ts';
 
 const every = (): boolean => true;
+
+// value: a source that carries an apply only by the digest its call holds.
+const digested = (_: string, asked: Call): boolean => asked.inputs.seen !== undefined;
 
 describe('applied', () => {
     test('an apply whose plan the engine read says that plan, step by step, and nothing of its own', () => {
@@ -58,12 +62,9 @@ describe('applied', () => {
                 },
             },
         };
-        const digested = (_: string, asked: { inputs: Record<string, unknown> }): boolean =>
-            asked.inputs.seen !== undefined;
         const apply = call('machinefile.apply', { machines: ['development-linux'] });
 
-        // When - the apply is said from that fleet, from a fleet with no plan, with a digest the page wrote itself,
-        // and with a pick the plan does not draw
+        // When - it is said from that fleet, from one with no plan, with a digest a page wrote, and with a pick
         const shown = actOf(apply, planned, digested);
         const unread = actOf(apply, engine, digested);
         const forged = actOf(
@@ -79,12 +80,20 @@ describe('applied', () => {
 
         // Then - the digest of the steps drawn rides the call that runs; every other form holds none and is closed
         expect(shown.consequences).toStrictEqual([{ text: 'install bun 1.3' }]);
-        expect(shown.call.inputs).toStrictEqual({ machines: ['development-linux'], seen: ['6f5f'] });
-        expect(shown.command).toStrictEqual({ line: 'spwn machinefile apply --on development-linux' });
-        for (const closed of [unread, forged, picked]) {
-            expect(closed.call.inputs.seen).toBeUndefined();
-            expect(closed.command).toStrictEqual({ waits: 'not built yet' });
-        }
+        expect(shown.call.inputs).toStrictEqual({
+            machines: ['development-linux'],
+            seen: ['6f5f'],
+        });
+        expect(shown.command).toStrictEqual({
+            line: 'spwn machinefile apply --on development-linux',
+        });
+        expect(
+            [unread, forged, picked].map((closed) => [closed.call.inputs.seen, closed.command]),
+        ).toStrictEqual([
+            [undefined, { waits: 'not built yet' }],
+            [undefined, { waits: 'not built yet' }],
+            [undefined, { waits: 'not built yet' }],
+        ]);
     });
 
     test('an apply to several machines draws the steps of each, and carries no digest until every plan is read', () => {

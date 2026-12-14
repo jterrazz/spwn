@@ -69,7 +69,7 @@ async function asked({ ask, call, clock, fleet, held, say }: Asking): Promise<vo
     if (answer === undefined || !('line' in act.command)) {
         return;
     }
-    const ran = await fleet.run(call, answer);
+    const ran = await fleet.run(act.call, answer);
     say(ran.said);
 }
 
