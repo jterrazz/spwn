@@ -258,8 +258,9 @@ export function recordOf(sources: Sources): Record {
     };
 }
 
-// invariant: a file of an entry the Library holds as the one file of one of its folders `<folder>`: a name the Library
-// does not hold, or that is no name, is no file, and every other failure of the read is said.
+// invariant: a file of an entry the Library holds as the one file of one of its folders `<folder>`, or a plugin's
+// manifest inside its own folder, `plugins/<name>/plugin.yaml` (ADR-028), the entry's file being read first: a name
+// the Library does not hold, or that is no name, is no file, and every other failure of the read is said.
 export function fileOf(
     files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>,
     ...folders: readonly string[]
@@ -275,9 +276,10 @@ export function fileOf(
             throw error;
         }
         for (const [file, raw] of entry) {
+            const parts = file.split('/');
             if (
                 folders.some((folder) => file.startsWith(folder)) &&
-                file.split('/').length === 2 &&
+                (parts.length === 2 || (parts.length === 3 && parts[2] === 'plugin.yaml')) &&
                 file.endsWith('.yaml')
             ) {
                 return [raw, true];

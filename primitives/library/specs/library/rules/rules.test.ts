@@ -2,7 +2,7 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 
 import { read } from '../../../internal/application/layout.ts';
 import { addressed, same } from '../../../internal/domain/address.ts';
-import { references, said, summary } from '../../../internal/domain/layout.ts';
+import { fileOf, references, said, summary } from '../../../internal/domain/layout.ts';
 import { inside, named } from '../../../internal/domain/name.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
 import { shipped } from '../__setup__/sources.ts';
@@ -210,13 +210,52 @@ describe('rules', () => {
             'packs/old.yaml: `kits` is no key now: a kit is a plugin pack, so write `packs`',
             'plugins/Upper.yaml: its name is not lowercase letters, digits, dots and dashes',
             'plugins/bare.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`',
-            'plugins/lonely/: an entry is one file, `plugins/<name>.yaml`; a folder only carries the files of the entry named like it',
+            'plugins/lonely/: an entry is one file, `plugins/<name>.yaml`, or a folder holding its manifest, `plugins/<name>/plugin.yaml`; any other folder only carries the files of the entry named like it',
             'plugins/named.yaml: `name` is no key of a file of the Library: it is named by its file, so remove the line',
             'plugins/notes.txt: a kind holds its files, `<name>.yaml`, and its README alone',
             'plugins/numbered.yaml: `format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
             'plugins/wrong.yaml: it says `kind: pack`, and a file of plugins says `kind: plugin`',
         ]);
         expect(told.at(-1)).toStartWith('templates/broken.yaml: it is no YAML: ');
+    });
+
+    // invariant: a plugin may be its own folder holding `plugin.yaml` (ADR-028, E1'), with nothing beside its manifest
+    // but `files/`, `scripts/` and `bin/`; the file beside a folder stays valid, one name written both ways is refused,
+    // and no other kind's folder is an entry.
+    test('a plugin written as its own folder is an entry, holding its manifest and its three folders alone', async () => {
+        // Given - a plugin of each form, one written both ways, a folder holding a stray file, a pack as a folder
+        const tree = new Mapped({
+            'plugins/inside/plugin.yaml': 'kind: plugin\nsummary: Inside.\n',
+            'plugins/inside/files/zshrc.zsh': 'export A=1\n',
+            'plugins/inside/scripts/install.sh': 'echo hi\n',
+            'plugins/inside/bin/run': 'echo run\n',
+            'plugins/beside.yaml': 'kind: plugin\nsummary: Beside.\n',
+            'plugins/beside/settings.json': '{}\n',
+            'plugins/both.yaml': 'kind: plugin\nsummary: Both.\n',
+            'plugins/both/plugin.yaml': 'kind: plugin\nsummary: Both.\n',
+            'plugins/messy/plugin.yaml': 'kind: plugin\nsummary: Messy.\n',
+            'plugins/messy/zshrc.zsh': 'export A=1\n',
+            'plugins/wrong/plugin.yaml': 'kind: pack\n',
+            'packs/web/pack.yaml': 'kind: pack\n',
+        });
+
+        // When - it is read
+        const [entries, faults] = await read(context, tree);
+
+        // Then - the folder and the file beside are entries, each named once; every other form is said
+        expect(entries.map((entry) => fileOf(entry))).toStrictEqual([
+            'plugins/beside.yaml',
+            'plugins/both.yaml',
+            'plugins/inside/plugin.yaml',
+            'plugins/messy/plugin.yaml',
+            'plugins/wrong/plugin.yaml',
+        ]);
+        expect(faults.map((fault) => said(fault))).toStrictEqual([
+            'packs/web/: an entry is one file, `packs/<name>.yaml`; a folder only carries the files of the entry named like it',
+            'plugins/both/: one plugin is written once: `plugins/both.yaml` beside the folder, or `plugins/both/plugin.yaml` inside it, never both',
+            "plugins/messy/zshrc.zsh: a plugin's folder holds its manifest `plugin.yaml` and, beside it, only the folders `bin/`, `files/`, `scripts/`",
+            'plugins/wrong/plugin.yaml: it says `kind: pack`, and a file of plugins says `kind: plugin`',
+        ]);
     });
 
     // invariant: the program's own store holds the layout of every source, fault for fault none.
