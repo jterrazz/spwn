@@ -58,16 +58,16 @@ export function seenOf(
 }
 
 // invariant: a key whose owner plans nothing is present; one it plans a step for is changed, with its steps, and asked
-// with the files, each file those steps would write, or why a step cannot say them. Its notes ride beside, whatever its
-// state, and never make it changed.
+// with the files, each file those steps would write, or why a step cannot say them. Its notices ride beside, whatever
+// its state, and never make it changed.
 export function rowOf(k: Keyed, files: boolean): Row {
-    const notes = k.notes === undefined || k.notes.length === 0 ? {} : { notes: k.notes };
+    const notices = k.notices === undefined || k.notices.length === 0 ? {} : { notices: k.notices };
     if (k.steps.length === 0) {
-        return { key: k.key, state: present, ...notes };
+        return { key: k.key, state: present, ...notices };
     }
     const steps = shown(k.steps.map((step) => ({ key: k.key, removes: false, step })));
     if (!files) {
-        return { key: k.key, state: changed, steps, ...notes };
+        return { key: k.key, state: changed, steps, ...notices };
     }
     const writes = k.steps.map((step) => {
         const [why] = step.unknown();
@@ -78,7 +78,7 @@ export function rowOf(k: Keyed, files: boolean): Row {
             ...(why === '' ? {} : { unknown: why }),
         };
     });
-    return { key: k.key, state: changed, steps, writes, ...notes };
+    return { key: k.key, state: changed, steps, writes, ...notices };
 }
 
 // invariant: a key is said with its document and the file that gives it; a key named with a path below it

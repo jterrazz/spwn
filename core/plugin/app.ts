@@ -1,6 +1,7 @@
 import {
     arm,
     atLeast,
+    bool,
     effect,
     enumOf,
     exactlyOne,
@@ -35,6 +36,14 @@ export type Scripted = Script & {
     readonly check?: string;
 };
 
+// value: an installer package of macOS, fetched from its address and installed by macOS's `installer` once its bytes
+// are the ones its sum pins.
+export type Pkg = {
+    readonly url: string;
+    readonly sha256: string;
+    readonly user?: boolean;
+};
+
 // value: the app named once per manager that can install it, each key a manager's key; their order means nothing.
 export type From = {
     readonly apt?: readonly string[];
@@ -42,6 +51,8 @@ export type From = {
     readonly cask?: string;
     readonly bun?: string;
     readonly uv?: string;
+    readonly mise?: string;
+    readonly pkg?: Pkg;
     readonly script?: readonly Scripted[];
 };
 
@@ -63,8 +74,11 @@ export type App = {
 
 // value: a manager a plugin brings once its app is installed, by the keys of `from:` it then answers to.
 export type Manager = {
-    readonly keys: readonly ('apt' | 'brew' | 'bun' | 'cask' | 'uv')[];
+    readonly keys: readonly Managed[];
 };
+
+// value: a key of `from:` a manager plugin may bring.
+export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mise' | 'uv';
 
 const source = exactlyOne('source', 'is fetched from a `url` or written as a `run`');
 const probe = exactlyOne(
@@ -116,6 +130,28 @@ const scripts: Type<readonly Scripted[]> = list(scripted, atLeast(1));
 
 const aptNames: Type<readonly string[]> = list(filled, atLeast(1), orOne());
 
+const pkg: Type<Pkg> = object(
+    'an installer package',
+    "An installer package of macOS, fetched from its address and installed by macOS's `installer` as root once its bytes are the ones its sum pins.",
+    {
+        url: required(
+            filled,
+            'The address the package is fetched from: https, with no password and no space.',
+            effect,
+        ),
+        sha256: required(
+            filled,
+            'The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.',
+            effect,
+        ),
+        user: optional(
+            bool(),
+            "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
+            effect,
+        ),
+    },
+);
+
 const from: Type<From> = object(
     'a way',
     'The app named once per manager that can install it: each key a manager, whose order means nothing.',
@@ -139,6 +175,16 @@ const from: Type<From> = object(
         uv: optional(
             filled,
             'The name asked of uv, which installs a tool written in Python.',
+            effect,
+        ),
+        mise: optional(
+            filled,
+            'The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`.',
+            effect,
+        ),
+        pkg: optional(
+            pkg,
+            'The installer package of macOS that installs it, pinned by its sum, run as root.',
             effect,
         ),
         script: optional(
@@ -199,21 +245,26 @@ export const app: Type<App> = object(
             ? 'its app says neither `from`, the managers that install it, nor `present`, how it is seen'
             : '',
     ),
+    // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
+    // is seen (`present`): a package drift cannot see would be installed again by every plan, as a script that says
+    // neither `creates` nor `check` is refused.
+    rule('package-is-seen', '', (given) =>
+        given.from?.pkg !== undefined && given.present === undefined
+            ? 'its app is installed by an installer package and says no `present`, how it is seen once installed'
+            : '',
+    ),
 );
 
-const managed: Type<'apt' | 'brew' | 'bun' | 'cask' | 'uv'> = enumOf(
+const managed: Type<Managed> = enumOf(
     { says: 'apt', value: 'apt' },
     { says: 'the formulae of Homebrew', value: 'brew' },
     { says: 'the casks of Homebrew', value: 'cask' },
     { says: 'Bun', value: 'bun' },
     { says: 'uv', value: 'uv' },
+    { says: 'mise', value: 'mise' },
 );
 
-const keys: Type<readonly ('apt' | 'brew' | 'bun' | 'cask' | 'uv')[]> = list(
-    managed,
-    atLeast(1),
-    unique(),
-);
+const keys: Type<readonly Managed[]> = list(managed, atLeast(1), unique());
 
 export const manager: Type<Manager> = object(
     'a manager',

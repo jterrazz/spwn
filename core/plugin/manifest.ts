@@ -21,7 +21,7 @@ import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
-export type { App, From, Manager, Present, Script, Scripted } from './app.ts';
+export type { App, From, Manager, Pkg, Present, Script, Scripted } from './app.ts';
 export type {
     Cookies,
     File,

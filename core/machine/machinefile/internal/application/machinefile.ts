@@ -40,7 +40,7 @@ import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { due, hourOf, rfc3339 } from './night.ts';
-import { errorOf, flat, moves, noted, ownersOf, planned, shown } from './planning.ts';
+import { errorOf, flat, moves, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
 
@@ -65,13 +65,12 @@ export class Machinefiles {
             phase: input.phase,
             remove: false,
         });
-        const every = flat(keys);
         return {
             machine: machine.name(),
             file,
-            steps: shown(every),
-            ...noted(keys),
-            digest: digest({ machine: machine.name(), file }, every, 'plan', pins),
+            steps: shown(flat(keys)),
+            digest: digest({ machine: machine.name(), file }, flat(keys), 'plan', pins),
+            ...noticesOf(keys),
         };
     }
 

@@ -32,7 +32,7 @@ function installs(way: string): Run {
 
 const casesOwedBy = `${cases}: the case`;
 
-const swappedGreen = `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: its run stays green with each value at \`manager.keys\` swapped for the next word of \`apt\`, \`brew\`, \`cask\`, \`bun\`, \`uv\`: claimed, not exercised`;
+const swappedGreen = `${casesOwedBy} "a tool that brings casks" does not prove \`manager.keys effect\`: its run stays green with each value at \`manager.keys\` swapped for the next word of \`apt\`, \`brew\`, \`cask\`, \`bun\`, \`uv\`, \`mise\`: claimed, not exercised`;
 
 // value: the oracle's fixtures of S-09 (`s09_supported_test.go`), under their names.
 export const fixturesS09: readonly Fixture[] = [

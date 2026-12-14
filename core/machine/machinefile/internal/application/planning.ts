@@ -3,7 +3,7 @@ import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Note, Step as Shown } from '../../contract/documents.ts';
+import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared, Sum } from '../domain/machinefile.ts';
@@ -13,17 +13,29 @@ export type Planned = { readonly key: string; readonly removes: boolean; readonl
 
 // value: one key of the file, in the order of the plan, with the steps its owner answered for it, then, asked to
 // remove, the steps that take back what it installed and the file no longer lists. For a key whose owner carries out
-// its own steps, the act that carries out these steps and no other.
+// its own steps, the act that carries out these steps and no other, and what its plan says with no step.
 export type Keyed = {
     readonly key: string;
     readonly wanted: string;
     readonly held: boolean;
     readonly steps: readonly Step[];
     readonly removes: readonly Step[];
-    readonly notes?: readonly string[];
+    readonly notices?: readonly string[];
     readonly carry?: Prepared['carry'];
     readonly recorded?: string;
 };
+
+// value: what a key's plan says with no step, kept as the core's own copy; nothing when it says nothing.
+function noticed(plan: Prepared): Pick<Keyed, 'notices'> {
+    const notices = plan.notices ?? [];
+    return notices.length === 0 ? {} : { notices: [...notices] };
+}
+
+// value: what the keys of a plan say with no step, each sentence by its key; nothing when none says anything.
+export function noticesOf(keys: readonly Keyed[]): { readonly notices?: readonly Notice[] } {
+    const notices = keys.flatMap((k) => (k.notices ?? []).map((says) => ({ key: k.key, says })));
+    return notices.length === 0 ? {} : { notices };
+}
 
 // value: what a key's owner is asked with: the context, the machine, the owner itself, every document of the file,
 // and what the record of the file keeps for each key, none when it is not read.
@@ -40,12 +52,6 @@ export function flat(keys: readonly Keyed[]): readonly Planned[] {
         ...k.steps.map((step) => ({ key: k.key, removes: false, step })),
         ...k.removes.map((step) => ({ key: k.key, removes: true, step })),
     ]);
-}
-
-// value: what the keys' plans leave undone and why, each by its key, in the order of the plan; none when they say none.
-export function noted(keys: readonly Keyed[]): { readonly notes?: readonly Note[] } {
-    const notes = keys.flatMap((k) => (k.notes ?? []).map((says) => ({ key: k.key, says })));
-    return notes.length === 0 ? {} : { notes };
 }
 
 export function shown(steps: readonly Planned[]): readonly Shown[] {
@@ -142,7 +148,7 @@ async function prepared(ask: Ask, k: Keyed, recorded: string | undefined): Promi
         ...k,
         removes: plan.removes.flatMap((removal) => [...removal.steps]),
         steps: [...plan.steps],
-        ...(plan.notes === undefined || plan.notes.length === 0 ? {} : { notes: [...plan.notes] }),
+        ...noticed(plan),
         ...(plan.carry === undefined ? {} : { carry: plan.carry }),
         ...(answered === undefined ? {} : { recorded: answered }),
     };

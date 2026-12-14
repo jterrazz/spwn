@@ -152,12 +152,12 @@ export async function loreSteps(
 }
 
 // value: what the plan of the key leaves undone for the plugin `@fleet/lore`, and why.
-export async function loreNotes(
+export async function loreNotices(
     machine: Dev,
     documents: Readonly<Record<string, string>> = {},
 ): Promise<readonly string[]> {
     const plan = await prepared(machine, documents);
-    return (plan?.notes ?? []).filter((one) => one.startsWith('@fleet/lore:'));
+    return (plan?.notices ?? []).filter((one) => one.startsWith('@fleet/lore:'));
 }
 
 // value: a port of root that gives none: the steps of these plans run as the user alone.

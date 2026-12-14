@@ -6,6 +6,10 @@ export default defineConfig({
     platform: 'node',
     presets: [test()],
     typescript: {
+        roots: {
+            contract:
+                "the brick's one contract: rule I-04 lets a program reach a brick whose package is its package/ folder through package/contract/ alone",
+        },
         tsconfig: {
             compilerOptions: {
                 jsx: 'react-jsx',

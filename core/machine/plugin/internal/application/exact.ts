@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { noSuchPackage } from '../../contract/modes.ts';
+import { climbsOnHost, noSuchPackage } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
@@ -21,14 +21,34 @@ function managerFor(way: string): Asked | undefined {
     const asking = provider?.exact;
     return provider === undefined || asking === undefined
         ? undefined
-        : { asks: asking.asks, holds: asking.holds, one: provider.one, says: provider.says };
+        : {
+              asks: asking.asks,
+              holds: asking.holds,
+              one: provider.one,
+              says: provider.says,
+              climbs: asking.climbs,
+          };
+}
+
+// value: a refusal, on This Mac, of a package its manager says it installs by reaching root itself.
+function unclimbed(
+    machine: Machine,
+    manager: Asked,
+    asked: { readonly name: string; readonly output: string; readonly plugin: string },
+): void {
+    if (!machine.guest() && manager.climbs?.(asked.output) === true) {
+        throw climbsOnHost.of(
+            `${asked.plugin}: the ${manager.one} ${quoted(asked.name)} is shipped as an installer package, which ${manager.says} installs by reaching root itself, an admin command the plan neither names nor authorizes once: on This Mac it is refused until a way is proved, and it installs in a machine of the fleet`,
+        );
+    }
 }
 
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
 // no version or a version no manager prints, or a name that is none for its way refuses the plan, before any record
-// is written and any step runs. A way with no manager confirms nothing. apt is asked from the lists given: a plan's
+// is written and any step runs, and so does, on This Mac, a package its manager says it would install by reaching root
+// itself (`climbs`), a cask shipped as an installer package (RECONCILED U13). A way with no manager confirms nothing. apt is asked from the lists given: a plan's
 // archive, or the machine's own at the carry.
 export async function exactly(
     context: Context,
@@ -55,6 +75,7 @@ export async function exactly(
                 `${of.plugin}: ${manager.says} holds no ${manager.one} named exactly ${quoted(name)}`,
             );
         }
+        unclimbed(machine, manager, { name, output: ran?.output ?? '', plugin: of.plugin });
         confirmed.set(name, at);
     }
     return confirmed;

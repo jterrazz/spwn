@@ -44,7 +44,7 @@ const consenting = defineKey({
     },
 });
 
-// value: a key of the proof whose plan only notes what it leaves undone, as the key `plugins` notes an MCP server
+// value: a key of the proof whose plan only says what it leaves undone, as the key `plugins` tells of an MCP server
 // skipped for its account, and the carries it was handed, counted.
 function noting(): { readonly key: ReturnType<typeof defineKey>; readonly carried: () => number } {
     let carried = 0;
@@ -58,7 +58,7 @@ function noting(): { readonly key: ReturnType<typeof defineKey>; readonly carrie
                     carried += 1;
                     return await Promise.resolve([[], undefined] as const);
                 },
-                notes: wanted === undefined ? [] : [`${wanted} is left, and why`],
+                notices: wanted === undefined ? [] : [`${wanted} is left, and why`],
                 removes: [],
                 steps: [],
             }),
@@ -253,11 +253,11 @@ describe('nightly', () => {
         },
     );
 
-    test('a plan of notes alone is a machine that matches its file: the plan shows the notes and no step, and the night carries nothing', async () => {
-        // Given - a machine that follows a file whose key only notes what it leaves, with an hour
+    test('a plan of notices alone is a machine that matches its file: the plan shows the notices and no step, and the night carries nothing', async () => {
+        // Given - a machine that follows a file whose key only says what it leaves, with an hour
         const project = await projectOf({ Machinefile: 'noting: hi\n' });
-        const notes = noting();
-        const part = compose(project.files, [notes.key], undefined);
+        const noted = noting();
+        const part = compose(project.files, [noted.key], undefined);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
@@ -274,14 +274,14 @@ describe('nightly', () => {
         await beat(part, dev, at('2026-12-01T12:00'));
         const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
 
-        // Then - no step and the note in the plan; the night ran and carried nothing, and refused nothing
+        // Then - no step and the notice in the plan; the night ran and carried nothing, and refused nothing
         const read: unknown = JSON.parse(planned);
         expect([
             typeof read === 'object' && read !== null ? Reflect.get(read, 'steps') : undefined,
-            typeof read === 'object' && read !== null ? Reflect.get(read, 'notes') : undefined,
+            typeof read === 'object' && read !== null ? Reflect.get(read, 'notices') : undefined,
             ran,
             refused,
-            notes.carried(),
+            noted.carried(),
         ]).toStrictEqual([[], [{ key: 'noting', says: 'hi is left, and why' }], [], '', 0]);
     });
 

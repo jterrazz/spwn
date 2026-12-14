@@ -19,31 +19,28 @@ export const step = wire.document('Step', {
     removes: wire.sometimes(wire.bool()),
 });
 
-// value: what a plan leaves undone and why: the key whose owner says it, and the sentence. It runs nothing and is no
-// step, so a plan of notes alone is a machine that matches its file.
-export type Note = { readonly key: string; readonly says: string };
-
-export const note = wire.document('MachinefileNote', {
-    key: wire.text(),
-    says: wire.text(),
-});
-
-// value: what would bring a machine to its file, what it leaves undone and why, and the digest that names this plan
-// alone, its steps: an apply handed it runs only this plan.
+// value: what would bring a machine to its file, and the digest that names this plan alone: an apply handed it runs
+// only this plan. What a key's plan says with no step, each sentence by its key, is shown beside it (`notices`) and
+// never digested.
 export type Plan = {
     readonly machine: string;
     readonly file: string;
     readonly steps: readonly Step[];
-    readonly notes?: readonly Note[];
     readonly digest: string;
+    readonly notices?: readonly Notice[];
 };
+
+// value: one thing a key's plan says with no step: the key, and the sentence.
+export type Notice = { readonly key: string; readonly says: string };
+
+const notice = wire.document('PlanNotice', { key: wire.text(), says: wire.text() });
 
 export const plan = wire.document('Plan', {
     machine: wire.text(),
     file: wire.text(),
     steps: wire.list(step),
-    notes: wire.sometimes(wire.list(note)),
     digest: wire.text(),
+    notices: wire.sometimes(wire.list(notice)),
 });
 
 // value: what a chain of files gives one key, as JSON, and the file that gives it: the one named, or one it extends.
@@ -164,13 +161,14 @@ const writes = wire.document('Writes', {
 });
 
 // value: where a machine differs from its file under one key, and, asked with --files, each file the steps would
-// write, or why a step cannot say them; and what its plan leaves undone and why, which changes no state.
+// write, or why a step cannot say them; and what its plan says with no step
+// (`notices`), which changes no state.
 export type Row = {
     readonly key: string;
     readonly state: string;
     readonly steps?: readonly Step[];
     readonly writes?: readonly Writes[];
-    readonly notes?: readonly string[];
+    readonly notices?: readonly string[];
 };
 
 const row = wire.document('MachinefileRow', {
@@ -178,7 +176,7 @@ const row = wire.document('MachinefileRow', {
     state: wire.text(),
     steps: wire.sometimes(wire.list(step)),
     writes: wire.sometimes(wire.list(writes)),
-    notes: wire.sometimes(sentences),
+    notices: wire.sometimes(sentences),
 });
 
 export type Diff = {

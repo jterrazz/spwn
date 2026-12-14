@@ -26,7 +26,8 @@ function planOf(word: string): Step {
 // value: a key of the proofs whose owner carries out its own steps: it says each word it lists, installs `lift` as
 // root when it lists it, and takes back each word it is handed. Each act it carries out is counted, and it may be told
 // to also take back a word nobody handed it, to reach root for a step its plan never named, to run each step twice, or
-// to run the steps its plan holds when it carries them out rather than those it answered.
+// to run the steps its plan holds when it carries them out rather than those it answered; what it says with no step is
+// `notices`.
 export class Carrier {
     carried = 0;
     grabby = false;
@@ -35,6 +36,7 @@ export class Carrier {
     late = false;
     spelled = false;
     plan: Step[] = [];
+    notices: string[] = [];
     beside: (readonly (readonly [string, string])[])[] = [];
     records: (readonly (readonly [string, string])[])[] = [];
 
@@ -94,6 +96,7 @@ export class Carrier {
             carry: async (context, root) => await this.#carry(context, { answered, machine, root }),
             removes,
             steps,
+            ...(this.notices.length === 0 ? {} : { notices: [...this.notices] }),
         };
         return this.#recorded(prepared, held);
     }

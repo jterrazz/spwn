@@ -30,6 +30,11 @@ function linesOf(said: readonly string[] | string): readonly string[] {
     return typeof said === 'string' ? [said] : said;
 }
 
+// value: what each step of a plan the command line answered does.
+function doesOf(answered: string): readonly string[] {
+    return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');
+}
+
 function errorOf(thrown: unknown): string {
     return thrown instanceof Error ? thrown.message : String(thrown);
 }
@@ -99,8 +104,8 @@ describe('policy', () => {
     test.each([
         [
             'a pin to a manager this build compiles no provider for',
-            '[{"name":"@fleet/tool","via":"mise"}]',
-            'plugins.pinned-unavailable: @fleet/tool via mise on linux',
+            '[{"name":"@fleet/tool","via":"mas"}]',
+            'plugins.pinned-unavailable: @fleet/tool via mas on linux',
         ],
         [
             'a pin to Homebrew on Linux',
@@ -307,27 +312,20 @@ describe('policy', () => {
         );
     });
 
-    // invariant: an app that says only how it is seen plans no step where it is seen, and requires nothing; where it
-    // is not, it is refused, no manager of this build installing it.
+    // invariant: an app that says how it is seen plans no step where it is seen, and requires nothing; where it is
+    // not, its `from:` installs it: the store's Homebrew by its installer package.
     test.each([
-        ['a Mac that has Homebrew plans nothing', 'macos', [0, '']],
-        [
-            'a Mac with no Homebrew is refused, nothing installing it',
-            'bare macos',
-            [
-                2,
-                'plugins.no-method: @spwn/homebrew on macos: it is not on the machine, and it says only how it is seen (`present:`): no manager of this build installs it before the pkg provider (L2)',
-            ],
-        ],
+        ['a Mac that has Homebrew plans nothing', 'macos', [0, '', 0]],
+        ['a Mac with no Homebrew plans its installer package', 'bare macos', [0, '', 1]],
     ] as const)('the store plugin of Homebrew on %s', async (_does, os, told) => {
         // Given - a Mac of the world
         const mac = world(os, {});
 
         // When - the store's Homebrew is planned
-        const [exit, , refused] = await planOf(mac, '@spwn/homebrew');
+        const [exit, answered, refused] = await planOf(mac, '@spwn/homebrew');
 
-        // Then - it plans nothing, or is refused by name
-        expect([exit, refused]).toStrictEqual([...told]);
+        // Then - it plans nothing, or the one step of its package
+        expect([exit, refused, doesOf(answered).length]).toStrictEqual([...told]);
     });
 
     // invariant: a record that cannot be read refuses the plan, as it is the manager an item stays with: no resolution

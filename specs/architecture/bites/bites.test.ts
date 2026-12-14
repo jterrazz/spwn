@@ -14,6 +14,7 @@ import {
     fixturesI15,
     fixturesI18,
     namedPatch,
+    packageDoor,
 } from './__fixtures__/borders.ts';
 import { fixturesI29 } from './__fixtures__/builtins.ts';
 import { fixturesK01, fixturesK02, fixturesK05 } from './__fixtures__/configured.ts';
@@ -227,6 +228,16 @@ describe('bites', () => {
             ).toStrictEqual([]);
         },
     );
+
+    test("a program that imports a brick's package through its package/contract/ is refused by no rule", () => {
+        // Given - the sound tree whose program needs the spec brick and imports what its package exports as its contract
+        const files = { ...sound(), ...packageDoor };
+
+        // Then - the rule of a brick's door says nothing of it
+        expect(said(rules, files, { breaks: '', patch: {}, rule: 'I-04', says: [] })).toStrictEqual(
+            [],
+        );
+    });
 
     test('a code that opens with the noun of a call its brick publishes is refused by no rule', () => {
         // Given - the sound tree whose machine brick publishes a call of machines, and a failure of that noun

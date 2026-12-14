@@ -6,7 +6,7 @@ import { recordUnwritten } from '../../contract/modes.ts';
 import { still } from './exact.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act, Beside } from './planning.ts';
+import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
@@ -14,6 +14,7 @@ import type { Policies } from './resolving.ts';
 import { asked, asUser, carry, finished, onMac } from './running.ts';
 import type { Carried } from './running.ts';
 import { cut, settle } from './settling.ts';
+import type { Beside } from './whole.ts';
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
 // the key, and the items to take back.
@@ -192,7 +193,7 @@ function removesOf(left: readonly string[], acts: readonly Act[]): Prepared['rem
 // a plugin a record of the machine holds, only what that record says its install added, and never one the file still
 // wants, by either key, or one a plugin it still wants requires; a plugin both records list, the file names under
 // neither, is taken back once, by the key `plugins`. What the plan only says, a skill or an MCP server left and why, is
-// one of its notes, never a step, so a machine where nothing else differs plans nothing.
+// one of its notices, never a step, so a machine where nothing else differs plans nothing.
 export async function prepare(
     context: Context,
     handed: Handed,
@@ -213,9 +214,9 @@ export async function prepare(
                   records,
                   wanted,
               })
-            : { acts: [], needed: [], records: [] };
+            : { acts: [], needed: [], notices: [], records: [] };
     const theirs =
-        planned.acts.length > 0
+        planned.acts.length + planned.notices.length > 0
             ? await neededOf(context, handed, machine, { policies, wanted: before })
             : [];
     const wantedStill =
@@ -227,9 +228,7 @@ export async function prepare(
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
-        installs: refreshed(
-            planned.acts.filter((act) => act.said !== true && !theirs.includes(act.plugin)),
-        ),
+        installs: refreshed(planned.acts.filter((act) => !theirs.includes(act.plugin))),
         removes: taking.acts,
         removing: taking.records,
     };
@@ -243,9 +242,9 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: plan.installs.map((act) => act.step),
-        notes: planned.acts
-            .filter((act) => act.said === true && !theirs.includes(act.plugin))
-            .map((act) => act.step.does()),
+        notices: planned.notices
+            .filter((notice) => !theirs.includes(notice.plugin))
+            .map((notice) => notice.says),
     };
     return { dropped, plan: prepared };
 }

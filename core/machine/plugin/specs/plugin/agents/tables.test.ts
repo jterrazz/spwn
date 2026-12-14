@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { carried, dev, loreNotes, loreSteps, served } from './__setup__/agented.ts';
+import { carried, dev, loreNotices, loreSteps, served } from './__setup__/agented.ts';
 
 const owners =
     "@fleet/lore: ~/.codex/config.toml holds an MCP server lore of the owner's: it is left, and Spwn's is not written for codex";
@@ -61,7 +61,7 @@ describe('tables', () => {
         machine.homeFiles.set('.codex/config.toml', his);
 
         // When - the key is planned and carried
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
         const failed = await carried(machine, documents);
 
         // Then - no step, the note, and the file as it was
@@ -86,7 +86,7 @@ describe('tables', () => {
         machine.homeFiles.set('.codex/config.toml', `model = "o9"\n${toml}`);
 
         // When - the key is planned
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
         // Then - the server is written, and nothing is noted
         expect(said).toStrictEqual([[writes], []]);

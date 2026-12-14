@@ -8,7 +8,7 @@ import {
     dev,
     jsonAt,
     later,
-    loreNotes,
+    loreNotices,
     loreSteps,
     mcp,
     noRoot,
@@ -40,7 +40,7 @@ describe('agents', () => {
     });
 
     // invariant: a skill placed at the commit its plugin names plans nothing; one placed at another commit is placed
-    // again, over the one Spwn placed; a folder of the owner's under its name is left, and the plan's notes say so.
+    // again, over the one Spwn placed; a folder of the owner's under its name is left, and the plan's notices say so.
     test.each([
         [
             'placed at this commit',
@@ -64,7 +64,7 @@ describe('agents', () => {
                 "@fleet/lore: ~/.claude/skills/lore is the owner's, with no mark of Spwn's: the skill lore is not placed for claude",
             ],
         ],
-    ])('a skill %s', async (_what, mark, steps, notes) => {
+    ])('a skill %s', async (_what, mark, steps, notices) => {
         // Given - Claude Code's folder of the skill, with Spwn's mark or none
         const machine = dev(skilled(commit), ['claude']);
         machine.homeFiles.set('.claude/skills/lore', null);
@@ -74,10 +74,10 @@ describe('agents', () => {
 
         // When - the key is planned
         const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
-        // Then - only what differs is planned, and what is left is a note
-        expect(said).toStrictEqual([steps, notes]);
+        // Then - only what differs is planned, and what is left is a notice
+        expect(said).toStrictEqual([steps, notices]);
     });
 
     // invariant: an MCP server is written into each agent's own configuration: Claude Code's JSON by its key, every
@@ -128,7 +128,7 @@ describe('agents', () => {
         machine.homeFiles.set('.codex/config.toml', '[mcp_servers.lore]\ncommand = "his"\n');
 
         // When - the key is planned
-        const said = [await loreSteps(machine), await loreNotes(machine)];
+        const said = [await loreSteps(machine), await loreNotices(machine)];
 
         // Then - both are said, none written
         expect(said).toStrictEqual([
@@ -160,18 +160,18 @@ describe('agents', () => {
             ],
             [],
         ],
-    ])('a server with a secret, %s', async (_what, documents, steps, notes) => {
+    ])('a server with a secret, %s', async (_what, documents, steps, notices) => {
         // Given - a server signed in by the account `github`
         const machine = dev(served(true));
 
         // When - the key is planned
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
         // Then - it is skipped and noted, or written
-        expect(said).toStrictEqual([steps, notes]);
+        expect(said).toStrictEqual([steps, notices]);
     });
 
-    // invariant: a machine whose plan only notes what it leaves is what its file declares: the key answers no step, the
+    // invariant: a machine whose plan only tells what it leaves is what its file declares: the key answers no step, the
     // first time and every time after, so neither a diff nor a night sees anything to do.
     test('a server skipped for its account plans no step, the second time too', async () => {
         // Given - a server signed in by the account `github`, which the file does not name, carried once
@@ -181,8 +181,8 @@ describe('agents', () => {
         // When - the key is planned again
         const plan = await prepared(machine);
 
-        // Then - no step, and the skip as a note
-        expect([plan?.steps.map((step) => step.does()), plan?.notes]).toStrictEqual([
+        // Then - no step, and the skip as a notice
+        expect([plan?.steps.map((step) => step.does()), plan?.notices]).toStrictEqual([
             [],
             [
                 '@fleet/lore: the MCP server lore is skipped: this machine has no account github to give its secret',
@@ -247,7 +247,7 @@ describe('agents', () => {
 
         // When - the key is planned
         const documents = { plugins: '["@fleet/claude","@fleet/lore"]' };
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
         // Then - it is noted
         expect(said).toStrictEqual([
@@ -277,7 +277,7 @@ describe('agents', () => {
             ],
             [],
         ],
-    ])('a machine without git, %s', async (_what, plugins, steps, notes) => {
+    ])('a machine without git, %s', async (_what, plugins, steps, notices) => {
         // Given - Claude Code alone, no git, and a plugin that would install it
         const machine = dev(skilled(commit), ['claude']);
         machine.held.delete('git');
@@ -288,10 +288,10 @@ describe('agents', () => {
 
         // When - the key is planned
         const documents = { plugins };
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
         // Then - noted, or placed after git
-        expect(said).toStrictEqual([steps, notes]);
+        expect(said).toStrictEqual([steps, notices]);
     });
 
     // invariant: skills and servers on a machine with no agent go nowhere, and nothing is planned for them.

@@ -107,13 +107,14 @@ const beyond = new Set([
 // answer of `machines.*` carries the machine's id beside its name (divergences.md, "The machines", plan amendments 157,
 // 160, 170 and 174), and no type of this face moves. The rise to 38 is the wire's alone too: the `operation` line an act
 // that lasts tells, and the four calls `operations.*` (divergences.md, "The calls the port adds", plan amendments 160,
-// 170 and 174). The rise to 39 is `Prepared.notes`, what a key's plan leaves undone and why, never a step.
+// 170 and 174). The rise to 39 is the field `notices` of a key's plan, `Prepared` (the setup-architecture college's
+// answers, SETUP-L2).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['Job', ['every']],
     ['Machine', ['address', 'facts']],
-    ['Prepared', ['notes']],
+    ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
 // is and its role, and an adapted part, its adapters and where each is placed.

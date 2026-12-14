@@ -49,10 +49,11 @@ function served(address: string): string {
 const installers = new Map([[served('https://brew.sh/install.sh'), 'brew']]);
 
 // value: the program a script written in its plugin puts on the guest, by the words that place it where the user's
-// PATH finds it once its pinned archive passed its sum: the store's Bun and the fleet's Claude Code (plan amendment
-// 205).
+// PATH finds it once its pinned archive passed its sum: the store's Bun and mise, and the fleet's Claude Code (plan
+// amendment 205).
 const pinnedPlaces = new Map([
     ['"$HOME/.bun/bin/bun"', 'bun'],
+    ['"$HOME/.local/bin/mise"', 'mise'],
     ['"$HOME/.local/bin/claude"', 'claude'],
 ]);
 
@@ -171,6 +172,78 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
         return done;
     }
     return undefined;
+}
+
+// value: what Spwn's read of mise prints, as mise 2026.12.5 printed it on a bench (2026-12-14): Spwn's own file of
+// mise, which pins each tool held as `mise:<tool>@<version>` at the last version asked, a line, then what `mise ls
+// --json` prints of those versions, each installed, the one the file pins active and read from that file.
+function miseRead(state: State): string {
+    const pins = new Map<string, string>();
+    for (const one of state.held) {
+        const read = /^mise:(?<tool>.+)@(?<version>[^@]+)$/u.exec(one)?.groups;
+        if (read?.tool !== undefined && read.version !== undefined) {
+            pins.set(read.tool, read.version);
+        }
+    }
+    const file = '/Users/admin/.config/mise/conf.d/spwn.toml';
+    const listed = Object.fromEntries(
+        [...pins].map(([tool, version]) => [
+            tool,
+            [
+                {
+                    version,
+                    requested_version: version,
+                    source: { type: 'mise.toml', path: file },
+                    installed: true,
+                    active: true,
+                },
+            ],
+        ]),
+    );
+    const written = [...pins].map(([tool, version]) => `${tool} = "${version}"\n`).join('');
+    return `${pins.size === 0 ? '' : `[tools]\n${written}`}%% mise ls --json\n${JSON.stringify(listed)}\n`;
+}
+
+// value: what mise answers once it is on the guest, every read asked from the root: its version, the version it
+// resolves a tool to (`22.24.0` for `node@22`, as on a bench, else 1.0.0); with no mise, a shell finds no program
+// `mise`.
+function mise(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[0] !== 'mise') {
+        return undefined;
+    }
+    if (!state.held.includes('mise')) {
+        return { exit: 127, output: 'mise: command not found\n' };
+    }
+    const line = argv.slice(1).join(' ');
+    if (line === '--version') {
+        return { exit: 0, output: '2026.12.5 macos-arm64 (2026-12-05)\n' };
+    }
+    const spec = /^-C \/ latest (?<spec>\S+)$/u.exec(line)?.groups?.spec;
+    return spec === undefined
+        ? undefined
+        : { exit: 0, output: spec === 'node@22' ? '22.24.0\n' : '1.0.0\n' };
+}
+
+// value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
+// asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
+// shell finds no program `mise`.
+function miseUse(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, body = '', , asked = ''] = argv;
+    const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
+    const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
+    const uses =
+        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1"');
+    if (!reads && !uses) {
+        return undefined;
+    }
+    if (!state.held.includes('mise')) {
+        return { exit: 127, output: 'sh: mise: command not found\n' };
+    }
+    if (reads) {
+        return { exit: 0, output: miseRead(state) };
+    }
+    state.held.push(`mise:${asked}`);
+    return done;
 }
 
 // value: what apt and dpkg answer: an install puts each package on the guest, and dpkg-query answers a version of each
@@ -294,6 +367,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
     const told =
         fixed(state).get(line) ??
         bun(state, argv) ??
+        mise(state, argv) ??
+        miseUse(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
         git(where, argv) ??

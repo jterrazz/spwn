@@ -3,7 +3,10 @@
 // invariant: purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px, `?mac` says a generic
 // invariant: "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone` leaves a card alone
 // invariant: on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and `?careless` loses
-// invariant: the focus when a confirmation is cancelled.
+// invariant: the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of the Graphite
+// invariant: components (`foundation.ts`).
+
+import { foundation } from './foundation.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
 const STYLE = `
@@ -151,4 +154,10 @@ export function harness(page: Document, asked: URLSearchParams): void {
     }
 }
 
-harness(globalThis.document, new URLSearchParams(globalThis.location.search));
+const ASKED = new URLSearchParams(globalThis.location.search);
+
+if (ASKED.has('foundation')) {
+    foundation(globalThis.document);
+} else {
+    harness(globalThis.document, ASKED);
+}

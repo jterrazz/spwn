@@ -1,6 +1,5 @@
 import type { Server } from '../../../../plugin/manifest.ts';
-import { fetchedSafely } from './places.ts';
-import { controlled, quoted } from './written.ts';
+import { controlled, fetchedSafely, quoted } from './written.ts';
 
 // invariant: a server is reached over https alone, from an address with no user or password before its host, and its
 // words hold no control letter; its secrets are named once each, by the variable that holds them.

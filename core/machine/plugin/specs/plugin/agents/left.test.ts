@@ -10,7 +10,7 @@ import {
     dev,
     jsonAt,
     later,
-    loreNotes,
+    loreNotices,
     loreSteps,
     mcp,
     noRoot,
@@ -146,7 +146,7 @@ describe('left', () => {
     );
 
     // invariant: Spwn's markers of a server's block out of their pairs, a start with no end or an end before its start,
-    // leave the file as it is: the plan writes nothing there and its notes say why.
+    // leave the file as it is: the plan writes nothing there and its notices say why.
     test.each([
         ['a start with no end', '# >>> spwn mcp lore >>>\n[mcp_servers.mine]\ncommand = "mine"\n'],
         [
@@ -160,10 +160,10 @@ describe('left', () => {
 
         // When - the key is planned and carried
         const documents = { plugins: '["@fleet/codex","@fleet/lore"]' };
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
         const failed = await carried(machine, documents);
 
-        // Then - nothing is written, his lines stay, and the note says why
+        // Then - nothing is written, his lines stay, and the notice says why
         expect([said, failed, machine.homeFiles.get('.codex/config.toml')]).toStrictEqual([
             [
                 [],
@@ -183,9 +183,9 @@ describe('left', () => {
 
         // When - the key is planned
         const documents = { plugins: '["@fleet/opencode","@fleet/lore"]' };
-        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+        const said = [await loreSteps(machine, documents), await loreNotices(machine, documents)];
 
-        // Then - no step, and a note
+        // Then - no step, and a notice
         expect(said).toStrictEqual([
             [],
             [
@@ -292,7 +292,7 @@ describe('left', () => {
             jsonAt(machine, '.claude/spwn-mcp.json', 'lore'),
             machine.homeFiles.get('.codex/config.toml'),
             await loreSteps(machine, documents),
-            await loreNotes(machine, documents),
+            await loreNotices(machine, documents),
         ]).toStrictEqual([
             [
                 '@fleet/lore: take back the skill lore of claude from ~/.claude/skills/lore, where Spwn placed it',

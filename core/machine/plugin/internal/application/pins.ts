@@ -2,6 +2,7 @@ import { documentsOf } from '../../../../extension/filed.ts';
 import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
+import { plain } from '../domain/tools.ts';
 import type { Policies } from './resolving.ts';
 
 // value: the keys of a Machinefile that say the chain's policy over managers, by their names.
@@ -32,8 +33,8 @@ const pinDocument = wire.document('PluginPin', {
 export const pluginsDocument = wire.list(wire.any());
 
 // invariant: an entry of `plugins:` is a Library name, or a map that names one with `name` and may pin it with `via`
-// and `version`, and nothing else: a key no pin has, a manager no file may name, or a value of another kind refuses
-// the whole document.
+// and `version`, and nothing else: a key no pin has, a manager no file may name, a version that is no plain version
+// (one a manager would read as a path or a reference), or a value of another kind refuses the whole document.
 export function entriesOf(listed: readonly unknown[]): readonly Entry[] {
     return listed.map((one, at) => {
         if (typeof one === 'string') {
@@ -43,6 +44,11 @@ export function entriesOf(listed: readonly unknown[]): readonly Entry[] {
             const pin = strict(JSON.stringify(one), pinDocument);
             if (pin.name === '') {
                 throw new Error('the pin names no plugin');
+            }
+            if (pin.version !== undefined && !plain(pin.version)) {
+                throw new Error(
+                    `the version ${JSON.stringify(pin.version)} is no plain version: letters, digits and \`._+-\`, from a letter or a digit`,
+                );
             }
             return pin;
         } catch (error) {

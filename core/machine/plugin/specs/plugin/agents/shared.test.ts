@@ -37,14 +37,14 @@ const all = { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore","@fleet/pa
 // value: a file of @fleet/lore under `plugins:` and the pack `kit`, which holds @fleet/pack.
 const withLore = { packs: '["kit"]', plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]' };
 
-// value: the notes @fleet/pack leaves when @fleet/lore holds the skill and the server `lore`.
-const notes = [
+// value: the notices @fleet/pack leaves when @fleet/lore holds the skill and the server `lore`.
+const notices = [
     '@fleet/pack: the skill lore is given by @fleet/lore, so @fleet/pack does not place it',
     '@fleet/pack: the MCP server lore is given by @fleet/lore, so @fleet/pack does not place it',
 ];
 
 // value: the steps of the plugins of the keys `plugins` and `packs` of a file, each key by its words, and what both
-// keys note of @fleet/pack.
+// keys tell of @fleet/pack.
 async function stepsOf(
     machine: Dev,
     file: Readonly<Record<string, string>>,
@@ -56,7 +56,7 @@ async function stepsOf(
     return [
         fleet(plugins),
         fleet(packs),
-        [...(plugins?.notes ?? []), ...(packs?.notes ?? [])].filter((one) =>
+        [...(plugins?.notices ?? []), ...(packs?.notices ?? [])].filter((one) =>
             one.startsWith('@fleet/pack:'),
         ),
     ];
@@ -93,15 +93,15 @@ function recorded(pack: string): Dev {
     return machine;
 }
 
-// value: the steps and the notes a plan of the file given leaves, each by its words.
+// value: the steps and the notices a plan of the file given leaves, each by its words.
 async function planned(
     machine: Dev,
     documents: Readonly<Record<string, string>>,
-): Promise<readonly [steps: readonly string[], notes: readonly string[]]> {
+): Promise<readonly [steps: readonly string[], notices: readonly string[]]> {
     const plan = await prepared(machine, documents);
     return [
         (plan?.steps ?? []).map((step) => step.does()).filter((one) => one.startsWith('@fleet/')),
-        (plan?.notes ?? []).filter((one) => one.startsWith('@fleet/pack:')),
+        (plan?.notices ?? []).filter((one) => one.startsWith('@fleet/pack:')),
     ];
 }
 
@@ -232,7 +232,7 @@ describe('shared', () => {
     });
 
     // invariant: one holder over the whole file: a plugin under `plugins:` and a pack whose plugin gives the same names
-    // are held in the file's carry order, so the key `packs` notes the plugin under `plugins:` gives them and plans no
+    // are held in the file's carry order, so the key `packs` tells of the plugin under `plugins:` gives them and plans no
     // step; the first apply places once, and the next plan of both keys is empty, never a change of the plugin.
     test.each([
         ['the same skill and the same server', twin],
@@ -249,7 +249,7 @@ describe('shared', () => {
         const start = machine.ran.length;
         const night = await applied(machine, withLore, context);
 
-        // Then - @fleet/lore places once, the key `packs` only notes it; then no step and no write in either key
+        // Then - @fleet/lore places once, the key `packs` only tells it; then no step and no write in either key
         expect([
             first[0],
             first.slice(1),
@@ -266,9 +266,9 @@ describe('shared', () => {
                 '@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone',
                 "@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers",
             ],
-            [[], notes],
+            [[], notices],
             [undefined, undefined],
-            [[], [], notes],
+            [[], [], notices],
             [undefined, undefined],
             [],
             `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(lore)}\n`,
@@ -334,7 +334,7 @@ describe('shared', () => {
 
     // invariant: the holder owns the name: a plugin that becomes the holder while the former one stays in the file
     // writes over what the former placed, a change of what Spwn placed that runs on the day's word alone; the former only
-    // notes, and the next plan of both keys has no step, so the machine never keeps what no manifest of the file pins.
+    // tells of it, and the next plan of both keys has no step, so the machine never keeps what no manifest of the file pins.
     test.each([
         ['a pack', { packs: '["kit"]', plugins: '["@fleet/claude","@fleet/codex"]' }, withLore],
         [
@@ -358,7 +358,7 @@ describe('shared', () => {
         const night = await applied(machine, added, context);
         const mark = `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(lore)}\n`;
 
-        // Then - @fleet/lore's four steps write over @fleet/pack's, which only notes; then no step and no write
+        // Then - @fleet/lore's four steps write over @fleet/pack's, which only tells; then no step and no write
         const over = ', over the one Spwn placed before';
         expect([
             first.slice(0, 2).flat(),
@@ -380,7 +380,7 @@ describe('shared', () => {
                 `@fleet/lore: write the MCP server lore into ~/.claude.json for claude, by its key alone${over}`,
                 `@fleet/lore: write the MCP server lore into ~/.codex/config.toml for codex, between Spwn's markers${over}`,
             ],
-            notes,
+            notices,
             [undefined, undefined],
             [[], []],
             [undefined, undefined],

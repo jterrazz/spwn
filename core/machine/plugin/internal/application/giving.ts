@@ -8,7 +8,7 @@ import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
-import type { Act } from './planning.ts';
+import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 
 // value: a plugin's manifest as the Library gives it now, none when it holds none or cannot read it.
@@ -24,6 +24,9 @@ export async function manifestOf(
         return undefined;
     }
 }
+
+// value: what the agents' steps of a plan give it: the acts it carries, and what it says with no step.
+type Gave = { readonly acts: readonly Act[]; readonly notices: readonly Notice[] };
 
 // value: a plugin read, by its name and its manifest.
 type Read = { readonly name: string; readonly manifest: Manifest };
@@ -52,17 +55,23 @@ async function providedOf(
     return provided;
 }
 
-// value: the acts of a plugin's steps: a line that only says marked so, which no carry runs and no plan counts as a
-// step, and one that writes again otherwise what Spwn placed before marked with what it writes now, which runs only on
-// the word given to the day's apply (`consented`).
-function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
-    return steps.map(({ changed, step }) => ({
-        fetched: false,
-        plugin,
-        step,
-        ...(isSaid(step) ? { said: true as const } : {}),
-        ...(changed === undefined ? {} : { changed }),
-    }));
+// value: what a plugin's steps give a plan: a line that only says is a notice of the plugin, which no carry runs and
+// no plan counts as a step; every other step is an act, and one that writes again what Spwn placed before is marked
+// with what it writes now, which runs only on the word given to the day's apply (`consented`).
+function acted(plugin: string, steps: readonly Given[]): Gave {
+    return {
+        acts: steps
+            .filter(({ step }) => !isSaid(step))
+            .map(({ changed, step }) => ({
+                fetched: false,
+                plugin,
+                step,
+                ...(changed === undefined ? {} : { changed }),
+            })),
+        notices: steps
+            .filter(({ step }) => isSaid(step))
+            .map(({ step }) => ({ plugin, says: step.does() })),
+    };
 }
 
 // invariant: the skills and MCP servers of the plugins of a plan go to the agents of the machine, found by the
@@ -83,9 +92,9 @@ export async function agentActs(
         readonly records: readonly Install[];
         readonly accounts: readonly string[];
     },
-): Promise<readonly Act[]> {
+): Promise<Gave> {
     if (given.read.length === 0) {
-        return [];
+        return { acts: [], notices: [] };
     }
     const manifests = given.read.map((one) => one.manifest);
     const provided = await providedOf(context, handed.library, manifests, given.records);
@@ -105,7 +114,7 @@ export async function agentActs(
         git: home.git || provided.has('git'),
         jq: home.jq || provided.has('jq'),
     };
-    return given.read.flatMap((one) =>
+    const gave = given.read.map((one) =>
         acted(
             one.name,
             agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
@@ -117,6 +126,10 @@ export async function agentActs(
             }),
         ),
     );
+    return {
+        acts: gave.flatMap((one) => one.acts),
+        notices: gave.flatMap((one) => one.notices),
+    };
 }
 
 // invariant: the skills and MCP servers of the plugins taken back are taken back from every agent of the machine
@@ -149,10 +162,11 @@ export async function agentTakings(
             agents,
         ),
     );
-    return read.flatMap((one) =>
-        acted(
-            one.name,
-            agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
-        ),
+    return read.flatMap(
+        (one) =>
+            acted(
+                one.name,
+                agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
+            ).acts,
     );
 }

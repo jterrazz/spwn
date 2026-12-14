@@ -4,6 +4,7 @@ import type { App, Script } from '../../../../plugin/manifest.ts';
 import { noSuchPackage } from '../../contract/modes.ts';
 import { root, scriptedStep, shellOf, way } from './method.ts';
 import type { Method } from './method.ts';
+import { packaged } from './providers/pkg.ts';
 import { providerOf } from './providers/registry.ts';
 
 // value: the names an install record keeps of a method: none for a manager that keeps no record.
@@ -39,6 +40,7 @@ export type Confirmed = {
     readonly body: string;
     readonly held: ReadonlyMap<string, string>;
     readonly source: string;
+    readonly user?: string | undefined;
 };
 
 // value: the version a manager holds a name at, as it answered; a name it answered no version of is refused, since no
@@ -59,7 +61,8 @@ function versionOf(pkg: string, held: ReadonlyMap<string, string>): string {
 // root (apt), gives admin steps, which run through the one port of root alone. A step that asks a manager names the
 // package at the version the manager holds it at, so the plan shows the exact package, and asks apt, Bun and uv for
 // that very version, so a list refreshed before it runs never installs another; Homebrew installs no cask nor formula
-// at a version, and is asked again just before its step.
+// at a version, and is asked again just before its step. An installer package of macOS is one admin step that fetches
+// it, holds its bytes to the sum its plugin pins and installs it (`packaged`).
 export function installs(
     name: string,
     app: App,
@@ -79,6 +82,9 @@ export function installs(
             ],
             root(app, method),
         );
+    }
+    if (way(method) === 'pkg' && method.pkg !== undefined) {
+        return [packaged(name, method.pkg, confirmed.user)];
     }
     const install = providerOf(way(method))?.install;
     const steps =

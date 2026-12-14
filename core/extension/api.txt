@@ -855,7 +855,7 @@ export type Phase = 'apply' | 'boot' | 'image';
 export type Prepared = {
     readonly steps: readonly Step[];
     readonly removes: readonly Removal[];
-    readonly notes?: readonly string[];
+    readonly notices?: readonly string[];
     readonly carry?: (context: Context, root: AsRoot) => Promise<readonly [
         readonly Carried[],
         Error | undefined

@@ -32,7 +32,7 @@ export function heldOf(
     return { servers, skills };
 }
 
-// value: the notes that say which skills and servers of the plugin another plugin of the plan holds, one each.
+// value: the notices that say which skills and servers of the plugin another plugin of the plan holds, one each.
 export function heldElsewhere(
     plugin: string,
     manifest: Pick<Manifest, 'servers' | 'skills'>,

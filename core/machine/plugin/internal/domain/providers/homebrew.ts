@@ -26,6 +26,21 @@ function caskHolds(name: string, output: string): string {
     return text(one, 'full_token') === name ? text(one, 'version') : '';
 }
 
+// invariant: a cask shipped as an installer package of macOS (an artifact `pkg` in what Homebrew answers of it) is
+// installed by Homebrew reaching root by itself, so its admin command is neither named in the plan nor authorized once by
+// it (RECONCILED U13, R2): the answer says so, and a plan on This Mac refuses it until a way is proved.
+function caskClimbs(output: string): boolean {
+    const casks: unknown = Reflect.get(printed(output) ?? {}, 'casks');
+    const listed: readonly unknown[] = Array.isArray(casks) ? casks : [];
+    return listed.some((one) => {
+        const artifacts: unknown = Reflect.get(held(one) ?? {}, 'artifacts');
+        return (
+            Array.isArray(artifacts) &&
+            artifacts.some((artifact) => Reflect.has(held(artifact) ?? {}, 'pkg'))
+        );
+    });
+}
+
 // value: the stable version Homebrew holds a formula at, when it answers exactly one formula whose full name is that
 // very name: an alias answers the formula it stands for, an old name the new one, and one of another tap the full name
 // `owner/tap/formula`.
@@ -44,16 +59,17 @@ type Kind = {
     readonly one: string;
     readonly written: readonly string[];
     readonly holds: (name: string, output: string) => string;
+    readonly climbs?: (output: string) => boolean;
     readonly rank: number;
 };
 
 function homebrew(kind: Kind): Provider {
-    const { holds, key, one, rank, written } = kind;
+    const { climbs, holds, key, one, rank, written } = kind;
     return {
         answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
         detect: ['brew', 'list', `--${one}`],
-        exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], holds },
+        exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], climbs, holds },
         home: 'macos',
         install: ({ pkg, plugin, version }: Exact) =>
             brewing(
@@ -102,6 +118,7 @@ export const brew: Provider = homebrew({
 // value: Homebrew's casks, the apps of a Mac, ranked after its formulae for an item both name.
 export const cask: Provider = homebrew({
     holds: caskHolds,
+    climbs: caskClimbs,
     key: 'cask',
     one: 'cask',
     rank: 11,

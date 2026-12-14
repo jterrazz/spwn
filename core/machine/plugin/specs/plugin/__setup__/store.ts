@@ -6,7 +6,8 @@ import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import type { Declared } from '../../../internal/application/followed.ts';
 import { confine, escalates, Shelf } from './bench.ts';
-import { rootOf, World } from './world.adapter.ts';
+import { rootOf } from './sudo.adapter.ts';
+import { World } from './world.adapter.ts';
 import type { System } from './world.adapter.ts';
 
 const encoder = new TextEncoder();

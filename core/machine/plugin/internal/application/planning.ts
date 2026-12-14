@@ -12,14 +12,16 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
-import { agentActs, agentTakings, carries, manifestOf } from './giving.ts';
+import { agentActs, agentTakings, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
 import { judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
-import type { Chosen, Handed } from './reading.ts';
+import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
+import { wholeOf } from './whole.ts';
+import type { Beside } from './whole.ts';
 
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
@@ -33,15 +35,19 @@ export type Act = {
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
-    readonly said?: true;
 };
 
-// value: the steps of a plan, the records it begins or settles, and every plugin read, the ones required included.
+// value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and
+// what the plan says with no step, each sentence naming its plugin.
 export type Planned = {
     readonly acts: readonly Act[];
     readonly records: readonly Install[];
     readonly needed: readonly string[];
+    readonly notices: readonly Notice[];
 };
+
+// value: one thing a plan says of a plugin with no step: the plugin, and the sentence.
+export type Notice = { readonly plugin: string; readonly says: string };
 
 export function recordOf(install: Install): Record {
     return { added: install.added, names: install.names, plugin: install.plugin };
@@ -138,10 +144,10 @@ async function plannedOne(
     machine: Machine,
     one: Apped,
     against: Against & { readonly lists: Lists; readonly brought: ReadonlySet<string> },
-): Promise<readonly [readonly Act[], Install | undefined]> {
+): Promise<readonly [readonly Act[], Install | undefined, readonly string[]]> {
     const at = against.records.find((record) => record.plugin === one.name);
     if (at === undefined && (await created(context, machine, one))) {
-        return [[], undefined];
+        return [[], undefined, []];
     }
     const [body, digest] = await bodyFor(context, machine, one, { ...against, at });
     const { changed, plans } = judged(at, one, {
@@ -151,53 +157,20 @@ async function plannedOne(
         named: against.named,
     });
     if (!plans) {
-        return [[], undefined];
+        return [[], undefined, []];
     }
     const marked = changed === undefined ? {} : { changed };
-    const acts = await actsOf(context, machine, one, { ...against, body, ...marked });
+    const { acts, notices } = await actsOf(context, machine, one, {
+        ...against,
+        body,
+        ...marked,
+    });
     forbids(one, acts.length > 0);
     return [
         acts.map((act) => ({ ...act, ...marked })),
         await begun(context, machine, one, { at, digest }),
+        notices,
     ];
-}
-
-// value: what the other key of the file plans beside this one: the plugins it lists before this key's plugins, and
-// those it lists after them.
-export type Beside = () => Promise<{
-    readonly before: readonly string[];
-    readonly after: readonly string[];
-}>;
-
-// invariant: a skill or an MCP server is held over the file's whole union in its carry order, the plugins under
-// `plugins:` and what they require first, then the plugins of the packs, each once, so both keys of the file decide
-// the same holder and see the same plugins of the plan; the other key's plugins are read only when a plugin of this
-// plan gives a skill or a server, and a plan of no file is its own union.
-async function wholeOf(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: {
-        readonly chosen: readonly Chosen[];
-        readonly beside?: Beside | undefined;
-        readonly policies?: Policies | undefined;
-    },
-): Promise<readonly Chosen[]> {
-    const { chosen } = given;
-    if (given.beside === undefined || !chosen.some((one) => carries(one.manifest))) {
-        return chosen;
-    }
-    const { after, before } = await given.beside();
-    const of = async (wanted: readonly string[]): Promise<readonly Chosen[]> =>
-        wanted.length === 0
-            ? []
-            : await read(context, handed, machine, {
-                  policies: given.policies,
-                  requiring: true,
-                  wanted,
-              });
-    const all = [...(await of(before)), ...chosen, ...(await of(after))];
-    return all.filter((one, at) => all.findIndex((other) => other.name === one.name) === at);
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
@@ -220,6 +193,7 @@ export async function installs(
         const acts: Act[] = [];
         const records: Install[] = [];
         const needed: string[] = [];
+        const notices: Notice[] = [];
         const brought = new Set<string>();
         const chosen = await read(context, handed, machine, {
             requiring: true,
@@ -230,7 +204,7 @@ export async function installs(
             needed.push(one.name);
             const { app } = one.manifest;
             if (one.method !== undefined && app !== undefined) {
-                const [steps, record] = await plannedOne(
+                const [steps, record, said] = await plannedOne(
                     context,
                     machine,
                     { ...one, app, method: one.method },
@@ -238,20 +212,21 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
+                notices.push(...said.map((says) => ({ plugin: one.name, says })));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
                 }
             }
         }
-        acts.push(
-            ...(await agentActs(context, handed, machine, {
-                accounts: given.policies?.accounts ?? [],
-                read: chosen,
-                records: given.records,
-                whole: await wholeOf(context, handed, machine, { ...given, chosen }),
-            })),
-        );
-        return { acts, needed, records };
+        const agented = await agentActs(context, handed, machine, {
+            accounts: given.policies?.accounts ?? [],
+            read: chosen,
+            records: given.records,
+            whole: await wholeOf(context, handed, machine, { ...given, chosen }),
+        });
+        acts.push(...agented.acts);
+        notices.push(...agented.notices);
+        return { acts, needed, notices, records };
     });
 }
 
@@ -290,5 +265,5 @@ export async function removals(
         );
         removing.push(record);
     }
-    return { acts, needed: [], records: removing };
+    return { acts, needed: [], notices: [], records: removing };
 }
