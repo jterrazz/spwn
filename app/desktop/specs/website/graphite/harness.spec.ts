@@ -54,6 +54,35 @@ describe('harness', () => {
         ).toStrictEqual(['probe01.x']);
     });
 
+    test('a decided difference whose part no longer differs turns the state red, by its part', async () => {
+        // Given - the self-test page as recorded, and the same with its probe moved
+        const { page } = await drawn('');
+        const equal = await measured(page, self().parts, 'built');
+        await page.context().close();
+        const reference = recorded(self(), 'cr', 1440);
+        const moved = { ...equal, flat: { ...equal.flat, 'probe01.x': 0 }, text: 'Other' };
+        const decided: State = {
+            ...self(),
+            decided: [
+                ['probe', 'moved on purpose'],
+                ['text', 'says other words on purpose'],
+            ],
+        };
+
+        // Then - each decision that covers no differing row is named, and none is once its part differs
+        expect(differing(decided, reference, equal)).toStrictEqual([
+            'decided but equal: probe',
+            'decided but equal: text',
+        ]);
+        expect(differing(decided, reference, moved)).toStrictEqual([]);
+        expect(
+            differing({ ...decided, decided: [['probe01', 'that one probe']] }, reference, {
+                ...moved,
+                text: equal.text,
+            }),
+        ).toStrictEqual([]);
+    });
+
     test('the words of a part marked so are compared whatever the frame text decided, and no style rule is a word', async () => {
         // Given - a frame saying words beside a style sheet and a script, its paragraph measured with its words
         const { page } = await opened(await browserOf('cr'), 1440);
@@ -98,6 +127,7 @@ describe('harness', () => {
         ['', []],
         ['?bare', ['h1']],
         ['?error', ['errors']],
+        ['?styled', ['style']],
         ['?mac', ['mac']],
         ['?wide', ['overflow']],
         ['?lone', ['lone']],

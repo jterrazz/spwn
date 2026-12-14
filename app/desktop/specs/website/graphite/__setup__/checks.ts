@@ -120,8 +120,9 @@ export async function unbuilt(page: Page): Promise<boolean> {
 }
 
 // invariant: every route a states file lists holds the v9 checks, each failure named by its check: an h1 renders, no
-// invariant: error was printed or thrown, no generic "Mac" is said, nothing scrolls sideways, no card sits alone on a
-// invariant: row of a grid, and the page shows no more words than its budget.
+// invariant: error was printed or thrown, no style sheet is drawn in the body (each is hoisted to the head, so none sits
+// invariant: in the page column), no generic "Mac" is said, nothing scrolls sideways, no card sits alone on a row of a
+// invariant: grid, and the page shows no more words than its budget.
 /** What fails on a drawn page by the v9 checks, each as one line; none when it holds them all. */
 export async function failing(
     page: Page,
@@ -134,6 +135,9 @@ export async function failing(
     }
     if (asked.errors.length > 0) {
         failures.push(`errors: ${asked.errors.join(' / ')}`);
+    }
+    if ((await page.locator('body style').count()) > 0) {
+        failures.push('style: a sheet is drawn inside the page');
     }
     const mac = await noGenericMac(page);
     if (mac !== null) {
