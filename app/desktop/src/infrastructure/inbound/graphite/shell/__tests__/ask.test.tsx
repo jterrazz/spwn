@@ -3,10 +3,10 @@ import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
-import { useAsk } from '../ask.tsx';
+import { usePage } from '../context.tsx';
 import type { PageModule } from '../modules.ts';
 import { Shell } from '../shell.tsx';
-import { SHOWN } from './shown.ts';
+import { FLEET, SHOWN } from './shown.ts';
 
 const STOP = actOf(
     { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
@@ -15,7 +15,7 @@ const STOP = actOf(
 );
 
 function Asking(): ReactElement {
-    const ask = useAsk();
+    const { ask } = usePage();
     return (
         <>
             <h1>Machines</h1>
@@ -38,7 +38,14 @@ describe('ask', () => {
         // Given - the Machines page, which asks a stop
         globalThis.history.replaceState(null, '', '#/machines');
         const result = await component.render(
-            <Shell find={() => undefined} pages={PAGES} tabs={[]} view={SHOWN} />,
+            <Shell
+                clock={() => 0}
+                find={() => undefined}
+                fleet={FLEET}
+                pages={PAGES}
+                tabs={[]}
+                view={SHOWN}
+            />,
             async (visitor) => {
                 // When - the owner presses it
                 await visitor.click(button('Stop'));
