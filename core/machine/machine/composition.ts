@@ -1,3 +1,5 @@
+import { Key } from '../../extension/key.ts';
+import { refusal } from '../../extension/strict.ts';
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
@@ -9,11 +11,12 @@ import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { badMount, noMachine } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
-import type { Host } from './internal/application/gateway/host.ts';
+import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
+import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
@@ -24,13 +27,27 @@ import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { allowed } from './internal/infrastructure/own/marker.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 
+async function none(): Promise<readonly never[]> {
+    return await Promise.resolve([]);
+}
+
+// invariant: a Machinefile's `image:` and `size:` are the brick's keys (K7, ADR-029): each plans nothing on a machine
+// that exists, since they are read once, as defaults, by a create `--from` the file; a document that is no image's
+// name or no size is refused when the file is read, by the words a create would refuse it with.
+export function keys(): readonly Key[] {
+    return [
+        new Key({ accepts: (raw) => refusal(() => imageOf(raw)), name: imageKey, plan: none }),
+        new Key({ accepts: (raw) => refusal(() => sizeOf(raw)), name: sizeKey, plan: none }),
+    ];
+}
+
 // value: the paired Macs as the link reaches them, and a paired Mac as it knows it, which `machines unlock` and
 // `machines wake` reach: a Mac, not a guest of this one.
 export type { Macs } from './internal/application/macs.ts';
 export type { Paired } from './internal/domain/mac.ts';
 
 // value: what runs the machines of a host, which whoever composes the fleet hands in.
-export type { Host } from './internal/application/gateway/host.ts';
+export type { Host, Machinefiles } from './internal/application/gateway/host.ts';
 
 // value: the paired Macs as the engine's book knows them.
 export { pairedMacs } from './internal/application/paired.ts';
@@ -174,6 +191,8 @@ export type Owned = {
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    readonly machinefiles?: Machinefiles | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;
     readonly pages?: readonly Page[];
     readonly programs?: ReadonlyMap<string, Program>;
@@ -241,6 +260,7 @@ export function own(given: Owned): OwnFleet {
         },
         made: async (context, name) => await host.made(context, name),
         ...(given.home && { home: given.home }),
+        ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),
         ...(reaching && { reaching }),
         ...(given.thisMac && { thisMac: given.thisMac }),

@@ -8,7 +8,6 @@ import type { Kernel } from './engine/system/contract/kernel.ts';
 import type { System } from './engine/system/contract/local.ts';
 import type { Extension } from './extension/extension.ts';
 import { thisMac } from './extension/machine.ts';
-import { Router } from './kernel/call/call.ts';
 import type { Handler } from './kernel/call/call.ts';
 import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
@@ -24,6 +23,7 @@ import {
     behindTheMarker,
     computerNamed,
     creationOf,
+    keys as defaultKeys,
     homeOf,
     isUnmarked,
     listedFirst,
@@ -42,6 +42,7 @@ import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     baked,
     followed,
+    instancing,
     compose as machinefile,
     resolved,
 } from './machine/machinefile/composition.ts';
@@ -103,13 +104,7 @@ const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
 function tartOf(grounds: Grounds): Opening {
-    return {
-        data: grounds.data,
-        folder: grounds.folder,
-        hosting: grounds.hosting,
-        installs: grounds.system.installs,
-        runner: grounds.system.programs,
-    };
+    return { ...grounds, installs: grounds.system.installs, runner: grounds.system.programs };
 }
 
 // invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
@@ -146,9 +141,9 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
-// value: what the parts compose once for the fleet composed after them: an image's bake, and its recipes.
+// value: what the parts compose once for the fleet composed after them: what bakes an image and makes an instance.
 type Builds = {
-    bake?: (context: Context, machine: string, file: string) => Promise<void>;
+    made?: Parameters<typeof baked>[0];
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
@@ -206,12 +201,13 @@ function spaced(grounds: Grounds): Spaces {
             const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
+                ...defaultKeys(),
                 ...(plugins.keys ?? []),
                 ...(settings.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const files = machinefile(project, keys, ported, library);
-            builds.bake = baked({ keys, library, open: given.open(files), project, root: ported });
+            builds.made = { keys, library, open: given.open(files), project, root: ported };
             return [
                 overview(given.needs, given.briefs, given.stopped, given.reads),
                 settings,
@@ -241,6 +237,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         home,
         key: reach.own,
         locks: locks(reach.shelf),
+        machinefiles: fleeted.builds.made && instancing(fleeted.builds.made),
         open,
         pages: reach.pages,
         programs: shipped(grounds.guests),
@@ -255,7 +252,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const fleet = owned.reaching(grounds.project.path);
     const built = ownImages({
         builds: {
-            ...(fleeted.builds.bake === undefined ? {} : { bake: fleeted.builds.bake }),
+            ...(fleeted.builds.made === undefined ? {} : { bake: baked(fleeted.builds.made) }),
             mark: owned.mark,
             seal: hereAlone(owned.seal),
             unmark: owned.unmark,
@@ -265,8 +262,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         recipes: fleeted.builds.recipes,
         shelf: reach.shelf,
     });
-    const shows = new Router();
-    shows.list(...fleet.calls);
     const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
     const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
@@ -281,7 +276,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: marked.names,
         pinned: owned.pinnedKey,
         remedy: (error) => (isUnmarked(error) ? owning : undefined),
-        ...shownBy(shows),
+        ...shownBy(fleet.calls),
         run: async (context, name, command) => {
             const ran = await said(name, ranOn(context, name, command));
             return { exit: ran.exit, output: ran.output };

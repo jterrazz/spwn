@@ -15,15 +15,25 @@ export const createInput = {
         help: 'the name of the new machine, as you write it; its id is made from it',
         how: 'argument',
     },
-    image: { help: 'the image it is made from, an image of this Mac', how: 'flag' },
+    from: {
+        help: 'the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made',
+        how: 'flag',
+    },
+    image: {
+        help: "the image it is made from, an image of this Mac; the Machinefile's when left out",
+        how: 'flag',
+    },
     ephemeral: {
         help: 'a throwaway machine: machines cleanup deletes it once stopped',
         how: 'switch',
     },
-    cpus: { help: "processors; the image's when left out", how: 'flag' },
-    memory: { help: "memory, like 8G; the image's when left out", how: 'flag' },
+    cpus: { help: "processors; the Machinefile's, else the image's, when left out", how: 'flag' },
+    memory: {
+        help: "memory, like 8G; the Machinefile's, else the image's, when left out",
+        how: 'flag',
+    },
     disk: {
-        help: "disk, like 256G, never under the image's; the image's when left out",
+        help: "disk, like 256G, never under the image's; the Machinefile's, else the image's, when left out",
         how: 'flag',
     },
     mount: {

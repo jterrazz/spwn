@@ -1,0 +1,186 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { keys } from '../../../composition.ts';
+import type { CreateInput } from '../../../contract/inputs.ts';
+import type { Machinefiles } from '../../../internal/application/gateway/host.ts';
+import { instance } from '../../../internal/application/instance.ts';
+import { Machines } from '../../../internal/application/machines.ts';
+import type { Order } from '../../../internal/domain/machine.ts';
+import { unshared } from '../../../internal/domain/machine.ts';
+import { Host } from '../__setup__/host.adapter.ts';
+
+const context = background();
+
+// value: a host that keeps each order it was given, as it made it.
+class Ordered extends Host {
+    readonly orders: Order[] = [];
+
+    override async create(given: Context, order: Order): Promise<string> {
+        this.orders.push(order);
+        return await super.create(given, order);
+    }
+}
+
+// value: a create's input as the command line hands it, every flag left out but those given.
+function asked(given: Partial<CreateInput>): CreateInput {
+    const input: CreateInput = {
+        cpus: '',
+        disk: '',
+        ephemeral: '',
+        from: '',
+        image: '',
+        memory: '',
+        mount: '',
+        name: 'dev',
+        network: '',
+        ...given,
+    };
+    return input;
+}
+
+// value: Machinefiles of the proofs, each by its name, as its chain resolves it; and each follow asked, in order.
+function files(
+    declared: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): Machinefiles & {
+    readonly followed: string[];
+} {
+    const followed: string[] = [];
+    return {
+        follow: async (_context, machine, file) => {
+            followed.push(`${machine} ${file}`);
+            await Promise.resolve();
+        },
+        followed,
+        resolved: async (_context, file) => {
+            const found = declared[file];
+            if (found === undefined) {
+                throw new Error(`no file ${file}`);
+            }
+            return await Promise.resolve(new Map(Object.entries(found)));
+        },
+    };
+}
+
+const linuxDev = {
+    image: '"@spwn/ubuntu-24.04"',
+    size: '{"cpus":16,"memory":"42G","disk":"256G"}',
+};
+
+describe('instance', () => {
+    // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
+    // its defaults (K7), and it follows the file once made, nothing applied.
+    test("a create --from takes the file's image and size, then follows the file", async () => {
+        // Given - a host and the file @fleet/keep-linux-dev, which names an image and a size
+        const host = new Ordered();
+        const read = files({ '@fleet/keep-linux-dev': linuxDev });
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - a machine is made from it
+        const made = await instance(
+            machines,
+            read,
+            context,
+            asked({ from: '@fleet/keep-linux-dev' }),
+        );
+
+        // Then - it was made from ubuntu-24.04 at the file's size, and follows the file
+        expect([made.id, host.orders.map((one) => [one.image, one.size])]).toStrictEqual([
+            'dev',
+            [['ubuntu-24.04', { cpus: 16, disk: 256, memory: 43_008 }]],
+        ]);
+        expect(read.followed).toStrictEqual(['dev @fleet/keep-linux-dev']);
+    });
+
+    // invariant: a flag typed at the create wins over the file's default, key by key: two instances of one file differ
+    // by what each was told alone (ADR-029: `--memory 32G`).
+    test('a flag typed wins over the default of the file, and the rest keeps it', async () => {
+        // Given - a host and the same file
+        const host = new Ordered();
+        const read = files({ '@fleet/keep-linux-dev': linuxDev });
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - an instance is made with its own memory
+        await instance(
+            machines,
+            read,
+            context,
+            asked({ from: '@fleet/keep-linux-dev', memory: '32G', name: 'mini' }),
+        );
+
+        // Then - its memory is the flag's, its processors and disk the file's
+        expect(host.orders.map((one) => one.size)).toStrictEqual([
+            { cpus: 16, disk: 256, memory: 32_768 },
+        ]);
+    });
+
+    // invariant: a file whose defaults are no image or no size makes nothing and follows nothing; a file that cannot be
+    // read the same; a build handed no reader makes nothing from a file.
+    test.each([
+        ['an image that is a path', { image: '"images/ubuntu"' }, 'machine.no-image'],
+        ['a size with a stray key', { size: '{"gpus":1}' }, 'machine.bad-size'],
+        ['a size whose cpus are a text', { size: '{"cpus":"many"}' }, 'machine.bad-size'],
+    ])('%s makes nothing', async (_said, declared, code) => {
+        // Given - a host and a file with that default
+        const host = new Ordered();
+        const read = files({ bad: declared });
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - a machine is made from it
+        let refused = '';
+        try {
+            await instance(machines, read, context, asked({ from: 'bad' }));
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - it is refused in the words of a create, and nothing was made or followed
+        expect([refused.startsWith(code), host.orders, read.followed]).toStrictEqual([
+            true,
+            [],
+            [],
+        ]);
+    });
+
+    test('a build that reads no Machinefile makes nothing from one', async () => {
+        // Given - a host and no reader
+        const host = new Ordered();
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - a machine is made from a file
+        let refused = '';
+        try {
+            await instance(machines, undefined, context, asked({ from: '@fleet/keep-linux-dev' }));
+        } catch (error) {
+            refused = error instanceof Error ? error.message : String(error);
+        }
+
+        // Then - it is refused, and nothing was made
+        expect([refused.startsWith('machine.host-failed'), host.orders]).toStrictEqual([true, []]);
+    });
+
+    // invariant: `image:` and `size:` are keys of a Machinefile this brick owns (K7): each plans nothing, and refuses a
+    // document that is no image's name or no size.
+    test('the keys image and size plan nothing and refuse what is no image or no size', async () => {
+        // Given - the brick's keys
+        const given = keys();
+        const accepts = (at: number, raw: string): string | undefined =>
+            given[at]?.accepts?.(raw)?.message;
+
+        // When - each is handed a document it reads and one it refuses
+        const said = [
+            accepts(0, '"@spwn/macos-xcode"'),
+            accepts(0, '3'),
+            accepts(1, '{"cpus":4,"memory":"8G","disk":"40G"}'),
+            accepts(1, '[1]'),
+        ];
+
+        // Then - the names are image and size, the good documents are read, and the others refused
+        expect(given.map((one) => one.name)).toStrictEqual(['image', 'size']);
+        expect(said).toStrictEqual([
+            undefined,
+            'machine.no-image: 3',
+            undefined,
+            'machine.bad-size: [1]',
+        ]);
+    });
+});

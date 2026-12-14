@@ -181,6 +181,26 @@ export function baked(
     };
 }
 
+// value: what a create `--from` a file is handed (ADR-029, I1), over what an image build is handed, read as `compose`
+// reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read; and the
+// file followed by the machine once made, as `machinefile follow` follows it, through the handle `open` answers, the
+// hour of its nightly update left as the machine had it.
+export function instancing(given: Bake): {
+    readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
+    readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
+} {
+    const files = sourced(projectOf(given.project), given.library);
+    const machinefiles = new Machinefiles(files, given.keys, given.root);
+    return {
+        follow: async (context, machine, file) => {
+            const opened = await given.open(context, machine);
+            const input = { machinefile: file, nightly: null, 'no-nightly': '' };
+            await machinefiles.follow(context, opened, input);
+        },
+        resolved: async (context, file) => await machinefiles.resolved(context, file),
+    };
+}
+
 // value: what the file a machine follows declares under one key, read through the handle of this brick on that
 // machine, which `open` answers: the file's name and the document under the key, empty when it says none; follows is
 // false for a machine that follows no file. The key is the asker's: this brick names none, and the asker says whether

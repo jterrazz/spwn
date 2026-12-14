@@ -10,8 +10,8 @@ import {
     tile,
     tiles,
 } from '../../../../extension/page.ts';
-import { ask as asked } from '../../../../kernel/call/call.ts';
-import type { Router } from '../../../../kernel/call/call.ts';
+import { ask as asked, Router } from '../../../../kernel/call/call.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Detail } from '../../contract/documents.ts';
 import { exec, read, remove, ssh, start, stop } from '../../contract/machines.ts';
@@ -131,12 +131,14 @@ export function place(detail: Detail): Document {
 
 // value: what the engine reads of a machine through `machines.show`, asked of the calls it is handed: the page of its
 // place, the size what runs it holds now (plan amendment 151), and whether it is stopped now, so nothing is read on it
-// while it is (plan amendment 140 (c)).
-export function shownBy(shows: Router): {
+// while it is (plan amendment 140 (c)). The calls are held by one router of their own.
+export function shownBy(calls: readonly Handler[]): {
     readonly place: (context: Context, name: string) => Promise<Document>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly stopped: (context: Context, name: string) => Promise<boolean>;
 } {
+    const shows = new Router();
+    shows.list(...calls);
     const shown = async (context: Context, name: string): Promise<Detail> =>
         await asked(context, shows, read, { name });
     return {
