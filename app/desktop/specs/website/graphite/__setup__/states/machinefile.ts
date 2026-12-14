@@ -1,4 +1,4 @@
-import type { Decided, Part, State } from '../state.ts';
+import type { Part, State } from '../state.ts';
 
 // value: the Machinefile tab's body, each part drawn by the same selector on both sides: the ring line, the areas, the
 // value: setting rows and their cells, the folds, the hand-installed programs and the technical detail; then the whole
@@ -26,21 +26,11 @@ const PARTS: readonly Part[] = [
     ['body', '.in > :not(.headwrap, style)', '.in > :not(.headwrap, style)', 'words'],
 ];
 
-// value: the tab is drawn inside lot UI-7's machine page, and its body (`body`, everything under the header and the
-// value: tab bar) says the demo's words exactly; the frame's words differ only by the labels of the extension tabs lot
-// value: UI-9 registers, not merged, which a device has more of.
-const MACHINE_WORDS: Decided = [
-    'text',
-    'the tab bar lacks the labels of the extension tabs (Passwords, Accounts, Usage, Storage, Network, Backups, Servers), registered by lot UI-9, not merged; every word under the bar is compared exactly as the part `body`',
-];
-const DEVICE_WORDS: Decided = [
-    'text',
-    'the tab bar lacks the labels of the extension tabs (Passwords, Accounts, Usage, Storage, Network, Keep awake, Virtualization, Backups, Servers), registered by lot UI-9, not merged; every word under the bar is compared exactly as the part `body`',
-];
-
+// invariant: the tab is drawn inside lot UI-7's machine page with every tab registered, so nothing is decided: the
+// invariant: frame's words and every part, its body's words too, are the demo's.
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
     budget: 90,
-    decided: [machine === 'mac-mini' ? DEVICE_WORDS : MACHINE_WORDS],
+    decided: [],
     demo: `/machine/${machine}/machinefile`,
     id,
     lot: 'machinefile',
