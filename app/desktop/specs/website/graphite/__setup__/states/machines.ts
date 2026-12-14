@@ -70,4 +70,13 @@ export const STATES: readonly State[] = [
         route: '#/machines?host=mac-mini',
         widths: [1440, 390],
     },
+    {
+        decided: [],
+        demo: '/machine/mac-mini/machines',
+        id: 'device-tab',
+        lot: 'machines',
+        parts: TAB_PARTS,
+        route: '#/machine/mac-mini/machines',
+        widths: [1440, 390],
+    },
 ];
