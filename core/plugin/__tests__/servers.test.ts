@@ -9,7 +9,8 @@ function filed(servers: string, beside = ''): string {
 const lore = (entry: string): string => filed(`{"lore":${entry}}`);
 const hub = (entry: string): string => filed(`{"hub":${entry}}`);
 
-const bearer = 'Authorization: Bearer ${VAR}';
+const dollar = String.fromCodePoint(0x24);
+const bearer = `Authorization: Bearer ${dollar}{VAR}`;
 
 // invariant: the servers file of a plugin is read whole or not at all: each rule of `serversOf` is a refusal said in
 // its own sentence.
@@ -22,7 +23,10 @@ describe('serversOf', () => {
         const read = serversOf(encoder.encode(raw), { from: 'mcp.json' });
 
         // Then - the server is given, nothing said
-        expect(read).toStrictEqual([[{ args: ['--quiet'], name: 'lore', uvx: 'lore-mcp@1.2.3' }], []]);
+        expect(read).toStrictEqual([
+            [{ args: ['--quiet'], name: 'lore', uvx: 'lore-mcp@1.2.3' }],
+            [],
+        ]);
     });
 
     test.each([
@@ -40,7 +44,9 @@ describe('serversOf', () => {
         ],
         [
             'a remote server with a literal X-Api-Key',
-            hub('{"type":"http","url":"https://hub.example/mcp","headers":{"X-Api-Key":"literal"}}'),
+            hub(
+                '{"type":"http","url":"https://hub.example/mcp","headers":{"X-Api-Key":"literal"}}',
+            ),
             {},
             `its server hub is sent the header X-Api-Key: a remote server is sent \`${bearer}\` alone`,
         ],
@@ -53,10 +59,10 @@ describe('serversOf', () => {
             `its server hub is sent the header Authorization: a remote server is sent \`${bearer}\` alone`,
         ],
         [
-            'a ${VAR} no account gives',
-            lore('{"command":"npx","args":["lore@1.0.0"],"env":{"TOKEN":"${TOKEN}"}}'),
+            'a variable no account gives',
+            lore(`{"command":"npx","args":["lore@1.0.0"],"env":{"TOKEN":"${dollar}{TOKEN}"}}`),
             {},
-            'its server lore names ${TOKEN}, which no account of `accounts:` gives',
+            `its server lore names ${dollar}{TOKEN}, which no account of \`accounts:\` gives`,
         ],
         [
             'a key beside mcpServers',
@@ -91,9 +97,9 @@ describe('serversOf', () => {
 
         // Then - no server is given, and the rule's sentence is said
         const [servers, said] = read;
-        expect([servers, said.map((one) => one.replace(/^its MCP servers' file "mcp.json" is refused: /u, ''))]).toStrictEqual([
-            [],
-            [sentence],
-        ]);
+        expect([
+            servers,
+            said.map((one) => one.replace(/^its MCP servers' file "mcp.json" is refused: /u, '')),
+        ]).toStrictEqual([[], [sentence]]);
     });
 });
