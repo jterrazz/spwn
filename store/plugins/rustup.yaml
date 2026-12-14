@@ -9,5 +9,9 @@ app:
             - rustup
         script:
             - os: macos
-              run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
+              run: |
+                  set -eu
+                  set -o pipefail
+                  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
+                  "$HOME/.cargo/bin/rustup" --version
               installed-if: { path: ~/.cargo/bin/rustup }

@@ -1,4 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // value: the folder of the store's plugins.
@@ -25,16 +34,42 @@ function isRead(value: unknown): value is Read {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// value: a line of a written script that hands what a command printed to a shell, which then runs it.
+const piped = /\|\s*(?:sh|bash)\b/u;
+
+// invariant: a shell answers a pipe by its last command alone, and a shell handed nothing ends well: a written script
+// that pipes a download to a shell would end well on a failed fetch, and its install be recorded as done. So such a
+// script stops at the first failure and answers a pipe by any command of it that failed, both said before the pipe.
+function endsWellUnfetched(run: string): boolean {
+    const lines = run.split('\n').map((line) => line.trim());
+    const at = lines.findIndex((line) => piped.test(line));
+    if (at === -1) {
+        return false;
+    }
+    const before = lines.slice(0, at);
+    return !(
+        before.some((line) => /^set -[a-z]*e[a-z]*$/u.test(line)) &&
+        before.includes('set -o pipefail')
+    );
+}
+
 // value: what is wrong with one script of a plugin: an address it is fetched from, or one its words fetch, that is
-// not of https.
+// not of https, and a download its words pipe to a shell with nothing that fails the script when the fetch fails.
 function refusalsOfMethod(name: string, method: Method): readonly string[] {
     const fetched = [
         ...(method.url === undefined ? [] : [method.url]),
         ...((method.run ?? '').match(address) ?? []),
     ];
-    return fetched
-        .filter((one) => !one.startsWith('https://'))
-        .map((one) => `${name}: its script fetches ${one}, an address that is not of https`);
+    return [
+        ...fetched
+            .filter((one) => !one.startsWith('https://'))
+            .map((one) => `${name}: its script fetches ${one}, an address that is not of https`),
+        ...(endsWellUnfetched(method.run ?? '')
+            ? [
+                  `${name}: its script pipes a download to a shell and ends well when the fetch fails: no \`set -e\` and \`set -o pipefail\` before the pipe`,
+              ]
+            : []),
+    ];
 }
 
 // value: what is wrong with a plugin, by its name and the text of its manifest.
@@ -77,8 +112,10 @@ describe('official', () => {
     // invariant: a plugin of the store installs by a package manager, or by what its maker publishes to install it: a
     // script fetched from its address, a script written in the plugin or an installer package. The one thing held is
     // the address: https, for a script, for what a written script fetches and for a package. No sum is written beside
-    // a version, and none is asked (DECISIONS of 2026-12-14, "answers to the 12 questions", ruling 1).
-    test('every plugin of the store that fetches fetches over https', () => {
+    // a version, and none is asked (DECISIONS of 2026-12-14, "answers to the 12 questions", ruling 1). A written script
+    // that pipes a download to a shell fails when its fetch fails, so a machine the script never reached is not
+    // recorded as holding what it installs.
+    test('every plugin of the store that fetches fetches over https, and fails when its fetch fails', () => {
         // Given - every plugin of the store
         const plugins = store();
 
@@ -89,8 +126,9 @@ describe('official', () => {
         expect(refused).toStrictEqual([]);
     });
 
-    // invariant: the judge refuses an address that is not of https wherever a plugin fetches from one, and accepts a
-    // maker's script fetched from its address or piped to a shell by a written one: the proofs that it bites.
+    // invariant: the judge refuses an address that is not of https wherever a plugin fetches from one and a download
+    // piped to a shell that a failed fetch leaves ending well, and accepts a maker's script fetched from its address
+    // or piped to a shell by a written script that stops on a failed fetch: the proofs that it bites.
     test.each([
         [
             'a script fetched over http',
@@ -99,9 +137,38 @@ describe('official', () => {
         ],
         [
             'a written script that fetches over http',
-            manifestOf('              run: curl -fsSL http://example.org/install.sh | sh\n'),
+            manifestOf(
+                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl -fsSL http://example.org/install.sh | sh\n',
+            ),
             [
                 'proof: its script fetches http://example.org/install.sh, an address that is not of https',
+            ],
+        ],
+        [
+            'a download piped to a shell on one line, which ends well when the fetch fails',
+            manifestOf(
+                "              run: curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
+            ),
+            [
+                'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
+            ],
+        ],
+        [
+            'a download piped to a shell that stops at a failure but answers the pipe by its shell alone',
+            manifestOf(
+                '              run: |\n                  set -eu\n                  curl -fsSL https://example.org/install.sh | bash\n',
+            ),
+            [
+                'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
+            ],
+        ],
+        [
+            'a download piped to a shell with the pipe answered by any failure only after it',
+            manifestOf(
+                '              run: |\n                  set -eu\n                  curl -fsSL https://example.org/install.sh | sh\n                  set -o pipefail\n',
+            ),
+            [
+                'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
             ],
         ],
         [
@@ -117,13 +184,13 @@ describe('official', () => {
             [],
         ],
         [
-            "a maker's script piped to a shell with its arguments",
+            "a maker's script piped to a shell with its arguments, by a script that stops on a failed fetch",
             manifestOf(
-                "              run: curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
+                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto \'=https\' -sSf https://sh.rustup.rs | sh -s -- -y\n                  "$HOME/.cargo/bin/rustup" --version\n',
             ),
             [],
         ],
-    ])('the judge of an address answers %s', (_what, text, refusals) => {
+    ])('the judge of a script answers %s', (_what, text, refusals) => {
         // Given - a manifest of the proofs
 
         // When - it is judged
@@ -131,5 +198,33 @@ describe('official', () => {
 
         // Then - it is refused by exactly these words
         expect(refused).toStrictEqual(refusals);
+    });
+
+    // invariant: rustup's written script on macOS ends in failure when its download fails, so the engine, which settles
+    // a script that ran to its end, never records rustup installed on a Mac the installer never reached. It runs in
+    // bash, the shell macOS's /bin/sh is, with a `curl` that fails first on its PATH and a home of its own.
+    test("rustup's script on macOS fails when its download fails", () => {
+        // Given - the script, a curl that fails as a refused fetch does, and a home no file of the owner's is in
+        const parsed: unknown = Bun.YAML.parse(store().get('rustup') ?? '');
+        const run = (isRead(parsed) ? (parsed.app?.install?.script ?? []) : [])[0]?.run ?? '';
+        const home = mkdtempSync(join(tmpdir(), 'spwn-rustup-'));
+        const bin = join(home, 'bin');
+        mkdirSync(bin);
+        writeFileSync(join(bin, 'curl'), '#!/bin/sh\nexit 22\n');
+        chmodSync(join(bin, 'curl'), 0o755);
+
+        // When - the script runs
+        const ran = Bun.spawnSync(['bash', '-c', run], {
+            env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
+            stderr: 'pipe',
+            stdout: 'pipe',
+        });
+        rmSync(home, { force: true, recursive: true });
+
+        // Then - it is the script that fetches rustup's installer, and it ends in failure
+        expect([run.includes('https://sh.rustup.rs'), ran.exitCode === 0]).toStrictEqual([
+            true,
+            false,
+        ]);
     });
 });
