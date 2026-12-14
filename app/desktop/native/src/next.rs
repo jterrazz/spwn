@@ -104,9 +104,10 @@ impl Word {
         self.confirmed || self.target.is_some() || self.typed.is_some()
     }
 
-    // value: whether the owner gave his word: his yes, or the name he typed. What a call is made on is no word.
+    // value: whether the owner gave his word: his yes, or the name he typed, which is never empty. What a call is made
+    // on is no word.
     fn given(&self) -> bool {
-        self.confirmed || self.typed.is_some()
+        self.confirmed || self.typed.as_deref().is_some_and(|name| !name.is_empty())
     }
 }
 
