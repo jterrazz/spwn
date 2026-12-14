@@ -2,8 +2,17 @@ import type { ReactElement, ReactNode } from 'react';
 
 export type Tone = 'bad' | 'busy' | 'off' | 'ok' | 'warn';
 
-export function Dot({ tone }: { readonly tone?: Tone | undefined }): ReactElement {
-    return <i aria-hidden="true" className="dot" data-tone={tone ?? ''} />;
+// value: a state's dot; `ripple` draws one ring leaving it, once, for what has just settled (a spawn just done).
+export function Dot({
+    ripple = false,
+    tone,
+}: {
+    readonly ripple?: boolean;
+    readonly tone?: Tone | undefined;
+}): ReactElement {
+    return (
+        <i aria-hidden="true" className={ripple ? 'dot ripple' : 'dot'} data-tone={tone ?? ''} />
+    );
 }
 
 export function Chip({

@@ -112,6 +112,24 @@
         opacity: 0.35;
     }
 }
+.dot.ripple {
+    position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .dot.ripple::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: var(--r-pill);
+        box-shadow: 0 0 0 0 var(--ok);
+        animation: ripple 0.9s var(--ease) 1;
+    }
+}
+@keyframes ripple {
+    to {
+        box-shadow: 0 0 0 8px transparent;
+    }
+}
 .st {
     display: inline-flex;
     align-items: center;
