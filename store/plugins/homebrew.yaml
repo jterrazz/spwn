@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'What installs the others on macOS: Homebrew, from the 7.0.21 installer package its maker signs and notarizes, checked by its sum before anything is installed, for the account the plan runs as, in one admin step; the package then takes the newest release of Homebrew.'
+summary: 'What installs the others on macOS: Homebrew, from the 7.0.21 installer package, checked by its sum before anything is installed, for the account the plan runs as, in one admin step; the package then takes the newest release of Homebrew.'
 internal: true
 provides:
     - brew
