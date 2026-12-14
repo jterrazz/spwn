@@ -1,6 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { tartUntrusted, unplaced } from '../../../contract/modes.ts';
-import { summed } from '../../../internal/infrastructure/tart/installed.ts';
 import { own } from '../../../internal/infrastructure/tart/own.ts';
 import { install, pinned } from '../../../internal/infrastructure/tart/place.ts';
 import { code } from '../../__setup__/contract.ts';
@@ -14,7 +13,7 @@ import { hex, hosting, macho, ownTart, program, sealed, sumName } from '../__set
 
 const context = background();
 
-// value: the bytes of an archive of a release, as a proof pins them.
+// value: the bytes of an archive of a release, as a proof hands them.
 const archive = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80]);
 
 const https = 'https://example.test/tart.tar.gz';
@@ -51,15 +50,20 @@ function bit(mode: number, value: number): boolean {
 
 describe('place', () => {
     test.each([
-        ['the pinned bytes', archive, 'a program\n', ''],
-        ['bytes of another sum', new Uint8Array([...archive, 0x0a]), 'a program\n', unplaced.code],
+        ['the bytes its release serves', archive, 'a program\n', ''],
+        [
+            'other bytes its release serves another day',
+            new Uint8Array([...archive, 0x0a]),
+            'a program\n',
+            '',
+        ],
         ['a fetch that fails', undefined, 'a program\n', unplaced.code],
         ['an unpack that fails', archive, undefined, unplaced.code],
     ] as const)(
-        'testTheEnginesOwnTartIsPlacedFromItsPinnedReleaseAlone: %s',
+        'testTheEnginesOwnTartIsPlacedFromItsReleaseAlone: %s',
         async (_, fetched, unpacked, want) => {
-            // Given - a release pinned to the sum of an archive, a `curl` that fetches what the case says, and a `tar`
-            const release = { sum: summed(archive), url: https };
+            // Given - a release by its address, a `curl` that fetches what the case says, and a `tar`
+            const release = { url: https };
             const runner = new Runner({
                 '/usr/bin/curl': fetching(fetched),
                 '/usr/bin/tar': unpacking(unpacked),
@@ -72,9 +76,9 @@ describe('place', () => {
             );
             const placed = folder.holds(program);
 
-            // Then - placed from the pinned bytes alone, fetched to a file over https and unpacked from it; else no folder
+            // Then - placed from what its address served, fetched to a file over https and unpacked from it; else no folder
             expect([
-                pinned.sum,
+                Object.keys(pinned),
                 pinned.url.endsWith('/2.42.0/tart.tar.gz'),
                 installed,
                 placed.there,
@@ -84,7 +88,7 @@ describe('place', () => {
                     .asked()
                     .map((asked) => [asked.program, asked.env, normalised(folder, asked.args)]),
             ]).toStrictEqual([
-                'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
+                ['url'],
                 true,
                 want,
                 want === '',
@@ -92,8 +96,9 @@ describe('place', () => {
                 want === '' ? ['tart'] : [],
                 [
                     ['/usr/bin/curl', ['PATH=/usr/bin:/bin:/usr/sbin:/sbin'], curlArgs],
-                    ...(fetched?.length === archive.length
-                        ? [
+                    ...(fetched === undefined
+                        ? []
+                        : [
                               [
                                   '/usr/bin/tar',
                                   ['PATH=/usr/bin:/bin:/usr/sbin:/sbin'],
@@ -109,8 +114,7 @@ describe('place', () => {
                                       '<data>/<staging>',
                                   ],
                               ],
-                          ]
-                        : []),
+                          ]),
                 ],
             ]);
         },
@@ -125,11 +129,7 @@ describe('place', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(
-            context,
-            { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: https },
-        );
+        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
 
         // Then - the first word handed to curl is the one that makes it skip ~/.curlrc
         expect(runner.asked()[0]?.args?.[0]).toBe('--disable');
@@ -144,11 +144,7 @@ describe('place', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(
-            context,
-            { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: https },
-        );
+        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
         const args = runner.asked()[0]?.args ?? [];
         const after = (flag: string): string | undefined => args[args.indexOf(flag) + 1];
 
@@ -171,11 +167,7 @@ describe('place', () => {
 
         // When - the engine's own `tart` is installed there
         const installed = await code(
-            install(
-                context,
-                { data: folder.root, files: folder.files, runner },
-                { sum: summed(archive), url: https },
-            ),
+            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
         );
 
         // Then - it is refused, the file is as it was, and nothing ran
@@ -229,11 +221,7 @@ describe('place', () => {
         const folder = await disk();
 
         // When - it is installed
-        await install(
-            context,
-            { data: folder.root, files: folder.files, runner },
-            { sum: summed(archive), url: https },
-        );
+        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
         const recorded = folder.holds(sumName);
 
         // Then - the sum of the program placed is recorded beside it, writable by its owner alone

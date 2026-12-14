@@ -96,7 +96,7 @@ export const unplaced = new Mode({
     code: 'hypervisor.tart-unplaced',
     repair: 'check that this Mac reaches github.com, then open Spwn again; nothing was placed',
     type: failed,
-    when: "the engine's own tart could not be placed in its folder of data: its release was not fetched, or its bytes are not the ones this build pins",
+    when: "the engine's own tart could not be placed in its folder of data: its release was not fetched, or its archive was not unpacked",
 });
 
 export const unpinned = new Mode({
