@@ -37,18 +37,19 @@ function same(one: unknown, other: unknown): boolean {
 }
 
 // value: what a ledger keeps of one entry Spwn wrote: the entry, and the plugin and sum it was written from, none for
-// an entry of a ledger that names none.
+// an entry of a ledger that names none; and the entry it replaces (`was`) while the replacement is not yet in the file.
 export function ledgered(
     value: unknown,
-): undefined | { readonly entry: unknown; readonly owner?: Owner } {
+): undefined | { readonly entry: unknown; readonly owner?: Owner; readonly was?: unknown } {
     if (value === undefined) {
         return undefined;
     }
     if (isRecord(value) && 'entry' in value) {
-        const { entry, plugin, sum } = value;
+        const { entry, plugin, sum, was } = value;
+        const replaced = was === undefined ? {} : { was };
         return typeof plugin === 'string' && typeof sum === 'string'
-            ? { entry, owner: { plugin, sum } }
-            : { entry };
+            ? { entry, owner: { plugin, sum }, ...replaced }
+            : { entry, ...replaced };
     }
     return { entry: value };
 }
@@ -111,9 +112,10 @@ function entered(
     const held = read.config[agent.key];
     const current = isRecord(held) ? held[server.name] : undefined;
     const kept = ledgered(read.ledger[server.name]);
-    const before = kept?.entry;
+    const cut = kept?.was !== undefined && same(current, kept.was);
+    const before = cut ? kept.was : kept?.entry;
     const ours = writtenSo(kept, { now, owner });
-    if (current !== undefined && same(current, now) && ours) {
+    if (current !== undefined && same(current, now) && ours && kept?.was === undefined) {
         return [];
     }
     if (current !== undefined && !same(current, before) && !same(current, now)) {

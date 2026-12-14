@@ -128,8 +128,8 @@ const inPlace = [
 // invariant: an entry is written by its key alone, every other key of the file kept as jq reads it, only over no entry
 // or one that is the one Spwn wrote before or the one it writes now: an entry of the owner's under that name refuses
 // the step. No entry is nobody's, so a step planned over an entry another plugin's step took back first still writes.
-// The ledger is written first, the entry with the plugin and sum it came from, so a step cut short leaves an entry Spwn
-// knows, never one it would take for his.
+// The ledger is written first, the entry with the plugin and sum it came from and the entry it replaces (`was`) until
+// the file holds the new one, so a step cut short leaves an entry Spwn knows, never one it would take for his.
 const entering = [
     'set -eu',
     ...inPlace,
@@ -138,8 +138,9 @@ const entering = [
     'mkdir -p "$(dirname "$f")" "$(dirname "$l")"',
     `[ -s "$f" ] || printf '{}\\n' > "$f"`,
     `[ -s "$l" ] || printf '{}\\n' > "$l"`,
-    `put "$l" jq --arg n "$n" --arg p "$p" --arg s "$s" --argjson v "$v" '.[$n] = {plugin: $p, sum: $s, entry: $v}'`,
+    `put "$l" jq --arg n "$n" --arg p "$p" --arg s "$s" --argjson v "$v" --argjson old "$old" '.[$n] = {plugin: $p, sum: $s, entry: $v} + (if $old == null then {} else {was: $old} end)'`,
     `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" '((.[$k] // {})[$n] // null) as $e | if $e == null or $e == $old or $e == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
+    `put "$l" jq --arg n "$n" 'del(.[$n].was)'`,
 ].join('\n');
 
 // invariant: an entry is taken back only while the ledger, read when the step runs, says the plugin it is taken back

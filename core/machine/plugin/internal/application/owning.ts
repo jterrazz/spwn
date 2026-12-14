@@ -4,6 +4,7 @@ import {
     blockOwner,
     blocksServer,
     markRead,
+    says,
     skillMark,
     unentersServer,
     unplacesSkill,
@@ -104,9 +105,17 @@ export function takesServer(
             : [];
     }
     const kept = ledgered(ledgerIn(agent, home)[name]);
-    return kept === undefined || kept.owner?.plugin !== plugin || !home.jq
-        ? []
-        : [unentersServer(plugin, agent, name, kept.entry)];
+    if (kept === undefined || kept.owner?.plugin !== plugin) {
+        return [];
+    }
+    return home.jq
+        ? [unentersServer(plugin, agent, name, kept.entry)]
+        : [
+              says(
+                  plugin,
+                  `the machine has no \`jq\`, which takes back the MCP server ${name} from ~/${agent.config}: its entry stays until a plugin that provides \`jq\` brings it`,
+              ),
+          ];
 }
 
 // value: the steps that take back what Spwn placed of the plugin for one agent and its file no longer gives, the
