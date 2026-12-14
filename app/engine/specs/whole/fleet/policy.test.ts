@@ -68,6 +68,18 @@ extends: '@fleet/child'
 managers:
     prefer: [cask, apt]
 `,
+        listed: `kind: machinefile
+summary: 'A machine written before ADR-030, its order under the old key.'
+prefer: [uv]
+plugins:
+    - '@fleet/tool'
+`,
+        mapped: `kind: machinefile
+summary: 'A machine written before ADR-030, its denials under the old key, as a map.'
+deny: {}
+plugins:
+    - '@fleet/tool'
+`,
         versioned: `kind: machinefile
 summary: 'A machine that extends the base and pins one plugin to a manager and a version.'
 extends: '@fleet/base'
@@ -129,7 +141,109 @@ async function judged(system: 'linux' | 'macos'): Promise<Readonly<Record<string
     return seen;
 }
 
+// value: the sentence a key ADR-030 moved under `managers` is refused with, by its name.
+function retired(name: string): string {
+    return `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`;
+}
+
+// value: what one file written before ADR-030 came to on every path: what `machinefile validate` refused, the causes
+// of its plan and its update, and the refusal of a plugin installed by hand while the machine follows it.
+type Retired = {
+    readonly validate: unknown;
+    readonly plan: string;
+    readonly update: string;
+    readonly install: string;
+};
+
+// value: what every path answers a file written before ADR-030, by the file and the old key it writes.
+function refusedFor(file: string, name: string): Retired {
+    return {
+        install: `plugins.retired-key: ${retired(name)}`,
+        plan: `machinefile.key-refused: ${retired(name)}`,
+        update: `machinefile.key-refused: ${retired(name)}`,
+        validate: [
+            {
+                file: `@fleet/${file}`,
+                refused: [
+                    {
+                        place: name,
+                        says: retired(name),
+                        write: 'write under the key the document its owner reads',
+                    },
+                ],
+            },
+        ],
+    };
+}
+
+// value: the refusal a command answered, by its code and its cause; all it answered when it was no refusal.
+function refusalOf(stdout: string): string {
+    const read: unknown = JSON.parse(stdout);
+    const error: unknown =
+        typeof read === 'object' && read !== null ? Reflect.get(read, 'error') : undefined;
+    return typeof error === 'object' && error !== null
+        ? `${String(Reflect.get(error, 'code'))}: ${String(Reflect.get(error, 'cause'))}`
+        : stdout;
+}
+
+async function retiredOn(system: 'linux' | 'macos'): Promise<Readonly<Record<string, Retired>>> {
+    const { engine, place, state } = await openedOver(system);
+    writeFileSync(state, JSON.stringify({ held: ['bun'], ran: [], refused: [], system }));
+    await started(place);
+    said(place, ['sources', 'add', 'fleet', '--clone', cloned(homed(), policyFleet())]);
+    const seen: Record<string, Retired> = {};
+    for (const name of ['listed', 'mapped']) {
+        const validated = said(place, [
+            'machinefile',
+            'validate',
+            `@fleet/${name}`,
+            '--on',
+            'dev',
+            '--json',
+        ]);
+        said(place, ['machinefile', 'follow', `@fleet/${name}`, '--on', 'dev']);
+        const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
+        const updated = said(place, ['machinefile', 'update', '--on', 'dev', '--yes', '--json']);
+        const installed = said(place, [
+            'plugins',
+            'install',
+            '@fleet/tool',
+            '--on',
+            'dev',
+            '--confirm',
+            '@fleet/tool',
+            '--json',
+        ]);
+        seen[name] = {
+            install: refusalOf(installed.stdout),
+            plan: refusalOf(planned.stdout),
+            update: refusalOf(updated.stdout),
+            validate: dataOf(validated.stdout, 'files'),
+        };
+        said(place, ['machinefile', 'unfollow', '--on', 'dev', '--yes']);
+    }
+    await engine.stdin.end();
+    return seen;
+}
+
 describe('policy', () => {
+    // invariant: a file that still writes `prefer` or `deny`, whatever under them, a list or a map, is refused by the
+    // words of `managers` on every path: its validation, its plan, its update, and a plugin installed by hand while a
+    // machine follows it; nothing of it is read, so nothing is installed.
+    test('testAFileWrittenBeforeADR030IsRefusedOnEveryPath: prefer as a list, deny as a map, each refused naming managers', async () => {
+        // Given - a fresh Ubuntu holding apt and Bun, and the fleet of the policy added as a source
+        const system = 'linux';
+
+        // When - each old file is validated, followed, planned, updated, and the tool installed by hand under it
+        const seen = await retiredOn(system);
+
+        // Then - every path refuses it with the key to write
+        expect(seen).toStrictEqual({
+            listed: refusedFor('listed', 'prefer'),
+            mapped: refusedFor('mapped', 'deny'),
+        });
+    }, 300_000);
+
     // invariant: `managers` and an entry `{ name, via, version }` are keys a Machinefile writes, read through the chain
     // of its `extends`, each leaf of `managers` on its own (ADR-023): an inherited `managers.prefer` orders the managers
     // present, a `managers.deny` drops one whatever the order, `via` holds one plugin to a manager, a version is one no

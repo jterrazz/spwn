@@ -25,6 +25,7 @@ import {
     managersKey,
     pluginsDocument,
     retiredPolicy,
+    retiredRefusal,
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
@@ -99,18 +100,15 @@ function policyKey(): Key {
 }
 
 // invariant: a key of the policy ADR-030 moved under `managers` is refused whatever it holds, by the words of the key
-// to write instead; nothing of it is read.
+// to write instead, on every path that reads it: a validation, a plan, an apply and an update; nothing of it is read.
 function retiredKey(name: string): Key {
-    const key = defineKey({
+    const refused = async (): Promise<readonly never[]> =>
+        await Promise.reject(retiredRefusal(name));
+    return new Key({
+        accepts: () => retiredRefusal(name),
         name,
-        plan: async () => await Promise.resolve([]),
-        wanted: managersDocument,
-    });
-    return new Key(key, {
-        accepts: () =>
-            new Error(
-                `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`,
-            ),
+        plan: refused,
+        update: refused,
     });
 }
 

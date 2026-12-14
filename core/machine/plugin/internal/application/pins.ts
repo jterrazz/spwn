@@ -11,6 +11,13 @@ export const managersKey = 'managers';
 export const retiredPolicy: readonly string[] = ['prefer', 'deny'];
 export const accountsKey = 'accounts';
 
+// value: the refusal of a key of the policy ADR-030 moved under `managers`, by the words of the key to write instead.
+export function retiredRefusal(name: string): Error {
+    return new Error(
+        `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`,
+    );
+}
+
 // value: every manager a file may name in its policy: the nine ADR-021 names, those this build compiles a provider
 // for and those it does not yet, so a file written for the managers to come reads now, and a manager it names that
 // no provider here installs is one no plugin of this build can be resolved to.
