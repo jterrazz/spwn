@@ -39,12 +39,14 @@ function Switch({
     at,
     detail,
     flip,
+    measured,
     on,
     title,
 }: {
     readonly at: number;
     readonly detail: string;
     readonly flip: () => void;
+    readonly measured: boolean;
     readonly on: boolean;
     readonly title: string;
 }): ReactElement {
@@ -56,13 +58,15 @@ function Switch({
                 <span>{detail}</span>
             </div>
             <button
-                aria-checked={on}
                 aria-labelledby={id}
                 className="swt"
                 data-testid={`switch-${at}`}
                 onClick={flip}
                 role="switch"
                 type="button"
+                {...(measured
+                    ? { 'aria-checked': on }
+                    : { 'aria-disabled': true, 'data-unbuilt': '' })}
             />
         </div>
     );
@@ -120,10 +124,10 @@ function Version({ app }: { readonly app: string }): ReactElement {
 }
 
 function Page(): ReactElement {
-    const { begin, shell } = useFleet();
+    const { begin, fleet, shell } = useFleet();
     const announce = useAnnounce();
     const app = shell?.app ?? 'Spwn';
-    const switches = useSwitches(shell, announce, begin);
+    const switches = useSwitches(shell, announce, begin, fleet.source === 'engine');
     return (
         <>
             <style href="graphite-settings" precedence="medium">
@@ -136,9 +140,12 @@ function Page(): ReactElement {
                         at={at}
                         detail={named(detail, app)}
                         flip={() => {
-                            switches.flip(at);
+                            if (switches.measured(at)) {
+                                switches.flip(at);
+                            }
                         }}
                         key={title}
+                        measured={switches.measured(at)}
                         on={switches.on[at] === true}
                         title={title}
                     />

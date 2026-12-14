@@ -2,7 +2,7 @@ import { component, content, focused, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../../../../../application/gateway/shell.ts';
-import { flat, hosted } from '../../journal/__tests__/hosted.tsx';
+import { fixture, flat, hosted } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
 // value: each switch of the page, in order, true when it says it is on.
@@ -114,5 +114,28 @@ describe('page', () => {
         // Then - the row names the engine's state and its version, and no update check is claimed
         expect(flat(result.content.text)).toContain('Spwn Engine ready 1.0.0-beta.5');
         expect(result.content.text).not.toContain('Up to date');
+    });
+
+    test('on the engine source no app switch claims a state, and each is disabled', async () => {
+        // Given - the fleet as the engine answers it, no shell holding a login item
+        const engine = { ...fixture('unserved'), source: 'engine' } as const;
+        const result = await component.render(
+            hosted(module, '#/settings', { fleet: engine }),
+            async (visitor) => {
+                await visitor.see(heading('Settings'));
+            },
+        );
+
+        // Then - no switch carries aria-checked, and each is marked unbuilt and disabled
+        const switches = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
+            (one) => ({
+                checked: one[0].includes('aria-checked'),
+                disabled: one[0].includes('aria-disabled="true"'),
+                unbuilt: one[0].includes('data-unbuilt'),
+            }),
+        );
+        expect(switches).toStrictEqual(
+            Array.from({ length: 4 }, () => ({ checked: false, disabled: true, unbuilt: true })),
+        );
     });
 });

@@ -22,14 +22,14 @@ export function fixture(variant: Variant): Fleet {
 export function hosted(
     page: PageModule,
     address: string,
-    options: { readonly shell?: Shell; readonly variant?: Variant } = {},
+    options: { readonly fleet?: Fleet; readonly shell?: Shell; readonly variant?: Variant } = {},
 ): ReactElement {
     globalThis.history.replaceState(null, '', address);
     return (
         <Composed
             clock={() => NOW}
             find={() => undefined}
-            fleet={fixture(options.variant ?? 'drawn')}
+            fleet={options.fleet ?? fixture(options.variant ?? 'drawn')}
             pages={[page]}
             {...(options.shell === undefined ? {} : { shell: options.shell })}
             tabs={[]}

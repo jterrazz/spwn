@@ -50,3 +50,7 @@
 .setrow .tx span {
     color: var(--t3);
 }
+.swt[data-unbuilt] {
+    opacity: 0.4;
+    cursor: default;
+}

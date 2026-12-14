@@ -14,6 +14,7 @@ export const SWITCHES = [
 
 export type Switches = {
     readonly flip: (at: number) => void;
+    readonly measured: (at: number) => boolean;
     readonly on: readonly boolean[];
 };
 
@@ -24,6 +25,7 @@ export function useSwitches(
     shell: Shell | undefined,
     say: (said: string) => void,
     begin: Begin,
+    engine: boolean,
 ): Switches {
     const [on, setOn] = useState<readonly boolean[]>(
         SWITCHES.map((_, at) => at !== 0 || shell?.login === undefined),
@@ -66,5 +68,11 @@ export function useSwitches(
         },
         [begin, on, say, set, shell],
     );
-    return { flip, on };
+    // invariant: on the engine source no store answers the three app switches, and Open at login is measured only
+    // invariant: where a process holds the login item; an unmeasured switch is drawn without a state, never from the demo.
+    const measured = useCallback(
+        (at: number): boolean => !engine || (at === 0 && shell?.login !== undefined),
+        [engine, shell],
+    );
+    return { flip, measured, on };
 }
