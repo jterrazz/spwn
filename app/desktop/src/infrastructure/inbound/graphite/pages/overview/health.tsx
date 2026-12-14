@@ -1,0 +1,207 @@
+import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import type { ReactElement } from 'react';
+
+import { healthOf } from '../../../../../application/fleet/rules.ts';
+import type { Route } from '../../../../../application/routes/route.ts';
+import { Icon } from '../../parts/icons.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
+import { matrixOf } from './matrix.ts';
+import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
+import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
+
+function CellOf({
+    cell,
+    column,
+    open,
+    row,
+}: {
+    readonly cell: Mark;
+    readonly column: Column;
+    readonly open: (route: Route) => void;
+    readonly row: MatrixRow;
+}): ReactElement {
+    if (cell === 'fail') {
+        const said = `${row.name} fails on ${column.id}`;
+        return (
+            <td>
+                <button
+                    aria-label={said}
+                    className="mx"
+                    onClick={() => {
+                        open({ machine: column.id, page: 'machine', tab: 'machinefile' });
+                    }}
+                    title={said}
+                    type="button"
+                >
+                    <Dot tone="warn" />
+                </button>
+            </td>
+        );
+    }
+    if (cell === 'empty') {
+        return <td />;
+    }
+    const unread = cell === 'unread';
+    return (
+        <td>
+            <span
+                className="mx"
+                title={
+                    unread
+                        ? `${row.name}: can't check ${column.id}`
+                        : `${row.name} passes on ${column.id}`
+                }
+            >
+                <Dot tone={unread ? 'off' : 'ok'} />
+            </span>
+        </td>
+    );
+}
+
+function CheckName({
+    open,
+    row,
+}: {
+    readonly open: (route: Route) => void;
+    readonly row: MatrixRow;
+}): ReactElement {
+    if (!row.failing) {
+        return (
+            <span className="nbtn" title={row.declared}>
+                <Dot tone="ok" />
+                <span className="nm">{row.name}</span>
+            </span>
+        );
+    }
+    return (
+        <button
+            className="nbtn"
+            onClick={() => {
+                open({ page: 'machines', query: { check: row.key } });
+            }}
+            title={row.declared}
+            type="button"
+        >
+            <Dot tone="warn" />
+            <span className="nm">{row.name}</span>
+        </button>
+    );
+}
+
+function Heads({
+    matrix,
+    open,
+}: {
+    readonly matrix: Matrix;
+    readonly open: (route: Route) => void;
+}): ReactElement {
+    return (
+        <thead>
+            <tr>
+                <th rowSpan={2}>Check</th>
+                {matrix.groups.map((group) => (
+                    <th className="gh" colSpan={group.columns.length} key={group.name}>
+                        {group.name}
+                    </th>
+                ))}
+            </tr>
+            <tr>
+                {matrix.groups
+                    .flatMap((group) => group.columns)
+                    .map((column) => (
+                        <th
+                            className="kh"
+                            key={column.id}
+                            title={`${column.name} · ${column.kind}`}
+                        >
+                            <button
+                                aria-label={column.name}
+                                className="kb"
+                                onClick={() => {
+                                    open({ machine: column.id, page: 'machine', tab: 'overview' });
+                                }}
+                                tabIndex={-1}
+                                type="button"
+                            >
+                                <Icon name={column.icon} />
+                            </button>
+                        </th>
+                    ))}
+            </tr>
+        </thead>
+    );
+}
+
+function Table({
+    matrix,
+    open,
+}: {
+    readonly matrix: Matrix;
+    readonly open: (route: Route) => void;
+}): ReactElement {
+    const columns = matrix.groups.flatMap((group) => group.columns);
+    return (
+        <div className="tscroll">
+            <table className="tbl mtx">
+                <Heads matrix={matrix} open={open} />
+                <tbody>
+                    {matrix.rows.map((row) => (
+                        <tr key={row.key}>
+                            <td className="cn">
+                                <CheckName open={open} row={row} />
+                            </td>
+                            {columns.map((column, at) => (
+                                <CellOf
+                                    cell={row.cells[at] ?? 'empty'}
+                                    column={column}
+                                    key={column.id}
+                                    open={open}
+                                    row={row}
+                                />
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+const LEGEND = (
+    <>
+        <Dot tone="ok" /> passes · <Dot tone="warn" /> fails · <Dot tone="off" /> can't check ·
+        empty: not declared
+    </>
+);
+
+// invariant: Health says the fleet's checks by the counting rule the Checks tile shares; while no source serves them
+// it draws a dash, never the fixture's figures.
+export function Health(): ReactElement {
+    const { clock, fleet, open } = usePage();
+    const health = served(useRead(fleet.health));
+    const devices = valueOf(useRead(fleet.devices)) ?? [];
+    if (health === undefined) {
+        return (
+            <>
+                <PageHead title="Health" />
+                <Section title="By check">
+                    <div className="row">
+                        <span className="t3">—</span>
+                    </div>
+                </Section>
+            </>
+        );
+    }
+    const summed = healthOf(health);
+    return (
+        <>
+            <PageHead
+                sub={`${summed.line} · checked ${checkedAgo(lastCheck(health), clock())}`}
+                title="Health"
+            />
+            <Section description={LEGEND} title="By check">
+                <Table matrix={matrixOf(devices, health)} open={open} />
+            </Section>
+        </>
+    );
+}
