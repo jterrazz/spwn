@@ -9,8 +9,8 @@ use std::time::Duration;
 use serde_json::json;
 
 use super::{
-    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, LIFE, OPERATIONS, OWN,
-    QUIT_PATIENCE, REACHED, TOLD, UNSAID,
+    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, LIFE, OPERATIONS,
+    OWN, QUIT_PATIENCE, REACHED, TOLD, UNSAID,
 };
 
 fn folder(name: &str) -> PathBuf {
@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the nineteen reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the twenty reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -96,13 +96,14 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the nineteen reads of the gateway, the three
-// gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), and the acts the pages of the program declare, a machine made and a Mac paired from the
-// Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
+// invariant: what the process lets through is this list and nothing else: the twenty reads of the gateway, the three
+// gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), the five acts of the graphite
+// window, and the acts the pages of the program declare, a machine made and a Mac paired from the Overview among them
+// (plan amendment 125). A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
     let mut through: Vec<&str> =
-        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(TOLD.iter()).chain(ACTS.iter()).copied().collect();
+        ASKED.iter().chain(LIFE.iter()).chain(OWN.iter()).chain(OPERATIONS.iter()).chain(TOLD.iter()).chain(FLEET_ACTS.iter()).chain(ACTS.iter()).copied().collect();
     through.sort_unstable();
     assert_eq!(
         through,
@@ -112,6 +113,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "automations.remove",
             "awake.keep",
             "awake.off",
+            "devices.forget",
             "devices.list",
             "devices.pair",
             "devices.show",
@@ -128,10 +130,13 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "library.list",
             "library.new",
             "machinefile.apply",
+            "machinefile.follow",
             "machinefile.list",
+            "machinefile.plan",
             "machines.create",
             "machines.delete",
             "machines.list",
+            "machines.restart",
             "machines.show",
             "machines.start",
             "machines.stop",
@@ -152,7 +157,9 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "plugins.remove",
             "plugins.update",
             "ports.share",
+            "settings.set",
             "settings.show",
+            "settings.unset",
             "setup.init",
             "setup.own",
             "sources.add",
@@ -421,5 +428,78 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
         }
         assert_eq!(refusal(call, &json!("all"), &Word::default()), Some(format!("the input of {call} is not an object")), "{call}");
         assert!(!ACTS.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call), "{call}");
+    }
+}
+
+// invariant: the acts of the graphite window the process lets through beside its older lists are these five and no
+// other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
+// to 10).
+#[test]
+fn the_acts_of_the_graphite_window_are_these_five() {
+    assert_eq!(
+        FLEET_ACTS,
+        ["devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"]
+    );
+}
+
+// invariant: an act of the graphite window leaves only with the owner's word, his yes or the name he typed (ADR-023):
+// with no word, or with what it is made on alone, it is refused before it reaches the engine.
+#[test]
+fn an_act_of_the_graphite_window_never_leaves_without_the_owners_word() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    for act in FLEET_ACTS {
+        assert_eq!(refusal(act, &json!({}), &yes), None);
+        assert_eq!(refusal(act, &json!({}), &typed), None);
+        assert_eq!(
+            refusal(act, &json!({}), &Word::default()),
+            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
+        );
+        assert_eq!(
+            refusal(act, &json!({}), &aimed),
+            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
+        );
+        assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
+    }
+}
+
+// invariant: the plan an apply would run is asked as a read, before the owner's word: with no word, never with one.
+#[test]
+fn the_plan_of_a_machinefile_is_asked_as_a_read() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("machinefile.plan", &json!({}), &none), None);
+    assert_eq!(
+        refusal("machinefile.plan", &json!({}), &yes),
+        Some(String::from("machinefile.plan is a read, and a read carries no word"))
+    );
+    assert_eq!(
+        refusal("machinefile.plan", &json!({}), &aimed),
+        Some(String::from("machinefile.plan is a read, and a read carries no word"))
+    );
+}
+
+// invariant: an act the graphite window draws that no call of the engine carries never leaves, whatever word it is
+// given (UI-LOTS, the act table, rows 15 to 23), nor does an act of a machinefile no page of that window forms.
+#[test]
+fn an_act_no_call_of_the_engine_carries_never_leaves() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for call in [
+        "checks.run",
+        "devices.link",
+        "devices.reach",
+        "machines.backup",
+        "machines.keep",
+        "machines.rebuild",
+        "rules.disable",
+        "rules.enable",
+        "upkeep.set",
+        "machinefile.unfollow",
+        "machinefile.update",
+        "machines.cleanup",
+    ] {
+        assert_eq!(refusal(call, &json!({}), &yes), Some(format!("{call} is no call this desktop asks the engine")));
     }
 }
