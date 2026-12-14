@@ -47,6 +47,77 @@ describe('applied', () => {
         });
     });
 
+    test('an apply carries the digest of the plan its confirmation drew, and none when it drew no plan', () => {
+        // Given - a fleet whose plan of development-linux is read, and a source that carries an apply by its digest
+        const planned: View = {
+            ...engine,
+            machinefiles: {
+                'development-linux': {
+                    ...unservedFile('development-linux'),
+                    plan: { digest: '6f5f', steps: ['install bun 1.3'] },
+                },
+            },
+        };
+        const digested = (_: string, asked: { inputs: Record<string, unknown> }): boolean =>
+            asked.inputs.seen !== undefined;
+        const apply = call('machinefile.apply', { machines: ['development-linux'] });
+
+        // When - the apply is said from that fleet, from a fleet with no plan, with a digest the page wrote itself,
+        // and with a pick the plan does not draw
+        const shown = actOf(apply, planned, digested);
+        const unread = actOf(apply, engine, digested);
+        const forged = actOf(
+            call('machinefile.apply', { machines: ['development-linux'], seen: ['old'] }),
+            engine,
+            digested,
+        );
+        const picked = actOf(
+            call('machinefile.apply', { machines: ['development-linux'], only: ['node'] }),
+            planned,
+            digested,
+        );
+
+        // Then - the digest of the steps drawn rides the call that runs; every other form holds none and is closed
+        expect(shown.consequences).toStrictEqual([{ text: 'install bun 1.3' }]);
+        expect(shown.call.inputs).toStrictEqual({ machines: ['development-linux'], seen: ['6f5f'] });
+        expect(shown.command).toStrictEqual({ line: 'spwn machinefile apply --on development-linux' });
+        for (const closed of [unread, forged, picked]) {
+            expect(closed.call.inputs.seen).toBeUndefined();
+            expect(closed.command).toStrictEqual({ waits: 'not built yet' });
+        }
+    });
+
+    test('an apply to several machines draws the steps of each, and carries no digest until every plan is read', () => {
+        // Given - a fleet with the plans of two machines read, and one with a single plan read
+        const one = {
+            'development-linux': {
+                ...unservedFile('development-linux'),
+                plan: { digest: '6f5f', steps: ['install bun 1.3', 'set the timezone to UTC'] },
+            },
+        };
+        const both: View = {
+            ...engine,
+            machinefiles: {
+                ...one,
+                'studio-web': { ...unservedFile('studio-web'), plan: { digest: '0a', steps: [] } },
+            },
+        };
+        const apply = call('machinefile.apply', { machines: ['development-linux', 'studio-web'] });
+
+        // When - the apply is said from each
+        const shown = actOf(apply, both, every);
+        const partial = actOf(apply, { ...engine, machinefiles: one }, every);
+
+        // Then - each step of each machine in the engine's words, a digest per machine in their order; none otherwise
+        expect(shown.consequences).toStrictEqual([
+            { text: 'development-linux: install bun 1.3' },
+            { text: 'development-linux: set the timezone to UTC' },
+            { text: 'studio-web: its plan holds no step', tone: 'ok' },
+        ]);
+        expect(shown.call.inputs.seen).toStrictEqual(['6f5f', '0a']);
+        expect(partial.call.inputs.seen).toBeUndefined();
+    });
+
     test('a Machinefile of the Library applied prints one line per machine that follows it', () => {
         // Given - the engine's fleet, where two machines follow webdev
         // When - its apply is formed on a source that carries every call, then on one that carries no such form

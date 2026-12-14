@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import { commandOf, ENGINE_ACTS, verbOf } from '../commands.ts';
+import { commandOf, ENGINE_ACTS, readOf, verbOf } from '../commands.ts';
 import type { Call } from '../model.ts';
 
 const every = (): boolean => true;
@@ -236,6 +236,35 @@ describe('commands', () => {
         ).toStrictEqual({
             line: String.raw`spwn settings set n "\$(x) \`y\` a\\b" --all-machines`,
         });
+    });
+
+    test.each([
+        ['storage', 'spwn storage show --on development-linux'],
+        ['network', 'spwn ports list --on development-linux'],
+        ['accounts', 'spwn accounts list --on development-linux'],
+        ['servers', 'spwn servers list --on development-linux'],
+        ['awake', 'spwn awake show'],
+        ['passwords', 'spwn vault list'],
+        ['timezone', 'spwn settings show timezone --on development-linux'],
+        ['usage', undefined],
+        ['backups', undefined],
+        ['virtualization', undefined],
+    ] as const)('the read line of %s on a place is the one the command line names, or none', (extension, read) => {
+        // Given - an extension and a place
+        // When - its read line is formed
+        const formed = readOf(extension, 'development-linux');
+
+        // Then - the line of COMMANDS.md, and none for an extension it gives no noun
+        expect(formed).toBe(read);
+    });
+
+    test('a read line quotes a place the shell would split', () => {
+        // Given - a place whose name holds a space
+        // When - the read line of its storage is formed
+        const formed = readOf('storage', 'my machine');
+
+        // Then - the place is quoted
+        expect(formed).toBe('spwn storage show --on "my machine"');
     });
 
     test("a need's verb is named from its call, and a call no table names has none", () => {
