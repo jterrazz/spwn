@@ -1,6 +1,7 @@
 // invariant: the page of the graphite build: on an address that names a route (`#/overview`) the shell of the new window,
 // invariant: composed on the fixture with its overlays and every page and tab built, and on `?unserved#/overview` on the
-// invariant: fixture answering as the engine does today, every field no call serves unserved; on any other address the harness's
+// invariant: fixture answering as the engine does today, every field no call serves unserved, and on `?guide#/overview`
+// invariant: with the Guide of the first launch over it, staged by the other words of the address (`guided.ts`); on any other address the harness's
 // invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
 // invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
@@ -10,7 +11,9 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { working } from '../../../src/application/gateway/work.ts';
 import { Overlaid } from '../../../src/infrastructure/inbound/graphite/overlays/overlaid.tsx';
+import { Guide } from '../../../src/infrastructure/inbound/graphite/pages/guide/guide.tsx';
 import { registered } from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
 import type {
     PageModule,
@@ -18,6 +21,7 @@ import type {
 } from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { foundation } from './foundation.ts';
+import { guided } from './guided.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
 const STYLE = `
@@ -181,7 +185,7 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
-function shell(page: Document): void {
+async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
     root.style.display = 'contents';
@@ -202,20 +206,22 @@ function shell(page: Document): void {
         },
         variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
     });
+    const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
+    const work = working(globalThis.reportError);
+    const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
     createRoot(root).render(
-        createElement(Overlaid, {
-            clock: () => Date.now(),
-            fleet,
-            pages: registered(PAGES),
-            tabs: registered(TABS),
-        }),
+        createElement(
+            Overlaid,
+            { clock: () => Date.now(), fleet, pages: registered(PAGES), tabs: registered(TABS) },
+            over,
+        ),
     );
 }
 
 const ASKED = new URLSearchParams(globalThis.location.search);
 
 if (globalThis.location.hash.startsWith('#/')) {
-    shell(globalThis.document);
+    await shell(globalThis.document);
 } else if (ASKED.has('foundation')) {
     foundation(globalThis.document);
 } else {
