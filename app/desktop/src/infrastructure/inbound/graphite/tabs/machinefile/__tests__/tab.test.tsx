@@ -8,6 +8,8 @@ import type { MachineMachinefile } from '../../../../../../application/fleet/mod
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
+import { module as machinePage } from '../../../pages/machine/page.tsx';
+import { Composed } from '../../../shell/composed.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 import type { PageContext } from '../../../shell/context.tsx';
 import { Opened } from '../openers.tsx';
@@ -16,6 +18,10 @@ import { module } from '../tab.tsx';
 import { fixture, NOW } from './joined.ts';
 
 const silent: Follow<MachineMachinefile> = () => () => undefined;
+
+function keep(name: string): void {
+    document.querySelector<HTMLElement>(`[aria-label="${name}"] button:last-child`)?.click();
+}
 
 type Drawn = {
     readonly asked: Act[];
@@ -211,5 +217,32 @@ describe('tab', () => {
             /<button class="btn sm" disabled="" type="button">Check now<\/button>/u,
         );
         expect(asked).toStrictEqual(['mac-mini']);
+    });
+
+    test("the machine header's Apply counts the programs chosen here, and closes once every one is kept", async () => {
+        // Given - development-macos on its machine page, its two programs that differ chosen to apply
+        globalThis.history.replaceState(null, '', '#/machine/development-macos/machinefile');
+        const result = await component.render(
+            <Composed
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fixture()}
+                pages={[machinePage]}
+                tabs={[module]}
+            />,
+            async (visitor) => {
+                await visitor.see(button('Apply 2 changes…'));
+
+                // When - the owner keeps Node, then xcodes
+                keep('Node');
+                await visitor.see(button('Apply 1 change…'));
+                await visitor.see(content('2 differences · 1 chosen'));
+                keep('xcodes');
+            },
+        );
+
+        // Then - the header's Apply says none and is closed, as the demo's
+        expect(result.html.text).toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Apply 0 changes…/u);
+        expect(result.content.text).toContain('2 differences · 0 chosen');
     });
 });

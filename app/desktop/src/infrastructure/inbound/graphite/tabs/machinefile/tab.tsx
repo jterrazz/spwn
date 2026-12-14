@@ -23,6 +23,10 @@ import type { TabModule } from '../../shell/modules.ts';
 import { MachinefileBody } from './body.tsx';
 import { saying, useOpeners } from './openers.tsx';
 import type { Openers } from './openers.tsx';
+import { appliedOf } from './picked.ts';
+import type { Chosen } from './picked.ts';
+import { usePicks } from './picks.tsx';
+import type { Picks } from './picks.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
 import { seenOf } from './seen.ts';
 
@@ -99,18 +103,16 @@ async function asked({ announce, ask, fleet }: Asking, call: Call, view: View): 
 
 type Pressing = {
     readonly act: (call: Call) => void;
-    readonly chosen: Readonly<Record<string, boolean>>;
+    readonly chosen: Chosen;
     readonly fleet: Fleet;
     readonly machine: string;
     readonly open: (route: Route) => void;
     readonly openers: Openers;
-    readonly setChosen: (
-        chosen: (before: Readonly<Record<string, boolean>>) => Readonly<Record<string, boolean>>,
-    ) => void;
+    readonly picks: Picks;
 };
 
 function pressedOf(pressing: Pressing): Pressed {
-    const { chosen, fleet, machine, openers } = pressing;
+    const { chosen, fleet, machine, openers, picks } = pressing;
     return {
         act: pressing.act,
         built: (call) => fleet.built(call.name),
@@ -124,9 +126,9 @@ function pressedOf(pressing: Pressing): Pressed {
             pressing.open(parsed(`#/${route}`).route);
         },
         pick: (name, apply) => {
-            pressing.setChosen((before) => ({ ...before, [name]: apply }));
+            picks.pick(machine, name, apply);
         },
-        picked: (name) => chosen[name] !== false,
+        picked: (name) => appliedOf([name], chosen).length > 0,
         why: (setting, opener) => {
             const { extension } = setting.origin;
             openers.why(
@@ -145,7 +147,8 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
     const machinefile = useRead<MachineMachinefile>(listed);
     const reads = useReads(fleet);
-    const [chosen, setChosen] = useState<Readonly<Record<string, boolean>>>({});
+    const picks = usePicks();
+    const chosen = picks.chosen(machine);
     const unfolded = useUnfolded();
     const now = clock();
     const seen = seenOf({ ...reads, chosen, machine, machinefile, now });
@@ -160,7 +163,7 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
             await asked({ announce, ask, fleet }, call, view);
         });
     };
-    const pressed = pressedOf({ act, chosen, fleet, machine, open, openers, setChosen });
+    const pressed = pressedOf({ act, chosen, fleet, machine, open, openers, picks });
     return (
         <>
             <style>{sheet}</style>

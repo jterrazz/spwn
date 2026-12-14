@@ -2,6 +2,7 @@ import type { Drift, Extra, LibraryEntry } from '../../../../../application/flee
 import { plural } from '../../../../../application/fleet/said.ts';
 import { originOf, rowVerb } from './fixes.ts';
 import type { Placed, Row } from './fixes.ts';
+import { appliedOf } from './picked.ts';
 import { lastChecked, stamp } from './said.ts';
 import type { Area, Joined, Said, Setting, Value } from './seen.ts';
 import { declaredAt } from './yaml.ts';
@@ -84,7 +85,10 @@ export function areasOf(
         const open = inArea.filter((one) => !folded.includes(one));
         const programs = title === 'Programs';
         const differ = formed.drift.length;
-        const picked = formed.drift.filter((one) => chosen[one.name] !== false).length;
+        const picked = appliedOf(
+            formed.drift.map((one) => one.name),
+            chosen,
+        ).length;
         return {
             ...(programs && differ > 0
                 ? { chosen: `${plural(differ, 'difference')} · ${String(picked)} chosen` }

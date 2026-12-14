@@ -14,6 +14,7 @@ import { stampOf } from '../../../../../application/fleet/rules.ts';
 import { day, hm } from '../../../../../application/fleet/said.ts';
 import { joined, placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
+import type { Chosen } from './picked.ts';
 import { ago, lastChecked } from './said.ts';
 import { areasOf } from './settings.ts';
 import type { Formed } from './settings.ts';
@@ -112,7 +113,7 @@ export type Seen = {
 
 // value: what the tab is formed from: the machine, the Machinefile read once per open, and the fleet's reads it joins.
 export type Joined = {
-    readonly chosen: Readonly<Record<string, boolean>>;
+    readonly chosen: Chosen;
     readonly devices: readonly Device[];
     readonly extensions: readonly Extension[];
     readonly library: readonly LibraryEntry[];

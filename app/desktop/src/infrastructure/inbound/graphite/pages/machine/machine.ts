@@ -17,6 +17,8 @@ import { gb, NB, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import type { TabModule } from '../../shell/modules.ts';
+import { applyCallOf } from '../../tabs/machinefile/picked.ts';
+import type { Differ } from '../../tabs/machinefile/picked.ts';
 
 // value: what a machine's page is about: a device of the owner's, or a machine on one, with its device.
 export type Seat =
@@ -132,19 +134,21 @@ export function factsOf(
 
 // value: the one verb a state sets first on the header: spawn on a device that answers, start a stopped machine,
 // value: restart one that does not answer, or apply the programs that differ.
+// value: an apply with every change kept is drawn closed (`none`), as the demo's.
 export type Primary =
     | {
           readonly call: Call;
           readonly icon?: IconName;
           readonly kind: 'act';
           readonly label: string;
+          readonly none?: true;
       }
     | { readonly icon: IconName; readonly kind: 'spawn'; readonly label: string };
 
 export function primaryOf(
     seat: Seat,
     state: StateWord,
-    differ: number,
+    differ: Differ,
     operation: Operation | undefined,
 ): Primary | undefined {
     if (seat.kind === 'device') {
@@ -169,23 +173,15 @@ export function primaryOf(
             label: 'Restart',
         };
     }
-    if (differ > 0 && state.key !== 'away') {
+    if (differ.count > 0 && state.key !== 'away') {
         return {
-            call: { inputs: { machines: [name] }, name: 'machinefile.apply' },
+            call: applyCallOf(name, differ),
             kind: 'act',
-            label: `Apply ${plural(differ, 'change')}…`,
+            label: `Apply ${plural(differ.applied.length, 'change')}…`,
+            ...(differ.applied.length === 0 ? { none: true } : {}),
         };
     }
     return undefined;
-}
-
-// value: the programs that differ on a place, as its checks say: each failing program is one change.
-export function differOf(health: Served<readonly MachineChecks[]> | undefined, id: string): number {
-    if (health === undefined || isUnserved(health)) {
-        return 0;
-    }
-    const checks = health.find((one) => one.machine === id)?.checks ?? [];
-    return checks.filter((one) => one.area === 'Programs' && one.state === 'fail').length;
 }
 
 // value: the checks that fail on a place, the count its Machinefile tab carries.
