@@ -197,6 +197,43 @@ describe('fleet', () => {
         );
     });
 
+    test('a spawn just done ripples the dot of its machine, and no longer once the moment has passed', async () => {
+        // Given - the engine's own shape of a spawn that ended with every step done
+        const ended = Date.parse('2026-12-13T14:00:00');
+        const spawn = operationOf({
+            by: 'owner',
+            call: 'machines.create',
+            cancellable: false,
+            ended,
+            id: 'op-1',
+            label: 'Spawning development-linux',
+            started: ended - 60_000,
+            state: 'done',
+            steps: [
+                { name: 'Fetch image', state: 'done' },
+                { name: 'Boot', state: 'done' },
+            ],
+            target: { kind: 'machine', name: 'development-linux' },
+        });
+        const fleet = { ...heardOf(fixture('drawn')), operations: told([spawn]) };
+
+        // When - the shell forms its frame a moment after the end, then two seconds after
+        const soon = shellOf(fleet, ended + 500);
+        const later = shellOf(fleet, ended + 2000);
+        const result = await component.render(
+            <Tree at="#/overview" devices={soon.devices} open={() => undefined} />,
+        );
+        const rippling = (view: typeof soon): string[] =>
+            view.devices.flatMap((device) =>
+                device.machines.filter((one) => one.spawned === true).map((one) => one.id),
+            );
+
+        // Then - only that machine ripples, in green, and only in the moment after its spawn
+        expect(rippling(soon)).toStrictEqual(['development-linux']);
+        expect(rippling(later)).toStrictEqual([]);
+        expect(result.html.text.match(/class="dot ripple" data-tone="ok"/gu)).toHaveLength(1);
+    });
+
     test.each([
         ['waiting', { kind: 'waiting' }],
         ['unread', { kind: 'unread', said: 'needs.list timed out' }],

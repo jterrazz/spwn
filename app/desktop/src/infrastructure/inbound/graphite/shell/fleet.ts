@@ -80,6 +80,20 @@ function spawningOf(operation: Operation | undefined, now: number): Spawning | u
     };
 }
 
+// value: how long after a spawn completed its machine's dot still ripples, as the demo's justSpawned.
+const RIPPLE_MS = 1200;
+
+function spawnedOf(id: string, operations: readonly Operation[], now: number): boolean {
+    return operations.some(
+        (one) =>
+            one.spawn &&
+            one.target === id &&
+            one.ended !== undefined &&
+            one.step >= one.steps.length &&
+            now - one.ended < RIPPLE_MS,
+    );
+}
+
 type Around = {
     readonly failing: ReadonlySet<string>;
     readonly heard: Heard;
@@ -95,10 +109,12 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
     );
     const warned = state.tone === 'ok' && (needed || around.failing.has(machine.id));
     const spawning = spawningOf(operation, around.now);
+    const spawned = spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
     return {
         icon: iconOf(machine, valueOf(around.heard.library) ?? []),
         id: machine.id,
         name: machine.name,
+        ...(spawned ? { spawned } : {}),
         ...(spawning === undefined ? {} : { spawning }),
         tone: warned ? 'warn' : state.tone,
         word: state.label,

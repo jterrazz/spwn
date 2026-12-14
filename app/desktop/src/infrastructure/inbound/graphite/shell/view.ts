@@ -11,6 +11,8 @@ export type TreeMachine = {
     readonly icon: IconName;
     readonly id: string;
     readonly name: string;
+    // value: set in the moments after a spawn completed on the machine: its dot ripples once.
+    readonly spawned?: true;
     readonly spawning?: Spawning;
     readonly tone: Tone;
     readonly word: string;
