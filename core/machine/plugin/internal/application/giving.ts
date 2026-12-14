@@ -66,9 +66,10 @@ function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
 
 // invariant: the skills and MCP servers of the plugins of a plan go to the agents of the machine, found by the
 // commands the plan's plugins and the recorded ones provide, after every app of the plan, so an agent, `jq` and `git`
-// the same plan installs are there before them; the home is read once for them all. Each item is written with its
-// plugin's sum, which is the record a plugin of skills and servers alone keeps: an item that says another sum is a
-// change of its file.
+// the same plan installs are there before them; the home is read once for them all, whenever the machine has an agent
+// Spwn serves, so a plugin still in the file whose file dropped every skill and server takes back what Spwn placed of
+// it. Each item is written with its plugin's sum, which is the record a plugin of skills and servers alone keeps: an
+// item that says another sum is a change of its file.
 export async function agentActs(
     context: Context,
     handed: Handed,
@@ -79,8 +80,7 @@ export async function agentActs(
         readonly accounts: readonly string[];
     },
 ): Promise<readonly Act[]> {
-    const carrying = given.read.filter((one) => carries(one.manifest));
-    if (carrying.length === 0) {
+    if (given.read.length === 0) {
         return [];
     }
     const manifests = given.read.map((one) => one.manifest);
@@ -90,7 +90,7 @@ export async function agentActs(
         context,
         machine,
         pathsOf(
-            carrying.map((one) => one.manifest),
+            given.read.map((one) => one.manifest),
             found,
         ),
     );
@@ -100,7 +100,7 @@ export async function agentActs(
         git: home.git || provided.has('git'),
         jq: home.jq || provided.has('jq'),
     };
-    return carrying.flatMap((one) =>
+    return given.read.flatMap((one) =>
         acted(
             one.name,
             agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {

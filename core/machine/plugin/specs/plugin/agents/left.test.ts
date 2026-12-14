@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {
+    agent,
     carried,
     claudeEntry,
     commit,
@@ -246,6 +247,68 @@ describe('left', () => {
             { mine: { command: 'his' } },
             undefined,
             his,
+        ]);
+    });
+
+    // invariant: a plugin still in the file whose file dropped every skill and server is a change: what Spwn placed of
+    // it is planned to be taken back, refused at night (`plugins.source-changed`), taken back on the word given to the
+    // day's apply with every byte of the owner's left, and then plans nothing (DECISIONS of 2026-12-10, FLEET-CONSENT).
+    test('a plugin kept in the file whose file dropped every item is taken back on the word', async () => {
+        // Given - an app with a skill and a server carried for both agents beside the owner's own skill, entry and table
+        const app = agent('lore');
+        const both = `${app}${skilled(commit).slice(skilled(commit).indexOf('skills:'))}mcp:\n    - name: lore\n      summary: 'Lore.'\n      npm: 'lore-mcp@1.2.3'\n`;
+        const machine = dev(both);
+        machine.held.add('command:lore');
+        const his = 'model = "o9"\n[mcp_servers.mine]\ncommand = "his"\n';
+        machine.homeFiles.set('.claude.json', '{"mcpServers":{"mine":{"command":"his"}}}');
+        machine.homeFiles.set('.codex/config.toml', his);
+        machine.homeFiles.set('.claude/skills/own', null);
+        const documents = { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]' };
+        await carried(machine, documents, given(context));
+        machine.library.set('@fleet/lore', app);
+
+        // When - the key is planned, carried with no word, then with the word given, then planned again
+        const planned = await loreSteps(machine, documents);
+        const start = machine.ran.length;
+        const night = await carried(machine, documents);
+        const atNight = machine.ran.slice(start).filter(writing);
+        const kept = machine.homeFiles.has('.claude/skills/lore');
+        const day = await carried(machine, documents, given(context));
+
+        // Then - the take-back is planned and refused at night; the day takes back Spwn's items alone, then plans none
+        expect([
+            planned,
+            night?.message,
+            atNight,
+            kept,
+            day,
+            machine.homeFiles.has('.claude/skills/lore'),
+            machine.homeFiles.has('.codex/skills/lore'),
+            machine.homeFiles.has('.claude/skills/own'),
+            jsonAt(machine, '.claude.json'),
+            jsonAt(machine, '.claude/spwn-mcp.json', 'lore'),
+            machine.homeFiles.get('.codex/config.toml'),
+            await loreSteps(machine, documents),
+            await loreNotes(machine, documents),
+        ]).toStrictEqual([
+            [
+                '@fleet/lore: take back the skill lore of claude from ~/.claude/skills/lore, where Spwn placed it',
+                '@fleet/lore: take back the MCP server lore from ~/.claude.json of claude, as Spwn wrote it',
+                '@fleet/lore: take back the skill lore of codex from ~/.codex/skills/lore, where Spwn placed it',
+                '@fleet/lore: take back the block of the MCP server lore from ~/.codex/config.toml of codex',
+            ],
+            "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
+            [],
+            true,
+            undefined,
+            false,
+            false,
+            true,
+            { mcpServers: { mine: { command: 'his' } } },
+            undefined,
+            his,
+            [],
+            [],
         ]);
     });
 
