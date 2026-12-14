@@ -1,4 +1,5 @@
 import { named } from './places.ts';
+import { tooled } from './tools.ts';
 
 // value: the managers an item of `plugins:` may name a package by, with no plugin file (N1, REPO-PROPOSAL v6): each a
 // key of `app.install` whose value is the one package's name.
@@ -6,6 +7,11 @@ export const itemManagers: readonly string[] = ['apt', 'brew', 'bun', 'cask', 'm
 
 // value: an item named by its manager, `{ cask: tailscale-app }`: the manager, and the package it installs.
 export type Item = { readonly manager: string; readonly package: string };
+
+// invariant: an item's package is one its manager names and its manifest may ask: mise is asked a bare tool, no version.
+function packageOf(manager: string, written: string): boolean {
+    return written !== '' && named(manager, written) && (manager !== 'mise' || tooled(written));
+}
 
 // value: the name an item is planned, recorded and shown by, `<manager>:<package>`, which no Library name can be.
 export function itemName(item: Item): string {
@@ -20,7 +26,7 @@ export function itemOf(name: string): Item | undefined {
     }
     const manager = name.slice(0, at);
     const written = name.slice(at + 1);
-    return itemManagers.includes(manager) && named(manager, written) && written !== ''
+    return itemManagers.includes(manager) && packageOf(manager, written)
         ? { manager, package: written }
         : undefined;
 }
@@ -37,7 +43,7 @@ export function itemIn(written: unknown): Item | string | undefined {
         return undefined;
     }
     const value: unknown = Reflect.get(written, manager);
-    if (typeof value !== 'string' || value === '' || !named(manager, value)) {
+    if (typeof value !== 'string' || !packageOf(manager, value)) {
         return `\`{ ${manager}: ... }\` names one package as ${manager} names one, and ${JSON.stringify(value)} is none`;
     }
     return { manager, package: value };
