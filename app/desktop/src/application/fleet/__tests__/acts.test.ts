@@ -116,7 +116,7 @@ describe('acts', () => {
             'Stop',
         ]);
         expect([act.danger, act.typed, act.usual]).toStrictEqual([false, undefined, 2400]);
-        expect(act.command).toStrictEqual({ line: 'spwn stop development-linux' });
+        expect(act.command).toStrictEqual({ line: 'spwn machines stop development-linux' });
         expect(act.diagram).toMatchObject({
             after: 'off',
             device: 'mac-mini',
@@ -176,7 +176,7 @@ describe('acts', () => {
             tone: 'warn',
             verb: 'Move or delete it',
         });
-        expect(act.command).toStrictEqual({ line: 'spwn devices unlink mac-mini-old' });
+        expect(act.command).toStrictEqual({ line: 'spwn devices forget mac-mini-old' });
     });
 
     test('an act whose call no engine has is still said, and drawn closed on the engine', () => {

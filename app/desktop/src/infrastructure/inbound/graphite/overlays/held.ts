@@ -117,9 +117,10 @@ export function useActing(
     const perform = useCallback(
         (call: Call): void => {
             begin(async () => {
-                const answer = await ask(actOf(call, around.current.view, fleet.built));
+                const act = actOf(call, around.current.view, fleet.built);
+                const answer = await ask(act);
                 if (answer !== undefined) {
-                    const ran = await fleet.run(call, answer);
+                    const ran = await fleet.run(act.call, answer);
                     announce(ran.said);
                 }
             });

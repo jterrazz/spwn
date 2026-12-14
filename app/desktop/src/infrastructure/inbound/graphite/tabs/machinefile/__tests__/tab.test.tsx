@@ -133,8 +133,8 @@ describe('tab', () => {
             '<div aria-label="Node" class="seg" role="group"><button aria-pressed="true" type="button">Apply</button><button aria-pressed="false" type="button">Keep</button></div>',
         );
         expect(seen.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn apply development-macos --keep ripgrep' },
-            { line: 'spwn apply development-macos --remove ripgrep' },
+            { line: 'spwn machinefile apply --on development-macos --keep ripgrep' },
+            { line: 'spwn machinefile apply --on development-macos --remove ripgrep' },
         ]);
     });
 

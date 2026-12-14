@@ -91,6 +91,7 @@ describe('spawning', () => {
                 count: '2',
                 machinefile: 'software-developer',
                 name: 'web-7',
+                names: ['web-7', 'web-8'],
                 on: 'mac-mini',
             },
             name: 'machines.create',

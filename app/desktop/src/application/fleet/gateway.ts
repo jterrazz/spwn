@@ -38,7 +38,7 @@ export type Ran =
 export type Fleet = {
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
-    readonly built: (call: string) => boolean;
+    readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
     readonly engine: Follow<EngineLine>;

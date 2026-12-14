@@ -12,11 +12,12 @@ export function useAct(view: () => View): (call: Call) => Promise<void> {
     const { announce, ask, fleet } = usePage();
     return useCallback(
         async (call: Call): Promise<void> => {
-            const answer = await ask(actOf(call, view(), fleet.built));
+            const act = actOf(call, view(), fleet.built);
+            const answer = await ask(act);
             if (answer === undefined) {
                 return;
             }
-            const ran = await fleet.run(call, answer);
+            const ran = await fleet.run(act.call, answer);
             announce(ran.said);
         },
         [ask, announce, fleet, view],

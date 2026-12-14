@@ -26,11 +26,12 @@ export function useActing(view: View): Acting {
     const run = useCallback(
         (call: Call): void => {
             begin(async () => {
-                const answer = await ask(said(call));
+                const act = said(call);
+                const answer = await ask(act);
                 if (answer === undefined) {
                     return;
                 }
-                const ran = await fleet.run(call, answer);
+                const ran = await fleet.run(act.call, answer);
                 announce(ran.said);
             });
         },
