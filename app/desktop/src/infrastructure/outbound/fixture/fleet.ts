@@ -1,0 +1,189 @@
+import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
+import type { Fleet } from '../../../application/fleet/gateway.ts';
+import type {
+    Device,
+    Image,
+    Metric,
+    Permission,
+    Series,
+} from '../../../application/fleet/model.ts';
+import type { Follow } from '../../../application/fleet/read.ts';
+import { UNSERVED } from '../../../application/fleet/read.ts';
+import { freeMemory } from '../../../application/fleet/rules.ts';
+import type { Timer } from '../engine/watched.ts';
+import { operationsOf, ran } from './acts.ts';
+import { needsOf } from './needs.ts';
+import { seriesOf } from './series.ts';
+import { FIXED_NOW, fresh, instantsAt } from './state.ts';
+import type { Mutable } from './state.ts';
+import type { Variant } from './world.ts';
+import {
+    devicesOf,
+    extensionsOf,
+    healthOf,
+    journalOf,
+    libraryOf,
+    machinefileOf,
+    rulesOf,
+} from './world.ts';
+
+// value: how a fixture is made: the clock its acts run on, how it answers, and whether it refuses every act.
+export type Options = {
+    readonly refusing?: boolean;
+    readonly timer: Timer;
+    readonly variant?: Variant;
+};
+
+// value: the images of the demo's System images page (p-library.js), the macOS one older until it is updated.
+function imagesOf(updated: boolean): readonly Image[] {
+    return [
+        {
+            name: 'ubuntu-24.04',
+            size: 4,
+            state: 'here',
+            system: 'Linux',
+            usedBy: ['development-linux', 'tmp-bench4'],
+        },
+        {
+            name: 'macos-tahoe-base',
+            size: 54,
+            state: updated ? 'here' : 'older',
+            system: 'macOS',
+            usedBy: ['development-macos', 'tmp-desktop1-build'],
+        },
+        { name: 'macos-sequoia-base', size: 38, state: 'here', system: 'macOS', usedBy: [] },
+    ];
+}
+
+// value: the macOS permissions of the demo's Settings page (p-settings.js).
+const PERMISSIONS: readonly Permission[] = [
+    {
+        name: 'Local network',
+        reason: 'Needed to reach the machines of this device.',
+        required: true,
+        state: 'granted',
+    },
+    {
+        name: 'Notifications',
+        reason: 'For the two notices above.',
+        required: false,
+        state: 'granted',
+    },
+    {
+        name: 'Full disk access',
+        reason: 'Not needed: Spwn never reads your own files.',
+        required: false,
+        state: 'not-needed',
+    },
+];
+
+type Bus = { readonly changed: () => void; readonly follow: <T>(read: () => T) => Follow<T> };
+
+// value: the fixture's listeners: each follow is told at once, then again at every change.
+function busOf(now: () => number): Bus {
+    const listeners = new Set<() => void>();
+    return {
+        changed: () => {
+            for (const listener of listeners) {
+                listener();
+            }
+        },
+        follow: (read) => (heard) => {
+            const tell = (): void => {
+                heard({ at: now(), kept: false, kind: 'read', value: read() });
+            };
+            listeners.add(tell);
+            tell();
+            return () => {
+                listeners.delete(tell);
+            };
+        },
+    };
+}
+
+// value: the level a series is drawn around, as the demo reads it (data.js `series`): a machine's cpu, or the memory
+// value: its device holds, or half a machine's own.
+function baseOf(
+    state: Mutable,
+    devices: readonly Device[],
+    machine: string,
+    metric: Metric,
+): number {
+    const raw = state.machines[machine];
+    if (metric === 'cpu') {
+        return raw === undefined || raw.cpu === 0 ? 10 : raw.cpu;
+    }
+    const host = devices.find((one) => one.id === machine);
+    if (host === undefined) {
+        return (raw?.mem ?? 0) * 0.5;
+    }
+    return ((raw?.mem ?? 0) - (freeMemory(host, state.operations) ?? 0)) * 0.9;
+}
+
+type Held = {
+    readonly cached: Map<string, Series>;
+    readonly devices: readonly Device[];
+    readonly state: Mutable;
+};
+
+function usageOf({ cached, devices, state }: Held, machine: string, metric: Metric): Series {
+    const key = `${machine}:${metric}`;
+    const known = cached.get(key);
+    if (known !== undefined) {
+        return known;
+    }
+    const series = seriesOf(
+        machine,
+        metric,
+        baseOf(state, devices, machine, metric),
+        metric === 'cpu' ? 100 : (state.machines[machine]?.mem ?? 0),
+    );
+    cached.set(key, series);
+    return series;
+}
+
+// invariant: the fixture is the demo's world in memory, on a fixed hour: every read answers at once and again at each
+// change an act makes, and its acts replay the demo's steps and durations on the clock it is handed. It holds no
+// engine and is never composed into a release.
+export function fixtureFleet(options: Options): Fleet {
+    const variant = options.variant ?? 'drawn';
+    const at = instantsAt(FIXED_NOW);
+    const state: Mutable = fresh(variant === 'calm');
+    const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
+    const { changed, follow } = busOf(now);
+    const cached = new Map<string, Series>();
+    return {
+        built: (call) => (variant === 'unserved' ? ENGINE_ACTS.has(call) : true),
+        devices: follow(() => devicesOf(state, variant, at)),
+        engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
+        extensions: follow(() => extensionsOf(state, variant)),
+        health: follow(() => healthOf(state, variant, at)),
+        images: follow(() =>
+            imagesOf(state.image).map((one) =>
+                variant === 'unserved' ? { ...one, size: UNSERVED, usedBy: UNSERVED } : one,
+            ),
+        ),
+        journal: follow(() => journalOf(variant, at)),
+        library: follow(() => libraryOf(variant)),
+        machinefile: (machine) => follow(() => machinefileOf(state, variant, at, machine)),
+        needs: follow(() => needsOf(state, at)),
+        operations: follow(() => operationsOf(state)),
+        permissions: follow(() => PERMISSIONS),
+        rules: follow(() => rulesOf(state, variant, at)),
+        run: async (call, answer) =>
+            options.refusing === true
+                ? { kind: 'refused', said: 'The demo refuses every act.' }
+                : await ran({ answer, at, call, changed, now, state, timer: options.timer }),
+        source: 'fixture',
+        usage: (machine, metric) =>
+            follow(() =>
+                variant === 'unserved'
+                    ? UNSERVED
+                    : usageOf(
+                          { cached, devices: devicesOf(state, variant, at), state },
+                          machine,
+                          metric,
+                      ),
+            ),
+    };
+}
