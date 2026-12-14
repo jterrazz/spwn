@@ -272,6 +272,25 @@ describe('guide', () => {
         });
     });
 
+    test('a first ask macOS holds to its end is read not yet, never refused nor untried', async () => {
+        // Given - a release whose macOS holds each ask while its prompt is up
+        const on = stood('not-yet');
+        const { guide, read, stop, work } = launchedOn(on);
+        await work.settled();
+
+        // When - Local Network is asked
+        const asked = await guide.reach();
+        await work.settled();
+        stop();
+
+        // Then - the press is refused in the words that name the prompt, and the step is read not allowed yet
+        expect(asked.kind).toBe('refused');
+        expect(asked.said).toContain('Not allowed yet: choose Allow in the prompt of macOS');
+        expect(read.last).toMatchObject({
+            network: { found: 'not-yet', said: ['warn', 'Not allowed yet'] },
+        });
+    });
+
     test('nothing is sent on the local network before the press, and an ask held is asked again by the same call when the window comes back', async () => {
         // Given - a release whose macOS holds the first ask while its prompt is up, then lets the next through
         const on = stood(['not-yet', 'allowed']);
