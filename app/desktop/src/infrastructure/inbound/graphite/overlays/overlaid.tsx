@@ -13,6 +13,8 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
+import type { Openers } from '../pages/machine/openers.tsx';
+import { Opening } from '../pages/machine/openers.tsx';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
 import { grownFrom, returned } from './focus.ts';
@@ -71,6 +73,23 @@ function useHere(): string | undefined {
     return open;
 }
 
+// value: the openers a machine's header takes: its ⋯ menu and Spawn here through the overlays; a terminal is not
+// value: built yet and says so.
+function useOpeners(overlays: Overlays, announce: (said: string) => void): Openers {
+    return useMemo(
+        () => ({
+            menu: overlays.menu,
+            spawn: (device) => {
+                overlays.spawn({ on: device });
+            },
+            terminal: () => {
+                announce('Open terminal is not built yet.');
+            },
+        }),
+        [overlays, announce],
+    );
+}
+
 function useLatest(around: Around): RefObject<Around> {
     const latest = useRef(around);
     latest.current = around;
@@ -114,14 +133,14 @@ function usePaletted(
     return [paletted, toggle, shut];
 }
 
-type Opening = { readonly around: Around; readonly doing: (what: Doing) => void };
+type Acted = { readonly around: Around; readonly doing: (what: Doing) => void };
 
 function Menued({
     around,
     doing,
     layering,
     menued,
-}: Opening & { readonly layering: Layering; readonly menued: MenuAt }): ReactElement {
+}: Acted & { readonly layering: Layering; readonly menued: MenuAt }): ReactElement {
     const { opener, setMenued } = layering;
     const target = placed(around.view, menued.target);
     return (
@@ -147,7 +166,7 @@ function Paletted({
     doing,
     opener,
     shut,
-}: Opening & {
+}: Acted & {
     readonly opener: RefObject<HTMLElement | null>;
     readonly shut: () => void;
 }): ReactElement {
@@ -191,6 +210,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
     const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
+    const openers = useOpeners(overlays, announce);
     const copy = useCopy(toast, acting.begin);
     const ovl = useRef<HTMLDivElement>(null);
     const { close, layer, menued, opener, shown } = layering;
@@ -210,14 +230,16 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     };
     return (
         <Opened.Provider value={overlays}>
-            <Composed
-                ask={acting.ask}
-                clock={clock}
-                find={palette}
-                fleet={fleet}
-                pages={pages}
-                tabs={tabs}
-            />
+            <Opening.Provider value={openers}>
+                <Composed
+                    ask={acting.ask}
+                    clock={clock}
+                    find={palette}
+                    fleet={fleet}
+                    pages={pages}
+                    tabs={tabs}
+                />
+            </Opening.Provider>
             {children}
             <style>{sheet}</style>
             <div id="ovl" ref={ovl}>
