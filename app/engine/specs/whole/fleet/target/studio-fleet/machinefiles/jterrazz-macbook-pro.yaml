@@ -1,4 +1,0 @@
-kind: machinefile
-summary: 'The MacBook Pro: where he works and plays, and the host of a Linux VM.'
-tags: [fleet, machine]
-extends: '@fleet/workstation'

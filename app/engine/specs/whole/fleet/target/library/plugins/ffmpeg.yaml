@@ -4,7 +4,7 @@ provides:
     - ffmpeg
     - ffprobe
 app:
-    from:
+    install:
         apt: ffmpeg
         brew: ffmpeg
 checks:

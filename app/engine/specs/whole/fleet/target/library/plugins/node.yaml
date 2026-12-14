@@ -5,7 +5,7 @@ provides:
     - npm
     - npx
 app:
-    from:
+    install:
         mise: node
         brew: node
         apt: nodejs

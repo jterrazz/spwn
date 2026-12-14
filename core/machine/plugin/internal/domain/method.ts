@@ -1,6 +1,12 @@
 import { holder } from '../../../../plugin/held.ts';
-import type { App, Manifest, Pkg, Script, Scripted } from '../../../../plugin/manifest.ts';
-import { sudo } from '../../../../plugin/words.ts';
+import type {
+    App,
+    InstalledIf,
+    Manifest,
+    Pkg,
+    Script,
+    Scripted,
+} from '../../../../plugin/manifest.ts';
 import { providerOf, providers } from './providers/registry.ts';
 
 // value: what the plan reads of the machine to choose a manager: its system, the families it belongs to, and the
@@ -20,23 +26,21 @@ export type Method = {
     readonly names: readonly string[];
     readonly os?: string | undefined;
     readonly family?: string | undefined;
-    readonly needs?: readonly 'sudo'[];
+    readonly sudo?: boolean;
     readonly script?: Script;
-    readonly creates?: string | undefined;
-    readonly check?: string | undefined;
+    readonly installedIf?: InstalledIf | undefined;
     readonly pkg?: Pkg;
 };
 
 function scripted(entry: Scripted): Method {
-    const { check, creates, family, needs, os, run, shell, url } = entry;
+    const { family, os, run, shell, sudo, url } = entry;
     return {
-        check,
-        creates,
         family,
+        installedIf: entry['installed-if'],
         manager: 'script',
         names: [],
         os,
-        ...(needs === undefined ? {} : { needs }),
+        ...(sudo === undefined ? {} : { sudo }),
         script: {
             ...(run === undefined ? {} : { run }),
             ...(url === undefined ? {} : { url }),
@@ -51,24 +55,24 @@ function packaged(manager: string, names: readonly string[]): Method {
     return { family: runs?.family, manager, names, os };
 }
 
-// value: every way an app names under `from:`, one per package manager and one per script, in the registry's order:
-// the order `from:` is written in means nothing.
+// value: every way an app names under `install:`, one per package manager and one per script, in the registry's order:
+// the order `install:` is written in means nothing.
 export function entries(app: App): readonly Method[] {
-    const from = app.from ?? {};
+    const install = app.install ?? {};
     const named: Method[] = [];
-    if (from.apt !== undefined) {
-        named.push(packaged('apt', from.apt));
+    if (install.apt !== undefined) {
+        named.push(packaged('apt', install.apt));
     }
     for (const key of ['brew', 'cask', 'bun', 'uv', 'mise'] as const) {
-        const name = from[key];
+        const name = install[key];
         if (name !== undefined) {
             named.push(packaged(key, [name]));
         }
     }
-    if (from.pkg !== undefined) {
-        named.push({ ...packaged('pkg', []), pkg: from.pkg });
+    if (install.pkg !== undefined) {
+        named.push({ ...packaged('pkg', []), pkg: install.pkg });
     }
-    named.push(...(from.script ?? []).map(scripted));
+    named.push(...(install.script ?? []).map(scripted));
     return named;
 }
 
@@ -93,17 +97,15 @@ export function brewed(given: string): boolean {
     return given === 'cask' || given === 'brew';
 }
 
-// invariant: a method installs as root when its app or it says `needs: sudo`, or when its manager installs as root
+// invariant: a method installs as root when its app or it says it runs as an administrator (`sudo: true`), or when its manager installs as root
 // (apt); its steps are then admin steps.
-export function root(given: App, how: Pick<Method, 'manager' | 'needs'>): boolean {
+export function root(given: App, how: Pick<Method, 'manager' | 'sudo'>): boolean {
     return (
-        (given.needs ?? []).includes(sudo.value) ||
-        (how.needs ?? []).includes(sudo.value) ||
-        providerOf(how.manager)?.can.root === 'install'
+        given.sudo === true || how.sudo === true || providerOf(how.manager)?.can.root === 'install'
     );
 }
 
-// invariant: the managers a plugin brings once its app is installed, by the keys of `from:` they answer to.
+// invariant: the managers a plugin brings once its app is installed, by the keys of `install:` they answer to.
 export function managersOf(manifest: Manifest | undefined): readonly string[] {
     return manifest?.manager?.keys ?? [];
 }

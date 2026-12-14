@@ -12,7 +12,7 @@ const base =
 // value: the Library of the proofs: the plugin `tool`, whose install on a Debian runs apt as root, and two Machinefiles,
 // `kit` and `@studio/base`, each an image that bakes it.
 const plugins: ReadonlyMap<string, string> = new Map([
-    ['tool', "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n"],
+    ['tool', "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n"],
 ]);
 const recipe = `kind: machinefile\nsummary: 'A machine with a tool.'\nvm:\n    image:\n        from: ${base}\n        bake: [tool]\n`;
 const machinefiles: ReadonlyMap<string, string> = new Map([

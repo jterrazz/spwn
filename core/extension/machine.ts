@@ -41,7 +41,7 @@ export type Home = {
     readonly within: (context: Context, path: string) => Promise<readonly [string, boolean]>;
 };
 
-// value: a plan of admin steps an extension declares, as the manifest of a plugin says `needs: sudo`: the steps that
+// value: a plan of admin steps an extension declares, as the manifest of a plugin says `sudo: true`: the steps that
 // set what it needs, and the steps that take them back. The extension never holds nor runs one of them: it names the
 // plan through its handle, and the engine alone runs its steps, through the one port of root. Each step claims root
 // and runs a program by its bare name, never one that reaches root by itself.

@@ -4,6 +4,6 @@ provides:
     - gcc
     - make
 app:
-    from:
+    install:
         apt:
             - build-essential

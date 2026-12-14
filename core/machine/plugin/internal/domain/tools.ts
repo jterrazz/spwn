@@ -1,4 +1,4 @@
-import type { From } from '../../../../plugin/manifest.ts';
+import type { Install } from '../../../../plugin/manifest.ts';
 import { fetchedSafely, quoted } from './written.ts';
 
 // invariant: mise is asked for one tool alone: a name of its registry (`node`, `go`), or one of a backend it names by a
@@ -42,9 +42,9 @@ export function misesName(name: string): boolean {
 // value: a SHA-256 sum as an installer package is pinned by: 64 lower-case hexadecimal digits.
 const sum = /^[0-9a-f]{64}$/u;
 
-// invariant: one sentence for each way of an app's `from:` that names more than mise's one tool, or an installer
+// invariant: one sentence for each way of an app's `install:` that names more than mise's one tool, or an installer
 // package fetched otherwise than over plain https, or pinned by no SHA-256 sum.
-export function fromSaid(from: From): readonly string[] {
+export function installSaid(from: Install): readonly string[] {
     const { mise, pkg } = from;
     const said: string[] = [];
     if (mise !== undefined && !tooled(mise)) {

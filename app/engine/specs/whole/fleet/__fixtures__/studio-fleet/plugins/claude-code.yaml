@@ -4,7 +4,7 @@ provides:
     - claude
 app:
     updates: self
-    from:
+    install:
         script:
             - os: macos
               run: |
@@ -18,7 +18,7 @@ app:
                   install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
                   ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
                   "$HOME/.local/bin/claude" --version
-              creates: ~/.local/share/claude/versions/2.1.332
+              installed-if: { path: ~/.local/share/claude/versions/2.1.332 }
             - family: linux
               run: |
                   set -eu
@@ -34,4 +34,4 @@ app:
                   install -m 0755 "$tmp/claude" "$HOME/.local/share/claude/versions/2.1.332"
                   ln -sfn "$HOME/.local/share/claude/versions/2.1.332" "$HOME/.local/bin/claude"
                   "$HOME/.local/bin/claude" --version
-              creates: ~/.local/share/claude/versions/2.1.332
+              installed-if: { path: ~/.local/share/claude/versions/2.1.332 }

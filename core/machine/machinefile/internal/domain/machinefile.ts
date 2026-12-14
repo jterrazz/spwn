@@ -2,6 +2,8 @@ import { byBytes, items, keys, marshal } from '../../../../kernel/call/json.ts';
 import type { Given, Step } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
+import { byLeaves } from './leaves.ts';
+import type { Chain, Names } from './leaves.ts';
 
 function sorted(names: Iterable<string>): string[] {
     return [...names].toSorted(byBytes);
@@ -103,11 +105,13 @@ function shared(file: string, parents: readonly string[]): readonly string[] {
 
 class Resolver {
     readonly #read: Read;
+    readonly #leafed: Names;
     readonly #done = new Map<string, ReadonlyMap<string, Given> | undefined>();
     readonly #below = new Map<string, readonly string[]>();
 
-    constructor(read: Read) {
+    constructor(read: Read, leafed: Names) {
         this.#read = read;
+        this.#leafed = leafed;
     }
 
     async walk(file: string, path: readonly string[]): Promise<ReadonlyMap<string, Given>> {
@@ -134,7 +138,7 @@ class Resolver {
             resolved.set(key, this.#merged(key, given.get(key) ?? []));
         }
         for (const [key, document] of own) {
-            resolved.set(key, { document, file });
+            resolved.set(key, { document: byLeaves(this.#leafed, resolved, key, document), file });
         }
         this.#done.set(file, resolved);
         return resolved;
@@ -188,11 +192,11 @@ class Resolver {
 
 // invariant: a key of a chain is the file's own when it holds it; else the one its parents give, a parent that extends
 // another giving it over that other; two parents neither of which extends the other give it alike or the chain is
-// refused, by both their names. A file is read once however many files extend it; a loop is refused around itself, a
-// line deeper than eight files or a chain of more than thirty-two is refused, and nothing of a refused chain is given.
+// refused, by both their names; a key read by its leaves (`leafed`) is given leaf by leaf. A file is read once however
+// many extend it; a loop, a line deeper than eight files or a chain of more than thirty-two is refused, giving nothing.
 
-export async function resolve(file: string, read: Read): Promise<ReadonlyMap<string, Given>> {
-    return await new Resolver(read).walk(file, []);
+export async function resolve(file: string, read: Read, leafed: Names): Promise<Chain> {
+    return await new Resolver(read, leafed).walk(file, []);
 }
 
 // value: the parts of a machine's life a plan reads, in the order a machine lives them; the last is the one read

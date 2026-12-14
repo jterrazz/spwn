@@ -3,7 +3,7 @@ summary: 'jq, the JSON processor of the command line.'
 provides:
     - jq
 app:
-    from:
+    install:
         brew: jq
         apt:
             - jq

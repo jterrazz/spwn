@@ -3,7 +3,7 @@ summary: 'ripgrep, the search through files that minds `.gitignore`.'
 provides:
     - rg
 app:
-    from:
+    install:
         brew: ripgrep
         apt:
             - ripgrep

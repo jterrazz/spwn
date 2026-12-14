@@ -88,3 +88,16 @@ export function recordedOf(prepared: Prepared): string | undefined {
     const recorded: unknown = Reflect.get(prepared, recordedKey);
     return typeof recorded === 'string' ? recorded : undefined;
 }
+
+// value: the name a key read leaf by leaf over the chain of a file is marked under, off its declared fields.
+const leavesKey = Symbol('a key read leaf by leaf over the chain');
+
+// invariant: a copy of a key whose map the chain of a file resolves leaf by leaf, the nearest file giving each leaf.
+export function byLeaf(key: Key): Key {
+    return Object.assign(new Key(key), { [leavesKey]: true });
+}
+
+// value: whether the chain of a file resolves a key leaf by leaf, not whole from the nearest file that writes it.
+export function leafed(key: Key): boolean {
+    return Reflect.get(key, leavesKey) === true;
+}

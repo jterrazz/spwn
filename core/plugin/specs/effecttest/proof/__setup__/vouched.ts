@@ -3,14 +3,14 @@ import type { Effect, Step } from '../../../../plugin.ts';
 import { quoted } from '../../../../quote.ts';
 import { taken } from './taken.ts';
 
-// invariant: a step of an effect is an admin step only where the manifest of its plugin says `needs: sudo` for its
+// invariant: a step of an effect is an admin step only where the manifest of its plugin says `sudo: true` for its
 // app: one that claims root under a manifest that does not is said, for each value and for the taking back.
 export function vouched(
     manifest: { readonly app?: App | undefined },
     given: Effect,
     ...values: readonly string[]
 ): string[] {
-    if ((manifest.app?.needs ?? []).includes('sudo')) {
+    if (manifest.app?.sudo === true) {
         return [];
     }
     const findings: string[] = [];

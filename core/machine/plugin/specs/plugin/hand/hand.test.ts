@@ -5,7 +5,7 @@ import type { System } from '../__setup__/world.adapter.ts';
 
 // value: a tool apt, Homebrew, Bun and uv can each install.
 const tool =
-    "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n";
+    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n";
 
 // value: the managers a step of the tool may name, by the words its sentence names them with.
 const managers: readonly string[] = ['with apt', 'with uv', 'with bun', 'formula'];
@@ -21,7 +21,7 @@ describe('hand', () => {
     afterEach(settled);
 
     // invariant: an item no record holds that the system's manager already holds, installed by hand by apt or
-    // Homebrew, is held by that manager as a recorded one is: a `prefer:` of a manager present never installs a second
+    // Homebrew, is held by that manager as a recorded one is: a `managers.prefer` of a manager present never installs a second
     // copy beside it; with the system's manager holding nothing, the preferred one installs it (decided question 8: a
     // preference never reinstalls a machine; R6, round L1d).
     test.each<readonly [string, Row]>([
@@ -51,7 +51,7 @@ describe('hand', () => {
         const dev = holding(row.os, { '@fleet/tool': tool }, row.holds);
 
         // When - a file that prefers that manager is planned
-        const said = await plannedByKey(dev, { prefer: row.prefer });
+        const said = await plannedByKey(dev, { managers: `{"prefer":${row.prefer}}` });
 
         // Then - the tool's steps are by the manager that holds it, else by the one preferred, never both
         const steps =

@@ -35,20 +35,26 @@ async function one(files: Files, context: Context, file: string, pins: Pins): Pr
     return declared;
 }
 
+// value: how a chain is read beside its file: the pins it leaves its shared sources at, and the keys it resolves leaf
+// by leaf.
+export type Reading = { readonly pins?: Pins; readonly leafed?: ReadonlySet<string> };
+
 // invariant: a chain is read once per file, however many files of it extend that one, and each file where its word
 // says.
 export async function chainOf(
     files: Files,
     context: Context,
     file: string,
-    pins: Pins = new Map(),
+    reading: Reading = {},
 ): Promise<ReadonlyMap<string, Given>> {
+    const { leafed = new Set(), pins = new Map() } = reading;
     const read = new Map<string, Promise<Declared>>();
-    return await resolve(file, async (name) => {
+    const once = async (name: string): Promise<Declared> => {
         const kept = read.get(name) ?? one(files, context, name, pins);
         read.set(name, kept);
         return await kept;
-    });
+    };
+    return await resolve(file, once, leafed);
 }
 
 // invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the
@@ -57,9 +63,9 @@ export async function declaredOf(
     files: Files,
     context: Context,
     file: string,
-    pins: Pins = new Map(),
+    reading: Reading = {},
 ): Promise<Declared> {
-    const resolved = await chainOf(files, context, file, pins);
+    const resolved = await chainOf(files, context, file, reading);
     return new Map([...resolved].map(([key, given]) => [key, given.document]));
 }
 

@@ -124,8 +124,8 @@ async function applied(
     return [prepared, done, failed];
 }
 
-// value: the plugins of the fixture written under `from:` ahead of studio-fleet, which takes them in its companion
-// change (SETUP-L1, U15); once it lands the fixture is synced again and this list is empty.
+// value: the plugins of the fixture written ahead of studio-fleet's b78c3555, in ADR-030's words since lot KEYS:
+// studio-fleet's v7 tree holds them so, and once the fixture is synced to it this list is empty.
 const aheadOfFleet = [
     'bun-pinned',
     'claude-code',
@@ -144,7 +144,7 @@ describe('fleet', () => {
     afterEach(settled);
 
     // invariant: the fixture is studio-fleet's main as it is, byte for byte: every file it holds is that file at the
-    // commit recorded beside it, but the plugins written under `from:` ahead of it, and it leaves out only the READMEs
+    // commit recorded beside it, but the plugins written ahead of it, and it leaves out only the READMEs
     // and the files neither Machinefile reads (plan amendment 207, FLEET-FIXTURE-SYNC).
     test('the fleet of the proof is studio-fleet at the commit it records, byte for byte', () => {
         // Given - the commit's object and the listing of its tree, recorded beside the fixture
@@ -324,18 +324,15 @@ describe('fleet', () => {
         ]).toStrictEqual([0, '', true, 'run the install script of @fleet/guest-shell']);
     });
 
-    // invariant: the gate host's root part reaches root only as the admin step its `needs: sudo` makes it; the same
+    // invariant: the gate host's root part reaches root only as the admin step its `sudo: true` makes it; the same
     // script run as the user refuses the whole apply before any step runs, as every step that is no admin step is
     // judged (plan amendment 200).
     test('the gate host root part run as the user refuses the apply of @fleet/linux-dev before anything runs', async () => {
-        // Given - the fleet's plugins, gate-host-root's method without its `needs: sudo`
+        // Given - the fleet's plugins, gate-host-root's method without its `sudo: true`
         const plugins = new Map(filesOf('plugins'));
         plugins.set(
             '@fleet/gate-host-root',
-            (plugins.get('@fleet/gate-host-root') ?? '').replace(
-                '              needs:\n                  - sudo\n',
-                '',
-            ),
+            (plugins.get('@fleet/gate-host-root') ?? '').replace('              sudo: true\n', ''),
         );
         const dev = inWorld('linux', { beside: plugins, store: true }, filesOf('packs'));
 

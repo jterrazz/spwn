@@ -7,7 +7,8 @@ import { inWorld } from '../__setup__/store.ts';
 const context = background();
 
 // value: a tool apt installs as two packages.
-const tool = "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool, tool-data]\n";
+const tool =
+    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool, tool-data]\n";
 
 // value: an Ubuntu of the world beside the store, with the tool.
 function world(): ReturnType<typeof inWorld> {

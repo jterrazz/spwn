@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
 import { cloned, doesOf, openedOver, said, started } from './fleet.ts';
 import type { Said } from './fleet.ts';
-import { committed, folders, namesIn, probesOf, served, targets } from './targets.ts';
+import { committed, fleetPinned, folders, namesIn, probesOf, served, targets } from './targets.ts';
 import type { Target } from './targets.ts';
 
 // value: what a refused run said, on one line per line it printed, its streams together.
@@ -185,6 +185,23 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     told(system, update, said(place, update));
 }
 
+// invariant: a plugin written as its own folder holding `plugin.yaml` (ADR-028) is the layout of lot E1', which the
+// build refuses whole at `sources add`: that peel reads each as `plugins/<name>.yaml` beside the folder that keeps its
+// other files, by a commit of the clone's owner, so what the keys of every plugin say shows behind it.
+function flattened(clone: string, system: string): void {
+    const plugins = join(clone, 'plugins');
+    const moved = readdirSync(plugins).filter((name) =>
+        existsSync(join(plugins, name, 'plugin.yaml')),
+    );
+    for (const name of moved) {
+        renameSync(join(plugins, name, 'plugin.yaml'), join(plugins, `${name}.yaml`));
+    }
+    committed(clone, 'peel');
+    process.stdout.write(
+        `${system}\tpeeled, to read what it hid: ${String(moved.length)} plugin folders of E1', each plugin.yaml read as plugins/<name>.yaml\n`,
+    );
+}
+
 async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> {
     const { engine, place } = await openedOver(system);
     const made = await started(place);
@@ -196,7 +213,15 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
         told(system, words, ran);
         return ran;
     };
-    ask(['sources', 'add', target.source, '--clone', clone]);
+    const added = ask(['sources', 'add', target.source, '--clone', clone]);
+    if (
+        / is one file, `plugins\/<name>\.yaml`; a folder only carries/u.test(
+            `${added.stderr}${added.stdout}`,
+        )
+    ) {
+        flattened(clone, system);
+        ask(['sources', 'add', target.source, '--clone', clone]);
+    }
     const validated = folders
         .flatMap((folder) => namesIn(target, folder))
         .map((name) => ask(['library', 'validate', name]));
@@ -239,6 +264,12 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
 // removed after: the fleet bare, the Library's jobs when the first argument says `library`; the run ends 1 while
 // anything refuses it.
 const target = process.argv[2] === 'library' ? targets.library : targets.fleet;
+if (target.source === 'fleet') {
+    const pinned = fleetPinned();
+    process.stdout.write(
+        `fleet\tthe target is studio-fleet at ${pinned.commit}; differs in: ${pinned.differences.length === 0 ? 'nothing' : pinned.differences.join('; ')}\n`,
+    );
+}
 await judged(target, 'linux');
 await judged(target, 'macos');
 await unmade();

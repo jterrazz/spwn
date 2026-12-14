@@ -13,7 +13,7 @@ export const later = 'fedcba9876543210fedcba9876543210fedcba98';
 
 // value: an agent of the world, by the command it provides, already on the machine.
 export function agent(command: string): string {
-    return `kind: plugin\nsummary: 'An agent.'\nprovides: [${command}]\napp:\n    present:\n        command: ${command}\n`;
+    return `kind: plugin\nsummary: 'An agent.'\nprovides: [${command}]\napp:\n    installed-if: { command: '${command}' }\n`;
 }
 
 // value: a plugin of one skill, taken from a repository at the commit given.

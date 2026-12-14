@@ -10,7 +10,7 @@ const noKind =
     "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"summary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n";
 
 const installsCask =
-    "- does: 'a tool that brings casks'\n  proves: ['manager.keys effect']\n  given: \"kind: plugin\\nsummary: 'A tool.'\\napp:\\n    from: {cask: tool}\\nmanager:\\n    keys: [cask]\\n\"\n  says: []\n";
+    "- does: 'a tool that brings casks'\n  proves: ['manager.keys effect']\n  given: \"kind: plugin\\nsummary: 'A tool.'\\napp:\\n    install: {cask: tool}\\nmanager:\\n    keys: [cask]\\n\"\n  says: []\n";
 
 // value: a fake system that installs the managers a plugin brings, and answers whether it was handed this one; any way, for
 // nothing.

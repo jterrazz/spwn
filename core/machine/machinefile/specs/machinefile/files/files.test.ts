@@ -187,6 +187,42 @@ describe('files', () => {
         );
     });
 
+    test('testAKeyReadByItsLeavesTakesEachLeafFromTheNearestFileThatWritesIt: a leaf the heir leaves is the base one, any other key whole', async () => {
+        // Given - a base writing two leaves under two keys, heirs rewriting one leaf, followed by two machines
+        const project = await projectOf({
+            'base.yaml':
+                'policy: { order: [a, b], denied: [c] }\nwhole: { order: [a, b], denied: [c] }\n',
+            'heir.yaml': 'extends: base.yaml\npolicy: { order: [b] }\nwhole: { order: [b] }\n',
+            'next.yaml': 'extends: heir.yaml\npolicy: { denied: [] }\n',
+        });
+        const part = compose(project.files, [], undefined);
+        const machines = new Map<string, Machine>(
+            ['dev', 'lab'].map((name) => [name, machineOf(name, part)]),
+        );
+        await remember(background(), named(machines, 'dev'), follows, { file: 'heir.yaml' });
+        await remember(background(), named(machines, 'lab'), follows, { file: 'next.yaml' });
+        const read = declared(
+            project.files,
+            async (_context, name) => await Promise.resolve(named(machines, name)),
+        );
+
+        // When - `policy` is read by its leaves on each machine, and `whole` as it is written
+        const said = [];
+        for (const machine of ['dev', 'lab']) {
+            const [, policy] = await read(background(), machine, 'policy', true);
+            const [, whole] = await read(background(), machine, 'whole');
+            said.push(policy, whole);
+        }
+
+        // Then - each leaf of `policy` from the nearest file that writes it, `whole` from the nearest file whole
+        expect(said).toStrictEqual([
+            '{"denied":["c"],"order":["b"]}',
+            '{"order":["b"]}',
+            '{"denied":[],"order":["b"]}',
+            '{"order":["b"]}',
+        ]);
+    });
+
     test('testWhatTheFileAMachineFollowsDeclaresUnderAKey: read from the real file it follows, under a key the brick never heard of', async () => {
         // Given - machines that follow nothing, the file, a file gone, a path out of the project, and an emptied follow
         const project = await projectOf({

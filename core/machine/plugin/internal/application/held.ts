@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Present } from '../../../../plugin/manifest.ts';
+import type { InstalledIf } from '../../../../plugin/manifest.ts';
 import { heldForbidden } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
@@ -52,67 +52,57 @@ type Kept = {
     readonly forbidden?: string | undefined;
 };
 
-// value: the words that ask, as the user and reading only, whether a path is on the machine, as a file (`-e`), a
-// folder (`-d`) or a program (`-x`): one written from the home (`~/`) is read under the user's `$HOME`, by the shell
+// value: the words that ask, as the user and reading only, whether a path is on the machine, a file or a folder
+// (`-e`): one written from the home (`~/`) is read under the user's `$HOME`, by the shell
 // named from the root (plan amendment 204); `places.ts` refuses every other path that is not absolute.
-export function pathProbe(flag: '-d' | '-e' | '-x', path: string): readonly string[] {
+export function pathProbe(path: string): readonly string[] {
     return path.startsWith('~/')
-        ? ['/bin/sh', '-c', `test ${flag} "$HOME/$1"`, 'sh', path.slice('~/'.length)]
-        : ['test', flag, path];
+        ? ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', path.slice('~/'.length)]
+        : ['test', '-e', path];
 }
 
-// value: the words that ask whether the path a script creates is on the machine.
-export function createdProbe(path: string): readonly string[] {
-    return pathProbe('-e', path);
-}
-
-// invariant: an app that says how it is seen (`present:`) is seen on the machine, as the user and reading only, by its
-// command in one of its folders, by one of its folders alone, or by its command on the user's PATH, each asked of the
-// shell named from the root, as the probe of a script's path is (`pathProbe`, plan amendment 204): a command run before
-// the owner's consent never takes a `sh` the PATH finds first.
-export async function presentOn(
+// invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
+// reading only: by its command on the user's PATH, or by its path, each asked of the shell named from the root, as
+// the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
+// `sh` the PATH finds first. A `script` is a command of the plugin's source, and running one before the owner's
+// consent waits on the security read of L5: it sees nothing yet.
+export async function installedOn(
     context: Context,
-    present: Present,
+    sign: InstalledIf,
     machine: Machine,
 ): Promise<boolean> {
-    const { command, paths } = present;
+    const { command, path } = sign;
     const asked =
-        paths === undefined
-            ? [['/bin/sh', '-c', 'command -v "$1"', 'sh', command ?? '']]
-            : paths.map((path) =>
-                  command === undefined
-                      ? pathProbe('-d', path)
-                      : pathProbe('-x', `${path}/${command}`),
-              );
-    for (const argv of asked) {
-        const ran = await machine.run(context, ...argv).catch(() => undefined);
-        if (ran?.exit === 0) {
-            return true;
-        }
+        path === undefined
+            ? command === undefined
+                ? undefined
+                : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command]
+            : pathProbe(path);
+    if (asked === undefined) {
+        return false;
     }
-    return false;
+    const ran = await machine.run(context, ...asked).catch(() => undefined);
+    return ran?.exit === 0;
 }
 
 // value: whether an app that says how it is seen is seen on the machine; never one that says nothing of it.
 export async function seenBy(
     context: Context,
-    present: Present | undefined,
+    sign: InstalledIf | undefined,
     machine: Machine,
 ): Promise<boolean> {
-    return present !== undefined && (await presentOn(context, present, machine));
+    return sign !== undefined && (await installedOn(context, sign, machine));
 }
 
-// invariant: a script whose path it `creates` is already on the machine has been run, by hand or by another, so where
-// no record holds it, it plans no step and begins no record, as a tool Bun's globals hold does; the probe only reads,
-// as the user (`test -e`). Its `check:` is not run here: it is a command of the plugin's source, and running one before
-// the owner's consent waits on the security read of L5.
+// invariant: a script whose `installed-if` sees it on the machine has been run, by hand or by another, so where no
+// record holds it, it plans no step and begins no record, as a tool Bun's globals hold does; the probe only reads, as
+// the user (`installedOn`).
 export async function created(context: Context, machine: Machine, one: Kept): Promise<boolean> {
-    const { creates } = one.method;
-    if (way(one.method) !== 'script' || creates === undefined || creates === '') {
+    const sign = one.method.installedIf;
+    if (way(one.method) !== 'script' || sign === undefined) {
         return false;
     }
-    const ran = await machine.run(context, ...createdProbe(creates)).catch(() => undefined);
-    return ran?.exit === 0;
+    return await installedOn(context, sign, machine);
 }
 
 // invariant: an item kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a

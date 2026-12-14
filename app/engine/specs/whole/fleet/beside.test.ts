@@ -12,7 +12,7 @@ afterAll(async () => {
 const settled = (from: string): string => `kind: plugin
 summary: 'A tool apt installs, its configuration kept beside its file.'
 app:
-    from:
+    install:
         apt: [tool]
 settings:
     - name: tool-config

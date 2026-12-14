@@ -28,9 +28,9 @@ On a host, the one port `RootPort` of `core/engine/system` asks `sudo -A -v` onc
 
 In a guest, the same port runs `sudo -n --` over the machine's own run, and only where the machine's record says Spwn made it. That record is the host's: whether Spwn made a machine is never read from inside the guest, which could write it. With no record, the port refuses.
 
-A step is an admin step only where the manifest of its plugin says `needs: sudo`, for its app or for the method that installs it (`App.Root`). A step's own claim grants nothing: the engine refuses every claim of root from an extension or an effect, which no manifest vouches for, and the proof of an effect refuses a claim its manifest does not back. A step that is no admin step and runs `sudo`, `doas`, `pkexec`, `su` or `osascript` is refused too.
+A step is an admin step only where the manifest of its plugin says `sudo: true`, for its app or for the method that installs it (`App.Root`). A step's own claim grants nothing: the engine refuses every claim of root from an extension or an effect, which no manifest vouches for, and the proof of an effect refuses a claim its manifest does not back. A step that is no admin step and runs `sudo`, `doas`, `pkexec`, `su` or `osascript` is refused too.
 
-An extension declares the plans it needs root for in `Admin`, under the grant `run-as-root`, as a manifest says `needs: sudo`, and asks for one by its name through its handle (`Machine.Root`): the engine alone runs it through `RootPort`, one authorization for its steps and the steps that take them back, and the extension never holds nor runs a step as root, its own plans still refused any claim of root.
+An extension declares the plans it needs root for in `Admin`, under the grant `run-as-root`, as a manifest says `sudo: true`, and asks for one by its name through its handle (`Machine.Root`): the engine alone runs it through `RootPort`, one authorization for its steps and the steps that take them back, and the extension never holds nor runs a step as root, its own plans still refused any claim of root.
 
 The rule W-01 holds the port to being the only way: sudo is spelled to run it only in the port's adapters, `core/engine/system/internal/infrastructure/root/`.
 

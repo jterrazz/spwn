@@ -286,7 +286,7 @@ describe('agents', () => {
         machine.held.delete('git');
         machine.library.set(
             '@fleet/git',
-            "kind: plugin\nsummary: 'Git.'\nprovides: [git]\napp:\n    from:\n        apt:\n            - git\n",
+            "kind: plugin\nsummary: 'Git.'\nprovides: [git]\napp:\n    install:\n        apt:\n            - git\n",
         );
 
         // When - the key is planned

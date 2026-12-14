@@ -42,7 +42,7 @@ export const fixturesS08: readonly Fixture[] = [
         rule: 'S-08',
         breaks: 'a script of an app for two systems',
         patch: {
-            [file]: `${timezone}app:\n    from:\n        script:\n            - {os: macos, family: linux, run: make, creates: /a}\n`,
+            [file]: `${timezone}app:\n    install:\n        script:\n            - {os: macos, family: linux, run: make, installed-if: { path: /a }}\n`,
         },
         says: refused(
             '10:16',

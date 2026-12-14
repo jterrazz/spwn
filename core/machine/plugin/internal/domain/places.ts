@@ -1,7 +1,7 @@
 import { sourceOf } from '../../../../plugin/contents.ts';
 import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { probes } from './probes.ts';
-import { fromSaid, misesName } from './tools.ts';
+import { installSaid, misesName } from './tools.ts';
 import { climbs, controlled, fetchedSafely, quoted } from './written.ts';
 
 const home = '~/';
@@ -216,7 +216,7 @@ function meet(one: Scripted, other: Scripted): boolean {
 }
 
 function scripts(manifest: Manifest): readonly string[] {
-    const listed = manifest.app?.from?.script ?? [];
+    const listed = manifest.app?.install?.script ?? [];
     const twice = listed.some((one, at) => listed.slice(at + 1).some((other) => meet(one, other)));
     return [
         ...listed.flatMap(scriptSaid),
@@ -229,7 +229,7 @@ function scripts(manifest: Manifest): readonly string[] {
 }
 
 function managed(manifest: Manifest): readonly string[] {
-    const from = manifest.app?.from ?? {};
+    const from = manifest.app?.install ?? {};
     const said = (from.apt ?? [])
         .filter((name) => !packaged(name))
         .map(
@@ -237,7 +237,7 @@ function managed(manifest: Manifest): readonly string[] {
                 `its app asks apt for ${quoted(name)}, which is no name of one package: a package is named by lower-case letters, digits and \`+.-\`, from a letter or a digit to a letter, a digit or \`+\`, never an option, a path, a \`.deb\`, a version, a release, an architecture, a removal or a pattern`,
         );
     const { brew, bun, cask, uv } = from;
-    said.push(...fromSaid(from));
+    said.push(...installSaid(from));
     if (cask !== undefined && !casked(cask)) {
         said.push(
             `its app asks Homebrew for ${quoted(cask)}, which is no token of one cask: a cask is named by lower-case letters and digits joined by single dashes, with at most one \`@version\` after them, never an option, a tap, a path, an address or a pattern`,

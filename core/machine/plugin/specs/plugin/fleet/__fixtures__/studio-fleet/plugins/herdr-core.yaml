@@ -3,7 +3,7 @@ summary: 'herdr-core, the terminal core the owner reaches a bench through, at 0.
 provides:
     - herdr-core
 app:
-    from:
+    install:
         script:
             - family: linux
               run: |
@@ -21,4 +21,4 @@ app:
                   install -m 0755 "$tmp/herdr-core" "$HOME/.local/bin/herdr-core"
                   [ -e "$HOME/.local/bin/hc" ] || ln -s herdr-core "$HOME/.local/bin/hc"
                   "$HOME/.local/bin/herdr-core" --version
-              creates: ~/.local/bin/herdr-core
+              installed-if: { path: ~/.local/bin/herdr-core }

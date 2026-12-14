@@ -107,7 +107,7 @@ export class Machinefiles {
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
         const file = await followedOnly(context, machine, input.machinefile);
         const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, pins);
+        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
         const keys = await moves(context, machine, declared, this.#owners);
         const read = seenOf(machine, { file, keys, pins: pinned(pins) }, input.seen, 'update');
         return await carry(context, {
@@ -240,7 +240,7 @@ export class Machinefiles {
     // named that the chain does not give at the path named is `machinefile.no-key`.
     async explain(context: Context, machine: Machine, input: ExplainInput): Promise<Explained> {
         const file = await fileOf(context, machine, input.file);
-        const resolved = await chainOf(this.#files, context, file);
+        const resolved = await chainOf(this.#files, context, file, this.#owners);
         const values = valuesOf(resolved, input.key);
         if (input.key !== '' && values.length === 0) {
             throw noKey.of(input.key);
@@ -255,12 +255,13 @@ export class Machinefiles {
         context: Context,
         machine: Machine,
         key: string,
+        read: Pick<Owners, 'leafed'> = this.#owners,
     ): Promise<readonly [file: string, wanted: string, follows: boolean]> {
         const { file } = await lastFollowed(context, machine);
         if (file === '') {
             return ['', '', false];
         }
-        const declared = await this.#read(context, file);
+        const declared = await declaredOf(this.#files, context, file, read);
         return [file, declared.get(key) ?? '', true];
     }
 
@@ -286,7 +287,7 @@ export class Machinefiles {
     ): Promise<readonly [readonly Keyed[], ReturnType<typeof pinned>]> {
         const part = phaseOf(asked.phase);
         const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, pins);
+        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
         const record = async (): Promise<Declared> => await recordOf(context, machine, file);
         const recorded = asked.remove ? await record() : undefined;
         const given = { declared, owners: this.#owners, part, record, recorded };
@@ -294,6 +295,6 @@ export class Machinefiles {
     }
 
     async #read(context: Context, file: string): Promise<Declared> {
-        return await declaredOf(this.#files, context, file);
+        return await declaredOf(this.#files, context, file, this.#owners);
     }
 }

@@ -1,4 +1,4 @@
-import { keptOf, recordedOf, withDocuments } from '../../../../extension/filed.ts';
+import { keptOf, leafed, recordedOf, withDocuments } from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -164,12 +164,14 @@ export type Owners = {
     readonly owner: (name: string) => Key | undefined;
     readonly owned: readonly string[];
     readonly waits: ReadonlyMap<string, readonly string[]>;
+    readonly leafed: ReadonlySet<string>;
 };
 
 export function ownersOf(keys: readonly Key[]): Owners {
     const byName = new Map(keys.map((key) => [key.name, key]));
     return {
         keys,
+        leafed: new Set(keys.filter(leafed).map((key) => key.name)),
         owned: keys.map((key) => key.name),
         owner: (name) => byName.get(name),
         waits: new Map(keys.map((key) => [key.name, key.waits])),

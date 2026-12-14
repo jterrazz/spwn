@@ -18,7 +18,7 @@ const url = 'https://github.com/Homebrew/brew/releases/download/7.0.21/Homebrew.
 const sum = 'e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b';
 
 // value: a formula of Homebrew.
-const formula = "kind: plugin\nsummary: 'A formula.'\napp:\n    from:\n        brew: tool\n";
+const formula = "kind: plugin\nsummary: 'A formula.'\napp:\n    install:\n        brew: tool\n";
 
 // value: a Mac of the world with no Homebrew, beside the store, holding the formula.
 function bare(): ReturnType<typeof inWorld> {
@@ -61,7 +61,7 @@ function accountWords(
         packaged('@spwn/homebrew', {
             sha256: given.pinned,
             url: 'https://get.example/Homebrew.pkg',
-            user: true,
+            homebrew: true,
         })
             .run()[2]
             ?.replace('/var/tmp/.homebrew_pkg_user.plist', given.place)
@@ -276,19 +276,19 @@ describe('pkg', () => {
         expect([exit, refused.startsWith('plugins.no-user')]).toStrictEqual([1, true]);
     });
 
-    // invariant: an app an installer package installs is seen by its `present:` where it says, so a Mac where it is
-    // seen plans no package step and runs no root `installer` again, while one where it is not plans it; a package
-    // with no `present:` is refused before anything is read of the machine, as drift could never see it installed.
+    // invariant: an app an installer package installs is seen by its `installed-if:` where it says, so a Mac where it
+    // is seen plans no package step and runs no root `installer` again, while one where it is not plans it; a package
+    // with no `installed-if:` is refused before anything is read of the machine, as drift could never see it installed.
     test.each([
         [
             'is seen plans no package step',
-            '    present: {paths: [/Applications/App.app]}\n',
+            '    installed-if: { path: /Applications/App.app }\n',
             true,
             [0, []],
         ],
         [
             'is not seen plans its package step',
-            '    present: {paths: [/Applications/App.app]}\n',
+            '    installed-if: { path: /Applications/App.app }\n',
             false,
             [
                 0,
@@ -304,7 +304,7 @@ describe('pkg', () => {
             beside: new Map([
                 [
                     '@fleet/app',
-                    `kind: plugin\nsummary: 'An app.'\napp:\n${presence}    from:\n        pkg:\n            url: 'https://get.example/app.pkg'\n            sha256: '${sum}'\n`,
+                    `kind: plugin\nsummary: 'An app.'\napp:\n${presence}    install:\n        pkg:\n            url: 'https://get.example/app.pkg'\n            sha256: '${sum}'\n`,
                 ],
             ]),
             store: false,
@@ -318,7 +318,7 @@ describe('pkg', () => {
 
         // Then - its step or none; refused when it says no presence, by the sentence of the rule
         expect([exit, doesOf(plan)]).toStrictEqual([...told]);
-        expect(refused.includes('says no `present`')).toBe(presence === '');
+        expect(refused.includes('says no `installed-if`')).toBe(presence === '');
     });
 
     // invariant: an installer package is fetched over plain https alone and pinned by a SHA-256 sum: another address or
@@ -344,7 +344,7 @@ describe('pkg', () => {
             beside: new Map([
                 [
                     '@fleet/app',
-                    `kind: plugin\nsummary: 'An app.'\napp:\n    present: {paths: [/Applications/App.app]}\n    from:\n        pkg:\n            url: '${address}'\n            sha256: '${pin}'\n`,
+                    `kind: plugin\nsummary: 'An app.'\napp:\n    installed-if: { path: /Applications/App.app }\n    install:\n        pkg:\n            url: '${address}'\n            sha256: '${pin}'\n`,
                 ],
             ]),
             store: false,
@@ -371,7 +371,7 @@ describe('pkg', () => {
                 packaged('@spwn/homebrew', {
                     sha256: sum,
                     url,
-                    ...(user ? { user: true } : {}),
+                    ...(user ? { homebrew: true } : {}),
                 }).run()[2] ?? '';
 
             // Then - curl refuses any other protocol, redirects included; the folder is named under /private/tmp

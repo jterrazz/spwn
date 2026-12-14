@@ -1,7 +1,7 @@
 import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
-import { keeps } from '../../extension/filed.ts';
+import { byLeaf, keeps } from '../../extension/filed.ts';
 import { defineKey, Key } from '../../extension/key.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { refusal, strict } from '../../extension/strict.ts';
@@ -20,11 +20,12 @@ import {
     recordedPlugins,
 } from './internal/application/packs.ts';
 import {
-    denyKey,
     entriesOf,
     managersDocument,
+    managersKey,
     pluginsDocument,
-    preferKey,
+    retiredPolicy,
+    retiredRefusal,
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
@@ -84,18 +85,36 @@ function namesOf(document: readonly unknown[]): readonly string[] {
     return entriesOf(document).map((one) => one.name);
 }
 
-// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
-function policyKey(name: string): Key {
-    return defineKey({
+// value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`). Its
+// leaves are read one by one over the chain (`byLeaf`), as `prefer` and `deny` were two keys before ADR-030: a file
+// that writes `managers.prefer` alone keeps the denials its base wrote, and one that writes `managers.deny` alone
+// keeps the base's order (ADR-023).
+function policyKey(): Key {
+    return byLeaf(
+        defineKey({
+            name: managersKey,
+            plan: async () => await Promise.resolve([]),
+            wanted: managersDocument,
+        }),
+    );
+}
+
+// invariant: a key of the policy ADR-030 moved under `managers` is refused whatever it holds, by the words of the key
+// to write instead, on every path that reads it: a validation, a plan, an apply and an update; nothing of it is read.
+function retiredKey(name: string): Key {
+    const refused = async (): Promise<readonly never[]> =>
+        await Promise.reject(retiredRefusal(name));
+    return new Key({
+        accepts: () => retiredRefusal(name),
         name,
-        plan: async () => await Promise.resolve([]),
-        wanted: managersDocument,
+        plan: refused,
+        update: refused,
     });
 }
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
-// core off the API); and `prefer` and `deny`, the chain's policy over managers both read (ADR-022). A document of
+// core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
 // `plugins` is accepted only once each entry reads as a name or a pin.
 function keysOf(handed: Handed): readonly Key[] {
     const plugins = defineKey({
@@ -116,8 +135,8 @@ function keysOf(handed: Handed): readonly Key[] {
                     raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
                 ),
         }),
-        policyKey(preferKey),
-        policyKey(denyKey),
+        policyKey(),
+        ...retiredPolicy.map(retiredKey),
         keeps(
             defineKey({
                 name: packsKey,

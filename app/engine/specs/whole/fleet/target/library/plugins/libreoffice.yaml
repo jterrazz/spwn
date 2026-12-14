@@ -3,6 +3,6 @@ summary: 'LibreOffice Calc, which opens spreadsheets and recalculates their form
 provides:
     - soffice
 app:
-    from:
+    install:
         apt: libreoffice-calc
         cask: libreoffice

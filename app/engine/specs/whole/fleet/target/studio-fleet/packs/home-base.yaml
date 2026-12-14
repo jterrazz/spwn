@@ -1,7 +1,0 @@
-kind: pack
-summary: 'What a Mac that hosts machines carries, and nothing of the work: git, tart, the network the fleet meets on, the terminal core.'
-plugins:
-    - '@spwn/git'
-    - '@spwn/tart'
-    - '@fleet/tailscale'
-    - '@fleet/herdr-core'
