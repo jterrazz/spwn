@@ -157,6 +157,7 @@ publishes:
                 machine.bad-network,
                 machine.taken,
                 machine.no-image,
+                machine.bad-machinefile,
                 machine.unfollowed,
                 machine.host-failed,
             ]

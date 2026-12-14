@@ -118,11 +118,11 @@ describe('instance', () => {
     test.each([
         ['an image that is a path', { image: '"images/ubuntu"' }, 'machine.no-image'],
         ['a size with a stray key', { size: '{"gpus":1}' }, 'machine.bad-size'],
-        ['a size whose cpus are a text', { size: '{"cpus":"many"}' }, 'machine.bad-size'],
+        ['a file the reader refuses', undefined, 'machine.bad-machinefile: bad: no file bad'],
     ])('%s makes nothing', async (_said, declared, code) => {
-        // Given - a host and a file with that default
+        // Given - a host and a file with that default, or no file of that name
         const host = new Ordered();
-        const read = files({ bad: declared });
+        const read = files(declared === undefined ? {} : { bad: declared });
         const machines = new Machines({ host, pages: [], unshared });
 
         // When - a machine is made from it

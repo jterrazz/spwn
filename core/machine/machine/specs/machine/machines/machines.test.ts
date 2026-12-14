@@ -48,7 +48,8 @@ const pages: readonly Page[] = [
 ];
 
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, one
-// unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, a Mac whose start
+// unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, one whose
+// Machinefile is refused when read, a Mac whose start
 // is not read locked down, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
 // and one whose make finds its record taken by another before its guest.
 function hosts() {
@@ -93,6 +94,12 @@ function hosts() {
         onMacs: over(macs, pages).calls,
         onUnkept: over(unkept, pages).calls,
         onUnfollowed: over(unfollowing, pages, { machinefiles }).calls,
+        onUnread: over(unfollowing, pages, {
+            machinefiles: {
+                ...machinefiles,
+                resolved: async () => await Promise.reject(new Error('a key nothing owns: tags')),
+            },
+        }).calls,
         onUnlocked: over(locked, pages).calls,
     };
 }
@@ -152,6 +159,7 @@ const lines = [
     `machines.create | machine.bad-name | onHost | machines create ${long} --image base | 2 |  | machine.bad-name: ${long}`,
     'machines.create | machine.this-mac | onHost | machines create thismac --image base | 2 |  | machine.this-mac: thismac',
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
+    'machines.create | machine.bad-machinefile | onUnread | machines create box --image base --from keep.yaml | 2 |  | machine.bad-machinefile: keep.yaml: a key nothing owns: tags',
     'machines.create | machine.unfollowed | onUnfollowed | machines create box --image base --from keep.yaml | 1 |  | machine.unfollowed: box was made, and follows no keep.yaml: box could not be opened',
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
     'machines.create | machine.bad-size | onHost | machines create box --image base --memory 8X | 2 |  | machine.bad-size: 8X',
