@@ -97,7 +97,7 @@ fn main() {
             notices::notices_allow,
             machines::reach_exec,
             machines::reach_terminal,
-            reach::window_local_network,
+            reach::window_local_network_ask,
             reach::window_local_network_open,
             window::window_ready,
             window::window_asked,

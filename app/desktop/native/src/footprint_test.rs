@@ -31,6 +31,9 @@ const WRITES: [&str; 14] = [
     "O_RDWR",
 ];
 
+// value: the words that open a socket of the network, or send or connect on one.
+const NETWORKS: [&str; 5] = ["TcpStream", "TcpListener", "UdpSocket", "send_to(", "ToSocketAddrs"];
+
 fn saying<'a>(words: &'a [&'a str], source: &'a str) -> Vec<&'a str> {
     words
         .iter()
@@ -212,38 +215,90 @@ fn the_panel_starts_and_writes_nothing_and_opens_one_pane_of_system_settings() {
 }
 
 #[test]
-fn local_network_is_tried_and_its_pane_opened_from_one_place_each() {
-    // Given - the module that tries Local Network, and every source of the process
+fn local_network_is_asked_by_one_datagram_the_window_hands_nothing_of_and_its_pane_opened_from_one_place() {
+    // Given - the module that asks Local Network, and every source of the process
     let reach = include_str!("reach.rs");
     let main = include_str!("main.rs");
 
-    // When - each is read for what connects, and for what opens the pane
-    let connecting: Vec<&str> = SOURCES
+    // When - each is read for what opens a socket of the network, and for what opens the pane
+    let networking: Vec<(&str, Vec<&str>)> = SOURCES
         .iter()
-        .filter(|(_, source)| source.contains("TcpStream::connect"))
-        .map(|(name, _)| *name)
+        .map(|(name, source)| (*name, saying(&NETWORKS, source)))
+        .filter(|(_, said)| !said.is_empty())
         .collect();
     let opening: Vec<&str> = SOURCES
         .iter()
         .filter(|(_, source)| source.contains("spwn_local_network_open"))
         .map(|(name, _)| *name)
         .collect();
+    let sent = body(reach, "pub fn sent(", "");
+    let ask = body(reach, "pub fn ask()", "");
+    let command = body(reach, "pub async fn window_local_network_ask()", "");
 
-    // Then - one connect, with a timeout, in the try the window's Ask invokes, which the window hands nothing: the
-    // address tried is a running machine's, read from the lease list of this Mac and the engine's own guests under
-    // the process's HOME, never from the wire; the pane is opened by its one command
-    assert_eq!(connecting, ["reach.rs"]);
-    assert_eq!(said_times("TcpStream::connect", reach), 1);
-    assert!(body(reach, "pub fn tried(", "").contains("TcpStream::connect_timeout("));
-    assert!(body(reach, "pub async fn window_local_network() -> &'static str {", "").contains("reach()"));
-    assert!(body(reach, "pub fn reach()", "").contains("guests(std::env::var_os(\"HOME\"))"));
-    assert!(body(reach, "pub fn reach()", "").contains("fs::read_to_string(LEASES)"));
-    assert_eq!(said_times("fn reached(", reach), 1);
-    assert_eq!(said_times("reached(", reach), 2);
+    // Then - one socket of the network in the whole process, a UDP one bound to no address of its choosing, which
+    // sends once, the one byte, one hop away, and reads nothing; the ask sends it to the group alone, and the command
+    // the window's Ask invokes takes no argument, so nothing of the window or the wire reaches the datagram; the pane
+    // is opened by its one command
+    assert_eq!(networking, [("reach.rs", vec!["UdpSocket", "send_to("])]);
+    assert_eq!(said_times("UdpSocket::bind(", reach), 1);
+    assert_eq!(said_times("send_to(", reach), 1);
+    assert!(sent.contains("UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?"));
+    assert!(sent.contains("socket.set_multicast_ttl_v4(HOPS)?"));
+    assert!(sent.contains("socket.send_to(&DATAGRAM, to)"));
+    assert_eq!(said_times("sent(", reach), 2);
+    assert!(ask.contains("&|| sent(GROUP)"));
+    assert_eq!(said_times("GROUP", reach), 2);
+    assert!(reach.contains("pub const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9);"));
+    assert!(reach.contains("pub const DATAGRAM: [u8; 1] = [0];"));
+    assert!(reach.contains("pub const HOPS: u32 = 1;"));
+    assert!(reach.contains("pub async fn window_local_network_ask() -> &'static str {"));
+    assert!(command.contains("spawn_blocking(ask)"));
+    assert_eq!(said_times("ask()", reach), 2);
     assert_eq!(opening, ["reach.rs"]);
     assert!(body(reach, "pub fn window_local_network_open()", "").contains("spwn_local_network_open()"));
-    assert!(main.contains("reach::window_local_network,"));
+    assert!(main.contains("reach::window_local_network_ask,"));
     assert!(main.contains("reach::window_local_network_open"));
+}
+
+// value: the commands the window may invoke of this process, each named in its entry; one added there turns this red
+// until it is named here.
+const COMMANDS: [&str; 15] = [
+    "login::login_show",
+    "next::next_ask",
+    "next::next_hang",
+    "next::next_quit",
+    "notices::notices_allow",
+    "machines::reach_exec",
+    "machines::reach_terminal",
+    "reach::window_local_network_ask",
+    "reach::window_local_network_open",
+    "window::window_ready",
+    "window::window_asked",
+    "window::window_mac",
+    "window::window_permissions",
+    "window::window_refused",
+    "window::window_fresh_memory",
+];
+
+#[test]
+fn the_window_invokes_exactly_the_commands_the_entry_names() {
+    // Given - the entry of the process
+    let main = include_str!("main.rs");
+
+    // When - the commands it hands the window are read from its handler
+    let handed = main
+        .split_once(".invoke_handler(tauri::generate_handler![")
+        .and_then(|(_, rest)| rest.split_once("])"))
+        .map_or("", |(handed, _)| handed);
+    let named: Vec<&str> = handed
+        .lines()
+        .map(|line| line.trim().trim_end_matches(','))
+        .filter(|line| !line.is_empty())
+        .collect();
+
+    // Then - they are these fifteen, the ask of Local Network among them, which carries no word of the owner since it
+    // changes nothing but the prompt macOS shows
+    assert_eq!(named, COMMANDS);
 }
 
 fn said_times(word: &str, source: &str) -> usize {

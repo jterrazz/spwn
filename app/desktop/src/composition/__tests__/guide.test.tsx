@@ -8,6 +8,7 @@ import { Guide } from '../../infrastructure/inbound/window/pages/guide/guide.tsx
 import type { Walked } from '../../infrastructure/inbound/window/pages/guide/guiding.ts';
 import { EVERY } from '../../infrastructure/outbound/engine/watched.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
+import { networkOf } from '../../infrastructure/outbound/shell/macos.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
 import { questionsOf } from '../compose.ts';
 import { guiding } from '../guide.ts';
@@ -30,10 +31,11 @@ type Stood = {
     readonly transport: Transport;
 };
 
-// value: a macOS and an engine that stand in: the shell remembers each press that reaches it and what it keeps, a try
-// value: of Local Network finds what `found` says, and the engine keeps the name it is given and, when `own` is set,
+// value: a macOS and an engine that stand in: the shell remembers each press that reaches it and what it keeps, an ask
+// value: of Local Network finds what `found` says, each in turn and then the last, and the engine keeps the name it is given and, when `own` is set,
 // value: answers each read of the tree with its remedy for an account not set up, until it is asked to set it up.
-function stood(found: Reached, own = false): Stood {
+function stood(found: Reached | readonly Reached[], own = false): Stood {
+    const finds = typeof found === 'string' ? [found] : [...found];
     const pressed: string[] = [];
     const asked: Stood['asked'] = [];
     let kept: string | undefined;
@@ -86,15 +88,17 @@ function stood(found: Reached, own = false): Stood {
                 return await Promise.resolve({ login: granted.login, state: 'switched' });
             },
             mac: { chip: 'apple', free: 212 * GB, name: 'Macbook' },
-            network: {
-                open: () => {
+            network: networkOf(
+                async () => {
+                    pressed.push('reach');
+                    return await Promise.resolve(
+                        (finds.length > 1 ? finds.shift() : finds[0]) ?? 'unread',
+                    );
+                },
+                () => {
                     pressed.push('open');
                 },
-                reach: async () => {
-                    pressed.push('reach');
-                    return await Promise.resolve(found);
-                },
-            },
+            ),
             permissions: async () => await Promise.resolve(granted),
             system: 'macos',
         },
@@ -204,7 +208,7 @@ describe('guide', () => {
             login: { on: false, said: ['off', 'Not asked'], switched: true },
             mac: { chip: 'apple', said: ['ok', 'Apple silicon · 212 GB free'] },
             name: 'Macbook',
-            network: { found: 'untried', said: ['off', 'Not tried'] },
+            network: { found: 'untried', said: ['off', 'Not asked'] },
             notifications: { asked: true, said: ['off', 'Not asked'] },
         });
     });
@@ -239,9 +243,9 @@ describe('guide', () => {
         });
     });
 
-    test('a Local Network dropped by macOS is read refused, and the login item is turned off by the same switch', async () => {
-        // Given - a release whose macOS drops the try
-        const on = stood('dropped');
+    test('a Local Network refused by macOS is read refused, and the login item is turned off by the same switch', async () => {
+        // Given - a release whose macOS holds every ask
+        const on = stood('refused-or-unreachable');
         const { guide, read, stop, work } = launchedOn(on);
         await work.settled();
 
@@ -257,11 +261,48 @@ describe('guide', () => {
             kind: 'refused',
             said: 'Not allowed: open System Settings → Privacy & Security → Local Network.',
         });
-        expect(on.pressed).toStrictEqual(['reach', 'login on', 'login off']);
+        expect(on.pressed.filter((press) => press !== 'reach')).toStrictEqual([
+            'login on',
+            'login off',
+        ]);
+        expect(on.pressed[0]).toBe('reach');
         expect(read.last).toMatchObject({
             login: { on: false, switched: true },
             network: { found: 'refused', said: ['bad', 'Not allowed'] },
         });
+    });
+
+    test('nothing is sent on the local network before the press, and an ask held is asked again by the same call when the window comes back', async () => {
+        // Given - a release whose macOS holds the first ask while its prompt is up, then lets the next through
+        const on = stood(['not-yet', 'allowed']);
+        const returns = new Set<() => void>();
+        const shell: Shell = {
+            ...on.shell,
+            focused: (heard) => {
+                returns.add(heard);
+                return () => {
+                    returns.delete(heard);
+                };
+            },
+        };
+        const { guide, read, stop, work } = launchedOn({ ...on, shell });
+        await work.settled();
+        for (const back of returns) {
+            back();
+        }
+        await work.settled();
+        const before = [...on.pressed];
+
+        // When - the owner presses the ask, answers Allow after it ended, and the window comes back to the front
+        const pressed = await guide.reach();
+        await work.settled();
+        stop();
+
+        // Then - nothing left before the press; the press was held, and the read after it asked again and says allowed
+        expect(before).toStrictEqual([]);
+        expect(pressed.kind).toBe('refused');
+        expect(on.pressed).toStrictEqual(['reach', 'reach']);
+        expect(read.last).toMatchObject({ network: { found: 'allowed', said: ['ok', 'Allowed'] } });
     });
 
     test('an account not set up for machines adds its step, whose act is the remedy of the engine with the owner yes', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { factsOf, headOf, poseOf, stepsOf, summed } from '../walk.ts';
-import { ALLOWED, FIRST, REFUSED } from './walked.ts';
+import { ALLOWED, FIRST, NOT_YET, REFUSED } from './walked.ts';
 
 describe('walk', () => {
     test('the Guide has four steps, and a fifth before Ready only where the account is to be set up for machines', () => {
@@ -82,6 +82,18 @@ describe('walk', () => {
             said: 'macOS refused. A new machine would never answer.',
             title: 'Let Spwn Next reach your machines',
         });
+    });
+
+    test('a Local Network macOS has not let through yet claims no refusal, under its question and at Ready', () => {
+        // Given - the walk after a first ask macOS held to its end
+        const held = { ...FIRST, network: NOT_YET };
+
+        // Then - its step says to answer the prompt, Ready sums it not allowed yet, and the ghost looks on
+        expect(headOf('reach', held, { app: 'Spwn Next', name: '' }).said).toBe(
+            'macOS has not let Spwn Next through yet. Choose Allow in its prompt, then try again.',
+        );
+        expect(summed(held)[1]).toStrictEqual(['Local Network', ['warn', 'Not allowed yet']]);
+        expect(poseOf('ready', held)).toBe('look');
     });
 
     test('the last step sums this device, Local Network, the login item and Notifications, each as it is', () => {

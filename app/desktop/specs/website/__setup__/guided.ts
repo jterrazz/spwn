@@ -13,15 +13,18 @@ import { OWN } from '../../../src/infrastructure/outbound/around/marked.ts';
 
 // invariant: the Guide of the proof build: the real walk of the desktop's own steps, over a device, a macOS and an
 // invariant: engine that stand in for the real ones, staged by the words of the address as the mock's is: `s` the step
-// invariant: it opens on, `ln` what a try of Local Network finds (`allowed`, `denied`), tried once before it is drawn,
+// invariant: it opens on, `ln` what an ask of Local Network finds (`allowed`, `denied`), asked once before it is drawn,
 // invariant: `login=0` a login item not registered, `notif` what macOS holds of Notifications, and `own` the step that
 // invariant: sets the account up for machines, asked (`1`) or made (`made`). A proof stages it; no release holds it.
 
 // value: the device of the mock: Apple silicon, 212 GB free, named Macbook.
 const DEVICE = { chip: 'apple', free: 212_000_000_000, name: 'Macbook' } as const;
 
-// value: what a try finds, by the word of the address.
-const FOUND: Readonly<Record<string, Reached>> = { allowed: 'allowed', denied: 'dropped' };
+// value: what an ask finds, by the word of the address.
+const FOUND: Readonly<Record<string, Reached>> = {
+    allowed: 'allowed',
+    denied: 'refused-or-unreachable',
+};
 
 // value: what macOS holds of Notifications, by the word of the address.
 const HELD: Readonly<Record<string, Granting>> = { denied: 'denied', granted: 'granted' };
@@ -80,7 +83,7 @@ function engineOf(own: null | string): Engine {
     };
 }
 
-// value: the macOS that stands in: it holds what the address says, answers a try with what the address says it finds,
+// value: the macOS that stands in: it holds what the address says, answers an ask with what the address says it finds,
 // value: grants Notifications when asked, and registers the login item as pressed.
 function permittedBy(asked: URLSearchParams): Permitted {
     let login: Granting = asked.get('login') === '0' ? 'not-asked' : 'granted';
@@ -97,7 +100,7 @@ function permittedBy(asked: URLSearchParams): Permitted {
         },
         open: () => undefined,
         reach: async () => {
-            reached = FOUND[asked.get('ln') ?? ''] ?? 'no-machine';
+            reached = FOUND[asked.get('ln') ?? ''] ?? 'unread';
             return await Promise.resolve(reached);
         },
         read: (heard) => {

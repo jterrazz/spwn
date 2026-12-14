@@ -1,295 +1,128 @@
-use std::fs;
-use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, SocketAddr, TcpListener};
-use std::os::fd::AsRawFd;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::cell::{Cell, RefCell};
+use std::io;
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::time::Duration;
 
-use super::{address_of, guests, hardware, reached, running, said, tried, LEASES, PORT, SAID};
+use super::{answered, held, sent, DATAGRAM, EVERY, GROUP, HOPS, SAID, TRIES};
 
-// value: the lease list of a Mac as its DHCP server writes it: one machine leased twice, the later lease last read
-// value: first, its hardware address written without the leading zeros of each byte; another machine; a lease with
-// value: no hardware address.
-const LISTED: &str = "{
-\tname=dev
-\tip_address=192.168.64.9
-\thw_address=1,e6:2f:e:0:1:aa
-\tidentifier=1,e6:2f:e:0:1:aa
-\tlease=0x6750abcd
-}
-{
-\tname=dev
-\tip_address=192.168.64.5
-\thw_address=1,e6:2f:e:0:1:aa
-\tidentifier=1,e6:2f:e:0:1:aa
-\tlease=0x6750ab00
-}
-{
-\tname=other
-\tip_address=192.168.64.7
-\thw_address=1,2:0:0:0:0:7
-\tlease=0x6750ffff
-}
-{
-\tname=bare
-\tip_address=192.168.64.8
-\tlease=0x6750ffff
-}
-";
-
-// value: a folder of its own under the system's folder of temporary files, gone at the end of the test.
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("spwn-reach-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&path);
-        fs::create_dir_all(&path).expect("a scratch folder is made");
-        Self(path)
-    }
+// value: what macOS answers the datagram of an app Local Network is not granted to, and a failure that is not its hold.
+fn hold() -> io::Result<usize> {
+    Err(io::Error::from_raw_os_error(libc::EHOSTUNREACH))
 }
 
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn down() -> io::Result<usize> {
+    Err(io::Error::from_raw_os_error(libc::ENETDOWN))
 }
 
-// value: a guest of the engine's tart, a folder of its name holding the configuration `tart` writes.
-fn guest(folder: &Path, name: &str, config: &str) -> PathBuf {
-    let at = folder.join(name);
-    fs::create_dir_all(&at).expect("a guest's folder is made");
-    fs::write(at.join("config.json"), config).expect("a guest's configuration is written");
-    at.join("config.json")
-}
-
-fn configured(mac: &str) -> String {
-    format!("{{\"version\":1,\"os\":\"linux\",\"arch\":\"arm64\",\"cpuCount\":4,\"macAddress\":\"{mac}\"}}")
-}
-
-// value: the variable that hands the run below the configuration it holds, and the word it says once it holds it.
-const HOLDS: &str = "SPWN_REACH_HOLDS";
-const HELD: &[u8] = b"spwn-reach-held";
-
-// value: a run of a guest as `tart run` holds it: another process, this test program started again on the one test
-// value: below, holding a write lock on the guest's configuration for as long as it lives, ended when dropped.
-struct Run(Child);
-
-impl Run {
-    fn of(config: &Path) -> Self {
-        let mut child = Command::new(std::env::current_exe().expect("this test program"))
-            .args(["--exact", "reach::tests::a_run_of_a_guest", "--ignored", "--nocapture"])
-            .env(HOLDS, config)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("the run starts");
-        let mut out = child.stdout.take().expect("the run's output");
-        let mut said = Vec::new();
-        let mut byte = [0u8; 1];
-        while !said.windows(HELD.len()).any(|window| window == HELD) {
-            assert_eq!(out.read(&mut byte).expect("the run says"), 1, "the run ended: {said:?}");
-            said.push(byte[0]);
-        }
-        Self(child)
-    }
-}
-
-impl Drop for Run {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
-#[test]
-#[ignore = "the run of a guest Run::of starts, holding its lock until it is ended"]
-fn a_run_of_a_guest() {
-    let Some(config) = std::env::var_os(HOLDS) else {
-        return;
-    };
-    let file = fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(config)
-        .expect("the configuration opens");
-    let mut lock: libc::flock = unsafe { std::mem::zeroed() };
-    lock.l_type = libc::F_WRLCK as _;
-    lock.l_whence = libc::SEEK_SET as _;
-    assert_eq!(unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETLK, &lock) }, 0);
-    let mut out = io::stdout();
-    out.write_all(HELD).expect("it says it holds");
-    out.flush().expect("it says it now");
-    loop {
-        std::thread::sleep(Duration::from_secs(60));
-    }
-}
-
-#[test]
-fn a_hardware_address_is_read_as_tart_writes_it_and_as_the_lease_list_does() {
-    // Then - each byte one or two hex digits, six of them; anything else names no machine
-    let mac = [0xe6, 0x2f, 0x0e, 0x00, 0x01, 0xaa];
-    assert_eq!(hardware("e6:2f:0e:00:01:aa"), Some(mac));
-    assert_eq!(hardware("e6:2f:e:0:1:aa"), Some(mac));
-    assert_eq!(hardware("E6:2F:0E:00:01:AA"), Some(mac));
-    assert_eq!(hardware("e6:2f:0e:00:01"), None);
-    assert_eq!(hardware("e6:2f:0e:00:01:aa:01"), None);
-    assert_eq!(hardware("e6:2f:0e:00:01:aaa"), None);
-    assert_eq!(hardware("e6:2f:0e:00:01:"), None);
-    assert_eq!(hardware(""), None);
-}
-
-#[test]
-fn a_machine_is_found_in_the_lease_list_by_its_hardware_address_its_latest_lease_first() {
-    // Given - the lease list of a Mac, and the machines it names or not
-    let dev = hardware("e6:2f:0e:00:01:aa").expect("an address");
-    let other = hardware("02:00:00:00:00:07").expect("an address");
-    let unknown = hardware("02:00:00:00:00:99").expect("an address");
-
-    // Then - each leased machine has its latest lease's address; one never leased has none; the list is the system's
-    assert_eq!(address_of(dev, LISTED), Some(Ipv4Addr::new(192, 168, 64, 9)));
-    assert_eq!(address_of(other, LISTED), Some(Ipv4Addr::new(192, 168, 64, 7)));
-    assert_eq!(address_of(unknown, LISTED), None);
-    assert_eq!(address_of(dev, ""), None);
-    assert_eq!(address_of(dev, "{\n\thw_address=1,e6:2f:e:0:1:aa\n\tlease=0x1\n}\n"), None);
-    assert_eq!(LEASES, "/var/db/dhcpd_leases");
-}
-
-#[test]
-fn the_machines_are_the_engines_own_found_under_the_home_never_another_folder() {
-    // Then - the guests of the engine's tart under a home written clean; none without one
-    assert_eq!(
-        guests(Some("/Users/owner".into())),
-        Some(PathBuf::from("/Users/owner/.local/share/spwn-next/vms/vms"))
+// value: an ask over sends that answer `each` in turn, then hold: its word, how many left, how many waits it made.
+fn asked(first: bool, tries: usize, each: Vec<io::Result<usize>>) -> (&'static str, usize, usize) {
+    let left = RefCell::new(each.into_iter());
+    let sends = Cell::new(0);
+    let waits = Cell::new(0);
+    let said = answered(
+        first,
+        tries,
+        &|| {
+            sends.set(sends.get() + 1);
+            left.borrow_mut().next().unwrap_or_else(hold)
+        },
+        &|| waits.set(waits.get() + 1),
     );
-    assert_eq!(guests(None), None);
-    assert_eq!(guests(Some("owner".into())), None);
-    assert_eq!(guests(Some("/Users/owner/../other".into())), None);
-    assert_eq!(guests(Some("".into())), None);
+    (said, sends.get(), waits.get())
 }
 
 #[test]
-fn a_machine_runs_while_its_run_holds_the_lock_on_its_configuration() {
-    // Given - a guest stopped, the same guest run, a guest with no hardware address, and a folder with no guest
-    let scratch = Scratch::new("running");
-    let config = guest(&scratch.0, "dev", &configured("e6:2f:0e:00:01:aa"));
-    let bare = guest(&scratch.0, "bare", "{\"version\":1}");
+fn the_datagram_is_one_zero_byte_for_the_group_of_mdns_at_the_discard_port_one_hop_away() {
+    // Given - what the ask sends, where, and how far
 
-    // Then - stopped, it is no running machine; run, it is, by its address; one unread never is
-    assert_eq!(running(&config), None);
-    let run = Run::of(&config);
-    assert_eq!(running(&config), hardware("e6:2f:0e:00:01:aa"));
-    drop(run);
-    assert_eq!(running(&config), None);
-    let held = Run::of(&bare);
-    assert_eq!(running(&bare), None);
-    drop(held);
-    assert_eq!(running(&scratch.0.join("gone").join("config.json")), None);
+    // Then - one byte, zero, to 224.0.0.251:9, which no router passes on, in the three words the window reads
+    assert_eq!(DATAGRAM, [0]);
+    assert_eq!(GROUP, SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9));
+    assert!(GROUP.ip().is_multicast());
+    assert_eq!(HOPS, 1);
+    assert_eq!(SAID, ["allowed", "not-yet", "refused-or-unreachable"]);
 }
 
 #[test]
-fn with_no_machine_running_nothing_is_tried_and_the_step_is_never_allowed() {
-    // Given - a listener every try would reach, and the lease list naming a guest at its address
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port is free");
-    let port = listener.local_addr().expect("an address").port();
-    let leases = "{\n\tip_address=127.0.0.1\n\thw_address=1,e6:2f:e:0:1:aa\n\tlease=0x1\n}\n";
-    let scratch = Scratch::new("none");
-    let patience = Duration::from_secs(2);
+fn an_ask_waits_for_the_owner_no_longer_than_nineteen_seconds() {
+    // Given - how many times an ask sends, and how long it waits between two
 
-    // When - the folder of guests is missing, empty, or holds that guest stopped
-    let missing = reached(&scratch.0.join("vms"), leases, port, patience);
-    let empty = reached(&scratch.0, leases, port, patience);
-    guest(&scratch.0, "dev", &configured("e6:2f:0e:00:01:aa"));
-    let stopped = reached(&scratch.0, leases, port, patience);
-
-    // Then - each says no machine, and the listener was never reached
-    assert_eq!([missing, empty, stopped], ["no-machine"; 3]);
-    listener.set_nonblocking(true).expect("the listener is told not to wait");
-    assert_eq!(
-        listener.accept().map(|_| ()).map_err(|error| error.kind()),
-        Err(io::ErrorKind::WouldBlock)
-    );
+    // Then - twenty sends a second apart, so nineteen waits
+    assert_eq!(TRIES, 20);
+    assert_eq!(EVERY, Duration::from_secs(1));
 }
 
 #[test]
-fn a_running_machine_with_no_lease_is_not_tried() {
-    // Given - a guest that runs, which the lease list does not name yet
-    let scratch = Scratch::new("unleased");
-    let config = guest(&scratch.0, "dev", &configured("e6:2f:0e:00:01:aa"));
-    let _run = Run::of(&config);
-    let leases = LISTED.replace("e6:2f:e", "e6:2f:f");
-
-    // Then - no machine to try
-    assert_eq!(reached(&scratch.0, &leases, 1, Duration::from_secs(2)), "no-machine");
-}
-
-#[test]
-fn a_running_machine_is_tried_once_at_its_lease_and_allowed_only_where_the_connection_went_through() {
-    // Given - a guest that runs, leased on this computer's own address, where a listener waits
-    let scratch = Scratch::new("tried");
-    let config = guest(&scratch.0, "dev", &configured("e6:2f:0e:00:01:aa"));
-    let _run = Run::of(&config);
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port is free");
-    let port = listener.local_addr().expect("an address").port();
-    let leases = "{\n\tip_address=127.0.0.1\n\thw_address=1,e6:2f:e:0:1:aa\n\tlease=0x1\n}\n";
-
-    // When - it is tried
-    let found = reached(&scratch.0, leases, port, Duration::from_secs(2));
-
-    // Then - allowed; one connection reached the listener, sent nothing and was closed at once
-    assert_eq!(found, "allowed");
-    let (mut accepted, _) = listener.accept().expect("the try connected once");
-    accepted.set_read_timeout(Some(Duration::from_secs(2))).expect("a read is bounded");
-    let mut sent = Vec::new();
-    assert_eq!(accepted.read_to_end(&mut sent).expect("the try closed"), 0);
-    listener.set_nonblocking(true).expect("the listener is told not to wait");
-    assert!(listener.accept().is_err(), "a second connection was made");
-    assert_eq!(PORT, 22);
-}
-
-#[test]
-fn a_running_machine_the_kernel_never_reaches_is_dropped() {
-    // Given - a guest that runs, leased on an address of documentation no route reaches
-    let scratch = Scratch::new("dropped");
-    let config = guest(&scratch.0, "dev", &configured("e6:2f:0e:00:01:aa"));
-    let _run = Run::of(&config);
-    let leases = "{\n\tip_address=192.0.2.1\n\thw_address=1,e6:2f:e:0:1:aa\n\tlease=0x1\n}\n";
-
-    // Then - dropped, never allowed
-    assert_eq!(reached(&scratch.0, leases, 22, Duration::from_millis(300)), "dropped");
-}
-
-#[test]
-fn a_try_is_said_allowed_where_it_went_through_and_dropped_where_the_kernel_held_it() {
-    // Given - each answer the kernel gives a connect, by its errno
-    let failed = |errno: i32| Err(io::Error::from_raw_os_error(errno));
-
-    // Then - refused went there and back, allowed; no route and timed out are the drop macOS makes; any other is unread
-    assert_eq!(said(&failed(libc::ECONNREFUSED)), "allowed");
-    assert_eq!(said(&failed(libc::EHOSTUNREACH)), "dropped");
-    assert_eq!(said(&failed(libc::ENETUNREACH)), "dropped");
-    assert_eq!(said(&failed(libc::ETIMEDOUT)), "dropped");
-    assert_eq!(said(&Err(io::Error::from(io::ErrorKind::TimedOut))), "dropped");
-    assert_eq!(said(&failed(libc::EADDRNOTAVAIL)), "unread");
-    assert_eq!(SAID, ["allowed", "dropped", "no-machine", "unread"]);
-}
-
-#[test]
-fn a_real_try_that_reaches_a_listener_or_a_closed_port_is_allowed() {
-    // Given - a listener on this computer, and the port it held once closed
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port is free");
-    let open = listener.local_addr().expect("the listener has an address");
-    let closed = {
-        let gone = TcpListener::bind("127.0.0.1:0").expect("a port is free");
-        gone.local_addr().expect("the listener has an address")
+fn a_send_puts_the_one_byte_on_the_wire_once_and_nothing_else() {
+    // Given - a listener of this Mac alone, on a port of its own
+    let listener = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).expect("a listener is bound");
+    listener
+        .set_read_timeout(Some(Duration::from_millis(300)))
+        .expect("the listener waits a moment");
+    let SocketAddr::V4(at) = listener.local_addr().expect("the listener has an address") else {
+        panic!("the listener is on IPv4");
     };
 
-    // When - each is tried as the window's try does
-    let patience = Duration::from_secs(2);
+    // When - the datagram is sent to it
+    let left = sent(at).expect("the datagram leaves");
+    let mut read = [7u8; 8];
+    let (first, _) = listener.recv_from(&mut read).expect("the datagram arrives");
+    let second = listener.recv_from(&mut read);
 
-    // Then - both went through: one connected, the other refused
-    assert_eq!(tried(open, patience), "allowed");
-    assert_eq!(tried(closed, patience), "allowed");
-    assert!(matches!(open, SocketAddr::V4(_)));
+    // Then - one byte left, the zero, and no second datagram follows it
+    assert_eq!(left, 1);
+    assert_eq!((first, read[0]), (1, 0));
+    assert!(second.is_err());
+}
+
+#[test]
+fn only_no_route_to_the_host_is_the_hold_of_macos() {
+    // Given - a datagram that left, one macOS held, and one that failed another way
+
+    // Then - the hold is the one error macOS answers an app not allowed
+    assert!(!held(&Ok(1)));
+    assert!(held(&hold()));
+    assert!(!held(&down()));
+    assert!(!held(&Err(io::Error::from_raw_os_error(libc::ENETUNREACH))));
+}
+
+#[test]
+fn an_ask_is_allowed_at_the_first_datagram_that_leaves_and_sends_no_more() {
+    // Given - an app already allowed, and one the owner allows while the prompt is up
+
+    // When - each asks
+    let at_once = asked(true, TRIES, vec![Ok(1)]);
+    let after_the_prompt = asked(true, TRIES, vec![hold(), hold(), Ok(1)]);
+    let later = asked(false, TRIES, vec![hold(), Ok(1)]);
+
+    // Then - allowed with one send and no wait, or at the first that leaves, a wait before each send but the first
+    assert_eq!(at_once, ("allowed", 1, 0));
+    assert_eq!(after_the_prompt, ("allowed", 3, 2));
+    assert_eq!(later, ("allowed", 2, 1));
+}
+
+#[test]
+fn a_first_ask_macos_holds_to_its_end_is_not_yet_and_a_later_one_is_refused_or_unreachable() {
+    // Given - an app macOS holds through the whole ask
+
+    // When - it asks for the first time, then again
+    let first = asked(true, TRIES, vec![]);
+    let again = asked(false, TRIES, vec![]);
+
+    // Then - each sent its twenty and waited nineteen times; only the first, whose prompt may still be up, is not yet
+    assert_eq!(first, ("not-yet", 20, 19));
+    assert_eq!(again, ("refused-or-unreachable", 20, 19));
+}
+
+#[test]
+fn a_failure_that_is_not_the_hold_of_macos_is_never_said_not_yet_nor_allowed() {
+    // Given - a first ask on a Mac whose network is down, once among holds, and an ask that sends nothing
+
+    // When - each asks
+    let unreachable = asked(true, 3, vec![hold(), down(), hold()]);
+    let never = asked(true, 0, vec![]);
+
+    // Then - refused or unreachable, since nothing says a prompt waits
+    assert_eq!(unreachable, ("refused-or-unreachable", 3, 2));
+    assert_eq!(never, ("refused-or-unreachable", 0, 0));
 }
