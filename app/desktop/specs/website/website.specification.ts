@@ -9,7 +9,7 @@ import { afterAll } from 'vitest';
 export const { cleanup, website } = await specification.website({
     server: {
         command: 'pnpm exec vite preview --mode proof --strictPort --host 127.0.0.1 --port $PORT',
-        ready: '/proof.html',
+        ready: '/graphite.html',
     },
 });
 

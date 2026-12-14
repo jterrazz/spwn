@@ -14,8 +14,6 @@ export default defineConfig({
                     'loaded by `graphite.html`, the page of the new window in the proof build; no script imports it',
                 'specs/website/graphite/__setup__/record.ts':
                     'run by `pnpm run graphite:record`, the recorder of the references of the new window; no script imports it',
-                'specs/website/__setup__/proof.ts':
-                    'loaded by `proof.html`, the page of the proof build; no script imports it',
             },
         },
         roots: {

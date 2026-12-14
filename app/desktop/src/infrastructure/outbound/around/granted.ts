@@ -8,7 +8,7 @@ import type {
     Permissions,
     Reached,
 } from '../../../application/gateway/shell.ts';
-import { call, opening, pressed, quiet } from '../demo/cells.ts';
+import { call, opening, pressed, quiet } from './cells.ts';
 import { switchOf } from './login.ts';
 
 /** What a step of the Guide says it is in: a tone, and the words of its badge. */

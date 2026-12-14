@@ -1,7 +1,7 @@
 import type { Cell, PageDocument, Tone } from '@spwn/core/extension/display';
 
 import type { Choice, Image } from '../../../application/gateway/engine.ts';
-import { badge, call, plain, pressed, quiet } from '../demo/cells.ts';
+import { badge, call, plain, pressed, quiet } from './cells.ts';
 
 // value: the calls the page Images and New machine make of the engine: an image fetched by the digest this build pins,
 // value: one deleted from this Mac, and a machine made of one (plan amendment 140 (a)).

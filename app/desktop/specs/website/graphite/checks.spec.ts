@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { failing, unbuilt } from './__setup__/checks.ts';
+import { failing } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, opened } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
@@ -74,8 +74,7 @@ describe('checks', () => {
         // Given - the route drawn by the graphite build
         const { errors, page } = await opened(await browserOf(engine), width);
         await builtAt(page, await originOf(website), state);
-        const skipped = await unbuilt(page);
-        const failures = skipped ? [] : await failing(page, { budget, errors });
+        const failures = await failing(page, { budget, errors });
         await page.context().close();
 
         const known = (STILL_FALSE[state.route] ?? []).map(([check]) => check);

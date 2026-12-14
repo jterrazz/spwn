@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import type { Mac } from '../../../../application/gateway/shell.ts';
-import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
 import { imaged } from '../imaged.ts';
 import {
@@ -131,43 +130,28 @@ describe('framed', () => {
         expect(roomy.asked).toStrictEqual([]);
     });
 
-    test('the engine path says the permissions of the Guide are not read, where the demo says the reference', () => {
-        // Given - the step Local Network on the engine path and in the demo
+    test('the engine path says the permissions of the Guide are not read', () => {
+        // Given - the step Local Network on the engine path
         const engine = read(framed(asking().engine, BLIND, unknown), 'around/guide/local-network');
-        const demo = read(
-            demoEngine('drawn', [], {}, { app: 'Spwn', allow: () => undefined }),
-            'around/guide/local-network',
-        );
 
-        // Then - the engine path reads nothing, the demo draws the reference; a closed Check, never an Ask (195 (a))
-        expect([badge(engine), badge(demo)]).toStrictEqual([
-            { text: 'Not read', tone: 'plain' },
-            { text: 'Checking', tone: 'busy' },
-        ]);
+        // Then - it reads nothing: a closed Check, never an Ask (195 (a))
+        expect(badge(engine)).toStrictEqual({ text: 'Not read', tone: 'plain' });
         expect(actions(engine)[0]).toMatchObject({
             label: 'Check',
             waits: 'Checking waits until this window reads the permissions',
         });
     });
 
-    test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {
-        // Given - an Intel Mac, read by the shell of the engine path and handed to the demo
+    test('the Ready step never says Spwn runs on a Mac that is not Apple silicon', () => {
+        // Given - an Intel Mac, read by the shell
         const intel = { ...BLIND, mac: { chip: 'other', free: 500 * GB } } as const;
         const engine = read(framed(asking().engine, intel, unknown), 'around/guide/ready');
-        const demo = read(
-            demoEngine('drawn', [], {}, { ...intel, allow: () => undefined }),
-            'around/guide/ready',
-        );
 
-        // Then - both say no machine runs here, in the tone of a chip that is not Apple silicon
-        const runsNot = {
+        // Then - it says no machine runs here, in the tone of a chip that is not Apple silicon
+        expect({ badge: badge(engine), says: says(engine) }).toStrictEqual({
             badge: { text: 'Not Apple silicon', tone: 'bad' },
             says: 'Spwn runs no machine on this Mac: its chip is not Apple silicon.',
-        };
-        expect([
-            { badge: badge(engine), says: says(engine) },
-            { badge: badge(demo), says: says(demo) },
-        ]).toStrictEqual([runsNot, runsNot]);
+        });
     });
 
     test('the engine path draws Settings with the hypervisor in use, unread, and what it rests on', () => {

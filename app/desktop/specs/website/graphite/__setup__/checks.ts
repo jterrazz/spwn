@@ -5,10 +5,6 @@ import { FRAME } from './state.ts';
 // value: the page column, which the word budgets and the overflow are read on.
 const PAGE = '.pg';
 
-// value: a route with no page says so with this mark, the shell's alone, and the checks read nothing on it. A closed
-// value: act (`data-closed`) and an unmeasured switch (`data-unmeasured`) are parts of built pages, which are checked.
-export const UNBUILT = '[data-unbuilt]';
-
 // value: the grids whose rows may not hold one card alone, and the cards they hold (the v9 proof's).
 const GRIDS = '.pgrid, .shelves, .caps, .sums';
 const CARDS = '.pcard, .capc, .stile';
@@ -113,11 +109,6 @@ export async function loneCards(page: Page): Promise<string[]> {
         },
         { cards: CARDS, grids: GRIDS },
     );
-}
-
-/** Whether the page is one a later lot has not built yet, which the checks skip. */
-export async function unbuilt(page: Page): Promise<boolean> {
-    return (await page.locator(UNBUILT).count()) > 0;
 }
 
 // invariant: every route a states file lists holds the v9 checks, each failure named by its check: an h1 renders, no

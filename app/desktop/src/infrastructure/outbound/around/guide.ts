@@ -2,7 +2,7 @@ import type { Action, PageDocument, Stage } from '@spwn/core/extension/display';
 
 import { named } from '../../../application/gateway/shell.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import { call, opening } from '../demo/cells.ts';
+import { call, opening } from './cells.ts';
 import { checked, hypervised } from './checked.ts';
 import {
     asking,

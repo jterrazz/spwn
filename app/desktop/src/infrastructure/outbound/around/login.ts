@@ -3,7 +3,7 @@ import type { Action, Outcome } from '@spwn/core/extension/display';
 import type { Call } from '../../../application/gateway/engine.ts';
 import { named } from '../../../application/gateway/shell.ts';
 import type { Granting, Switched } from '../../../application/gateway/shell.ts';
-import { call, opening } from '../demo/cells.ts';
+import { call, opening } from './cells.ts';
 
 /** The target the switch Open at login names, and the argument that says whether a press turns it on or off. */
 export const LOGIN = 'Open at login';
