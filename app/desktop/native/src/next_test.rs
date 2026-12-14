@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the eight reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the nineteen reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -91,12 +91,12 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.read", &json!({}), &yes), Some(String::from("pages.read is a read, and a read carries no word")));
-    assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
+    assert_eq!(refusal("extensions.get", &json!({}), &none), Some(String::from("extensions.get is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.edit", &json!({}), &yes), Some(String::from("machines.edit is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the eight reads of the gateway, the three
+// invariant: what the process lets through is this list and nothing else: the nineteen reads of the gateway, the three
 // gestures of a machine and the two switches of its home (plan amendment 145 (a), D9), and the acts the pages of the program declare, a machine made and a Mac paired from the
 // Overview among them (plan amendment 125). A call added to any of the three lists turns this red until it is named.
 #[test]
@@ -112,9 +112,12 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "automations.remove",
             "awake.keep",
             "awake.off",
+            "devices.list",
             "devices.pair",
+            "devices.show",
             "engine.judge",
             "engine.status",
+            "extensions.list",
             "extensions.off",
             "extensions.on",
             "hypervisor.show",
@@ -122,26 +125,34 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "images.list",
             "images.update",
             "library.copy",
+            "library.list",
             "library.new",
             "machinefile.apply",
+            "machinefile.list",
             "machines.create",
             "machines.delete",
+            "machines.list",
+            "machines.show",
             "machines.start",
             "machines.stop",
+            "machines.watch",
             "navigation.read",
             "needs.fix",
+            "needs.list",
             "operations.cancel",
             "operations.follow",
             "operations.list",
             "operations.watch",
             "pages.list",
             "pages.read",
+            "permissions.list",
             "permissions.tell",
             "plugins.install",
             "plugins.plan",
             "plugins.remove",
             "plugins.update",
             "ports.share",
+            "settings.show",
             "setup.init",
             "setup.own",
             "sources.add",
@@ -169,16 +180,17 @@ fn the_images_are_read_and_fetched_deleted_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
-// invariant: the window probes nothing: the machines are no call it asks, and this account is made the one whose
-// engine runs machines of its own by `setup.own`, an act carrying the owner's yes for the engine to judge (QA-FIX-8
-// ruling).
+// invariant: this account is made the one whose engine runs machines of its own by `setup.own`, an act carrying the
+// owner's yes for the engine to judge; the machines are read, never with a word, and the acts that wake, unlock or
+// read the logs of one stay refused (QA-FIX-8 ruling).
 #[test]
-fn this_account_is_owned_as_an_act_and_the_machines_are_never_probed() {
+fn this_account_is_owned_as_an_act_and_the_machines_are_read_with_no_word() {
     let yes = Word { confirmed: true, target: None, typed: None };
     assert_eq!(refusal("setup.own", &json!({}), &yes), None);
+    assert_eq!(refusal("machines.list", &json!({}), &Word::default()), None);
     assert_eq!(
-        refusal("machines.list", &json!({}), &Word::default()),
-        Some(String::from("machines.list is no call this desktop asks the engine"))
+        refusal("machines.wake", &json!({}), &Word::default()),
+        Some(String::from("machines.wake is no call this desktop asks the engine"))
     );
 }
 
@@ -368,4 +380,46 @@ fn an_act_carries_its_word_to_the_engine() {
     let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")) };
     ask(&path, "machines.delete", &json!({}), &word, &|_| true, &|_| ());
     assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"target\":\"lab\",\"typed\":\"lab\"}\n");
+}
+
+// value: the reads of the fleet the graphite window asks, each of which carries no word.
+const FLEET_READS: [&str; 11] = [
+    "machines.list",
+    "machines.show",
+    "machines.watch",
+    "needs.list",
+    "devices.list",
+    "devices.show",
+    "library.list",
+    "machinefile.list",
+    "settings.show",
+    "extensions.list",
+    "permissions.list",
+];
+
+// invariant: each read of the fleet the window asks is let through with no word and an object for its input.
+#[test]
+fn each_read_of_the_fleet_is_asked_with_no_word() {
+    for call in FLEET_READS {
+        assert!(ASKED.contains(&call), "{call} is not asked");
+        assert_eq!(refusal(call, &json!({}), &Word::default()), None, "{call}");
+    }
+}
+
+// invariant: a read of the fleet never leaves with a word, whichever of the three the word carries, and never with an
+// input that is not an object; none of them is an act of the process.
+#[test]
+fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
+    let words = [
+        Word { confirmed: true, target: None, typed: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+    ];
+    for call in FLEET_READS {
+        for word in &words {
+            assert_eq!(refusal(call, &json!({}), word), Some(format!("{call} is a read, and a read carries no word")), "{call}");
+        }
+        assert_eq!(refusal(call, &json!("all"), &Word::default()), Some(format!("the input of {call} is not an object")), "{call}");
+        assert!(!ACTS.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call), "{call}");
+    }
 }
