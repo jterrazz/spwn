@@ -53,6 +53,20 @@ function endsWellUnfetched(run: string): boolean {
     );
 }
 
+// invariant: a written script fetches over https alone, its redirects too, as the engine's own fetch of a script and of
+// a package does: each `curl` of it is told `--proto '=https'` and `--proto-redir '=https'`, so an address of https
+// that answers with a redirect elsewhere is refused by curl itself.
+function leavesHttps(run: string): boolean {
+    return run
+        .split('\n')
+        .filter((line) => /(?:^|\s)curl\s/u.test(line))
+        .some(
+            (line) =>
+                !/\s--proto\s+'?=https'?(?:\s|$)/u.test(line) ||
+                !/\s--proto-redir\s+'?=https'?(?:\s|$)/u.test(line),
+        );
+}
+
 // value: the scripts of makers that edit the shell's startup files unless told not to, by the address they are served
 // at, each with the switch that tells it not to: uv's, its maker's documented environment variable; rustup's, its
 // argument; Bun's, which edits the file of the shell `SHELL` names and only prints the line for `sh` (each read
@@ -82,8 +96,9 @@ function editsStartupFiles(
 }
 
 // value: what is wrong with one script of a plugin: an address it is fetched from, or one its words fetch, that is
-// not of https, a download its words pipe to a shell with nothing that fails the script when the fetch fails, and a
-// maker's script run without its switch that leaves the shell's startup files alone.
+// not of https, a download its words pipe to a shell with nothing that fails the script when the fetch fails, a curl
+// of its words a redirect may take off https, and a maker's script run without its switch that leaves the shell's
+// startup files alone.
 function refusalsOfMethod(name: string, method: Method): readonly string[] {
     const fetched = [
         ...(method.url === undefined ? [] : [method.url]),
@@ -96,6 +111,11 @@ function refusalsOfMethod(name: string, method: Method): readonly string[] {
         ...(endsWellUnfetched(method.run ?? '')
             ? [
                   `${name}: its script pipes a download to a shell and ends well when the fetch fails: no \`set -e\` and \`set -o pipefail\` before the pipe`,
+              ]
+            : []),
+        ...(leavesHttps(method.run ?? '')
+            ? [
+                  `${name}: its script fetches by curl without \`--proto '=https'\` and \`--proto-redir '=https'\`, so a redirect may leave https`,
               ]
             : []),
         ...editsStartupFiles(name, method, fetched),
@@ -168,7 +188,7 @@ describe('official', () => {
         [
             'a written script that fetches over http',
             manifestOf(
-                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl -fsSL http://example.org/install.sh | sh\n',
+                "              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto '=https' --proto-redir '=https' -fsSL http://example.org/install.sh | sh\n",
             ),
             [
                 'proof: its script fetches http://example.org/install.sh, an address that is not of https',
@@ -177,7 +197,7 @@ describe('official', () => {
         [
             'a download piped to a shell on one line, which ends well when the fetch fails',
             manifestOf(
-                "              run: curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n",
+                "              run: curl --proto '=https' --proto-redir '=https' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n",
             ),
             [
                 'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
@@ -186,7 +206,7 @@ describe('official', () => {
         [
             'a download piped to a shell that stops at a failure but answers the pipe by its shell alone',
             manifestOf(
-                '              run: |\n                  set -eu\n                  curl -fsSL https://example.org/install.sh | bash\n',
+                "              run: |\n                  set -eu\n                  curl --proto '=https' --proto-redir '=https' -fsSL https://example.org/install.sh | bash\n",
             ),
             [
                 'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
@@ -195,7 +215,7 @@ describe('official', () => {
         [
             'a download piped to a shell with the pipe answered by any failure only after it',
             manifestOf(
-                '              run: |\n                  set -eu\n                  curl -fsSL https://example.org/install.sh | sh\n                  set -o pipefail\n',
+                "              run: |\n                  set -eu\n                  curl --proto '=https' --proto-redir '=https' -fsSL https://example.org/install.sh | sh\n                  set -o pipefail\n",
             ),
             [
                 'proof: its script pipes a download to a shell and ends well when the fetch fails: no `set -e` and `set -o pipefail` before the pipe',
@@ -218,7 +238,7 @@ describe('official', () => {
         [
             "rustup's script run without its switch",
             manifestOf(
-                "              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
+                "              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto '=https' --proto-redir '=https' -sSf https://sh.rustup.rs | sh -s -- -y\n",
             ),
             [
                 "proof: its script runs https://sh.rustup.rs, which edits the shell's startup files, without --no-modify-path",
@@ -227,7 +247,7 @@ describe('official', () => {
         [
             "Bun's script fetched and run by bash with the owner's shell",
             manifestOf(
-                '              run: |\n                  set -eu\n                  curl -fsSL https://bun.sh/install -o "$d/install"\n                  bash "$d/install"\n',
+                '              run: |\n                  set -eu\n                  curl --proto \'=https\' --proto-redir \'=https\' -fsSL https://bun.sh/install -o "$d/install"\n                  bash "$d/install"\n',
             ),
             [
                 "proof: its script runs https://bun.sh/install, which edits the shell's startup files, without SHELL=/bin/sh",
@@ -236,7 +256,7 @@ describe('official', () => {
         [
             "uv's script fetched to a file and run with its switch",
             manifestOf(
-                '              run: |\n                  set -eu\n                  curl -LsSf https://astral.sh/uv/install.sh -o "$d/install.sh"\n                  UV_NO_MODIFY_PATH=1 sh "$d/install.sh"\n',
+                '              run: |\n                  set -eu\n                  curl --proto \'=https\' --proto-redir \'=https\' -LsSf https://astral.sh/uv/install.sh -o "$d/install.sh"\n                  UV_NO_MODIFY_PATH=1 sh "$d/install.sh"\n',
             ),
             [],
         ],
@@ -248,9 +268,27 @@ describe('official', () => {
         [
             "a maker's script piped to a shell with its arguments, by a script that stops on a failed fetch",
             manifestOf(
-                '              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto \'=https\' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n                  "$HOME/.cargo/bin/rustup" --version\n',
+                "              run: |\n                  set -eu\n                  set -o pipefail\n                  curl --proto '=https' --proto-redir '=https' -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path\n                  \"$HOME/.cargo/bin/rustup\" --version\n",
             ),
             [],
+        ],
+        [
+            'a written script whose curl follows a redirect wherever it leads',
+            manifestOf(
+                '              run: |\n                  set -eu\n                  curl --proto \'=https\' -fsSL https://example.org/install -o "$d/install"\n                  sh "$d/install"\n',
+            ),
+            [
+                "proof: its script fetches by curl without `--proto '=https'` and `--proto-redir '=https'`, so a redirect may leave https",
+            ],
+        ],
+        [
+            'a written script whose curl takes any protocol',
+            manifestOf(
+                '              run: |\n                  set -eu\n                  curl --proto-redir \'=https\' -fsSL https://example.org/install -o "$d/install"\n                  sh "$d/install"\n',
+            ),
+            [
+                "proof: its script fetches by curl without `--proto '=https'` and `--proto-redir '=https'`, so a redirect may leave https",
+            ],
         ],
     ])('the judge of a script answers %s', (_what, text, refusals) => {
         // Given - a manifest of the proofs
