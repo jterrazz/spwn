@@ -37,12 +37,15 @@ function digestOf(answered: string): string {
 const brewing = `install the package ${url}, of sum sha256:${sum}, with macOS's installer for @spwn/homebrew, for the account admin`;
 
 // value: the words of the step of a package for one account, every program they name from the root swapped for a
-// stand-in in the folder given: curl serves `source`, installer copies the account's file to `seen` as it runs.
+// stand-in in the folder given: curl serves `source`, installer copies the account's file to `seen` as it runs, or
+// says it took the account at the screen when no file is in the place, as the package does; stat
+// reports the file root's as chown made it, and mv, when `raced`, finds a folder put in the file's place first.
 function accountWords(
     folder: string,
     given: {
         readonly pinned: string;
         readonly place: string;
+        readonly raced: boolean;
         readonly seen: string;
         readonly source: string;
     },
@@ -66,13 +69,17 @@ function accountWords(
             .replace('/usr/bin/shasum', stand('shasum', 'sha256sum "$3"'))
             .replace(
                 '/usr/sbin/installer',
-                stand('installer', `cp "${given.place}" "${given.seen}"`),
+                stand(
+                    'installer',
+                    `if [ -f "${given.place}" ]; then cp "${given.place}" "${given.seen}"; else echo HOMEBREW_PKG_USER=screen > "${given.seen}"; fi`,
+                ),
             )
             .replace('/usr/sbin/chown', stand('chown', 'true'))
+            .replace('/usr/bin/stat', stand('stat', 'echo "0 600 1"'))
             .replaceAll('/usr/bin/plutil', stand('plutil', plutil))
             .replaceAll('/usr/bin/mktemp', 'mktemp')
             .replaceAll('/bin/chmod', 'chmod')
-            .replaceAll('/bin/mv', 'mv')
+            .replaceAll('/bin/mv', given.raced ? stand('mv', 'mkdir "$3" && mv "$@"') : 'mv')
             .replaceAll('/bin/rm', 'rm') ?? ''
     );
 }
@@ -203,46 +210,58 @@ describe('pkg', () => {
 
     // invariant: a package that installs for one account is handed the account the plan runs as by the file it reads,
     // written by root alone, there while `installer` runs and removed after whatever it answered; a file already in its
-    // place, an administrator's, stops the step before anything is fetched and is left as it was. Proved by running the
-    // step's own words, every program they name from the root swapped for a stand-in in a folder of the test's own.
+    // place, an administrator's, stops the step before anything is fetched and is left as it was; a folder another
+    // account puts in its place between the check and the move stops it too, so the package never takes the account at
+    // the screen. Proved by running the step's own words, every program they name from the root swapped for a stand-in
+    // in a folder of the test's own.
     test.each([
-        ['bytes of the sum it pins', true, false, [0, 'HOMEBREW_PKG_USER=admin', false]],
-        ['bytes of another sum', false, false, [1, '', false]],
-        ['a file of an administrator already in place', true, true, [1, '', true]],
-    ] as const)('the step of a package for one account, with %s', (_does, matches, there, told) => {
-        // Given - a folder of the test's own, a package, stand-ins for curl, shasum, plutil, chown and installer
-        const folder = mkdtempSync(join(tmpdir(), 'spwn-pkg-'));
-        try {
-            const bytes = 'the bytes of a package\n';
-            const source = join(folder, 'served.pkg');
-            writeFileSync(source, bytes);
-            const place = join(folder, 'homebrew_pkg_user.plist');
-            if (there) {
-                writeFileSync(place, 'HOMEBREW_PKG_USER=someone\n');
+        ['bytes of the sum it pins', true, 'nothing', [0, 'HOMEBREW_PKG_USER=admin', false]],
+        ['bytes of another sum', false, 'nothing', [1, '', false]],
+        ['a file of an administrator already in place', true, 'file', [1, '', true]],
+        ['a folder put in its place before the move', true, 'raced', [1, '', true]],
+    ] as const)(
+        'the step of a package for one account, with %s',
+        (_does, matches, placed, told) => {
+            // Given - a folder of the test's own, a package, stand-ins for curl, shasum, plutil, chown and installer
+            const folder = mkdtempSync(join(tmpdir(), 'spwn-pkg-'));
+            try {
+                const bytes = 'the bytes of a package\n';
+                const source = join(folder, 'served.pkg');
+                writeFileSync(source, bytes);
+                const place = join(folder, 'homebrew_pkg_user.plist');
+                if (placed === 'file') {
+                    writeFileSync(place, 'HOMEBREW_PKG_USER=someone\n');
+                }
+                const pinned = matches
+                    ? createHash('sha256').update(bytes).digest('hex')
+                    : '1'.repeat(64);
+                const seen = join(folder, 'seen');
+                const words = accountWords(folder, {
+                    pinned,
+                    place,
+                    raced: placed === 'raced',
+                    seen,
+                    source,
+                });
+
+                // When - the step's words run, handed the address, the sum and the account as words of their own
+                const ran = spawnSync(
+                    '/bin/sh',
+                    ['-c', words, 'sh', 'https://get.example/Homebrew.pkg', pinned, 'admin'],
+                    { env: { PATH: '/usr/bin:/bin', TMPDIR: folder } },
+                );
+
+                // Then - installer saw the account, and the file is gone after; or nothing ran and an administrator's stays
+                expect([
+                    ran.status,
+                    existsSync(seen) ? readFileSync(seen, 'utf8').trim() : '',
+                    existsSync(place),
+                ]).toStrictEqual([...told]);
+            } finally {
+                rmSync(folder, { force: true, recursive: true });
             }
-            const pinned = matches
-                ? createHash('sha256').update(bytes).digest('hex')
-                : '1'.repeat(64);
-            const seen = join(folder, 'seen');
-            const words = accountWords(folder, { pinned, place, seen, source });
-
-            // When - the step's words run, handed the address, the sum and the account as words of their own
-            const ran = spawnSync(
-                '/bin/sh',
-                ['-c', words, 'sh', 'https://get.example/Homebrew.pkg', pinned, 'admin'],
-                { env: { PATH: '/usr/bin:/bin', TMPDIR: folder } },
-            );
-
-            // Then - installer saw the account, and the file is gone after; or nothing ran and an administrator's stays
-            expect([
-                ran.status,
-                existsSync(seen) ? readFileSync(seen, 'utf8').trim() : '',
-                existsSync(place),
-            ]).toStrictEqual([...told]);
-        } finally {
-            rmSync(folder, { force: true, recursive: true });
-        }
-    });
+        },
+    );
 
     // invariant: a package for one account on a Mac that names no account the plan runs as plans nothing.
     test('the package of Homebrew on a Mac that names no account refuses the plan', async () => {

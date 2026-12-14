@@ -25,7 +25,11 @@ const installing = [
 // fails for none, root or the login window. The step names the account the plan runs as, read as that user while the
 // plan is read and shown in the plan's sentence: written into a folder of root's own, then moved over the file's place,
 // so no link another account left there is followed, and removed once `installer` ended, whatever it answered. A file
-// already there, an administrator's override, stops the step before anything is fetched rather than be replaced.
+// already there, an administrator's override, stops the step before anything is fetched rather than be replaced. The
+// place is held after the move to what the package honours, a regular file of root, mode 0600 and one link, or the step
+// stops before anything is fetched: `/var/tmp` is open to every account, which can put a folder there between the check
+// and the move, and `mv` then moves the file into it; once a file of root sits in that sticky folder, no other account
+// can replace it.
 const forUser = [
     'set -eu',
     'p=/var/tmp/.homebrew_pkg_user.plist',
@@ -37,6 +41,7 @@ const forUser = [
     '/usr/sbin/chown root:wheel "$tmp/user.plist"',
     '/bin/chmod 600 "$tmp/user.plist"',
     '/bin/mv -f "$tmp/user.plist" "$p"',
+    '[ -f "$p" ] && [ ! -L "$p" ] && [ "$(/usr/bin/stat -f \'%u %Lp %l\' "$p")" = "0 600 1" ] || { echo "$p is not the file of root the package honours" >&2; exit 1; }',
     '/usr/bin/curl -fsSL --proto =https -o "$tmp/package.pkg" "$1"',
     'got=$(/usr/bin/shasum -a 256 "$tmp/package.pkg")',
     'case "$got" in "$2  "*) ;; *) echo "the package fetched is not the one its sum pins" >&2; exit 1 ;; esac',
