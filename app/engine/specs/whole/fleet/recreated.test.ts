@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import {
@@ -13,6 +15,17 @@ import {
     started,
     valuesOf,
 } from './__setup__/fleet.ts';
+
+// invariant: a guest made again under a name starts from a fresh disk: nothing Spwn placed in the home of the one
+// deleted before it, each kept as `home:<path>` among what the guest holds, is there.
+function freshDisk(state: string): void {
+    const read: unknown = JSON.parse(readFileSync(state, 'utf8'));
+    if (typeof read === 'object' && read !== null && 'held' in read && Array.isArray(read.held)) {
+        const held: unknown[] = read.held;
+        const left = held.filter((one) => typeof one !== 'string' || !one.startsWith('home:'));
+        writeFileSync(state, JSON.stringify({ ...read, held: left }));
+    }
+}
 
 // value: how many plugins a listing's answer holds; -1 for an answer that holds no list.
 function plugins(stdout: string): number {
@@ -30,7 +43,7 @@ describe('recreated', () => {
     // @fleet/base gives among them (plan amendment 202, the read of WHOLE-FLEET 8ceb3b3de7).
     test('a machine deleted and made again under the same name plans every setting again: delete, recreate, then the plan of @fleet/linux-dev carries set git-identity', async () => {
         // Given - `dev` applied @fleet/linux-dev through the program, and its timezone set
-        const { engine, place } = await openedOver('linux');
+        const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
@@ -58,6 +71,7 @@ describe('recreated', () => {
             place,
             '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
         );
+        freshDisk(state);
         const forgottenThen = valuesOf(place);
         const again = await started(place);
         const refollowed = said(place, [
@@ -111,7 +125,7 @@ describe('recreated', () => {
     // amendment 206, MF day M1); while it stood, every row the memory kept about it named its creation.
     test('a machine deleted and made again under its name inherits nothing: plugins list empty, follow answers no previous file, the first plan carries every step', async () => {
         // Given - `dev` applied @fleet/linux-dev through the program
-        const { engine, place } = await openedOver('linux');
+        const { engine, place, state } = await openedOver('linux');
         const made = await started(place);
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
@@ -143,6 +157,7 @@ describe('recreated', () => {
             place,
             '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
         );
+        freshDisk(state);
         const forgotten = said(place, ['memory', 'dump', '--json']);
         const again = await started(place);
         const relisted = said(place, ['plugins', 'list', '--on', 'dev', '--json']);

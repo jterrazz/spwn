@@ -1,0 +1,22 @@
+kind: machinefile
+summary: "A customer support agent's computer: a browser kept signed in to the help desk, the inbox and the knowledge base, and the skills that triage, draft and escalate."
+tags: [support, helpdesk, browser, web-apps]
+vm:
+    image:
+        from: '@spwn/ubuntu-24.04'
+    resources: { cpus: 2, memory: 4G, disk: 20G }
+packs:
+    - '@spwn/agent-base'
+plugins:
+    - '@spwn/agent-browser'
+    - '@spwn/support-skills'
+    - '@spwn/clock-synced'
+settings:
+    admin: locked
+checks:
+    browser-ready: ok
+    clock-synced: 'on'
+    disk-used: under-80
+accounts:
+    helpdesk: sign-in
+    claude: { grant: 'vault:claude-token' }

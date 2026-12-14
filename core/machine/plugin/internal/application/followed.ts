@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { packed, packsKey, pluginsKey, recordedPlugins } from './packs.ts';
-import { denyKey, policiesFrom, preferKey } from './pins.ts';
+import { accountsKey, denyKey, policiesFrom, preferKey } from './pins.ts';
 import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 
@@ -31,7 +31,7 @@ export async function followedPolicies(
         return undefined;
     }
     const read = new Map<string, string>();
-    for (const key of [preferKey, denyKey, pluginsKey, packsKey]) {
+    for (const key of [preferKey, denyKey, pluginsKey, packsKey, accountsKey]) {
         const [, wanted] = await declared(context, machine.name(), key);
         read.set(key, wanted);
     }

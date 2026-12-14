@@ -310,6 +310,58 @@ function created(argv: readonly string[]): Ran | undefined {
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
+
+// value: the prefix of each path of the home that Spwn placed something in, among what the guest holds.
+const homeKept = 'home:';
+
+
+// value: what the guest's home holds of what Spwn placed there, each path as `home:<path>` followed by its text.
+function textOf(held: readonly string[], path: string): string | undefined {
+    const found = held.find((one) => one.startsWith(`${homeKept}${path}\n`));
+    return found?.slice(homeKept.length + path.length + 1);
+}
+
+
+// value: what the guest's home holds of what Spwn placed there at the paths a path with a `*` names.
+function globbed(held: readonly string[], path: string): readonly string[] {
+    const [head = '', tail = ''] = path.split('*');
+    return held
+        .filter((one) => one.startsWith(homeKept))
+        .map((one) => one.slice(homeKept.length, one.indexOf('\n')))
+        .filter((one) => one.startsWith(head) && one.endsWith(tail) && !one.slice(head.length, one.length - tail.length).includes('/'));
+}
+
+// invariant: the guest's home answers the one read of agents' skills and MCP servers with what Spwn placed there, each
+// other path as absent, and `git` on its PATH, as an Ubuntu image holds it; a skill placed keeps its mark; a server
+// written answers as done and keeps nothing.
+function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , ...args] = argv;
+    if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c') {
+        return undefined;
+    }
+    if (line.includes('==spwn-home==')) {
+        const parts = args.flatMap((path) => {
+            if (path.includes('*')) {
+                return globbed(held, path).map((one) => `\n==spwn-home== ${one} file\n${textOf(held, one) ?? ''}`);
+            }
+            const text = textOf(held, path);
+            return [
+                text === undefined
+                    ? `\n==spwn-home== ${path} none\n`
+                    : `\n==spwn-home== ${path} file\n${text}`,
+            ];
+        });
+        return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
+    }
+    if (line.includes('git init')) {
+        const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
+        held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
+        return { exit: 0, output: '' };
+    }
+    return line.includes('--argjson') || line.includes('awk -v b=') ? { exit: 0, output: '' } : undefined;
+}
+
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
     const told =
@@ -320,6 +372,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         apt(state, argv) ??
         mkdir(where, argv) ??
         git(where, argv) ??
+        agentHome(state.held, argv) ??
         created(argv);
     if (told !== undefined) {
         return told;

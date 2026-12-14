@@ -15,14 +15,24 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
-import { service, setting, skill } from './contents.ts';
-import type { Service, Setting, Skill } from './contents.ts';
+import { mcp, service, setting, skill } from './contents.ts';
+import type { Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, From, Manager, Pkg, Present, Script, Scripted } from './app.ts';
-export type { Cookies, File, Service, Setting, Skill, Source } from './contents.ts';
+export type {
+    Cookies,
+    File,
+    Mcp,
+    Secret,
+    Server,
+    Service,
+    Setting,
+    Skill,
+    Source,
+} from './contents.ts';
 
 function written(fault: Fault, what: string): string {
     return `its ${what} ${quoted(fault.text)} is not named in lowercase letters, digits and dashes`;
@@ -63,6 +73,10 @@ export type Manifest = {
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly skills?: readonly Skill[];
+    readonly mcp?: Mcp;
+    // value: the servers the file `mcp.from` names gives, read by the Library beside the manifest (`serversOf`); no
+    // document writes it.
+    readonly servers?: readonly Server[];
     readonly service?: Service;
     readonly summary: string;
     readonly internal: boolean;
@@ -109,6 +123,11 @@ const plugin: Type<Manifest> = object(
             effect,
         ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
+        mcp: optional(
+            maybe(mcp),
+            "The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration.",
+            effect,
+        ),
         service: optional(
             maybe(service),
             'One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.',
@@ -119,10 +138,18 @@ const plugin: Type<Manifest> = object(
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
+        given.mcp === undefined &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, skills, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
+    rule('skills-once', 'skills', (given) => {
+        const named = (given.skills ?? []).map((one) => one.name);
+        const twice = named.find((one, at) => named.indexOf(one) !== at);
+        return twice === undefined
+            ? ''
+            : `it names the skill ${twice} twice: a plugin gives a skill once`;
+    }),
     rule('service-provides', 'service', (given) =>
         given.service !== undefined && (given.provides ?? []).length === 0
             ? 'its service is shown as no command: it provides the command a machine has for it'
