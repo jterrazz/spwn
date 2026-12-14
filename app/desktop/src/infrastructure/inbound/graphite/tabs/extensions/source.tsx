@@ -6,10 +6,7 @@ import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, Device, Extension, Operation } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
-import { working } from '../../../../../application/gateway/work.ts';
-import { useAsk } from '../../shell/ask.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 
 import sheet from './extensions.css?inline';
 
@@ -31,19 +28,20 @@ export type Held = {
 type Asking = {
     readonly ask: Ask;
     readonly call: Call;
+    readonly clock: () => number;
     readonly fleet: Fleet;
     readonly held: Held;
     readonly say: (said: string) => void;
 };
 
-async function asked({ ask, call, fleet, held, say }: Asking): Promise<void> {
+async function asked({ ask, call, clock, fleet, held, say }: Asking): Promise<void> {
     const act = actOf(
         call,
         {
             devices: held.devices ?? [],
             extensions: held.extensions ?? [],
             library: [],
-            now: Date.now(),
+            now: clock(),
             operations: held.operations,
             usual: fleet.usual,
         },
@@ -60,34 +58,25 @@ async function asked({ ask, call, fleet, held, say }: Asking): Promise<void> {
 // invariant: every act of these pages goes through Ask, said from the fleet last read; it runs only on an answer, and
 // only when its call has a line.
 export function useHeld(): Held {
-    const { fleet } = useFleet();
-    const ask = useAsk();
-    const say = useAnnounce();
+    const { announce: say, ask, begin, clock, fleet } = usePage();
     const devices = valueOf(useRead(fleet.devices));
     const extensions = valueOf(useRead(fleet.extensions));
     const operations = valueOf(useRead(fleet.operations)) ?? [];
-    const work = useMemo(
-        () =>
-            working(() => {
-                say('The act could not be asked.');
-            }),
-        [say],
-    );
     return useMemo(() => {
         const held: Held = {
-            begin: work.begin,
+            begin,
             devices,
             extensions,
             fleet,
             operations,
             run: (call) => {
-                work.begin(async () => {
-                    await asked({ ask, call, fleet, held, say });
+                begin(async () => {
+                    await asked({ ask, call, clock, fleet, held, say });
                 });
             },
         };
         return held;
-    }, [devices, extensions, fleet, operations, ask, say, work]);
+    }, [devices, extensions, fleet, operations, ask, begin, clock, say]);
 }
 
 // invariant: the sheet of these pages is put in the document's head once, never in the page column, whose text the

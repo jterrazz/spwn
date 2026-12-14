@@ -5,8 +5,8 @@ import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { BODIES } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
 import type { Here } from './here.tsx';
@@ -97,7 +97,7 @@ function Setting({
     readonly resolved: Resolved | undefined;
     readonly spot: Spot;
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     const said = resolved === undefined ? '' : capital(originOf(resolved, held.devices ?? []));
     return (
         <Section
@@ -149,7 +149,7 @@ function NotSet({
     readonly extension: Extension;
     readonly spot: Spot;
 }): ReactElement {
-    const say = useAnnounce();
+    const { announce: say } = usePage();
     const where =
         extension.summary === 'Not set'
             ? ''

@@ -109,6 +109,7 @@ describe('page', () => {
         expect(got.asked.map((one) => one.command)).toStrictEqual([
             { line: 'spwn set network "Tailnet and LAN" --for mac-mini --with-machines' },
         ]);
+        expect(got.failed).toStrictEqual([]);
     });
 
     test('the sheet says the level above as its placeholder and who keeps their own; Escape closes it', async () => {

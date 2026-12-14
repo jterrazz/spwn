@@ -144,6 +144,7 @@ describe('extension', () => {
         expect(got.asked.map((one) => one.command)).toStrictEqual([
             { line: 'spwn set awake off --for mac-mini' },
         ]);
+        expect(got.failed).toStrictEqual([]);
     });
 
     test('a body no read serves draws its empty state with its command, never figures of the fixture', async () => {

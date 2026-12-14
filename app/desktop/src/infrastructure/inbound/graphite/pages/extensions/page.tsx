@@ -7,8 +7,8 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
@@ -83,7 +83,7 @@ function Cards({
     readonly extensions: readonly Extension[];
     readonly open: Extension | undefined;
 }): ReactElement {
-    const { filter } = useNavigation();
+    const { filter } = usePage();
     return (
         <div className="egrid">
             {extensions.map((one) => (
@@ -112,7 +112,7 @@ function Cards({
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const say = useAnnounce();
+    const { announce: say } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);

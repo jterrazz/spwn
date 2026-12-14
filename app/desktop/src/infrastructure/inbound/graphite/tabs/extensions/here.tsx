@@ -5,7 +5,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { EmptyState } from '../../parts/empty.tsx';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { usePage } from '../../shell/context.tsx';
 import type { Spot } from './levels.ts';
 import type { Held } from './source.tsx';
 
@@ -25,7 +25,7 @@ export function Unread({
     readonly command: string;
     readonly sentence: string;
 }): ReactElement {
-    const say = useAnnounce();
+    const { announce: say } = usePage();
     return (
         <EmptyState
             command={command}
