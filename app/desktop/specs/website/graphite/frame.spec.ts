@@ -28,17 +28,17 @@ async function frameFailing(page: Opened['page'], errors: readonly string[]): Pr
 
 // value: the last words of the top bar, where the page column starts in the demo's reading order.
 const FRAME_END = '⌘K';
-// value: what the shell draws in the page column while no page lot has registered one.
-const UNBUILT = ' Not built yet';
-
-// invariant: the frame says the demo's words: the built text, its unbuilt page column taken off, equals the reference's
-// invariant: text cut where the page column starts, right after the top bar's ⌘K. The `text` decided difference covers
-// invariant: the page column alone, since this holds every word before it.
+// invariant: the frame says the demo's words: the built text and the reference's, each cut where the page column starts,
+// invariant: right after the top bar's ⌘K, are equal, whether the page column is built or says "Not built yet". The
+// invariant: `text` decided difference covers the page column alone, since this holds every word before it.
 function wordsFailing(state: State, engine: Engine, width: Width, built: string): string[] {
     const reference = recorded(state, engine, width).text;
-    const end = reference.indexOf(FRAME_END);
-    const frame = end === -1 ? reference : reference.slice(0, end + FRAME_END.length);
-    const drawn = built.endsWith(UNBUILT) ? built.slice(0, -UNBUILT.length) : built;
+    const cut = (text: string): string => {
+        const end = text.indexOf(FRAME_END);
+        return end === -1 ? text : text.slice(0, end + FRAME_END.length);
+    };
+    const frame = cut(reference);
+    const drawn = cut(built);
     return drawn === frame ? [] : [`words: reference "${frame}", built "${built}"`];
 }
 
