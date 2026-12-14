@@ -142,9 +142,9 @@ export async function agentTakings(
     handed: Handed,
     machine: Machine,
     given: { readonly names: readonly string[] },
-): Promise<readonly Act[]> {
+): Promise<Gave> {
     if (given.names.length === 0) {
-        return [];
+        return { acts: [], notices: [] };
     }
     const read: {
         readonly name: string;
@@ -162,11 +162,14 @@ export async function agentTakings(
             agents,
         ),
     );
-    return read.flatMap(
-        (one) =>
-            acted(
-                one.name,
-                agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
-            ).acts,
+    const taken = read.map((one) =>
+        acted(
+            one.name,
+            agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
+        ),
     );
+    return {
+        acts: taken.flatMap((one) => one.acts),
+        notices: taken.flatMap((one) => one.notices),
+    };
 }

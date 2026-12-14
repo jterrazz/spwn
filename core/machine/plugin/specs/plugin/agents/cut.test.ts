@@ -65,14 +65,14 @@ describe('cut', () => {
 
         // Then - the plan says the entry stays, and it does
         expect([
-            plan?.removes.map((one) => one.steps.map((step) => step.does())),
+            plan?.removes,
+            plan?.notices,
             failed?.[1],
             jsonAt(machine, '.claude.json', 'mcpServers', 'lore'),
         ]).toStrictEqual([
+            [],
             [
-                [
-                    '@fleet/lore: the machine has no `jq`, which takes back the MCP server lore from ~/.claude.json: its entry stays until a plugin that provides `jq` brings it',
-                ],
+                '@fleet/lore: the machine has no `jq`, which takes back the MCP server lore from ~/.claude.json: its entry stays until a plugin that provides `jq` brings it',
             ],
             undefined,
             claudeEntry,

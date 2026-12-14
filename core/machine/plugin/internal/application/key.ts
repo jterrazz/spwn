@@ -242,9 +242,10 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: plan.installs.map((act) => act.step),
-        notices: planned.notices
-            .filter((notice) => !theirs.includes(notice.plugin))
-            .map((notice) => notice.says),
+        notices: [
+            ...planned.notices.filter((notice) => !theirs.includes(notice.plugin)),
+            ...taking.notices,
+        ].map((notice) => notice.says),
     };
     return { dropped, plan: prepared };
 }

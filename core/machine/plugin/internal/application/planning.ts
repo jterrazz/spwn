@@ -239,7 +239,8 @@ export async function removals(
     machine: Machine,
     given: { readonly records: readonly Install[]; readonly names: readonly string[] },
 ): Promise<Planned> {
-    const acts: Act[] = [...(await agentTakings(context, handed, machine, given))];
+    const taking = await agentTakings(context, handed, machine, given);
+    const acts: Act[] = [...taking.acts];
     const removing: Install[] = [];
     for (const name of given.names) {
         const record = given.records.find((one) => one.plugin === name);
@@ -265,5 +266,5 @@ export async function removals(
         );
         removing.push(record);
     }
-    return { acts, needed: [], notices: [], records: removing };
+    return { acts, needed: [], notices: taking.notices, records: removing };
 }

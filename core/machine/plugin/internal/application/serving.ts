@@ -94,6 +94,16 @@ function writtenSo(
     return same(kept?.entry, as.now) && sameOwner(kept?.owner, as.owner);
 }
 
+// value: the entry the ledger keeps, or the one it replaces when a cut left the file holding that.
+function knownBefore(kept: ReturnType<typeof ledgered>, current: unknown): unknown {
+    return kept?.was !== undefined && same(current, kept.was) ? kept.was : kept?.entry;
+}
+
+// value: whether the entry is written now and no replaced one is left in the ledger.
+function clean(kept: ReturnType<typeof ledgered>, ours: boolean): boolean {
+    return ours && kept?.was === undefined;
+}
+
 // invariant: an entry as Spwn writes it now, under a key the ledger says it wrote or under none, plans nothing when
 // the file and the ledger both hold it, from this plugin at this sum; one the file holds otherwise than the ledger says
 // is the owner's. An entry the ledger says Spwn wrote otherwise, or from another plugin or sum, is a change of what Spwn
@@ -112,10 +122,9 @@ function entered(
     const held = read.config[agent.key];
     const current = isRecord(held) ? held[server.name] : undefined;
     const kept = ledgered(read.ledger[server.name]);
-    const cut = kept?.was !== undefined && same(current, kept.was);
-    const before = cut ? kept.was : kept?.entry;
+    const before = knownBefore(kept, current);
     const ours = writtenSo(kept, { now, owner });
-    if (current !== undefined && same(current, now) && ours && kept?.was === undefined) {
+    if (current !== undefined && same(current, now) && clean(kept, ours)) {
         return [];
     }
     if (current !== undefined && !same(current, before) && !same(current, now)) {
