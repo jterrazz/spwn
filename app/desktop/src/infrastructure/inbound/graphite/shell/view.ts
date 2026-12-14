@@ -32,7 +32,8 @@ export type ShellView = {
     readonly engine: { readonly pose: Pose; readonly said: string };
     readonly extensions: Readonly<Record<string, string>>;
     readonly machinefiles: Readonly<Record<string, string>>;
-    readonly now: number;
+    // value: the needs of now counted, or null while the needs are not read: unmeasured, drawn as a dash.
+    readonly now: null | number;
     readonly running: readonly Running[];
 };
 
@@ -41,7 +42,7 @@ export function plural(n: number, word: string): string {
 }
 
 export function engineName(view: ShellView): string {
-    return view.now === 0
+    return view.now === null || view.now === 0
         ? view.engine.said
         : `${view.engine.said} · ${plural(view.now, 'need')} you`;
 }

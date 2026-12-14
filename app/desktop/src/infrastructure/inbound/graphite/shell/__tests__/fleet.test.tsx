@@ -92,13 +92,13 @@ describe('fleet', () => {
             0,
         );
 
-        // Then - no device, no need counted, the engine still connecting, the ghost breathing idle and never asleep
+        // Then - no device, the needs unmeasured, the engine still connecting, the ghost breathing idle and never asleep
         expect(view).toStrictEqual({
             devices: [],
             engine: { pose: 'breath', said: 'Engine connecting' },
             extensions: {},
             machinefiles: {},
-            now: 0,
+            now: null,
             running: [],
         });
     });
@@ -201,7 +201,7 @@ describe('fleet', () => {
         ['waiting', { kind: 'waiting' }],
         ['unread', { kind: 'unread', said: 'needs.list timed out' }],
     ] as const)(
-        'needs %s while the engine runs are unmeasured: no badge, no count on the name, the ghost breathing',
+        'needs %s while the engine runs are unmeasured: a dash on the badge, no count on the name, the ghost breathing',
         async (_, needs) => {
             // Given - the engine running, its needs not read
             const waiting: Read<never> = { kind: 'waiting' };
@@ -230,14 +230,16 @@ describe('fleet', () => {
                 />,
             );
 
-            // Then - the ghost breathes, never sleeps, and nothing claims a count of needs
-            expect(view.engine).toStrictEqual({
-                pose: 'breath',
-                said: 'Engine ready · 1.0.0-beta.5',
+            // Then - the ghost breathes, never sleeps, the badge says a dash, and nothing claims a count of needs
+            expect({ engine: view.engine, now: view.now }).toStrictEqual({
+                engine: { pose: 'breath', said: 'Engine ready · 1.0.0-beta.5' },
+                now: null,
             });
             expect(result.html.text).toContain('ghost breath');
             expect(result.html.text).not.toContain('ghost sleep');
-            expect(result.html.text).not.toContain('class="nb');
+            expect(result.html.text).toMatch(
+                /<span aria-label="Needs not read yet" class="nb">—<\/span>/u,
+            );
             expect(result.html.text).not.toMatch(/needs? you/u);
         },
     );

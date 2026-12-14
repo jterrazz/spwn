@@ -55,10 +55,17 @@ function Row({
     );
 }
 
-function Badge({ now }: { readonly now: number }): null | ReactElement {
+function Badge({ now }: { readonly now: null | number }): null | ReactElement {
     const before = useRef(now);
-    const ticked = now < before.current;
+    const ticked = now !== null && before.current !== null && now < before.current;
     before.current = now;
+    if (now === null) {
+        return (
+            <span aria-label="Needs not read yet" className="nb">
+                —
+            </span>
+        );
+    }
     if (now === 0) {
         return null;
     }
@@ -82,7 +89,7 @@ function Pages({
     open,
 }: {
     readonly at: string;
-    readonly now: number;
+    readonly now: null | number;
     readonly open: Open;
 }): ReactElement {
     return (
