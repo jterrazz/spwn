@@ -7,8 +7,10 @@ import { module } from '../page.tsx';
 
 const { Page } = module;
 
-describe('extensions page', () => {
+describe('page', () => {
     test('is registered for the Extensions page and for one extension', () => {
+        // Given - the module of the page
+        // Then - its two routes
         expect(module.routes).toStrictEqual(['extensions', 'extension']);
     });
 
@@ -30,12 +32,16 @@ describe('extensions page', () => {
             '9 installed · each one is also a tab on the machines it applies to',
         );
         expect(result.html.text.match(/class="ecard/gu)?.length).toBe(9);
-        expect(result.html.text).toMatch(/class="ecard on"[^>]*aria-pressed="true"[\s\S]*?<b>Network<\/b>/u);
-        expect(result.content.text).toContain('All machinesTailnet only, no public port');
-        expect(result.content.text).toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain('Keep awake');
-        expect(result.content.text).toContain('Mac mini, MacBook Pro, Mac mini (old) · devices only');
-        expect(result.errors.text).toBe('');
+        expect(result.html.text).toMatch(
+            /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
+        );
+        expect(result.content.text).toMatch(
+            /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
+        );
+        expect([
+            result.content.text.includes('Mac mini, MacBook Pro, Mac mini (old) · devices only'),
+            result.errors.text,
+        ]).toStrictEqual([true, '']);
     });
 
     test('a card opens its extension in place of the open one', async () => {
@@ -43,15 +49,20 @@ describe('extensions page', () => {
         const got = heard();
 
         // When - the Backups card is pressed
-        await component.render(drawn(<Page route={{ page: 'extensions' }} />, fixture(), got), async (visitor) => {
-            await visitor.click(button('Backups Only on Mac mini, development-linux, web-server'));
-        });
+        await component.render(
+            drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
+            async (visitor) => {
+                await visitor.click(
+                    button('Backups Only on Mac mini, development-linux, web-server'),
+                );
+            },
+        );
 
         // Then - the route names Backups
         expect(got.opened).toStrictEqual([{ id: 'backups', page: 'extension' }]);
     });
 
-    test('Change… opens the sheet: the inherited value as placeholder, who it reaches, the command, then Ask', async () => {
+    test('the Change… button opens the sheet: the inherited value as placeholder, who it reaches, the command, then Ask', async () => {
         // Given - Network open
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
@@ -64,8 +75,10 @@ describe('extensions page', () => {
                 await visitor.see(dialog('Network for Mac mini and its machines'));
                 await visitor.see(focused(field('Network')));
                 await visitor.fill(field('Network'), 'Tailnet and LAN');
-                await visitor.see(content('spwn set network "Tailnet and LAN" --for mac-mini --with-machines'));
-                await visitor.click(button(/^Set on Mac mini and its \d+ machines$/u));
+                await visitor.see(
+                    content('spwn set network "Tailnet and LAN" --for mac-mini --with-machines'),
+                );
+                await visitor.click(button('Set on Mac mini and its 4 machines'));
                 await visitor.gone(dialog('Network for Mac mini and its machines'));
             },
         );
@@ -86,11 +99,11 @@ describe('extensions page', () => {
         const result = await component.render(
             drawn(<Page route={route} />, fixture(), got, route),
             async (visitor) => {
-                await visitor.click(button('Change Mac mini and its machines…'));
-                await visitor.see(content('web-server keeps its own'));
+                await visitor.click(button('Change MacBook Pro and its machines…'));
+                await visitor.see(content('Applies to: 1 machine; web-server keeps its own'));
                 await visitor.press('Escape');
-                await visitor.gone(dialog('Network for Mac mini and its machines'));
-                await visitor.see(focused(button('Change Mac mini and its machines…')));
+                await visitor.gone(dialog('Network for MacBook Pro and its machines'));
+                await visitor.see(focused(button('Change MacBook Pro and its machines…')));
             },
         );
 

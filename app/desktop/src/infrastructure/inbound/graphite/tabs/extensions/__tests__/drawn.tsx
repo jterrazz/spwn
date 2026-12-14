@@ -21,12 +21,7 @@ export function heard(): Heard {
 }
 
 // invariant: a test answers every act it is asked with yes, so what runs after a confirmation is seen.
-export function drawn(
-    children: ReactNode,
-    fleet: Fleet,
-    got: Heard,
-    route: Route = { page: 'extensions' },
-): ReactElement {
+export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Route): ReactElement {
     const ask: Ask = async (act) => {
         got.asked.push(act);
         await Promise.resolve();
@@ -42,7 +37,14 @@ export function drawn(
             }}
         >
             <Asked.Provider value={ask}>
-                <Navigated.Provider value={{ filter: routed, open: routed, route, tabs: [] }}>
+                <Navigated.Provider
+                    value={{
+                        filter: routed,
+                        open: routed,
+                        route: route ?? { page: 'extensions' },
+                        tabs: [],
+                    }}
+                >
                     <Sourced.Provider value={fleet}>
                         <style>{sheet}</style>
                         {children}

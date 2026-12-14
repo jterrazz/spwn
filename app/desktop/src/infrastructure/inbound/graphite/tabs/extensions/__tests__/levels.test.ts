@@ -87,16 +87,17 @@ describe('levels', () => {
         const { devices, extension } = demo();
         const network = extension('network');
 
-        // When - a value is set for the Mac mini and its machines
-        const reach = reachOf(network, 'device:mac-mini', devices);
+        // When - a value is set for the MacBook Pro and its machines, then for the Mac mini
+        const reach = reachOf(network, 'device:macbook-pro', devices);
+        const mini = reachOf(network, 'device:mac-mini', devices);
 
-        // Then - web-server keeps its own; the rest of the Mac mini takes it
-        expect(reach.keep).toStrictEqual(['web-server']);
-        expect(reach.get).toContain('development-linux');
-        expect(reach.get).not.toContain('web-server');
-        expect(targetOf(network, 'device:mac-mini', devices)).toMatch(
-            /^Mac mini and its \d+ machines$/u,
-        );
+        // Then - web-server keeps its own and its device takes it; the whole Mac mini takes the other
+        expect([reach.keep, reach.get]).toStrictEqual([['web-server'], ['macbook-pro']]);
+        expect([mini.keep, mini.get.includes('development-linux')]).toStrictEqual([[], true]);
+        expect([
+            targetOf(network, 'device:mac-mini', devices),
+            targetOf(network, 'device:macbook-pro', devices),
+        ]).toStrictEqual(['Mac mini and its 4 machines', 'MacBook Pro and its 1 machine']);
     });
 
     test('the level above a place is the value it falls back to', () => {
@@ -135,7 +136,12 @@ describe('levels', () => {
         const rows = treeOf(extension('backups'), devices);
 
         // Then - nothing for All machines; the Mac mini's own value says it is its alone
-        expect(rows[0]).toMatchObject({ level: 'all', name: 'All machines', set: false, value: 'Not set' });
+        expect(rows[0]).toMatchObject({
+            level: 'all',
+            name: 'All machines',
+            set: false,
+            value: 'Not set',
+        });
         expect(rows[1]).toMatchObject({
             depth: 1,
             level: 'device:mac-mini',
@@ -175,8 +181,8 @@ describe('levels', () => {
 
         // Then - nothing resolves, nothing is drawn as a level
         expect(treeOf(extension('network'), devices)).toStrictEqual([]);
-        expect(linux === undefined ? 'none' : (resolvedAt(extension('network'), linux) ?? 'none')).toBe(
-            'none',
-        );
+        expect(
+            linux === undefined ? 'none' : (resolvedAt(extension('network'), linux) ?? 'none'),
+        ).toBe('none');
     });
 });

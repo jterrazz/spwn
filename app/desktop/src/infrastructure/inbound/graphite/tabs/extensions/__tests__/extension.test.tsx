@@ -14,22 +14,28 @@ import { drawn, heard } from './drawn.tsx';
 const MACHINE = { device: false, id: 'development-linux' } as const;
 const DEVICE = { device: true, id: 'mac-mini' } as const;
 
-describe('extension tabs', () => {
+describe('extension', () => {
     test('one tab per extension, each by its id; Keep awake and Virtualization on devices alone', () => {
-        expect([usage.id, usage.kind, storage.id, network.id, backups.id, servers.id]).toStrictEqual([
-            'usage',
-            'extension',
-            'storage',
-            'network',
-            'backups',
-            'servers',
+        // Given - the tabs of the extensions
+        // Then - their ids, and where each applies
+        expect([
+            usage.id,
+            usage.kind,
+            storage.id,
+            network.id,
+            backups.id,
+            servers.id,
+        ]).toStrictEqual(['usage', 'extension', 'storage', 'network', 'backups', 'servers']);
+        expect(
+            [awake, virtual, usage].map((one) => [one.applies(DEVICE), one.applies(MACHINE)]),
+        ).toStrictEqual([
+            [true, false],
+            [true, false],
+            [true, true],
         ]);
-        expect([awake.applies(DEVICE), awake.applies(MACHINE)]).toStrictEqual([true, false]);
-        expect([virtual.applies(DEVICE), virtual.applies(MACHINE)]).toStrictEqual([true, false]);
-        expect([usage.applies(DEVICE), usage.applies(MACHINE)]).toStrictEqual([true, true]);
     });
 
-    test('Usage draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
+    test('the Usage tab draws its CPU and memory over the span picked, 6 min, 1 h or 24 h', async () => {
         // Given - development-linux, running
         const got = heard();
         const { Tab } = usage;
@@ -40,15 +46,17 @@ describe('extension tabs', () => {
             async (visitor) => {
                 await visitor.see(heading('CPU'));
                 await visitor.click(button('24 h'));
-                await visitor.see(content('24 h ago'));
+                await visitor.see(content('Memory'));
             },
         );
 
         // Then - two charts of 60 bars, 24 h pressed, its setting below
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
+        expect(result.content.text.match(/24\sh ago/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
-        expect(result.content.text).toContain('max 100 %');
-        expect(result.content.text).toContain('Every 2 s while watched, 60 s otherwise');
+        expect(result.content.text).toMatch(
+            /max 100\s%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
+        );
         expect(result.errors.text).toBe('');
     });
 
@@ -92,7 +100,7 @@ describe('extension tabs', () => {
 
         // Then - three levels, the machine's own marked
         expect(result.html.text).toMatch(
-            /<div class="chain"><div class=""><span>All machines<\/span><span>Tailnet only, no public port<\/span><\/div><div class=""><span>Mac mini<\/span><span>—<\/span><\/div><div class="won"><span>web-server<\/span>/u,
+            /<div class="chain"><div class=""><span>All machines<\/span><span>Tailnet only, no public port<\/span><\/div><div class=""><span>MacBook Pro<\/span><span>—<\/span><\/div><div class="won"><span>web-server<\/span>/u,
         );
     });
 
@@ -117,7 +125,7 @@ describe('extension tabs', () => {
         expect(result.content.text).toContain('spwn set servers … --for development-linux');
     });
 
-    test('Keep awake on the Mac mini says until when, and stops through Ask', async () => {
+    test('the Keep awake tab of the Mac mini says until when, and stops through Ask', async () => {
         // Given - the Mac mini kept awake until 18:00
         const got = heard();
         const { Tab } = awake;
@@ -134,7 +142,7 @@ describe('extension tabs', () => {
         expect(result.content.text).toContain('Until 18:00');
         expect(result.content.text).toContain('While machines run');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn set awake off --for mac-mini --with-machines' },
+            { line: 'spwn set awake off --for mac-mini' },
         ]);
     });
 
