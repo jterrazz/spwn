@@ -1,12 +1,17 @@
 import { ENGINE_ACTS, PAST } from '../../../../application/fleet/commands.ts';
 import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
-import type { Call, Image, Operation } from '../../../../application/fleet/model.ts';
+import type {
+    Call,
+    Image,
+    MachineMachinefile,
+    Operation,
+} from '../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { nextEngine } from '../engine.ts';
 import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
-import { once } from '../watched.ts';
+import { heardOnce, once } from '../watched.ts';
 import type { Link, Word } from '../watched.ts';
 import { answered, askedOnce, heardAt, unreadOf } from './asked.ts';
 import { devicesFollowed } from './devices.ts';
@@ -17,57 +22,116 @@ import {
     needsOf,
     operationOf,
     permissionsOf,
+    planOf,
 } from './documents.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
+import { wiredOf } from './wired.ts';
+import type { Asking } from './wired.ts';
 
 // value: the name of the app the engine's sentences are said in.
 const APP = 'Spwn';
 
-const text = (call: Call, key: string): string => {
-    const value = call.inputs[key];
-    return typeof value === 'string' ? value : (value ?? []).join(',');
-};
+// value: the digest of the plan last served to the window for each machine, which an apply on it is handed.
+type Seen = Map<string, string>;
 
-// value: the engine inputs of one asking of an act, and the target it is made on: a stop of several machines is one
-// value: asking per machine; every other input is carried as the engine names it, a list joined by commas.
-function askings(
-    call: Call,
-): readonly { readonly input: Readonly<Record<string, string>>; readonly target: string }[] {
-    if (call.name === 'machines.stop') {
-        const { names } = call.inputs;
-        return (typeof names === 'string' ? [names] : (names ?? [])).map((name) => ({
-            input: { name },
-            target: name,
-        }));
+// invariant: a contract that names what it destroys takes that name typed, and the yes when the owner typed none, which
+// the engine then refuses; every other contract takes the yes, whichever way the owner gave his word.
+const wordOf = (answer: Answer, asking: Asking): Word => ({
+    ...(asking.word === 'typed' && answer.kind === 'typed'
+        ? { typed: answer.name }
+        : { confirmed: true as const }),
+    ...(asking.target === '' ? {} : { target: asking.target }),
+});
+
+// invariant: an apply is handed the digest of the plan the window read of that machine and drew, so only that plan
+// runs; with no plan read here it is never asked, since the engine would then run a plan nobody saw.
+function inputOf(asking: Asking, seen: Seen): Asking['input'] | undefined {
+    if (asking.call !== 'machinefile.apply') {
+        return asking.input;
     }
-    const input = Object.fromEntries(Object.keys(call.inputs).map((key) => [key, text(call, key)]));
-    const key = ['name', 'machine', 'device', 'on'].find((one) => text(call, one) !== '');
-    return [{ input, target: key === undefined ? '' : text(call, key) }];
+    const digest = seen.get(asking.target);
+    return digest === undefined ? undefined : { ...asking.input, seen: digest };
 }
 
-const wordOf = (answer: Answer, target: string): Word =>
-    answer.kind === 'yes'
-        ? { confirmed: true, ...(target === '' ? {} : { target }) }
-        : { ...(target === '' ? {} : { target }), typed: answer.name };
-
-// invariant: an act whose call no engine has is never asked; every other is asked once per target with the owner's
-// word, and what it became is the engine's: done, said in the window's words, or refused in the engine's sentence.
-async function run(link: Link, call: Call, answer: Answer): Promise<Ran> {
-    if (!ENGINE_ACTS.has(call.name)) {
+// invariant: an act no contract of the engine carries, in the form the window gave it, is never asked; every other
+// is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
+// words, or refused in the engine's sentence.
+async function run(link: Link, seen: Seen, call: Call, answer: Answer): Promise<Ran> {
+    const askings = wiredOf(call);
+    if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
         return { kind: 'refused', said: 'not built yet' };
     }
     const done: string[] = [];
-    for (const { input, target } of askings(call)) {
-        const told = await once(link.transport, call.name, input, wordOf(answer, target));
+    for (const asking of askings) {
+        const input = inputOf(asking, seen);
+        if (input === undefined) {
+            return {
+                kind: 'refused',
+                said: `the plan of ${asking.target} was not read here: open its Machinefile tab, then apply`,
+            };
+        }
+        const told = await once(link.transport, asking.call, input, wordOf(answer, asking));
         if (told.kind !== 'answer') {
             return {
                 kind: 'refused',
                 said: told.kind === 'failure' ? told.failure.when : unreadOf(told, 'an answer'),
             };
         }
-        done.push(`${PAST[call.name] ?? 'Done:'} ${target}`.trim());
+        if (asking.call === 'machinefile.apply') {
+            seen.delete(asking.target);
+        }
+        done.push(`${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
     }
     return { kind: 'done', said: done.join('; ') };
+}
+
+// invariant: a machine's Machinefile is read once per subscription, never in a loop: machinefile.list first, then, for
+// a file the machine follows and the engine did not refuse, the plan an apply would run, served beside it; the digest
+// of that plan is kept for the apply only while this read serves it.
+function machinefileFollowed(link: Link, seen: Seen, machine: string): Follow<MachineMachinefile> {
+    return (heard) => {
+        let planned = (): void => undefined;
+        seen.delete(machine);
+        heard({ kind: 'waiting' });
+        const listed = heardOnce(
+            link.transport,
+            { call: 'machinefile.list', input: { machine }, word: {} },
+            (told) => {
+                const value =
+                    told.kind === 'answer' ? machinefileOf(machine, told.answer) : undefined;
+                if (value === undefined) {
+                    heard({ kind: 'unread', said: unreadOf(told, 'a Machinefile') });
+                    return;
+                }
+                heard({ at: heardAt(link), kept: false, kind: 'read', value });
+                if (value.refused !== undefined) {
+                    return;
+                }
+                planned = heardOnce(
+                    link.transport,
+                    { call: 'machinefile.plan', input: { machine }, word: {} },
+                    (answered) => {
+                        const plan =
+                            answered.kind === 'answer' ? planOf(answered.answer) : undefined;
+                        if (plan === undefined) {
+                            return;
+                        }
+                        seen.set(machine, plan.digest);
+                        heard({
+                            at: heardAt(link),
+                            kept: false,
+                            kind: 'read',
+                            value: { ...value, plan },
+                        });
+                    },
+                );
+            },
+        );
+        return () => {
+            listed();
+            planned();
+        };
+    };
 }
 
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
@@ -117,12 +181,14 @@ function imagesFollowed(link: Link): Follow<readonly Image[]> {
 }
 
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
-// machines and the operations are followed, needs.list and machinefile.list are asked once per subscription and
-// never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
+// machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
+// subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
+    const seen: Seen = new Map();
     return {
-        built: (call) => ENGINE_ACTS.has(call),
+        built: (name: string, call?: Call) =>
+            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: devicesFollowed(link),
         engine: (heard) =>
@@ -144,13 +210,7 @@ export function engineFleet(link: Link): Fleet {
         journal: answered(link, UNSERVED),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: (machine) =>
-            askedOnce(link, {
-                call: 'machinefile.list',
-                input: { machine },
-                read: (answer) => machinefileOf(machine, answer),
-                what: 'a Machinefile',
-            }),
+        machinefile: (machine) => machinefileFollowed(link, seen, machine),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: operationsFollowed(link),
         permissions: askedOnce(link, {
@@ -159,7 +219,7 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         rules: answered(link, UNSERVED),
-        run: async (call, answer) => await run(link, call, answer),
+        run: async (call, answer) => await run(link, seen, call, answer),
         source: 'engine',
         usage: () => answered(link, UNSERVED),
         usual: () => UNSERVED,

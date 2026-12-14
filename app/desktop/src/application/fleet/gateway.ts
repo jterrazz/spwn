@@ -33,7 +33,7 @@ export type Ran =
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
 // value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations).
 export type Fleet = {
-    readonly built: (call: string) => boolean;
+    readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
     readonly engine: Follow<EngineLine>;
