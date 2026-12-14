@@ -107,6 +107,27 @@ describe('fleet', () => {
 
     test.each([
         [
+            { inputs: { bare: 'yes', for: DEV, name: 'awake', value: 'off' }, name: 'settings.set' },
+            `awake set on ${DEV}`,
+        ],
+        [
+            { inputs: { for: DEV, name: 'network' }, name: 'settings.unset' },
+            `network removed for ${DEV}`,
+        ],
+    ] as const)('%o done says the setting and its place: %s', async (call, said) => {
+        // Given - an engine whose fleet was told
+        const { engine, fleet } = told();
+
+        // When - the setting act is run with the yes, and the engine answers
+        const ran = fleet.run(call, { kind: 'yes' });
+        engine.of(call.name)[0]?.tell(line({ answer: {} }));
+
+        // Then - the live line names the setting, never the machine alone
+        await expect(ran).resolves.toStrictEqual({ kind: 'done', said });
+    });
+
+    test.each([
+        [
             { inputs: { name: DEV }, name: 'machines.start' },
             ['machines.start', {}, { confirmed: true, target: DEV }],
         ],
