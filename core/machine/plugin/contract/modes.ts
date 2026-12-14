@@ -50,6 +50,13 @@ export const versionAlias = new Mode({
     when: 'a Machinefile pins a version a manager of exact versions would read as an alias, a name it resolves to a version of its own choosing',
 });
 
+export const climbsOnHost = new Mode({
+    code: 'plugins.climbs-on-host',
+    repair: 'install it in a machine of the fleet, or by another way its plugin names under `from:`',
+    type: refused,
+    when: 'a cask shipped as an installer package would have Homebrew reach root by itself on This Mac, an admin command the plan neither names nor authorizes once',
+});
+
 export const managerForbidden = new Mode({
     code: 'plugins.manager-forbidden',
     repair: 'name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file',

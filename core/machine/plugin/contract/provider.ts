@@ -18,10 +18,11 @@ export type Runs = {
 
 // value: how a manager is asked, as the user, whether it holds exactly one package of a name: the words it runs,
 // given the options that say which lists it reads, and how its answer reads as the version it holds that very name
-// at, or none.
+// at, or none; and, for a manager that may reach root by itself, whether that answer says the package would (`climbs`).
 export type Asking = {
     readonly asks: (name: string, options: readonly string[]) => readonly string[];
     readonly holds: (name: string, output: string) => string;
+    readonly climbs?: ((output: string) => boolean) | undefined;
 };
 
 // value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the

@@ -131,8 +131,11 @@ export function archived(dev: Machine, ...names: readonly string[]): void {
 }
 
 // value: what Homebrew answers of a cask asked by a name: the token and the full token it holds it under.
-export function cask(token: string, full = token): string {
-    return `{"formulae":[],"casks":[{"token":"${token}","full_token":"${full}","tap":"homebrew/cask","version":"2.0"}]}\n`;
+export function cask(token: string, full = token, shipped = false): string {
+    const artifacts = shipped
+        ? `,"artifacts":[{"pkg":["${token}.pkg"]},{"uninstall":[{"pkgutil":"${token}"}]}]`
+        : '';
+    return `{"formulae":[],"casks":[{"token":"${token}","full_token":"${full}","tap":"homebrew/cask","version":"2.0"${artifacts}}]}\n`;
 }
 
 export type Bench = {

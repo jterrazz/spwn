@@ -7,13 +7,16 @@ import { miseAnswers, misePlaced, pkgAnswers } from './mise.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
-// version, as apt and Homebrew print it.
+// version, as apt and Homebrew print it; a cask whose token ends in `-installer` is shipped as an installer package.
 const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     [
         /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u,
         (name) => `Package: ${name}\nVersion: 1.0\n`,
     ],
-    [/^brew info --cask --json=v2 (?<name>\S+)$/u, (name) => cask(name)],
+    [
+        /^brew info --cask --json=v2 (?<name>\S+)$/u,
+        (name) => cask(name, name, name.endsWith('-installer')),
+    ],
     [
         /^brew info --formula --json=v2 (?<name>\S+)$/u,
         (name) =>

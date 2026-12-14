@@ -10,6 +10,7 @@ import {
     updateInput,
 } from './inputs.ts';
 import {
+    climbsOnHost,
     cycle,
     escalates,
     heldForbidden,
@@ -64,6 +65,7 @@ const acting = [
     heldForbidden,
     noSystem,
     noUser,
+    climbsOnHost,
     silent,
     recordUnreadable,
     recordUnwritten,
@@ -114,6 +116,7 @@ const planning = [
     heldForbidden,
     noSystem,
     noUser,
+    climbsOnHost,
     silent,
     recordUnreadable,
     sourceChanged,
