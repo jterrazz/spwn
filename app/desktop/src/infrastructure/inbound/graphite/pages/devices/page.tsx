@@ -15,7 +15,7 @@ import sheet from './devices.css?inline';
 
 const NONE = <span className="none">—</span>;
 
-const PAIR: Call = { inputs: {}, name: 'devices.pair' };
+const PAIR: Call = { inputs: {}, name: 'devices.link' };
 
 function hardwareOf(device: Device): string | undefined {
     const [model, cpus, memory] = [

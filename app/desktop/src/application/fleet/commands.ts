@@ -3,20 +3,25 @@ import type { Call } from './model.ts';
 // value: the command line a confirmation ends with, or why its button is drawn closed.
 export type Command = { readonly line: string } | { readonly waits: 'not built yet' };
 
-// value: the acts of UI-SPEC whose call the engine of this tree has today (the contracts of core/, read at
-// value: dd73927dc1): every other act is drawn closed on the engine source. The process may still refuse one of these
-// value: until lot UI-13 lets the window ask it.
+// value: whether a source carries a call: by its name, and by the form its inputs give it, since a source may carry
+// value: an act for one machine and not for a level above it.
+export type Built = (name: string, call: Call) => boolean;
+
+// value: the acts the graphite window forms that the engine of this tree has a call for AND the process of the desktop
+// value: lets through (native/src/next.rs, acts.generated.rs), in a form the call's contract carries; every other act
+// value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
 export const ENGINE_ACTS: ReadonlySet<string> = new Set([
+    'accounts.sign-in',
     'devices.forget',
     'images.update',
     'machinefile.apply',
     'machinefile.follow',
-    'machines.create',
     'machines.delete',
     'machines.restart',
     'machines.start',
     'machines.stop',
     'needs.fix',
+    'operations.cancel',
     'settings.set',
     'settings.unset',
 ]);
@@ -41,43 +46,64 @@ const option = (call: Call, key: string, flag = key): string => {
     return value === '' ? '' : ` --${flag} ${shell(value)}`;
 };
 
-const level = (call: Call): string =>
-    ` --for ${one(call, 'for')}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
+// value: where a setting is set: on one machine, on a device and its machines, or on every machine.
+const place = (call: Call): string =>
+    one(call, 'for') === 'all'
+        ? ' --all-machines'
+        : ` --on ${one(call, 'for')}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
 
-// value: each act's words, as UI-SPEC's confirmations print them (demo v9, src/js/main.js `A`); the grammar of the
-// value: target command line (cli-target G2, `spwn machines stop`) differs, an open question this table alone answers.
+// value: one line per target, each a whole command, joined as a shell runs them in turn.
+const each = (lines: readonly string[]): string => lines.join(' && spwn ');
+
+function applying(call: Call): string {
+    const file = one(call, 'machinefile');
+    const words = `machinefile apply${file === '' ? '' : ` ${file}`}`;
+    const picks = `${option(call, 'only')}${option(call, 'keep')}${option(call, 'remove')}`;
+    const machines = many(call.inputs.machines);
+    return machines.length === 0
+        ? `${words}${picks}`
+        : each(machines.map((machine) => `${words} --on ${machine}${picks}`));
+}
+
+function creating(call: Call): string {
+    const from = `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
+    const names = many(call.inputs.names ?? call.inputs.name);
+    return names.length === 0
+        ? `machines create${from}`
+        : each(names.map((name) => `machines create ${name}${from}`));
+}
+
+// value: each act's words, as the target command line writes them (cli-target COMMANDS.md, G2: noun, then verb; G6:
+// value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
+// value: UI-SPEC's confirmations print (demo v9, src/js/main.js `A`): COMMANDS.md names none for it, and it is drawn
+// value: closed on the engine source.
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
     'checks.run': (call) => `check ${one(call, 'machine')}${option(call, 'only')}`,
-    'devices.forget': (call) => `devices unlink ${one(call, 'device')}`,
+    'devices.forget': (call) => `devices forget ${one(call, 'device')}`,
     'devices.link': (call) => `devices link ${one(call, 'code')}`,
     'devices.reach': (call) => `devices reach ${one(call, 'device')}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
-    'machinefile.apply': (call) => {
-        const machines = many(call.inputs.machines);
-        const file = one(call, 'machinefile');
-        const target = file === '' ? '' : ` --machinefile ${file}`;
-        return `apply${machines.length > 0 ? ` ${machines.join(' ')}` : ''}${target}${option(call, 'only')}${option(call, 'keep')}${option(call, 'remove')}`;
-    },
+    'machinefile.apply': applying,
     'machinefile.follow': (call) =>
-        `machinefile set ${one(call, 'machine')} ${one(call, 'machinefile')}`,
+        `machinefile follow ${one(call, 'machinefile')} --on ${one(call, 'machine')}`,
     'machines.backup': (call) => `backup ${one(call, 'name')}`,
-    'machines.create': (call) =>
-        `spawn ${one(call, 'machinefile')}${option(call, 'name')}${option(call, 'on')}${Number(one(call, 'count')) > 1 ? ` --count ${one(call, 'count')}` : ''}`,
-    'machines.delete': (call) => `delete ${one(call, 'name')}`,
+    'machines.create': creating,
+    'machines.delete': (call) => `machines delete ${one(call, 'name')}`,
     'machines.keep': (call) => `keep ${one(call, 'name')}`,
     'machines.rebuild': (call) => `rebuild ${one(call, 'name')}`,
-    'machines.restart': (call) => `restart ${one(call, 'name')}`,
-    'machines.start': (call) => `start ${one(call, 'name')}`,
-    'machines.stop': (call) => `stop ${many(call.inputs.names).join(' ')}`,
+    'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
+    'machines.start': (call) => `machines start ${one(call, 'name')}`,
+    'machines.stop': (call) =>
+        each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
+    'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
     'rules.disable': (call) => `rules disable ${one(call, 'rule')}`,
     'rules.enable': (call) => `rules enable ${one(call, 'rule')}`,
     'settings.set': (call) =>
-        `set ${one(call, 'name')} ${one(call, 'bare') === 'yes' ? one(call, 'value') : quoted(one(call, 'value'))}${level(call)}`,
-    'settings.unset': (call) => `unset ${one(call, 'name')} --for ${one(call, 'for')}`,
-    'storage.free': (call) =>
-        `storage free ${one(call, 'device')}${option(call, 'image')}${one(call, 'leftovers') === 'yes' ? ' --leftovers' : ''}`,
+        `settings set ${one(call, 'name')} ${one(call, 'bare') === 'yes' ? one(call, 'value') : quoted(one(call, 'value'))}${place(call)}`,
+    'settings.unset': (call) => `settings unset ${one(call, 'name')}${place(call)}`,
+    'storage.free': (call) => `storage free --on ${one(call, 'device')}`,
     'upkeep.set': (call) => `upkeep --at ${one(call, 'at')}`,
 };
 
@@ -91,11 +117,19 @@ function grammar(call: Call): string {
     return `${call.name.split('.').join(' ')}${inputs}`;
 }
 
-// invariant: the line of an act is formed here alone, from its call; a call the source does not carry has no line,
-// and its button is drawn closed.
-export function commandOf(call: Call, built: (name: string) => boolean): Command {
-    if (!built(call.name)) {
+// value: the id of the need a call meets, when a need read on this Mac carries it: the engine then runs the call
+// value: the need holds, asked by that id (`needs.fix`).
+export const needOf = (call: Call): string => one(call, 'need');
+
+// invariant: the line of an act is formed here alone, from its call; a call the source does not carry, or not in the
+// form its inputs give it, has no line, and its button is drawn closed. A call that meets a need read on this Mac is
+// the line that fixes that need.
+export function commandOf(call: Call, built: Built): Command {
+    if (!built(call.name, call)) {
         return { waits: 'not built yet' };
+    }
+    if (needOf(call) !== '') {
+        return { line: `spwn needs fix ${needOf(call)}` };
     }
     const words = WORDS[call.name];
     return { line: `spwn ${words === undefined ? grammar(call) : words(call)}` };
@@ -121,6 +155,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Signed in',
     'checks.run': 'Checked',
     'devices.forget': 'Unlinked',
+    'devices.link': 'Paired',
     'devices.reach': 'Still no answer from',
     'images.update': 'Updated the system image on',
     'machinefile.apply': 'Applied its Machinefile to',
@@ -132,5 +167,8 @@ export const PAST: Readonly<Record<string, string>> = {
     'machines.restart': 'Restarted',
     'machines.start': 'Started',
     'machines.stop': 'Stopped',
+    'operations.cancel': 'Cancelled',
+    'settings.set': 'Set',
+    'settings.unset': 'Removed',
     'storage.free': 'Freed space on',
 };

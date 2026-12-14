@@ -1,5 +1,5 @@
-import { applied, stopped } from './applied.ts';
-import type { Command } from './commands.ts';
+import { applied, followersOf, stopped } from './applied.ts';
+import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
 import { deleted, rebuilt, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
@@ -16,8 +16,14 @@ export type Act = Said & { readonly call: Call; readonly command: Command };
 // value: cancelled. The shell provides one that announces; the overlays provide the sheet.
 export type Ask = (act: Act) => Promise<Answer | undefined>;
 
-const levelName = (view: View, level: string): string =>
-    level === 'all' ? 'All machines' : deviceName(view, level);
+// value: a level as its confirmation names it: every machine, a machine by its own name, or a device by its name.
+function levelName(view: View, level: string): string {
+    if (level === 'all') {
+        return 'All machines';
+    }
+    const { device, machine } = placed(view, level);
+    return machine?.name ?? device?.name ?? level;
+}
 
 function checked(call: Call, view: View): Said {
     const [machine, only] = [text(call, 'machine'), text(call, 'only')];
@@ -153,6 +159,16 @@ function freed(call: Call, view: View): Said {
     );
 }
 
+// value: a free of what a machine's tools rebuild, the one a need read on this Mac carries: no image, no disk left.
+function emptied(call: Call, view: View): Said {
+    const machine = text(call, 'device');
+    return plain(machine, {
+        body: 'Its caches are emptied; its tools rebuild them at their next run. Nothing of yours is lost.',
+        title: `Free space on ${levelName(view, machine)}?`,
+        verb: 'Free space',
+    });
+}
+
 function ruled(call: Call, view: View, on: boolean): Said {
     const sentence = view.rules?.rules[Number(text(call, 'rule')) - 1]?.sentence ?? '';
     const verb = on ? 'Turn on' : 'Turn off';
@@ -174,6 +190,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
     'checks.run': checked,
     'devices.forget': (call, view) => unlinked(view, text(call, 'device')),
+    'devices.link': () => simple('', ['Add a device?', 'Add a device', '']),
     'devices.reach': (call, view) =>
         simple(text(call, 'device'), [
             `Try to reach ${deviceName(view, text(call, 'device'))} now?`,
@@ -208,7 +225,10 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'rules.enable': (call, view) => ruled(call, view, true),
     'settings.set': set,
     'settings.unset': unset,
-    'storage.free': freed,
+    'storage.free': (call, view) =>
+        text(call, 'image') === '' && text(call, 'leftovers') !== 'yes'
+            ? emptied(call, view)
+            : freed(call, view),
     'upkeep.set': (call) =>
         simple('upkeep', [
             `Run Nightly upkeep at ${text(call, 'at')}?`,
@@ -236,16 +256,27 @@ function named(call: Call): Said {
     return simple(target, [titleOf(word, key, target), word, '']);
 }
 
+// value: the call a line is formed from: an apply of a Machinefile of the Library names the machines that follow it,
+// value: read in the fleet, so its line says where it runs.
+function lined(call: Call, view: View): Call {
+    const file = text(call, 'machinefile');
+    if (call.name !== 'machinefile.apply' || file === '' || call.inputs.machines !== undefined) {
+        return call;
+    }
+    return { inputs: { ...call.inputs, machines: followersOf(view, file) }, name: call.name };
+}
+
 // invariant: every act is said from its call and the fleet last read, how long it usually takes only as the source
-// says it, and its command line is formed by commandOf alone; a call the source does not carry keeps its words and
-// draws its button closed.
-export function actOf(call: Call, view: View, built: (name: string) => boolean): Act {
+// says it, and its command line is formed by commandOf alone; a call the source does not carry, or not in the form it
+// is given, keeps its words and draws its button closed. A call that meets a need read on this Mac is said in the
+// words of the act it is, and its line is the one that fixes that need.
+export function actOf(call: Call, view: View, built: Built): Act {
     const said = SAID[call.name]?.(call, view) ?? named(call);
     const usual = view.usual === undefined ? undefined : servedOf(view.usual(call));
     return {
         ...said,
         ...(usual === undefined ? {} : { usual }),
         call,
-        command: commandOf(call, built),
+        command: commandOf(lined(call, view), (name) => built(name, call)),
     };
 }

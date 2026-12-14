@@ -183,7 +183,14 @@ export function setCall(extension: string, level: string, value: string): Call {
 }
 
 export function unsetCall(extension: string, level: string): Call {
-    return { inputs: { for: forOf(level), name: extension }, name: 'settings.unset' };
+    return {
+        inputs: {
+            for: forOf(level),
+            name: extension,
+            ...(level.startsWith(DEVICE) ? { with: 'machines' } : {}),
+        },
+        name: 'settings.unset',
+    };
 }
 
 function allRow(levels: Levels): TreeRow {

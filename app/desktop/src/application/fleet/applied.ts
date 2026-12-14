@@ -97,12 +97,17 @@ function onFollowers(view: View, followers: readonly string[]): Partial<Said> & 
         : { body: `${first} on ${names}. Nothing else changes.` };
 }
 
-function followed(view: View, file: string): Said {
+// value: the machines and devices that follow a Machinefile of the Library, named by its file.
+export function followersOf(view: View, file: string): readonly string[] {
     const entry = view.library.find((one) => servedOf(one.file)?.replace(/^@spwn\//u, '') === file);
-    const followers = view.devices
+    return view.devices
         .flatMap((device) => [device, ...(servedOf(device.machines) ?? [])])
         .filter((one) => entry !== undefined && servedOf(one.machinefile) === entry.id)
         .map(({ id }) => id);
+}
+
+function followed(view: View, file: string): Said {
+    const followers = followersOf(view, file);
     const many = plural(followers.length, 'machine');
     const { body, ...more } = onFollowers(view, followers);
     return plain(
@@ -121,12 +126,38 @@ function several(view: View, machines: readonly string[]): Said {
             verb: `Apply to ${machines.length}`,
         },
         {
-            consequences: machines.map((one) => line(one, driftOf(view, one).length)),
+            consequences: machines.map((one) =>
+                line(
+                    one,
+                    view.machinefiles?.[one]?.plan?.steps.length ?? driftOf(view, one).length,
+                ),
+            ),
         },
     );
 }
 
+// invariant: an apply whose plan the engine read says that plan and nothing else: each step in the engine's words, in
+// its order, so what the owner confirms is what the digest handed to the apply names.
+function planned(target: string, steps: readonly string[]): Said {
+    return plain(
+        target,
+        {
+            body:
+                steps.length > 0
+                    ? 'Spwn runs these steps, and nothing else.'
+                    : 'Its plan holds no step: nothing changes.',
+            title: `Apply its Machinefile to ${target}?`,
+            verb: steps.length > 0 ? `Apply ${plural(steps.length, 'step')}` : 'Apply',
+        },
+        { consequences: steps.map((step) => ({ text: step })) },
+    );
+}
+
 function single(view: View, target: string, only: readonly string[]): Said {
+    const plan = view.machinefiles?.[target]?.plan;
+    if (plan !== undefined && only.length === 0) {
+        return planned(target, plan.steps);
+    }
     const all = driftOf(view, target);
     const chosen =
         only.length > 0 ? all.filter((program) => only.includes(program.name.toLowerCase())) : all;
