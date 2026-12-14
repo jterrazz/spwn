@@ -8,17 +8,34 @@ export type Part = readonly [name: string, reference: string, built: string];
 export type Decided = readonly [part: string, reason: string];
 
 /**
+ * The keys of ADR-023 asked of the confirmation a state opens: the name of its verb, the name to type when the act is
+ * dangerous, and the selector found on the page once the act was carried out.
+ */
+export type Keys = { readonly done: string; readonly typed?: string; readonly verb: string };
+
+/**
+ * The words a layer may show, counted as the v9 proof counts them: inside `inside`, what `skip` names left out, at most
+ * `most`.
+ */
+export type Counted = { readonly inside: string; readonly most: number; readonly skip?: string };
+
+/**
  * A state of the new window measured against the demo: the lot that owns it, its id, the address of the built page
  * after `graphite.html` (`#/overview`), the demo's hash route (`/overview`), the widths it is drawn at, the parts
- * measured, the buttons pressed once it is drawn, the differences decided, the most words its page may show, and
- * `built` when its reference is recorded from the built page itself rather than from the demo.
+ * measured, the controls pressed once it is drawn (a button, a menu item or an option, by name), the differences
+ * decided, the most words its page may show, `built` when its reference is recorded from the built page itself rather
+ * than from the demo, the layer drawn beside the frame that it measures (`over`), the words that layer may show, and the
+ * keys its confirmation keeps.
  */
 export type State = {
     readonly budget?: number;
+    readonly counted?: Counted;
     readonly decided: readonly Decided[];
     readonly demo: string;
     readonly id: string;
+    readonly keys?: Keys;
     readonly lot: string;
+    readonly over?: string;
     readonly parts: readonly Part[];
     readonly press?: readonly string[];
     readonly route: string;

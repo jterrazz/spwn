@@ -77,9 +77,18 @@ async function settled(page: Page): Promise<void> {
     await page.waitForTimeout(SETTLES);
 }
 
-async function pressed(page: Page, state: State): Promise<void> {
+// invariant: a press names a control by its accessible name: a button, a menu's item or a listed option, the first
+// invariant: drawn, so that a state may open a ⋯ menu or the palette and pick one of its rows.
+/** The controls a state names pressed in turn on a drawn page, then settled. */
+export async function pressed(page: Page, state: State): Promise<void> {
     for (const name of state.press ?? []) {
-        await page.getByRole('button', { exact: true, name }).first().click();
+        const named = { exact: true, name };
+        await page
+            .getByRole('button', named)
+            .or(page.getByRole('menuitem', named))
+            .or(page.getByRole('option', named))
+            .first()
+            .click();
     }
     if ((state.press ?? []).length > 0) {
         await page.waitForTimeout(SETTLES);
@@ -108,19 +117,28 @@ function hundredth(value: number): number {
     return Math.round(value * 100) / 100;
 }
 
+// invariant: every place is read from the frame's corner, and the frame's size is the row `size`. A state that names a
+// invariant: layer drawn beside the frame (`over`, the demo's `#ovl` or `#pal`) reads its parts in the whole document
+// invariant: and says that layer's words alone; any other state reads its parts and its words inside the frame.
 /** What the frame of a page measures, each part read by the reference's selector or the built page's. */
 export async function measured(
     page: Page,
     parts: readonly Part[],
     side: 'built' | 'reference',
+    over?: string,
 ): Promise<Measured> {
     const raw = await page.evaluate(
-        ({ at, frame, most, wanted }) => {
+        ({ at, frame, layer, most, wanted }) => {
             const win = document.querySelector<HTMLElement>(frame) ?? document.body;
             const origin = win.getBoundingClientRect();
+            const within: ParentNode = layer === '' ? win : document;
+            const said: Node =
+                layer === ''
+                    ? win
+                    : (document.querySelector(layer) ?? document.createElement('div'));
             const flat: Record<string, number> = {};
             for (const part of wanted) {
-                const drawn = [...win.querySelectorAll(part[at] ?? '')].slice(0, most);
+                const drawn = [...within.querySelectorAll(part[at] ?? '')].slice(0, most);
                 for (const [place, element] of drawn.entries()) {
                     const box = element.getBoundingClientRect();
                     const name = `${part[0] ?? ''}${String(place + 1).padStart(2, '0')}`;
@@ -131,7 +149,7 @@ export async function measured(
                 }
             }
             const texts: string[] = [];
-            const walker = document.createTreeWalker(win, NodeFilter.SHOW_TEXT);
+            const walker = document.createTreeWalker(said, NodeFilter.SHOW_TEXT);
             for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
                 texts.push(node.textContent ?? '');
             }
@@ -144,6 +162,7 @@ export async function measured(
         {
             at: side === 'reference' ? 1 : 2,
             frame: FRAME,
+            layer: over ?? '',
             most: MOST,
             wanted: parts.map((part) => [...part]),
         },
