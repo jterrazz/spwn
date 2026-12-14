@@ -5,7 +5,8 @@ import { FRAME } from './state.ts';
 // value: the page column, which the word budgets and the overflow are read on.
 const PAGE = '.pg';
 
-// value: a page that is not built yet says so with this mark, and the checks read nothing on it.
+// value: a route with no page says so with this mark, the shell's alone, and the checks read nothing on it. A closed
+// value: act (`data-closed`) and an unmeasured switch (`data-unmeasured`) are parts of built pages, which are checked.
 export const UNBUILT = '[data-unbuilt]';
 
 // value: the grids whose rows may not hold one card alone, and the cards they hold (the v9 proof's).
