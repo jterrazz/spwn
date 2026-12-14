@@ -86,8 +86,7 @@ function Bar({
                 }))}
             />
             <span className="mono t3">
-                {deviceName(view, device)} {takes ? '−' : '+'}
-                {gb(change.size)}
+                {`${deviceName(view, device)} ${takes ? '−' : '+'}${gb(change.size)}`}
             </span>
         </div>
     );

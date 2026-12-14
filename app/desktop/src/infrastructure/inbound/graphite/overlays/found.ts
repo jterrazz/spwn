@@ -102,12 +102,7 @@ function needDoing(need: Need): Doing | undefined {
     if (resolution.kind === 'act') {
         return { call: resolution.call, kind: 'act' };
     }
-    if (resolution.kind === 'go') {
-        return { kind: 'go', route: resolution.route };
-    }
-    return need.machine === undefined
-        ? undefined
-        : { kind: 'go', route: `machine/${need.machine}/overview` };
+    return resolution.kind === 'go' ? { kind: 'go', route: resolution.route } : undefined;
 }
 
 function needSaid(need: Need): string | undefined {
@@ -118,14 +113,24 @@ function needSaid(need: Need): string | undefined {
     return resolution.kind === 'go' ? resolution.verb : undefined;
 }
 
-function neededRows(needs: readonly Need[]): readonly Found[] {
+function subjectOf(view: View, id: string | undefined): string {
+    if (id === undefined) {
+        return '';
+    }
+    const { device, machine } = placed(view, id);
+    return `${machine?.name ?? device?.name ?? id}: `;
+}
+
+// invariant: a need is listed when the window can meet it, by an act or a page; one met in a place outside Spwn (a
+// invariant: system update) is not. Its subject is the name of its machine or device.
+function neededRows(view: View, needs: readonly Need[]): readonly Found[] {
     return needs.flatMap((need): Found[] => {
         const doing = needDoing(need);
         if (doing === undefined) {
             return [];
         }
         const said = needSaid(need);
-        const subject = need.machine === undefined ? '' : `${need.machine}: `;
+        const subject = subjectOf(view, need.machine);
         return [
             {
                 doing,
@@ -186,7 +191,7 @@ export function foundIn(
 ): readonly Found[] {
     const words = query.toLowerCase().trim();
     if (words === '') {
-        return [...neededRows(needs), ...hereRows(view, here), ...pageRows()].slice(0, ROWS);
+        return [...neededRows(view, needs), ...hereRows(view, here), ...pageRows()].slice(0, ROWS);
     }
     const typed = words.split(/\s+/u);
     return [...pageRows(), ...machineRows(view), ...actRows(view)]

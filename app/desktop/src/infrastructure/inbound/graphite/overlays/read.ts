@@ -8,6 +8,7 @@ import type {
     Leftover,
     LibraryEntry,
     Machine,
+    MachineMachinefile,
     Need,
     Operation,
     Rules,
@@ -45,12 +46,21 @@ type Heard = {
     readonly images: Read<readonly Image[]>;
     readonly leftovers: Read<Served<readonly Leftover[]>>;
     readonly library: Read<readonly LibraryEntry[]>;
+    readonly machinefile?: Read<MachineMachinefile>;
     readonly needs: Read<readonly Need[]>;
     readonly operations: Read<readonly Operation[]>;
     readonly rules: Read<Served<Rules>>;
 };
 
-// invariant: a read not answered yet adds nothing to the View, so an act is said from what is known and no more.
+function machinefilesOf(read: Read<MachineMachinefile> | undefined): Partial<View> {
+    const machinefile = read === undefined ? undefined : valueOf(read);
+    return machinefile === undefined
+        ? {}
+        : { machinefiles: { [machinefile.machine]: machinefile } };
+}
+
+// invariant: a read not answered yet adds nothing to the View, so an act is said from what is known and no more. The
+// invariant: Machinefile read is the open machine's, filed under the machine it names.
 export function aroundOf(heard: Heard, now: number, usual: View['usual']): Around {
     const [extensions, images, leftovers, rules] = [
         valueOf(heard.extensions),
@@ -66,6 +76,7 @@ export function aroundOf(heard: Heard, now: number, usual: View['usual']): Aroun
         ...(extensions === undefined ? {} : { extensions }),
         ...(images === undefined ? {} : { images }),
         ...(leftovers === undefined ? {} : { leftovers }),
+        ...machinefilesOf(heard.machinefile),
         ...(rules === undefined ? {} : { rules }),
         ...(usual === undefined ? {} : { usual }),
     };
@@ -76,7 +87,15 @@ export function aroundOf(heard: Heard, now: number, usual: View['usual']): Aroun
     };
 }
 
-export function useAround(fleet: Fleet, clock: () => number): Around {
+// value: a read that never answers, for when no machine is open.
+const UNREAD: Follow<MachineMachinefile> = () => () => undefined;
+
+export function useAround(fleet: Fleet, clock: () => number, open?: string): Around {
+    const opened = useMemo(
+        () => (open === undefined ? UNREAD : fleet.machinefile(open)),
+        [fleet, open],
+    );
+    const machinefile = useFollowed(opened);
     const devices = useFollowed(fleet.devices);
     const extensions = useFollowed(fleet.extensions);
     const images = useFollowed(fleet.images);
@@ -88,11 +107,33 @@ export function useAround(fleet: Fleet, clock: () => number): Around {
     return useMemo(
         () =>
             aroundOf(
-                { devices, extensions, images, leftovers, library, needs, operations, rules },
+                {
+                    devices,
+                    extensions,
+                    images,
+                    leftovers,
+                    library,
+                    machinefile,
+                    needs,
+                    operations,
+                    rules,
+                },
                 clock(),
                 fleet.usual,
             ),
-        [devices, extensions, images, leftovers, library, needs, operations, rules, clock, fleet],
+        [
+            devices,
+            extensions,
+            images,
+            leftovers,
+            library,
+            machinefile,
+            needs,
+            operations,
+            rules,
+            clock,
+            fleet,
+        ],
     );
 }
 

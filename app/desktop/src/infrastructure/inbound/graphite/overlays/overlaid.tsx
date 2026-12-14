@@ -56,6 +56,21 @@ function here(): string | undefined {
     return route.page === 'machine' ? route.machine : undefined;
 }
 
+// value: the machine whose page is open, followed as the address moves.
+function useHere(): string | undefined {
+    const [open, setOpen] = useState(here);
+    useEffect(() => {
+        const moved = (): void => {
+            setOpen(here());
+        };
+        globalThis.addEventListener('hashchange', moved);
+        return () => {
+            globalThis.removeEventListener('hashchange', moved);
+        };
+    }, []);
+    return open;
+}
+
 function useLatest(around: Around): RefObject<Around> {
     const latest = useRef(around);
     latest.current = around;
@@ -164,9 +179,10 @@ type Drawn = {
 };
 
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
-// invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it.
+// invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
+// invariant: and its style follows the shell's, so that `.over.top` wins over the top bar's `.top` as in the demo.
 export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactElement {
-    const around = useAround(fleet, clock);
+    const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
     const layering = useLayering();
     const [toasts, toast] = useToasts();
@@ -194,7 +210,6 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
     };
     return (
         <Opened.Provider value={overlays}>
-            <style>{sheet}</style>
             <Composed
                 ask={acting.ask}
                 clock={clock}
@@ -204,6 +219,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
                 tabs={tabs}
             />
             {children}
+            <style>{sheet}</style>
             <div id="ovl" ref={ovl}>
                 {layer === null ? null : <Layered around={layered} layer={layer} />}
                 {menued === null ? null : (
