@@ -24,11 +24,24 @@ const PARTS: readonly Part[] = [
     ['phone', '.tbl.fleet td.pm .pmt', '.tbl.fleet td.pm .pmt'],
 ];
 
-// value: the checks give a route one budget at both widths, the smallest its states name: Machines carries its phone's,
-// value: 90, the budget UI-SPEC gives it at 390; at 1440 it holds 60 (the lot's proof).
+// value: the words Machines may show: 60 at 1440 and 90 on a phone (UI-SPEC, accepted 2026-12-13).
+const BUDGET = { 390: 90, 1440: 60 } as const;
+
+// value: a device's Machines tab draws its machines as the page draws a card: the same table, under the tab bar.
+const TAB_PARTS: readonly Part[] = [
+    ['section', '.in .sx', '.in .sx'],
+    ['spawn', '.in .sx .btn', '.in .sx .btn'],
+    ...PARTS.filter(
+        ([name]) =>
+            !['title', 'head', 'spawn', 'filters', 'search', 'choice', 'clear', 'card'].includes(
+                name,
+            ),
+    ),
+];
+
 export const STATES: readonly State[] = [
     {
-        budget: 90,
+        budget: BUDGET,
         decided: [],
         demo: '/machines',
         id: 'all',
@@ -38,7 +51,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        budget: 90,
+        budget: BUDGET,
         decided: [],
         demo: '/machines?checks=fail',
         id: 'failing',
@@ -48,7 +61,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        budget: 90,
+        budget: BUDGET,
         decided: [],
         demo: '/machines?host=mac-mini',
         id: 'device',

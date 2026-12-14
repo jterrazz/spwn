@@ -137,7 +137,10 @@ describe('harness', () => {
     ] as const)('the page at "%s" fails the checks %j', async (route, expected) => {
         // Given - the self-test page breaking one rule on purpose
         const { errors, page } = await drawn(route);
-        const failures = await failing(page, { budget: self().budget, errors });
+        const failures = await failing(page, {
+            budget: budgetAt(self().budget ?? 0, 1440),
+            errors,
+        });
         await page.context().close();
 
         // Then - the check of that rule, and that one alone, fails
