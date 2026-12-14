@@ -90,6 +90,7 @@ commands:
       refuses:
           - ports.not-a-port
           - ports.unknown-route
+          - ports.bad-url
           - ports.unreadable
     - call: ports.undeclare
       on: machine
