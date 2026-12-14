@@ -1,7 +1,6 @@
-import type { Action, PageRead, Tone } from '@spwn/core/extension/display';
+import type { Action, PageRead, Question, Tone } from '@spwn/core/extension/display';
 
-import type { Fleet, Ran } from '../application/fleet/gateway.ts';
-import type { Acted, Confirmed, Engine } from '../application/gateway/engine.ts';
+import type { Fleet } from '../application/fleet/gateway.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import { AROUND } from '../application/navigation/state.ts';
 import type {
@@ -13,6 +12,8 @@ import { checked } from '../infrastructure/outbound/around/checked.ts';
 import { NETWORK, PANE, paning, trying } from '../infrastructure/outbound/around/granted.ts';
 import { NAMING } from '../infrastructure/outbound/around/guide.ts';
 import { LOGIN, turning } from '../infrastructure/outbound/around/login.ts';
+import { askedOf, made, remedyOf } from './confirmed.ts';
+import type { Framed } from './confirmed.ts';
 import { firstOpened } from './launch.ts';
 import type { Launch } from './launch.ts';
 
@@ -37,9 +38,6 @@ const NOTIFICATIONS = 'Notifications';
 
 // value: what a finished Guide leaves in what the app keeps between two launches, so the next one is no first launch.
 const WALKED = { guide: 'walked' } as const;
-
-// value: what a press says where the step it belongs to offers it no more.
-const CLOSED = 'This step offers that no more: it reads macOS again.';
 
 function walkOf(read: PageRead) {
     const block = read.state === 'read' ? read.document.blocks[0] : undefined;
@@ -112,6 +110,7 @@ function walkedFrom(
     read: Read,
     mac: Shell['mac'],
     hypervisor: Walked['hypervisor'],
+    question: (call: string) => Question | undefined,
 ): undefined | Walked {
     const { login, machines, name, network, notifications } = read;
     if (
@@ -122,10 +121,17 @@ function walkedFrom(
     ) {
         return undefined;
     }
+    const asked = askedOf(remedyOf(machines?.actions), question);
     const setup =
         machines === undefined
             ? {}
-            : { machines: { made: stated(machines)[0] === 'ok', said: stated(machines) } };
+            : {
+                  machines: {
+                      made: stated(machines)[0] === 'ok',
+                      said: stated(machines),
+                      ...(asked === undefined ? {} : { asks: asked }),
+                  },
+              };
     return {
         ...(hypervisor === undefined ? {} : { hypervisor }),
         ...permitted(login, network, notifications),
@@ -133,12 +139,6 @@ function walkedFrom(
         ...setup,
         name: name.field?.text ?? '',
     };
-}
-
-function ranOf(acted: Acted): Ran {
-    return acted.state === 'done'
-        ? { kind: 'done', said: acted.says }
-        : { kind: 'refused', said: acted.why };
 }
 
 function parsed(text: string | undefined): Record<string, unknown> {
@@ -150,29 +150,8 @@ function parsed(text: string | undefined): Record<string, unknown> {
     }
 }
 
-type Framed = Pick<Engine, 'act' | 'navigate' | 'read'>;
-
 // value: the steps the Guide last read, held for the acts that are the buttons those steps hand.
 type Held = { read: Read };
-
-// invariant: an act of the Guide is the call a step of the desktop's own makes, handed to the frame as it is; a
-// invariant: press whose step offers it no more is refused, and nothing is asked.
-async function made(
-    engine: Framed,
-    action: Action | undefined,
-    confirmed: Confirmed,
-): Promise<Ran> {
-    if (action?.kind !== 'call') {
-        return { kind: 'refused', said: CLOSED };
-    }
-    const acted = await engine.act({
-        arguments: action.arguments ?? {},
-        call: action.call,
-        confirmed,
-        ...(action.target === undefined ? {} : { target: action.target }),
-    });
-    return ranOf(acted);
-}
 
 // value: the call that saves the name typed, as the name step of the desktop's own makes it.
 function naming(typed: string): Action {
@@ -190,6 +169,7 @@ type Reached = {
     readonly engine: Framed;
     readonly fleet: Pick<Fleet, 'hypervisor'>;
     readonly held: Held;
+    readonly question: (call: string) => Question | undefined;
     readonly shell: Pick<Shell, 'mac'>;
 };
 
@@ -197,11 +177,11 @@ type Reached = {
 // invariant: account up for machines is learnt from it alone: that step is read while the walk lists it, and
 // invariant: forgotten once it does not.
 function following(reached: Reached, heard: (walked: Walked) => void): () => void {
-    const { engine, fleet, held, shell } = reached;
+    const { engine, fleet, held, question, shell } = reached;
     let hypervisor: Walked['hypervisor'];
     let machines: (() => void) | undefined;
     const tell = (): void => {
-        const walked = walkedFrom(held.read, shell.mac, hypervisor);
+        const walked = walkedFrom(held.read, shell.mac, hypervisor, question);
         if (walked !== undefined) {
             heard(walked);
         }
@@ -257,31 +237,28 @@ function following(reached: Reached, heard: (walked: Walked) => void): () => voi
  * The Guide of the new window, over the `engine` framed by the desktop's own pages (`launch.ts`, `chosen`): what it
  * reads is their steps, with the check of the device the `shell` read and the hypervisor the `fleet` reads; each act
  * of a step is the call that step makes, which the frame answers through the shell or hands the engine, the setup of
- * the account with the owner's yes, which its step is. Finished, it is kept by the shell beside what the app keeps.
+ * the account only with the owner's answer to the `question` its declaration asks (`questionsOf`). Finished, it is
+ * kept by the shell beside what the app keeps.
  */
 export function guiding(
     engine: Framed,
     shell: Pick<Shell, 'app' | 'keep' | 'kept' | 'mac'>,
     fleet: Pick<Fleet, 'hypervisor'>,
+    question: (call: string) => Question | undefined,
 ): Guiding {
     const held: Held = { read: {} };
-    const none: Confirmed = { kind: 'none' };
     return {
         app: shell.app,
         finish: () => {
             const before = parsed(shell.kept());
             shell.keep(JSON.stringify({ ...before, ...WALKED }));
         },
-        follow: (heard) => following({ engine, fleet, held, shell }, heard),
-        login: async (on) =>
-            await made(engine, turning(on, on ? 'Turn on' : 'Turn off', 'plain'), none),
-        name: async (typed) => await made(engine, naming(typed), none),
-        notify: async () => await made(engine, asks(held.read.notifications, NOTIFICATIONS), none),
-        own: async () => {
-            const remedy = held.read.machines?.actions.find((action) => action.kind === 'call');
-            return await made(engine, remedy, { kind: 'yes' });
-        },
-        pane: async () => await made(engine, paning('primary'), none),
-        reach: async () => await made(engine, trying('Check', 'primary'), none),
+        follow: (heard) => following({ engine, fleet, held, question, shell }, heard),
+        login: async (on) => await made(engine, turning(on, on ? 'Turn on' : 'Turn off', 'plain')),
+        name: async (typed) => await made(engine, naming(typed)),
+        notify: async () => await made(engine, asks(held.read.notifications, NOTIFICATIONS)),
+        own: async (answer) => await made(engine, remedyOf(held.read.machines?.actions), answer),
+        pane: async () => await made(engine, paning('primary')),
+        reach: async () => await made(engine, trying('Check', 'primary')),
     };
 }

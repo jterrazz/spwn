@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { working } from '../../../../../../application/gateway/work.ts';
 import { Guide } from '../guide.tsx';
 import type { Guiding } from '../guiding.ts';
-import { ALLOWED, FIRST, REFUSED, staged } from './walked.ts';
+import { ALLOWED, FIRST, REFUSED, staged, UNOWNED } from './walked.ts';
 
 const flat = (text: string): string => text.replaceAll(/\s+/gu, ' ');
 
@@ -140,25 +140,40 @@ describe('guide', () => {
         expect(result.html.text).toContain('aria-disabled="true"');
     });
 
-    test('the step that sets the account up asks once, then goes on', async () => {
-        // Given - an engine that asks this account to be set up for machines
-        const asked = {
-            ...FIRST,
-            machines: { made: false, said: ['warn', 'Not set up'] },
-        } as const;
-        const { calls, guiding } = staged(asked, {
-            after: { own: { machines: { made: true, said: ['ok', 'Set up'] } } },
-        });
+    test('the step that sets the account up asks the yes, then sets it up once, then goes on', async () => {
+        // Given - an engine that asks this account to be set up for machines, with the owner's yes
+        const { calls, guiding } = staged(
+            { ...FIRST, machines: UNOWNED },
+            { after: { 'own yes': { machines: { made: true, said: ['ok', 'Set up'] } } } },
+        );
+        let pressed: readonly string[] = [];
         const result = await component.render(drawn(guiding, 3), async (visitor) => {
             await visitor.see(heading('Run machines on this Mac?'));
             await visitor.click(button('Set up'));
-            await visitor.see(content('Set up'));
+            await visitor.see(content('Run machines in this account?'));
+            pressed = [...calls];
+            await visitor.click(button('Set up'));
             await visitor.see(button('Continue'));
         });
 
-        // Then - five steps, and the setup asked once
-        expect(calls).toStrictEqual(['own']);
+        // Then - five steps, nothing made by the first press, and the setup made once, on the yes
+        expect(pressed).toStrictEqual([]);
+        expect(calls).toStrictEqual(['own yes']);
         expect(result.html.text).toContain('aria-label="Step 4 of 5"');
+    });
+
+    test('the question of the setup left by Cancel makes nothing, and draws the step again', async () => {
+        // Given - an engine that asks this account to be set up for machines, with the owner's yes
+        const { calls, guiding } = staged({ ...FIRST, machines: UNOWNED });
+        await component.render(drawn(guiding, 3), async (visitor) => {
+            await visitor.click(button('Set up'));
+            await visitor.see(content('Run machines in this account?'));
+            await visitor.click(button('Cancel'));
+            await visitor.see(button('Skip'));
+        });
+
+        // Then - the setup was never asked
+        expect(calls).toStrictEqual([]);
     });
 
     test('the ghost wakes at Ready, and Open Spwn finishes the Guide, which is drawn no more', async () => {

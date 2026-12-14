@@ -4,6 +4,7 @@ import type { Fleet } from '../../../src/application/fleet/gateway.ts';
 import type { Engine, Space } from '../../../src/application/gateway/engine.ts';
 import type { Granting, Reached, Shell } from '../../../src/application/gateway/shell.ts';
 import { guiding } from '../../../src/composition/guide.ts';
+import { questions } from '../../../src/composition/questions.generated.ts';
 import type { Guiding } from '../../../src/infrastructure/inbound/graphite/pages/guide/guiding.ts';
 import { framed } from '../../../src/infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../../../src/infrastructure/outbound/around/framed.ts';
@@ -131,7 +132,7 @@ export async function guided(
         () => () => undefined,
         permittedBy(asked),
     );
-    const staged = guiding(engine, shell, fleet);
+    const staged = guiding(engine, shell, fleet, (call) => questions[call]);
     if (asked.has('ln')) {
         await staged.reach();
     }

@@ -146,7 +146,7 @@ function Sheet({ close, guiding, walked, walking }: Sheeted): ReactElement {
                 <Question head={head} heading={heading} />
                 <Middle {...stepped} />
                 <Answered drawn={drawn} step={step} />
-                <Foot {...stepped} back={at > 0 ? back : undefined} />
+                <Foot {...stepped} back={at > 0 ? back : undefined} key={step} />
             </div>
         </section>
     );

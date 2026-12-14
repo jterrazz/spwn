@@ -1,9 +1,11 @@
 import { Button } from '@spwn/components/graphite';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { named } from '../../../../../application/gateway/shell.ts';
 import { Arrowed } from './drawn.tsx';
 import type { Stepped } from './drawn.tsx';
+import type { Asked } from './guiding.ts';
 
 // invariant: Local Network offers the one press its state calls for: the try before any, System Settings once macOS
 // invariant: refused, and the way on once it let the app through.
@@ -68,8 +70,96 @@ function Opening({ drawn, finish }: Stepped): ReactElement {
     );
 }
 
-function Acts(stepped: Stepped): ReactNode {
-    const { drawn, guiding, next, save, step } = stepped;
+function Typed({
+    type,
+    typed,
+    yes,
+}: {
+    readonly type: (typed: string) => void;
+    readonly typed: string;
+    readonly yes: () => void;
+}): ReactElement {
+    return (
+        <input
+            aria-label="Type the name to confirm"
+            autoComplete="off"
+            onChange={(event) => {
+                type(event.target.value);
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    yes();
+                }
+            }}
+            spellCheck={false}
+            value={typed}
+        />
+    );
+}
+
+// invariant: the setup of the account runs only on the owner's word (ADR-023): its press draws the question its
+// invariant: declaration asks, Cancel or Escape leaves it and makes nothing, and its verb answers the yes, or the name
+// invariant: typed where a name is asked, kept closed until one is.
+function Asking({
+    asks,
+    cancel,
+    stepped,
+}: {
+    readonly asks: Asked;
+    readonly cancel: () => void;
+    readonly stepped: Stepped;
+}): ReactElement {
+    const { drawn, guiding } = stepped;
+    const [typed, type] = useState('');
+    const [title, said] = [useId(), useId()];
+    const first = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        first.current?.querySelector<HTMLElement>('input, .btn.pri')?.focus();
+    }, []);
+    const ready = !drawn.busy && (asks.kind === 'yes' || typed !== '');
+    const yes = (): void => {
+        if (ready) {
+            drawn.press(
+                async () =>
+                    await guiding.own(
+                        asks.kind === 'yes' ? { kind: 'yes' } : { kind: 'typed', name: typed },
+                    ),
+            );
+        }
+    };
+    return (
+        <div
+            aria-describedby={said}
+            aria-labelledby={title}
+            className="gd-ask"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    cancel();
+                }
+            }}
+            ref={first}
+            role="alertdialog"
+        >
+            <div className="gd-ask-q">
+                <b id={title}>{asks.title}</b>
+                <p id={said}>{[asks.detail, asks.loses].filter((one) => one !== '').join(' ')}</p>
+                {asks.kind === 'name' ? <Typed type={type} typed={typed} yes={yes} /> : null}
+            </div>
+            <div className="gd-ft">
+                <span className="sp" />
+                <Button press={cancel} weight="quiet">
+                    Cancel
+                </Button>
+                <Button disabled={!ready} press={yes} weight="primary">
+                    {asks.verb}
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+function Acts(stepped: Stepped & { readonly ask: () => void }): ReactNode {
+    const { ask, drawn, guiding, next, save, step } = stepped;
     const { busy, press, walked } = drawn;
     if (step === 'reach') {
         return <Reaching {...stepped} />;
@@ -82,7 +172,11 @@ function Acts(stepped: Stepped): ReactNode {
             <Button
                 disabled={busy}
                 press={() => {
-                    press(guiding.own);
+                    if (walked.machines?.asks === undefined) {
+                        press(async () => await guiding.own());
+                    } else {
+                        ask();
+                    }
                 }}
                 weight="primary"
             >
@@ -97,9 +191,25 @@ function Acts(stepped: Stepped): ReactNode {
     );
 }
 
-/** The foot of a step: Back as text past the first, Skip before the last, and the one press the step calls for. */
+/**
+ * The foot of a step: Back as text past the first, Skip before the last, and the one press the step calls for; in its
+ * place, the question an act asks once it is pressed, until it is answered or left.
+ */
 export function Foot(stepped: Stepped & { readonly back: (() => void) | undefined }): ReactElement {
-    const { back, next, step } = stepped;
+    const { back, drawn, next, step } = stepped;
+    const [asking, setAsking] = useState(false);
+    const { machines } = drawn.walked;
+    if (asking && step === 'machines' && machines?.made === false && machines.asks !== undefined) {
+        return (
+            <Asking
+                asks={machines.asks}
+                cancel={() => {
+                    setAsking(false);
+                }}
+                stepped={stepped}
+            />
+        );
+    }
     return (
         <div className="gd-ft">
             {back === undefined ? null : (
@@ -113,7 +223,12 @@ export function Foot(stepped: Stepped & { readonly back: (() => void) | undefine
                     Skip
                 </Button>
             )}
-            <Acts {...stepped} />
+            <Acts
+                {...stepped}
+                ask={() => {
+                    setAsking(true);
+                }}
+            />
         </div>
     );
 }

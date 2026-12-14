@@ -9,6 +9,7 @@ import type { Walked } from '../../infrastructure/inbound/graphite/pages/guide/g
 import { EVERY } from '../../infrastructure/outbound/engine/watched.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
+import { questionsOf } from '../compose.ts';
 import { guidedAt, guiding } from '../guide.ts';
 import { chosen, launched } from '../launch.ts';
 
@@ -125,7 +126,7 @@ function launchedOn(on: Stood) {
         transport: on.transport,
         work,
     });
-    const guide = guiding(engine, on.shell, FLEET);
+    const guide = guiding(engine, on.shell, FLEET, questionsOf('Spwn'));
     const read: { last?: Walked } = {};
     const stop = guide.follow((walked) => {
         read.last = walked;
@@ -252,15 +253,46 @@ describe('guide', () => {
         await work.settled();
         const before = read.last?.machines;
 
-        // When - the step sets the account up, and the tree is read again
-        await guide.own();
+        // When - the step sets the account up with the owner's yes, and the tree is read again
+        await guide.own({ kind: 'yes' });
         await clock.advance(EVERY);
         await work.settled();
         stop();
 
-        // Then - the engine was asked with the yes, and the step is made
-        expect(before).toStrictEqual({ made: false, said: ['warn', 'Not set up'] });
+        // Then - the step said the question the remedy asks, the engine was asked with the yes, and the step is made
+        expect(before).toStrictEqual({
+            asks: {
+                detail: 'Spwn runs machines of its own, on its own tart, in this account. Only one account of a Mac should say yes.',
+                kind: 'yes',
+                loses: 'Nothing: the file it makes stays until you remove it.',
+                title: 'Run machines in this account?',
+                verb: 'Set up',
+            },
+            made: false,
+            said: ['warn', 'Not set up'],
+        });
         expect(on.asked).toStrictEqual([['setup.own', {}, { confirmed: true }]]);
         expect(read.last?.machines).toStrictEqual({ made: true, said: ['ok', 'Set up'] });
+    });
+
+    test('the setup of the account is not made without the yes its remedy asks', async () => {
+        // Given - a release whose engine hands the remedy for an account not set up
+        const on = stood('allowed', true);
+        const { guide, stop, work } = launchedOn(on);
+        await work.settled();
+
+        // When - the setup is pressed with no answer, then with a name where a yes is asked
+        const alone = await guide.own();
+        const typed = await guide.own({ kind: 'typed', name: 'Studio' });
+        await work.settled();
+        stop();
+
+        // Then - both are refused, and the engine was never asked
+        expect(alone).toStrictEqual({
+            kind: 'refused',
+            said: 'Nothing was done: this asks your word first.',
+        });
+        expect(typed.kind).toBe('refused');
+        expect(on.asked).toStrictEqual([]);
     });
 });
