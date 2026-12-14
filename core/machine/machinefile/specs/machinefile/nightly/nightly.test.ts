@@ -44,6 +44,28 @@ const consenting = defineKey({
     },
 });
 
+// value: a key of the proof whose plan only says what it leaves undone, as the key `plugins` tells of an MCP server
+// skipped for its account, and the carries it was handed, counted.
+function noting(): { readonly key: ReturnType<typeof defineKey>; readonly carried: () => number } {
+    let carried = 0;
+    const key = defineKey({
+        name: 'noting',
+        wanted: wire.text(),
+        items: (wanted: string) => [wanted],
+        prepare: async (_context, _machine, wanted) =>
+            await Promise.resolve({
+                carry: async () => {
+                    carried += 1;
+                    return await Promise.resolve([[], undefined] as const);
+                },
+                notices: wanted === undefined ? [] : [`${wanted} is left, and why`],
+                removes: [],
+                steps: [],
+            }),
+    });
+    return { carried: () => carried, key };
+}
+
 // value: a time with no offset is this computer's own, as the hour of a nightly update is.
 function at(local: string): Date {
     return new Date(local);
@@ -230,6 +252,38 @@ describe('nightly', () => {
             ]);
         },
     );
+
+    test('a plan of notices alone is a machine that matches its file: the plan shows the notices and no step, and the night carries nothing', async () => {
+        // Given - a machine that follows a file whose key only says what it leaves, with an hour
+        const project = await projectOf({ Machinefile: 'noting: hi\n' });
+        const noted = noting();
+        const part = compose(project.files, [noted.key], undefined);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--nightly',
+            '03:00',
+        );
+
+        // When - the plan is read, then the night comes
+        const [, planned] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
+
+        // Then - no step and the notice in the plan; the night ran and carried nothing, and refused nothing
+        const read: unknown = JSON.parse(planned);
+        expect([
+            typeof read === 'object' && read !== null ? Reflect.get(read, 'steps') : undefined,
+            typeof read === 'object' && read !== null ? Reflect.get(read, 'notices') : undefined,
+            ran,
+            refused,
+            noted.carried(),
+        ]).toStrictEqual([[], [{ key: 'noting', says: 'hi is left, and why' }], [], '', 0]);
+    });
 
     test('testANightWithAnAdminStepRunsNothing: nobody is there to give the rights', async () => {
         // Given - a machine that follows a file with an admin step, with an hour

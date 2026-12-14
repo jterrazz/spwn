@@ -23,6 +23,7 @@ export type Policies = {
     readonly deny: readonly string[];
     readonly pins: ReadonlyMap<string, { readonly via?: string; readonly version?: string }>;
     readonly files?: () => Promise<readonly string[]>;
+    readonly accounts?: readonly string[];
 };
 
 function policyOf(name: string, policies: Policies | undefined): Policy {

@@ -39,9 +39,10 @@ function heldWord(shape: Shape): string {
 }
 
 function holds(field: Field): string {
-    const listed = field.shape.form === 'list' && field.shape.of !== null;
+    const listed =
+        (field.shape.form === 'list' || field.shape.form === 'map') && field.shape.of !== null;
     const inner = listed && field.shape.of !== null ? field.shape.of : field.shape;
-    let said = `${listed ? 'list of ' : ''}${heldWord(inner)}`;
+    let said = `${listed ? `${field.shape.form} of ` : ''}${heldWord(inner)}`;
     for (const limit of [...field.shape.limits, ...(listed ? inner.limits : [])]) {
         if (!said.includes(limit.says)) {
             said += `, ${limit.says}`;

@@ -1,0 +1,59 @@
+kind: plugin
+summary: "HyperFrames, HeyGen's open-source video editor for agents: HTML, CSS and seekable animations rendered frame by frame in a headless Chrome into a deterministic MP4, with its own skills, pinned to the release they ship in."
+provides:
+    - hyperframes
+requires:
+    - '@spwn/node'
+    - '@spwn/ffmpeg'
+    - '@spwn/fonts'
+    - '@spwn/jq'
+app:
+    version: '0.10.41'
+    from:
+        mise: 'npm:hyperframes'
+        bun: hyperframes
+skills:
+    - name: hyperframes
+      summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-cli
+      summary: 'Drive the hyperframes command: init, check, preview, render, doctor.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-cli
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-registry
+      summary: 'Add the blocks and components of the HyperFrames catalogue to a composition.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-registry
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: media-use
+      summary: 'Work with the media of a video: footage, audio, captions and stills.'
+      repo: heygen-com/hyperframes
+      path: skills/media-use
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: remotion-to-hyperframes
+      summary: 'Port a Remotion video to HyperFrames.'
+      repo: heygen-com/hyperframes
+      path: skills/remotion-to-hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+checks:
+    - name: hyperframes-doctor
+      summary: 'HyperFrames finds everything a render needs: its Node, FFmpeg and FFprobe, its Chrome, a font, and 2 GB free for its frames.'
+      values: [ok, failing]
+      read:
+          run: 'PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"; hyperframes doctor --json | jq -r "if .ok then \"ok\" else \"failing\" end"'
+      fix: 'Run `hyperframes doctor` and install what its failing row names.'
+    - name: hyperframes-renders
+      summary: 'A blank composition renders to an MP4 that FFprobe can read.'
+      values: [ok, failing]
+      read:
+          run: |
+              PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"
+              tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+              hyperframes init "$tmp/check" --non-interactive --skip-skills >/dev/null 2>&1 &&
+                (cd "$tmp/check" && hyperframes render --output out.mp4 >/dev/null 2>&1) &&
+                ffprobe -v error -show_entries format=duration -of csv=p=0 "$tmp/check/out.mp4" >/dev/null 2>&1 &&
+                echo ok || echo failing
+      fix: 'Run `hyperframes doctor`; then render the sample by hand and read what it prints.'

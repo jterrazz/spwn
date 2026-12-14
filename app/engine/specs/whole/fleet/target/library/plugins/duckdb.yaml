@@ -1,0 +1,15 @@
+kind: plugin
+summary: 'DuckDB, the analytical database that runs inside the process and reads CSV, Parquet and Postgres in place.'
+provides:
+    - duckdb
+app:
+    from:
+        mise: duckdb
+        brew: duckdb
+checks:
+    - name: duckdb-answers
+      summary: 'DuckDB answers a query.'
+      values: [ok, failing]
+      read:
+          run: '[ "$(duckdb -noheader -list -c "select 42" 2>/dev/null)" = 42 ] && echo ok || echo failing'
+      fix: 'Apply the Machinefile again: it installs DuckDB.'
