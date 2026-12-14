@@ -155,18 +155,18 @@ function Table({
 
 // invariant: nothing is paired unconfirmed: the pairing is asked through the Ask port, and only an answer runs it.
 function useAdd(devices: readonly Device[], operations: readonly Operation[]): () => void {
-    const { clock, fleet } = useFleet();
+    const { begin, clock, fleet } = useFleet();
     const announce = useAnnounce();
     const ask = useAsk();
     return () => {
         const act = actOf(PAIR, { devices, library: [], now: clock(), operations }, fleet.built);
-        void (async (): Promise<void> => {
+        begin(async () => {
             const answer = await ask(act);
             if (answer !== undefined) {
                 const ran = await fleet.run(PAIR, answer);
                 announce(ran.said);
             }
-        })();
+        });
     };
 }
 

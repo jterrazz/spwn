@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Shell } from '../../../../../application/gateway/shell.ts';
+import type { Begin } from '../../../../../application/gateway/work.ts';
 
 // value: the switches of the Spwn section, in the order the page draws them; the first is the one the app's login item
 // value: answers, the others are the app's own.
@@ -19,7 +20,11 @@ export type Switches = {
 // invariant: where a process holds the login item, Open at login says what macOS holds of it, read once and again after
 // invariant: each press, and a refusal is said in the process's words with the switch left where it was; the other
 // invariant: switches, and the login without a process, are held by the page alone.
-export function useSwitches(shell: Shell | undefined, say: (said: string) => void): Switches {
+export function useSwitches(
+    shell: Shell | undefined,
+    say: (said: string) => void,
+    begin: Begin,
+): Switches {
     const [on, setOn] = useState<readonly boolean[]>(
         SWITCHES.map((_, at) => at !== 0 || shell?.login === undefined),
     );
@@ -32,16 +37,16 @@ export function useSwitches(shell: Shell | undefined, say: (said: string) => voi
         }
         let live = true;
         const read = shell.permissions;
-        void (async (): Promise<void> => {
+        begin(async () => {
             const granted = await read();
             if (live && granted !== undefined) {
                 set(0, granted.login === 'granted');
             }
-        })();
+        });
         return () => {
             live = false;
         };
-    }, [shell, set]);
+    }, [begin, shell, set]);
     const flip = useCallback(
         (at: number): void => {
             const next = on[at] !== true;
@@ -50,16 +55,16 @@ export function useSwitches(shell: Shell | undefined, say: (said: string) => voi
                 set(at, next);
                 return;
             }
-            void (async (): Promise<void> => {
+            begin(async () => {
                 const switched = await login(next);
                 if (switched.state === 'refused') {
                     say(switched.why);
                 } else {
                     set(0, switched.login === 'granted');
                 }
-            })();
+            });
         },
-        [on, say, set, shell],
+        [begin, on, say, set, shell],
     );
     return { flip, on };
 }

@@ -3,10 +3,12 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 
-// value: what a page reads and asks through: the fleet, the clock it says "N min ago" from, and the shell of the app
-// value: when a process holds one.
+// value: what a page reads and asks through: the fleet, the clock it says "N min ago" from, the work it begins where no
+// value: code can await a press, and the shell of the app when a process holds one.
 export type Fleeted = {
+    readonly begin: Begin;
     readonly clock: () => number;
     readonly fleet: Fleet;
     readonly shell?: Shell;

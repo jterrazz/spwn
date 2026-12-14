@@ -120,10 +120,10 @@ function Version({ app }: { readonly app: string }): ReactElement {
 }
 
 function Page(): ReactElement {
-    const { shell } = useFleet();
+    const { begin, shell } = useFleet();
     const announce = useAnnounce();
     const app = shell?.app ?? 'Spwn';
-    const switches = useSwitches(shell, announce);
+    const switches = useSwitches(shell, announce, begin);
     return (
         <>
             <style href="graphite-settings" precedence="medium">
