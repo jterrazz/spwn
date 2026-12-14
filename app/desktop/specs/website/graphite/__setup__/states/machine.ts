@@ -30,14 +30,7 @@ const WORDS: Decided = [
     "the Overview adds Its history (UI-SPEC §3 'A machine', Overview: three lines and All in Journal; demo v9 draws none, so the reference holds no history and the part `history` is built only); the Last backup widget says a dash for its time and size, which no fleet read serves (UI-2 merge note: lastBackup is not a read)",
 ];
 
-// value: the Graphite Tabs (lot UI-1, ui/components tabs.tsx) place the underline once, when the open tab changes: on a
-// value: first draw that is before the Geist face has loaded, so the line keeps the width of the fallback face's tab
-// value: (61 px for Overview, against 57 px once the face is in). The tab itself measures the same as the demo's.
-const UNDERLINE: Decided = [
-    'underline',
-    "the Graphite Tabs (UI-1's tabs.tsx) place the underline only when the open tab changes, which on a first draw is before the Geist face has loaded: the line keeps the fallback face's width (61 px for Overview, the demo's 57 px). Every tab measures as the demo's; the fix is ui/components' to re-place the line once the fonts are ready",
-];
-
+// value: decided on the one machine whose journal holds lines: a machine with none draws no history, as the demo.
 const HISTORY: Decided = [
     'history',
     "Its history is UI-SPEC §3's and demo v9 draws none on the Overview: it sits below the widget grid, so no other part moves",
@@ -45,7 +38,7 @@ const HISTORY: Decided = [
 
 export const STATES: readonly State[] = [
     {
-        decided: [WORDS, HISTORY, UNDERLINE],
+        decided: [WORDS, HISTORY],
         demo: '/machine/development-linux/overview',
         id: 'linux',
         lot: 'machine',
@@ -54,7 +47,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        decided: [WORDS, HISTORY, UNDERLINE],
+        decided: [WORDS],
         demo: '/machine/mac-mini/overview',
         id: 'device',
         lot: 'machine',
@@ -63,7 +56,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        decided: [WORDS, HISTORY, UNDERLINE],
+        decided: [WORDS],
         demo: '/machine/mac-mini-old/overview',
         id: 'unreachable',
         lot: 'machine',

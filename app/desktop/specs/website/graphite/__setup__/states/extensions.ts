@@ -18,18 +18,16 @@ const TAB_PARTS: readonly Part[] = [
     ['origin', '.sx .og', '.sx .og'],
 ];
 
-// value: the parts the fleet gateway (lot UI-2) does not serve yet, so the tab draws their empty state on the fixture
+// value: the parts the fleet gateway does not serve yet, so the tab draws their empty state on the fixture
 // value: too: Usage's "What uses it" and "Its history", Network's sign-in line and its ports. Each later part moves by
 // value: their height. Still false until a gateway read serves these bodies; every other part stays measured.
 const UNSERVED =
-    'the fleet gateway serves no read for this body yet (what uses it, its history, the sign-in line, the ports), so the tab draws its empty state on every source; still false until lot UI-2 serves the read';
+    'the fleet gateway serves no read for this body yet (what uses it, its history, the sign-in line, the ports), so the tab draws its empty state on every source; still false until a fleet read serves it';
 
-// value: the words of the frame differ by three things, and only those: the machine page's sheet, which it draws inside
-// value: the page column so the frame counts its rules as words (lot UI-7's G/pages/machine/page.tsx); the Machinefile
-// value: tab's label, registered by lot UI-8, not merged; and the words of the bodies UNSERVED names.
+// value: the words of the frame differ by the bodies UNSERVED names, and only those.
 const WORDS: Decided = [
     'text',
-    "the machine page (lot UI-7) draws its sheet inside the page column, so the frame counts its CSS as words; the Machinefile tab is lot UI-8's, not merged, so its label is missing from the bar; the bodies no gateway read serves say their empty state in place of the demo's sign-in line, ports, what uses it and history",
+    "the bodies no gateway read serves say their empty state in place of the demo's sign-in line, ports, what uses it and history",
 ];
 
 const BODY_DECIDED: Readonly<Record<'network' | 'usage', readonly Decided[]>> = {
