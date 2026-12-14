@@ -88,7 +88,7 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 | `Configuration` | its section of how the program runs                                | `storage.images`, `storage.nearly-full`      |
 | `Grant`         | what it reaches beyond documents                                   | `run-on-machine`, `host-files`               |
 
-Its exported surface is `core/extension/api.txt`, generated and committed: a change of it without `API` raised fails.
+Its exported surface is `core/extension/api.txt`, generated and committed: a change of it shows in that file, and fails until `make generate` writes it again.
 
 Every concept is used by at least one living extension, the specimen of the proofs not counting: [the coverage](../reference/api-coverage.md), generated, is the table, and `TestEveryConceptOfTheAPIIsUsedByALivingExtension` fails on a concept nothing uses. `Job` and `History` entered the API with `activity`, the extension that needed them. A page is blocks, drawn from a document a presenter of `page/` answers, or code, a file of `display/`; the line a page says of a machine is its `Brief`.
 

@@ -18,7 +18,6 @@ import {
     storiesDropped,
 } from './debts.ts';
 import { lines, portFloors } from './port.ts';
-import { apis, ruled } from './raised.ts';
 
 // value: which way a count may move: a ceiling only falls (a debt), a floor only rises (a gain).
 export type Direction = 'ceiling' | 'floor';
@@ -115,20 +114,14 @@ export function held(kept: readonly Count[], measured: readonly Measured[]): rea
     ];
 }
 
-// value: the ceilings that stand outside the debt sum, each a count of its own: the two API numbers; the port's debts
-// value: that may rise by lines carrying their form; and the lists of the files that name the old program and that name
-// value: a channel outside its table, which never rise.
-const apart = new Set([...apis.map((one) => one.name), ...mayRise, oldProgramList, channelsList]);
+// value: the ceilings that stand outside the debt sum, each a count of its own: the port's debts that may rise by
+// value: lines carrying their form; and the lists of the files that name the old program and that name a channel
+// value: outside its table, which never rise.
+const apart = new Set([...mayRise, oldProgramList, channelsList]);
 
-// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form, or an
-// API number raised by its ruled line; a floor never falls, a count keeps its direction, and a count leaves the file
-// only with what it counted.
-function moved(
-    was: Count,
-    now: readonly Count[],
-    counted: ReadonlySet<string>,
-    raised: ReadonlySet<string>,
-): readonly string[] {
+// invariant: a ceiling never rises but a debt of the port that may, whose lines `unformed` holds to their form; a floor
+// never falls, a count keeps its direction, and a count leaves the file only with what it counted.
+function moved(was: Count, now: readonly Count[], counted: ReadonlySet<string>): readonly string[] {
     const is = now.find((one) => one.name === was.name);
     if (is === undefined) {
         return counted.has(was.name)
@@ -138,12 +131,7 @@ function moved(
     if (is.direction !== was.direction) {
         return [`${was.name} turned from a ${was.direction} into a ${is.direction}`];
     }
-    if (
-        was.direction === 'ceiling' &&
-        is.count > was.count &&
-        !mayRise.has(was.name) &&
-        !ruled(was.name, was.count, is.count, raised)
-    ) {
+    if (was.direction === 'ceiling' && is.count > was.count && !mayRise.has(was.name)) {
         return [`the ceiling of ${was.name} rose from ${said(was.count)} to ${said(is.count)}`];
     }
     return was.direction === 'floor' && is.count < was.count
@@ -157,7 +145,7 @@ function debtOf(counts: readonly Count[]): number {
         .reduce((sum, one) => sum + one.count, 0);
 }
 
-// invariant: the whole debt never grows from the base branch: the ceilings but the API numbers sum to no more than the
+// invariant: the whole debt never grows from the base branch: the ceilings of the sum come to no more than the
 // base's, so a list renamed, moved or new cannot carry more lines than the lists it replaces.
 function grown(base: readonly Count[], now: readonly Count[]): readonly string[] {
     const was = debtOf(base);
@@ -174,9 +162,8 @@ export function loosened(
     base: readonly Count[],
     now: readonly Count[],
     counted: ReadonlySet<string>,
-    raised: ReadonlySet<string> = new Set(),
 ): readonly string[] {
-    return [...base.flatMap((was) => moved(was, now, counted, raised)), ...grown(base, now)];
+    return [...base.flatMap((was) => moved(was, now, counted)), ...grown(base, now)];
 }
 
 // value: the names of the lists that hold a debt, wherever in the tree they are; the folders no count looks in
@@ -255,29 +242,14 @@ function listCount(files: Files, path: string): Measured {
     return { beyond, count: lines(text).length + beyond.length, direction: 'ceiling', name: path };
 }
 
-function apiNumber(files: Files, path: string): number {
-    const text = needed(files, path, 'its API number is a count of the ratchet');
-    const number = /^api: (?<number>\d+)\n/u.exec(text)?.groups?.number;
-    if (number === undefined) {
-        throw new Error(`${path} opens with no \`api: <number>\``);
-    }
-    return Number(number);
-}
-
 // invariant: the counts of the tree: the lines of every pending or debt list, a stories list's with the lines a
-// not-open run alone stands for; the crossings each rules' baseline owes; the number of each API; and, while the
+// not-open run alone stands for; the crossings each rules' baseline owes; and, while the
 // port lives, its untranslated call lines and other lines and the Go tests its divergences excuse (three ceilings), its
 // compared calls (a floor) and the story files that pass on the TypeScript program (a floor).
 export function measure(files: Files): readonly Measured[] {
     const listed = found(files, '').map((path) => listCount(files, path));
-    const numbered: Measured[] = apis.map((one) => ({
-        count: apiNumber(files, one.path),
-        direction: 'ceiling',
-        name: one.name,
-    }));
     return [
         ...listed,
-        ...numbered,
         ...patchedCeilings(files),
         ...oldProgramCeilings(files),
         ...channelsCeilings(files),

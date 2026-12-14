@@ -26,8 +26,8 @@ Every key, with what it holds, is [the manifest of a plugin](../../docs/referenc
 2. `retired.ts`: the keys a manifest no longer has, each the words of a refusal; the only file here that names an old shape.
 3. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
 4. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
-5. `plugin.ts` and `block.ts`, the port of `plugin.go` (T1-EXTENSION): the number `api`, and what an effect is written with: `Effect`, `Step` and `writes`, or `Block` for a setting that is lines of a file, which the core writes between markers of its own through the door of the files. `quote.ts` writes a text as Go's `%q` does, for the sentences that name one. Each step of an effect says the files it may change; `specs/effecttest/` runs a manifest's effects on the held systems of `@spwn/test/double` and refuses one that changes any other, one that cannot say them, and a set that, stopped after any step, the next set does not finish.
-6. `api.txt`: the surface the two faces emit (`specs/architecture/surface/`), written by `make generate`, which refuses a change without `api` raised; the Go's is frozen in `specs/port/api/plugin.txt`.
+5. `plugin.ts` and `block.ts`, the port of `plugin.go` (T1-EXTENSION): what an effect is written with: `Effect`, `Step` and `writes`, or `Block` for a setting that is lines of a file, which the core writes between markers of its own through the door of the files. `quote.ts` writes a text as Go's `%q` does, for the sentences that name one. Each step of an effect says the files it may change; `specs/effecttest/` runs a manifest's effects on the held systems of `@spwn/test/double` and refuses one that changes any other, one that cannot say them, and a set that, stopped after any step, the next set does not finish.
+6. `api.txt`: the surface the two faces emit (`specs/architecture/surface/`), written by `make generate`: a change of the surface shows in it, and fails until it is written again; the Go's is frozen in `specs/port/api/plugin.txt`.
 
 ## Its own surface, not a part of the API of extensions
 
@@ -40,7 +40,7 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 - The one description of a manifest, and everything derived from it: its reading, its refusals, its page, its JSON Schema, the proofs it owes.
 - The rules across the keys of a manifest: it holds something, and a service provides its command.
 - The one rule across manifests, `held.ts`: of several plugins of the Library that declare one name, a setting or the way an app is installed by, the first by name holds it, whatever source holds each (plan amendment 202). The brick that owns settings and the brick that owns apps both ask it; it is no part of the surface `api.txt` says.
-- The types an effect is written with, and the number `API` of that surface.
+- The types an effect is written with.
 
 ## Never
 
