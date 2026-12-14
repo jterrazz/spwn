@@ -17,7 +17,7 @@ use tauri::State;
 // the extension API it speaks among them, the hypervisor its Settings and its Guide draw, the images its page
 // Images lists and its sheet New machine offers (plan amendment 140 (a)), the plan an install's sheet shows before
 // its word (plan amendments 143 (b) and 146), and the fleet reads the graphite window draws its pages from, each a
-// read of the engine that changes nothing (UI-4).
+// read of the engine that changes nothing.
 pub const ASKED: [&str; 19] = [
     "devices.list",
     "devices.show",
