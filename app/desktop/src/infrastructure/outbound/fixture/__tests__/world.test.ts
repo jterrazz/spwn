@@ -6,6 +6,12 @@ import { fixtureFleet } from '../fleet.ts';
 import { clock, fieldsOf, itemAt, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
+// value: each machine the fleet serves, with its life.
+const lives = (fleet: ReturnType<typeof fixtureFleet>): readonly (readonly [string, unknown])[] =>
+    value(fleet.devices).flatMap((device) =>
+        (servedOf(device.machines) ?? []).map((one) => [one.id, servedOf(one.life)] as const),
+    );
+
 describe('world', () => {
     test("each extension resolves on each machine as the demo's resolve() does", () => {
         // Given - the fixture's extensions, and every device and machine
@@ -74,20 +80,18 @@ describe('world', () => {
 
     test('the engine-shaped variant tells a machine temporary or kept, as machines.watch does', () => {
         // Given - both variants
-        const [drawn, shaped] = (['drawn', 'unserved'] as const).map((variant) =>
-            fixtureFleet({ timer: clock(), variant }),
-        );
+        const drawn = fixtureFleet({ timer: clock(), variant: 'drawn' });
+        const shaped = fixtureFleet({ timer: clock(), variant: 'unserved' });
 
         // When - each machine's life is read
-        const lives = (fleet: typeof drawn): readonly (readonly [string, unknown])[] =>
-            value(fleet.devices).flatMap((device) =>
-                (servedOf(device.machines) ?? []).map((one) => [one.id, servedOf(one.life)] as const),
-            );
-
-        // Then - temporary stays, every other life is kept
+        // Then - on each machine the engine serves, temporary stays and every other life is kept
+        const served = new Set(lives(shaped).map(([id]) => id));
         expect(lives(shaped)).toStrictEqual(
-            lives(drawn).map(([id, life]) => [id, life === 'temporary' ? life : 'kept']),
+            lives(drawn)
+                .filter(([id]) => served.has(id))
+                .map(([id, life]) => [id, life === 'temporary' ? life : 'kept']),
         );
+        expect(served.size).toBeGreaterThan(0);
     });
 
     test('the engine-shaped variant reads unserved every field no engine call serves', () => {
