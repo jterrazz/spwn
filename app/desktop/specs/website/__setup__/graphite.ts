@@ -185,6 +185,9 @@ function shell(page: Document): void {
     root.style.display = 'contents';
     page.body.append(root);
     page.title = 'Spwn';
+    // value: the demo's calm preview (`#/overview?calm=1`, F11 A) is the fleet when nothing is wrong: its fixture.
+    const calm =
+        new URLSearchParams(globalThis.location.hash.split('?')[1] ?? '').get('calm') === '1';
     const fleet = fixtureFleet({
         timer: {
             after: (ms, then) => {
@@ -195,6 +198,7 @@ function shell(page: Document): void {
             },
             now: () => new Date(),
         },
+        variant: calm ? 'calm' : 'drawn',
     });
     createRoot(root).render(
         createElement(Overlaid, {

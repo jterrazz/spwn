@@ -1,0 +1,114 @@
+import { button, component, content, heading } from '@jterrazz/test';
+import type { ReactElement } from 'react';
+import { describe, expect, test } from 'vitest';
+
+import type { Shell } from '../../../../../application/gateway/shell.ts';
+import { working } from '../../../../../application/gateway/work.ts';
+import type { Work } from '../../../../../application/gateway/work.ts';
+import { Composed } from '../composed.tsx';
+import { usePage, useRead } from '../context.tsx';
+import type { PageModule } from '../modules.ts';
+import { FLEET } from './shown.ts';
+
+const APP: Shell = {
+    allow: () => undefined,
+    app: 'Spwn Next',
+    drawn: () => undefined,
+    keep: () => undefined,
+    kept: () => undefined,
+    system: 'macos',
+};
+
+function Reading(): ReactElement {
+    const { clock, fleet, route, shell } = usePage();
+    const devices = useRead(fleet.devices);
+    const count = devices.kind === 'read' ? devices.value.length : 0;
+    return (
+        <h1>{`${String(count)} devices at ${String(clock())} on ${route.page} in ${shell?.app ?? 'no app'}`}</h1>
+    );
+}
+
+function Failing(): ReactElement {
+    const { begin } = usePage();
+    return (
+        <>
+            <h1>Machines</h1>
+            <button
+                onClick={() => {
+                    begin(async () => {
+                        await Promise.resolve();
+                        throw new Error('The engine refused the stop.');
+                    });
+                }}
+                type="button"
+            >
+                Stop
+            </button>
+        </>
+    );
+}
+
+function composed(
+    Page: () => ReactElement,
+    held: { readonly shell?: Shell; readonly work?: Work } = {},
+): ReactElement {
+    const pages: readonly PageModule[] = [{ Page, routes: ['machines'] }];
+    return (
+        <Composed
+            clock={() => 7}
+            find={() => undefined}
+            fleet={FLEET}
+            pages={pages}
+            tabs={[]}
+            {...held}
+        />
+    );
+}
+
+describe('context', () => {
+    test('a page reads the fleet, the clock, its route and the shell of the app through the one page context', async () => {
+        // Given - the window composed on the fixture and on the shell of the app, on Machines
+        globalThis.history.replaceState(null, '', '#/machines');
+        const result = await component.render(
+            composed(Reading, { shell: APP }),
+            async (visitor) => {
+                await visitor.see(heading('3 devices at 7 on machines in Spwn Next'));
+            },
+        );
+
+        // Then - nothing was said wrong
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a press whose work fails is said in the live region when the composition handed no work', async () => {
+        // Given - Machines, whose stop fails, on a composition that holds no work of its own
+        globalThis.history.replaceState(null, '', '#/machines');
+        const result = await component.render(composed(Failing), async (visitor) => {
+            // When - the owner presses it
+            await visitor.click(button('Stop'));
+
+            await visitor.see(content('The engine refused the stop.'));
+        });
+
+        // Then - the failure reached the live region, never dropped
+        expect(result.html.text).toMatch(/role="status">The engine refused the stop\.</u);
+    });
+
+    test("a press is begun in the composition's work, which keeps it and is told its failure", async () => {
+        // Given - Machines, whose stop fails, on a composition that holds its own work
+        globalThis.history.replaceState(null, '', '#/machines');
+        const told: string[] = [];
+        const work = working((error) => {
+            told.push(error instanceof Error ? error.message : String(error));
+        });
+        const result = await component.render(composed(Failing, { work }), async (visitor) => {
+            // When - the owner presses it, and the work settles
+            await visitor.click(button('Stop'));
+            await work.settled();
+        });
+
+        // Then - the composition was told the failure, and the window said nothing in its place
+        expect(told).toStrictEqual(['The engine refused the stop.']);
+        expect(result.html.text).not.toContain('The engine refused the stop.');
+    });
+});

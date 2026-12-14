@@ -37,14 +37,14 @@ const DRAWER_PARTS: readonly Part[] = [
 // value: in its place, so the text differs by the page alone: frame.spec proves every word before the page column.
 const PAGE_UNBUILT = [
     'text',
-    "the page column alone: it is drawn by the page lots (UI-5 for the Command post, UI-6 for Machines, UI-7 for a machine) and until each lands the shell draws \"Not built yet\" in its place; frame.spec proves the frame's words, everything up to the top bar's ⌘K, equal to the demo's",
+    "the page column alone: it is drawn by the page lots (UI-6 for Machines, UI-7 for a machine) and until each lands the shell draws \"Not built yet\" in its place; frame.spec proves the frame's words, everything up to the top bar's ⌘K, equal to the demo's",
 ] as const;
 
 // invariant: the drawer is listed before the Command post on the same route: the checks take one state per route, the
 // invariant: last listed, and run it at both widths, where the menu it presses is hidden at 1440.
 export const STATES: readonly State[] = [
     {
-        decided: [PAGE_UNBUILT],
+        decided: [],
         demo: '/overview',
         id: 'drawer',
         lot: 'shell',
@@ -54,7 +54,7 @@ export const STATES: readonly State[] = [
         widths: [390],
     },
     {
-        decided: [PAGE_UNBUILT],
+        decided: [],
         demo: '/overview',
         id: 'overview',
         lot: 'shell',
