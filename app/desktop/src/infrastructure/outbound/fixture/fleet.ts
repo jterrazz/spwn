@@ -15,6 +15,7 @@ import { UNSERVED } from '../../../application/fleet/read.ts';
 import { freeMemory } from '../../../application/fleet/rules.ts';
 import type { Timer } from '../engine/watched.ts';
 import { operationsOf, ran } from './acts.ts';
+import { accountsOf, awakeOf, networkOf, passwordsOf, serversOf, storageOf } from './exposed.ts';
 import { needsOf } from './needs.ts';
 import { seriesOf } from './series.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
@@ -169,7 +170,13 @@ export function fixtureFleet(options: Options): Fleet {
     const state: Mutable = fresh(variant === 'calm');
     const { changed, follow } = busOf(now);
     const cached = new Map<string, Series>();
+    const exposed =
+        <T>(read: (place: string) => T | typeof UNSERVED) =>
+        (place: string): Follow<T | typeof UNSERVED> =>
+            follow(() => (variant === 'unserved' ? UNSERVED : read(place)));
     return {
+        accounts: exposed((place) => accountsOf(state, place)),
+        awake: exposed((place) => awakeOf(state, place)),
         built: (call) => (variant === 'unserved' ? ENGINE_ACTS.has(call) : true),
         device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
@@ -187,14 +194,18 @@ export function fixtureFleet(options: Options): Fleet {
         library: follow(() => libraryOf(variant)),
         machinefile: (machine) => follow(() => machinefileOf(state, variant, at, machine)),
         needs: follow(() => needsOf(state, at)),
+        network: exposed((place) => networkOf(state, place)),
         operations: follow(() => operationsOf(state)),
+        passwords: exposed((place) => passwordsOf(state, place)),
         permissions: follow(() => PERMISSIONS),
         rules: follow(() => rulesOf(state, variant, at)),
         run: async (call, answer) =>
             options.refusing === true
                 ? { kind: 'refused', said: 'The demo refuses every act.' }
                 : await ran({ answer, at, call, changed, now, state, timer: options.timer }),
+        servers: exposed((place) => serversOf(state, place, now())),
         source: 'fixture',
+        storage: exposed((place) => storageOf(state, place)),
         usage: (machine, metric) =>
             follow(() =>
                 variant === 'unserved'
