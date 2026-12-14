@@ -1,6 +1,8 @@
 import { button, component, content, dialog, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as backups } from '../../backups/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
@@ -8,9 +10,7 @@ import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
 import { module as usage } from '../../usage/tab.tsx';
 import { module as virtual } from '../../virtual/tab.tsx';
-import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
-import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
-import { fixture, once, unread, waiting } from './demo.ts';
+import { fixture, once, silent, unread } from './demo.ts';
 import { drawn, heard } from './drawn.tsx';
 
 const MACHINE = { device: false, id: 'development-linux' } as const;
@@ -32,8 +32,8 @@ function memoryUnserved(): Fleet {
     );
     return {
         ...fixture('unserved'),
-        devices: (heard) => {
-            heard({ at: 0, kept: false, kind: 'read', value: devices });
+        devices: (told) => {
+            told({ at: 0, kept: false, kind: 'read', value: devices });
             return () => undefined;
         },
     };
@@ -212,32 +212,42 @@ describe('extension', () => {
         expect(result.content.text).not.toContain('Every 2 s while watched');
     });
 
-    test('a tab whose devices cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+    test("a tab whose devices cannot be read says the engine's sentence with a red dot, never bones", async () => {
         // Given - the devices never read
         const got = heard();
         const { Tab } = network;
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: unread(SAID) }, got),
+            drawn(
+                <Tab machine="development-linux" />,
+                { ...fixture(), devices: unread(SAID) },
+                got,
+            ),
             async (visitor) => {
                 await visitor.see(content(SAID));
             },
         );
 
         // Then - the sentence beside a red dot, and no bones
-        expect(result.html.text).toMatch(/data-tone="bad"[^>]*><\/i><span class="tx"><b>The engine does not answer\.<\/b>/u);
+        expect(result.html.text).toMatch(
+            /data-tone="bad"[^>]*><\/i><span class="tx"><b>The engine does not answer\.<\/b>/u,
+        );
         expect(result.html.text).not.toContain('aria-busy');
     });
 
-    test('a tab whose extensions cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+    test("a tab whose extensions cannot be read says the engine's sentence with a red dot, never bones", async () => {
         // Given - the extensions never read
         const got = heard();
         const { Tab } = usage;
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, { ...fixture(), extensions: unread(SAID) }, got),
+            drawn(
+                <Tab machine="development-linux" />,
+                { ...fixture(), extensions: unread(SAID) },
+                got,
+            ),
             async (visitor) => {
                 await visitor.see(content(SAID));
             },
@@ -255,7 +265,7 @@ describe('extension', () => {
 
         // When - the tab is drawn
         const result = await component.render(
-            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: waiting() }, got),
+            drawn(<Tab machine="development-linux" />, { ...fixture(), devices: silent() }, got),
             async () => {
                 await Promise.resolve();
             },

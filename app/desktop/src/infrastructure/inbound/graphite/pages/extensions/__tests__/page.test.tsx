@@ -2,7 +2,7 @@ import { button, component, content, dialog, field, focused, heading } from '@jt
 import { describe, expect, test } from 'vitest';
 
 import type { Extension } from '../../../../../../application/fleet/model.ts';
-import { fixture, unread, waiting } from '../../../tabs/extensions/__tests__/demo.ts';
+import { fixture, silent, unread } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
 import { module } from '../page.tsx';
 
@@ -155,7 +155,7 @@ describe('page', () => {
         expect(result.content.text).not.toContain('spwn settings');
     });
 
-    test('an extensions list that cannot be read says the engine\'s sentence with a red dot, never bones', async () => {
+    test("an extensions list that cannot be read says the engine's sentence with a red dot, never bones", async () => {
         // Given - the extensions never read
         const got = heard();
         const fleet = { ...fixture(), extensions: unread<readonly Extension[]>(SAID) };
@@ -180,7 +180,7 @@ describe('page', () => {
     test('an extensions list not answered yet draws its bones, and no sentence', async () => {
         // Given - the extensions not answered yet
         const got = heard();
-        const fleet = { ...fixture(), extensions: waiting<readonly Extension[]>() };
+        const fleet = { ...fixture(), extensions: silent<readonly Extension[]>() };
 
         // When - the page is drawn
         const result = await component.render(

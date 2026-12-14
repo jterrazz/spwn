@@ -10,6 +10,7 @@ import type { IconName } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
+import { Unread } from '../../tabs/extensions/here.tsx';
 import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
@@ -107,8 +108,9 @@ function Cards({
     );
 }
 
-// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; the open one's levels sit below, from All machines
-// down to each machine, and every change goes through the edit sheet, then Ask.
+// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; bones
+// invariant: only while the reads wait, the engine's sentence when one could not be read; the open one's levels sit
+// invariant: below, from All machines down to each machine, and every change goes through the edit sheet, then Ask.
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
@@ -123,12 +125,13 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
                 sub={`${held.extensions === undefined ? '—' : held.extensions.length} installed · each one is also a tab on the machines it applies to`}
                 title="Extensions"
             />
-            <Cards extensions={extensions} open={open} />
-            {open === undefined ? null : (
+            {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
+            {held.standing.kind === 'unread' ? <Unread said={held.standing.said} /> : null}
+            {held.standing.kind === 'read' ? <Cards extensions={extensions} open={open} /> : null}
+            {open === undefined || held.standing.kind !== 'read' ? null : (
                 <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
                     {rows.length === 0 ? (
                         <EmptyState
-                            command={`spwn settings show ${open.id}`}
                             docs={() => {
                                 say('The docs open in your browser');
                             }}

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
-import { capital, powerOf, Unread } from './here.tsx';
+import { capital, powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
 function awakeOf(
@@ -60,9 +60,14 @@ const SLOTS: Readonly<Record<string, Slot>> = {
 
 const slotOf = (colour: string | undefined): Slot => SLOTS[colour ?? ''] ?? 'rest';
 
-type Holder = { readonly colour: string | undefined; readonly id: string; readonly memory: number };
+type Holder = {
+    readonly colour: string | undefined;
+    readonly id: string;
+    readonly memory: number | undefined;
+};
 
-// value: the machines that hold memory on a device: those running, and those an operation is starting.
+// invariant: the machines that hold memory on a device, those running and those an operation is starting; a memory
+// invariant: no read serves stays undefined, never a zero.
 function holdersOf(here: Here): readonly Holder[] {
     const device = (here.held.devices ?? []).find((one) => one.id === here.spot.id);
     const busy = (id: string): boolean =>
@@ -72,7 +77,7 @@ function holdersOf(here: Here): readonly Holder[] {
         .map((one) => ({
             colour: servedOf(one.colour),
             id: one.id,
-            memory: servedOf(one.memory) ?? 0,
+            memory: servedOf(one.memory),
         }));
 }
 
@@ -88,7 +93,7 @@ function Legend({
             {holders.map((one) => (
                 <span key={one.id}>
                     <i style={{ background: `var(${one.colour ?? '--rest'})` }} />
-                    {one.id} <b>{gb(one.memory)}</b>
+                    {one.id} <b>{one.memory === undefined ? '—' : gb(one.memory)}</b>
                 </span>
             ))}
             <span>
@@ -104,21 +109,22 @@ export function Virtual({ here }: { readonly here: Here }): ReactElement {
     const total = servedOf(device?.memory ?? UNSERVED);
     const kept = servedOf(device?.kept ?? UNSERVED);
     const free = device === undefined ? undefined : freeMemory(device, here.held.operations);
-    if (total === undefined || kept === undefined || free === undefined) {
-        return (
-            <Unread
-                command={`spwn virtual ${here.spot.id}`}
-                sentence={`The memory of ${here.spot.name} is not read yet.`}
-            />
-        );
+    if (total === undefined || kept === undefined) {
+        return <Unserved sentence={`The memory of ${here.spot.name} is not read yet.`} />;
     }
-    const answers = powerOf(here) === 'on';
+    const answers = powerOf(here) === 'on' && free !== undefined;
     const holders = holdersOf(here);
-    const parts = holders.map((one) => ({
-        name: `${one.id}: ${gb(one.memory)}`,
-        share: one.memory / total,
-        slot: slotOf(one.colour),
-    }));
+    const parts = holders.flatMap((one) =>
+        one.memory === undefined
+            ? []
+            : [
+                  {
+                      name: `${one.id}: ${gb(one.memory)}`,
+                      share: one.memory / total,
+                      slot: slotOf(one.colour),
+                  },
+              ],
+    );
     return (
         <Section pad title="Memory">
             <div className="fig">

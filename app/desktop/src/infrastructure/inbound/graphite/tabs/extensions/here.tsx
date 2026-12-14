@@ -1,3 +1,4 @@
+import { Dot } from '@spwn/components/graphite';
 import type { ComponentType, ReactElement } from 'react';
 
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
@@ -18,17 +19,12 @@ export type Here = {
 
 export const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
-export function Unread({
-    command,
-    sentence,
-}: {
-    readonly command: string;
-    readonly sentence: string;
-}): ReactElement {
+// invariant: a body no read serves says so in its empty state with no command: commandOf forms the lines of acts, and
+// invariant: no call reads these bodies yet.
+export function Unserved({ sentence }: { readonly sentence: string }): ReactElement {
     const { announce: say } = usePage();
     return (
         <EmptyState
-            command={command}
             docs={() => {
                 say('The docs open in your browser');
             }}
@@ -37,13 +33,24 @@ export function Unread({
     );
 }
 
-// invariant: a body no fleet read serves is drawn as its empty state with its command, on every source: the fixture's
-// figures never stand in for a read.
-export function unread(word: string): ComponentType<{ readonly here: Here }> {
+// invariant: a read the engine could not answer says the engine's own sentence in place, beside a red dot.
+export function Unread({ said }: { readonly said: string }): ReactElement {
+    return (
+        <div className="row">
+            <Dot tone="bad" />
+            <span className="tx">
+                <b>{said}</b>
+            </span>
+        </div>
+    );
+}
+
+// invariant: a body no fleet read serves is drawn as its empty state on every source: the fixture's figures never
+// invariant: stand in for a read.
+export function unserved(word: string): ComponentType<{ readonly here: Here }> {
     function Body({ here }: { readonly here: Here }): ReactElement {
         return (
-            <Unread
-                command={`spwn ${here.extension.id} ${here.spot.id}`}
+            <Unserved
                 sentence={`${here.extension.name} on ${here.spot.name} is not read yet: no engine call serves ${word}.`}
             />
         );

@@ -6,7 +6,7 @@ import type { Metric, Span } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { useRead } from '../../shell/context.tsx';
-import { powerOf, Unread } from './here.tsx';
+import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { valueOf } from './source.tsx';
 import type { Held } from './source.tsx';
@@ -68,16 +68,14 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     const power = powerOf(here);
     if (power !== 'on') {
         return (
-            <Unread
-                command={`spwn usage ${here.spot.id}`}
+            <Unserved
                 sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
             />
         );
     }
     if (first === undefined || isUnserved(first)) {
         return (
-            <Unread
-                command={`spwn usage ${here.spot.id}`}
+            <Unserved
                 sentence={`Usage on ${here.spot.name} is not read yet: no engine call serves its series.`}
             />
         );

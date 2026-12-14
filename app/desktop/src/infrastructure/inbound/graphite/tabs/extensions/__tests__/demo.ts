@@ -50,6 +50,6 @@ export function unread<T>(said: string): Follow<T> {
 }
 
 // value: a read that has not answered yet.
-export function waiting<T>(): Follow<T> {
+export function silent<T>(): Follow<T> {
     return () => () => undefined;
 }

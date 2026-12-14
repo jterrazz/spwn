@@ -1,6 +1,7 @@
 import { Section } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
+import { commandOf } from '../../../../../application/fleet/commands.ts';
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
@@ -9,6 +10,7 @@ import { usePage } from '../../shell/context.tsx';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { BODIES } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
+import { Unread } from './here.tsx';
 import type { Here } from './here.tsx';
 import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
 import type { Spot } from './levels.ts';
@@ -140,13 +142,32 @@ function Setting({
     );
 }
 
+// value: the line that sets an extension for one place, its value left to type, as commandOf forms it; none while the
+// value: source does not carry the call.
+function setLine(
+    extension: Extension,
+    spot: Spot,
+    built: (call: string) => boolean,
+): string | undefined {
+    const command = commandOf(
+        {
+            inputs: { bare: 'yes', for: spot.id, name: extension.id, value: '…' },
+            name: 'settings.set',
+        },
+        built,
+    );
+    return 'line' in command ? command.line : undefined;
+}
+
 function NotSet({
     edit,
     extension,
+    held,
     spot,
 }: {
     readonly edit: (opener: HTMLElement) => void;
     readonly extension: Extension;
+    readonly held: Held;
     readonly spot: Spot;
 }): ReactElement {
     const { announce: say } = usePage();
@@ -157,7 +178,7 @@ function NotSet({
     return (
         <Section title={extension.name}>
             <EmptyState
-                command={`spwn set ${extension.id} … --for ${spot.id}`}
+                command={setLine(extension, spot, held.fleet.built)}
                 docs={() => {
                     say('The docs open in your browser');
                 }}
@@ -182,8 +203,9 @@ function Bones(): ReactElement {
     return <div aria-busy="true" className="bones" />;
 }
 
-// invariant: an extension's tab draws what it exposes here, then its Setting; an extension that applies and is not
-// set here says where it is set and offers to set it; one whose levels are not served draws its Setting as a dash.
+// invariant: an extension's tab draws bones only while its reads wait, and the engine's sentence when one could not be
+// invariant: read; then what it exposes here, then its Setting; an extension that applies and is not set here says
+// invariant: where it is set and offers to set it; one whose levels are not served draws its Setting as a dash.
 function ExtensionTab({
     id,
     machine,
@@ -196,8 +218,10 @@ function ExtensionTab({
     const editing = useEditing(held);
     const extension = held.extensions?.find((one) => one.id === id);
     const spot = held.devices === undefined ? undefined : spotOf(held.devices, machine);
-    let drawn: ReactNode = <Bones />;
-    if (extension !== undefined && spot !== undefined) {
+    let drawn: ReactNode = held.standing.kind === 'waiting' ? <Bones /> : null;
+    if (held.standing.kind === 'unread') {
+        drawn = <Unread said={held.standing.said} />;
+    } else if (extension !== undefined && spot !== undefined) {
         const resolved = resolvedAt(extension, spot);
         const deviceOnly = servedOf(extension.deviceOnly) ?? false;
         const edit = (opener: HTMLElement): void => {
@@ -207,7 +231,7 @@ function ExtensionTab({
         const here: Here = { extension, held, resolved, spot };
         const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
         drawn = unset ? (
-            <NotSet edit={edit} extension={extension} spot={spot} />
+            <NotSet edit={edit} extension={extension} held={held} spot={spot} />
         ) : (
             <>
                 {Body === undefined ? null : <Body here={here} />}

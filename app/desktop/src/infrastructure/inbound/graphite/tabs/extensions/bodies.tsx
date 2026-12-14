@@ -5,7 +5,7 @@ import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Awake, Virtual } from './devices.tsx';
-import { unread, Unread } from './here.tsx';
+import { unserved, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Usage } from './usage.tsx';
 
@@ -17,10 +17,7 @@ function Network({ here }: { readonly here: Here }): ReactElement {
     const address = servedOf((machine ?? device)?.address ?? UNSERVED);
     const ip = servedOf(machine?.ip ?? UNSERVED);
     const listens = (
-        <Unread
-            command={`spwn network ${here.spot.id}`}
-            sentence="What listens on it is not read yet: no engine call serves its ports."
-        />
+        <Unserved sentence="What listens on it is not read yet: no engine call serves its ports." />
     );
     if (address === undefined) {
         return listens;
@@ -56,13 +53,13 @@ function Network({ here }: { readonly here: Here }): ReactElement {
 
 // value: what each extension exposes on its tab, by its id.
 export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
-    accounts: unread('the accounts signed in on it'),
+    accounts: unserved('the accounts signed in on it'),
     awake: Awake,
-    backups: unread('its backups'),
+    backups: unserved('its backups'),
     network: Network,
-    passwords: unread('what it can read from the vault'),
-    servers: unread('what it serves'),
-    storage: unread('what its disk holds'),
+    passwords: unserved('what it can read from the vault'),
+    servers: unserved('what it serves'),
+    storage: unserved('what its disk holds'),
     usage: Usage,
     virtual: Virtual,
 };

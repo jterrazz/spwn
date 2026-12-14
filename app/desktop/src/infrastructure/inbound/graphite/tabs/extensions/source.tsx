@@ -14,8 +14,25 @@ export function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
 }
 
-// value: what the extensions' pages read of the fleet: its devices, its extensions, its operations, and how an act
-// value: is asked, then run.
+// value: where the devices and the extensions stand together: both read, one never read with the engine's sentence,
+// value: or one not answered yet.
+export type Standing =
+    | { readonly kind: 'read' }
+    | { readonly kind: 'unread'; readonly said: string }
+    | { readonly kind: 'waiting' };
+
+// invariant: a read that could not be read wins over one that waits, so a page says why rather than drawing bones.
+function standingOf(reads: readonly Read<unknown>[]): Standing {
+    for (const one of reads) {
+        if (one.kind === 'unread') {
+            return { kind: 'unread', said: one.said };
+        }
+    }
+    return reads.some((one) => one.kind === 'waiting') ? { kind: 'waiting' } : { kind: 'read' };
+}
+
+// value: what the extensions' pages read of the fleet: its devices, its extensions, its operations, where those
+// value: reads stand, and how an act is asked, then run.
 export type Held = {
     readonly begin: Begin;
     readonly devices: readonly Device[] | undefined;
@@ -23,6 +40,7 @@ export type Held = {
     readonly fleet: Fleet;
     readonly operations: readonly Operation[];
     readonly run: (call: Call) => void;
+    readonly standing: Standing;
 };
 
 type Asking = {
@@ -59,14 +77,14 @@ async function asked({ ask, call, clock, fleet, held, say }: Asking): Promise<vo
 // only when its call has a line.
 export function useHeld(): Held {
     const { announce: say, ask, begin, clock, fleet } = usePage();
-    const devices = valueOf(useRead(fleet.devices));
-    const extensions = valueOf(useRead(fleet.extensions));
+    const devicesRead = useRead(fleet.devices);
+    const extensionsRead = useRead(fleet.extensions);
     const operations = valueOf(useRead(fleet.operations)) ?? [];
     return useMemo(() => {
         const held: Held = {
             begin,
-            devices,
-            extensions,
+            devices: valueOf(devicesRead),
+            extensions: valueOf(extensionsRead),
             fleet,
             operations,
             run: (call) => {
@@ -74,9 +92,10 @@ export function useHeld(): Held {
                     await asked({ ask, call, clock, fleet, held, say });
                 });
             },
+            standing: standingOf([devicesRead, extensionsRead]),
         };
         return held;
-    }, [devices, extensions, fleet, operations, ask, begin, clock, say]);
+    }, [devicesRead, extensionsRead, fleet, operations, ask, begin, clock, say]);
 }
 
 // invariant: the sheet of these pages is put in the document's head once, never in the page column, whose text the
