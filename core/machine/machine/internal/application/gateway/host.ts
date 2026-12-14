@@ -7,6 +7,13 @@ export type { Ran } from '../../../contract/documents.ts';
 // value: the processors and the memory in megabytes a machine holds now, each left out when what runs it says none.
 export type Sized = { readonly cpus?: number; readonly memory?: number };
 
+// value: what a create from a Machinefile is handed (ADR-029, I1): each key the file declares, its chain resolved with
+// no machine in mind, and the follow of that file by the machine just made, by its id, as `machinefile follow` does.
+export type Machinefiles = {
+    readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
+    readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
+};
+
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
     // invariant: the fleet is answered in the order of the ids.

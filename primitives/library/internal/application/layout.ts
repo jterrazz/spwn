@@ -4,7 +4,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Filesystem, Listed } from '../../contract/ports.ts';
 import { kindOf, kinds, retired } from '../domain/kind.ts';
 import type { Kind } from '../domain/kind.ts';
-import { judged } from '../domain/layout.ts';
+import { besideManifest, fileOf, foldered, judged, manifestOf } from '../domain/layout.ts';
 import type { Entry, Fault } from '../domain/layout.ts';
 import { isBase } from '../domain/name.ts';
 
@@ -47,7 +47,7 @@ async function readEntry(
     entry: Entry,
     into: Gathered,
 ): Promise<void> {
-    const at = `${entry.kind.folder}/${entry.base}.yaml`;
+    const at = fileOf(entry);
     let raw: Uint8Array;
     try {
         raw = await tree.read(context, at);
@@ -59,6 +59,65 @@ async function readEntry(
         into.faults.push({ file: at, says });
     }
     into.entries.push(entry);
+}
+
+// value: the words of the refusal of a folder that is no entry, by the kind it lies in.
+function strayFolder(kind: Kind): string {
+    return kind.word === foldered
+        ? `an entry is one file, \`${kind.folder}/<name>.yaml\`, or a folder holding its manifest, \`${kind.folder}/<name>/${manifestOf(kind)}\`; any other folder only carries the files of the entry named like it`
+        : `an entry is one file, \`${kind.folder}/<name>.yaml\`; a folder only carries the files of the entry named like it`;
+}
+
+// invariant: a folder of a kind is the files of the entry named like it, `<kind>/<name>.yaml` beside it; or, for a
+// plugin, the entry itself, holding its manifest `plugin.yaml` and nothing beside it but its folders `files/`,
+// `scripts/` and `bin/` (ADR-028). One name is never both, and a folder that is neither is refused.
+// invariant: a plugin's folder holds its manifest and, beside it, only the folders `bin/`, `files/` and `scripts/`;
+// anything else in it is a fault of its own, a hidden file left aside.
+function strays(kind: Kind, at: string, items: readonly Listed[]): readonly Fault[] {
+    const manifest = manifestOf(kind);
+    const allowed = besideManifest.map((word) => `\`${word}/\``).join(', ');
+    return items
+        .filter((one) => !one.name.startsWith('.'))
+        .filter((one) => (one.folder ? !besideManifest.includes(one.name) : one.name !== manifest))
+        .map((one) => ({
+            file: `${at}/${one.name}`,
+            says: `a plugin's folder holds its manifest \`${manifest}\` and, beside it, only the folders ${allowed}`,
+        }));
+}
+
+async function readFolder(
+    context: Context,
+    tree: Filesystem,
+    folder: { readonly at: string; readonly kind: Kind; readonly name: string },
+    into: Gathered,
+): Promise<void> {
+    const { at, kind, name } = folder;
+    const beside = await stands(context, tree, `${at}.yaml`);
+    const manifest = `${at}/${manifestOf(kind)}`;
+    const inside = kind.word === foldered && (await stands(context, tree, manifest));
+    if (beside && inside) {
+        into.faults.push({
+            file: `${at}/`,
+            says: `one plugin is written once: \`${kind.folder}/${name}.yaml\` beside the folder, or \`${manifest}\` inside it, never both`,
+        });
+        return;
+    }
+    if (beside) {
+        return;
+    }
+    if (!inside) {
+        into.faults.push({ file: `${at}/`, says: strayFolder(kind) });
+        return;
+    }
+    if (!isBase(name)) {
+        into.faults.push({
+            file: `${at}/`,
+            says: 'its name is not lowercase letters, digits, dots and dashes',
+        });
+        return;
+    }
+    into.faults.push(...strays(kind, at, await listed(context, tree, at)));
+    await readEntry(context, tree, { base: name, inside: true, kind }, into);
 }
 
 async function readKind(
@@ -81,12 +140,7 @@ async function readKind(
         const at = `${kind.folder}/${file.name}`;
         const name = file.name.endsWith('.yaml') ? file.name.slice(0, -'.yaml'.length) : undefined;
         if (file.folder) {
-            if (!(await stands(context, tree, `${at}.yaml`))) {
-                into.faults.push({
-                    file: `${at}/`,
-                    says: `an entry is one file, \`${kind.folder}/<name>.yaml\`; a folder only carries the files of the entry named like it`,
-                });
-            }
+            await readFolder(context, tree, { at, kind, name: file.name }, into);
         } else if (file.name === 'README.md' || file.name.startsWith('.')) {
             continue;
         } else if (name === undefined) {

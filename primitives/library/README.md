@@ -22,7 +22,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 ## Owns
 
 - The name of a file of the Library: bare is the owner's, `@spwn/<name>` ships, `@<source>/<name>` is a shared source's; nothing picks a source a name does not say, so nothing shadows another.
-- The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name.
+- The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name; a plugin may instead be its own folder, `plugins/<name>/plugin.yaml`, holding beside its manifest only `files/`, `scripts/` and `bin/` (ADR-028), read so from a source of the owner, a shared one and the store alike; one plugin written both ways is refused.
 - The calls `library.*` and `sources.*`, and every error code that starts with `library.`.
 - The one read of an entry as a folder, `files` in `composition.ts`, which the program answers beside the calls: the entry's file and every file of the folder beside it, by their paths in the source, each read through the door as its bytes, so a link fails the whole read. `library show` gives one file.
 

@@ -82,7 +82,8 @@ export function rowOf(k: Keyed, files: boolean): Row {
 }
 
 // invariant: a key is said with its document and the file that gives it; a key named with a path below it
-// (`plugins.git`) is said at that path alone, and a path its document does not hold says nothing.
+// (`plugins.git`) is said at that path alone, from the file that gave that leaf when the key is read by its leaves
+// (`managers.prefer` inherited from a base names the base), and a path its document does not hold says nothing.
 export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): readonly Value[] {
     const dot = key.indexOf('.');
     const [named, below] = dot === -1 ? [key, ''] : [key.slice(0, dot), key.slice(dot + 1)];
@@ -92,7 +93,12 @@ export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): rea
         if (key === '' || (one === named && below === '')) {
             values.push({ key: one, value: new Raw(given.document), from: given.file });
         } else if (reached !== undefined) {
-            values.push({ key, value: new Raw(reached), from: given.file });
+            const leaf = below.split('.')[0] ?? '';
+            values.push({
+                key,
+                value: new Raw(reached),
+                from: given.leaves?.get(leaf) ?? given.file,
+            });
         }
     }
     return values;

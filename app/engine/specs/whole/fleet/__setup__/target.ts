@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
@@ -185,23 +185,6 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     told(system, update, said(place, update));
 }
 
-// invariant: a plugin written as its own folder holding `plugin.yaml` (ADR-028) is the layout of lot E1', which the
-// build refuses whole at `sources add`: that peel reads each as `plugins/<name>.yaml` beside the folder that keeps its
-// other files, by a commit of the clone's owner, so what the keys of every plugin say shows behind it.
-function flattened(clone: string, system: string): void {
-    const plugins = join(clone, 'plugins');
-    const moved = readdirSync(plugins).filter((name) =>
-        existsSync(join(plugins, name, 'plugin.yaml')),
-    );
-    for (const name of moved) {
-        renameSync(join(plugins, name, 'plugin.yaml'), join(plugins, `${name}.yaml`));
-    }
-    committed(clone, 'peel');
-    process.stdout.write(
-        `${system}\tpeeled, to read what it hid: ${String(moved.length)} plugin folders of E1', each plugin.yaml read as plugins/<name>.yaml\n`,
-    );
-}
-
 async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> {
     const { engine, place } = await openedOver(system);
     const made = await started(place);
@@ -213,15 +196,7 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
         told(system, words, ran);
         return ran;
     };
-    const added = ask(['sources', 'add', target.source, '--clone', clone]);
-    if (
-        / is one file, `plugins\/<name>\.yaml`; a folder only carries/u.test(
-            `${added.stderr}${added.stdout}`,
-        )
-    ) {
-        flattened(clone, system);
-        ask(['sources', 'add', target.source, '--clone', clone]);
-    }
+    ask(['sources', 'add', target.source, '--clone', clone]);
     const validated = folders
         .flatMap((folder) => namesIn(target, folder))
         .map((name) => ask(['library', 'validate', name]));

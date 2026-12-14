@@ -218,6 +218,20 @@ export const badWake = new Mode({
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });
 
+export const badMachinefile = new Mode({
+    code: 'machine.bad-machinefile',
+    repair: 'read what it says with `machinefile validate <file>`, change the file, then make the machine again',
+    type: refused,
+    when: 'the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made',
+});
+
+export const unfollowed = new Mode({
+    code: 'machine.unfollowed',
+    repair: 'the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it',
+    type: failed,
+    when: 'the machine was made from a Machinefile, then could not follow it, so it follows none',
+});
+
 export const hostFailed = new Mode({
     code: 'machine.host-failed',
     repair: 'check that `machines list` answers, then run it again',

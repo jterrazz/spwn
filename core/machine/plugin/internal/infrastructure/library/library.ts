@@ -5,6 +5,7 @@ import { serversOf } from '../../../../../plugin/servers.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
+import { itemManifest, itemOf } from '../../domain/item.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
 import { unreachedServers } from '../../domain/served.ts';
@@ -77,6 +78,20 @@ async function served(
     return [{ ...manifest, servers }, bytes, placed];
 }
 
+// value: the bytes of a plugin's file by its name, and whether a source holds it: an item named by its manager is the
+// manifest it stands for, and no source is asked for it.
+async function rawOf(
+    context: Context,
+    read: Read | undefined,
+    name: string,
+): Promise<readonly [raw: Uint8Array, found: boolean]> {
+    const item = itemOf(name);
+    if (item !== undefined) {
+        return [itemManifest(item), true];
+    }
+    return read === undefined ? [new Uint8Array(), false] : await read(context, name);
+}
+
 // invariant: a pack's file is read through the one description of a pack: one that does not fit it, a setting or a
 // pack named in it included, is refused whole, every sentence of its refusal said.
 function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
@@ -92,7 +107,8 @@ function pluginsOf(name: string, raw: Uint8Array): readonly string[] {
 // reach is refused the same way, every place said, before anything of it is written, fetched or run; and so is one
 // that takes a file the store does not give, or any file when no reader of the store is handed, since the owner
 // consents to bytes that were read; the servers' file is one of them, summed after the settings' files. A file is read
-// from the store only by a path the places allow.
+// from the store only by a path the places allow. An item named by its manager (N1, `cask:tailscale-app`) is read as
+// the manifest it stands for, through the same description, and no source is asked for it.
 export function files(
     read: Read | undefined,
     names: Names | undefined,
@@ -106,10 +122,7 @@ export function files(
             return found ? pluginsOf(name, raw) : undefined;
         },
         plugin: async (context, name) => {
-            if (read === undefined) {
-                return [undefined, false, ''];
-            }
-            const [raw, found] = await read(context, name);
+            const [raw, found] = await rawOf(context, read, name);
             if (!found) {
                 return [undefined, false, ''];
             }

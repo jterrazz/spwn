@@ -311,6 +311,50 @@ describe('shelved', () => {
             '{"sources":[]}',
         ]);
     });
+
+    // invariant: a plugin written as its own folder (ADR-028, E1') is read alike from a source of the owner and from the
+    // store the program carries: its manifest is `plugins/<name>/plugin.yaml`, and a file it takes is read below that
+    // folder by the path its manifest names, `files/`, `scripts/` or `bin/`.
+    test('a plugin written as its own folder is read from a source and from the store alike, its manifest and its files', async () => {
+        // Given - a project whose plugin `shell` is a folder, and a carried store whose plugin `tool` is one too
+        const encoder = new TextEncoder();
+        const { grounds } = await laidOut(
+            new Map([
+                ['plugins/tool/plugin.yaml', encoder.encode("kind: plugin\nsummary: 'Tool.'\n")],
+                ['plugins/tool/scripts/install.sh', encoder.encode('echo tool\n')],
+            ]),
+        );
+        lay(
+            join(grounds.project, 'plugins/shell/plugin.yaml'),
+            "kind: plugin\nsummary: 'Shell.'\n",
+        );
+        lay(join(grounds.project, 'plugins/shell/files/zshrc.zsh'), 'export A=1\n');
+        const beside = program(grounds).beside({ shelf: inProcess() });
+
+        // When - each manifest is read by its name, then a file of each
+        const [mine, mineFound] = await beside.plugin(context, 'shell');
+        const [shipped, shippedFound] = await beside.plugin(context, '@spwn/tool');
+        const files = [
+            await beside.file(context, 'shell', 'files/zshrc.zsh'),
+            await beside.file(context, '@spwn/tool', 'scripts/install.sh'),
+        ];
+
+        // Then - both manifests are found as written, and each file is its bytes
+        expect([
+            mineFound,
+            decoder.decode(mine),
+            shippedFound,
+            decoder.decode(shipped),
+        ]).toStrictEqual([
+            true,
+            "kind: plugin\nsummary: 'Shell.'\n",
+            true,
+            "kind: plugin\nsummary: 'Tool.'\n",
+        ]);
+        expect(
+            files.map((one) => (one === undefined ? undefined : decoder.decode(one))),
+        ).toStrictEqual(['export A=1\n', 'echo tool\n']);
+    });
 });
 
 // value: a clone of the proof's own at a path, its origin over ssh, one commit of a plugin and a Machinefile, its

@@ -44,7 +44,13 @@ export const plan = wire.document('Plan', {
 });
 
 // value: what a chain of files gives one key, as JSON, and the file that gives it: the one named, or one it extends.
-export type Given = { readonly document: string; readonly file: string };
+// value: a key as a chain gives it: its document, the nearest file that wrote it, and, for a key read by its leaves, the
+// file each leaf was given by.
+export type Given = {
+    readonly document: string;
+    readonly file: string;
+    readonly leaves?: ReadonlyMap<string, string>;
+};
 
 export type Done = { readonly key: string; readonly does: string; readonly output: string };
 
