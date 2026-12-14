@@ -1,0 +1,66 @@
+import type { Series } from '../../../../../application/fleet/model.ts';
+import type { Served } from '../../../../../application/fleet/read.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { gb, NB } from '../../../../../application/fleet/said.ts';
+
+// value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
+// value: says; none when the value is unmeasured, drawn as an empty track.
+export type Gauge = { readonly high: boolean; readonly share: number; readonly text: string };
+
+export type Bar = { readonly height: number; readonly high: boolean };
+
+export type Cpu = { readonly bars: readonly Bar[]; readonly value: number };
+
+export type Load = {
+    readonly cpu: Cpu | undefined;
+    readonly disk: Gauge | undefined;
+    readonly memory: Gauge | undefined;
+};
+
+// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86 % full").
+export const CPU_HIGH = 80;
+export const MEMORY_HIGH = 0.9;
+const DISK_HIGH = 0.85;
+
+// value: the bars of a CPU spark: every other bar of the series, the last 16 (the demo's `spark(n, 'cpu', 1)`).
+const SPARK_BARS = 16;
+
+const num = (value: number): string => String(Number(value.toFixed(1)));
+
+export const pct = (value: number): string => `${String(Math.round(value))}${NB}%`;
+
+export function gauge(
+    used: number | undefined,
+    total: number | undefined,
+    high: number,
+): Gauge | undefined {
+    if (used === undefined || total === undefined || total <= 0) {
+        return undefined;
+    }
+    return {
+        high: used / total > high,
+        share: used / total,
+        text: `${num(Math.round(used))} / ${gb(total)}`,
+    };
+}
+
+export function cpuOf(series: Series | undefined): Cpu | undefined {
+    const value = series?.bars.at(-1);
+    if (series === undefined || value === undefined) {
+        return undefined;
+    }
+    const bars = series.bars
+        .filter((_, at) => at % 2 === 0)
+        .slice(-SPARK_BARS)
+        .map((bar) => ({ height: Math.max(6, (bar / series.max) * 100), high: bar > CPU_HIGH }));
+    return { bars, value };
+}
+
+export function diskOf(disk: Served<number>, free: Served<number>): Gauge | undefined {
+    const [size, left] = [servedOf(disk), servedOf(free)];
+    return gauge(
+        size === undefined || left === undefined ? undefined : size - left,
+        size,
+        DISK_HIGH,
+    );
+}
