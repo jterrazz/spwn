@@ -13,6 +13,7 @@ import type {
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import { engineName, ghostPose, machineState } from '../../../../application/fleet/rules.ts';
+import type { Pose } from '../../../../application/fleet/rules.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import type { IconName } from '../parts/icons.tsx';
 import type { ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
@@ -61,16 +62,20 @@ function spawningOf(operation: Operation | undefined, now: number): Spawning | u
     if (operation === undefined || !operation.spawn) {
         return undefined;
     }
+    // value: an unserved usual time weighs its segment as one share; it never measures progress.
     const steps = operation.steps.map((step) => ({
         name: step.name,
         usually: servedOf(step.usual) ?? 1,
     }));
-    const usual = steps[operation.step]?.usually ?? 1;
+    const started = servedOf(operation.stepStarted);
+    const usual = servedOf(operation.steps[operation.step]?.usual);
+    // invariant: the current segment fills only from a served start and a served usual time; otherwise it stays empty.
+    const running = started === undefined || usual === undefined ? 0 : (now - started) / usual;
     return {
         at: operation.step,
         done: 'Spawned',
         label: operation.label,
-        running: (now - operation.stepStarted) / usual,
+        running,
         steps,
     };
 }
@@ -128,6 +133,12 @@ function namesOf(
     return Object.fromEntries(items.map((item) => [item.id, item.name]));
 }
 
+// invariant: needs not yet read are unmeasured: the ghost breathes idle, never sleeps as if nothing waited.
+function poseOf(operations: readonly Operation[], needs: Read<readonly Need[]>): Pose {
+    const pose = ghostPose(operations, valueOf(needs) ?? []);
+    return needs.kind === 'read' || pose === 'fill' ? pose : 'breath';
+}
+
 export function shellOf(heard: Heard, now: number): ShellView {
     const operations = valueOf(heard.operations) ?? [];
     const running = operations.filter((one) => one.ended === undefined);
@@ -136,9 +147,10 @@ export function shellOf(heard: Heard, now: number): ShellView {
     const line = valueOf(heard.engine) ?? { state: 'connecting' };
     return {
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
-        engine: { pose: ghostPose(operations, needs), said: engineName(line, 0) },
+        engine: { pose: poseOf(operations, heard.needs), said: engineName(line, 0) },
         extensions: namesOf(valueOf(heard.extensions) ?? []),
         machinefiles: namesOf(valueOf(heard.library) ?? []),
+        // value: needs not yet read count none here, so no badge and nothing on the ghost's name claims a count.
         now: needs.filter((one) => one.band === 'now').length,
         running: running.map((one) => ({ label: one.label, target: one.target })),
     };

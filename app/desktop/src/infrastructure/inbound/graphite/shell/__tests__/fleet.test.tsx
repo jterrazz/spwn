@@ -11,11 +11,13 @@ import {
     last,
     line,
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { operationOf } from '../../../../outbound/engine/fleet/documents.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../outbound/fixture/world.ts';
 import { shellOf } from '../fleet.ts';
 import type { Heard } from '../fleet.ts';
+import { Sidebar } from '../sidebar.tsx';
 import { Tree } from '../tree.tsx';
 
 function heardOnce<T>(follow: Follow<T>): Read<T> {
@@ -86,10 +88,10 @@ describe('fleet', () => {
             0,
         );
 
-        // Then - no device, no need, the engine still connecting
+        // Then - no device, no need counted, the engine still connecting, the ghost breathing idle and never asleep
         expect(view).toStrictEqual({
             devices: [],
-            engine: { pose: 'sleep', said: 'Engine connecting' },
+            engine: { pose: 'breath', said: 'Engine connecting' },
             extensions: {},
             machinefiles: {},
             now: 0,
@@ -149,5 +151,91 @@ describe('fleet', () => {
         expect(result.content.text).toMatch(/macbook-proRemote/u);
         expect(result.html.text).not.toContain('Unreachable');
         expect(result.html.text).not.toContain('ni host away');
+    });
+
+    test('a spawn the engine tells, with no step start and no usual time, draws its current segment empty', async () => {
+        // Given - the engine's own shape of a spawn on its second step, no start nor usual length served
+        const spawn = operationOf({
+            by: 'owner',
+            call: 'machines.create',
+            cancellable: true,
+            id: 'op-1',
+            label: 'Spawning development-linux',
+            started: Date.parse('2026-12-13T13:00:00'),
+            state: 'running',
+            steps: [
+                { name: 'Fetch image', state: 'done' },
+                { name: 'Boot', state: 'running' },
+                { name: 'Provision', state: 'pending' },
+            ],
+            target: { kind: 'machine', name: 'development-linux' },
+        });
+        const waiting: Read<never> = { kind: 'waiting' };
+        const read = <T,>(value: T): Read<T> => ({ at: 0, kept: false, kind: 'read', value });
+
+        // When - the shell forms its frame from the fixture's devices and that spawn, an hour later
+        const fleet = heardOf(fixture('drawn'));
+        const view = shellOf(
+            { ...fleet, needs: waiting, operations: read([spawn]) },
+            Date.parse('2026-12-13T14:00:00'),
+        );
+        const spawning = view.devices[0]?.machines.find(
+            (machine) => machine.id === 'development-linux',
+        )?.spawning;
+        const result = await component.render(
+            <Tree at="#/overview" devices={view.devices} open={() => undefined} />,
+        );
+
+        // Then - the line stands on Boot with nothing filled, never a full or estimated segment
+        expect(spawning?.at).toBe(1);
+        expect(spawning?.running).toBe(0);
+        expect(result.html.text).toMatch(/<i class="now" title="Boot"[^>]*><b style="width: 0%;?"><\/b>/u);
+    });
+
+    test('needs waiting or unread while the engine runs are unmeasured: no badge, no count on the name, the ghost breathing', async () => {
+        // Given - the engine running, its needs not answered yet, then broken before any answer
+        const waiting: Read<never> = { kind: 'waiting' };
+        const engine: Read<{ state: 'running'; version: string }> = {
+            at: 0,
+            kept: false,
+            kind: 'read',
+            value: { state: 'running', version: '1.0.0-beta.5' },
+        };
+        const unread: Read<never> = { kind: 'unread', said: 'needs.list timed out' };
+
+        for (const needs of [waiting, unread]) {
+            // When - the shell forms its frame and draws its sidebar
+            const view = shellOf(
+                {
+                    devices: waiting,
+                    engine,
+                    extensions: waiting,
+                    health: waiting,
+                    library: waiting,
+                    needs,
+                    operations: waiting,
+                },
+                0,
+            );
+            const result = await component.render(
+                <Sidebar
+                    note={null}
+                    open={() => undefined}
+                    route={{ page: 'overview', query: {} }}
+                    soon={() => undefined}
+                    view={view}
+                />,
+            );
+
+            // Then - the ghost breathes, never sleeps, and nothing claims a count of needs
+            expect(view.engine).toStrictEqual({
+                pose: 'breath',
+                said: 'Engine ready · 1.0.0-beta.5',
+            });
+            expect(result.html.text).toContain('ghost breath');
+            expect(result.html.text).not.toContain('ghost sleep');
+            expect(result.html.text).not.toContain('class="nb');
+            expect(result.html.text).not.toMatch(/need[s]? you/u);
+        }
     });
 });
