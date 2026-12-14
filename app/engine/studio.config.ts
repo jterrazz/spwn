@@ -12,7 +12,7 @@ export default defineConfig({
         knip: {
             entry: {
                 'specs/whole/fleet/__setup__/target.ts':
-                    "the judge of the owner's target fleet, run on demand by `make fleet-target` and imported by no module",
+                    "the judge of the owner's target fleet and the Library's launch jobs, run on demand by `make fleet-target` and `make library-target` and imported by no module",
             },
         },
         tsconfig: {

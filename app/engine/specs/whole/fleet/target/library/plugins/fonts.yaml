@@ -1,0 +1,19 @@
+kind: plugin
+summary: 'The fonts a headless Chrome draws text with on Linux, listed by fontconfig: DejaVu, Noto and its colour emoji. A Mac has its own.'
+app:
+    present:
+        paths: [/System/Library/Fonts]
+    from:
+        apt:
+            - fontconfig
+            - fonts-dejavu-core
+            - fonts-noto-core
+            - fonts-noto-color-emoji
+checks:
+    - name: fonts
+      summary: 'fontconfig lists at least one font, without which Chrome draws no text at all.'
+      values: [present, absent]
+      read:
+          family: linux
+          run: 'fc-list 2>/dev/null | grep -q . && echo present || echo absent'
+      fix: 'Apply the Machinefile again: it installs the font packages.'
