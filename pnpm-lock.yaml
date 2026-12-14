@@ -59,6 +59,9 @@ importers:
 
   app/desktop:
     dependencies:
+      '@spwn/components':
+        specifier: workspace:*
+        version: link:../../ui/components/package
       '@spwn/core':
         specifier: workspace:*
         version: link:../../core
