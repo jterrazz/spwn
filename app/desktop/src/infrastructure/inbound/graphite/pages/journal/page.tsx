@@ -5,13 +5,13 @@ import type { ReactElement } from 'react';
 import type { Device, JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { dur } from '../../../../../application/fleet/said.ts';
+import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { agoOf, grouped, matching, stamped } from './lines.ts';
+import { grouped, matching } from './lines.ts';
 import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
@@ -74,8 +74,8 @@ function Line({
     const { open } = usePage();
     return (
         <div className="hl">
-            <time dateTime={new Date(entry.at).toISOString()} title={stamped(entry.at, now)}>
-                {agoOf(now - entry.at, now)}
+            <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
+                {ago(now - entry.at, now)}
             </time>
             <span className="who">{entry.who}</span>
             <span className="what">
@@ -279,7 +279,7 @@ function Page({ route }: { readonly route: Route }): ReactElement {
                         sub={
                             entries.length === 0
                                 ? undefined
-                                : `Last action ${agoOf(now - Math.max(...entries.map((one) => one.at)), now)}`
+                                : `Last action ${ago(now - Math.max(...entries.map((one) => one.at)), now)}`
                         }
                         title="Journal"
                     />

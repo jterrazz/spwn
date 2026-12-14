@@ -129,7 +129,7 @@ export function useActing(view: View): Acting {
                 return;
             }
             confirmed?.();
-            const ran = await fleet.run(call, answer);
+            const ran = await fleet.run(asked.call, answer);
             if (ran.kind === 'refused') {
                 setRefused(ran.said);
                 return;

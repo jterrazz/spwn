@@ -109,7 +109,7 @@ describe('Overlaid', () => {
             await visitor.click(button('Open Stop'));
             await visitor.see(heading('Stop development-linux?'));
             await visitor.see(focused(button('Stop')));
-            await visitor.see(content('spwn stop development-linux'));
+            await visitor.see(content('spwn machines stop development-linux'));
             await visitor.press('Escape');
             await visitor.gone(heading('Stop development-linux?'));
             await visitor.see(focused(button('Open Stop')));
@@ -199,8 +199,10 @@ describe('Overlaid', () => {
         }
 
         // Then - the command was written, and Copied is said only when the clipboard took it
-        expect(written).toStrictEqual(['spwn stop development-linux']);
-        expect(result.html.text.includes('Copied: spwn stop development-linux')).toBe(takes);
+        expect(written).toStrictEqual(['spwn machines stop development-linux']);
+        expect(result.html.text.includes('Copied: spwn machines stop development-linux')).toBe(
+            takes,
+        );
     });
 
     test('check now says nothing changes', async () => {
@@ -222,8 +224,26 @@ describe('Overlaid', () => {
             await visitor.see(disabled(button('Check now', { exact: true })));
         });
 
-        // Then - it holds
+        // Then - its line is marked closed, never as a route with no page, and no command is said
         expect(result.html.text).not.toContain('spwn check mac-mini');
+        expect(result.html.text).toContain('<div class="cmdline" data-closed=""');
+        expect(result.html.text).not.toContain('data-unbuilt');
+    });
+
+    test('what the overlays say is said in the one live region of the window', async () => {
+        // Given - the fleet of the demo, and a stop confirmed
+        const result = await component.render(drawn(), async (visitor) => {
+            await visitor.click(button('Open Stop'));
+            await visitor.see(focused(button('Stop')));
+            await visitor.press('Enter');
+            await visitor.see(content('answered yes'));
+        });
+
+        // Then - the document holds one live region, the shell's
+        expect(result.html.text.match(/aria-live=/gu)).toHaveLength(1);
+        expect(result.html.text).toContain(
+            '<div aria-live="polite" class="vh-only" id="live" role="status">',
+        );
     });
 
     test('it opens on its first item and Escape gives the focus back', async () => {
@@ -249,7 +269,7 @@ describe('Overlaid', () => {
             await visitor.see(disabled(button('Spawn it', { exact: false })));
             await visitor.fill(field('Name', { exact: false }), 'web-9');
             await visitor.see(
-                content('spwn spawn software-developer --name web-9 --on macbook-pro'),
+                content('spwn machines create web-9 --from software-developer --on macbook-pro'),
             );
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));
@@ -274,7 +294,7 @@ describe('Overlaid', () => {
         });
 
         // Then - it holds
-        expect(result.html.text).toContain('spwn stop development-linux');
+        expect(result.html.text).toContain('spwn machines stop development-linux');
     });
 
     test('on the engine source, which serves no rules, no hour shows as the one set', async () => {

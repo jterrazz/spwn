@@ -1,9 +1,9 @@
 import type { Drift, Extra, LibraryEntry } from '../../../../../application/fleet/model.ts';
-import { plural } from '../../../../../application/fleet/said.ts';
+import { plural, stamp } from '../../../../../application/fleet/said.ts';
 import { originOf, rowVerb } from './fixes.ts';
 import type { Placed, Row } from './fixes.ts';
 import { appliedOf } from './picked.ts';
-import { lastChecked, stamp } from './said.ts';
+import { lastChecked } from './said.ts';
 import type { Area, Joined, Said, Setting, Value } from './seen.ts';
 import { declaredAt } from './yaml.ts';
 

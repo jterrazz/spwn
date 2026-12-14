@@ -8,8 +8,8 @@ import type {
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
-import { freeMemory, stampOf } from '../../../../../application/fleet/rules.ts';
-import { gb } from '../../../../../application/fleet/said.ts';
+import { freeMemory } from '../../../../../application/fleet/rules.ts';
+import { gb, stampOf } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unread, Unserved } from './here.tsx';

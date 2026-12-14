@@ -94,9 +94,10 @@ function useReads(fleet: Fleet): Reads {
 type Asking = { readonly announce: Announce; readonly ask: Ask; readonly fleet: Fleet };
 
 async function asked({ announce, ask, fleet }: Asking, call: Call, view: View): Promise<void> {
-    const answer = await ask(actOf(call, view, fleet.built));
+    const act = actOf(call, view, fleet.built);
+    const answer = await ask(act);
     if (answer !== undefined) {
-        const ran = await fleet.run(call, answer);
+        const ran = await fleet.run(act.call, answer);
         announce(ran.said);
     }
 }
@@ -175,7 +176,9 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-machinefile" precedence="tab">
+                {sheet}
+            </style>
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {drawn}
         </>

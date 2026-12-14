@@ -219,7 +219,9 @@ describe('page', () => {
 
         // Then - the YAML carries the added line, and the apply names the file
         expect(result.content.text).toContain('+ bun: 1.3');
-        expect(lineOf(asked.acts[0])).toBe('spwn apply --machinefile software-developer.yaml');
+        expect(lineOf(asked.acts[0])).toBe(
+            'spwn machinefile apply software-developer.yaml --on development-linux',
+        );
     });
 
     test('a preview with no follower says why it is a preview and offers the spawn from its empty state', async () => {

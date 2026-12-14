@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
-import { NB } from '../../../../../../application/fleet/said.ts';
-import { ago, historyOf, nightOf } from '../history.ts';
+import { historyOf, nightOf } from '../history.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const NIGHT = Date.parse('2026-12-13T03:00:00Z');
@@ -40,12 +39,11 @@ describe('history', () => {
         ]);
     });
 
-    test('says how long ago under a day, and takes the night before when 03:00 is under two hours ago', () => {
+    test('takes the night before when 03:00 is under two hours ago', () => {
         // Given - an hour after 03:00
         const early = NIGHT + 3_600_000;
 
-        // Then - the words and the night
-        expect(ago(6 * 60_000, NOW)).toBe(`6${NB}min ago`);
+        // Then - the night
         expect(nightOf(NOW)).toBe(NIGHT);
         expect(nightOf(early)).toBe(NIGHT - 86_400_000);
     });

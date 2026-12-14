@@ -1,12 +1,14 @@
 import { verbOf } from '../../../../application/fleet/commands.ts';
 import type {
     Band,
+    Call,
     Extension,
     LibraryEntry,
     MachineMachinefile,
     Need,
     Operation,
     Permission,
+    Plan,
 } from '../../../../application/fleet/model.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import type { Operation as Told } from '../../../../application/operations/state.ts';
@@ -29,22 +31,38 @@ function argumentsOf(value: unknown): Readonly<Record<string, string>> | undefin
         : undefined;
 }
 
-// value: how a need is resolved: the act its fix calls, or the place its repair names; none when it has a fix this
-// value: desktop cannot read.
-function resolutionOf(fix: unknown, repair: string): Need['resolution'] | undefined {
+// value: the inputs the window's words read for an act a need carries, from the machine the need is about and the
+// value: arguments of its fix; an act this table does not name keeps the engine's arguments.
+const WINDOWED: Readonly<
+    Record<string, (machine: string, held: Readonly<Record<string, string>>) => Call['inputs']>
+> = {
+    'accounts.sign-in': (machine, held) => ({ account: held.service ?? '', on: machine }),
+    'machinefile.apply': (machine) => ({ machines: [machine] }),
+    'machines.restart': (machine) => ({ name: machine }),
+    'machines.start': (machine) => ({ name: machine }),
+    'storage.free': (machine) => ({ device: machine }),
+};
+
+// invariant: a need this Mac read is met by its own id: the act it carries is said in the window's words, and asked
+// as `needs.fix` of that id, so the engine runs the call the need holds and never one the window wrote. A need read on
+// another device carries no fix (core/engine/findings/contract/findings.ts, `Need`), and is a place, never an act.
+function resolutionOf(
+    fix: unknown,
+    need: { readonly id: string; readonly machine: string; readonly repair: string },
+): Need['resolution'] | undefined {
     if (fix === undefined) {
-        return { kind: 'place', where: repair };
+        return { kind: 'place', where: need.repair };
     }
-    const call = textOf(fix, 'call');
-    const inputs = isObject(fix) ? argumentsOf(fix.arguments) : undefined;
-    if (call === undefined || inputs === undefined) {
+    const name = textOf(fix, 'call');
+    const held = isObject(fix) ? argumentsOf(fix.arguments) : undefined;
+    if (name === undefined || held === undefined) {
         return undefined;
     }
-    return {
-        call: { inputs, name: call },
-        kind: 'act',
-        verb: verbOf({ inputs, name: call }) ?? UNSERVED,
-    };
+    const inputs = Object.hasOwn(WINDOWED, name)
+        ? (WINDOWED[name]?.(need.machine, held) ?? held)
+        : held;
+    const call: Call = { inputs: { ...inputs, need: need.id }, name };
+    return { call, kind: 'act', verb: verbOf(call) ?? UNSERVED };
 }
 
 // value: one need of needs.list, or none when it cannot be read; a cleared one is read as cleared.
@@ -61,7 +79,7 @@ function needOf(value: unknown): 'cleared' | Need | undefined {
     if (value.cleared === true) {
         return 'cleared';
     }
-    const resolution = resolutionOf(value.fix, repair);
+    const resolution = resolutionOf(value.fix, { id, machine, repair });
     if (resolution === undefined) {
         return undefined;
     }
@@ -216,4 +234,16 @@ export function operationOf(told: Told): Operation {
         ...(told.ended === undefined ? {} : { ended: told.ended }),
         ...(told.said === undefined ? {} : { said: told.said }),
     };
+}
+
+// value: the plan machinefile.plan answers (core/machine/machinefile/contract/documents.ts, `Plan`): the digest that
+// value: names it and each step in the engine's words, in its order; none when a step or the digest cannot be read.
+export function planOf(answer: unknown): Plan | undefined {
+    const digest = textOf(answer, 'digest');
+    const steps = everyOf(isObject(answer) ? answer.steps : undefined, (step) =>
+        textOf(step, 'does'),
+    );
+    return digest === undefined || digest === '' || steps === undefined
+        ? undefined
+        : { digest, steps };
 }

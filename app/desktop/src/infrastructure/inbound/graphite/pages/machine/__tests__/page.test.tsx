@@ -1,6 +1,8 @@
 import { button, component, content, disabled, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
+import type { Answer } from '../../../../../../application/fleet/gateway.ts';
 import { Composed } from '../../../shell/composed.tsx';
 import type { TabModule } from '../../../shell/modules.ts';
 import { module } from '../page.tsx';
@@ -21,6 +23,9 @@ function machine(tabs: readonly TabModule[] = []) {
         />
     );
 }
+
+const header = (): HTMLButtonElement | null =>
+    document.querySelector<HTMLButtonElement>('.mh .acts .btn');
 
 const focusedTab = (): null | string =>
     document.activeElement instanceof HTMLElement
@@ -143,5 +148,42 @@ describe('page', () => {
 
         // Then - the gone page says where its lines stay
         expect(gone.content.text).toContain('It was deleted. Its journal lines stay.');
+    });
+
+    test("the header's Apply says the programs it changes, read from the machine's Machinefile", async () => {
+        // Given - development-macos, whose Node is behind and whose xcodes is missing, and an Ask that keeps the act
+        at('#/machine/development-macos/overview');
+        const asked = Promise.withResolvers<Act>();
+        const none: Answer | undefined = undefined;
+        const ask: Ask = async (act) => {
+            asked.resolve(act);
+            await Promise.resolve();
+            return none;
+        };
+        const acts: Act[] = [];
+        await component.render(
+            <Composed
+                ask={ask}
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fleetOf()}
+                pages={[module]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                // When - the owner presses the header's Apply (the need below it carries the same words)
+                await visitor.see(content('Node is behind and xcodes is missing.'));
+                header()?.click();
+                acts.push(await asked.promise);
+            },
+        );
+
+        // Then - the confirmation lists each change and the program installed by hand, never the bare sentence
+        expect(acts.map((act) => [act.verb, act.body])).toStrictEqual([
+            [
+                'Apply 2 changes',
+                'Node is updated to 24.11.1; xcodes 1.6 is installed. ripgrep, installed by hand, stays.',
+            ],
+        ]);
     });
 });

@@ -1,10 +1,68 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import { commandOf, ENGINE_ACTS, verbOf } from '../commands.ts';
+import { commandOf, ENGINE_ACTS, readOf, verbOf } from '../commands.ts';
 import type { Call } from '../model.ts';
 
 const every = (): boolean => true;
 const engine = (name: string): boolean => ENGINE_ACTS.has(name);
+const oneMachine = (name: string, asked: Call): boolean =>
+    ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
+
+// value: the acts the graphite window draws that no contract of the engine carries in any form the window gives them
+// value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
+const CLOSED = [
+    'checks.run',
+    'devices.link',
+    'devices.reach',
+    'machines.backup',
+    'machines.create',
+    'machines.keep',
+    'machines.rebuild',
+    'rules.disable',
+    'rules.enable',
+    'storage.free',
+    'upkeep.set',
+];
+
+const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+// value: the acts the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+function letThrough(): string[] {
+    const native = `${read('../../../../native/src/next.rs')}\n${read('../../../../native/src/acts.generated.rs')}`;
+    return Array.from(
+        native.matchAll(
+            /pub const (?:LIFE|OWN|OPERATIONS|FLEET_ACTS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+        ),
+        (found) =>
+            Array.from(
+                (found.groups?.names ?? '').matchAll(/"(?<name>[^"]+)"/gu),
+                (name) => name.groups?.name ?? '',
+            ),
+    ).flat();
+}
+
+// value: every file of code under a folder, tests left out.
+function sources(folder: URL): URL[] {
+    return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+        if (entry.isDirectory()) {
+            return entry.name === '__tests__' ? [] : sources(new URL(`${entry.name}/`, folder));
+        }
+        return /\.tsx?$/u.test(entry.name) ? [new URL(entry.name, folder)] : [];
+    });
+}
+
+// value: every act a page, a tab or an overlay of the graphite window forms, by the name its call is written with.
+function formed(): string[] {
+    const graphite = new URL('../../../infrastructure/inbound/graphite/', import.meta.url);
+    const names = sources(graphite).flatMap((file) =>
+        Array.from(
+            readFileSync(file, 'utf8').matchAll(/name: '(?<name>[a-z]+\.[a-z-]+)'/gu),
+            (found) => found.groups?.name ?? '',
+        ),
+    );
+    return [...new Set(names)].toSorted();
+}
 
 function call(name: string, inputs: Call['inputs']): Call {
     return { inputs, name };
@@ -12,37 +70,44 @@ function call(name: string, inputs: Call['inputs']): Call {
 
 describe('commands', () => {
     test.each([
-        [call('machines.start', { name: 'dev' }), 'spwn start dev'],
-        [call('machines.stop', { names: ['dev', 'web'] }), 'spwn stop dev web'],
-        [call('machines.restart', { name: 'dev' }), 'spwn restart dev'],
+        [call('machines.start', { name: 'dev' }), 'spwn machines start dev'],
+        [
+            call('machines.stop', { names: ['dev', 'web'] }),
+            'spwn machines stop dev && spwn machines stop web',
+        ],
+        [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
         [call('machines.rebuild', { name: 'dev' }), 'spwn rebuild dev'],
-        [call('machines.delete', { name: 'dev' }), 'spwn delete dev'],
+        [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
         [call('machines.backup', { name: 'dev' }), 'spwn backup dev'],
         [call('machines.keep', { name: 'tmp-bench4' }), 'spwn keep tmp-bench4'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),
-            'spwn spawn webdev --name dev-2 --on mac-mini',
+            'spwn machines create dev-2 --from webdev --on mac-mini',
         ],
-        [call('machinefile.apply', { machines: ['dev'] }), 'spwn apply dev'],
+        [call('machinefile.apply', { machines: ['dev'] }), 'spwn machinefile apply --on dev'],
+        [
+            call('machinefile.apply', { machines: ['dev', 'web'] }),
+            'spwn machinefile apply --on dev && spwn machinefile apply --on web',
+        ],
         [
             call('machinefile.apply', { machines: ['dev'], only: ['node', 'xcodes'] }),
-            'spwn apply dev --only node,xcodes',
+            'spwn machinefile apply --on dev --only node,xcodes',
         ],
         [
             call('machinefile.apply', { keep: 'ripgrep', machines: ['dev'] }),
-            'spwn apply dev --keep ripgrep',
+            'spwn machinefile apply --on dev --keep ripgrep',
         ],
         [
             call('machinefile.apply', { machines: ['dev'], remove: 'ripgrep' }),
-            'spwn apply dev --remove ripgrep',
+            'spwn machinefile apply --on dev --remove ripgrep',
         ],
         [
-            call('machinefile.apply', { machinefile: 'bench.yaml' }),
-            'spwn apply --machinefile bench.yaml',
+            call('machinefile.apply', { machinefile: 'bench.yaml', machines: ['b1', 'b2'] }),
+            'spwn machinefile apply bench.yaml --on b1 && spwn machinefile apply bench.yaml --on b2',
         ],
         [
             call('machinefile.follow', { machine: 'dev', machinefile: 'webdev' }),
-            'spwn machinefile set dev webdev',
+            'spwn machinefile follow webdev --on dev',
         ],
         [call('checks.run', { machine: 'dev' }), 'spwn check dev'],
         [
@@ -59,7 +124,7 @@ describe('commands', () => {
                 image: 'macos-sequoia-base',
                 leftovers: 'yes',
             }),
-            'spwn storage free mac-mini --image macos-sequoia-base --leftovers',
+            'spwn storage free --on mac-mini',
         ],
         [
             call('images.update', { image: 'macos-tahoe-base' }),
@@ -67,7 +132,7 @@ describe('commands', () => {
         ],
         [
             call('settings.set', { for: 'all', name: 'network', value: 'Tailnet only' }),
-            'spwn set network "Tailnet only" --for all',
+            'spwn settings set network "Tailnet only" --all-machines',
         ],
         [
             call('settings.set', {
@@ -76,36 +141,49 @@ describe('commands', () => {
                 value: 'x',
                 with: 'machines',
             }),
-            'spwn set network "x" --for mac-mini --with-machines',
+            'spwn settings set network "x" --on mac-mini --with-machines',
         ],
         [
             call('settings.set', { for: 'mac-mini', name: 'awake', value: 'off' }),
-            'spwn set awake "off" --for mac-mini',
+            'spwn settings set awake "off" --on mac-mini',
         ],
         [
             call('settings.set', { bare: 'yes', for: 'mac-mini', name: 'awake', value: 'off' }),
-            'spwn set awake off --for mac-mini',
+            'spwn settings set awake off --on mac-mini',
         ],
         [
             call('machines.create', {
-                count: '3',
+                count: '2',
                 machinefile: 'webdev',
                 name: 'dev-1',
+                names: ['dev-1', 'dev-2'],
                 on: 'mac-mini',
             }),
-            'spwn spawn webdev --name dev-1 --on mac-mini --count 3',
+            'spwn machines create dev-1 --from webdev --on mac-mini && spwn machines create dev-2 --from webdev --on mac-mini',
         ],
         [
             call('machines.create', { count: '1', machinefile: 'webdev', on: 'mac-mini' }),
-            'spwn spawn webdev --on mac-mini',
+            'spwn machines create --from webdev --on mac-mini',
         ],
-        [call('settings.unset', { for: 'web', name: 'network' }), 'spwn unset network --for web'],
+        [
+            call('settings.unset', { for: 'web', name: 'network' }),
+            'spwn settings unset network --on web',
+        ],
+        [
+            call('settings.unset', { for: 'all', name: 'network' }),
+            'spwn settings unset network --all-machines',
+        ],
+        [call('operations.cancel', { id: '0f3a' }), 'spwn operations cancel 0f3a'],
+        [
+            call('machinefile.apply', { machines: ['dev'], need: '3f2a9c1e' }),
+            'spwn needs fix 3f2a9c1e',
+        ],
         [call('rules.enable', { rule: '6' }), 'spwn rules enable 6'],
         [call('rules.disable', { rule: '1' }), 'spwn rules disable 1'],
         [call('upkeep.set', { at: '03:00' }), 'spwn upkeep --at 03:00'],
         [call('devices.link', { code: 'K7P2QX' }), 'spwn devices link K7P2QX'],
         [call('devices.reach', { device: 'old' }), 'spwn devices reach old'],
-        [call('devices.forget', { device: 'old' }), 'spwn devices unlink old'],
+        [call('devices.forget', { device: 'old' }), 'spwn devices forget old'],
     ] as const)('%o prints the line its confirmation ends with', (asked, line) => {
         // Given - the call of this row
         // Then - the exact line, on a source that carries every call
@@ -125,7 +203,7 @@ describe('commands', () => {
             waits: 'not built yet',
         });
         expect(commandOf(call('machines.stop', { names: ['dev'] }), engine)).toStrictEqual({
-            line: 'spwn stop dev',
+            line: 'spwn machines stop dev',
         });
     });
 
@@ -143,7 +221,7 @@ describe('commands', () => {
         expect(
             commandOf(call('settings.set', { for: 'all', name: 'n', value: 'say "hi"' }), every),
         ).toStrictEqual({
-            line: String.raw`spwn set n "say \"hi\"" --for all`,
+            line: String.raw`spwn settings set n "say \"hi\"" --all-machines`,
         });
     });
 
@@ -156,8 +234,40 @@ describe('commands', () => {
                 every,
             ),
         ).toStrictEqual({
-            line: String.raw`spwn set n "\$(x) \`y\` a\\b" --for all`,
+            line: String.raw`spwn settings set n "\$(x) \`y\` a\\b" --all-machines`,
         });
+    });
+
+    test.each([
+        ['storage', 'spwn storage show --on development-linux'],
+        ['network', 'spwn ports list --on development-linux'],
+        ['accounts', 'spwn accounts list --on development-linux'],
+        ['servers', 'spwn servers list --on development-linux'],
+        ['awake', 'spwn awake show'],
+        ['passwords', 'spwn vault list'],
+        ['timezone', 'spwn settings show timezone --on development-linux'],
+        ['usage', undefined],
+        ['backups', undefined],
+        ['virtualization', undefined],
+    ] as const)(
+        'the read line of %s on a place is the one the command line names, or none',
+        (extension, printed) => {
+            // Given - an extension and a place
+            // When - its read line is formed
+            const got = readOf(extension, 'development-linux');
+
+            // Then - the line of COMMANDS.md, and none for an extension it gives no noun
+            expect(got).toBe(printed);
+        },
+    );
+
+    test('a read line quotes a place the shell would split', () => {
+        // Given - a place whose name holds a space
+        // When - the read line of its storage is formed
+        const got = readOf('storage', 'my machine');
+
+        // Then - the place is quoted
+        expect(got).toBe('spwn storage show --on "my machine"');
     });
 
     test("a need's verb is named from its call, and a call no table names has none", () => {
@@ -173,5 +283,38 @@ describe('commands', () => {
                 call('ports.share', {}),
             ].map((one) => verbOf(one)),
         ).toStrictEqual(['Restart…', 'Sign in…', 'Free space…', 'Update…', 'Keep it…', undefined]);
+    });
+
+    test('every act the engine source carries is one the process of the desktop lets through', () => {
+        // Given - the lists of next.rs and acts.generated.rs
+        const through = letThrough();
+
+        // Then - no act of ENGINE_ACTS is one the process would refuse
+        expect([...ENGINE_ACTS].filter((name) => !through.includes(name))).toStrictEqual([]);
+        expect(through).toContain('machines.restart');
+    });
+
+    test('every act the graphite window forms is carried by the engine or named as drawn closed', () => {
+        // Given - every call name written under the graphite tree
+        const names = formed();
+
+        // Then - each is in ENGINE_ACTS or in the closed list, none in both, and the list is not empty
+        expect(
+            names.filter((name) => !ENGINE_ACTS.has(name) && !CLOSED.includes(name)),
+        ).toStrictEqual([]);
+        expect(CLOSED.filter((name) => ENGINE_ACTS.has(name))).toStrictEqual([]);
+        expect(names).toContain('machines.restart');
+        expect(names).not.toContain('devices.pair');
+    });
+
+    test('a form the source does not carry is drawn closed, though its name is carried', () => {
+        // Given - a source that carries a setting on one machine only
+        // Then - the level above waits, the machine has its line
+        expect(
+            commandOf(call('settings.set', { for: 'all', name: 'n', value: 'v' }), oneMachine),
+        ).toStrictEqual({ waits: 'not built yet' });
+        expect(
+            commandOf(call('settings.set', { for: 'dev', name: 'n', value: 'v' }), oneMachine),
+        ).toStrictEqual({ line: 'spwn settings set n "v" --on dev' });
     });
 });

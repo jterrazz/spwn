@@ -109,6 +109,7 @@ export const CALLS: readonly Call[] = [
     call('checks.run', { machine: 'development-linux' }),
     call('checks.run', { machine: 'development-linux', only: 'p:node' }),
     call('devices.forget', { device: 'mac-mini' }),
+    call('devices.link', { code: 'K7P2QX' }),
     call('devices.reach', { device: 'mac-mini' }),
     call('images.update', { image: 'an-image' }),
     call('machinefile.apply', { machines: ['development-linux'] }),
@@ -129,5 +130,6 @@ export const CALLS: readonly Call[] = [
     call('settings.set', { for: 'all', name: 'awake', value: 'on' }),
     call('settings.unset', { for: 'all', name: 'backups' }),
     call('storage.free', { device: 'mac-mini', image: 'an-image', leftovers: 'yes' }),
+    call('storage.free', { device: 'development-linux', need: 'n1' }),
     call('upkeep.set', { at: '03:00' }),
 ];

@@ -21,22 +21,6 @@
     color: var(--t1);
     box-shadow: inset 0 0 0 1px var(--t2);
 }
-.nbtn {
-    display: flex;
-    align-items: center;
-    gap: var(--sp2);
-    min-width: 0;
-    max-width: 100%;
-    height: var(--ctl-sm);
-    border-radius: var(--r-ctl);
-    font-weight: 500;
-}
-.nbtn .nm {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 .hl {
     display: grid;
     grid-template-columns: 88px 128px minmax(0, 1fr) auto;

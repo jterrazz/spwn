@@ -110,7 +110,9 @@ export function Overview({
     const here = needs.filter((one) => one.machine === id);
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-machine-overview" precedence="tab">
+                {sheet}
+            </style>
             {here.length === 0 ? null : (
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}

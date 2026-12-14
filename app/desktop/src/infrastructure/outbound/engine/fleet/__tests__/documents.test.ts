@@ -45,7 +45,7 @@ const NEEDS = {
 };
 
 describe('documents', () => {
-    test('bad is now and warn is soon; a fix is a confirmed act named by its call, a repair in words a place', () => {
+    test('bad is now and warn is soon; a fix is a confirmed act that carries the id of its need, a repair in words a place', () => {
         // Given - an engine with two needs and one cleared
         const engine = holding();
         const time = clock();
@@ -62,7 +62,10 @@ describe('documents', () => {
                 id: 'n1',
                 machine: 'tmp-desktop1-build',
                 resolution: {
-                    call: { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
+                    call: {
+                        inputs: { name: 'tmp-desktop1-build', need: 'n1' },
+                        name: 'machines.restart',
+                    },
                     kind: 'act',
                     verb: 'Restart…',
                 },
