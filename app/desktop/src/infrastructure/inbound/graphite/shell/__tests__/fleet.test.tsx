@@ -29,6 +29,10 @@ function heardOnce<T>(follow: Follow<T>): Read<T> {
     return got;
 }
 
+function told<T>(value: T): Read<T> {
+    return { at: 0, kept: false, kind: 'read', value };
+}
+
 function heardOf(fleet: Fleet): Heard {
     return {
         devices: heardOnce(fleet.devices),
@@ -171,12 +175,11 @@ describe('fleet', () => {
             target: { kind: 'machine', name: 'development-linux' },
         });
         const waiting: Read<never> = { kind: 'waiting' };
-        const read = <T,>(value: T): Read<T> => ({ at: 0, kept: false, kind: 'read', value });
 
         // When - the shell forms its frame from the fixture's devices and that spawn, an hour later
         const fleet = heardOf(fixture('drawn'));
         const view = shellOf(
-            { ...fleet, needs: waiting, operations: read([spawn]) },
+            { ...fleet, needs: waiting, operations: told([spawn]) },
             Date.parse('2026-12-13T14:00:00'),
         );
         const spawning = view.devices[0]?.machines.find(
@@ -189,21 +192,21 @@ describe('fleet', () => {
         // Then - the line stands on Boot with nothing filled, never a full or estimated segment
         expect(spawning?.at).toBe(1);
         expect(spawning?.running).toBe(0);
-        expect(result.html.text).toMatch(/<i class="now" title="Boot"[^>]*><b style="width: 0%;?"><\/b>/u);
+        expect(result.html.text).toMatch(
+            /<i class="now" title="Boot"[^>]*><b style="width: 0%;?"><\/b>/u,
+        );
     });
 
-    test('needs waiting or unread while the engine runs are unmeasured: no badge, no count on the name, the ghost breathing', async () => {
-        // Given - the engine running, its needs not answered yet, then broken before any answer
-        const waiting: Read<never> = { kind: 'waiting' };
-        const engine: Read<{ state: 'running'; version: string }> = {
-            at: 0,
-            kept: false,
-            kind: 'read',
-            value: { state: 'running', version: '1.0.0-beta.5' },
-        };
-        const unread: Read<never> = { kind: 'unread', said: 'needs.list timed out' };
+    test.each([
+        ['waiting', { kind: 'waiting' }],
+        ['unread', { kind: 'unread', said: 'needs.list timed out' }],
+    ] as const)(
+        'needs %s while the engine runs are unmeasured: no badge, no count on the name, the ghost breathing',
+        async (_, needs) => {
+            // Given - the engine running, its needs not read
+            const waiting: Read<never> = { kind: 'waiting' };
+            const engine = told({ state: 'running', version: '1.0.0-beta.5' } as const);
 
-        for (const needs of [waiting, unread]) {
             // When - the shell forms its frame and draws its sidebar
             const view = shellOf(
                 {
@@ -235,7 +238,7 @@ describe('fleet', () => {
             expect(result.html.text).toContain('ghost breath');
             expect(result.html.text).not.toContain('ghost sleep');
             expect(result.html.text).not.toContain('class="nb');
-            expect(result.html.text).not.toMatch(/need[s]? you/u);
-        }
-    });
+            expect(result.html.text).not.toMatch(/needs? you/u);
+        },
+    );
 });

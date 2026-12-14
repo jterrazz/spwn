@@ -1,16 +1,16 @@
-import type { Page } from 'playwright';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { noGenericMac, overflows } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, opened } from './__setup__/measure.ts';
+import type { Opened } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 // invariant: the frame holds the v9 checks the page column cannot void: no error printed or thrown, no generic "Mac"
 // invariant: in its text, a title, an aria-label or the page's title, nothing scrolling sideways. The h1, the lone
 // invariant: card and the word budget are the page lots'; the checks spec skips a page marked unbuilt, this does not.
-async function frameFailing(page: Page, errors: readonly string[]): Promise<string[]> {
+async function frameFailing(page: Opened['page'], errors: readonly string[]): Promise<string[]> {
     const failures: string[] = [];
     if (errors.length > 0) {
         failures.push(`errors: ${errors.join(' / ')}`);
@@ -40,7 +40,9 @@ afterAll(closed);
 
 describe('frame', () => {
     test('every shell state is checked at both widths but the drawer, which a phone opens alone', () => {
-        // Then - the shell's states and their widths
+        // Given - the cases formed from the shell's states
+
+        // Then - each state at its widths, in both engines
         expect(CASES.map(({ name }) => name)).toStrictEqual([
             'shell drawer cr 390',
             'shell drawer wk 390',
