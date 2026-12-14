@@ -13,6 +13,7 @@ import type {
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { working } from '../../../../../application/gateway/work.ts';
 import { useAsk } from '../../shell/ask.tsx';
 import { useFleet, useRead } from '../../shell/fleeted.tsx';
 import { useAnnounce } from '../../shell/navigation.tsx';
@@ -113,18 +114,26 @@ export function useFleetwide(): Fleetwide {
 
 // value: an act asked of the owner: `confirmed` is told once he said yes, before the act runs.
 export type Acting = {
-    readonly act: (call: Call, confirmed?: () => void) => Promise<void>;
+    readonly act: (call: Call, confirmed?: () => void) => void;
     readonly refused: string | undefined;
 };
 
 // invariant: every act is confirmed through the Ask port first (ADR-023) and runs only when its command line is
-// formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence.
+// formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence. A press
+// begins the act as a work kept until it settles, and a work that throws is said in place as a refusal.
 export function useActing(view: View): Acting {
     const { fleet } = useFleet();
     const ask = useAsk();
     const announce = useAnnounce();
     const [refused, setRefused] = useState<string | undefined>();
-    const act = useCallback(
+    const work = useMemo(
+        () =>
+            working((error) => {
+                setRefused(error instanceof Error ? error.message : String(error));
+            }),
+        [],
+    );
+    const acting = useCallback(
         async (call: Call, confirmed?: () => void): Promise<void> => {
             const asked = actOf(call, view, fleet.built);
             const answer = await ask(asked);
@@ -141,6 +150,14 @@ export function useActing(view: View): Acting {
             announce(ran.said);
         },
         [view, fleet, ask, announce],
+    );
+    const act = useCallback(
+        (call: Call, confirmed?: () => void): void => {
+            work.begin(async () => {
+                await acting(call, confirmed);
+            });
+        },
+        [work, acting],
     );
     return { act, refused };
 }

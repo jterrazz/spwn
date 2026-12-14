@@ -38,7 +38,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
     const unread = device !== undefined && isUnserved(device.machines);
     const acts: Acts = {
         act: (verb) => {
-            void act(verb.call);
+            act(verb.call);
         },
         open: (row) => {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
@@ -47,7 +47,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
     const spawn = (
         <SpawnHere
             press={() => {
-                void act({ inputs: { on: machine }, name: 'machines.create' });
+                act({ inputs: { on: machine }, name: 'machines.create' });
             }}
         />
     );

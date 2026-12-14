@@ -22,7 +22,7 @@ import sheet from './machines.css?inline';
 
 const SPAWN: Call = { inputs: {}, name: 'machines.create' };
 
-type Act = (call: Call, confirmed?: () => void) => Promise<void>;
+type Act = (call: Call, confirmed?: () => void) => void;
 
 type Setter = (key: string, value: string | undefined) => void;
 
@@ -93,10 +93,10 @@ function Bulk({
             announce('None of them is running');
             return;
         }
-        void act({ inputs: { names: running }, name: 'machines.stop' }, clear);
+        act({ inputs: { names: running }, name: 'machines.stop' }, clear);
     };
     const apply = (): void => {
-        void act(
+        act(
             { inputs: { machines: chosen.map((row) => row.id) }, name: 'machinefile.apply' },
             clear,
         );
@@ -174,7 +174,7 @@ function Head({ act, count }: { readonly act: Act; readonly count: number }): Re
                 <Button
                     icon={<Icon name="plus" />}
                     press={() => {
-                        void act(SPAWN);
+                        act(SPAWN);
                     }}
                     weight="primary"
                 >
@@ -200,7 +200,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
     };
     const acts: Acts = {
         act: (verb) => {
-            void act(verb.call);
+            act(verb.call);
         },
         open: (row) => {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
