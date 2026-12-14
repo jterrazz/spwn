@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useInsertionEffect, useMemo, useState } from 'react';
 
 import type { Ask } from '../../../../../application/fleet/acts.ts';
 import { actOf } from '../../../../../application/fleet/acts.ts';
@@ -7,6 +7,8 @@ import type { Call, Device, Extension, Operation } from '../../../../../applicat
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { useAsk } from '../../shell/ask.tsx';
 import { useAnnounce } from '../../shell/navigation.tsx';
+
+import sheet from './extensions.css?inline';
 
 // invariant: the fleet gateway a page of the extensions reads; the shell gives pages no gateway yet, so whoever
 // composes the window provides it here, and without it the pages draw their bones.
@@ -96,4 +98,17 @@ export function useHeld(): Held {
         };
         return held;
     }, [devices, extensions, fleet, operations, ask, say]);
+}
+
+// invariant: the sheet of these pages is put in the document's head once, never in the page column, whose text the
+// measure compares with the demo's.
+export function useSheet(): void {
+    useInsertionEffect(() => {
+        if (document.head.querySelector('style[data-sheet="extensions"]') === null) {
+            const style = document.createElement('style');
+            style.dataset.sheet = 'extensions';
+            style.textContent = sheet;
+            document.head.append(style);
+        }
+    }, []);
 }

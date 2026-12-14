@@ -12,12 +12,10 @@ import { useEditing } from './edit.tsx';
 import type { Here } from './here.tsx';
 import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
 import type { Spot } from './levels.ts';
-import { useHeld } from './source.tsx';
+import { useHeld, useSheet } from './source.tsx';
 import type { Held } from './source.tsx';
 import { OriginGlyph } from './why.tsx';
 import type { Why } from './why.tsx';
-
-import sheet from './extensions.css?inline';
 
 const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 
@@ -193,6 +191,7 @@ function ExtensionTab({
     readonly id: string;
     readonly machine: string;
 }): ReactElement {
+    useSheet();
     const held = useHeld();
     const editing = useEditing(held);
     const extension = held.extensions?.find((one) => one.id === id);
@@ -224,7 +223,6 @@ function ExtensionTab({
     }
     return (
         <div className="xtab">
-            <style>{sheet}</style>
             {drawn}
             {editing.sheet}
         </div>

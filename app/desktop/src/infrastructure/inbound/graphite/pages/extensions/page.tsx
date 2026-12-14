@@ -12,9 +12,7 @@ import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
-import { useHeld } from '../../tabs/extensions/source.tsx';
-
-import sheet from '../../tabs/extensions/extensions.css?inline';
+import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 
 const ICONS: Readonly<Record<string, IconName>> = {
     cube: 'cube',
@@ -112,6 +110,7 @@ function Cards({
 // invariant: each extension is a card that says where it is set; the open one's levels sit below, from All machines
 // down to each machine, and every change goes through the edit sheet, then Ask.
 function Extensions({ route }: { readonly route: Route }): ReactElement {
+    useSheet();
     const held = useHeld();
     const say = useAnnounce();
     const editing = useEditing(held);
@@ -120,7 +119,6 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
-            <style>{sheet}</style>
             <PageHead
                 sub={`${extensions.length} installed · each one is also a tab on the machines it applies to`}
                 title="Extensions"

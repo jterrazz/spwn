@@ -7,8 +7,6 @@ import { Asked } from '../../../shell/ask.tsx';
 import { Announced, Navigated } from '../../../shell/navigation.tsx';
 import { Sourced } from '../source.tsx';
 
-import sheet from '../extensions.css?inline';
-
 // value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said.
 export type Heard = {
     readonly asked: Act[];
@@ -45,10 +43,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                         tabs: [],
                     }}
                 >
-                    <Sourced.Provider value={fleet}>
-                        <style>{sheet}</style>
-                        {children}
-                    </Sourced.Provider>
+                    <Sourced.Provider value={fleet}>{children}</Sourced.Provider>
                 </Navigated.Provider>
             </Asked.Provider>
         </Announced.Provider>
