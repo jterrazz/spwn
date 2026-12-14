@@ -92,4 +92,49 @@ describe('leaves', () => {
             [0, 'base.yaml'],
         ]);
     });
+
+    // invariant: of two parents over one base, a leaf one parent rewrites wins over the base's that the other parent
+    // inherits, since a file that extends another gives a leaf over it; `explain` names the rewriting parent.
+    test('a leaf one parent rewrites wins over the base leaf the other parent inherits, and explain names the rewriter', async () => {
+        // Given - a base of two leaves of `policy`, a side layer rewriting one, an image layer rewriting the other
+        const project = await projectOf({
+            'base.yaml': 'policy: { order: [a], denied: [x] }\n',
+            'side.yaml': 'extends: base.yaml\npolicy: { order: [b] }\n',
+            'image.yaml': 'extends: base.yaml\npolicy: { denied: [y] }\n',
+            'role.yaml': 'extends: [side.yaml, image.yaml]\n',
+        });
+        const policy = byLeaf(
+            defineKey({
+                name: 'policy',
+                plan: async () => await Promise.resolve([]),
+                wanted: wire.any(),
+            }),
+        );
+        const machine = machineOf('dev', compose(project.files, [policy], undefined));
+        await remember(background(), machine, follows, { file: 'role.yaml' });
+        const reading = declared(project.files, async () => await Promise.resolve(machine));
+
+        // When - `policy` is read by its leaves on the role, and each leaf is explained
+        const [, merged] = await reading(background(), 'dev', 'policy', true);
+        const told = [];
+        for (const leaf of ['policy.order', 'policy.denied']) {
+            const [exit, answered] = await machine.command(
+                'machinefile',
+                'explain',
+                '--on',
+                'dev',
+                leaf,
+                '--file',
+                'role.yaml',
+            );
+            told.push([exit, /"from":"(?<from>[^"]*)"/u.exec(answered)?.groups?.from]);
+        }
+
+        // Then - each leaf is the rewriting parent's, and explain names it
+        expect(merged).toBe('{"denied":["y"],"order":["b"]}');
+        expect(told).toStrictEqual([
+            [0, 'side.yaml'],
+            [0, 'image.yaml'],
+        ]);
+    });
 });

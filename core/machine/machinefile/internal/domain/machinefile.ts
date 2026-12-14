@@ -167,24 +167,28 @@ class Resolver {
     // invariant: of what parents give a key, what a file below another one gives is left out, the same file's counts
     // once, and what is left gives it alike or is refused; a key read by its leaves is merged by them instead.
     #merged(key: string, candidates: readonly Given[]): Given {
+        const over = (file: string, other: string): boolean =>
+            (this.#below.get(file) ?? []).includes(other);
         const kept: Given[] = [];
         for (const one of candidates) {
-            const over = candidates.some((other) =>
-                (this.#below.get(other.file) ?? []).includes(one.file),
-            );
-            if (!over && !kept.some((k) => k.file === one.file)) {
+            const lower = candidates.some((other) => over(other.file, one.file));
+            if (!lower && !kept.some((k) => k.file === one.file)) {
                 kept.push(one);
             }
         }
-        return (this.#leafed.has(key) ? mergedByLeaves(key, kept) : undefined) ?? alike(key, kept);
+        return (
+            (this.#leafed.has(key) ? mergedByLeaves(key, kept, over) : undefined) ??
+            alike(key, kept)
+        );
     }
 }
 
 // invariant: a key of a chain is the file's own when it holds it; else the one its parents give, a parent that extends
 // another giving it over that other; two parents neither of which extends the other give it alike or the chain is
 // refused, by both their names; a key read by its leaves (`leafed`) is given leaf by leaf, and two parents give its
-// leaves together, a leaf they give differently refused by both their names. A file is read once however
-// many extend it; a loop, a line deeper than eight files or a chain of more than thirty-two is refused, giving nothing.
+// leaves together, each leaf from the file nearest it, a leaf two files neither extending the other give differently
+// refused by both their names. A file is read once however many extend it; a loop, a line deeper than eight files or
+// a chain of more than thirty-two is refused, giving nothing.
 
 export async function resolve(file: string, read: Read, leafed: Names): Promise<Chain> {
     return await new Resolver(read, leafed).walk(file, []);

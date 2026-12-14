@@ -35,11 +35,20 @@ export function byLeaves(leafed: Names, below: Chain, key: string, own: Given): 
     return { document: marshalMap(merged), file: own.file, leaves: files };
 }
 
+// value: whether a file extends another, through any number of files between them.
+export type Extends = (file: string, other: string) => boolean;
+
 // invariant: a key read by its leaves that two files give, neither extending the other, is merged by its leaves: each
-// leaf given by one of them, or alike by both, is kept with the file that gave it; a leaf they give differently
-// refuses the chain by both their names and the leaf. Undefined when a document of either is no map, which is then
-// read whole.
-export function mergedByLeaves(key: string, kept: readonly Given[]): Given | undefined {
+// leaf given by one of them, or alike by both, is kept with the file that gave it; of a leaf the two give through
+// different files, the one given by a file that extends the other's is kept, as the nearest file wins a leaf, so a
+// leaf one parent inherits from a base the other parent rewrites is the rewrite. A leaf given differently by two files
+// neither of which extends the other refuses the chain by both their names and the leaf. Undefined when a document of
+// either is no map, which is then read whole.
+export function mergedByLeaves(
+    key: string,
+    kept: readonly Given[],
+    extending: Extends,
+): Given | undefined {
     const merged = new Map<string, string>();
     const files = new Map<string, string>();
     for (const one of kept) {
@@ -49,15 +58,19 @@ export function mergedByLeaves(key: string, kept: readonly Given[]): Given | und
         }
         const given = filesOf(one);
         for (const leaf of written) {
-            const held = merged.get(leaf.key);
-            if (held !== undefined && held !== leaf.raw) {
+            const file = given.get(leaf.key) ?? one.file;
+            const held = files.get(leaf.key);
+            if (held === undefined || extending(file, held)) {
+                merged.set(leaf.key, leaf.raw);
+                files.set(leaf.key, file);
+            } else if (
+                held !== file &&
+                !extending(held, file) &&
+                merged.get(leaf.key) !== leaf.raw
+            ) {
                 throw badExtends.of(
-                    `${files.get(leaf.key) ?? ''} and ${given.get(leaf.key) ?? one.file} give ${key}.${leaf.key} differently, and neither extends the other`,
+                    `${held} and ${file} give ${key}.${leaf.key} differently, and neither extends the other`,
                 );
-            }
-            merged.set(leaf.key, leaf.raw);
-            if (!files.has(leaf.key)) {
-                files.set(leaf.key, given.get(leaf.key) ?? one.file);
             }
         }
     }
