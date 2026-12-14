@@ -58,7 +58,7 @@ function Mark({
     readonly device: TreeDevice;
     readonly folded: boolean;
 }): null | ReactElement {
-    if (device.reach !== 'ok') {
+    if (device.reach === 'away') {
         return (
             <>
                 <Dot tone="off" />
@@ -66,7 +66,14 @@ function Mark({
             </>
         );
     }
-    return folded ? <span className="t3 small">{device.machines.length}</span> : null;
+    if (!folded) {
+        return null;
+    }
+    return (
+        <span className="t3 small">
+            {device.reach === 'unmeasured' ? '—' : device.machines.length}
+        </span>
+    );
 }
 
 function Device({
@@ -82,7 +89,7 @@ function Device({
     readonly folded: boolean;
     readonly open: Open;
 }): ReactElement {
-    const answers = device.reach === 'ok';
+    const answers = device.reach !== 'away';
     return (
         <>
             <div className="nh">

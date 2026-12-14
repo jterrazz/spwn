@@ -21,7 +21,8 @@ export type TreeDevice = {
     readonly local: boolean;
     readonly machines: readonly TreeMachine[];
     readonly name: string;
-    readonly reach: 'away' | 'ok';
+    // value: 'unmeasured' when the engine serves no reach for the device: drawn by locality, never as away.
+    readonly reach: 'away' | 'ok' | 'unmeasured';
 };
 
 export type Running = { readonly label: string; readonly target: string };

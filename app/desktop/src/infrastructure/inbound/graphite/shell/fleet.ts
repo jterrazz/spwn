@@ -108,7 +108,7 @@ function deviceOf(device: Device, around: Around): TreeDevice {
             machineOf(machine, device, around),
         ),
         name: device.name,
-        reach: servedOf(device.reach) ?? (device.local ? 'ok' : 'away'),
+        reach: servedOf(device.reach) ?? 'unmeasured',
     };
 }
 

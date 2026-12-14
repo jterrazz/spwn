@@ -1,19 +1,30 @@
+import { component } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import {
+    clock,
+    FLEET,
+    heard,
+    holding,
+    last,
+    line,
+} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../outbound/fixture/world.ts';
 import { shellOf } from '../fleet.ts';
 import type { Heard } from '../fleet.ts';
+import { Tree } from '../tree.tsx';
 
 function heardOnce<T>(follow: Follow<T>): Read<T> {
-    let heard: Read<T> = { kind: 'waiting' };
+    let got: Read<T> = { kind: 'waiting' };
     const stop = follow((read) => {
-        heard = read;
+        got = read;
     });
     stop();
-    return heard;
+    return got;
 }
 
 function heardOf(fleet: Fleet): Heard {
@@ -84,5 +95,59 @@ describe('fleet', () => {
             now: 0,
             running: [],
         });
+    });
+
+    test('a paired device whose reach the engine does not serve is drawn Remote and unmeasured, never Unreachable', async () => {
+        // Given - the engine adapter, its watch telling this device and devices.list one paired device
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('devices.list')[0]?.tell(
+            line({
+                answer: {
+                    broken: [],
+                    changed: false,
+                    devices: [
+                        {
+                            channels: [],
+                            fingerprint: 'SHA256:x',
+                            name: 'macbook-pro',
+                            paired: '2026-12-01T00:00:00Z',
+                        },
+                    ],
+                    fingerprint: 'SHA256:y',
+                    unchecked: false,
+                },
+            }),
+        );
+
+        // When - the shell forms its frame from what the adapter told
+        const waiting: Read<never> = { kind: 'waiting' };
+        const view = shellOf(
+            {
+                devices: last(reads) ?? waiting,
+                engine: waiting,
+                extensions: waiting,
+                health: waiting,
+                library: waiting,
+                needs: waiting,
+                operations: waiting,
+            },
+            Date.parse('2026-12-13T14:00:00'),
+        );
+        const result = await component.render(
+            <Tree at="#/overview" devices={view.devices} open={() => undefined} />,
+        );
+
+        // Then - the paired device is unmeasured with no machine rows, drawn Remote with no Unreachable mark
+        expect(
+            view.devices.map((device) => [device.name, device.reach, device.machines.length]),
+        ).toStrictEqual([
+            ['Mac mini', 'ok', 2],
+            ['macbook-pro', 'unmeasured', 0],
+        ]);
+        expect(result.content.text).toMatch(/macbook-proRemote/u);
+        expect(result.html.text).not.toContain('Unreachable');
+        expect(result.html.text).not.toContain('ni host away');
     });
 });
