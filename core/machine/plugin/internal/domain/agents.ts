@@ -169,6 +169,15 @@ export function markersOf(name: string): readonly [start: string, end: string] {
     return [`# >>> spwn mcp ${name} >>>`, `# <<< spwn mcp ${name} <<<`];
 }
 
+// value: the name of every server a TOML text holds a start marker of Spwn's for, once each.
+export function blockNames(text: string): readonly string[] {
+    const names = text
+        .split('\n')
+        .map((line) => /^# >>> spwn mcp (?<name>\S+) >>>$/u.exec(line)?.groups?.name)
+        .filter((name) => name !== undefined);
+    return [...new Set(names)];
+}
+
 // value: the lines between the markers of the server's block in a TOML text; none when the text holds no such block.
 export function blockIn(text: string, name: string): string | undefined {
     const [start, end] = markersOf(name);

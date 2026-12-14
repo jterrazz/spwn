@@ -1,8 +1,8 @@
 import { withDocuments } from '../../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../../extension/key.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { holding } from '../../__setup__/keyed.ts';
-import type { inWorld } from '../../__setup__/store.ts';
+import { source } from '../../../../internal/application/source.ts';
+import { inWorld } from '../../__setup__/store.ts';
 
 export const context = background();
 
@@ -33,14 +33,25 @@ export const remote =
 
 export const claudeEntry = { args: ['-y', 'lore-mcp@1.2.3'], command: 'npx', type: 'stdio' };
 
-export type Dev = ReturnType<typeof inWorld>;
+// value: a machine of the world beside the store, and the plugins its Library gives, which a proof may write again.
+export type Dev = ReturnType<typeof inWorld> & { readonly library: Map<string, string> };
 
+// value: an Ubuntu with `jq`, `git` and the agents given, and the plugin `@fleet/lore` as given.
 export function dev(lore: string, agents: readonly string[] = ['claude', 'codex']): Dev {
-    const beside: Record<string, string> = { '@fleet/lore': lore };
+    const library = new Map<string, string>([['@fleet/lore', lore]]);
     for (const one of agents) {
-        beside[`@fleet/${one}`] = agent(one);
+        library.set(`@fleet/${one}`, agent(one));
     }
-    return holding('linux', beside, ['jq', ...agents.map((one) => `command:${one}`)]);
+    const made = inWorld('linux', { beside: library, store: true });
+    for (const one of ['jq', 'git', ...agents.map((each) => `command:${each}`)]) {
+        made.held.add(one);
+    }
+    return Object.assign(made, { library });
+}
+
+// value: the sum of a plugin's file as the Library gives it, one that takes no file from the store.
+export function sumOf(text: string): string {
+    return source(new TextEncoder().encode(text), []);
 }
 
 // value: the key `plugins` of a file that lists the agents and the plugin, with the documents given beside it.

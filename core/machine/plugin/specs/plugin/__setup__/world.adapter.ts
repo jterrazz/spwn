@@ -207,7 +207,7 @@ function actedOn(state: Held, argv: readonly string[]): Ran | undefined {
         brewAnswers(state, argv) ??
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??
-        homeAnswers(state.homeFiles, state.held.has('jq'), argv) ??
+        homeAnswers(state.homeFiles, state.held, argv) ??
         uvAnswers(state.held, argv) ??
         scriptAnswers(state, argv) ??
         pathAnswers(state, argv) ??

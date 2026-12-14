@@ -27,6 +27,9 @@ export async function manifestOf(
 // value: a plugin read, by its name and its manifest.
 type Read = { readonly name: string; readonly manifest: Manifest };
 
+// value: a plugin of a plan, read, with the sum of what the Library gave of it.
+type Summed = Read & { readonly source: string };
+
 function carries(manifest: Manifest): boolean {
     return (manifest.skills ?? []).length + (manifest.mcp ?? []).length > 0;
 }
@@ -62,14 +65,16 @@ function acted(plugin: string, steps: readonly Given[]): readonly Act[] {
 }
 
 // invariant: the skills and MCP servers of the plugins of a plan go to the agents of the machine, found by the
-// commands the plan's plugins and the recorded ones provide, after every app of the plan, so an agent and `jq` the same
-// plan installs are there before them; the home is read once for them all.
+// commands the plan's plugins and the recorded ones provide, after every app of the plan, so an agent, `jq` and `git`
+// the same plan installs are there before them; the home is read once for them all. Each item is written with its
+// plugin's sum, which is the record a plugin of skills and servers alone keeps: an item that says another sum is a
+// change of its file.
 export async function agentActs(
     context: Context,
     handed: Handed,
     machine: Machine,
     given: {
-        readonly read: readonly Read[];
+        readonly read: readonly Summed[];
         readonly records: readonly Install[];
         readonly accounts: readonly string[];
     },
@@ -90,11 +95,15 @@ export async function agentActs(
         ),
     );
     const accounts = new Set(given.accounts);
-    const seen = { ...home, jq: home.jq || provided.has('jq') };
+    const seen = {
+        ...home,
+        git: home.git || provided.has('git'),
+        jq: home.jq || provided.has('jq'),
+    };
     return carrying.flatMap((one) =>
         acted(
             one.name,
-            agentSteps(one.name, one.manifest, {
+            agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
                 accounts,
                 agents: found,
                 home: seen,
@@ -105,9 +114,9 @@ export async function agentActs(
 }
 
 // invariant: the skills and MCP servers of the plugins taken back are taken back from every agent of the machine
-// before any app is, and only what Spwn placed: a plugin of skills alone keeps no record, so its mark, its ledger and
-// its block on the machine are what say Spwn placed them, read for every agent Spwn knows, whether its plugin is still
-// there or not.
+// before any app is, and only what Spwn placed: an item's mark, ledger entry or block on the machine, which names the
+// plugin it came from, is what says Spwn placed it, read for every agent Spwn knows, whether its plugin is still there
+// or not.
 export async function agentTakings(
     context: Context,
     handed: Handed,

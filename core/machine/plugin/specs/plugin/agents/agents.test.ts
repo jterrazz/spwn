@@ -15,6 +15,7 @@ import {
     remote,
     served,
     skilled,
+    sumOf,
 } from './__setup__/agented.ts';
 
 describe('agents', () => {
@@ -41,7 +42,7 @@ describe('agents', () => {
     test.each([
         [
             'placed at this commit',
-            `https://github.com/someone/lore.git skills/lore ${commit}\n`,
+            `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(skilled(commit))}\n`,
             [],
             [],
         ],
@@ -99,7 +100,7 @@ describe('agents', () => {
         ]).toStrictEqual([
             undefined,
             { mcpServers: { lore: claudeEntry, mine: { command: 'mine' } }, theme: 'dark' },
-            'model = "o9"\n# >>> spwn mcp lore >>>\n[mcp_servers.lore]\ncommand = "npx"\nargs = ["-y", "lore-mcp@1.2.3"]\n# <<< spwn mcp lore <<<\n',
+            `model = "o9"\n# >>> spwn mcp lore >>>\n# spwn plugin @fleet/lore ${sumOf(served(false))}\n[mcp_servers.lore]\ncommand = "npx"\nargs = ["-y", "lore-mcp@1.2.3"]\n# <<< spwn mcp lore <<<\n`,
         ]);
     });
 
@@ -230,7 +231,7 @@ describe('agents', () => {
                 headers: { Authorization: 'Bearer $HUB_TOKEN' },
                 httpUrl: 'https://hub.example/mcp/',
             },
-            '# >>> spwn mcp hub >>>\n[mcp_servers.hub]\nurl = "https://hub.example/mcp/"\nbearer_token_env_var = "HUB_TOKEN"\n# <<< spwn mcp hub <<<\n',
+            `# >>> spwn mcp hub >>>\n# spwn plugin @fleet/lore ${sumOf(remote)}\n[mcp_servers.hub]\nurl = "https://hub.example/mcp/"\nbearer_token_env_var = "HUB_TOKEN"\n# <<< spwn mcp hub <<<\n`,
             false,
         ]);
     });
@@ -253,6 +254,42 @@ describe('agents', () => {
                 '@fleet/lore: the machine has no `jq`, which writes the MCP server lore into ~/.claude.json: a plugin that provides `jq` brings it',
             ],
         ]);
+    });
+
+    // invariant: a skill is fetched by git; a machine with none, and no plugin of the plan that provides it, places no
+    // skill, and the plan says so; a plugin of the plan that provides it brings it before the skill is placed.
+    test.each([
+        [
+            'and no plugin that provides it',
+            '["@fleet/claude","@fleet/lore"]',
+            [],
+            [
+                '@fleet/lore: the machine has no `git`, which fetches the skill lore for claude: a plugin that provides `git` brings it',
+            ],
+        ],
+        [
+            'and a plugin of the plan that provides it',
+            '["@fleet/claude","@fleet/git","@fleet/lore"]',
+            [
+                `@fleet/lore: place the skill lore for claude in ~/.claude/skills/lore, from someone/lore skills/lore at ${commit}`,
+            ],
+            [],
+        ],
+    ])('a machine without git, %s', async (_what, plugins, steps, notes) => {
+        // Given - Claude Code alone, no git, and a plugin that would install it
+        const machine = dev(skilled(commit), ['claude']);
+        machine.held.delete('git');
+        machine.library.set(
+            '@fleet/git',
+            "kind: plugin\nsummary: 'Git.'\nprovides: [git]\napp:\n    from:\n        apt:\n            - git\n",
+        );
+
+        // When - the key is planned
+        const documents = { plugins };
+        const said = [await loreSteps(machine, documents), await loreNotes(machine, documents)];
+
+        // Then - noted, or placed after git
+        expect(said).toStrictEqual([steps, notes]);
     });
 
     // invariant: skills and servers on a machine with no agent go nowhere, and nothing is planned for them.

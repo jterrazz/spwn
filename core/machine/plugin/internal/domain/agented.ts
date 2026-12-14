@@ -5,12 +5,49 @@ import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
 
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
-// taken at. A folder without it is the owner's, never written over nor taken back.
+// taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
+// nor taken back.
 export const skillMark = '.spwn-skill';
 
-// value: what the mark of a skill says, the very line the step writes.
+// value: the plugin an item Spwn placed came from, and the sum of that plugin's file it was placed from: what a skill's
+// mark, a JSON entry's ledger and a TOML block keep on the machine, so a plugin of skills and servers alone, which keeps
+// no record, is seen changed when its file is (DECISIONS of 2026-12-10, FLEET-CONSENT).
+export type Owner = { readonly plugin: string; readonly sum: string };
+
+export function sameOwner(one: Owner | undefined, other: Owner): boolean {
+    return one?.plugin === other.plugin && one.sum === other.sum;
+}
+
+// value: what the mark of a skill says of what it holds: the repository, the folder and the commit.
 export function markOf(from: Source): string {
     return `https://github.com/${from.repo}.git ${from.path} ${from.commit}`;
+}
+
+// value: the very line the step writes in a skill's mark.
+export function markLine(from: Source, owner: Owner): string {
+    return `${markOf(from)} ${owner.plugin} ${owner.sum}`;
+}
+
+// value: a mark read: what it holds, and the plugin and sum it was placed from, none for a mark that names none.
+export function markRead(text: string): { readonly holds: string; readonly owner?: Owner } {
+    const [url = '', path = '', commit = '', plugin, sum] = text.trim().split(/\s+/u);
+    const holds = `${url} ${path} ${commit}`;
+    return plugin === undefined || sum === undefined
+        ? { holds }
+        : { holds, owner: { plugin, sum } };
+}
+
+// value: the first line of a TOML block Spwn writes: the plugin and the sum it was written from.
+export function ownerLine(owner: Owner): string {
+    return `# spwn plugin ${owner.plugin} ${owner.sum}`;
+}
+
+// value: the plugin and sum a TOML block says it was written from, none for a block that says none.
+export function blockOwner(block: string): Owner | undefined {
+    const found = /^# spwn plugin (?<plugin>\S+) (?<sum>\S+)$/u.exec(block.split('\n')[0] ?? '');
+    const plugin = found?.groups?.plugin;
+    const sum = found?.groups?.sum;
+    return plugin === undefined || sum === undefined ? undefined : { plugin, sum };
 }
 
 // value: the folder of the home an agent reads the skill from.
@@ -25,7 +62,7 @@ const sh = '/bin/sh';
 // parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over.
 const placing = [
     'set -eu',
-    'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5"',
+    'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
     'parent=$(dirname "$dest")',
     'mkdir -p "$parent"',
     'tmp=$(mktemp -d "$parent/.spwn-skill.XXXXXX")',
@@ -36,7 +73,7 @@ const placing = [
     'git -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
-    `printf '%s %s %s\\n' "$url" "$path" "$commit" > "$tmp/$path/${skillMark}"`,
+    `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,
     `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; rm -rf "$dest"; fi`,
     'mv "$tmp/$path" "$dest"',
 ].join('\n');
@@ -44,8 +81,9 @@ const placing = [
 // invariant: a skill is taken back only where its folder holds Spwn's mark.
 const unplacing = `d="$HOME/$1"; if [ -f "$d/${skillMark}" ]; then rm -rf "$d"; fi`;
 
-export function placesSkill(plugin: string, agent: Agent, skill: Skill, from: Source): Step {
+export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Source): Step {
     const place = placeOf(agent, skill);
+    const { plugin } = owner;
     return writes(
         `${plugin}: place the skill ${skill.name} for ${agent.command} in ~/${place}, from ${from.repo} ${from.path} at ${from.commit}`,
         [
@@ -58,15 +96,17 @@ export function placesSkill(plugin: string, agent: Agent, skill: Skill, from: So
             from.path,
             skill.name,
             place,
+            plugin,
+            owner.sum,
         ],
         `~/${place}`,
     );
 }
 
-export function unplacesSkill(plugin: string, agent: Agent, skill: Skill): Step {
-    const place = placeOf(agent, skill);
+export function unplacesSkill(plugin: string, agent: Agent, name: string): Step {
+    const place = `${agent.skills}/${name}`;
     return writes(
-        `${plugin}: take back the skill ${skill.name} of ${agent.command} from ~/${place}, where Spwn placed it`,
+        `${plugin}: take back the skill ${name} of ${agent.command} from ~/${place}, where Spwn placed it`,
         [sh, '-c', unplacing, 'sh', place],
         `~/${place}`,
     );
@@ -82,16 +122,17 @@ const inPlace = [
 
 // invariant: an entry is written by its key alone, every other key of the file kept as jq reads it, only over an entry
 // that is the one Spwn wrote before or the one it writes now: an entry of the owner's under that name refuses the step.
-// The ledger is written first, so a step cut short leaves an entry Spwn knows, never one it would take for his.
+// The ledger is written first, the entry with the plugin and sum it came from, so a step cut short leaves an entry Spwn
+// knows, never one it would take for his.
 const entering = [
     'set -eu',
     ...inPlace,
-    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 old=$6',
+    'f="$HOME/$1" l="$HOME/$2" k=$3 n=$4 v=$5 old=$6 p=$7 s=$8',
     'f=$(real "$f") l=$(real "$l")',
     'mkdir -p "$(dirname "$f")" "$(dirname "$l")"',
     `[ -s "$f" ] || printf '{}\\n' > "$f"`,
     `[ -s "$l" ] || printf '{}\\n' > "$l"`,
-    `put "$l" jq --arg n "$n" --argjson v "$v" '.[$n] = $v'`,
+    `put "$l" jq --arg n "$n" --arg p "$p" --arg s "$s" --argjson v "$v" '.[$n] = {plugin: $p, sum: $s, entry: $v}'`,
     `put "$f" jq --arg k "$k" --arg n "$n" --argjson v "$v" --argjson old "$old" 'if ((.[$k] // {})[$n] // null) == $old or ((.[$k] // {})[$n] // null) == $v then .[$k][$n] = $v else error("the entry \\($n) is not spwn\\u0027s") end'`,
 ].join('\n');
 
@@ -106,11 +147,12 @@ const unentering = [
 ].join('\n');
 
 export function entersServer(
-    plugin: string,
+    owner: Owner,
     agent: Agent,
     name: string,
     entry: { readonly now: unknown; readonly before: unknown },
 ): Step {
+    const { plugin } = owner;
     return writes(
         `${plugin}: write the MCP server ${name} into ~/${agent.config} for ${agent.command}, by its key alone`,
         [
@@ -124,6 +166,8 @@ export function entersServer(
             name,
             JSON.stringify(entry.now),
             JSON.stringify(entry.before ?? null),
+            plugin,
+            owner.sum,
         ],
         `~/${agent.config}`,
         `~/${ledgerOf(agent)}`,

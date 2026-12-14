@@ -1,6 +1,14 @@
 import type { Server } from '../../../../plugin/manifest.ts';
-import { blocksServer, entersServer, plain, replacing, says } from '../domain/agented.ts';
-import type { Given } from '../domain/agented.ts';
+import {
+    blocksServer,
+    entersServer,
+    ownerLine,
+    plain,
+    replacing,
+    sameOwner,
+    says,
+} from '../domain/agented.ts';
+import type { Given, Owner } from '../domain/agented.ts';
 import {
     blockIn,
     entryOf,
@@ -34,12 +42,30 @@ function same(one: unknown, other: unknown): boolean {
     return JSON.stringify(one) === JSON.stringify(other);
 }
 
+// value: what a ledger keeps of one entry Spwn wrote: the entry, and the plugin and sum it was written from, none for
+// an entry of a ledger that names none.
+export function ledgered(
+    value: unknown,
+): undefined | { readonly entry: unknown; readonly owner?: Owner } {
+    if (value === undefined) {
+        return undefined;
+    }
+    if (isRecord(value) && 'entry' in value) {
+        const { entry, plugin, sum } = value;
+        return typeof plugin === 'string' && typeof sum === 'string'
+            ? { entry, owner: { plugin, sum } }
+            : { entry };
+    }
+    return { entry: value };
+}
+
 // value: the accounts a server needs that the machine does not have.
 function missing(server: Server, accounts: ReadonlySet<string>): readonly string[] {
     return (server.secrets ?? []).map((one) => one.account).filter((one) => !accounts.has(one));
 }
 
-function jsonSteps(plugin: string, agent: Agent, server: Server, home: Home): readonly Given[] {
+function jsonSteps(owner: Owner, agent: Agent, server: Server, home: Home): readonly Given[] {
+    const { plugin } = owner;
     const config = parsed(home.at.get(agent.config));
     const ledger = parsed(home.at.get(ledgerOf(agent)));
     if (config === undefined || ledger === undefined) {
@@ -62,14 +88,23 @@ function jsonSteps(plugin: string, agent: Agent, server: Server, home: Home): re
             ),
         ];
     }
-    return entered(plugin, agent, server, { config, ledger });
+    return entered(owner, agent, server, { config, ledger });
+}
+
+// value: whether a ledger keeps the entry as Spwn writes it now, from this plugin at this sum.
+function writtenSo(
+    kept: ReturnType<typeof ledgered>,
+    as: { readonly now: unknown; readonly owner: Owner },
+): boolean {
+    return same(kept?.entry, as.now) && sameOwner(kept?.owner, as.owner);
 }
 
 // invariant: an entry as Spwn writes it now, under a key the ledger says it wrote or under none, plans nothing when
-// the file and the ledger both hold it; one the file holds otherwise than the ledger says is the owner's. An entry the
-// ledger says Spwn wrote otherwise is a change of what Spwn placed, marked so.
+// the file and the ledger both hold it, from this plugin at this sum; one the file holds otherwise than the ledger says
+// is the owner's. An entry the ledger says Spwn wrote otherwise, or from another plugin or sum, is a change of what Spwn
+// placed, marked so.
 function entered(
-    plugin: string,
+    owner: Owner,
     agent: Agent,
     server: Server,
     read: {
@@ -77,11 +112,14 @@ function entered(
         readonly ledger: Readonly<Record<string, unknown>>;
     },
 ): readonly Given[] {
+    const { plugin } = owner;
     const now = entryOf(agent, server);
     const held = read.config[agent.key];
     const current = isRecord(held) ? held[server.name] : undefined;
-    const before = read.ledger[server.name];
-    if (current !== undefined && same(current, now) && same(before, now)) {
+    const kept = ledgered(read.ledger[server.name]);
+    const before = kept?.entry;
+    const ours = writtenSo(kept, { now, owner });
+    if (current !== undefined && same(current, now) && ours) {
         return [];
     }
     if (current !== undefined && !same(current, before) && !same(current, now)) {
@@ -94,16 +132,17 @@ function entered(
             ),
         ];
     }
-    const step = entersServer(plugin, agent, server.name, {
+    const step = entersServer(owner, agent, server.name, {
         before: current === undefined ? null : before,
         now,
     });
-    return before === undefined || same(before, now)
+    return kept === undefined || ours
         ? [plain(step)]
         : [{ changed: JSON.stringify(now), step: replacing(step) }];
 }
 
-function tomlSteps(plugin: string, agent: Agent, server: Server, home: Home): readonly Given[] {
+function tomlSteps(owner: Owner, agent: Agent, server: Server, home: Home): readonly Given[] {
+    const { plugin } = owner;
     const seen = home.at.get(agent.config);
     const text = seen?.kind === 'file' ? seen.text : '';
     if (unpaired(text, server.name)) {
@@ -126,7 +165,7 @@ function tomlSteps(plugin: string, agent: Agent, server: Server, home: Home): re
             ),
         ];
     }
-    const body = tomlBody(server);
+    const body = `${ownerLine(owner)}\n${tomlBody(server)}`;
     const block = blockIn(text, server.name);
     if (block === body) {
         return [];
@@ -136,10 +175,10 @@ function tomlSteps(plugin: string, agent: Agent, server: Server, home: Home): re
 }
 
 // invariant: a server is written into each agent's own configuration, by its key in a JSON file or between Spwn's
-// markers in a TOML one; a server whose secret comes from an account the machine does not have is given to no agent,
+// markers in a TOML one, each with the plugin and sum it came from; a server whose secret comes from an account the machine does not have is given to no agent,
 // and the plan says so. Its secrets are written as references to the variables that hold them, never as values.
 export function serverSteps(
-    plugin: string,
+    owner: Owner,
     server: Server,
     to: {
         readonly agents: readonly Agent[];
@@ -152,7 +191,7 @@ export function serverSteps(
         return [
             plain(
                 says(
-                    plugin,
+                    owner.plugin,
                     `the MCP server ${server.name} is skipped: this machine has no account ${lacking.join(', ')} to give its secret`,
                 ),
             ),
@@ -160,7 +199,7 @@ export function serverSteps(
     }
     return to.agents.flatMap((agent) =>
         agent.format === 'json'
-            ? jsonSteps(plugin, agent, server, to.home)
-            : tomlSteps(plugin, agent, server, to.home),
+            ? jsonSteps(owner, agent, server, to.home)
+            : tomlSteps(owner, agent, server, to.home),
     );
 }

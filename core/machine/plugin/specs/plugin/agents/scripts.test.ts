@@ -13,7 +13,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
+import { homeOf } from '../../../internal/application/agentry.ts';
 import {
     blocksServer,
     entersServer,
@@ -25,6 +27,8 @@ import { agents, markersOf } from '../../../internal/domain/agents.ts';
 import type { Agent } from '../../../internal/domain/agents.ts';
 
 const path = '/usr/bin:/bin';
+
+const owner = { plugin: '@fleet/lore', sum: `sha256:${'a'.repeat(64)}` };
 
 // value: an agent of the table, by its command.
 function agentOf(command: string): Agent {
@@ -47,6 +51,32 @@ function ran(home: string, words: readonly string[]): number {
         stdout: 'pipe',
     });
     return done.exitCode;
+}
+
+// value: a machine whose one run is this computer's own, from `/`, with the home and the PATH given.
+function shell(home: string, bin: string): Parameters<typeof homeOf>[1] {
+    return {
+        name: () => 'dev',
+        run: async (_context, ...words) => {
+            const done = Bun.spawnSync([...words], {
+                cwd: '/',
+                env: { HOME: home, PATH: bin },
+                stderr: 'pipe',
+                stdout: 'pipe',
+            });
+            return await Promise.resolve({ exit: done.exitCode, output: done.stdout.toString() });
+        },
+    };
+}
+
+// value: a folder of programs holding only those named, each a link to this computer's own.
+function programs(root: string, names: readonly string[]): string {
+    const bin = join(root, 'bin');
+    mkdirSync(bin);
+    for (const name of names) {
+        symlinkSync(Bun.which(name, { PATH: path }) ?? `/usr/bin/${name}`, join(bin, name));
+    }
+    return bin;
 }
 
 // value: the very words of a step, its repository's address replaced by a local one, as a guest runs them.
@@ -107,7 +137,7 @@ function place(
     folder?: string,
 ): number {
     const one = skill(name, commit, folder);
-    return ran(at.home, local(placesSkill('@fleet/lore', claude, one.skill, one.from), at.url));
+    return ran(at.home, local(placesSkill(owner, claude, one.skill, one.from), at.url));
 }
 
 // value: the owner's file with the servers given, as jq writes it: his keys in their order, his big number untouched.
@@ -164,8 +194,8 @@ describe('scripts', () => {
             [true, true, true, true],
             false,
             [0, 0],
-            `${at.url} skills/lore ${at.commit}\n`,
-            `${at.url} skills/lore ${at.commit}\n`,
+            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum}\n`,
+            `${at.url} skills/lore ${at.commit} ${owner.plugin} ${owner.sum}\n`,
             '---\nname: lore\n---\nLore.\n',
             true,
             'his\n',
@@ -186,21 +216,20 @@ describe('scripts', () => {
         // When - Spwn's server is written, then taken back, then written over his own `lore`
         const entered = ran(
             at.home,
-            entersServer('@fleet/lore', claude, 'lore', { before: null, now }).run(),
+            entersServer(owner, claude, 'lore', { before: null, now }).run(),
         );
         const written = text(file);
+        const ledger: unknown = JSON.parse(text(join(at.home, '.claude', 'spwn-mcp.json')));
         const taken = ran(at.home, unentersServer('@fleet/lore', claude, 'lore', now).run());
         const after = text(file);
         writeFileSync(file, '{"mcpServers":{"lore":{"command":"his"}}}\n');
-        const over = ran(
-            at.home,
-            entersServer('@fleet/lore', claude, 'lore', { before: null, now }).run(),
-        );
+        const over = ran(at.home, entersServer(owner, claude, 'lore', { before: null, now }).run());
 
         // Then - his keys stay through both, in their order, the big number as he wrote it; his `lore` refuses the step
-        expect([entered, written, taken, after, over !== 0, text(file)]).toStrictEqual([
+        expect([entered, written, ledger, taken, after, over !== 0, text(file)]).toStrictEqual([
             0,
             jqText({ mine: { command: 'mine' }, lore: now }),
+            { lore: { entry: now, plugin: owner.plugin, sum: owner.sum } },
             0,
             jqText({ mine: { command: 'mine' } }),
             true,
@@ -259,7 +288,7 @@ describe('scripts', () => {
         // When - Spwn's server is written
         const step =
             format === 'JSON'
-                ? entersServer('@fleet/lore', claude, 'lore', { before: null, now })
+                ? entersServer(owner, claude, 'lore', { before: null, now })
                 : blocksServer('@fleet/lore', codex, 'lore', 'new');
         const exit = ran(at.home, step.run());
 
@@ -270,5 +299,40 @@ describe('scripts', () => {
             text(target).includes('lore'),
             (statSync(target).mode % 0o1000).toString(8),
         ]).toStrictEqual([0, true, true, '644']);
+    });
+
+    // invariant: the one read of the home answers every mark of Spwn's in a folder of skills, whatever their names, and
+    // whether `git` and `jq` are on the PATH, each only when it is.
+    test.each([
+        ['with git and jq', ['cat', 'uname', 'git', 'jq'], [true, true]],
+        ['without git', ['cat', 'uname', 'jq'], [false, true]],
+        ['with neither', ['cat', 'uname'], [false, false]],
+    ])('the home is read %s', async (_what, names, tools) => {
+        // Given - two skills Spwn placed for Claude Code, and a PATH of the programs named
+        const at = world();
+        for (const name of ['lore', 'old']) {
+            mkdirSync(join(at.home, '.claude', 'skills', name), { recursive: true });
+            writeFileSync(join(at.home, '.claude', 'skills', name, '.spwn-skill'), `${name}\n`);
+        }
+        const bin = programs(at.root, names);
+
+        // When - the home is read for the marks of Claude Code's folder and its configuration
+        const home = await homeOf(background(), shell(at.home, bin), [
+            '.claude/skills/*/.spwn-skill',
+            '.claude.json',
+        ]);
+
+        // Then - both marks by their paths, the absent configuration, and the tools found
+        expect([
+            [...home.at].map(([one, seen]) => [one, seen.kind, seen.text]),
+            [home.git, home.jq],
+        ]).toStrictEqual([
+            [
+                ['.claude/skills/lore/.spwn-skill', 'file', 'lore\n'],
+                ['.claude/skills/old/.spwn-skill', 'file', 'old\n'],
+                ['.claude.json', 'none', ''],
+            ],
+            tools,
+        ]);
     });
 });

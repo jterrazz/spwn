@@ -13,6 +13,7 @@ import {
     loreSteps,
     served,
     skilled,
+    sumOf,
     writing,
 } from './__setup__/agented.ts';
 
@@ -58,11 +59,85 @@ describe('left', () => {
             "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
             [],
             undefined,
-            `https://github.com/someone/lore.git skills/lore ${commit}\n`,
+            `https://github.com/someone/lore.git skills/lore ${commit} @fleet/lore ${sumOf(both)}\n`,
             claudeEntry,
             true,
         ]);
     });
+
+    // invariant: a plugin of skills or MCP servers alone keeps no record: the sum each item it placed keeps is its
+    // record, so a file of it that changed plans every step it adds, a new server, a new skill, or a server renamed with
+    // its old entry taken back, as a change, which runs only on the word given to the day's apply (DECISIONS of
+    // 2026-12-10, FLEET-CONSENT).
+    test.each([
+        [
+            'an MCP-only plugin whose file gains a server',
+            served(false),
+            `${served(false)}    - name: more\n      summary: 'More.'\n      npm: 'more-mcp@2.0.0'\n`,
+            ['more', 'lore'],
+        ],
+        [
+            'an MCP-only plugin whose server now runs another package under another name',
+            served(false),
+            "kind: plugin\nsummary: 'Lore.'\nmcp:\n    - name: other\n      summary: 'Other.'\n      npm: 'other@1.0.0'\n",
+            ['other'],
+        ],
+        [
+            'a plugin of skills alone whose file gains a skill',
+            skilled(commit),
+            `${skilled(commit)}    - name: more\n      summary: 'More.'\n      from:\n          repo: someone/more\n          path: skills/more\n          commit: ${later}\n`,
+            [],
+        ],
+    ])(
+        '%s is a change, refused at night and carried on the word',
+        async (_what, first, then, servers) => {
+            // Given - the plugin carried once on the day, then its file changed at its source
+            const machine = dev(first);
+            const documents = { plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]' };
+            await carried(machine, documents, given(context));
+            machine.library.set('@fleet/lore', then);
+            const before = new Map(machine.homeFiles);
+
+            // When - the key is carried with no word, then with the word given
+            const start = machine.ran.length;
+            const night = await carried(machine, documents);
+            const atNight = machine.ran.slice(start).filter(writing);
+            const unchanged = [...machine.homeFiles].every(
+                ([path, text]) => before.get(path) === text,
+            );
+            const day = await carried(machine, documents, given(context));
+
+            // Then - the night is refused before anything ran; the day writes the file as it is now, and only that
+            const claude = jsonAt(machine, '.claude.json', 'mcpServers');
+            expect([
+                night?.message,
+                atNight,
+                unchanged,
+                day,
+                Object.keys(typeof claude === 'object' && claude !== null ? claude : {}).toSorted(),
+                servers.every((name) =>
+                    (machine.homeFiles.get('.codex/config.toml') ?? '').includes(
+                        `[mcp_servers.${name}]`,
+                    ),
+                ),
+                machine.homeFiles.get('.codex/config.toml')?.includes('spwn mcp lore') ?? false,
+                machine.homeFiles.get('.claude/skills/more/.spwn-skill') ?? '',
+                await loreSteps(machine, documents),
+            ]).toStrictEqual([
+                "plugins.source-changed: @fleet/lore: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives",
+                [],
+                true,
+                undefined,
+                servers.toSorted(),
+                true,
+                servers.includes('lore'),
+                servers.length === 0
+                    ? `https://github.com/someone/more.git skills/more ${later} @fleet/lore ${sumOf(then)}\n`
+                    : '',
+                [],
+            ]);
+        },
+    );
 
     // invariant: Spwn's markers of a server's block out of their pairs, a start with no end or an end before its start,
     // leave the file as it is: the plan writes nothing there and its notes say why.

@@ -21,28 +21,50 @@ function same(one: unknown, other: unknown): boolean {
     return JSON.stringify(one ?? null) === JSON.stringify(other ?? null);
 }
 
-function read(home: Home, paths: readonly string[], jq: boolean): Ran {
-    const parts = paths.map((path) => {
-        const at = home.get(path);
-        if (at === undefined) {
-            return `\n==spwn-home== ${path} none\n`;
-        }
-        return at === null
-            ? `\n==spwn-home== ${path} dir\n`
-            : `\n==spwn-home== ${path} file\n${at}`;
-    });
-    return { exit: 0, output: `${parts.join('')}${jq ? '\n==spwn-home== jq file\n' : ''}` };
+// value: the paths of the home a path with a `*` names, each a file, as the shell's glob names them.
+function globbed(home: Home, path: string): readonly string[] {
+    const pattern = new RegExp(
+        `^${path
+            .split('*')
+            .map((part) => part.replaceAll(/[.+?^${}()|[\]\\]/gu, String.raw`\$&`))
+            .join('[^/]+')}$`,
+        'u',
+    );
+    return [...home.entries()]
+        .filter(([one, text]) => text !== null && pattern.test(one))
+        .map(([one]) => one)
+        .toSorted();
+}
+
+function readOne(home: Home, path: string): string {
+    const at = home.get(path);
+    if (at === undefined) {
+        return `\n==spwn-home== ${path} none\n`;
+    }
+    return at === null ? `\n==spwn-home== ${path} dir\n` : `\n==spwn-home== ${path} file\n${at}`;
+}
+
+function read(home: Home, paths: readonly string[], tools: { jq: boolean; git: boolean }): Ran {
+    const parts = paths.flatMap((path) =>
+        path.includes('*')
+            ? globbed(home, path).map(
+                  (one) => `\n==spwn-home== ${one} file\n${home.get(one) ?? ''}`,
+              )
+            : [readOne(home, path)],
+    );
+    const found = `${tools.jq ? '\n==spwn-home== jq file\n' : ''}${tools.git ? '\n==spwn-home== git file\n' : ''}`;
+    return { exit: 0, output: `${parts.join('')}${found}` };
 }
 
 function placed(
     home: Home,
-    [url = '', commit = '', path = '', , place = '']: readonly string[],
+    [url = '', commit = '', path = '', , place = '', plugin = '', sum = '']: readonly string[],
 ): Ran {
     if (home.has(place) && !home.has(`${place}/.spwn-skill`)) {
         return { exit: 1, output: '' };
     }
     home.set(place, null);
-    home.set(`${place}/.spwn-skill`, `${url} ${path} ${commit}\n`);
+    home.set(`${place}/.spwn-skill`, `${url} ${path} ${commit} ${plugin} ${sum}\n`);
     return { exit: 0, output: '' };
 }
 
@@ -56,7 +78,16 @@ function unplaced(home: Home, [place = '']: readonly string[]): Ran {
 
 function entered(
     home: Home,
-    [file = '', ledger = '', key = '', name = '', now = '', old = '']: readonly string[],
+    [
+        file = '',
+        ledger = '',
+        key = '',
+        name = '',
+        now = '',
+        old = '',
+        plugin = '',
+        sum = '',
+    ]: readonly string[],
 ): Ran {
     const config = objectOf(home.get(file));
     const kept = objectOf(home.get(ledger));
@@ -66,7 +97,7 @@ function entered(
     if (!same(current, before) && !same(current, value)) {
         return { exit: 5, output: `jq: error: the entry ${name} is not spwn's\n` };
     }
-    kept[name] = value;
+    kept[name] = { entry: value, plugin, sum };
     config[key] = { ...recordOf(config[key]), [name]: value };
     home.set(ledger, JSON.stringify(kept, undefined, 2));
     home.set(file, JSON.stringify(config, undefined, 2));
@@ -120,15 +151,20 @@ function blocked(home: Home, [file = '', start = '', end = '', body = '']: reado
     return { exit: 0, output: '' };
 }
 
-// value: what the shell answers of the reads and writes of agents' skills and MCP servers, each known by its script:
-// the one read of the home, a skill placed and taken back, a JSON entry written and taken back by jq, a TOML block.
-export function homeAnswers(home: Home, jq: boolean, argv: readonly string[]): Ran | undefined {
+// value: what the shell answers, `jq` and `git` held or not, of the reads and writes of agents' skills and MCP
+// servers, each known by its script: the one read of the home, a skill placed and taken back, a JSON entry written and
+// taken back by jq, a TOML block.
+export function homeAnswers(
+    home: Home,
+    held: ReadonlySet<string>,
+    argv: readonly string[],
+): Ran | undefined {
     const [program, flag, line = '', , ...args] = argv;
     if (program !== '/bin/sh' || flag !== '-c') {
         return undefined;
     }
     if (line.includes('==spwn-home==')) {
-        return read(home, args, jq);
+        return read(home, args, { git: held.has('git'), jq: held.has('jq') });
     }
     if (line.includes('git init')) {
         return placed(home, args);
