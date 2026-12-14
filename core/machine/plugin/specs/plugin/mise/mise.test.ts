@@ -24,7 +24,11 @@ function pinned(version: string): string {
     return `[{"name":"@fleet/node","via":"mise","version":"${version}"}]`;
 }
 
-// value: a machine of the world beside the store, with Node, holding the programs given.
+// value: a runtime its script installs, pinned by sum, and mise too.
+const runtime =
+    "kind: plugin\nsummary: 'A runtime.'\napp:\n    from:\n        script:\n            - run: 'true'\n              creates: ~/.runtime/bin/runtime\n        mise: runtime\n";
+
+// value: a machine of the world beside the store, with Node and the runtime, holding the programs given.
 function world(
     os: 'linux' | 'macos',
     holds: readonly string[],
@@ -32,7 +36,13 @@ function world(
 ): ReturnType<typeof inWorld> {
     const made = inWorld(
         os,
-        { beside: new Map([['@fleet/node', node]]), store: true },
+        {
+            beside: new Map([
+                ['@fleet/node', node],
+                ['@fleet/runtime', runtime],
+            ]),
+            store: true,
+        },
         new Map(),
         documents === undefined ? undefined : following(documents),
     );
@@ -236,26 +246,42 @@ describe('mise', () => {
         },
     );
 
-    // invariant: the store's Bun is installed by its script pinned by sum wherever no file pins it to mise, mise on the
-    // machine or not, and by mise where a file pins it there (`via: mise`), at the version mise resolves (R5).
+    // invariant: an item that names a script pinned by sum and mise is installed by its script wherever no file pins it
+    // to mise, mise on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise
+    // resolves (R5).
     test.each([
-        ['names it alone', '["@spwn/bun"]', 'run the install script of @spwn/bun'],
+        ['names it alone', '["@fleet/runtime"]', 'run the install script of @fleet/runtime'],
         [
             'pins it to mise',
-            '[{"name":"@spwn/bun","via":"mise"}]',
-            `install bun (24.1.0) with mise for @spwn/bun${trusted}`,
+            '[{"name":"@fleet/runtime","via":"mise"}]',
+            `install runtime (24.1.0) with mise for @fleet/runtime${trusted}`,
         ],
     ] as const)('on an Ubuntu that holds mise, a file that %s', async (_does, plugins, does) => {
         // Given - an Ubuntu of the world that holds mise
         const dev = world('linux', ['mise']);
 
-        // When - a file that names the store's Bun is planned
+        // When - a file that names the runtime is planned
         const steps = await planned(dev, { plugins });
 
-        // Then - the one step of Bun is its script's, or mise's
+        // Then - the one step of the runtime is its script's, or mise's
         expect(typeof steps === 'string' ? steps : steps.map((one) => one.does)).toStrictEqual([
             does,
         ]);
+    });
+
+    // invariant: the store's Bun names no way of mise: a Bun mise installs sits in mise's own folders, which no command
+    // of a machine finds, so a `from.bun` item after it could never run; a pin of it to mise is refused, by its name.
+    test("a file that pins the store's Bun to mise is refused", async () => {
+        // Given - an Ubuntu of the world that holds mise
+        const dev = world('linux', ['mise']);
+
+        // When - a file pins the store's Bun to mise
+        const said = await planned(dev, { plugins: '[{"name":"@spwn/bun","via":"mise"}]' });
+
+        // Then - refused, nothing planned
+        expect(said).toBe(
+            'plugins.pinned-unavailable: @spwn/bun via mise on linux: script: the file pins mise',
+        );
     });
 
     // invariant: a pin is honoured against what Spwn's own file of mise holds: a tool held there at a version the pin
