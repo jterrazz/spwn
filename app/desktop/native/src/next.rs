@@ -19,10 +19,10 @@ use tauri::State;
 // its word (plan amendments 143 (b) and 146), the fleet reads the graphite window draws its pages from, and the seven
 // reads its extension tabs draw what an extension exposes from (a place's accounts, activity, keep-awake, ports,
 // servers and storage, and the vault's list, which answers names and never a value), each a read of the engine that
-// changes nothing.
+// changes nothing, the plan of a Machinefile among them, which an apply's confirmation shows before the owner's word.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`,
 // and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 26] = [
+pub const ASKED: [&str; 27] = [
     "accounts.list",
     "activity.show",
     "awake.show",
@@ -35,6 +35,7 @@ pub const ASKED: [&str; 26] = [
     "images.list",
     "library.list",
     "machinefile.list",
+    "machinefile.plan",
     "machines.list",
     "machines.show",
     "machines.watch",
@@ -66,6 +67,13 @@ pub const OWN: [&str; 4] = ["images.delete", "images.update", "setup.init", "set
 // an act that carries the owner's plain yes. The engine judges each one.
 pub const OPERATIONS: [&str; 4] = ["operations.list", "operations.watch", "operations.follow", "operations.cancel"];
 
+// value: the acts of the graphite window whose call the engine has and no older list names: a paired device forgotten,
+// a machine made to follow another Machinefile, a machine restarted, and a setting set on a machine or taken back from
+// it. Each one is confirmed in the window before it is asked (ADR-023), so none leaves without the owner's word; the
+// engine judges each one, and asks of each the word its command line asks.
+pub const FLEET_ACTS: [&str; 5] =
+    ["devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"];
+
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
 pub const TOLD: [&str; 1] = ["permissions.tell"];
@@ -94,6 +102,12 @@ pub struct Word {
 impl Word {
     fn carried(&self) -> bool {
         self.confirmed || self.target.is_some() || self.typed.is_some()
+    }
+
+    // value: whether the owner gave his word: his yes, or the name he typed, which is never empty. What a call is made
+    // on is no word.
+    fn given(&self) -> bool {
+        self.confirmed || self.typed.as_deref().is_some_and(|name| !name.is_empty())
     }
 }
 
@@ -129,15 +143,17 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
-// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD` or `ACTS`, the
-// acts the pages of the program declare, with an input that is an object; a read and a tell carry no word, so nothing
-// read or told is ever confirmed.
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS` or
+// `ACTS`, the acts the pages of the program declare, with an input that is an object; a read and a tell carry no word,
+// so nothing read or told is ever confirmed, and an act of `FLEET_ACTS` leaves only with the owner's yes or the name
+// he typed.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
         && !OWN.contains(&call)
         && !OPERATIONS.contains(&call)
         && !TOLD.contains(&call)
+        && !FLEET_ACTS.contains(&call)
         && !ACTS.contains(&call)
     {
         return Some(format!("{call} is no call this desktop asks the engine"));
@@ -150,6 +166,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
+    }
+    if FLEET_ACTS.contains(&call) && !word.given() {
+        return Some(format!("{call} is an act of the window, and it leaves only with the owner's word"));
     }
     None
 }

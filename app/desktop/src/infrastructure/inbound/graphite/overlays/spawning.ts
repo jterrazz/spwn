@@ -120,12 +120,13 @@ export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed 
 
 // value: the call a spawn is, its command line formed from it by commandOf.
 export function spawnCall(view: View, entry: LibraryEntry, spawn: Spawn): Call {
-    const [first] = namesOf(view, entry, spawn);
+    const names = namesOf(view, entry, spawn);
     return {
         inputs: {
             count: String(spawn.count),
             machinefile: slugOf(entry),
-            name: first ?? '',
+            name: names[0] ?? '',
+            names,
             on: spawn.device,
         },
         name: 'machines.create',

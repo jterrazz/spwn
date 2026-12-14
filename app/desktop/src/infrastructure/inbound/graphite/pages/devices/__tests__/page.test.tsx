@@ -48,7 +48,7 @@ describe('page', () => {
         // Given - the Devices page in a shell whose ask only says
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
             await visitor.click(button('Add a device…'));
-            await visitor.see(content('Pair? The confirmation is not built yet.'));
+            await visitor.see(content('Add a device? The confirmation is not built yet.'));
         });
 
         // Then - nothing ran: the act was announced and answered as cancelled
