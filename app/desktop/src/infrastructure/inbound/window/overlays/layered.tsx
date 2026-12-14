@@ -11,6 +11,8 @@ import { Confirmation } from './confirm.tsx';
 import { opened, returned } from './focus.ts';
 import type { Layer } from './held.ts';
 import { Pairing } from './pairing.tsx';
+import type { Quit } from './quitting.tsx';
+import { Quitting } from './quitting.tsx';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
 import { spawnable, spawnCall } from './spawning.ts';
@@ -27,6 +29,7 @@ export type Around = {
     readonly copy: (line: string) => void;
     readonly fleet: Fleet;
     readonly perform: (call: Call) => void;
+    readonly quit: Quit | undefined;
     readonly shown: (next: Layer | null) => void;
     readonly toast: (said: string) => void;
     readonly view: View;
@@ -183,6 +186,11 @@ export function Layered({
     }
     if (layer.kind === 'upkeep') {
         return <Upkept around={around} upkeep={layer.upkeep} />;
+    }
+    if (layer.kind === 'quit') {
+        return around.quit === undefined ? null : (
+            <Quitting close={close} quit={around.quit} running={layer.running} />
+        );
     }
     const command = commandOf(
         { inputs: { code: layer.code ?? '' }, name: 'devices.link' },

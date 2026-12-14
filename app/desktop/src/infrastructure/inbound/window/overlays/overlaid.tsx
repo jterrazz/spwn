@@ -28,6 +28,7 @@ import { menuOf } from './items.ts';
 import { Layered } from './layered.tsx';
 import { Menu } from './menu.tsx';
 import { Palette } from './palette.tsx';
+import { runningIn, useQuitting } from './quitting.tsx';
 import type { Around } from './read.ts';
 import { useAround } from './read.ts';
 import { Toasts, useToasts } from './toasts.tsx';
@@ -182,6 +183,16 @@ function Paletted({
     );
 }
 
+// value: where the raised layers are drawn; a sheet or a menu that opens there grows from what opened it.
+function useGrown(layering: Layering): RefObject<HTMLDivElement | null> {
+    const ovl = useRef<HTMLDivElement>(null);
+    const { layer, menued, opener } = layering;
+    useEffect(() => {
+        grownFrom(opener.current, ovl.current?.querySelector('.sheet, .mmenu') ?? null);
+    }, [layer, menued, opener]);
+    return ovl;
+}
+
 type Drawn = {
     readonly children?: ReactNode;
     readonly clock: () => number;
@@ -207,11 +218,8 @@ export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn)
     const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
     const openers = useOpeners(overlays, voice.announce);
-    const ovl = useRef<HTMLDivElement>(null);
+    const ovl = useGrown(layering);
     const { close, layer, menued, opener, shown } = layering;
-    useEffect(() => {
-        grownFrom(opener.current, ovl.current?.querySelector('.sheet, .mmenu') ?? null);
-    }, [layer, menued, opener]);
     const layered = {
         announce: voice.announce,
         begin: acting.begin,
@@ -219,6 +227,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn)
         copy: useCopy(toast, acting.begin),
         fleet,
         perform: acting.perform,
+        quit: useQuitting(app.shell, runningIn(around.view), layering),
         shown,
         toast,
         view: around.view,

@@ -43,12 +43,19 @@ What the window draws is the design of demo v9 final, measured part by part agai
 
 The window asks the engine only through `native/src/next.rs`, which lets through exactly the calls some code of the window asks: the reads of `ASKED`, the gestures of a machine (`LIFE`), the desktop's own acts (`OWN`: an image fetched again, this Mac named, this account set up), the operations' list, watch and cancel, the tell of the permissions, the five acts of `FLEET_ACTS`, and of the acts the program's pages declare (`acts.generated.rs`) only the three the window forms (`WINDOW_ACTS`). `native/src/next_test.rs` holds the whole list; `src/application/fleet/__tests__/commands.test.ts` holds that the process lets through no act beside the ones the window forms. The menu bar asks through its own list (`native/src/menubar.rs`).
 
+## An engine that did not start, and a quit that waits
+
+Two things the window says come from the shell, never from the engine, since they are said while no engine answers or while one is about to end.
+
+- **Why the engine did not start.** `src/composition/refused.ts` puts the reason around the engine's line: why the process started none, or the refusal of the engine's start in its own words, read again every 2 s while nobody answers. The sidebar says it under the ghost (`inbound/window/shell/refused.tsx`), and offers a fresh memory only where the process read that one repairs the refusal: a press asks first, and only the yes reaches the shell.
+- **A quit while an operation runs.** The overlays hear it from the shell and ask, naming what runs (`inbound/window/overlays/quitting.tsx`): Wait keeps the quit asked until the last operation the window holds ends, Cancel and quit quits now, and leaving the question quits nothing.
+
+Neither is a state of the demo, so neither is measured against it: both are drawn in the old window's words, and held by unit tests.
+
 ## Still false
 
 - The fields no engine call serves are drawn unmeasured: the checks aggregate, the rules and their last run, the upkeep time, the journal, the usage series kept on disk, the extension levels and their resolution, the Library's sectors, tags and proven shelf, the leftovers, and the start and stop steps of a machine.
 - Nine acts have no call of the engine and are drawn closed: pairing by code and Try now (`devices.link`, `devices.reach`), Check now (`checks.run`), rebuild, back up and keep (`machines.rebuild`, `machines.backup`, `machines.keep`), the rules and the upkeep time (`rules.enable`, `rules.disable`, `upkeep.set`). A machine made, a setting at a level above one machine, an apply with picks and space freed by device are drawn closed too.
-- A quit while an operation runs brings the window forward, and the window asks nothing yet: the app stays open until Quit is asked again.
-- An engine that refused its start, and a process that started none, are said as an engine nobody answers: the window does not say the engine's refusal in its words yet.
 - Open terminal is not built in the window: its press says so.
 - Settings' "Show in the menu bar" is drawn unmeasured until a lot stores the app's preferences.
 

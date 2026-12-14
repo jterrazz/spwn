@@ -18,7 +18,8 @@ import type { Upkeeping } from './upkeep.tsx';
 
 // value: what a page or the shell opens through the overlays: the ⋯ menu of a machine or a device under its trigger,
 // value: the spawn sheet (on a Machinefile, a device), the pairing sheet (with the code the source serves), the
-// value: Machinefile change of a machine, the upkeep time, the palette, and a toast. A sheet is handed the element
+// value: Machinefile change of a machine, the upkeep time, the palette, and a toast; the question of a quit that waits
+// value: is a layer too, which only the shell's Quit opens. A sheet is handed the element
 // value: that opened it when there is one, to give the focus back there; else the one focused when it opened.
 export type Overlays = {
     readonly machinefile: (machine: string, trigger?: HTMLElement) => void;
@@ -40,6 +41,7 @@ export type Layer =
       }
     | { readonly changing: Changing; readonly kind: 'machinefile' }
     | { readonly code?: string; readonly kind: 'pair' }
+    | { readonly kind: 'quit'; readonly running: readonly string[] }
     | { readonly kind: 'spawn'; readonly spawn: Spawn }
     | { readonly kind: 'upkeep'; readonly upkeep: Upkeeping };
 
