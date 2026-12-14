@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import {
+    agent,
     carried,
     claudeEntry,
     commit,
@@ -13,7 +14,9 @@ import {
     mcp,
     noRoot,
     npx,
+    packOf,
     prepared,
+    preparedKey,
     remote,
     served,
     skilled,
@@ -338,5 +341,39 @@ describe('agents', () => {
             {},
             true,
         ]);
+    });
+
+    // invariant: what a plugin the key `plugins` installs says with no step is said once, by that key: the key `packs`,
+    // whose pack holds the same plugin, plans nothing of it and says nothing of it, though it plans no step at all.
+    test('a plugin under both keys that only says something is told by the key plugins alone', async () => {
+        // Given - @fleet/lore, whose one skill names no repository, under `plugins:` and in the pack `kit`
+        const machine = dev(
+            "kind: plugin\nsummary: 'Lore.'\nskills:\n    - {name: lore, summary: 'Lore.'}\n",
+        );
+        machine.packs.set('kit', packOf(['@fleet/lore']));
+        for (const one of ['claude', 'codex']) {
+            machine.shelf.lay(
+                `@fleet/${one} on dev`,
+                `{"kind":"install","machine":"dev","plugin":"@fleet/${one}","way":"apt","names":["${one}"],"added":["${one}"],"source":"${sumOf(agent(one))}"}`,
+            );
+        }
+        const file = {
+            packs: '["kit"]',
+            plugins: '["@fleet/claude","@fleet/codex","@fleet/lore"]',
+        };
+
+        // When - each key of the file is planned
+        const plugins = await preparedKey(machine, 'plugins', file);
+        const packs = await preparedKey(machine, 'packs', file);
+
+        // Then - no step in either key; the key `plugins` says it for each agent, the key `packs` says nothing
+        const nowhere =
+            '@fleet/lore: the skill lore names no repository it is taken from, so nothing places it';
+        expect([
+            plugins?.steps.length,
+            packs?.steps.length,
+            plugins?.notices,
+            packs?.notices,
+        ]).toStrictEqual([0, 0, [nowhere, nowhere], []]);
     });
 });
