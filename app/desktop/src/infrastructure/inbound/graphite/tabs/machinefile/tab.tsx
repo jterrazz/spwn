@@ -21,7 +21,7 @@ import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
 import { MachinefileBody } from './body.tsx';
-import { saying, useOpeners } from './openers.tsx';
+import { useOpeners } from './openers.tsx';
 import type { Openers } from './openers.tsx';
 import { appliedOf } from './picked.ts';
 import type { Chosen } from './picked.ts';
@@ -106,6 +106,7 @@ type Pressing = {
     readonly chosen: Chosen;
     readonly fleet: Fleet;
     readonly machine: string;
+    readonly named: string;
     readonly open: (route: Route) => void;
     readonly openers: Openers;
     readonly picks: Picks;
@@ -132,7 +133,14 @@ function pressedOf(pressing: Pressing): Pressed {
         why: (setting, opener) => {
             const { extension } = setting.origin;
             openers.why(
-                { machine, setting: setting.id, ...(extension === undefined ? {} : { extension }) },
+                {
+                    declared: setting.detail.declared,
+                    expected: setting.detail.expected,
+                    machine,
+                    machinefile: pressing.named,
+                    setting: setting.id,
+                    ...(extension === undefined ? {} : { extension }),
+                },
                 opener,
             );
         },
@@ -143,7 +151,7 @@ function pressedOf(pressing: Pressing): Pressed {
 // "Checking…" until it answers.
 function MachinefileTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, clock, fleet, open } = usePage();
-    const openers = useOpeners(useMemo(() => saying(announce), [announce]));
+    const { drawn, openers } = useOpeners();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
     const machinefile = useRead<MachineMachinefile>(listed);
     const reads = useReads(fleet);
@@ -163,11 +171,13 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
             await asked({ announce, ask, fleet }, call, view);
         });
     };
-    const pressed = pressedOf({ act, chosen, fleet, machine, open, openers, picks });
+    const named = reads.library.find((one) => one.id === seen.library)?.name ?? '—';
+    const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
     return (
         <>
             <style>{sheet}</style>
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
+            {drawn}
         </>
     );
 }

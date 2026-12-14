@@ -21,7 +21,7 @@ type At = { readonly x: number; readonly y: number };
 
 // invariant: the popover sits under its opener, kept 8 px inside the window and 336 px from its right edge, as the
 // demo places it.
-function placedUnder(opener: HTMLElement): At {
+export function placedUnder(opener: HTMLElement): At {
     const box = opener.getBoundingClientRect();
     return { x: Math.max(8, Math.min(globalThis.innerWidth - 336, box.left)), y: box.bottom + 4 };
 }

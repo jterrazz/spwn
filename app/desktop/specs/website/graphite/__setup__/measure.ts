@@ -81,9 +81,18 @@ async function settled(page: Page): Promise<void> {
     await page.waitForTimeout(SETTLES);
 }
 
-async function pressed(page: Page, state: State): Promise<void> {
+// invariant: a press names a control by its accessible name: a button, a menu's item or a listed option, the first
+// invariant: drawn, so that a state may open a ⋯ menu or the palette and pick one of its rows.
+/** The controls a state names pressed in turn on a drawn page, then settled. */
+export async function pressed(page: Page, state: State): Promise<void> {
     for (const name of state.press ?? []) {
-        await page.getByRole('button', { exact: true, name }).first().click();
+        const named = { exact: true, name };
+        await page
+            .getByRole('button', named)
+            .or(page.getByRole('menuitem', named))
+            .or(page.getByRole('option', named))
+            .first()
+            .click();
     }
     if ((state.press ?? []).length > 0) {
         await page.waitForTimeout(SETTLES);
@@ -122,19 +131,23 @@ async function heard(
     page: Page,
     parts: readonly Part[],
     at: 1 | 2,
+    layer: string,
 ): Promise<{ readonly text: string; readonly words: Readonly<Record<string, string>> }> {
     const raw = await page.evaluate(
-        ({ frame, holders }) => {
+        ({ frame, holders, over }) => {
             const win = document.querySelector<HTMLElement>(frame) ?? document.body;
+            const within: ParentNode = over === '' ? win : document;
+            const said: Node =
+                over === '' ? win : (document.querySelector(over) ?? document.createElement('div'));
             const held: { all: Element[]; name: string; texts: string[] }[] = holders.map(
                 ([name, selector]) => ({
-                    all: [...win.querySelectorAll(selector ?? '')],
+                    all: [...within.querySelectorAll(selector ?? '')],
                     name: name ?? '',
                     texts: [],
                 }),
             );
             const texts: string[] = [];
-            const walker = document.createTreeWalker(win, NodeFilter.SHOW_TEXT);
+            const walker = document.createTreeWalker(said, NodeFilter.SHOW_TEXT);
             for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
                 const tag = node.parentElement?.tagName;
                 if (tag !== 'STYLE' && tag !== 'SCRIPT') {
@@ -151,6 +164,7 @@ async function heard(
         {
             frame: FRAME,
             holders: parts.filter((part) => part[3] === 'words').map((part) => [part[0], part[at]]),
+            over: layer,
         },
     );
     return {
@@ -159,20 +173,25 @@ async function heard(
     };
 }
 
+// invariant: every place is read from the frame's corner, and the frame's size is the row `size`. A state that names a
+// invariant: layer drawn beside the frame (`over`, the demo's `#ovl` or `#pal`) reads its parts in the whole document
+// invariant: and says that layer's words alone; any other state reads its parts and its words inside the frame.
 /** What the frame of a page measures, each part read by the reference's selector or the built page's. */
 export async function measured(
     page: Page,
     parts: readonly Part[],
     side: 'built' | 'reference',
+    over?: string,
 ): Promise<Measured> {
     const at = side === 'reference' ? 1 : 2;
     const raw = await page.evaluate(
-        ({ frame, most, wanted, where }) => {
+        ({ frame, layer, most, wanted, where }) => {
             const win = document.querySelector<HTMLElement>(frame) ?? document.body;
             const origin = win.getBoundingClientRect();
+            const within: ParentNode = layer === '' ? win : document;
             const flat: Record<string, number> = {};
             for (const part of wanted) {
-                const drawn = [...win.querySelectorAll(part[where] ?? '')].slice(0, most);
+                const drawn = [...within.querySelectorAll(part[where] ?? '')].slice(0, most);
                 for (const [place, element] of drawn.entries()) {
                     const box = element.getBoundingClientRect();
                     const name = `${part[0] ?? ''}${String(place + 1).padStart(2, '0')}`;
@@ -184,9 +203,15 @@ export async function measured(
             }
             return { flat, size: { height: origin.height, width: origin.width } };
         },
-        { frame: FRAME, most: MOST, wanted: parts.map((part) => [...part]), where: at },
+        {
+            frame: FRAME,
+            layer: over ?? '',
+            most: MOST,
+            wanted: parts.map((part) => [...part]),
+            where: at,
+        },
     );
-    const { text, words } = await heard(page, parts, at);
+    const { text, words } = await heard(page, parts, at, over ?? '');
     return {
         flat: Object.fromEntries(
             Object.entries(raw.flat).map(([name, size]) => [name, hundredth(size)]),

@@ -1,0 +1,175 @@
+import { describe, expect, test } from 'vitest';
+
+import { actOf } from '../../../../../application/fleet/acts.ts';
+import type { Call } from '../../../../../application/fleet/model.ts';
+import { foundIn, verbOn } from '../found.ts';
+import { menuOf } from '../items.ts';
+import { aroundIn, fleetOf } from './world.ts';
+
+const fleet = fleetOf();
+const { needs, view } = aroundIn(fleet);
+
+const labels = (id: string): readonly string[] => menuOf(view, id).map((one) => one.label);
+
+// value: the confirmations of the v9 proof, each by its call.
+const CONFIRMED: readonly Call[] = [
+    { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+    { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
+    { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
+    { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+    { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
+    { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
+    { inputs: { device: 'mac-mini-old' }, name: 'devices.reach' },
+    { inputs: { name: 'development-linux' }, name: 'machines.backup' },
+];
+
+function visibleWords(call: Call): number {
+    const act = actOf(call, view, fleet.built);
+    const shown = act.diagram === undefined ? act.body : act.sentence;
+    return `${act.title} ${shown}`.split(/\s+/u).filter(Boolean).length;
+}
+
+describe('found', () => {
+    test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(labels('development-linux')).toStrictEqual([
+            'Restart…',
+            'Stop…',
+            'Rebuild from its Machinefile…',
+            'Its history',
+            'Delete…',
+        ]);
+    });
+
+    test('a stopped machine offers no Stop nor Restart', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(labels('tmp-bench4')).toStrictEqual([
+            'Rebuild from its Machinefile…',
+            'Its history',
+            'Delete…',
+        ]);
+    });
+
+    test('a machine that does not answer offers no Stop nor Restart, as the demo menu', () => {
+        // Given - the fleet of the demo, whose tmp-desktop1-build runs and does not answer
+        // Then - it holds
+        expect(labels('tmp-desktop1-build')).toStrictEqual([
+            'Rebuild from its Machinefile…',
+            'Its history',
+            'Delete…',
+        ]);
+    });
+
+    test('an unreachable device offers Try again now, and a machine on it only its history', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(labels('mac-mini-old')).toStrictEqual([
+            'Try again now…',
+            'Its history',
+            'Unlink this device…',
+        ]);
+        expect(labels('studio-infrastructure')).toStrictEqual(['Its history']);
+    });
+
+    test('during an operation Rebuild is closed and Delete becomes Stop and delete', async () => {
+        // Given - a stop running on development-linux
+        const busy = fleetOf();
+        const running = busy.run(
+            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { kind: 'yes' },
+        );
+        const items = menuOf(aroundIn(busy).view, 'development-linux');
+        await running;
+
+        // Then - the menu holds the row's rules
+        expect(items.find((one) => one.label.startsWith('Rebuild'))?.disabled).toBe(true);
+        expect(items.at(-1)?.label).toBe('Stop and delete…');
+    });
+
+    test('an empty query lists the needs first, then the pages', () => {
+        // Given - the fleet of the demo
+        const found = foundIn(view, needs, '');
+        // Then - it holds
+        expect(found[0]?.group).toBe('Needs you');
+        expect(found.at(-1)?.group).toBe('Go to');
+        expect(found.length).toBeLessThanOrEqual(16);
+    });
+
+    test('on a machine open, its rebuild says what was installed by hand on it', () => {
+        // Given - the fleet of the demo, development-macos open
+        const open = aroundIn(fleet, 'development-macos').view;
+
+        // When - its rebuild is said
+        const act = actOf(
+            { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+            open,
+            fleet.built,
+        );
+
+        // Then - the reset names ripgrep
+        expect(act.consequences.map((one) => one.text)).toContain(
+            'Reset: everything on its disk, including ripgrep installed by hand',
+        );
+    });
+
+    test('a need names its device by its name, and a need met in a place is not listed', () => {
+        // Given - the fleet of the demo
+        const listed = foundIn(view, needs, '')
+            .filter((one) => one.group === 'Needs you')
+            .map((one) => one.label);
+
+        // Then - the device reads "Mac mini", and the macOS update met in System Settings is left out
+        expect(listed).toContain('Mac mini: its disk is 86 % full');
+        expect(listed.filter((label) => label.startsWith('mac-mini:'))).toStrictEqual([]);
+        expect(listed.filter((label) => label.includes('macOS 26.2'))).toStrictEqual([]);
+    });
+
+    test('on a machine, an empty query lists its acts', () => {
+        // Given - the fleet of the demo
+        const found = foundIn(view, [], '', 'development-linux');
+        // Then - it holds
+        expect(
+            found.filter((one) => one.group === 'development-linux').map((one) => one.label),
+        ).toContain('Stop development-linux…');
+    });
+
+    test('a query keeps the rows that hold every word typed', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(foundIn(view, needs, 'stop dev').map((one) => one.label)).toStrictEqual([
+            'Stop development-linux…',
+            'Stop development-macos…',
+        ]);
+    });
+
+    test("the demo's hand-written Free space and system image rows are not listed (a decided difference)", () => {
+        // Given - the fleet of the demo, searched for both
+        const listed = [
+            ...foundIn(view, needs, 'free space'),
+            ...foundIn(view, needs, 'update the macos'),
+        ].map((one) => one.label);
+
+        // Then - no Actions row says either: the palette lists only acts formed from what the source serves
+        expect(listed).toStrictEqual([]);
+    });
+
+    test('⌘Enter on a machine runs the verb its state calls for', () => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(verbOn(view, 'tmp-bench4')).toStrictEqual({
+            call: { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
+            kind: 'act',
+        });
+        expect(verbOn(view, 'tmp-desktop1-build')).toMatchObject({
+            call: { name: 'machines.restart' },
+        });
+    });
+
+    test.each(CONFIRMED)('$name says itself in at most 20 visible words with its title', (call) => {
+        // Given - the fleet of the demo
+        // Then - it holds
+        expect(visibleWords(call)).toBeLessThanOrEqual(20);
+    });
+});

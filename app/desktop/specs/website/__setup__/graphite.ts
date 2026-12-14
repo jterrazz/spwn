@@ -1,5 +1,5 @@
 // invariant: the page of the graphite build: on an address that names a route (`#/overview`) the shell of the new window,
-// invariant: composed on the fixture, with every page and tab a lot has built; on any other address the harness's
+// invariant: composed on the fixture with its overlays and every page and tab built; on any other address the harness's
 // invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
 // invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
@@ -9,7 +9,7 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { Composed } from '../../../src/infrastructure/inbound/graphite/shell/composed.tsx';
+import { Overlaid } from '../../../src/infrastructure/inbound/graphite/overlays/overlaid.tsx';
 import { registered } from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
 import type {
     PageModule,
@@ -201,10 +201,8 @@ function shell(page: Document): void {
         variant: calm ? 'calm' : 'drawn',
     });
     createRoot(root).render(
-        createElement(Composed, {
+        createElement(Overlaid, {
             clock: () => Date.now(),
-            // value: the palette is lot UI-11's; until it lands, ⌘K and Find open nothing.
-            find: () => undefined,
             fleet,
             pages: registered(PAGES),
             tabs: registered(TABS),

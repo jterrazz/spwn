@@ -1,0 +1,192 @@
+import type { ReactElement, ReactNode } from 'react';
+
+import { commandOf } from '../../../../application/fleet/commands.ts';
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Call } from '../../../../application/fleet/model.ts';
+import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
+import type { Changing } from './change.tsx';
+import { MachinefileChange } from './change.tsx';
+import { Confirmation } from './confirm.tsx';
+import { opened, returned } from './focus.ts';
+import type { Layer } from './held.ts';
+import { Pairing } from './pairing.tsx';
+import { SpawnSheet } from './spawn.tsx';
+import type { Spawn } from './spawning.ts';
+import { spawnable, spawnCall } from './spawning.ts';
+import type { Upkeeping } from './upkeep.tsx';
+import { Upkeep } from './upkeep.tsx';
+
+// value: how long "Spawning…" shows before the sheet closes and Machines opens (UI-SPEC §6).
+export const SPAWN_CLOSE_MS = 300;
+
+export type Around = {
+    readonly announce: (said: string) => void;
+    readonly begin: Begin;
+    readonly close: () => void;
+    readonly copy: (line: string) => void;
+    readonly fleet: Fleet;
+    readonly perform: (call: Call) => void;
+    readonly shown: (next: Layer | null) => void;
+    readonly toast: (said: string) => void;
+    readonly view: View;
+};
+
+function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: Spawn }): ReactNode {
+    const { announce, begin, close, copy, fleet, shown, view } = around;
+    const go = (): void => {
+        const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
+        if (entry === undefined) {
+            return;
+        }
+        const call = spawnCall(view, entry, spawn);
+        shown({ kind: 'spawn', spawn: { ...spawn, going: true } });
+        globalThis.setTimeout(() => {
+            shown(null);
+            opened('machines');
+            returned(null);
+            begin(async () => {
+                const ran = await fleet.run(call, { kind: 'yes' });
+                if (ran.kind === 'refused') {
+                    announce(ran.said);
+                }
+            });
+        }, SPAWN_CLOSE_MS);
+    };
+    return (
+        <SpawnSheet
+            built={fleet.built}
+            change={(next) => {
+                shown({ kind: 'spawn', spawn: next });
+            }}
+            close={close}
+            copy={copy}
+            go={go}
+            spawn={spawn}
+            view={view}
+        />
+    );
+}
+
+function Changed({
+    around,
+    changing,
+}: {
+    readonly around: Around;
+    readonly changing: Changing;
+}): ReactElement {
+    const { announce, begin, close, copy, fleet, shown, view } = around;
+    const call: Call = {
+        inputs: { machine: changing.machine, machinefile: changing.picked ?? '<machinefile>' },
+        name: 'machinefile.follow',
+    };
+    const change = (): void => {
+        close();
+        begin(async () => {
+            const ran = await fleet.run(call, { kind: 'yes' });
+            announce(ran.said);
+        });
+    };
+    return (
+        <MachinefileChange
+            change={change}
+            changing={changing}
+            close={close}
+            command={commandOf(call, fleet.built)}
+            copy={copy}
+            pick={(picked) => {
+                shown({ changing: { machine: changing.machine, picked }, kind: 'machinefile' });
+            }}
+            view={view}
+        />
+    );
+}
+
+function Upkept({
+    around,
+    upkeep,
+}: {
+    readonly around: Around;
+    readonly upkeep: Upkeeping;
+}): ReactElement {
+    const { begin, close, copy, fleet, shown, toast } = around;
+    const call: Call = {
+        inputs: upkeep.at === undefined ? {} : { at: upkeep.at },
+        name: 'upkeep.set',
+    };
+    const run = async (): Promise<void> => {
+        const ran = await fleet.run(call, { kind: 'yes' });
+        if (ran.kind === 'refused') {
+            shown({ kind: 'upkeep', upkeep: { ...upkeep, refused: ran.said } });
+            return;
+        }
+        close();
+        toast(ran.said);
+    };
+    return (
+        <Upkeep
+            close={close}
+            command={commandOf(call, fleet.built)}
+            copy={copy}
+            pick={(at) => {
+                shown({
+                    kind: 'upkeep',
+                    upkeep: upkeep.now === undefined ? { at } : { at, now: upkeep.now },
+                });
+            }}
+            run={() => {
+                begin(run);
+            }}
+            upkeep={upkeep}
+        />
+    );
+}
+
+// invariant: a confirmation answered settles its promise before it closes, so its asker hears the owner's answer and
+// invariant: never the cancel that closing would say.
+export function Layered({
+    around,
+    layer,
+}: {
+    readonly around: Around;
+    readonly layer: Layer;
+}): ReactNode {
+    const { close, copy, fleet, perform, shown, view } = around;
+    if (layer.kind === 'confirm') {
+        const meet = (consequence: Consequence): void => {
+            if (consequence.route !== undefined) {
+                shown(null);
+                opened(consequence.route);
+            } else if (consequence.call !== undefined) {
+                perform(consequence.call);
+            }
+        };
+        return (
+            <Confirmation
+                act={layer.act}
+                answer={(answer) => {
+                    layer.settle(answer);
+                    close();
+                }}
+                copy={copy}
+                key={layer.act.title}
+                meet={meet}
+                view={view}
+            />
+        );
+    }
+    if (layer.kind === 'spawn') {
+        return <Spawned around={around} spawn={layer.spawn} />;
+    }
+    if (layer.kind === 'machinefile') {
+        return <Changed around={around} changing={layer.changing} />;
+    }
+    if (layer.kind === 'upkeep') {
+        return <Upkept around={around} upkeep={layer.upkeep} />;
+    }
+    const command = commandOf(
+        { inputs: { code: layer.code ?? '' }, name: 'devices.link' },
+        fleet.built,
+    );
+    return <Pairing close={close} code={layer.code} command={command} copy={copy} />;
+}

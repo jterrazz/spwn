@@ -8,6 +8,7 @@ import type { Follow, Read } from '../../../../../../application/fleet/read.ts';
 import { hm } from '../../../../../../application/fleet/said.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 
@@ -33,16 +34,18 @@ function asking(answer?: Answer): Asked {
     };
 }
 
-function library(asked: Asked, variant: Variant = 'drawn'): ReactElement {
+function library(asked: Asked, variant: Variant = 'drawn', seen: string[] = []): ReactElement {
     return (
-        <Composed
-            ask={asked.ask}
-            clock={CLOCK}
-            find={() => undefined}
-            fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
-            pages={[module]}
-            tabs={[]}
-        />
+        <Overlaying seen={seen}>
+            <Composed
+                ask={asked.ask}
+                clock={CLOCK}
+                find={() => undefined}
+                fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>
     );
 }
 
@@ -73,7 +76,15 @@ const kept =
 
 function reading(fleet: Fleet): ReactElement {
     return (
-        <Composed clock={CLOCK} find={() => undefined} fleet={fleet} pages={[module]} tabs={[]} />
+        <Overlaying>
+            <Composed
+                clock={CLOCK}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>
     );
 }
 
@@ -127,20 +138,19 @@ describe('page', () => {
         expect(globalThis.location.hash).toBe('#/library/gallery');
     });
 
-    test('spawn on a card asks first, with the command commandOf forms, and opens nothing by itself', async () => {
-        // Given - the first Spawn of the gallery pressed, the owner cancelling
+    test('spawn on a card opens the spawn sheet on its Machinefile, asks nothing, and stays on the Library', async () => {
+        // Given - the first Spawn of the gallery pressed
         at('#/library/gallery');
         const asked = asking();
-        await component.render(library(asked), async (visitor) => {
+        const seen: string[] = [];
+        await component.render(library(asked, 'drawn', seen), async (visitor) => {
             await visitor.see(content('Jobs · 12'));
             await visitor.click(button('Spawn'));
         });
 
-        // Then - the act asked is the spawn of that Machinefile, and the page stayed the Library
-        expect(asked.acts.map((act) => act.call)).toStrictEqual([
-            { inputs: { machinefile: 'webdev' }, name: 'machines.create' },
-        ]);
-        expect(lineOf(asked.acts[0])).toBe('spwn spawn webdev');
+        // Then - the spawn sheet is opened on that Machinefile, no act was asked, and the page stayed the Library
+        expect(seen).toStrictEqual(['spawn webdev']);
+        expect(asked.acts).toStrictEqual([]);
         expect(globalThis.location.hash).toBe('#/library/gallery');
     });
 

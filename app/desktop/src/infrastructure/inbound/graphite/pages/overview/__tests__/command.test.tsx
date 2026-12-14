@@ -23,6 +23,21 @@ describe('command post', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('the spawn sheet of the overlays opens from Other…, on no Machinefile asked', async () => {
+        // Given - the Command post on the demo's fleet
+        const seen: string[] = [];
+        await component.render(
+            windowAt('#/overview', 'drawn', undefined, seen),
+            async (visitor) => {
+                // When - the owner presses Other… under Spawn a computer
+                await visitor.click(button('Other…'));
+            },
+        );
+
+        // Then - the spawn sheet is opened, its Machinefile and device left to the sheet
+        expect(seen).toStrictEqual(['spawn']);
+    });
+
     test('draws the room on each device, an unreachable one as of its last day, and the proven jobs', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {

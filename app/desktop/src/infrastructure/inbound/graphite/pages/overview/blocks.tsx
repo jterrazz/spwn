@@ -10,8 +10,8 @@ import type {
     Rules,
 } from '../../../../../application/fleet/model.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { useOverlays } from '../../overlays/overlaid.tsx';
 import { Icon } from '../../parts/icons.tsx';
-import { usePage } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
 import { checksTile, jobsOf, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
@@ -150,7 +150,7 @@ export function Spawn({
     readonly library: readonly LibraryEntry[];
     readonly open: (route: Route) => void;
 }): ReactElement {
-    const { announce } = usePage();
+    const overlays = useOverlays();
     return (
         <Section
             action={
@@ -172,8 +172,8 @@ export function Spawn({
                 ))}
                 <button
                     className="pcard other"
-                    onClick={() => {
-                        announce('The spawn sheet is not built yet.');
+                    onClick={(event) => {
+                        overlays.spawn(undefined, event.currentTarget);
                     }}
                     type="button"
                 >
