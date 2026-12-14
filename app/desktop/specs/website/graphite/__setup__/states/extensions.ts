@@ -17,17 +17,33 @@ const TAB_PARTS: readonly Part[] = [
     ['origin', '.sx .og', '.sx .og'],
 ];
 
-const UNMERGED =
-    'drawn inside the machine page of lot UI-7 (G/pages/machine), which is not merged: until it lands the route says "Not built yet", and the tab body is proved by its component tests (tabs/extensions/__tests__/extension.test.tsx)';
-
-// value: every part of a tab state waits on lot UI-7's page, which shows the tab bar and mounts the tab.
-const TAB_DECIDED: readonly Decided[] = [
-    ['section', UNMERGED],
-    ['chart', UNMERGED],
-    ['span', UNMERGED],
-    ['origin', UNMERGED],
-    ['text', UNMERGED],
+// value: until the machine page lands (lot UI-7), the tab is drawn alone (`?alone`) under a stand-in as tall as the
+// value: demo's header and tab bar, so the frame says the header's and the tab bar's words on the demo alone.
+const ALONE: Decided = [
+    'text',
+    "the machine's header and its tab bar are lot UI-7's: until it lands the tab is drawn alone under a stand-in of their height, so the frame's words differ by theirs alone; the tab's own words are proved by its component tests",
 ];
+
+// value: the parts the fleet gateway (lot UI-2) does not serve yet, so the tab draws their empty state on the fixture
+// value: too: Usage's "What uses it" and "Its history", Network's sign-in line and its ports. Each later part moves by
+// value: their height. Still false until a gateway read serves these bodies; every other part stays measured.
+const UNSERVED =
+    'the fleet gateway serves no read for this body yet (what uses it, its history, the sign-in line, the ports), so the tab draws its empty state with its command on every source; still false until lot UI-2 serves the read';
+
+const BODY_DECIDED: Readonly<Record<'network' | 'usage', readonly Decided[]>> = {
+    network: [
+        ['section01', UNSERVED],
+        ['section02', UNSERVED],
+        ['section03', UNSERVED],
+        ['origin01', UNSERVED],
+    ],
+    usage: [
+        ['section03', UNSERVED],
+        ['section04', UNSERVED],
+        ['section05', UNSERVED],
+        ['origin01', UNSERVED],
+    ],
+};
 
 const IDS = [
     'passwords',
@@ -61,12 +77,12 @@ export const STATES: readonly State[] = [
         widths: id === 'network' ? [1440, 390] : [1440],
     })),
     ...(['usage', 'network'] as const).map((id): State => ({
-        decided: TAB_DECIDED,
+        decided: [ALONE, ...BODY_DECIDED[id]],
         demo: `/machine/development-linux/${id}`,
         id: `tab-${id}`,
         lot: 'extensions',
         parts: TAB_PARTS,
-        route: `#/machine/development-linux/${id}`,
+        route: `?alone#/machine/development-linux/${id}`,
         widths: [1440, 390],
     })),
 ];
