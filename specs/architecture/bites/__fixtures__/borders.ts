@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { brick, coreExports, localAdapter, manifest, member, primitivesExports, workspace, zone } from '../../__fixtures__/sound.ts';
+import { brick, coreExports, localAdapter, manifest, member, primitivesExports, sound, workspace, zone } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const patchFile = 'specs/port/ssh-settle/ssh2@1.17.0.patch';
@@ -44,6 +44,20 @@ const declaresAlone =
 const unread = 'an import names its module in a literal, so that the graph reads it';
 
 const spaceAlone = 'only `core/core.ts` names the bricks of the spaces';
+
+// value: the program's declaration, needing beside the rest the spec brick, whose workspace package is its `package/`.
+const specNeeded = (sound()['app/program.yaml'] ?? '').replace('primitives/board]', 'primitives/board, primitives/spec]');
+
+// value: the program reaching the spec brick through `package/contract/`, the one door of a brick whose workspace
+// value: package is its `package/` folder, which that package exports.
+export const packageDoor = {
+    'app/program.yaml': specNeeded,
+    'app/desktop/src/window.ts': "import { check } from '@spwn/spec/contract';\n",
+    'primitives/spec/package/package.json': member('@spwn/spec', {
+        exports: { '.': './src/index.ts', './contract': './contract/check.ts' },
+    }),
+    'primitives/spec/package/contract/check.ts': "export { check } from '../src/index.ts';\n",
+};
 
 export const fixturesI04: readonly Fixture[] = [
     {
@@ -152,6 +166,12 @@ export const fixturesI04: readonly Fixture[] = [
         breaks: 'an import of what the package of a zone does not export',
         patch: { 'primitives/board/contract/post.ts': "import type { Call } from '@spwn/core/kernel/call/internal';\n" },
         says: ['primitives/board/contract/post.ts: imports @spwn/core/kernel/call/internal, which @spwn/core does not export'],
+    },
+    {
+        rule: 'I-04',
+        breaks: "a program that imports a brick's package around its package/contract/",
+        patch: { 'app/program.yaml': specNeeded, 'app/desktop/src/window.ts': "import { check } from '@spwn/spec';\n" },
+        says: [`app/desktop/src/window.ts: imports primitives/spec/package/src/index.ts: ${contractAlone}`],
     },
 ];
 

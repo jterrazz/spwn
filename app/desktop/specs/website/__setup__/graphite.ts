@@ -4,7 +4,8 @@
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
 // invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
 // invariant: leaves a card alone on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and
-// invariant: `?careless` loses the focus when a confirmation is cancelled.
+// invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
+// invariant: the Graphite components (`foundation.ts`).
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -15,6 +16,7 @@ import type {
     TabModule,
 } from '../../../src/infrastructure/inbound/graphite/shell/modules.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
+import { foundation } from './foundation.ts';
 
 // value: the style of the self-test page, on the 4 px scale.
 const STYLE = `
@@ -206,8 +208,12 @@ function shell(page: Document): void {
     );
 }
 
+const ASKED = new URLSearchParams(globalThis.location.search);
+
 if (globalThis.location.hash.startsWith('#/')) {
     shell(globalThis.document);
+} else if (ASKED.has('foundation')) {
+    foundation(globalThis.document);
 } else {
-    harness(globalThis.document, new URLSearchParams(globalThis.location.search));
+    harness(globalThis.document, ASKED);
 }

@@ -20,6 +20,7 @@
         "measure": "vite build --mode proof && vitest --run --project website specs/website/measure/"
     },
     "dependencies": {
+        "@spwn/components": "workspace:*",
         "@spwn/core": "workspace:*",
         "@tauri-apps/api": "^2.9.0",
         "react": "^19.3.1",
