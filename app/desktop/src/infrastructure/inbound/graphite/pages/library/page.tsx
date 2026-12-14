@@ -118,8 +118,10 @@ function Drawn(drawn: Acting): ReactElement {
 
 // invariant: the Library reads the fleet gateway alone, and asks every act through the Ask port, begun in the page's
 // work so that a failure is said in the live region; a Machinefile the Library does not hold says so in its place.
+// invariant: Docs opens a page only through the app's shell, and no `Shell` field opens one yet: until it does, a
+// press says nothing it did not do.
 function Library(): ReactElement {
-    const { announce, begin, clock, filter, fleet, open, route } = usePage();
+    const { begin, clock, filter, fleet, open, route } = usePage();
     const heard = useHeard(fleet);
     const view = useCallback(() => viewOf(heard, fleet, clock()), [heard, fleet, clock]);
     const asked = useAct(view);
@@ -131,14 +133,12 @@ function Library(): ReactElement {
         };
         return {
             act,
-            docs: () => {
-                announce('The docs open in your browser');
-            },
+            docs: () => undefined,
             spawn: (entry: LibraryEntry) => {
                 act({ inputs: { machinefile: entry.id }, name: 'machines.create' });
             },
         };
-    }, [asked, announce, begin]);
+    }, [asked, begin]);
     return (
         <>
             <style href="graphite-library" precedence="default">
