@@ -67,6 +67,9 @@ function missingKey(root: Node, path: string): boolean {
 const odd = ['!', 'A B', '0', '-', 'a b c', 'é'];
 
 function unfit(at: Shape, inner: Node | null): boolean {
+    if (at.form === 'map' && inner?.form === mapping) {
+        return unfitEntry(at, inner);
+    }
     for (const limit of [...at.limits, ...(at.of?.limits ?? [])]) {
         if (limit.pattern !== '') {
             const misfit = odd.find((one) => !new RegExp(limit.pattern, 'u').test(one));
@@ -76,6 +79,23 @@ function unfit(at: Shape, inner: Node | null): boolean {
         }
     }
     return false;
+}
+
+// value: a map given one entry that does not fit: its first key renamed to a text its key limit refuses, or, with no
+// such limit, its first value made one its value limit refuses.
+function unfitEntry(at: Shape, target: Node): boolean {
+    const [key] = target.keys;
+    const [value] = target.items;
+    if (key === undefined || value === undefined) {
+        return false;
+    }
+    for (const limit of at.limits) {
+        const misfit = odd.find((one) => !new RegExp(limit.pattern, 'u').test(one));
+        if (limit.pattern !== '' && misfit !== undefined) {
+            return set(key, new Node(text, 0, 0, misfit));
+        }
+    }
+    return at.of === null ? false : unfit(at.of, value);
 }
 
 function paired(at: Shape, object: Node | null, id: string): boolean {

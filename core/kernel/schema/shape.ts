@@ -141,6 +141,9 @@ export function typed(shape: Shape): string {
         case 'list': {
             return `list of ${shape.of === null ? '' : typed(shape.of)}`;
         }
+        case 'map': {
+            return `map of ${shape.of === null ? '' : typed(shape.of)}`;
+        }
         case 'object': {
             return shape.noun;
         }
