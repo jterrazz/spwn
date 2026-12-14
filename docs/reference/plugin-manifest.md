@@ -32,13 +32,13 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 
 The one app a plugin installs.
 
-| Key            | Holds             | Presence | What it is                                                                              |
-| -------------- | ----------------- | -------- | --------------------------------------------------------------------------------------- |
-| `bundle`       | text, never empty | optional | The name the app has among the applications of macOS.                                   |
-| `updates`      | one of `self`     | optional | Who brings the app up to date.                                                          |
-| `sudo`         | `true` or `false` | optional | Whether installing runs as an administrator, whatever the manager.                      |
+| Key            | Holds             | Presence | What it is                                                                                                                                           |
+| -------------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bundle`       | text, never empty | optional | The name the app has among the applications of macOS.                                                                                                |
+| `updates`      | one of `self`     | optional | Who brings the app up to date.                                                                                                                       |
+| `sudo`         | `true` or `false` | optional | Whether installing runs as an administrator, whatever the manager.                                                                                   |
 | `installed-if` | a sign            | optional | How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5. |
-| `install`      | a way             | optional | The app named once per manager that can install it.                                     |
+| `install`      | a way             | optional | The app named once per manager that can install it.                                                                                                  |
 
 ### A sign
 
