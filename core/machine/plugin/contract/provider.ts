@@ -27,12 +27,21 @@ export type Asking = {
 // value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the
 // names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
 // two names (`normal`), as uv lists `my_tool` as `my-tool`; and, for a manager that lists each version it holds, whether
-// one it lists meets a name pinned to a version (`meets`).
+// one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
+// another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
 export type Globals = {
     readonly asks: readonly string[];
     readonly names: (output: string) => readonly string[];
     readonly normal?: ((name: string) => string) | undefined;
     readonly meets?: ((listed: string, name: string) => boolean) | undefined;
+    readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
+};
+
+// value: a name a file of a manager other than Spwn's own pins, the version it asks, and that file.
+export type Pinned = {
+    readonly name: string;
+    readonly version: string;
+    readonly file: string;
 };
 
 // value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.

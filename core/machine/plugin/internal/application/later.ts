@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import { noUser } from '../../contract/modes.ts';
+import type { Globals, Pinned } from '../../contract/provider.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
@@ -13,19 +14,17 @@ import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
 
-// value: the names a manager that keeps no install record holds, as it answers them itself, asked as the user through
-// the guest's fixed folders: Bun's global packages, uv's tools; none when it cannot answer (plan amendment 204 (c)).
-async function globalsOf(
-    context: Context,
-    machine: Machine,
-    by: string,
-): Promise<readonly string[]> {
-    const asking = providerOf(by)?.globals;
-    if (asking === undefined) {
-        return [];
-    }
-    const listed = await machine.run(context, ...asking.asks).catch(() => undefined);
-    return listed?.exit === 0 ? asking.names(listed.output) : [];
+// value: what a manager that keeps no install record answers of what it holds, asked as the user through the guest's
+// fixed folders: Bun's global packages, uv's tools, mise's tools; empty when it cannot answer (plan amendment 204 (c)).
+async function globalsOf(context: Context, machine: Machine, globals: Globals): Promise<string> {
+    const listed = await machine.run(context, ...globals.asks).catch(() => undefined);
+    return listed?.exit === 0 ? listed.output : '';
+}
+
+// value: what a plan says of a name the owner's own file of its manager pins, which wins over a pin of Spwn's.
+function noticeOf(plugin: string, name: string, his: Pinned): string {
+    const spwns = name === his.name ? `Spwn's install of ${name}` : `Spwn's pin ${name}`;
+    return `${plugin}: ${his.file} pins ${his.name} at ${his.version}: his file wins; ${spwns} has no effect, so nothing is installed for it`;
 }
 
 // invariant: the account an installer package that installs for one account is handed is the one the plan runs as,
@@ -90,6 +89,10 @@ function deferred(
     });
 }
 
+// value: the acts of a plugin's install, and what the plan says of it with no step: a name the owner's own file of its
+// manager pins, which wins over Spwn's.
+type Acts = { readonly acts: readonly Acted[]; readonly notices: readonly string[] };
+
 // invariant: a plugin's acts each name their package at the version its manager answers at plan time, unless that
 // manager is one an earlier plugin of the same plan installs (`brought`), which may not be on the machine yet: those
 // are named as checked once it is installed, and ask it at the carry (plan amendment 199, EXACT-LATER). apt is always
@@ -97,6 +100,8 @@ function deferred(
 // that keeps no record, Bun or uv, has no act once the manager's globals hold each name it asks, compared as the
 // manager compares names, at the version a pin admits for a manager that lists versions (`holdsName`, plan amendment
 // 204 (c)), so a machine that installed it matches what wants it, and a pin moved to another version installs it.
+// A name another file of that manager pins, the owner's own file of mise, plans no act either, since his pin wins over
+// any Spwn would write: the plan says so instead, every time it is read, and never plans that step again.
 // A plugin a Machinefile's key plans again since its file changed has every step marked with its sum now (`changed`).
 export async function actsOf(
     context: Context,
@@ -108,18 +113,29 @@ export async function actsOf(
         readonly body: string;
         readonly changed?: string;
     },
-): Promise<readonly Acted[]> {
+): Promise<Acts> {
     const by = way(one.method);
     const asking = managed(one.method);
     const { changed } = against;
     if (by !== 'apt' && asking.length > 0 && against.brought.has(by)) {
-        return deferred(one, by, asking, changed);
+        return { acts: deferred(one, by, asking, changed), notices: [] };
     }
     const globals = providerOf(by)?.globals;
     if (globals !== undefined && asking.length > 0) {
-        const listed = await globalsOf(context, machine, by);
-        if (asking.every((name) => holdsName(globals, listed, name))) {
-            return [];
+        const answered = await globalsOf(context, machine, globals);
+        const listed = globals.names(answered);
+        const pinned = globals.theirs?.(answered) ?? [];
+        const normal = globals.normal ?? ((name: string): string => name);
+        const his = (name: string): Pinned | undefined =>
+            pinned.find((each) => normal(each.name) === normal(name));
+        if (asking.every((name) => his(name) !== undefined || holdsName(globals, listed, name))) {
+            return {
+                acts: [],
+                notices: asking.flatMap((name) => {
+                    const pin = his(name);
+                    return pin === undefined ? [] : [noticeOf(one.name, name, pin)];
+                }),
+            };
         }
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
@@ -141,5 +157,5 @@ export async function actsOf(
             way: by,
         },
     );
-    return acts;
+    return { acts, notices: [] };
 }

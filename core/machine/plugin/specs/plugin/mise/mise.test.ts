@@ -3,10 +3,14 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { mise } from '../../../internal/domain/providers/mise.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
+
+// value: what every install step of mise says of the bytes it fetches (RECONCILED R6), written out here.
+const trusted = '; its bytes are checked by mise against its registry, not by a sum Spwn pins';
 
 // value: Node, which apt and mise install.
 const node =
@@ -55,6 +59,7 @@ async function planned(
             documents.plugins ?? '[]',
             [],
         );
+        noticed = prepared?.notices ?? [];
         return (prepared?.steps ?? []).map((step) => ({
             does: step.does(),
             root: step.root(),
@@ -64,6 +69,9 @@ async function planned(
         return error instanceof Error ? error.message : String(error);
     }
 }
+
+// value: what the last plan of the key `plugins` said with no step.
+let noticed: readonly string[] = [];
 
 function doesOf(answered: string): readonly string[] {
     return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');
@@ -83,19 +91,19 @@ describe('mise', () => {
         [
             'a pin to mise at 22',
             { plugins: pinned('22') },
-            'install node@22 (22.24.0) with mise for @fleet/node',
+            `install node@22 (22.24.0) with mise for @fleet/node${trusted}`,
             'node@22.24.0',
         ],
         [
             'a version asked with no manager named, which apt cannot install',
             { plugins: '[{"name":"@fleet/node","version":"22"}]' },
-            'install node@22 (22.24.0) with mise for @fleet/node',
+            `install node@22 (22.24.0) with mise for @fleet/node${trusted}`,
             'node@22.24.0',
         ],
         [
             'prefer: [mise] with no version',
             { plugins: '["@fleet/node"]', prefer: '["mise"]' },
-            'install node (24.1.0) with mise for @fleet/node',
+            `install node (24.1.0) with mise for @fleet/node${trusted}`,
             'node@24.1.0',
         ],
     ] as const)('on an Ubuntu that holds mise, %s', async (_does, documents, does, asked) => {
@@ -126,24 +134,87 @@ describe('mise', () => {
         // Then - the store's mise is installed first, then Node, checked once mise is installed
         expect(typeof steps === 'string' ? [steps] : steps.map((one) => one.does)).toStrictEqual([
             'run the install script of @spwn/mise',
-            'install node@22 with mise for @fleet/node, checked once mise is installed',
+            `install node@22 with mise for @fleet/node, checked once mise is installed${trusted}`,
         ]);
     });
 
-    // invariant: what Spwn installed by mise is what Spwn's own file of mise pins: a tool mise lists from that file plans
-    // nothing again, while one only the owner's own file of mise holds is no install of Spwn's, so a pin installs it.
+    // invariant: what Spwn installed by mise is what Spwn's own file of mise pins, matched against the versions mise
+    // holds installed, never against the file mise reads the version it runs from: a tool Spwn's file pins and mise
+    // holds plans nothing again, and where the owner's own file pins the same tool, his wins, so the plan installs
+    // nothing and says so, whether Spwn installed its version before or not, every time it is read (R1).
     test.each([
-        ["Spwn's own file", 'mise:node@22.24.0', 0],
-        ["the owner's own file", 'mise-his:node@24.1.0', 1],
-    ] as const)('node that mise lists from %s', async (_does, held, count) => {
-        // Given - an Ubuntu of the world whose mise holds Node from that file
-        const dev = world('linux', ['mise', held]);
+        ["Spwn's own file alone", ['mise:node@22.24.0'], []],
+        [
+            "the owner's own file alone",
+            ['mise-his:node@24.22.2'],
+            [
+                "@fleet/node: /home/admin/.config/mise/config.toml pins node at 24.22.2: his file wins; Spwn's pin node@22 has no effect, so nothing is installed for it",
+            ],
+        ],
+        [
+            "both files, the owner's winning",
+            ['mise:node@22.24.0', 'mise-his:node@24.22.2'],
+            [
+                "@fleet/node: /home/admin/.config/mise/config.toml pins node at 24.22.2: his file wins; Spwn's pin node@22 has no effect, so nothing is installed for it",
+            ],
+        ],
+    ] as const)('node that mise holds from %s plans no step', async (_does, held, notices) => {
+        // Given - an Ubuntu of the world whose mise holds Node from those files
+        const dev = world('linux', ['mise', ...held]);
 
-        // When - a file that pins Node to mise at 22 is planned
-        const steps = await planned(dev, { plugins: pinned('22') });
+        // When - a file that pins Node to mise at 22 is planned, twice
+        const first = await planned(dev, { plugins: pinned('22') });
+        const firstNoticed = noticed;
+        const second = await planned(dev, { plugins: pinned('22') });
 
-        // Then - a step for Node, or none
-        expect(typeof steps === 'string' ? steps : steps.length).toBe(count);
+        // Then - no step either time, and the same notice each time
+        expect([first, firstNoticed, second, noticed]).toStrictEqual([[], notices, [], notices]);
+    });
+
+    // invariant: where both files name a tool, the version Spwn's file pins is still the one Spwn installed, though mise
+    // runs the owner's: the item stays held by mise, so a file that names Node with no pin brings no second copy by apt,
+    // and the plan says the owner's file wins (R1).
+    test('node that mise holds from both files, named with no pin, stays held by mise and brings no copy by apt', async () => {
+        // Given - an Ubuntu of the world whose mise holds Node from both files
+        const dev = world('linux', ['mise', 'mise:node@22.24.0', 'mise-his:node@24.22.2']);
+
+        // When - a file that names Node with no pin is planned
+        const steps = await planned(dev, { plugins: '["@fleet/node"]' });
+
+        // Then - no step, and the owner's file named
+        expect([steps, noticed]).toStrictEqual([
+            [],
+            [
+                "@fleet/node: /home/admin/.config/mise/config.toml pins node at 24.22.2: his file wins; Spwn's install of node has no effect, so nothing is installed for it",
+            ],
+        ]);
+    });
+
+    // invariant: the double answers as mise does where both files name a tool: the owner's version is the one mise runs,
+    // read from his file; Spwn's is installed, with no file and not active (mise 2026.12.5 on a bench, 2026-12-14).
+    test("mise's list where both files name node reads the owner's version from his file and Spwn's from none", async () => {
+        // Given - an Ubuntu of the world whose mise holds Node from both files
+        const dev = world('linux', ['mise', 'mise:node@22.24.0', 'mise-his:node@24.22.2']);
+
+        // When - Spwn's read of what mise holds is asked
+        const read = await dev.run(context, ...(mise.globals?.asks ?? []));
+
+        // Then - Spwn's file pins 22.24.0; mise runs 24.22.2 from his file, and lists 22.24.0 with no file, not active
+        expect(read.output.split('%% mise ls --json\n').map((one) => one.trim())).toStrictEqual([
+            '[tools]\nnode = "22.24.0"',
+            JSON.stringify({
+                node: [
+                    { version: '22.24.0', installed: true, active: false },
+                    {
+                        version: '24.22.2',
+                        requested_version: '24.22.2',
+                        source: { type: 'mise.toml', path: '/home/admin/.config/mise/config.toml' },
+                        installed: true,
+                        active: true,
+                    },
+                ],
+            }),
+        ]);
     });
 
     // invariant: a pin is honoured against what Spwn's own file of mise holds: a tool held there at a version the pin
@@ -210,12 +281,12 @@ describe('mise', () => {
         expect([planExit, planRefused, doesOf(plan)]).toStrictEqual([
             0,
             '',
-            ['install node@22 (22.24.0) with mise for @fleet/node'],
+            [`install node@22 (22.24.0) with mise for @fleet/node${trusted}`],
         ]);
         expect([exit, refused, doesOf(answered)]).toStrictEqual([
             0,
             '',
-            ['install node@22 (22.24.0) with mise for @fleet/node'],
+            [`install node@22 (22.24.0) with mise for @fleet/node${trusted}`],
         ]);
         expect(dev.held.has('mise:node@22.24.0')).toBe(true);
     });

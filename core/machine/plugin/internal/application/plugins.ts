@@ -89,7 +89,13 @@ export class Plugins {
             wanted,
         });
         const steps = refreshed(planned.acts).map(doneOf);
-        return { digest: digestOf(machine.name(), steps), machine: machine.name(), steps };
+        const notices = planned.notices.map((notice) => notice.says);
+        return {
+            digest: digestOf(machine.name(), steps),
+            machine: machine.name(),
+            steps,
+            ...(notices.length === 0 ? {} : { notices }),
+        };
     }
 
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything

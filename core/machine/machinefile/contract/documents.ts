@@ -20,19 +20,27 @@ export const step = wire.document('Step', {
 });
 
 // value: what would bring a machine to its file, and the digest that names this plan alone: an apply handed it runs
-// only this plan.
+// only this plan. What a key's plan says with no step, each sentence by its key, is shown beside it (`notices`) and
+// never digested.
 export type Plan = {
     readonly machine: string;
     readonly file: string;
     readonly steps: readonly Step[];
     readonly digest: string;
+    readonly notices?: readonly Notice[];
 };
+
+// value: one thing a key's plan says with no step: the key, and the sentence.
+export type Notice = { readonly key: string; readonly says: string };
+
+const notice = wire.document('PlanNotice', { key: wire.text(), says: wire.text() });
 
 export const plan = wire.document('Plan', {
     machine: wire.text(),
     file: wire.text(),
     steps: wire.list(step),
     digest: wire.text(),
+    notices: wire.sometimes(wire.list(notice)),
 });
 
 // value: what a chain of files gives one key, as JSON, and the file that gives it: the one named, or one it extends.

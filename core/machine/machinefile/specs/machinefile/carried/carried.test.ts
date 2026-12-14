@@ -8,7 +8,7 @@ import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
-import { applied, applies, record } from '../../../contract/documents.ts';
+import { applied, applies, plan, record } from '../../../contract/documents.ts';
 import { Carrier } from '../__setup__/carrier.ts';
 import {
     eachWord,
@@ -72,6 +72,36 @@ describe('carried', () => {
             ['apt-get install lift'],
             1,
             [{ carried: ['hello', 'lift'] }],
+        ]);
+    });
+
+    // invariant: what a key's plan says with no step is shown in the plan by its key, and never digested: a plan that
+    // says it names the very steps, and so the digest, of the same plan that says nothing.
+    test('what a carried key says with no step is shown in the plan by its key, outside its digest', async () => {
+        // Given - a key that carries its own steps, once saying nothing more, once with a notice
+        const project = await projectOf({ Machinefile: 'carried: [hello]\n' });
+        const quiet = new Carrier();
+        const telling = new Carrier();
+        telling.notices = ['his file wins'];
+        const plain = machineOf('dev', compose(project.files, [quiet.key()], new Held().port));
+        const told = machineOf('dev', compose(project.files, [telling.key()], new Held().port));
+
+        // When - each plan is read
+        const [, quietly] = await plain.command(
+            'machinefile',
+            'plan',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
+        const [, saying] = await told.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+
+        // Then - the notice by its key, and one digest for both
+        const [one, other] = [strict(quietly, plan), strict(saying, plan)];
+        expect([one.notices, other.notices, other.digest === one.digest]).toStrictEqual([
+            undefined,
+            [{ key: 'carried', says: 'his file wins' }],
+            true,
         ]);
     });
 

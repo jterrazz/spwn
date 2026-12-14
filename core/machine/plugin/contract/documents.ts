@@ -171,17 +171,20 @@ export const changed = wire.document('Changed', { machine: wire.text(), steps: w
 
 // value: the steps an install would carry on a machine, in their order, each as a step that ran says it: the refresh of
 // a manager's lists first when it asks one, and each version as its manager's lists stand; nothing of it ran. Its
-// digest names these steps on this machine alone, and an install handed it back runs them or nothing.
+// digest names these steps on this machine alone, and an install handed it back runs them or nothing. What it says of a
+// plugin with no step, each sentence naming its plugin, is shown beside them (`notices`) and never digested.
 export type Planned = {
     readonly machine: string;
     readonly digest: string;
     readonly steps: readonly Done[];
+    readonly notices?: readonly string[];
 };
 
 export const planned = wire.document('PluginsPlanned', {
     machine: wire.text(),
     digest: wire.text(),
     steps: wire.list(done),
+    notices: wire.sometimes(texts),
 });
 
 // value: the plugins a document of the key `plugins` lists, by their Library names.

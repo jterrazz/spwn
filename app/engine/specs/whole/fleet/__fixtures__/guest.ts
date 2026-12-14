@@ -174,28 +174,39 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: what `mise ls --installed --json` prints of the tools Spwn's own file of mise pins, each held as
-// `mise:<tool>@<version>`, with the file each version comes from, as mise 2026.12.5 printed it on a bench (2026-12-13).
-function miseList(state: State): string {
-    const listed: Record<string, { version: string; source: { path: string; type: string } }[]> = {};
+// value: what Spwn's read of mise prints, as mise 2026.12.5 printed it on a bench (2026-12-14): Spwn's own file of
+// mise, which pins each tool held as `mise:<tool>@<version>` at the last version asked, a line, then what `mise ls
+// --json` prints of those versions, each installed, the one the file pins active and read from that file.
+function miseRead(state: State): string {
+    const pins = new Map<string, string>();
     for (const one of state.held) {
         const read = /^mise:(?<tool>.+)@(?<version>[^@]+)$/u.exec(one)?.groups;
         if (read?.tool !== undefined && read.version !== undefined) {
-            listed[read.tool] = [
-                ...(listed[read.tool] ?? []),
-                {
-                    source: { path: '/Users/admin/.config/mise/conf.d/spwn.toml', type: 'mise.toml' },
-                    version: read.version,
-                },
-            ];
+            pins.set(read.tool, read.version);
         }
     }
-    return `${JSON.stringify(listed)}\n`;
+    const file = '/Users/admin/.config/mise/conf.d/spwn.toml';
+    const listed = Object.fromEntries(
+        [...pins].map(([tool, version]) => [
+            tool,
+            [
+                {
+                    version,
+                    requested_version: version,
+                    source: { type: 'mise.toml', path: file },
+                    installed: true,
+                    active: true,
+                },
+            ],
+        ]),
+    );
+    const written = [...pins].map(([tool, version]) => `${tool} = "${version}"\n`).join('');
+    return `${pins.size === 0 ? '' : `[tools]\n${written}`}%% mise ls --json\n${JSON.stringify(listed)}\n`;
 }
 
 // value: what mise answers once it is on the guest, every read asked from the root: its version, the version it
-// resolves a tool to (`22.24.0` for `node@22`, as on a bench, else 1.0.0), and the tools Spwn's file holds; with no
-// mise, a shell finds no program `mise`.
+// resolves a tool to (`22.24.0` for `node@22`, as on a bench, else 1.0.0); with no mise, a shell finds no program
+// `mise`.
 function mise(state: State, argv: readonly string[]): Ran | undefined {
     if (argv[0] !== 'mise') {
         return undefined;
@@ -207,29 +218,29 @@ function mise(state: State, argv: readonly string[]): Ran | undefined {
     if (line === '--version') {
         return { exit: 0, output: '2026.12.5 macos-arm64 (2026-12-05)\n' };
     }
-    if (line === '-C / ls --installed --json') {
-        return { exit: 0, output: miseList(state) };
-    }
     const spec = /^-C \/ latest (?<spec>\S+)$/u.exec(line)?.groups?.spec;
     return spec === undefined
         ? undefined
         : { exit: 0, output: spec === 'node@22' ? '22.24.0\n' : '1.0.0\n' };
 }
 
-// value: what Spwn's step that asks mise to install a tool into its own file answers: with mise on the guest, the tool
-// is held at the version asked; with none, the shell finds no program `mise`.
+// value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
+// asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
+// shell finds no program `mise`.
 function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, body = '', , asked = ''] = argv;
-    if (
-        (program !== '/bin/sh' && program !== 'sh') ||
-        flag !== '-c' ||
-        argv.length !== 5 ||
-        !body.includes(' use --path "$d/conf.d/spwn.toml" "$1"')
-    ) {
+    const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
+    const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
+    const uses =
+        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1"');
+    if (!reads && !uses) {
         return undefined;
     }
     if (!state.held.includes('mise')) {
         return { exit: 127, output: 'sh: mise: command not found\n' };
+    }
+    if (reads) {
+        return { exit: 0, output: miseRead(state) };
     }
     state.held.push(`mise:${asked}`);
     return done;
