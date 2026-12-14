@@ -13,7 +13,7 @@ import { useKeys } from './keys.ts';
 import { pageOf, tabsOf } from './modules.ts';
 import type { PageModule, TabModule } from './modules.ts';
 import { Announced, Navigated } from './navigation.tsx';
-import type { Navigation } from './navigation.tsx';
+import type { Routing } from './navigation.tsx';
 import { Sidebar } from './sidebar.tsx';
 import type { Soon } from './space.tsx';
 import { Top } from './top.tsx';
@@ -222,7 +222,7 @@ export function Shell(shown: Shown): ReactElement {
         ),
     );
     const asked = useMemo(() => shown.ask ?? announcing(announce), [shown.ask, announce]);
-    const navigation = useMemo<Navigation>(
+    const navigation = useMemo<Routing>(
         () => ({ filter, open, route, tabs: shown.tabs }),
         [filter, open, route, shown.tabs],
     );
