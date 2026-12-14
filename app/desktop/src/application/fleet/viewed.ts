@@ -1,14 +1,18 @@
 import type {
     Call,
     Device,
+    Drift,
     Extension,
+    Image,
+    Leftover,
     LibraryEntry,
     Machine,
     MachineMachinefile,
     Operation,
     Rules,
 } from './model.ts';
-import { servedOf } from './read.ts';
+import type { Served } from './read.ts';
+import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
 
 // value: one line of what an act changes: what is kept, reset or erased, with its tone, and the verb that clears it
@@ -60,16 +64,23 @@ export type Said = {
     readonly verb: string;
 };
 
-// value: what an act is said from: the fleet as it was last read.
+// value: a machine's last backup: when it was made, and for how many days it is kept.
+export type Backup = { readonly at: number; readonly days: Served<number> };
+
+// value: what an act is said from: the fleet as it was last read, and how long each act usually takes as the source
+// value: says (the fixture alone says it).
 export type View = {
     readonly devices: readonly Device[];
     readonly extensions?: readonly Extension[];
-    readonly lastBackup?: Readonly<Record<string, number>>;
+    readonly images?: readonly Image[];
+    readonly lastBackup?: Readonly<Record<string, Backup>>;
+    readonly leftovers?: Served<readonly Leftover[]>;
     readonly library: readonly LibraryEntry[];
     readonly machinefiles?: Readonly<Record<string, MachineMachinefile>>;
     readonly now: number;
     readonly operations: readonly Operation[];
     readonly rules?: Rules;
+    readonly usual?: (call: Call) => Served<number>;
 };
 
 export type Words = { readonly body: string; readonly title: string; readonly verb: string };
@@ -177,8 +188,14 @@ export function machinefileName(view: View, id: string): string {
 export const extrasOf = (view: View, id: string): readonly string[] =>
     (servedOf(view.machinefiles?.[id]?.extras ?? []) ?? []).map((one) => one.name);
 
-export const driftOf = (
-    view: View,
-    id: string,
-): readonly { readonly kind: string; readonly name: string; readonly want: string }[] =>
-    servedOf(view.machinefiles?.[id]?.drift ?? []) ?? [];
+// value: the programs that differ on a machine, or none when its Machinefile's drift is not served.
+export const servedDrift = (view: View, id: string): readonly Drift[] | undefined =>
+    servedOf(view.machinefiles?.[id]?.drift ?? UNSERVED);
+
+// value: what applying does to one program that differs.
+export const changeOf = (program: Drift): string =>
+    program.kind === 'Install'
+        ? `${program.name} ${program.want} is installed`
+        : `${program.name} is updated to ${program.want}`;
+
+export const driftOf = (view: View, id: string): readonly Drift[] => servedDrift(view, id) ?? [];

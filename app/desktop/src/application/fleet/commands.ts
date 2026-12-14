@@ -28,7 +28,12 @@ const one = (call: Call, key: string): string => many(call.inputs[key]).join(','
 
 // invariant: a value the shell would split or read is quoted, its quotes escaped; a bare word stays bare.
 function shell(value: string): string {
-    return /^[\w@./:,+-]+$/u.test(value) ? value : `"${value.replaceAll('"', String.raw`\"`)}"`;
+    return /^[\w@./:,+-]+$/u.test(value) ? value : quoted(value);
+}
+
+// invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
+function quoted(value: string): string {
+    return `"${value.replaceAll(/["$`\\]/gu, String.raw`\$&`)}"`;
 }
 
 const option = (call: Call, key: string, flag = key): string => {
@@ -59,7 +64,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `machinefile set ${one(call, 'machine')} ${one(call, 'machinefile')}`,
     'machines.backup': (call) => `backup ${one(call, 'name')}`,
     'machines.create': (call) =>
-        `spawn ${one(call, 'machinefile')}${option(call, 'name')}${option(call, 'on')}`,
+        `spawn ${one(call, 'machinefile')}${option(call, 'name')}${option(call, 'on')}${Number(one(call, 'count')) > 1 ? ` --count ${one(call, 'count')}` : ''}`,
     'machines.delete': (call) => `delete ${one(call, 'name')}`,
     'machines.keep': (call) => `keep ${one(call, 'name')}`,
     'machines.rebuild': (call) => `rebuild ${one(call, 'name')}`,
@@ -68,7 +73,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.stop': (call) => `stop ${many(call.inputs.names).join(' ')}`,
     'rules.disable': (call) => `rules disable ${one(call, 'rule')}`,
     'rules.enable': (call) => `rules enable ${one(call, 'rule')}`,
-    'settings.set': (call) => `set ${one(call, 'name')} ${shell(one(call, 'value'))}${level(call)}`,
+    'settings.set': (call) =>
+        `set ${one(call, 'name')} ${one(call, 'bare') === 'yes' ? one(call, 'value') : quoted(one(call, 'value'))}${level(call)}`,
     'settings.unset': (call) => `unset ${one(call, 'name')} --for ${one(call, 'for')}`,
     'storage.free': (call) =>
         `storage free ${one(call, 'device')}${option(call, 'image')}${one(call, 'leftovers') === 'yes' ? ' --leftovers' : ''}`,
@@ -126,5 +132,5 @@ export const PAST: Readonly<Record<string, string>> = {
     'machines.restart': 'Restarted',
     'machines.start': 'Started',
     'machines.stop': 'Stopped',
-    'storage.free': 'Freed 41 GB on',
+    'storage.free': 'Freed space on',
 };

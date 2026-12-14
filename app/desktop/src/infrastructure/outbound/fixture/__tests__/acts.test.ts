@@ -118,4 +118,39 @@ describe('acts', () => {
         });
         expect(machinesOf(value(fleet.devices)).map(({ id }) => id)).not.toContain('tmp-bench4');
     });
+
+    test("the demo's sizes and usual lengths reach a confirmation from the fixture alone", () => {
+        // Given - the fixture and its fleet as last read, with its images, its leftovers and its usual lengths
+        const fleet = fixtureFleet({ timer: clock() });
+        const view = {
+            devices: value(fleet.devices),
+            images: value(fleet.images),
+            leftovers: value(fleet.leftovers),
+            library: value(fleet.library),
+            now: FIXED_NOW,
+            operations: [],
+            usual: fleet.usual,
+        };
+
+        // When - the free the demo's need asks is said
+        const act = actOf(
+            {
+                inputs: { device: 'mac-mini', image: 'macos-sequoia-base', leftovers: 'yes' },
+                name: 'storage.free',
+            },
+            view,
+            fleet.built,
+        );
+
+        // Then - the demo's words, its sizes and its usual length
+        expect([act.title, act.verb, act.usual]).toStrictEqual([
+            'Free 41\u202FGB on Mac mini?',
+            'Free 41\u202FGB',
+            3000,
+        ]);
+        expect(act.consequences.map(({ text }) => text)).toStrictEqual([
+            'macos-sequoia-base, a system image · 38\u202FGB',
+            'The disk left by tmp-bench3 · 3\u202FGB',
+        ]);
+    });
 });

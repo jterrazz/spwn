@@ -81,7 +81,7 @@ export type Resolution =
     | { readonly kind: 'place'; readonly where: string };
 
 // value: one thing that needs the owner: its band, the machine it is about (none for the fleet), its verdict and its
-// value: sentence, how it is met, and at most one alternative link.
+// value: sentence, how it is met, and at most one alternative link; `unread` when its check could not be read at all.
 export type Need = {
     readonly alternative?: { readonly label: string; readonly route: string };
     readonly band: Band;
@@ -90,6 +90,7 @@ export type Need = {
     readonly resolution: Resolution;
     readonly sentence: string;
     readonly text: string;
+    readonly unread?: true;
 };
 
 export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
@@ -206,7 +207,7 @@ export type Levels = {
 };
 
 export type Extension = {
-    readonly deviceOnly: boolean;
+    readonly deviceOnly: Served<boolean>;
     readonly icon: string;
     readonly id: string;
     readonly levels: Served<Levels>;
@@ -232,6 +233,26 @@ export type Image = {
     readonly usedBy: Served<readonly string[]>;
 };
 
+// value: a disk a deleted machine left on a device, and its size.
+export type Leftover = {
+    readonly device: string;
+    readonly machine: string;
+    readonly size: Served<number>;
+};
+
+// value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
+// value: holds its copy, `trusted`, `untrusted`, `not-placed` or `not-read`; and the version its copy says, only for a
+// value: copy the engine would run and only when it says one.
+export type Hypervisor = {
+    readonly name: string;
+    readonly trust: string;
+    readonly version?: string;
+};
+
+// value: this device as devices.show says it when no device is named: its key's fingerprint, never its key, and the
+// value: channels a device may be paired for.
+export type ThisDevice = { readonly channels: readonly string[]; readonly fingerprint: string };
+
 export type Permission = {
     readonly name: string;
     readonly reason: string;
@@ -254,7 +275,7 @@ export type Operation = {
     readonly spawn: boolean;
     readonly started: number;
     readonly step: number;
-    readonly stepStarted: number;
+    readonly stepStarted: Served<number>;
     readonly steps: readonly OperationStep[];
     readonly target: string;
 };

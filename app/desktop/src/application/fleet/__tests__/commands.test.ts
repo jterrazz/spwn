@@ -76,11 +76,23 @@ describe('commands', () => {
                 value: 'x',
                 with: 'machines',
             }),
-            'spwn set network x --for mac-mini --with-machines',
+            'spwn set network "x" --for mac-mini --with-machines',
         ],
         [
             call('settings.set', { for: 'mac-mini', name: 'awake', value: 'off' }),
+            'spwn set awake "off" --for mac-mini',
+        ],
+        [
+            call('settings.set', { bare: 'yes', for: 'mac-mini', name: 'awake', value: 'off' }),
             'spwn set awake off --for mac-mini',
+        ],
+        [
+            call('machines.create', { count: '3', machinefile: 'webdev', name: 'dev-1', on: 'mac-mini' }),
+            'spwn spawn webdev --name dev-1 --on mac-mini --count 3',
+        ],
+        [
+            call('machines.create', { count: '1', machinefile: 'webdev', on: 'mac-mini' }),
+            'spwn spawn webdev --on mac-mini',
         ],
         [call('settings.unset', { for: 'web', name: 'network' }), 'spwn unset network --for web'],
         [call('rules.enable', { rule: '6' }), 'spwn rules enable 6'],
@@ -127,6 +139,16 @@ describe('commands', () => {
             commandOf(call('settings.set', { for: 'all', name: 'n', value: 'say "hi"' }), every),
         ).toStrictEqual({
             line: String.raw`spwn set n "say \"hi\"" --for all`,
+        });
+    });
+
+    test('inside double quotes a dollar, a backtick and a backslash are escaped too', () => {
+        // Given - a value the shell would expand
+        // Then - none of it reaches the shell unescaped
+        expect(
+            commandOf(call('settings.set', { for: 'all', name: 'n', value: '$(x) `y` a\\b' }), every),
+        ).toStrictEqual({
+            line: String.raw`spwn set n "\$(x) \`y\` a\\b" --for all`,
         });
     });
 

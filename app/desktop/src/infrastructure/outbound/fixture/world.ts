@@ -61,7 +61,7 @@ function machineOf(state: Mutable, variant: Variant, [id, raw]: readonly [string
         diskFree: f(diskFree(state, id, raw)),
         id,
         ip: f(known(raw.ip)),
-        life: f(known(raw.life)),
+        life: variant === 'unserved' ? (raw.life === 'temporary' ? 'temporary' : 'kept') : known(raw.life),
         machinefile: f(raw.mf),
         memory: raw.mem,
         name: id,
@@ -207,7 +207,7 @@ function setWhere(state: Mutable, extension: RawExtension): string {
 
 export function extensionsOf(state: Mutable, variant: Variant): readonly Extension[] {
     return EXTENSIONS.map((one) => ({
-        deviceOnly: one.hostOnly === 1,
+        deviceOnly: shaped(variant, one.hostOnly === 1),
         icon: one.ic,
         id: one.id,
         levels: shaped(variant, levelsOf(state, one)),

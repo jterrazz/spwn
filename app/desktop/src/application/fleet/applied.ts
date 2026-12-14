@@ -1,8 +1,20 @@
 import type { Call } from './model.ts';
 import { servedOf } from './read.ts';
 import { plural } from './said.ts';
-import type { Said, View } from './viewed.ts';
-import { deviceName, drawn, driftOf, extrasOf, list, placed, plain, size, text } from './viewed.ts';
+import type { Consequence, Said, View } from './viewed.ts';
+import {
+    changeOf,
+    deviceName,
+    drawn,
+    driftOf,
+    extrasOf,
+    list,
+    placed,
+    plain,
+    servedDrift,
+    size,
+    text,
+} from './viewed.ts';
 
 const hostOf = (view: View, id: string): string =>
     deviceName(view, placed(view, id).device?.id ?? id);
@@ -16,7 +28,7 @@ export function stopped(call: Call, view: View): Said {
         return plain(
             only,
             { body, title: `Stop ${only}?`, verb: 'Stop' },
-            { sentence: 'Its disk stays.', usual: 2400, ...drawn(view, only, 'off') },
+            { sentence: 'Its disk stays.', ...drawn(view, only, 'off') },
         );
     }
     return plain(
@@ -30,7 +42,6 @@ export function stopped(call: Call, view: View): Said {
             consequences: names.map((name) => ({
                 text: `${name} · ${hostOf(view, name)} gets ${size(view, name)} back`,
             })),
-            usual: 2400,
         },
     );
 }
@@ -51,8 +62,39 @@ function removed(machine: string, program: string): Said {
             title: `Remove ${program} from ${machine}?`,
             verb: 'Remove',
         },
-        { danger: true, usual: 1500 },
+        { danger: true },
     );
+}
+
+// value: one machine's line in an apply to several: how many changes it takes, or that it is in order.
+const line = (machine: string, count: number): Consequence => ({
+    text: `${machine}: ${count > 0 ? plural(count, 'change') : 'in order, nothing to change'}`,
+    tone: count > 0 ? 'warn' : 'ok',
+});
+
+// invariant: what a Machinefile applied to its followers changes is said from their served drift alone: one sentence
+// when every follower changes the same programs, a line per follower when they differ, and a sentence that names no
+// program when any drift is unserved.
+function onFollowers(view: View, followers: readonly string[]): Partial<Said> & { body: string } {
+    const drifts = followers.map((one) => servedDrift(view, one));
+    const served = drifts.every((one) => one !== undefined) ? drifts : undefined;
+    const said = served?.map((one) => one.map(changeOf).join('; ')) ?? [];
+    const [first] = said;
+    const names = followers.join(', ');
+    if (served === undefined || first === undefined) {
+        return {
+            body: `Each is brought back to this Machinefile: ${names}. What was installed by hand stays.`,
+        };
+    }
+    if (said.some((one) => one !== first)) {
+        return {
+            body: 'Each is brought back to this Machinefile. What was installed by hand stays.',
+            consequences: followers.map((one, index) => line(one, served[index]?.length ?? 0)),
+        };
+    }
+    return first === ''
+        ? { body: `Spwn sets every declared setting again on ${names}. Nothing else changes.` }
+        : { body: `${first} on ${names}. Nothing else changes.` };
 }
 
 function followed(view: View, file: string): Said {
@@ -62,14 +104,11 @@ function followed(view: View, file: string): Said {
         .filter((one) => entry !== undefined && servedOf(one.machinefile) === entry.id)
         .map(({ id }) => id);
     const many = plural(followers.length, 'machine');
+    const { body, ...more } = onFollowers(view, followers);
     return plain(
         file,
-        {
-            body: `Bun 1.3 is installed on ${followers.join(', ')}. Nothing else changes.`,
-            title: `Apply ${file} to ${many}?`,
-            verb: `Apply to ${many}`,
-        },
-        { usual: 3000 },
+        { body, title: `Apply ${file} to ${many}?`, verb: `Apply to ${many}` },
+        more,
     );
 }
 
@@ -82,14 +121,7 @@ function several(view: View, machines: readonly string[]): Said {
             verb: `Apply to ${machines.length}`,
         },
         {
-            consequences: machines.map((one) => {
-                const count = driftOf(view, one).length;
-                return {
-                    text: `${one}: ${count > 0 ? plural(count, 'change') : 'in order, nothing to change'}`,
-                    tone: count > 0 ? ('warn' as const) : ('ok' as const),
-                };
-            }),
-            usual: 5800,
+            consequences: machines.map((one) => line(one, driftOf(view, one).length)),
         },
     );
 }
@@ -99,25 +131,17 @@ function single(view: View, target: string, only: readonly string[]): Said {
     const chosen =
         only.length > 0 ? all.filter((program) => only.includes(program.name.toLowerCase())) : all;
     const extras = extrasOf(view, target);
-    const changes = chosen.map((program) =>
-        program.kind === 'Install'
-            ? `${program.name} ${program.want} is installed`
-            : `${program.name} is updated to ${program.want}`,
-    );
+    const changes = chosen.map(changeOf);
     const stays = extras.length > 0 ? ` ${extras.join(', ')}, installed by hand, stays.` : '';
     const body =
         chosen.length > 0
             ? `${changes.join('; ')}.${stays}`
             : 'Spwn sets every declared setting again. Nothing else changes.';
-    return plain(
-        target,
-        {
-            body,
-            title: `Apply its Machinefile to ${target}?`,
-            verb: chosen.length > 0 ? `Apply ${plural(chosen.length, 'change')}` : 'Apply',
-        },
-        { usual: 5800 },
-    );
+    return plain(target, {
+        body,
+        title: `Apply its Machinefile to ${target}?`,
+        verb: chosen.length > 0 ? `Apply ${plural(chosen.length, 'change')}` : 'Apply',
+    });
 }
 
 // value: an apply: keeping or removing a program installed by hand, a Machinefile applied to its followers, a

@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { actOf } from '../acts.ts';
+import { actOf, WORDED } from '../acts.ts';
 import { ENGINE_ACTS } from '../commands.ts';
-import type { Device, Machine } from '../model.ts';
+import type { Device, Machine, MachineMachinefile } from '../model.ts';
 import { UNSERVED } from '../read.ts';
 import { NB } from '../said.ts';
 import type { View } from '../viewed.ts';
+import { call, CALLS, engine, unservedFile } from './engine.ts';
 
 const every = (): boolean => true;
 
@@ -69,9 +70,33 @@ const view: View = {
         ]),
     ],
     library: [],
-    now: Date.parse('2026-12-13T14:00:00'),
+    now: Date.parse('2026-12-13T10:00:00Z'),
     operations: [],
 };
+
+// value: the demo's values a confirmation may only say when its source serves them.
+const DEMO = [
+    /41/u,
+    /38/u,
+    /Bun/u,
+    /1\.3/u,
+    /tmp-bench3/u,
+    /macos-sequoia-base/u,
+    /7 days/u,
+    /\b(?:1000|1500|2000|2400|2500|3000|4000|4400|4500|5100|5800)\b/u,
+];
+
+// value: the drift of both followers: Deno to install on one, the programs named to update on the other.
+const drifting = (programs: readonly string[]): Readonly<Record<string, MachineMachinefile>> => ({
+    'development-linux': {
+        ...unservedFile('development-linux'),
+        drift: [{ have: '', kind: 'Install', name: 'Deno', want: '2' }],
+    },
+    'studio-web': {
+        ...unservedFile('studio-web'),
+        drift: programs.map((name) => ({ have: '1', kind: 'Update', name, want: '2' })),
+    },
+});
 
 describe('acts', () => {
     test('a stop names its verb and target, says the memory that comes back, and draws the machine going off', () => {
@@ -79,11 +104,11 @@ describe('acts', () => {
         // When - the stop of development-linux is formed
         const act = actOf(
             { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
-            view,
+            { ...view, usual: () => 2400 },
             every,
         );
 
-        // Then - the demo's words and diagram, the command formed by commandOf
+        // Then - the demo's words and diagram, the usual length its source says, the command formed by commandOf
         expect([act.title, act.body, act.sentence, act.verb]).toStrictEqual([
             'Stop development-linux?',
             `It shuts down cleanly. Its disk stays; Mac mini gets 16${NB}GB back while it is stopped.`,
@@ -180,5 +205,110 @@ describe('acts', () => {
         // Then - a plain confirmation with its line
         expect([act.title, act.verb, act.danger]).toStrictEqual(['Share on web?', 'Share', false]);
         expect(act.command).toStrictEqual({ line: 'spwn ports share --on web --port 8080' });
+    });
+
+    test('every act the table words is said here, in each of its forms', () => {
+        // Given - the calls this proof says
+        // When - their names are gathered
+        const named = new Set(CALLS.map(({ name }) => name));
+
+        // Then - they are exactly the table's
+        expect([...named].toSorted()).toStrictEqual([...WORDED].toSorted());
+    });
+
+    test('no act says a demo value the engine does not serve, nor a usual length', () => {
+        // Given - the fleet as the engine source leaves it
+        // When - every act is said on it
+        const said = CALLS.map((one) => actOf(one, engine, every));
+
+        // Then - no demo value in any word, and no usual length
+        const found = said.flatMap((act) => {
+            const words = [act.title, act.verb, act.body, act.sentence]
+                .concat(act.consequences.map(({ text }) => text))
+                .join(' | ');
+            const demo = DEMO.filter((pattern) => pattern.test(words)).map(String);
+            return [
+                ...demo,
+                ...(act.usual === undefined ? [] : [`${act.title} usual ${act.usual}`]),
+            ];
+        });
+        expect(found).toStrictEqual([]);
+    });
+
+    test('a free with its sizes unserved names what it deletes, draws a dash, and says no total', () => {
+        // Given - the fleet as the engine source leaves it
+        // When - the free of the Mac mini is said
+        const act = actOf(
+            call('storage.free', { device: 'mac-mini', image: 'an-image', leftovers: 'yes' }),
+            engine,
+            every,
+        );
+
+        // Then - a title with no total, a dash for each size
+        expect([act.title, act.verb]).toStrictEqual(['Free space on Mac mini?', 'Free space']);
+        expect(act.consequences.map(({ text }) => text)).toStrictEqual([
+            'an-image, a system image · —',
+            'The disks deleted machines left · —',
+        ]);
+    });
+
+    test('a free with every size served says its total, from the image and the disks left', () => {
+        // Given - the fleet with the sizes served
+        const served: View = {
+            ...engine,
+            images: [{ name: 'an-image', size: 20, state: 'here', system: 'macOS', usedBy: [] }],
+            leftovers: [
+                { device: 'mac-mini', machine: 'old-bench', size: 5 },
+                { device: 'elsewhere', machine: 'far-bench', size: 9 },
+            ],
+        };
+
+        // When - the free of the Mac mini is said
+        const act = actOf(
+            call('storage.free', { device: 'mac-mini', image: 'an-image', leftovers: 'yes' }),
+            served,
+            every,
+        );
+
+        // Then - the total of what is on this device, each size said
+        expect(act.title).toBe(`Free 25${NB}GB on Mac mini?`);
+        expect(act.consequences.map(({ text }) => text)).toStrictEqual([
+            `an-image, a system image · 20${NB}GB`,
+            `The disk left by old-bench · 5${NB}GB`,
+        ]);
+    });
+
+    test('a Machinefile applied to its followers says the programs their served drift changes', () => {
+        // Given - both followers drifting the same way, then differently
+        const follow = call('machinefile.apply', { machinefile: 'webdev' });
+        const same: View = {
+            ...engine,
+            machinefiles: {
+                ...drifting([]),
+                'studio-web': {
+                    ...unservedFile('studio-web'),
+                    drift: [{ have: '', kind: 'Install', name: 'Deno', want: '2' }],
+                },
+            },
+        };
+
+        // When - the apply is said on each
+        const apartView: View = { ...engine, machinefiles: drifting(['Go']) };
+        const [alike, apart, unread] = [same, apartView, engine].map((one) =>
+            actOf(follow, one, every),
+        );
+
+        // Then - one sentence, a line each, and a sentence that names no program
+        expect(alike?.body).toBe(
+            'Deno 2 is installed on development-linux, studio-web. Nothing else changes.',
+        );
+        expect(apart?.consequences.map(({ text }) => text)).toStrictEqual([
+            'development-linux: 1 change',
+            'studio-web: 1 change',
+        ]);
+        expect(unread?.body).toBe(
+            'Each is brought back to this Machinefile: development-linux, studio-web. What was installed by hand stays.',
+        );
+        expect(alike?.title).toBe('Apply webdev to 2 machines?');
     });
 });

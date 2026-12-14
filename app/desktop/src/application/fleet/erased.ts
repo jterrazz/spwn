@@ -1,8 +1,13 @@
 import { resolveLevel } from './levels.ts';
 import { servedOf } from './read.ts';
 import { elapsed, gb, hm, plural } from './said.ts';
-import type { Consequence, Said, View } from './viewed.ts';
+import type { Backup, Consequence, Said, View } from './viewed.ts';
 import { drawn, extrasOf, machinefileName, placed, plain, running } from './viewed.ts';
+
+const keptFor = (backup: Backup): string => {
+    const days = servedOf(backup.days);
+    return days === undefined ? '' : ` kept ${plural(days, 'day')}`;
+};
 
 // value: what a delete erases: who uses the machine, its disk, and its last backup with the verb that makes one first.
 function erasing(view: View, id: string): readonly Consequence[] {
@@ -23,7 +28,7 @@ function erasing(view: View, id: string): readonly Consequence[] {
             : [
                   {
                       call: { inputs: { name: id }, name: 'machines.backup' },
-                      text: `Last backup ${hm(backup)} kept 7 days`,
+                      text: `Last backup ${hm(backup.at)}${keptFor(backup)}`,
                       verb: 'Back up first…',
                   },
               ]),
@@ -48,7 +53,6 @@ export function deleted(view: View, id: string): Said {
             danger: true,
             sentence: `${lead}This cannot be undone.`,
             typed: id,
-            usual: 2000,
             ...drawn(view, id, 'deleted'),
         },
     );
@@ -75,7 +79,6 @@ export function rebuilt(view: View, id: string): Said {
             danger: true,
             sentence: `Made again from ${from}.`,
             typed: id,
-            usual: 5100,
             ...drawn(view, id, 'rebuilt'),
         },
     );

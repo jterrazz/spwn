@@ -27,7 +27,7 @@ describe('world', () => {
                 const one =
                     levels === undefined
                         ? undefined
-                        : resolveLevel(levels, place, extension.deviceOnly);
+                        : resolveLevel(levels, place, servedOf(extension.deviceOnly) ?? false);
                 return one === undefined
                     ? null
                     : {
@@ -72,6 +72,24 @@ describe('world', () => {
         ]).toStrictEqual(['Mac mini', true, 'development-linux', 'running', 16, 8, 120]);
     });
 
+    test('the engine-shaped variant tells a machine temporary or kept, as machines.watch does', () => {
+        // Given - both variants
+        const [drawn, shaped] = (['drawn', 'unserved'] as const).map((variant) =>
+            fixtureFleet({ timer: clock(), variant }),
+        );
+
+        // When - each machine's life is read
+        const lives = (fleet: typeof drawn): readonly (readonly [string, unknown])[] =>
+            value(fleet.devices).flatMap((device) =>
+                (servedOf(device.machines) ?? []).map((one) => [one.id, servedOf(one.life)] as const),
+            );
+
+        // Then - temporary stays, every other life is kept
+        expect(lives(shaped)).toStrictEqual(
+            lives(drawn).map(([id, life]) => [id, life === 'temporary' ? life : 'kept']),
+        );
+    });
+
     test('the engine-shaped variant reads unserved every field no engine call serves', () => {
         // Given - the variant `unserved`
         const fleet = fixtureFleet({ timer: clock(), variant: 'unserved' });
@@ -88,7 +106,6 @@ describe('world', () => {
             machine.cpu,
             machine.colour,
             machine.machinefile,
-            machine.life,
             remote.machines,
             remote.reach,
         ];

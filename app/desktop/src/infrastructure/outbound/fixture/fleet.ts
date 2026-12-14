@@ -2,10 +2,13 @@ import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../application/fleet/gateway.ts';
 import type {
     Device,
+    Hypervisor,
     Image,
+    Leftover,
     Metric,
     Permission,
     Series,
+    ThisDevice,
 } from '../../../application/fleet/model.ts';
 import type { Follow } from '../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../application/fleet/read.ts';
@@ -16,6 +19,7 @@ import { needsOf } from './needs.ts';
 import { seriesOf } from './series.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
 import type { Mutable } from './state.ts';
+import { usualOf } from './usual.ts';
 import type { Variant } from './world.ts';
 import {
     devicesOf,
@@ -54,6 +58,19 @@ function imagesOf(updated: boolean): readonly Image[] {
         { name: 'macos-sequoia-base', size: 38, state: 'here', system: 'macOS', usedBy: [] },
     ];
 }
+
+// value: the disk tmp-bench3 left on the Mac mini (demo v9, the free of 41 GB), gone once freed.
+function leftoversOf(freed: boolean): readonly Leftover[] {
+    return freed ? [] : [{ device: 'mac-mini', machine: 'tmp-bench3', size: 3 }];
+}
+
+// value: the hypervisor and this device's key: the demo draws neither, so these are the shapes of hypervisor.show and
+// value: devices.show filled with the values a trusted copy and a paired Mac answer.
+const HYPERVISOR: Hypervisor = { name: 'Tart', trust: 'trusted', version: '2.42.0' };
+const THIS_DEVICE: ThisDevice = {
+    channels: ['devices', 'library', 'machines', 'needs', 'operations'],
+    fingerprint: 'SHA256:q3J4bNEo6gNTQ5zCe6v0C2mZ5N1fGx8YtE7k9rWb1aU',
+};
 
 // value: the macOS permissions of the demo's Settings page (p-settings.js).
 const PERMISSIONS: readonly Permission[] = [
@@ -147,23 +164,26 @@ function usageOf({ cached, devices, state }: Held, machine: string, metric: Metr
 // engine and is never composed into a release.
 export function fixtureFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
-    const at = instantsAt(FIXED_NOW);
-    const state: Mutable = fresh(variant === 'calm');
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
+    const at = instantsAt(now());
+    const state: Mutable = fresh(variant === 'calm');
     const { changed, follow } = busOf(now);
     const cached = new Map<string, Series>();
     return {
         built: (call) => (variant === 'unserved' ? ENGINE_ACTS.has(call) : true),
+        device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),
         extensions: follow(() => extensionsOf(state, variant)),
         health: follow(() => healthOf(state, variant, at)),
+        hypervisor: follow(() => HYPERVISOR),
         images: follow(() =>
             imagesOf(state.image).map((one) =>
                 variant === 'unserved' ? { ...one, size: UNSERVED, usedBy: UNSERVED } : one,
             ),
         ),
         journal: follow(() => journalOf(variant, at)),
+        leftovers: follow(() => (variant === 'unserved' ? UNSERVED : leftoversOf(state.freed))),
         library: follow(() => libraryOf(variant)),
         machinefile: (machine) => follow(() => machinefileOf(state, variant, at, machine)),
         needs: follow(() => needsOf(state, at)),
@@ -185,5 +205,6 @@ export function fixtureFleet(options: Options): Fleet {
                           metric,
                       ),
             ),
+        usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),
     };
 }

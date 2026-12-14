@@ -18,6 +18,7 @@ import {
     operationOf,
     permissionsOf,
 } from './documents.ts';
+import { hypervisorOf, thisDeviceOf } from './shown.ts';
 
 // value: the name of the app the engine's sentences are said in.
 const APP = 'Spwn';
@@ -117,11 +118,12 @@ function imagesFollowed(link: Link): Follow<readonly Image[]> {
 
 // invariant: the fleet as the engine of this tree serves it, through the transport the window already holds: the
 // machines and the operations are followed, needs.list and machinefile.list are asked once per subscription and
-// never in a loop, the other reads once each, and every field no engine call serves is unserved, never drawn from the
-// fixture. It maps the contracts' documents and nothing else.
+// never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
+// engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     return {
         built: (call) => ENGINE_ACTS.has(call),
+        device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: devicesFollowed(link),
         engine: (heard) =>
             nextEngine(link.transport, link.timer, APP).follow((line) => {
@@ -133,8 +135,14 @@ export function engineFleet(link: Link): Fleet {
             what: 'extensions',
         }),
         health: answered(link, UNSERVED),
+        hypervisor: askedOnce(link, {
+            call: 'hypervisor.show',
+            read: hypervisorOf,
+            what: 'the hypervisor',
+        }),
         images: imagesFollowed(link),
         journal: answered(link, UNSERVED),
+        leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) =>
             askedOnce(link, {
@@ -154,5 +162,6 @@ export function engineFleet(link: Link): Fleet {
         run: async (call, answer) => await run(link, call, answer),
         source: 'engine',
         usage: () => answered(link, UNSERVED),
+        usual: () => UNSERVED,
     };
 }

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import type { Check, Device, Machine, MachineChecks, Need, Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
@@ -15,8 +15,9 @@ import {
 } from '../rules.ts';
 import { NB } from '../said.ts';
 
-// value: noon of a fixed day, read in the clock of the run, and the instants the proofs speak of around it.
-const NOW = Date.parse('2026-12-13T14:00:00');
+// value: the proof harness's clock, 2026-12-13 10:00 UTC, and the instants the proofs speak of around it; the hours
+// value: are said in UTC, which the suite pins whatever zone the runner is in.
+const NOW = Date.parse('2026-12-13T10:00:00Z');
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 
@@ -138,6 +139,18 @@ const fleet: readonly MachineChecks[] = [
 ];
 
 describe('rules', () => {
+    const zone = process.env.TZ;
+    beforeAll(() => {
+        process.env.TZ = 'UTC';
+    });
+    afterAll(() => {
+        if (zone === undefined) {
+            delete process.env.TZ;
+        } else {
+            process.env.TZ = zone;
+        }
+    });
+
     test('a running machine is normal and silent; every other state keeps its word and its tone', () => {
         // Given - a reachable device and an unreachable one last seen three days ago
         const home = device({});
@@ -187,8 +200,8 @@ describe('rules', () => {
         // Given - the values this proof names
         // Then - the stamps of design-system section 4, the day alone at a device's scale (UI-SPEC section 2)
         expect(asOf(NOW - 12_000, NOW, 'block')).toBe(`12${NB}s ago`);
-        expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 12:42');
-        expect(asOf(Date.parse('2026-12-09T14:02:00'), NOW, 'block')).toBe('as of Dec 9, 14:02');
+        expect(asOf(NOW - 78 * MINUTE, NOW, 'block')).toBe('as of 08:42');
+        expect(asOf(Date.parse('2026-12-09T10:02:00Z'), NOW, 'block')).toBe('as of Dec 9, 10:02');
         expect(asOf(NOW - 3 * DAY, NOW, 'device')).toBe('as of Dec 10');
     });
 
@@ -199,7 +212,7 @@ describe('rules', () => {
             stampOf({ at: NOW - 5 * MINUTE, kept: false, kind: 'read', value: 1 }, NOW),
         ).toBeUndefined();
         expect(stampOf({ at: NOW - 5 * MINUTE, kept: true, kind: 'read', value: 1 }, NOW)).toBe(
-            'as of 13:55',
+            'as of 09:55',
         );
         expect(stampOf({ kind: 'unread', said: 'no engine answers' }, NOW)).toBeUndefined();
     });

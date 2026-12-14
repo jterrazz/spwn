@@ -41,7 +41,7 @@ export function clock(): Timer & { readonly pass: (ms: number) => void } {
                 waits = waits.filter((one) => one !== wait);
             };
         },
-        now: () => new Date(Date.parse('2026-12-13T14:00:00') + at),
+        now: () => new Date(Date.parse('2026-12-13T10:00:00Z') + at),
         pass: (ms) => {
             at += ms;
             const due = waits.filter((one) => one.at <= at);

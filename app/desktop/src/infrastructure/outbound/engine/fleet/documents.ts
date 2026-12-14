@@ -72,6 +72,7 @@ function needOf(value: unknown): 'cleared' | Need | undefined {
         resolution,
         sentence: repair,
         text: says,
+        ...(value.unread === true ? { unread: true as const } : {}),
     };
 }
 
@@ -159,7 +160,7 @@ export function machinefileOf(machine: string, answer: unknown): MachineMachinef
 }
 
 // value: the extensions of this build as extensions.list answers them (`Build`): each by its name, its summary and its
-// value: first page's title and icon; its levels are no engine call's yet.
+// value: first page's title and icon; its levels and whether it is of devices alone are no engine call's yet.
 export function extensionsOf(answer: unknown): readonly Extension[] | undefined {
     return everyOf(isObject(answer) ? answer.extensions : undefined, (one) => {
         const [id, summary] = [textOf(one, 'name'), textOf(one, 'summary')];
@@ -169,7 +170,7 @@ export function extensionsOf(answer: unknown): readonly Extension[] | undefined 
         }
         const page: unknown = pages[0];
         return {
-            deviceOnly: false,
+            deviceOnly: UNSERVED,
             icon: textOf(page, 'icon') ?? 'cube',
             id,
             levels: UNSERVED,
@@ -209,7 +210,7 @@ export function operationOf(told: Told): Operation {
         spawn: told.call === 'machines.create',
         started: told.started,
         step: running === -1 ? told.steps.filter((one) => one.state === 'done').length : running,
-        stepStarted: told.started,
+        stepStarted: UNSERVED,
         steps: told.steps.map((one) => ({ name: one.name, usual: UNSERVED })),
         target: told.target.name,
         ...(told.ended === undefined ? {} : { ended: told.ended }),
