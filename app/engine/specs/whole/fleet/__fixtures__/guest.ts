@@ -45,29 +45,18 @@ function served(address: string): string {
         : `echo the installer served at ${address}\n`;
 }
 
-// value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, and
-// the scripts the makers of Bun and mise serve, which the store names.
+// value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, the
+// scripts the makers of Bun and mise serve, which the store names, and Claude Code's, which the fleet names.
 const installers = new Map([
     [served('https://brew.sh/install.sh'), 'brew'],
     [served('https://bun.sh/install'), 'bun'],
     [served('https://mise.run'), 'mise'],
+    [served('https://claude.ai/install.sh'), 'claude'],
 ]);
 
-// value: the program a script written in its plugin puts on the guest, by the words that place it where the user's
-// PATH finds it: Bun and mise as a fleet held to an earlier commit writes them, and that fleet's Claude Code (plan
-// amendment 205).
-const pinnedPlaces = new Map([
-    ['"$HOME/.bun/bin/bun"', 'bun'],
-    ['"$HOME/.local/bin/mise"', 'mise'],
-    ['"$HOME/.local/bin/claude"', 'claude'],
-]);
-
-// value: the program a script puts on the guest, by its served bytes or by the words that place it.
+// value: the program a script puts on the guest, by its served bytes.
 function installedBy(body: string): string | undefined {
-    return (
-        installers.get(body) ??
-        [...pinnedPlaces].find(([words]) => body.includes(words))?.[1]
-    );
+    return installers.get(body);
 }
 
 const done: Ran = { exit: 0, output: '' };

@@ -1,21 +1,18 @@
-tree 6d799d91b5cb8c8fc2decd3ab6bb09e7858b61bc
-parent d27d0971eb41d695fad412b1b466624fbb4adc68
-author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797203665 +0100
-committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797203665 +0100
+tree 526ad09c9f1e40c1d932df5bd45832cb6f41ee13
+parent cfc340c7e4f280d0682aae9c98b0f0ef871b39df
+author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797272647 +0100
+committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797272647 +0100
 
-feat(fleet): the repository becomes the v7 design, definitions only
+feat(plugins): herdr-core installs by its maker's script
 
-The owner moved main to the v7 design on 2026-12-14 ("ok tu peux merge sur
-main direct tkt et faire tout"). The root keeps machinefiles/, packs/ and
-plugins/; a plugin is a folder with plugin.yaml beside the files, scripts
-and programs it owns; Machinefiles are definitions named layer-, keep- and
-spawn-, and a machine is an instance spwn holds. The keys follow spwn's
-ADR-028 to ADR-033 (install:, installed-if:, managers:, image:, size:,
-update-at:, files:, the Dock's { spacer } map).
+The plugin held `install.release`, a version and one sum per build written
+by hand, a key spwn never built. The owner dropped written sums on
+2026-12-14 ("utilise et remplace par le scripts sh officiels pour tout").
 
-The released spwn does not read this layout or these keys yet: until the
-KEYS lot and L3 land, a machine that follows this repository refuses its
-plan and changes nothing. The previous tree is d27d097.
+herdr.dev/install.sh installs herdr, the app, not the core. The core's own
+script is https://releases.herdr.dev/core/install.sh ("Installs herdr-core
+(hc)", read on 2026-12-14): it places ~/.local/bin/herdr-core and links hc
+beside it when no hc exists, which is what the plugin wrote by hand.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MnUR2f9VbX6mtJr6gxiGD7

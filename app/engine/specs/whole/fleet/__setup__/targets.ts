@@ -62,7 +62,7 @@ export function namesIn(target: Target, folder: string): readonly string[] {
         .map((file) => `@${target.source}/${file.replace(/\.yaml$/u, '')}`);
 }
 
-// value: the owner's fleet target held to the commit of studio-fleet's main it was copied from (b418ecb, the repo
+// value: the owner's fleet target held to the commit of studio-fleet's main it was copied from (the repo
 // design v7), by that commit's object and the listing of its tree recorded beside it.
 export function fleetPinned(): Copied {
     const folder = join(import.meta.dir, '../__fixtures__/v7');

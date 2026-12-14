@@ -8,7 +8,7 @@ machinefiles/   what a machine is, 14 files
     keep-*          a machine he keeps: it follows the file, night after night
     spawn-*         a machine he spawns for one use and throws away: agent, bench, sandbox, clean
 packs/          one list two files share: agent-tools
-plugins/        what only he installs and that owns files, scripts or a pinned build: 15 folders
+plugins/        what only he installs and that owns files or scripts: 14 folders
     shell-*  agent-*  dev-*  vm-*  gate-*
 ```
 

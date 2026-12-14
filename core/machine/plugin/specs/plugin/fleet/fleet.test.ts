@@ -125,9 +125,10 @@ async function applied(
 }
 
 // value: the plugins of the fixture written ahead of studio-fleet's b78c3555, in ADR-030's words since lot KEYS:
-// studio-fleet's v7 tree holds them so, and once the fixture is synced to it this list is empty.
+// studio-fleet's v7 tree holds them so, Claude Code, herdr-core and rtk by the scripts their makers serve, at the
+// addresses its main names. The Bun that commit wrote by hand is left out, as main dropped it, and its pack names it
+// no more.
 const aheadOfFleet = [
-    'bun-pinned',
     'claude-code',
     'dev-apt',
     'gate-host-root',
@@ -157,9 +158,9 @@ describe('fleet', () => {
         // Then - it is that commit, and differs only by the plugins written ahead of it
         expect(copied).toStrictEqual({
             commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
-            differences: aheadOfFleet.map(
+            differences: ['packs/toolchain', ...aheadOfFleet.map((one) => `plugins/${one}`)].map(
                 (one) =>
-                    `plugins/${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
+                    `${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
             ),
             left: [
                 '.gitignore',
@@ -170,6 +171,7 @@ describe('fleet', () => {
                 'packs/README.md',
                 'packs/host-base.yaml',
                 'plugins/README.md',
+                'plugins/bun-pinned.yaml',
                 'plugins/tailscale.yaml',
             ],
         });
