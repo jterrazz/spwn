@@ -39,10 +39,10 @@ export const iconSource = `${tree}app/desktop/native/icons/source/AppIcon.icon`;
 export const iconSum = `${tree}app/desktop/native/icons/source/AppIcon.icon.sha256`;
 export const catalogue = `${tree}app/desktop/native/icons/Assets.car`;
 
-// value: a sentence of the window every build draws, the Guide's, and one the demo alone says, of each call it
-// value: acknowledges: the first proves the page is read in the program, the second that no demo is there.
+// value: a sentence of the window every build draws, the Guide's, and one the fixture alone holds, the purpose of its
+// value: Mac mini: the first proves the page is read in the program, the second that no fixture is there.
 export const everySaid = 'Nothing here is forced: skip any step and Spwn still runs.';
-export const demoSaid = 'Acknowledged by the demo, and wired to nothing';
+export const fixtureSaid = 'Runs your machines at home, day and night';
 
 // value: the sentence macOS shows in the Local Network prompt of either channel's app (plan amendment 131).
 export const sentence = 'Spwn connects to the machines it runs on this Mac.';
