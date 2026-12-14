@@ -69,7 +69,7 @@ const view: View = {
         ]),
     ],
     library: [],
-    now: Date.parse('2026-12-13T14:00:00'),
+    now: Date.parse('2026-12-13T10:00:00Z'),
     operations: [],
 };
 

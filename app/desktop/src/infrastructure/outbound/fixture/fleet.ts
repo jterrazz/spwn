@@ -147,9 +147,9 @@ function usageOf({ cached, devices, state }: Held, machine: string, metric: Metr
 // engine and is never composed into a release.
 export function fixtureFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
-    const at = instantsAt(FIXED_NOW);
-    const state: Mutable = fresh(variant === 'calm');
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
+    const at = instantsAt(now());
+    const state: Mutable = fresh(variant === 'calm');
     const { changed, follow } = busOf(now);
     const cached = new Map<string, Series>();
     return {

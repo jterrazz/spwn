@@ -3,9 +3,9 @@ import { RULES, UPKEEP_AT } from './history.ts';
 import { MACHINES } from './machines.ts';
 import type { Raw, When } from './shapes.ts';
 
-// value: the hour the fixture's world is drawn at: 2026-12-13 14:00 in the clock of the page that draws it, the hour
-// value: the demo's references are recorded at.
-export const FIXED_NOW = Date.parse('2026-12-13T14:00:00');
+// value: the instant the fixture's world is drawn at when its timer gives none: the proof harness's clock,
+// value: 2026-12-13 10:00 UTC, at which the demo's references are recorded and both sides are drawn.
+export const FIXED_NOW = Date.parse('2026-12-13T10:00:00Z');
 
 // value: the instants the demo's values are said from (demo v9, util.js): its clock, when the silent machine last
 // value: answered, when the old device was last seen, last night's 03:00, and when every check was last read.
@@ -17,9 +17,11 @@ export type Instants = {
     readonly silent: number;
 };
 
+// invariant: last night's 03:00 is taken in UTC, the zone the harness draws both sides in, so the world reads the same
+// whatever zone the runner is in.
 export function instantsAt(now: number): Instants {
     const date = new Date(now);
-    date.setHours(3, 0, 0, 0);
+    date.setUTCHours(3, 0, 0, 0);
     const three = date.getTime();
     return {
         away: now - 3 * 86_400_000,

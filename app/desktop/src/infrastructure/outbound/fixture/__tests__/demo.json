@@ -5,7 +5,7 @@
             "band": "now",
             "where": "tmp-desktop1-build",
             "text": "stopped answering",
-            "sub": "Spwn has not heard from it since 12:28. A restart usually fixes this.",
+            "sub": "Spwn has not heard from it since 08:28. A restart usually fixes this.",
             "verb": "Restart…",
             "do": "restart:tmp-desktop1-build"
         },
@@ -2604,7 +2604,7 @@
             "k": "Reports",
             "on": 1,
             "last": {
-                "t": -37740000,
+                "t": -23340000,
                 "n": 9
             }
         },
@@ -2613,7 +2613,7 @@
             "k": "Takes action",
             "on": 1,
             "last": {
-                "t": -38880000,
+                "t": -24480000,
                 "n": 6,
                 "retried": 1
             }
@@ -2623,7 +2623,7 @@
             "k": "Takes action",
             "on": 1,
             "last": {
-                "t": -37440000,
+                "t": -23040000,
                 "n": 2
             }
         },
@@ -2673,7 +2673,7 @@
             "d": 4100
         },
         {
-            "t": -37200000,
+            "t": -22800000,
             "who": "Nightly upkeep",
             "what": "Deleted a bench older than a day",
             "where": "tmp-bench3",
@@ -2682,7 +2682,7 @@
             "rule": 2
         },
         {
-            "t": -37440000,
+            "t": -23040000,
             "who": "Nightly upkeep",
             "what": "Deleted a bench older than a day",
             "where": "tmp-bench2",
@@ -2691,7 +2691,7 @@
             "rule": 2
         },
         {
-            "t": -37740000,
+            "t": -23340000,
             "who": "Nightly upkeep",
             "what": "Checked every Machinefile",
             "where": "9 machines",
@@ -2700,7 +2700,7 @@
             "rule": 0
         },
         {
-            "t": -38280000,
+            "t": -23880000,
             "who": "Nightly upkeep",
             "what": "Backed up",
             "where": "development-linux",
@@ -2708,7 +2708,7 @@
             "night": 1
         },
         {
-            "t": -38880000,
+            "t": -24480000,
             "who": "Nightly upkeep",
             "what": "Installed security updates; one failed, then passed on retry",
             "where": "web-server",
@@ -2718,14 +2718,14 @@
             "res": "retried"
         },
         {
-            "t": -50400000,
+            "t": -36000000,
             "who": "You",
             "what": "Applied its Machinefile",
             "where": "web-server",
             "d": 22000
         },
         {
-            "t": -57600000,
+            "t": -43200000,
             "who": "An agent",
             "what": "Restarted",
             "where": "development-linux",
@@ -3442,7 +3442,7 @@
     },
     "UPKEEP_AT": "03:00",
     "SECTORS": ["Dev", "Design", "Video", "Finance", "Support", "Sales", "Research", "Ops"],
-    "NIGHT": -39600000,
+    "NIGHT": -25200000,
     "SILENT": -5520000,
     "AWAY": -259200000,
     "READ_PROGS": -120000
