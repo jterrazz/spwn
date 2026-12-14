@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, EngineLine } from '../../application/gateway/engine.ts';
+import type { Fleet } from '../../application/fleet/gateway.ts';
+import type { Read } from '../../application/fleet/read.ts';
+import type { EngineLine } from '../../application/gateway/engine.ts';
 import type { Freshened, Refusal } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { refusedIn } from '../refused.ts';
+import { fixtureFleet } from '../../infrastructure/outbound/fixture/fleet.ts';
+import { refusalSaid, refusedIn, refusedOn } from '../refused.ts';
+import type { Lined } from '../refused.ts';
 
 // value: the refusal of a memory of another shape, as the shell reads it: the engine's two lines, which a fresh memory
-// repairs as the process read it by the refusal's code.
+// value: repairs as the process read it by the refusal's code.
 const OTHER_SHAPED: Refusal = {
     fresh: true,
     said: "the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9\n  repair: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory",
@@ -16,17 +20,31 @@ const OTHER_SHAPED: Refusal = {
 const OTHER_SHAPE_SAID =
     "Spwn's engine refused to open: the memory holds another shape than this build's, so this build neither reads it nor writes over it: memory.db: shape 7, and this build reads 9. To repair it: start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory.";
 
-// value: an engine nobody answers, which says so once it is followed and again at each `again` of the proof.
-function nobody(): { readonly again: () => void; readonly engine: Engine } {
+// value: what an engine that refused its start because the old Spwn stands in its home wrote on its stream of errors.
+async function oldInstall(): Promise<Refusal> {
+    return await Promise.resolve({
+        said: 'the old Spwn still stands in this home: /h/.local/bin/old\n  repair: remove the old Spwn first, then open Spwn again\n',
+    });
+}
+
+// value: an engine nobody answers, which says so once it is followed and again at each `again` of the proof, and
+// value: whatever line the proof has it `say`.
+function nobody(): {
+    readonly again: () => void;
+    readonly engine: Lined;
+    readonly say: (line: EngineLine) => void;
+} {
     const heard = new Set<(line: EngineLine) => void>();
+    const say = (line: EngineLine): void => {
+        for (const one of heard) {
+            one(line);
+        }
+    };
     return {
         again: () => {
-            for (const one of heard) {
-                one({ at: '/s/engine.sock', state: 'absent' });
-            }
+            say({ at: '/s/engine.sock', state: 'absent' });
         },
         engine: {
-            act: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
             follow: (listener) => {
                 heard.add(listener);
                 listener({ at: '/s/engine.sock', state: 'absent' });
@@ -34,11 +52,8 @@ function nobody(): { readonly again: () => void; readonly engine: Engine } {
                     heard.delete(listener);
                 };
             },
-            list: () => () => undefined,
-            navigate: () => () => undefined,
-            plan: async () => await Promise.resolve({ state: 'refused' as const, why: '' }),
-            read: () => () => undefined,
         },
+        say,
     };
 }
 
@@ -62,7 +77,102 @@ function thrown(error: unknown): never {
     throw error;
 }
 
+// value: a fleet whose engine says each of `reads` once it is followed, and nothing after.
+function fleetSaying(reads: readonly Read<EngineLine>[]): Fleet {
+    return {
+        ...fixtureFleet({ timer: { after: () => nothing }, variant: 'drawn' }),
+        engine: (heard) => {
+            for (const read of reads) {
+                heard(read);
+            }
+            return nothing;
+        },
+    };
+}
+
 describe('refused', () => {
+    test('a refused start of the engine is said in the window in its own words, with its repair (R3)', async () => {
+        // Given - an engine nobody answers, and a shell whose engine refused its start as an old install refuses
+        const work = working(thrown);
+        const lines: EngineLine[] = [];
+        const absent: Lined = {
+            follow: (heard) => {
+                heard({ at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' });
+                return nothing;
+            },
+        };
+
+        // When - the line of the engine is followed, and the shell has read the refusal
+        refusedIn(absent, { app: 'Spwn', refused: oldInstall }, work).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // Then - nobody answers, then the same line with the engine's sentence and its repair
+        expect(lines).toStrictEqual([
+            { at: '/h/.local/state/spwn-next/engine.sock', state: 'absent' },
+            {
+                at: '/h/.local/state/spwn-next/engine.sock',
+                state: 'absent',
+                unplaced:
+                    "Spwn's engine refused to open: the old Spwn still stands in this home: /h/.local/bin/old. To repair it: remove the old Spwn first, then open Spwn again.",
+            },
+        ]);
+    });
+
+    test.each([
+        ['nothing said', '', undefined],
+        [
+            'a refusal with no repair',
+            'the home is not absolute\n',
+            "Spwn's engine refused to open: the home is not absolute.",
+        ],
+    ] as const)(
+        'a refusal of the start is said from what the engine wrote: %s (R3)',
+        (_case, said, sentence) => {
+            // Given - what the engine wrote on its stream of errors
+            const written = said;
+
+            // Then - the window's sentence, or none
+            expect(refusalSaid(written, 'Spwn')).toBe(sentence);
+        },
+    );
+
+    test('a line that says nobody answers and already says why keeps that reason, and the shell is not asked (R3)', async () => {
+        // Given - a line that carries why the app started no engine, and a shell that counts its reads
+        const work = working(thrown);
+        let asked = 0;
+        const lines: EngineLine[] = [];
+        const placed: Lined = {
+            follow: (heard) => {
+                heard({ at: '/x', state: 'absent', unplaced: 'move it to /Applications' });
+                return nothing;
+            },
+        };
+
+        // When - it is followed
+        refusedIn(
+            placed,
+            {
+                app: 'Spwn',
+                refused: async () => {
+                    asked += 1;
+                    return await Promise.resolve({ said: 'other' });
+                },
+            },
+            work,
+        ).follow((line) => {
+            lines.push(line);
+        });
+        await work.settled();
+
+        // Then - its own reason alone, and no read of the refusal
+        expect([lines, asked]).toStrictEqual([
+            [{ at: '/x', state: 'absent', unplaced: 'move it to /Applications' }],
+            0,
+        ]);
+    });
+
     test.each([
         ['the memory of another shape, where the shell sets it aside', OTHER_SHAPED, true, true],
         ['the memory of another shape, where no shell sets it aside', OTHER_SHAPED, false, false],
@@ -200,17 +310,7 @@ describe('refused', () => {
     test('the refusal is read again no more once the engine answers, nor once the line is no longer followed (PREVIEW-FIX)', async () => {
         // Given - an engine nobody answers, then one that runs, and a shell that reads no refusal
         const work = working(thrown);
-        const heard = new Set<(line: EngineLine) => void>();
-        const engine: Engine = {
-            ...nobody().engine,
-            follow: (listener) => {
-                heard.add(listener);
-                listener({ at: '/s/engine.sock', state: 'absent' });
-                return () => {
-                    heard.delete(listener);
-                };
-            },
-        };
+        const down = nobody();
         let reads = 0;
         const waits: (() => void)[] = [];
         let cancelled = 0;
@@ -227,13 +327,11 @@ describe('refused', () => {
                 await Promise.resolve();
             },
         };
-        const stop = refusedIn(engine, shell, work, later).follow(nothing);
+        const stop = refusedIn(down.engine, shell, work, later).follow(nothing);
         await work.settled();
 
         // When - the engine answers, a wait left over passes, then the line is no longer followed
-        for (const one of heard) {
-            one({ state: 'running' });
-        }
+        down.say({ state: 'running' });
         waits.shift()?.();
         await work.settled();
         stop();
@@ -263,5 +361,39 @@ describe('refused', () => {
 
         // Then - the wait begun is stopped
         expect(cancelled).toBe(1);
+    });
+
+    test("the fleet's line carries why the process started no engine, at the instant of its read, and no refusal is read", async () => {
+        // Given - a fleet whose engine waits, then says nobody answers, and a shell that counts its reads
+        const work = working(thrown);
+        let asked = 0;
+        const heard: Read<EngineLine>[] = [];
+        const fleet = fleetSaying([
+            { kind: 'waiting' },
+            { at: 7, kept: false, kind: 'read', value: { at: '/s/engine.sock', state: 'absent' } },
+        ]);
+        const shell = {
+            app: 'Spwn',
+            refused: async (): Promise<undefined> => {
+                asked += 1;
+                await Promise.resolve();
+            },
+        };
+
+        // When - its line is followed through the refusal, the process having said why it started none
+        const unplaced = 'Move Spwn to Applications.';
+        const refused = refusedOn(fleet, { shell, unplaced, work });
+        refused.engine((read) => {
+            heard.push(read);
+        });
+        await work.settled();
+
+        // Then - the wait passes as it is, the line says why, the shell was not asked, and the other reads are the fleet's
+        const value = { at: '/s/engine.sock', state: 'absent', unplaced };
+        expect([heard, asked]).toStrictEqual([
+            [{ kind: 'waiting' }, { at: 7, kept: false, kind: 'read', value }],
+            0,
+        ]);
+        expect([refused.devices, refused.source]).toStrictEqual([fleet.devices, fleet.source]);
     });
 });

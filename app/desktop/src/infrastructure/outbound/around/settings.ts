@@ -9,7 +9,7 @@ import type {
     Reached,
 } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { badge, call, opening, plain, pressed, quiet } from '../demo/cells.ts';
+import { badge, call, opening, plain, pressed, quiet } from './cells.ts';
 import { checking, NETWORK, NOT_ALLOWED, paning, pressedFor, triedAs } from './granted.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`

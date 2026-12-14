@@ -3,9 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import type { Mac } from '../../../../application/gateway/shell.ts';
-import { demoEngine } from '../../demo/demo.ts';
 import { framed } from '../framed.ts';
-import { imaged } from '../imaged.ts';
 import {
     actions,
     asking,
@@ -13,8 +11,6 @@ import {
     BLIND,
     detail,
     GB,
-    IMAGES,
-    listingOf,
     ON_APPLE,
     read,
     readSettled,
@@ -52,16 +48,15 @@ function quotedIn(text: string): string[] {
     return Array.from(text.matchAll(/"(?<name>[^"]+)"/gu), (found) => found.groups?.name ?? '');
 }
 
-// value: the calls the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+// value: the calls the process of the desktop lets through, as next.rs lists them.
 function letThrough(): string[] {
-    const native = ['next.rs', 'acts.generated.rs']
-        .map((file) =>
-            readFileSync(new URL(`../../../../../native/src/${file}`, import.meta.url), 'utf8'),
-        )
-        .join('\n');
+    const native = readFileSync(
+        new URL('../../../../../native/src/next.rs', import.meta.url),
+        'utf8',
+    );
     return Array.from(
         native.matchAll(
-            /pub const (?:ASKED|LIFE|OWN|OPERATIONS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+            /pub const (?:ASKED|LIFE|OWN|OPERATIONS|FLEET_ACTS|WINDOW_ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
         ),
         (found) => quotedIn(found.groups?.names ?? ''),
     ).flat();
@@ -131,43 +126,28 @@ describe('framed', () => {
         expect(roomy.asked).toStrictEqual([]);
     });
 
-    test('the engine path says the permissions of the Guide are not read, where the demo says the reference', () => {
-        // Given - the step Local Network on the engine path and in the demo
+    test('the engine path says the permissions of the Guide are not read', () => {
+        // Given - the step Local Network on the engine path
         const engine = read(framed(asking().engine, BLIND, unknown), 'around/guide/local-network');
-        const demo = read(
-            demoEngine('drawn', [], {}, { app: 'Spwn', allow: () => undefined }),
-            'around/guide/local-network',
-        );
 
-        // Then - the engine path reads nothing, the demo draws the reference; a closed Check, never an Ask (195 (a))
-        expect([badge(engine), badge(demo)]).toStrictEqual([
-            { text: 'Not read', tone: 'plain' },
-            { text: 'Checking', tone: 'busy' },
-        ]);
+        // Then - it reads nothing: a closed Check, never an Ask (195 (a))
+        expect(badge(engine)).toStrictEqual({ text: 'Not read', tone: 'plain' });
         expect(actions(engine)[0]).toMatchObject({
             label: 'Check',
             waits: 'Checking waits until this window reads the permissions',
         });
     });
 
-    test('the Ready step never says Spwn runs on a Mac that is not Apple silicon, on either path', () => {
-        // Given - an Intel Mac, read by the shell of the engine path and handed to the demo
+    test('the Ready step never says Spwn runs on a Mac that is not Apple silicon', () => {
+        // Given - an Intel Mac, read by the shell
         const intel = { ...BLIND, mac: { chip: 'other', free: 500 * GB } } as const;
         const engine = read(framed(asking().engine, intel, unknown), 'around/guide/ready');
-        const demo = read(
-            demoEngine('drawn', [], {}, { ...intel, allow: () => undefined }),
-            'around/guide/ready',
-        );
 
-        // Then - both say no machine runs here, in the tone of a chip that is not Apple silicon
-        const runsNot = {
+        // Then - it says no machine runs here, in the tone of a chip that is not Apple silicon
+        expect({ badge: badge(engine), says: says(engine) }).toStrictEqual({
             badge: { text: 'Not Apple silicon', tone: 'bad' },
             says: 'Spwn runs no machine on this Mac: its chip is not Apple silicon.',
-        };
-        expect([
-            { badge: badge(engine), says: says(engine) },
-            { badge: badge(demo), says: says(demo) },
-        ]).toStrictEqual([runsNot, runsNot]);
+        });
     });
 
     test('the engine path draws Settings with the hypervisor in use, unread, and what it rests on', () => {
@@ -200,7 +180,7 @@ describe('framed', () => {
         expect(engine.asked).toStrictEqual([]);
     });
 
-    test('a release draws no pressable call its own process refuses, on any page it draws itself', async () => {
+    test('a release draws no pressable call its own process refuses, on any page it draws itself', () => {
         // Given - the calls the process lets through, as next.rs and acts.generated.rs list them
         const through = letThrough();
 
@@ -219,11 +199,8 @@ describe('framed', () => {
             ];
         });
 
-        const listed = imaged(asking().engine, listingOf(IMAGES).read);
-        pages.push(await readSettled(listed, 'around/images'));
-
-        // Then - six steps each were drawn, and Images, and every call a press reaches is one the process lets through
-        expect(pages.filter((page) => page.state === 'read')).toHaveLength(25);
+        // Then - six steps each were drawn, and Settings, and every call a press reaches is one the process lets through
+        expect(pages.filter((page) => page.state === 'read')).toHaveLength(24);
         expect(through.length).toBeGreaterThan(8);
         const refused = pages
             .flatMap((page) => pressable(page))

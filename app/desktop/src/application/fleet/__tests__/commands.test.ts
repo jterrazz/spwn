@@ -9,7 +9,7 @@ const engine = (name: string): boolean => ENGINE_ACTS.has(name);
 const oneMachine = (name: string, asked: Call): boolean =>
     ENGINE_ACTS.has(name) && asked.inputs.for !== 'all';
 
-// value: the acts the graphite window draws that no contract of the engine carries in any form the window gives them
+// value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
 const CLOSED = [
     'checks.run',
@@ -27,12 +27,13 @@ const CLOSED = [
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-// value: the acts the process of the desktop lets through, as next.rs and acts.generated.rs list them.
+// value: the acts the process of the desktop lets through, as next.rs lists them; a generated act leaves only where
+// value: `WINDOW_ACTS` names it.
 function letThrough(): string[] {
-    const native = `${read('../../../../native/src/next.rs')}\n${read('../../../../native/src/acts.generated.rs')}`;
+    const native = read('../../../../native/src/next.rs');
     return Array.from(
         native.matchAll(
-            /pub const (?:LIFE|OWN|OPERATIONS|FLEET_ACTS|ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
+            /pub const (?:LIFE|OWN|OPERATIONS|FLEET_ACTS|WINDOW_ACTS)[^=]*=\s*\[(?<names>[^\]]*)\]/gu,
         ),
         (found) =>
             Array.from(
@@ -52,10 +53,10 @@ function sources(folder: URL): URL[] {
     });
 }
 
-// value: every act a page, a tab or an overlay of the graphite window forms, by the name its call is written with.
+// value: every act a page, a tab or an overlay of the window forms, by the name its call is written with.
 function formed(): string[] {
-    const graphite = new URL('../../../infrastructure/inbound/graphite/', import.meta.url);
-    const names = sources(graphite).flatMap((file) =>
+    const tree = new URL('../../../infrastructure/inbound/window/', import.meta.url);
+    const names = sources(tree).flatMap((file) =>
         Array.from(
             readFileSync(file, 'utf8').matchAll(/name: '(?<name>[a-z]+\.[a-z-]+)'/gu),
             (found) => found.groups?.name ?? '',
@@ -285,17 +286,22 @@ describe('commands', () => {
         ).toStrictEqual(['Restart…', 'Sign in…', 'Free space…', 'Update…', 'Keep it…', undefined]);
     });
 
-    test('every act the engine source carries is one the process of the desktop lets through', () => {
-        // Given - the lists of next.rs and acts.generated.rs
+    test('every act the engine source carries is one the process of the desktop lets through, and no other', () => {
+        // Given - the lists of next.rs
         const through = letThrough();
 
-        // Then - no act of ENGINE_ACTS is one the process would refuse
+        // Then - the process refuses no act of ENGINE_ACTS, and lets through beside them the Guide's and the operations'
         expect([...ENGINE_ACTS].filter((name) => !through.includes(name))).toStrictEqual([]);
-        expect(through).toContain('machines.restart');
+        expect(through.filter((name) => !ENGINE_ACTS.has(name)).toSorted()).toStrictEqual([
+            'operations.list',
+            'operations.watch',
+            'setup.init',
+            'setup.own',
+        ]);
     });
 
-    test('every act the graphite window forms is carried by the engine or named as drawn closed', () => {
-        // Given - every call name written under the graphite tree
+    test('every act the window forms is carried by the engine or named as drawn closed', () => {
+        // Given - every call name written under the window tree
         const names = formed();
 
         // Then - each is in ENGINE_ACTS or in the closed list, none in both, and the list is not empty

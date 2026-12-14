@@ -23,7 +23,7 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 
 A tone is one of `ok`, `warn`, `bad`, `new`, `busy` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
 
-`package/src/graphite/` is Graphite v3, the design system of the window being rebuilt beside the old one (`app/desktop/src/infrastructure/inbound/graphite/`): its tokens and the Geist faces (`graphite.css`), and the generic components of its spec, each drawn with the class structure of the design's demo so a built page measures against it. Its tests draw each of them once in `specimen.tsx`, which `package/contract/specimen.ts` hands the graphite build as `./graphite/specimen` and the public `./graphite` leaves out, and read what the page computes for every row of the spec's token and component tables.
+`package/src/graphite/` is Graphite v3, the design system of the desktop's window (`app/desktop/src/infrastructure/inbound/window/`): its tokens and the Geist faces (`graphite.css`), and the generic components of its spec, each drawn with the class structure of the design's demo so a built page measures against it. Its tests draw each of them once in `specimen.tsx`, which `package/contract/specimen.ts` hands the proof build as `./graphite/specimen` and the public `./graphite` leaves out, and read what the page computes for every row of the spec's token and component tables.
 
 Its sheet also holds, once, the rules the pages share and that name no product noun: the table (`.tbl`), the name button (`.nbtn`), the segmented choice (`.seg`), the disclosure (`.disc`), the code block (`pre.code`), the figure (`.fig`), the switch (`.swt`), the widget grid (`.wgrid`), the key and value list (`.kv`), the popover (`.pop`) and the command line (`.cmdline`). A page's sheet keeps only its product rules (`.tbl.fleet`, `.tbl.mtx`, `.pcard`), and never ports one of these again.
 
@@ -33,7 +33,7 @@ Still false: the colours and sizes these are drawn with are read from the host's
 
 ## Owns
 
-- `package/contract/`: what a program draws the new window with: the Graphite components and their types (`graphite.ts`), their stylesheet (`graphite.css`), and the specimen the graphite build measures (`specimen.ts`).
+- `package/contract/`: what a program draws the window with: the Graphite components and their types (`graphite.ts`), their stylesheet (`graphite.css`), and the specimen the proof build measures (`specimen.ts`).
 - `package/src/blocks.tsx`: the blocks a body is made of, and what a cell of a table is drawn with.
 - `package/src/shares.tsx`: a whole in its shares.
 - `package/src/table.tsx`: the table, and a row of it.

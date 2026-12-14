@@ -58,7 +58,8 @@ function line(value: unknown): Heard {
     return { kind: 'line', line: JSON.stringify(value) };
 }
 
-const DOCUMENT = { blocks: [], says: 'Every machine · last 6 min' };
+// value: a tree as `navigation.read` answers it, with no entry.
+const TREE = { agent: [], machine: [], os: [] };
 
 describe('nextEngine', () => {
     test('its status is the line of the engine: judging until its verdict, running with no version, absent by its socket, unread in its words', () => {
@@ -140,17 +141,13 @@ describe('nextEngine', () => {
     });
 
     test('a watch the engine broke on is opened again after 1 s, and resumes', () => {
-        // Given - a page read, then lost in the middle of its next read
+        // Given - a tree read, then lost in the middle of its next read
         const on = bench();
-        const reads: PageRead[] = [];
-        nextEngine(on.transport, on.timer, 'Spwn').read(
-            'machine/load',
-            { scope: 'all', span: '1h' },
-            (read) => {
-                reads.push(read);
-            },
-        );
-        on.asked[0]?.tell(line({ answer: { document: DOCUMENT, kept: false, state: 'read' } }));
+        const trees: unknown[] = [];
+        nextEngine(on.transport, on.timer, 'Spwn').navigate((tree) => {
+            trees.push(tree);
+        });
+        on.asked[0]?.tell(line({ answer: TREE }));
         on.move(2000);
         on.asked[1]?.tell({ kind: 'lost', said: 'the connection was reset' });
 
@@ -158,21 +155,16 @@ describe('nextEngine', () => {
         on.move(999);
         const before = on.asked.length;
         on.move(1);
-        on.asked[2]?.tell(line({ answer: { document: DOCUMENT, kept: false, state: 'read' } }));
+        on.asked[2]?.tell(line({ answer: TREE }));
 
-        // Then - it is asked again after 1 s, under the same input, the page kept meanwhile, each read dated when heard
+        // Then - it is asked again after 1 s, the same call, and the tree read before is never said unread meanwhile
         expect(before).toBe(2);
-        expect(on.asked[2]?.input).toStrictEqual({
-            page: 'machine/load',
-            scope: 'all',
-            span: '1h',
-        });
-        expect(reads).toStrictEqual([
-            { state: 'loading' },
-            { at: '2026-12-04T09:00:00.000Z', document: DOCUMENT, kept: false, state: 'read' },
-            { at: '2026-12-04T09:00:00.000Z', document: DOCUMENT, kept: true, state: 'read' },
-            { at: '2026-12-04T09:00:03.000Z', document: DOCUMENT, kept: false, state: 'read' },
+        expect(on.asked.map((each) => each.call)).toStrictEqual([
+            'navigation.read',
+            'navigation.read',
+            'navigation.read',
         ]);
+        expect(trees).toStrictEqual([TREE, TREE]);
     });
 
     test('a watch the engine broke on waits 2 s on a second break with no out, and 1 s again after an out', () => {
@@ -203,70 +195,29 @@ describe('nextEngine', () => {
         ]);
     });
 
-    test('a page never read is unread with its reason when the engine is lost, or answers a shape this desktop cannot read', () => {
-        // Given - a page asked of an engine that is lost, and one asked of an engine that answers an older shape
+    test('no page is asked of the engine: one read is unread, with why, the list says nothing, and no call leaves', () => {
+        // Given - the engine of this tree, whose process lets neither pages.read nor pages.list through
         const on = bench();
         const engine = nextEngine(on.transport, on.timer, 'Spwn');
-        const lost: PageRead[] = [];
-        const unreadable: PageRead[] = [];
-        engine.read('machine/load', {}, (read) => {
-            lost.push(read);
-        });
-        engine.read('machine/files', {}, (read) => {
-            unreadable.push(read);
-        });
+        const reads: PageRead[] = [];
+        const lists: unknown[] = [];
 
-        // When - the one is lost in the middle of its call, the other answered a document of no state it knows
-        on.asked[0]?.tell({ kind: 'lost', said: 'the connection was reset' });
-        on.asked[1]?.tell(line({ answer: { document: DOCUMENT, state: 'drawn' } }));
+        // When - a page is read and the pages are listed, then time passes
+        const closed = engine.read('machine/load', { scope: 'all', span: '1h' }, (read) => {
+            reads.push(read);
+        });
+        const unlisted = engine.list((pages) => {
+            lists.push(pages);
+        });
+        on.move(10_000);
+        closed();
+        unlisted();
 
-        // Then - neither stays loading: each is unread, with why
-        expect(lost).toStrictEqual([
-            { state: 'loading' },
-            { state: 'unread', why: 'the connection was reset' },
+        // Then - the page is unread at once, with why, nothing is listed, and the engine was asked nothing
+        expect(reads).toStrictEqual([
+            { state: 'unread', why: 'this window reads no page of the engine' },
         ]);
-        expect(unreadable).toStrictEqual([
-            { state: 'loading' },
-            { state: 'unread', why: 'the engine answered a page this desktop cannot read' },
-        ]);
-    });
-
-    test('a refused page is unread by its code and sentence, and a page never read keeps nothing', () => {
-        // Given - a page the engine refuses, and one it never answers
-        const on = bench();
-        const engine = nextEngine(on.transport, on.timer, 'Spwn');
-        const refused: PageRead[] = [];
-        const unanswered: PageRead[] = [];
-        engine.read('machine/files', {}, (read) => {
-            refused.push(read);
-        });
-        engine.read('machine/doors', {}, (read) => {
-            unanswered.push(read);
-        });
-        on.asked[0]?.tell(
-            line({
-                failure: {
-                    code: 'navigation.unsound',
-                    repair: '',
-                    type: 'failed',
-                    when: 'a part answered no sound document',
-                },
-            }),
-        );
-        on.asked[1]?.tell({ kind: 'lost', said: 'reset' });
-
-        // Then - each is said as the engine said it, and nothing is invented
-        expect(on.asked[0]?.input).toStrictEqual({ page: 'machine/files' });
-        expect(refused).toStrictEqual([
-            { state: 'loading' },
-            {
-                marked: 'navigation.unsound',
-                state: 'unread',
-                why: 'a part answered no sound document',
-            },
-        ]);
-        expect(unanswered).toStrictEqual([{ state: 'loading' }, { state: 'unread', why: 'reset' }]);
-        expect(on.asked.map((each) => each.call)).toStrictEqual(['pages.read', 'pages.read']);
+        expect([lists, on.asked]).toStrictEqual([[], []]);
     });
 
     test('a call is made once as its document declared it, with its target and the word given, and becomes what the engine said', async () => {
@@ -366,13 +317,13 @@ describe('nextEngine', () => {
     });
 
     test('a watch stopped hangs up its call and asks nothing more', () => {
-        // Given - the list of the pages, followed then stopped while its call is in flight
+        // Given - the tree, followed then stopped while its call is in flight
         const on = bench();
-        const lists: unknown[] = [];
-        const stop = nextEngine(on.transport, on.timer, 'Spwn').list((pages) => {
-            lists.push(pages);
+        const trees: unknown[] = [];
+        const stop = nextEngine(on.transport, on.timer, 'Spwn').navigate((tree) => {
+            trees.push(tree);
         });
-        on.asked[0]?.tell(line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }));
+        on.asked[0]?.tell(line({ answer: TREE }));
         on.move(2000);
 
         // When - it is stopped
@@ -380,7 +331,7 @@ describe('nextEngine', () => {
         on.move(10_000);
 
         // Then - the call in flight is hung up, and none follows
-        expect(lists).toStrictEqual([[{ page: 'machine/load', title: 'Load' }]]);
+        expect(trees).toStrictEqual([TREE]);
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
 });

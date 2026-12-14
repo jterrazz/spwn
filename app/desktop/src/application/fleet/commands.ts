@@ -7,7 +7,7 @@ export type Command = { readonly line: string } | { readonly waits: 'not built y
 // value: an act for one machine and not for a level above it.
 export type Built = (name: string, call: Call) => boolean;
 
-// value: the acts the graphite window forms that the engine of this tree has a call for AND the process of the desktop
+// value: the acts the window forms that the engine of this tree has a call for AND the process of the desktop
 // value: lets through (native/src/next.rs, acts.generated.rs), in a form the call's contract carries; every other act
 // value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
 export const ENGINE_ACTS: ReadonlySet<string> = new Set([

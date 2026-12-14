@@ -7,20 +7,14 @@ import type {
     Guiding,
     Said,
     Walked,
-} from '../infrastructure/inbound/graphite/pages/guide/guiding.ts';
+} from '../infrastructure/inbound/window/pages/guide/guiding.ts';
 import { checked } from '../infrastructure/outbound/around/checked.ts';
 import { NETWORK, PANE, paning, trying } from '../infrastructure/outbound/around/granted.ts';
 import { NAMING } from '../infrastructure/outbound/around/guide.ts';
 import { LOGIN, turning } from '../infrastructure/outbound/around/login.ts';
 import { askedOf, made, remedyOf } from './confirmed.ts';
 import type { Framed } from './confirmed.ts';
-import { firstOpened } from './launch.ts';
-import type { Launch } from './launch.ts';
-
-/** Whether a launch draws the Guide, over what its shell `held`: the rule of a first launch, `firstOpened`. */
-export function guidedAt(launch: Launch, held: string | undefined): boolean {
-    return firstOpened(launch, held).page === AROUND.guide;
-}
+import { walking } from './launch.ts';
 
 // value: the steps of the desktop's own Guide the new one reads, each by its page: Open at login is its first.
 const STEPS = {
@@ -35,9 +29,6 @@ type Key = keyof typeof STEPS;
 
 // value: the target of the step that asks macOS for the notifications, as the desktop's own step names it.
 const NOTIFICATIONS = 'Notifications';
-
-// value: what a finished Guide leaves in what the app keeps between two launches, so the next one is no first launch.
-const WALKED = { guide: 'walked' } as const;
 
 function walkOf(read: PageRead) {
     const block = read.state === 'read' ? read.document.blocks[0] : undefined;
@@ -141,15 +132,6 @@ function walkedFrom(
     };
 }
 
-function parsed(text: string | undefined): Record<string, unknown> {
-    try {
-        const value: unknown = JSON.parse(text ?? '');
-        return typeof value === 'object' && value !== null ? { ...value } : {};
-    } catch {
-        return {};
-    }
-}
-
 // value: the steps the Guide last read, held for the acts that are the buttons those steps hand.
 type Held = { read: Read };
 
@@ -250,8 +232,7 @@ export function guiding(
     return {
         app: shell.app,
         finish: () => {
-            const before = parsed(shell.kept());
-            shell.keep(JSON.stringify({ ...before, ...WALKED }));
+            shell.keep(walking(shell.kept()));
         },
         follow: (heard) => following({ engine, fleet, held, question, shell }, heard),
         login: async (on) => await made(engine, turning(on, on ? 'Turn on' : 'Turn off', 'plain')),
