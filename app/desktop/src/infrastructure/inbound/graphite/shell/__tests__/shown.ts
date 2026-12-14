@@ -1,3 +1,5 @@
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import { fixtureFleet } from '../../../../outbound/fixture/fleet.ts';
 import type { ShellView } from '../view.ts';
 
 // value: the fleet of the demo as the shell is handed it: two devices that answer, one away, a machine silent.
@@ -76,3 +78,6 @@ export const SHOWN: ShellView = {
     now: 3,
     running: [],
 };
+
+// value: the fleet the shell hands its pages: the demo's, on a clock that never ticks.
+export const FLEET: Fleet = fixtureFleet({ timer: { after: () => () => undefined } });

@@ -1,4 +1,4 @@
-import { sequence, text } from './node.ts';
+import { mapping, sequence, text } from './node.ts';
 import type { Node } from './node.ts';
 import type { Refusals } from './refusals.ts';
 import { always, effect, fallback, joined, typed } from './shape.ts';
@@ -21,9 +21,24 @@ export type Property = {
 
 type Owed = { readonly limits: string[]; readonly owes: string[]; readonly words: string[] };
 
+// invariant: a map owes one entry and none, and each limit of its keys and of its values once, by its rule.
+function mapOwed(shape: Shape): Owed {
+    const found: Owed = { limits: [], owes: ['one', 'empty'], words: [] };
+    for (const limit of [...shape.limits, ...(shape.of?.limits ?? [])]) {
+        if (!found.owes.includes(limit.rule)) {
+            found.owes.push(limit.rule);
+            found.limits.push(limit.says);
+        }
+    }
+    return found;
+}
+
 // invariant: what a property owes is read from its shape alone: its presence, each word, each limit, each key
 // group, each rule and each retired key of the object it holds, and a proof on a system when it changes one.
 export function owed(shape: Shape): Owed {
+    if (shape.form === 'map') {
+        return mapOwed(shape);
+    }
     const found: Owed = { limits: [], owes: [], words: [] };
     let inner = shape;
     if (shape.form === 'list') {
@@ -138,7 +153,9 @@ function accepts(
     }
     if (obligation === 'one' || obligation === 'empty') {
         const count = obligation === 'one' ? 1 : 0;
-        const holds = written.some((n) => n.form === sequence && n.items.length === count);
+        const holds = written.some(
+            (n) => (n.form === sequence || n.form === mapping) && n.items.length === count,
+        );
         return whole(obligation, refusals, holds, `whose \`${path}\` holds ${String(count)}`);
     }
     if (obligation === 'one-as-text') {
