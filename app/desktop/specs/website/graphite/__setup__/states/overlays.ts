@@ -127,8 +127,9 @@ function confirmation({ id, keys, machine, press, row }: Asked): State {
 }
 
 // invariant: each confirmation of the v9 proof that the built shell can open is opened as a visitor opens it: from the
-// invariant: palette on its machine's route, or from the ⋯ of its machine's or device's header; Check now and Back up
-// invariant: are opened from tabs the page lots draw, and are measured once those land.
+// invariant: palette on its machine's route, from the ⋯ of its machine's or device's header, or Check now from its
+// invariant: Machinefile tab; Back up is opened from the Backups tab's "Back up now…", which the built tab does not
+// invariant: draw, so it is measured once it does.
 export const STATES: readonly State[] = [
     confirmation({
         id: 'stop',
@@ -165,6 +166,11 @@ export const STATES: readonly State[] = [
         machine: 'mac-mini-old',
         press: [more('Mac mini (old)'), 'Try again now…'],
     }),
+    {
+        ...confirmation({ id: 'check-now', machine: 'mac-mini', press: ['Check now'] }),
+        demo: '/machine/mac-mini/machinefile',
+        route: '#/machine/mac-mini/machinefile',
+    },
     {
         decided: [],
         demo: '/machine/development-linux/overview',
