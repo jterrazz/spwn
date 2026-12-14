@@ -64,7 +64,7 @@ describe('install', () => {
         const first = await recordOf(shelf, context, 'tool');
         const changed = (root.library.get('tool') ?? '').replace(
             'app:\n',
-            'app:\n    needs: [sudo]\n',
+            'app:\n    sudo: true\n',
         );
         root.library.set('tool', changed);
         root.library.set('needs-tool', requiring('tool'));
@@ -126,9 +126,9 @@ describe('install', () => {
     });
 
     // invariant: apt installs as root (its provider says so), so its removal is an admin step whatever the manifest
-    // says: a plugin that marks no `needs: sudo` is removed through the port of root all the same (ADR-022).
+    // says: a plugin that marks no `sudo: true` is removed through the port of root all the same (ADR-022).
     test('a removal by apt runs as root even where the manifest marks no need of sudo', async () => {
-        // Given - a record of plain, which says no `needs: sudo`, and dev holding it
+        // Given - a record of plain, which says no `sudo: true`, and dev holding it
         const { dev, root, shelf } = bench();
         shelf.lay('plain on dev', laid('plain'));
         root.hold('plain', true);

@@ -51,11 +51,11 @@ function judged(name: string, run: string): readonly boolean[] {
     ];
 }
 
-// value: what the spec reads of a method of a plugin: its system, its needs and its way.
+// value: what the spec reads of a method of a plugin: its system, whether it runs as root and its way.
 type Scripted = {
     readonly family?: string;
     readonly os?: string;
-    readonly needs?: readonly string[];
+    readonly sudo?: boolean;
     readonly run?: string;
     readonly url?: string;
 };
@@ -63,7 +63,10 @@ type Scripted = {
 // value: what the spec reads of a plugin: its kind, whether it is plumbing, and the methods of its app.
 type Read = {
     readonly app?: {
-        readonly from?: { readonly apt?: readonly string[]; readonly script?: readonly Scripted[] };
+        readonly install?: {
+            readonly apt?: readonly string[];
+            readonly script?: readonly Scripted[];
+        };
     };
     readonly internal?: boolean;
     readonly kind?: string;
@@ -107,7 +110,7 @@ describe('generic', () => {
             name,
             refusals,
             manifest?.internal ?? false,
-            manifest?.app?.from?.apt,
+            manifest?.app?.install?.apt,
         ]);
 
         // Then - none is refused, none is plumbing, and each names its packages alone
@@ -125,7 +128,7 @@ describe('generic', () => {
 
         // When - each one's methods for Linux are read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.from?.script ?? []).filter(
+            const methods = (manifest?.app?.install?.script ?? []).filter(
                 (method) => method.os === undefined,
             );
             const [first] = methods;
@@ -135,7 +138,7 @@ describe('generic', () => {
                 refusals,
                 methods.length,
                 first?.family,
-                first?.needs ?? [],
+                first?.sudo ?? false,
                 script.url,
                 (script.run ?? '').includes(fromRelease.get(name) ?? ' '),
             ];
@@ -143,7 +146,7 @@ describe('generic', () => {
 
         // Then - none is refused, and each has one Linux method, its release written in it, run as the user
         expect(said).toStrictEqual(
-            [...fromRelease.keys()].map((name) => [name, [], 1, 'linux', [], undefined, true]),
+            [...fromRelease.keys()].map((name) => [name, [], 1, 'linux', false, undefined, true]),
         );
     });
 
@@ -156,7 +159,7 @@ describe('generic', () => {
 
         // When - each one's macOS method is read
         const said = read.map(([name, { manifest, refusals }]) => {
-            const methods = (manifest?.app?.from?.script ?? []).filter(
+            const methods = (manifest?.app?.install?.script ?? []).filter(
                 (method) => method.os === 'macos',
             );
             const [method] = methods;
@@ -164,7 +167,7 @@ describe('generic', () => {
                 name,
                 refusals,
                 methods.length,
-                method?.needs ?? [],
+                method?.sudo ?? false,
                 method?.url,
                 ...judged(name, method?.run ?? ''),
             ];
@@ -172,7 +175,17 @@ describe('generic', () => {
 
         // Then - one macOS method each, its release, its build for arm64 and its sum written in it, run as the user
         expect(said).toStrictEqual(
-            [...onAMac.keys()].map((name) => [name, [], 1, [], undefined, true, true, true, true]),
+            [...onAMac.keys()].map((name) => [
+                name,
+                [],
+                1,
+                false,
+                undefined,
+                true,
+                true,
+                true,
+                true,
+            ]),
         );
     });
 });

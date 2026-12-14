@@ -24,21 +24,21 @@ export const cycle = new Mode({
 
 export const noMethod = new Mode({
     code: 'plugins.no-method',
-    repair: 'install it on a machine of a system it names, or name it under `from:` for a manager of this one',
+    repair: 'install it on a machine of a system it names, or name it under `install:` for a manager of this one',
     type: refused,
     when: 'the app of the plugin names no manager that installs it on the system of the machine',
 });
 
 export const noManager = new Mode({
     code: 'plugins.no-manager',
-    repair: 'install one of the managers the refusal lists, or name one in the Machinefile under `prefer:` so the plan installs it',
+    repair: 'install one of the managers the refusal lists, or name one in the Machinefile under `managers: { prefer }` so the plan installs it',
     type: refused,
     when: 'every manager that could install the app on this system is denied, absent, or one the plan may not install',
 });
 
 export const pinnedUnavailable = new Mode({
     code: 'plugins.pinned-unavailable',
-    repair: 'name under `via:` a manager the plugin names under `from:` for this system, or take the `via:` out',
+    repair: 'name under `via:` a manager the plugin names under `install:` for this system, or take the `via:` out',
     type: refused,
     when: 'the manager a Machinefile pins the plugin to with `via:` cannot install it here, and a pin never falls back',
 });
@@ -52,7 +52,7 @@ export const versionAlias = new Mode({
 
 export const climbsOnHost = new Mode({
     code: 'plugins.climbs-on-host',
-    repair: 'install it in a machine of the fleet, or by another way its plugin names under `from:`',
+    repair: 'install it in a machine of the fleet, or by another way its plugin names under `install:`',
     type: refused,
     when: 'a cask shipped as an installer package would have Homebrew reach root by itself on This Mac, an admin command the plan neither names nor authorizes once',
 });
@@ -108,7 +108,7 @@ export const unknownWrites = new Mode({
 
 export const escalates = new Mode({
     code: 'plugins.escalates',
-    repair: 'mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root',
+    repair: 'mark the plugin or its method `sudo: true` and take the climb out of its words, so its steps run through the one port of root',
     type: refused,
     when: 'a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran',
 });
@@ -206,7 +206,7 @@ export const notInstalled = new Mode({
 
 export const noWay = new Mode({
     code: 'plugins.no-way',
-    repair: 'run `spwn plugins show` on the plugin, then name a manager its app names under `from:`',
+    repair: 'run `spwn plugins show` on the plugin, then name a manager its app names under `install:`',
     type: refused,
     when: "the plugin's app names no way of that manager for the system of the machine",
 });

@@ -134,11 +134,11 @@ describe('shell', () => {
     test.each([
         [
             'a shell that is neither sh nor bash',
-            `kind: plugin\nsummary: 'A fetched script.'\napp:\n    from:\n        script:\n            - url: ${address}\n              creates: ~/.it\n              shell: zsh\n`,
+            `kind: plugin\nsummary: 'A fetched script.'\napp:\n    install:\n        script:\n            - url: ${address}\n              installed-if: { path: ~/.it }\n              shell: zsh\n`,
         ],
         [
             'a shell beside a script written as `run`',
-            "kind: plugin\nsummary: 'A script.'\napp:\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n              shell: bash\n",
+            "kind: plugin\nsummary: 'A script.'\napp:\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n              shell: bash\n",
         ],
     ])(
         'a manifest with %s is refused as unfit before anything is fetched or run (plan amendment 203 (a))',

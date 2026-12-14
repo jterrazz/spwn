@@ -6,7 +6,7 @@ provides:
 requires:
     - '@spwn/jq'
 app:
-    from:
+    install:
         uv: jupyterlab
         brew: jupyterlab
 checks:

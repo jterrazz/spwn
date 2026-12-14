@@ -5,7 +5,7 @@ requires:
 app:
     bundle: Zed
     updates: self
-    from:
+    install:
         cask: zed
 settings:
     - name: zed-dotfiles

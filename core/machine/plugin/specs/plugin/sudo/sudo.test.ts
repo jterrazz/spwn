@@ -25,7 +25,7 @@ describe('sudo', () => {
             beside: new Map([
                 [
                     '@fleet/vpn',
-                    "kind: plugin\nsummary: 'A VPN.'\napp:\n    from:\n        cask: vpn-installer\n",
+                    "kind: plugin\nsummary: 'A VPN.'\napp:\n    install:\n        cask: vpn-installer\n",
                 ],
             ]),
             store: false,

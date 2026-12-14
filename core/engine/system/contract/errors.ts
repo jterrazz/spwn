@@ -173,7 +173,7 @@ export const notAdmin = new Mode({
     code: 'system.not-admin',
     repair: 'plan the step as the user, or install it through a plugin whose manifest says it needs the rights of an administrator',
     type: refused,
-    when: 'a step claims to run as root, and no manifest of a plugin that says `needs: sudo` vouches for it, so nothing of its plan runs',
+    when: 'a step claims to run as root, and no manifest of a plugin that says `sudo: true` vouches for it, so nothing of its plan runs',
 });
 
 export const escalates = new Mode({

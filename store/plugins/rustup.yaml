@@ -4,7 +4,7 @@ provides:
     - rustup
     - cargo
 app:
-    from:
+    install:
         apt:
             - rustup
         script:
@@ -22,4 +22,4 @@ app:
                   chmod 0755 "$tmp/rustup-init"
                   "$tmp/rustup-init" -y --no-modify-path --default-toolchain none --profile minimal
                   "$HOME/.cargo/bin/rustup" --version
-              creates: ~/.cargo/bin/rustup
+              installed-if: { path: ~/.cargo/bin/rustup }

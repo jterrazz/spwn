@@ -22,10 +22,6 @@ export const reference: Type<string> = string(
     ),
 );
 
-// value: the need of an administrator's rights, as a manifest writes it.
-export const sudo = { says: 'the rights of an administrator', value: 'sudo' } as const;
-export const need: Type<'sudo'> = enumOf(sudo);
-
 // value: what a plugin needs granted in the machine it is installed on, each a consent the system of the machine
 // gives.
 export const permission: Type<'accessibility' | 'full-disk-access' | 'screen-recording'> = enumOf(
@@ -39,7 +35,6 @@ export const references: Type<readonly string[]> = list(reference, unique());
 export const permissions: Type<
     readonly ('accessibility' | 'full-disk-access' | 'screen-recording')[]
 > = list(permission, unique());
-export const needs: Type<readonly 'sudo'[]> = list(need, unique());
 export const texts: Type<readonly string[]> = list(filled);
 export const distinct: Type<readonly string[]> = list(filled, unique());
 export const some: Type<readonly string[]> = list(filled, atLeast(1));

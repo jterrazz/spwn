@@ -21,7 +21,7 @@ import { quoted } from './quote.ts';
 import { retired } from './retired.ts';
 import { filled, names, permissions, references } from './words.ts';
 
-export type { App, From, Manager, Pkg, Present, Script, Scripted } from './app.ts';
+export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
 export type {
     Cookies,
     File,
@@ -114,7 +114,7 @@ const plugin: Type<Manifest> = object(
         ),
         manager: optional(
             maybe(manager),
-            'The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.',
+            'The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.',
             effect,
         ),
         settings: optional(

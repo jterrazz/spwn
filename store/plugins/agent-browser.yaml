@@ -8,7 +8,7 @@ permissions:
     - accessibility
     - screen-recording
 app:
-    from:
+    install:
         bun: agent-browser
 skills:
     - name: agent-browser

@@ -3,7 +3,7 @@ summary: 'tmux, the terminal multiplexer that keeps a session past a closed conn
 provides:
     - tmux
 app:
-    from:
+    install:
         brew: tmux
         apt:
             - tmux

@@ -14,7 +14,7 @@ const trusted = '; its bytes are checked by mise against its registry, not by a 
 
 // value: Node, which apt and mise install.
 const node =
-    "kind: plugin\nsummary: 'Node.'\napp:\n    from:\n        apt: [nodejs]\n        mise: node\n";
+    "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        apt: [nodejs]\n        mise: node\n";
 
 // value: the words of the step that asks mise to install a tool at one version, into Spwn's own file of mise.
 const using = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
@@ -26,7 +26,7 @@ function pinned(version: string): string {
 
 // value: a runtime its script installs, pinned by sum, and mise too.
 const runtime =
-    "kind: plugin\nsummary: 'A runtime.'\napp:\n    from:\n        script:\n            - run: 'true'\n              creates: ~/.runtime/bin/runtime\n        mise: runtime\n";
+    "kind: plugin\nsummary: 'A runtime.'\napp:\n    install:\n        script:\n            - run: 'true'\n              installed-if: { path: ~/.runtime/bin/runtime }\n        mise: runtime\n";
 
 // value: a machine of the world beside the store, with Node and the runtime, holding the programs given.
 function world(
@@ -111,8 +111,8 @@ describe('mise', () => {
             'node@22.24.0',
         ],
         [
-            'prefer: [mise] with no version',
-            { plugins: '["@fleet/node"]', prefer: '["mise"]' },
+            'managers.prefer: [mise] with no version',
+            { plugins: '["@fleet/node"]', managers: '{"prefer":["mise"]}' },
             `install node (24.1.0) with mise for @fleet/node${trusted}`,
             'node@24.1.0',
         ],
@@ -270,7 +270,7 @@ describe('mise', () => {
     });
 
     // invariant: the store's Bun names no way of mise: a Bun mise installs sits in mise's own folders, which no command
-    // of a machine finds, so a `from.bun` item after it could never run; a pin of it to mise is refused, by its name.
+    // of a machine finds, so a `install.bun` item after it could never run; a pin of it to mise is refused, by its name.
     test("a file that pins the store's Bun to mise is refused", async () => {
         // Given - an Ubuntu of the world that holds mise
         const dev = world('linux', ['mise']);
@@ -372,7 +372,7 @@ describe('mise', () => {
             beside: new Map([
                 [
                     '@fleet/tool',
-                    `kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        mise: '${asked}'\n`,
+                    `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        mise: '${asked}'\n`,
                 ],
             ]),
             store: false,

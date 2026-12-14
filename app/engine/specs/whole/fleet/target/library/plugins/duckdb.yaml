@@ -3,7 +3,7 @@ summary: 'DuckDB, the analytical database that runs inside the process and reads
 provides:
     - duckdb
 app:
-    from:
+    install:
         mise: duckdb
         brew: duckdb
 checks:

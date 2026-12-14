@@ -15,7 +15,7 @@ import {
     unique,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
-import { filled, needs, some } from './words.ts';
+import { filled } from './words.ts';
 
 // value: a script that installs an app: fetched from `url` or written as `run`, one of the two; a fetched one names
 // the shell it is written for, `sh` when it names none (plan amendment 203 (a)).
@@ -25,27 +25,34 @@ export type Script = {
     readonly shell?: 'bash' | 'sh' | undefined;
 };
 
-// value: one script of an app, for the system it names or for every system when it names none, with what it asks of
-// the machine and how drift sees what it did: the path it creates, or a command that answers 0 once it is done
-// (ADR-021: a script drift cannot see is refused).
+// value: how Spwn sees that an app is already on a machine, one way of three (ADR-030): the command it answers to on
+// the user's PATH, the path the system holds it at, or a script that answers 0 once it is there.
+export type InstalledIf = {
+    readonly command?: string;
+    readonly path?: string;
+    readonly script?: string;
+};
+
+// value: one script of an app, for the system it names or for every system when it names none, whether it runs as an
+// administrator, and how drift sees what it did (ADR-021: a script drift cannot see is refused; ADR-030: one key says
+// it, `installed-if`).
 export type Scripted = Script & {
     readonly os?: 'macos' | undefined;
     readonly family?: 'debian' | 'linux' | undefined;
-    readonly needs?: readonly 'sudo'[];
-    readonly creates?: string;
-    readonly check?: string;
+    readonly sudo?: boolean;
+    readonly 'installed-if': InstalledIf;
 };
 
 // value: an installer package of macOS, fetched from its address and installed by macOS's `installer` once its bytes
-// are the ones its sum pins.
+// are the ones its sum pins; Homebrew's own package says so, as it installs for one account.
 export type Pkg = {
     readonly url: string;
     readonly sha256: string;
-    readonly user?: boolean;
+    readonly homebrew?: boolean;
 };
 
 // value: the app named once per manager that can install it, each key a manager's key; their order means nothing.
-export type From = {
+export type Install = {
     readonly apt?: readonly string[];
     readonly brew?: string;
     readonly cask?: string;
@@ -56,34 +63,27 @@ export type From = {
     readonly script?: readonly Scripted[];
 };
 
-// value: how an app is seen on a machine when nothing of Spwn installed it: the command it answers to, the folders
-// the system holds it in. It never installs.
-export type Present = {
-    readonly command?: string;
-    readonly paths?: readonly string[];
-};
-
 // value: the one app a plugin installs.
 export type App = {
     readonly bundle?: string;
     readonly updates?: 'self' | undefined;
-    readonly needs?: readonly 'sudo'[];
-    readonly present?: Present;
-    readonly from?: From;
+    readonly sudo?: boolean;
+    readonly 'installed-if'?: InstalledIf;
+    readonly install?: Install;
 };
 
-// value: a manager a plugin brings once its app is installed, by the keys of `from:` it then answers to.
+// value: a manager a plugin brings once its app is installed, by the keys of `install:` it then answers to.
 export type Manager = {
     readonly keys: readonly Managed[];
 };
 
-// value: a key of `from:` a manager plugin may bring.
+// value: a key of `install:` a manager plugin may bring.
 export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mise' | 'uv';
 
 const source = exactlyOne('source', 'is fetched from a `url` or written as a `run`');
-const probe = exactlyOne(
-    'probe',
-    'is seen by the path it `creates` or by the `check` that answers 0 once it ran',
+const seen = exactlyOne(
+    'seen',
+    'is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0',
 );
 
 const shells: Type<'bash' | 'sh'> = enumOf(
@@ -97,13 +97,42 @@ const families: Type<'debian' | 'linux'> = enumOf(
     { says: 'every Linux', value: 'linux' },
 );
 
+const installedIf: Type<InstalledIf> = object(
+    'a sign',
+    'How Spwn sees that the app is already on the machine, one way of three; it never installs.',
+    {
+        command: arm(
+            seen,
+            filled,
+            'The command the app answers to on the PATH: one word, with no `/` and no space.',
+            effect,
+        ),
+        path: arm(
+            seen,
+            filled,
+            'The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.',
+            effect,
+        ),
+        script: arm(
+            seen,
+            filled,
+            'A script that answers 0 once the app is there; Spwn does not run it before the owner consents.',
+            effect,
+        ),
+    },
+);
+
 const scripted: Type<Scripted> = object(
     'a script',
     'A script that installs an app on the system it names, or on every system when it names none.',
     {
         os: optional(systems, 'The system the script is for.', effect),
         family: optional(families, 'The family of systems the script is for.', effect),
-        needs: optional(needs, 'What this script asks of the machine.', effect),
+        sudo: optional(
+            bool(),
+            'Whether this script runs as an administrator, through the one port of root.',
+            effect,
+        ),
         url: arm(source, filled, 'The address the script is fetched from, then run.', effect),
         run: arm(source, filled, 'The command line run as it is written.', effect),
         shell: optional(
@@ -111,13 +140,11 @@ const scripted: Type<Scripted> = object(
             'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
             effect,
         ),
-        creates: arm(
-            probe,
-            filled,
-            'The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.',
+        'installed-if': required(
+            installedIf,
+            'How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.',
             effect,
         ),
-        check: arm(probe, filled, 'A command that answers 0 once the script ran.', effect),
     },
     rule('one-system', 'os', (given) =>
         given.os !== undefined && given.family !== undefined
@@ -144,7 +171,7 @@ const pkg: Type<Pkg> = object(
             'The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.',
             effect,
         ),
-        user: optional(
+        homebrew: optional(
             bool(),
             "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
             effect,
@@ -152,7 +179,7 @@ const pkg: Type<Pkg> = object(
     },
 );
 
-const from: Type<From> = object(
+const install: Type<Install> = object(
     'a way',
     'The app named once per manager that can install it: each key a manager, whose order means nothing.',
     {
@@ -198,28 +225,6 @@ const from: Type<From> = object(
     ),
 );
 
-const present: Type<Present> = object(
-    'a presence',
-    'How the app is seen when nothing of Spwn installed it; it never installs.',
-    {
-        command: optional(
-            filled,
-            'The command the app answers to: one word, with no `/` and no space.',
-            effect,
-        ),
-        paths: optional(
-            some,
-            'The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere.',
-            effect,
-        ),
-    },
-    rule('says-how', '', (given) =>
-        given.command === undefined && given.paths === undefined
-            ? 'it says neither the command nor the folders the app is seen by'
-            : '',
-    ),
-);
-
 const updates: Type<'self'> = enumOf({ says: 'the app brings itself up to date', value: 'self' });
 
 export const app: Type<App> = object(
@@ -228,29 +233,33 @@ export const app: Type<App> = object(
     {
         bundle: optional(filled, 'The name the app has among the applications of macOS.', effect),
         updates: optional(updates, 'Who brings the app up to date.', effect),
-        needs: optional(
-            needs,
-            'What installing asks of the machine, whatever the manager.',
+        sudo: optional(
+            bool(),
+            'Whether installing runs as an administrator, whatever the manager.',
             effect,
         ),
-        present: optional(
-            maybe(present),
-            'How the app is seen when nothing of Spwn installed it.',
+        'installed-if': optional(
+            maybe(installedIf),
+            'How Spwn sees that the app is already on the machine when nothing of Spwn installed it.',
             effect,
         ),
-        from: optional(maybe(from), 'The app named once per manager that can install it.', effect),
+        install: optional(
+            maybe(install),
+            'The app named once per manager that can install it.',
+            effect,
+        ),
     },
     rule('installs-or-is-seen', '', (given) =>
-        given.from === undefined && given.present === undefined
-            ? 'its app says neither `from`, the managers that install it, nor `present`, how it is seen'
+        given.install === undefined && given['installed-if'] === undefined
+            ? 'its app says neither `install`, the managers that install it, nor `installed-if`, how it is seen'
             : '',
     ),
     // invariant: an installer package keeps no record a machine can read back, so an app installed by one says how it
-    // is seen (`present`): a package drift cannot see would be installed again by every plan, as a script that says
-    // neither `creates` nor `check` is refused.
+    // is seen (`installed-if`): a package drift cannot see would be installed again by every plan, as a script that
+    // says no `installed-if` is refused.
     rule('package-is-seen', '', (given) =>
-        given.from?.pkg !== undefined && given.present === undefined
-            ? 'its app is installed by an installer package and says no `present`, how it is seen once installed'
+        given.install?.pkg !== undefined && given['installed-if'] === undefined
+            ? 'its app is installed by an installer package and says no `installed-if`, how it is seen once installed'
             : '',
     ),
 );
@@ -268,8 +277,8 @@ const keys: Type<readonly Managed[]> = list(managed, atLeast(1), unique());
 
 export const manager: Type<Manager> = object(
     'a manager',
-    'The manager a plugin brings: the keys of `from:` the machine answers to once its app is installed.',
+    'The manager a plugin brings: the keys of `install:` the machine answers to once its app is installed.',
     {
-        keys: required(keys, 'The keys of `from:` it answers to.', effect),
+        keys: required(keys, 'The keys of `install:` it answers to.', effect),
     },
 );

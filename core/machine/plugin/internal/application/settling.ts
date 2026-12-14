@@ -156,7 +156,7 @@ export async function put(
 // with what it holds now, no longer begun. An install whose names the machine holds none of is forgotten, and so is a
 // removal that left none of what its install added. A script's install is settled once its script ran to its end,
 // and otherwise stays begun as it was written before the first step, so the next plan runs it again (`judged`) and
-// never reads its `creates:` in its place: a path a script that failed midway left on the machine never stands for
+// never reads its `installed-if: { path }` in its place: a path a script that failed midway left on the machine never stands for
 // the script having run.
 export async function settle(
     context: Context,

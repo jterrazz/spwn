@@ -318,7 +318,7 @@ describe('effecttest', () => {
         );
     });
 
-    // invariant: a step that claims root is an admin step only under a manifest whose app says `needs: sudo`; under any
+    // invariant: a step that claims root is an admin step only under a manifest whose app says `sudo: true`; under any
     // other, the manifest is refused with the step named.
     test('testAStepThatClaimsRootWithoutNeedsSudoIsRefused', () => {
         // Given - an effect whose step claims root, under the manifest of the editor and under one that needs sudo
@@ -328,7 +328,7 @@ describe('effecttest', () => {
             '/etc/gitconfig',
         ).asRoot();
         const given = editor([climbing], unsetEditor);
-        const needing = { app: { needs: ['sudo' as const], present: { command: 'editor' } } };
+        const needing = { app: { sudo: true, 'installed-if': { command: 'editor' } } };
 
         // Then - the manifest is refused with the step named, and the one that needs sudo is not
         expect(

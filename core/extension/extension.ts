@@ -82,7 +82,7 @@ export type Extension = {
     readonly adapters?: readonly Adapted[];
     readonly grants?: readonly Grant[];
     // value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,
-    // as the manifest of a plugin says `needs: sudo`: what it declares is the whole of what may ever run as root for it.
+    // as the manifest of a plugin says `sudo: true`: what it declares is the whole of what may ever run as root for it.
     readonly admin?: readonly AdminPlan[];
     // value: the folders of the home of the machine's user the extension reads and removes plain files of, each a
     // clean path below the home, under the grant `home-files`: through the one door of files, and in no other folder.

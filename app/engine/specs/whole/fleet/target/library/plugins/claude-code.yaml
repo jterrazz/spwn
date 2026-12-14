@@ -4,6 +4,6 @@ provides:
     - claude
 app:
     updates: self
-    from:
+    install:
         cask: claude-code
         bun: '@anthropic-ai/claude-code'

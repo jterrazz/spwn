@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { packed, packsKey, pluginsKey, recordedPlugins } from './packs.ts';
-import { accountsKey, denyKey, policiesFrom, preferKey } from './pins.ts';
+import { accountsKey, managersKey, policiesFrom } from './pins.ts';
 import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
 
@@ -14,7 +14,7 @@ export type Declared = (
 ) => Promise<readonly [file: string, wanted: string, follows: boolean]>;
 
 // invariant: a command typed by hand, `plugins install`, `plan`, `move` or `update`, on a machine that follows a
-// Machinefile reads that file's policy over managers, its `prefer:`, `deny:` and the pins of `plugins:`, as an apply
+// Machinefile reads that file's policy over managers, its `managers:` and the pins of `plugins:`, as an apply
 // of the file would, and the plugins the file names under either key bring their managers to it; a machine that
 // follows no file, or a brick handed no reader of what a file declares, is unruled.
 export async function followedPolicies(
@@ -31,7 +31,7 @@ export async function followedPolicies(
         return undefined;
     }
     const read = new Map<string, string>();
-    for (const key of [preferKey, denyKey, pluginsKey, packsKey, accountsKey]) {
+    for (const key of [managersKey, pluginsKey, packsKey, accountsKey]) {
         const [, wanted] = await declared(context, machine.name(), key);
         read.set(key, wanted);
     }

@@ -3,7 +3,7 @@ summary: 'The GitHub command line.'
 provides:
     - gh
 app:
-    from:
+    install:
         brew: gh
         apt:
             - gh

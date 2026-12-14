@@ -12,35 +12,35 @@ const encoder = new TextEncoder();
 
 // value: a tool apt, Homebrew, Bun and uv can each install, and a script for Linux of its own.
 const tool =
-    "kind: plugin\nsummary: 'A tool.'\napp:\n    from:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              creates: /usr/local/bin/tool\n";
+    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              installed-if: { path: /usr/local/bin/tool }\n";
 
 // value: the same tool as its file said before one byte of it changed.
 const toolBefore = tool.replace("'A tool.'", "'A tool, before.'");
 
 // value: a tool Bun installs, or a script of its own where Bun is not.
 const bunOrScript =
-    "kind: plugin\nsummary: 'By Bun or a script.'\napp:\n    from:\n        bun: tool\n        script:\n            - run: make install\n              creates: ~/.tool\n";
+    "kind: plugin\nsummary: 'By Bun or a script.'\napp:\n    install:\n        bun: tool\n        script:\n            - run: make install\n              installed-if: { path: ~/.tool }\n";
 
 // value: a tool apt or uv installs, its uv name written with `_`, which uv keeps and lists as `my-tool`.
 const underscored =
-    "kind: plugin\nsummary: 'Underscored.'\napp:\n    from:\n        apt: [my-tool]\n        uv: my_tool\n";
+    "kind: plugin\nsummary: 'Underscored.'\napp:\n    install:\n        apt: [my-tool]\n        uv: my_tool\n";
 
 // value: a tool a script alone installs, seen by the path it creates, written from the home or whole.
 function madeOf(creates: string): string {
-    return `kind: plugin\nsummary: 'Made.'\napp:\n    from:\n        script:\n            - run: make made\n              creates: ${creates}\n`;
+    return `kind: plugin\nsummary: 'Made.'\napp:\n    install:\n        script:\n            - run: make made\n              installed-if: { path: '${creates}' }\n`;
 }
 
 // value: an app seen by its folder, which apt and Homebrew can each install.
 const seen =
-    "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        paths: [/opt/seen]\n    from:\n        apt: [seen]\n        brew: seen\n";
+    "kind: plugin\nsummary: 'Seen.'\napp:\n    installed-if: { path: /opt/seen }\n    install:\n        apt: [seen]\n        brew: seen\n";
 
 // value: an app seen by its command in a folder of the home, which apt and Homebrew can each install.
 const seenHome =
-    "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n        paths: ['~/.local/opt/seen/bin']\n    from:\n        apt: [seen]\n        brew: seen\n";
+    "kind: plugin\nsummary: 'Seen.'\napp:\n    installed-if: { path: ~/.local/opt/seen/bin/seen }\n    install:\n        apt: [seen]\n        brew: seen\n";
 
 // value: an app seen by its command on the user's PATH, which apt and Homebrew can each install.
 const seenOnPath =
-    "kind: plugin\nsummary: 'Seen.'\napp:\n    present:\n        command: seen\n    from:\n        apt: [seen]\n        brew: seen\n";
+    "kind: plugin\nsummary: 'Seen.'\napp:\n    installed-if: { command: seen }\n    install:\n        apt: [seen]\n        brew: seen\n";
 
 // value: a record of @fleet/tool on dev, laid on the machine's shelf: its way, its names, what it added, the file it
 // was read from, and whether it is still begun.
@@ -107,18 +107,18 @@ describe('held', () => {
         ]).toStrictEqual([0, true, false]);
     });
 
-    // invariant: a policy edited between an install cut short and the next plan never moves the item: a `prefer:` of
-    // another manager finishes it by the one that began it, and a `deny:` of that one refuses the plan rather than run
+    // invariant: a policy edited between an install cut short and the next plan never moves the item: a `managers.prefer` of
+    // another manager finishes it by the one that began it, and a `managers.deny` of that one refuses the plan rather than run
     // it or a second one (ADR-022: it moves only once removed).
     test.each([
         [
-            'prefer: [uv] finishes it by apt',
-            { prefer: '["uv"]' },
+            'managers.prefer: [uv] finishes it by apt',
+            { managers: '{"prefer":["uv"]}' },
             ['install tool (1.0) with apt for @fleet/tool'],
         ],
         [
-            'deny: [apt] refuses the plan',
-            { deny: '["apt"]' },
+            'managers.deny: [apt] refuses the plan',
+            { managers: '{"deny":["apt"]}' },
             'plugins.held-forbidden: @fleet/tool: held by apt; the file denies apt, and the policy now picks uv: remove it, then apply',
         ],
     ])('an install by apt cut short, then a file that says %s', async (_does, documents, told) => {
@@ -134,17 +134,17 @@ describe('held', () => {
     });
 
     // invariant: a recorded item whose file changed is planned again by the manager it is held by while the policy
-    // only ranks another first; a `deny:` of that manager or a `via:` to another refuses the plan by name, so a
+    // only ranks another first; a `managers.deny` of that manager or a `via:` to another refuses the plan by name, so a
     // forbidden manager never acts and a pin is never silently ignored (ADR-022).
     test.each([
         [
-            'prefer: [uv] plans it again by apt',
-            { prefer: '["uv"]' },
+            'managers.prefer: [uv] plans it again by apt',
+            { managers: '{"prefer":["uv"]}' },
             ['install tool (1.0) with apt for @fleet/tool; changed since its install'],
         ],
         [
-            'deny: [apt] refuses the plan',
-            { deny: '["apt"]' },
+            'managers.deny: [apt] refuses the plan',
+            { managers: '{"deny":["apt"]}' },
             'plugins.held-forbidden: @fleet/tool: held by apt; the file denies apt, and the policy now picks uv: remove it, then apply',
         ],
         [
@@ -180,7 +180,7 @@ describe('held', () => {
         const mac = holding('macos', { '@fleet/tool': tool }, ['bun', 'bun:tool@1.0.0']);
 
         // When - a file that denies Bun is planned
-        const said = await plannedByKey(mac, { deny: '["bun"]' });
+        const said = await plannedByKey(mac, { managers: '{"deny":["bun"]}' });
 
         // Then - nothing is planned, and nothing refused
         expect(said).toStrictEqual([]);
@@ -191,9 +191,9 @@ describe('held', () => {
     // a second copy, and a forbidden uv that runs no step refuses nothing.
     test.each([
         ['with no file', {}],
-        ['under prefer: [apt]', { prefer: '["apt"]' }],
+        ['under prefer: [apt]', { managers: '{"prefer":["apt"]}' }],
         ['under a pin to apt', { plugins: '[{"name":"@fleet/tool","via":"apt"}]' }],
-        ['under deny: [uv]', { deny: '["uv"]' }],
+        ['under deny: [uv]', { managers: '{"deny":["uv"]}' }],
     ])(
         'a tool written my_tool that uv lists as my-tool plans nothing, %s',
         async (_does, documents) => {
@@ -209,7 +209,7 @@ describe('held', () => {
     );
 
     // invariant: a script no record holds whose path it `creates` is already on the machine plans no step and begins
-    // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `creates:`).
+    // no record, read as the user and only read; with the path absent it runs (ADR-021, the script's `installed-if: { path }`).
     test.each([
         ['linux', '~/.made'],
         ['linux', '/opt/made/bin/made'],
@@ -245,7 +245,7 @@ describe('held', () => {
     });
 
     // invariant: a script install that did not finish keeps its record begun, so the next plan runs it again and never
-    // reads its `creates:` in its place: a path a failed script left midway never stands for its having run; a second
+    // reads its `installed-if: { path }` in its place: a path a failed script left midway never stands for its having run; a second
     // failure stays planned, and a success settles it, after which nothing is planned (R5, round L1d).
     test.each(['linux', 'macos'] as const)(
         'on %s, a script that creates its path and then fails is planned again until it ends well',
@@ -285,9 +285,9 @@ describe('held', () => {
         },
     );
 
-    // invariant: an app that says how it is seen (`present:`) beside the managers that install it, and that nothing of
+    // invariant: an app that says how it is seen (`installed-if:`) beside the managers that install it, and that nothing of
     // Spwn holds, plans no step where it is seen, so an app installed by hand is never installed again; where it is not
-    // seen, its `from:` installs it (ADR-021, decided question 8).
+    // seen, its `install:` installs it (ADR-021, decided question 8).
     test.each([
         ['linux', 'install seen (1.0) with apt for @fleet/seen'],
         ['macos', 'install the formula seen (1.0) for @fleet/seen'],
@@ -308,12 +308,12 @@ describe('held', () => {
         ]);
     });
 
-    // invariant: a folder of `present.paths` written from the home is read under the user's `$HOME`, by the shell named
-    // from the root, as a script's `creates` is (`pathProbe`): the app is seen there, never under the probe's folder.
+    // invariant: an `installed-if: { path }` written from the home is read under the user's `$HOME`, by the shell named
+    // from the root, as a script's is (`pathProbe`): the app is seen there, never under the probe's folder.
     test.each([
         ['linux', 'install seen (1.0) with apt for @fleet/seen'],
         ['macos', 'install the formula seen (1.0) for @fleet/seen'],
-    ] as const)('on %s, an app seen by its command in a folder of the home', async (os, step) => {
+    ] as const)('on %s, an app seen at a path of the home', async (os, step) => {
         // Given - a machine whose home holds its command, and one whose home does not
         const there = holding(os, { '@fleet/seen': seenHome }, ['path:~/.local/opt/seen/bin/seen']);
         const absent = holding(os, { '@fleet/seen': seenHome });
@@ -326,7 +326,7 @@ describe('held', () => {
         expect([
             exit,
             answered.includes('@fleet/seen'),
-            there.ran.includes('/bin/sh -c test -x "$HOME/$1" sh .local/opt/seen/bin/seen'),
+            there.ran.includes('/bin/sh -c test -e "$HOME/$1" sh .local/opt/seen/bin/seen'),
             wanted.includes(step),
         ]).toStrictEqual([0, false, true, true]);
     });

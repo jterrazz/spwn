@@ -55,7 +55,7 @@ function exact(one: Method): boolean {
     return providerOf(one.manager)?.can.versions === 'exact';
 }
 
-// value: where a way stands: `prefer:`'s order, a manager of exact versions last where nothing pins, rank, key.
+// value: where a way stands: `managers.prefer`'s order, a manager of exact versions last where nothing pins, rank, key.
 function rankOf(
     key: string,
     prefer: readonly string[],
@@ -68,7 +68,7 @@ function rankOf(
 
 // invariant: a manager of exact versions, mise, is the way of an item a file pins a version or a manager to; asked
 // for neither, it brings no version of its own worth its registry's trust on first use (RECONCILED R6), so it ranks
-// after every other way the item names, a script pinned by its sum included, unless `prefer:` orders it: Bun is
+// after every other way the item names, a script pinned by its sum included, unless `managers.prefer` orders it: Bun is
 // installed by its pinned script, and by mise only where a file pins it there.
 function before(policy: Policy): (a: Method, b: Method) => number {
     const pinned = policy.version !== undefined || policy.via !== undefined;
@@ -174,7 +174,8 @@ function chosen(
     if (brought !== undefined) {
         return fell.won(brought, 'the plan installs it first', true);
     }
-    const absent = 'it is not on the machine, and no file names it under `prefer:` or `via:`';
+    const absent =
+        'it is not on the machine, and no file names it under `managers.prefer` or `via:`';
     fell.keep(ordered, () => false, absent);
     throw noManager.of(`${name} on ${system.os}: ${listed(fell.fell)}`);
 }
@@ -198,7 +199,7 @@ function versioned(resolution: Resolution, version: string | undefined): Resolut
           };
 }
 
-// invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `from:` for the machine's
+// invariant: the resolution of one item, pure (ADR-022, RECONCILED 3.3): the ways of its `install:` for the machine's
 // system whose manager runs on it. The manager the item is held by (its record, the globals of a manager that keeps
 // none, or the list of the system's manager that holds it installed by hand) stays its manager while it is one of those
 // ways, whatever the policy says now, so a second copy is never installed: where the policy, its `prefer`, a `deny` or

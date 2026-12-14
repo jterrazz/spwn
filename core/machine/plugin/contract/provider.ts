@@ -53,7 +53,7 @@ export type Exact = {
 };
 
 // value: a manager, first-party and compiled in, one module per manager listed in one registry (ADR-022). It names
-// itself (`key`, the key of `from:`), says how a sentence names it and one of its packages, where it runs, its rank
+// itself (`key`, the key of `install:`), says how a sentence names it and one of its packages, where it runs, its rank
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
 // holds itself, and, for a key that is one of several of one manager, the word that manager is named by (`answers`):

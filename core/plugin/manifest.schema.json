@@ -13,7 +13,7 @@
                     "type": "string",
                     "x-spwn-role": "effect"
                 },
-                "from": {
+                "install": {
                     "additionalProperties": false,
                     "description": "The app named once per manager that can install it.",
                     "properties": {
@@ -63,6 +63,11 @@
                             "additionalProperties": false,
                             "description": "The installer package of macOS that installs it, pinned by its sum, run as root.",
                             "properties": {
+                                "homebrew": {
+                                    "description": "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
+                                    "type": "boolean",
+                                    "x-spwn-role": "effect"
+                                },
                                 "sha256": {
                                     "description": "The SHA-256 sum of the package, 64 lower-case hexadecimal digits: bytes of any other sum are never installed.",
                                     "minLength": 1,
@@ -73,11 +78,6 @@
                                     "description": "The address the package is fetched from: https, with no password and no space.",
                                     "minLength": 1,
                                     "type": "string",
-                                    "x-spwn-role": "effect"
-                                },
-                                "user": {
-                                    "description": "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen, and says that the package then takes Homebrew's newest release, which no sum pins.",
-                                    "type": "boolean",
                                     "x-spwn-role": "effect"
                                 }
                             },
@@ -99,46 +99,56 @@
                                                 "required": ["run"]
                                             }
                                         ]
-                                    },
-                                    {
-                                        "oneOf": [
-                                            {
-                                                "required": ["creates"]
-                                            },
-                                            {
-                                                "required": ["check"]
-                                            }
-                                        ]
                                     }
                                 ],
                                 "description": "A script that installs an app on the system it names, or on every system when it names none.",
                                 "properties": {
-                                    "check": {
-                                        "description": "A command that answers 0 once the script ran.",
-                                        "minLength": 1,
-                                        "type": "string",
-                                        "x-spwn-role": "effect"
-                                    },
-                                    "creates": {
-                                        "description": "The path the script leaves once it ran: absolute or from `~/`, climbing nowhere.",
-                                        "minLength": 1,
-                                        "type": "string",
-                                        "x-spwn-role": "effect"
-                                    },
                                     "family": {
                                         "description": "The family of systems the script is for.",
                                         "enum": ["debian", "linux"],
                                         "type": "string",
                                         "x-spwn-role": "effect"
                                     },
-                                    "needs": {
-                                        "description": "What this script asks of the machine.",
-                                        "items": {
-                                            "enum": ["sudo"],
-                                            "type": "string"
+                                    "installed-if": {
+                                        "additionalProperties": false,
+                                        "allOf": [
+                                            {
+                                                "oneOf": [
+                                                    {
+                                                        "required": ["command"]
+                                                    },
+                                                    {
+                                                        "required": ["path"]
+                                                    },
+                                                    {
+                                                        "required": ["script"]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "description": "How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.",
+                                        "properties": {
+                                            "command": {
+                                                "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            },
+                                            "path": {
+                                                "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            },
+                                            "script": {
+                                                "description": "A script that answers 0 once the app is there; Spwn does not run it before the owner consents.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            }
                                         },
-                                        "type": "array",
-                                        "uniqueItems": true,
+                                        "required": [],
+                                        "type": "object",
                                         "x-spwn-role": "effect"
                                     },
                                     "os": {
@@ -159,6 +169,11 @@
                                         "type": "string",
                                         "x-spwn-role": "effect"
                                     },
+                                    "sudo": {
+                                        "description": "Whether this script runs as an administrator, through the one port of root.",
+                                        "type": "boolean",
+                                        "x-spwn-role": "effect"
+                                    },
                                     "url": {
                                         "description": "The address the script is fetched from, then run.",
                                         "minLength": 1,
@@ -166,7 +181,7 @@
                                         "x-spwn-role": "effect"
                                     }
                                 },
-                                "required": [],
+                                "required": ["installed-if"],
                                 "type": "object",
                                 "x-spwn-rules": ["one-system"]
                             },
@@ -186,41 +201,52 @@
                     "x-spwn-role": "effect",
                     "x-spwn-rules": ["names-a-manager"]
                 },
-                "needs": {
-                    "description": "What installing asks of the machine, whatever the manager.",
-                    "items": {
-                        "enum": ["sudo"],
-                        "type": "string"
-                    },
-                    "type": "array",
-                    "uniqueItems": true,
-                    "x-spwn-role": "effect"
-                },
-                "present": {
+                "installed-if": {
                     "additionalProperties": false,
-                    "description": "How the app is seen when nothing of Spwn installed it.",
+                    "allOf": [
+                        {
+                            "oneOf": [
+                                {
+                                    "required": ["command"]
+                                },
+                                {
+                                    "required": ["path"]
+                                },
+                                {
+                                    "required": ["script"]
+                                }
+                            ]
+                        }
+                    ],
+                    "description": "How Spwn sees that the app is already on the machine when nothing of Spwn installed it.",
                     "properties": {
                         "command": {
-                            "description": "The command the app answers to: one word, with no `/` and no space.",
+                            "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
                             "minLength": 1,
                             "type": "string",
                             "x-spwn-role": "effect"
                         },
-                        "paths": {
-                            "description": "The folders the system already holds the command in: each absolute or from `~/`, climbing nowhere.",
-                            "items": {
-                                "minLength": 1,
-                                "type": "string"
-                            },
-                            "minItems": 1,
-                            "type": "array",
+                        "path": {
+                            "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "script": {
+                            "description": "A script that answers 0 once the app is there; Spwn does not run it before the owner consents.",
+                            "minLength": 1,
+                            "type": "string",
                             "x-spwn-role": "effect"
                         }
                     },
                     "required": [],
                     "type": "object",
-                    "x-spwn-role": "effect",
-                    "x-spwn-rules": ["says-how"]
+                    "x-spwn-role": "effect"
+                },
+                "sudo": {
+                    "description": "Whether installing runs as an administrator, whatever the manager.",
+                    "type": "boolean",
+                    "x-spwn-role": "effect"
                 },
                 "updates": {
                     "description": "Who brings the app up to date.",
@@ -245,10 +271,10 @@
         },
         "manager": {
             "additionalProperties": false,
-            "description": "The manager it brings: plumbing, never on a shelf, whose keys of `from:` the machine answers to once its app is installed.",
+            "description": "The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.",
             "properties": {
                 "keys": {
-                    "description": "The keys of `from:` it answers to.",
+                    "description": "The keys of `install:` it answers to.",
                     "items": {
                         "enum": ["apt", "brew", "cask", "bun", "uv", "mise"],
                         "type": "string"

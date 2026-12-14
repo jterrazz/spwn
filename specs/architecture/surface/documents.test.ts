@@ -27,11 +27,11 @@ describe('documents', () => {
         const page = generatedDocuments()[1]?.text ?? '';
         const [live, gone] = page.split('### The keys that are gone');
 
-        // Then - `from`, `present` and `manager` are keys; `methods` and `installs` are only refusals
-        const keys = ['`from`', '`present`', '`manager`', '`keys`', '`creates`', '`check`'];
+        // Then - `install`, `installed-if`, `sudo` and `manager` are keys; the words ADR-030 retired are only refusals
+        const keys = ['`install`', '`installed-if`', '`sudo`', '`homebrew`', '`manager`', '`keys`'];
         expect(keys.filter((key) => !(live ?? '').includes(`| ${key}`))).toStrictEqual([]);
-        expect(live).not.toMatch(/`(?:methods|installs)`/u);
-        expect(gone).toMatch(/`app\.methods`/u);
-        expect(gone).toMatch(/`app\.installs`/u);
+        expect(live).not.toMatch(/`(?:methods|installs|present|creates|needs)`/u);
+        const retired = ['app.methods', 'app.installs', 'app.from', 'app.present', 'app.needs'];
+        expect(retired.filter((key) => !(gone ?? '').includes(`\`${key}\``))).toStrictEqual([]);
     });
 });

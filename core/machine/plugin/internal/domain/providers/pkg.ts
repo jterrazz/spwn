@@ -63,7 +63,7 @@ const unpinned =
 export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
     const sentence = `install the package ${pkg.url}, of sum sha256:${pkg.sha256}, with macOS's installer for ${plugin}`;
     const why = 'it runs an installer package of macOS, whose writes are its own';
-    if (pkg.user === true) {
+    if (pkg.homebrew === true) {
         return writesUnknown(
             `${sentence}, for the account ${user ?? ''}${unpinned}`,
             ['/bin/sh', '-c', forUser, 'sh', pkg.url, pkg.sha256, user ?? ''],
@@ -79,7 +79,7 @@ export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
 
 // value: macOS's `installer`, which every Mac holds: it installs a package of the address its plugin pins by sum, as
 // root, so always as an admin step; it installs the one package of those bytes, keeps no record of Spwn's, and is
-// never asked what it holds: the plugin says how its app is seen (`present:`).
+// never asked what it holds: the plugin says how its app is seen (`installed-if:`).
 export const pkg: Provider = {
     always: true,
     can: { batch: false, behind: false, root: 'install', versions: 'latest' },

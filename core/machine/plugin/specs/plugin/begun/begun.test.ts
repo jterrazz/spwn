@@ -11,7 +11,7 @@ const context = background();
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
 const rooted =
-    "kind: plugin\nsummary: 'A script run as root.'\napp:\n    needs: [sudo]\n    from:\n        script:\n            - run: install-it\n              creates: ~/.it\n";
+    "kind: plugin\nsummary: 'A script run as root.'\napp:\n    sudo: true\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n";
 
 // value: whether `plugins show` calls a plugin installed on dev.
 async function installed(benched: Bench, plugin: string): Promise<boolean> {

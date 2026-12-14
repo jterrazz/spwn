@@ -3,11 +3,10 @@ summary: 'The shell of a Linux guest''s user, run elevated by the engine: mise''
 requires:
     - '@spwn/docker'
 app:
-    from:
+    install:
         script:
             - family: linux
-              needs:
-                  - sudo
+              sudo: true
               run: |
                   set -eu
                   U=${SUDO_USER:?guest-shell: the user the engine runs it for is not named}
@@ -30,4 +29,4 @@ app:
                   mv -f "$t" /etc/profile.d/spwn-paths.sh
                   id -nG "$U" | tr ' ' '\n' | grep -qx docker || usermod -aG docker "$U"
                   echo "guest-shell: /etc/profile.d/spwn-paths.sh for $U, $U in docker"
-              creates: /etc/profile.d/spwn-paths.sh
+              installed-if: { path: /etc/profile.d/spwn-paths.sh }

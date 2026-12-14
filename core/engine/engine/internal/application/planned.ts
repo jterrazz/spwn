@@ -59,7 +59,7 @@ export function jobsOf(parts: readonly Extension[], open: Opened, gate: Gate): r
 type Planned = NonNullable<Key['plan']>;
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
-// manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
+// manifest of its plugin says `sudo: true`, and neither an extension nor an effect is handed one, so a step that
 // claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
 // port of root. Either refuses its whole plan before anything runs.
 function asUser(steps: readonly Step[]): void {

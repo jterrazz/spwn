@@ -52,7 +52,7 @@ function formulaHolds(name: string, output: string): string {
     return text(one, 'full_name') === name ? text(versions, 'stable') : '';
 }
 
-// value: one of Homebrew's two managers: the key of `from:`, the word Homebrew's options name it by, the folders its
+// value: one of Homebrew's two managers: the key of `install:`, the word Homebrew's options name it by, the folders its
 // steps write, how its answer reads, and its rank.
 type Kind = {
     readonly key: string;

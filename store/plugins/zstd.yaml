@@ -3,7 +3,7 @@ summary: 'zstd, the fast compression every archive of the toolchain uses.'
 provides:
     - zstd
 app:
-    from:
+    install:
         brew: zstd
         apt:
             - zstd

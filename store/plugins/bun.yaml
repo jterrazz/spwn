@@ -4,7 +4,7 @@ internal: true
 provides:
     - bun
 app:
-    from:
+    install:
         script:
             - run: |
                   set -eu
@@ -29,7 +29,7 @@ app:
                   install -m 0755 "$tmp/bun-$target/bun" "$HOME/.bun/bin/bun"
                   ln -sf bun "$HOME/.bun/bin/bunx"
                   "$HOME/.bun/bin/bun" --version
-              creates: ~/.bun/bin/bun
+              installed-if: { path: ~/.bun/bin/bun }
 manager:
     keys:
         - bun

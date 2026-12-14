@@ -4,11 +4,10 @@ requires:
     - '@fleet/dev-apt'
     - '@fleet/pnpm-corepack'
 app:
-    from:
+    install:
         script:
             - family: linux
-              needs:
-                  - sudo
+              sudo: true
               run: |
                   set -eu
                   U=${SUDO_USER:?gate-host-root: the user the engine runs it for is not named}; UID_=${SUDO_UID:?gate-host-root: no uid}; GID_=${SUDO_GID:?gate-host-root: no gid}; G=$(id -gn "$U")
@@ -44,4 +43,4 @@ app:
                   mkdir -p /gates
                   systemctl enable --now fstrim.timer >/dev/null 2>&1
                   echo PROVISIONED-ROOT
-              creates: /usr/local/bin/netns-run
+              installed-if: { path: /usr/local/bin/netns-run }

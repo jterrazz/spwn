@@ -7,7 +7,7 @@ const broken =
     "kind: plugin\nsummary: 'Broken.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: gone.json\n            to: ~/.config/broken/gone.json\n";
 
 // value: a plugin whose app installs by Bun, which no plugin of its Library brings to a Linux machine.
-const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    from:\n        bun: tool\n";
+const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    install:\n        bun: tool\n";
 
 describe('provider', () => {
     afterEach(settled);
@@ -47,7 +47,7 @@ describe('provider', () => {
         // Then - refused for want of a manager, and the unreadable plugin is not named
         expect([exit, refused.includes('@fleet/broken')]).toStrictEqual([2, false]);
         expect(refused).toContain(
-            'plugins.no-manager: @fleet/bunned on linux: bun: it is not on the machine, and no file names it under `prefer:` or `via:`',
+            'plugins.no-manager: @fleet/bunned on linux: bun: it is not on the machine, and no file names it under `managers.prefer` or `via:`',
         );
     });
 });

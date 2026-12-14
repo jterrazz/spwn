@@ -3,7 +3,7 @@ summary: 'Node.js, the JavaScript runtime: by mise, where a file pins its versio
 provides:
     - node
 app:
-    from:
+    install:
         mise: node
         brew: node
         apt: nodejs

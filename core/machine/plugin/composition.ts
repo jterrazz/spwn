@@ -20,11 +20,11 @@ import {
     recordedPlugins,
 } from './internal/application/packs.ts';
 import {
-    denyKey,
     entriesOf,
     managersDocument,
+    managersKey,
     pluginsDocument,
-    preferKey,
+    retiredPolicy,
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
@@ -85,17 +85,33 @@ function namesOf(document: readonly unknown[]): readonly string[] {
 }
 
 // value: a key of the policy over managers, which plans nothing: `plugins` and `packs` read it (`policiesOf`).
-function policyKey(name: string): Key {
+function policyKey(): Key {
     return defineKey({
-        name,
+        name: managersKey,
         plan: async () => await Promise.resolve([]),
         wanted: managersDocument,
     });
 }
 
+// invariant: a key of the policy ADR-030 moved under `managers` is refused whatever it holds, by the words of the key
+// to write instead; nothing of it is read.
+function retiredKey(name: string): Key {
+    const key = defineKey({
+        name,
+        plan: async () => await Promise.resolve([]),
+        wanted: managersDocument,
+    });
+    return new Key(key, {
+        accepts: () =>
+            new Error(
+                `\`${name}\` is no key of a Machinefile now: the policy over managers is written under \`managers:\`, \`managers: { ${name}: [...] }\` (ADR-030)`,
+            ),
+    });
+}
+
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
-// core off the API); and `prefer` and `deny`, the chain's policy over managers both read (ADR-022). A document of
+// core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
 // `plugins` is accepted only once each entry reads as a name or a pin.
 function keysOf(handed: Handed): readonly Key[] {
     const plugins = defineKey({
@@ -116,8 +132,8 @@ function keysOf(handed: Handed): readonly Key[] {
                     raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
                 ),
         }),
-        policyKey(preferKey),
-        policyKey(denyKey),
+        policyKey(),
+        ...retiredPolicy.map(retiredKey),
         keeps(
             defineKey({
                 name: packsKey,

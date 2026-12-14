@@ -5,7 +5,7 @@ import { bench, installing } from '../__setup__/bench.ts';
 
 const context = background();
 
-const app = 'app:\n    from:\n        apt: [plain]\n';
+const app = 'app:\n    install:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
     return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
@@ -21,11 +21,13 @@ function escaped(code: string): string {
 }
 
 function method(lines: string): string {
-    return `app:\n    from:\n        ${lines}\n`;
+    return `app:\n    install:\n        ${lines}\n`;
 }
 
 function fetchedFrom(url: string): string {
-    return method(`script:\n            - url: ${url}\n              creates: ~/.it`);
+    return method(
+        `script:\n            - url: ${url}\n              installed-if: { path: ~/.it }`,
+    );
 }
 
 function outside(to: string): string {
@@ -60,20 +62,26 @@ function fetchedSaid(url: string): string {
     return `its script is fetched from ${url}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`;
 }
 
-function createdAt(creates: string): string {
-    return method(`script:\n            - run: make install\n              creates: ${creates}`);
+function scriptSeenAt(path: string): string {
+    return method(
+        `script:\n            - run: make install\n              installed-if:\n                  path: ${path}`,
+    );
 }
 
 function createdSaid(creates: string): string {
-    return `its script creates ${creates}, which is no path a probe reads alike everywhere: a path it creates is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
+    return `its script is seen at ${creates}, which is no path a probe reads alike everywhere: a path it is seen at is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
 }
 
-function seenIn(path: string, command = 'tool'): string {
-    return `app:\n    present:\n        command: ${command}\n        paths: [${path}]\n    from:\n        apt: [plain]\n`;
+function seenAt(path: string): string {
+    return `app:\n    installed-if:\n        path: ${path}\n    install:\n        apt: [plain]\n`;
+}
+
+function seenBy(command: string): string {
+    return `app:\n    installed-if:\n        command: ${command}\n    install:\n        apt: [plain]\n`;
 }
 
 function seenSaid(path: string): string {
-    return `its app is seen in ${path}, which is no path a probe reads alike everywhere: a folder it is seen in is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
+    return `its app is seen at ${path}, which is no path a probe reads alike everywhere: a path it is seen at is absolute or from \`~/\`, climbs nowhere and holds no control letter`;
 }
 
 // value: a manifest a plugin may not be read with, and the one sentence its refusal says.
@@ -266,7 +274,7 @@ describe('places', () => {
         },
     );
 
-    // invariant: a path a probe reads before the owner's consent, a script's `creates` or a folder of `present.paths`,
+    // invariant: a path a probe reads before the owner's consent, an `installed-if: { path }` of a script or of an app,
     // is absolute or from `~/`, climbs nowhere and holds no control letter: a relative one would be read against the
     // folder the probe runs in, so the guard that a script does not run would never hold, or hold by chance.
     test.each([
@@ -279,12 +287,12 @@ describe('places', () => {
         ['an empty part', '/opt//tool', '"/opt//tool"'],
         ['a control letter', String.raw`"/opt/to\tol"`, String.raw`"/opt/to\tol"`],
     ])(
-        'a script that creates %s is refused as unfit before anything runs',
-        async (_what, creates, said) => {
-            // Given - a script whose `creates` is no path a probe reads alike everywhere
+        'a script seen at %s is refused as unfit before anything runs',
+        async (_what, path, said) => {
+            // Given - a script whose `installed-if: { path }` is no path a probe reads alike everywhere
 
             // When - its plugin is installed on the owner's word
-            const got = await refused(createdAt(creates));
+            const got = await refused(scriptSeenAt(path));
 
             // Then - refused in its sentence; nothing was probed, recorded or run
             expect(got).toStrictEqual(unfit(createdSaid(said)));
@@ -296,12 +304,12 @@ describe('places', () => {
         ['a path from the home that climbs', '~/a/../../b', '"~/a/../../b"'],
         ['a control letter', String.raw`"/opt/\u0007bin"`, String.raw`"/opt/\u0007bin"`],
     ])(
-        'an app seen in a folder that is %s is refused as unfit before anything runs',
+        'an app seen at a path that is %s is refused as unfit before anything runs',
         async (_what, path, said) => {
-            // Given - an app whose `present.paths` names a folder no probe reads alike everywhere
+            // Given - an app whose `installed-if: { path }` names a path no probe reads alike everywhere
 
             // When - its plugin is installed on the owner's word
-            const got = await refused(seenIn(path));
+            const got = await refused(seenAt(path));
 
             // Then - refused in its sentence; nothing was probed, recorded or run
             expect(got).toStrictEqual(unfit(seenSaid(said)));
@@ -309,10 +317,10 @@ describe('places', () => {
     );
 
     test('an app seen by a command that is a path is refused as unfit before anything runs', async () => {
-        // Given - an app whose `present.command` climbs out of its folder
+        // Given - an app whose `installed-if: { command }` is a path
 
         // When - its plugin is installed on the owner's word
-        const got = await refused(seenIn('/opt/tool/bin', '../../../bin/sh'));
+        const got = await refused(seenBy('../../../bin/sh'));
 
         // Then - refused in its sentence; nothing was probed, recorded or run
         expect(got).toStrictEqual(
@@ -327,18 +335,18 @@ describe('places', () => {
     test.each([
         [
             'two for macOS',
-            '{os: macos, run: a, creates: ~/.a}',
-            '{os: macos, run: b, creates: ~/.b}',
+            '{os: macos, run: a, installed-if: { path: ~/.a }}',
+            '{os: macos, run: b, installed-if: { path: ~/.b }}',
         ],
         [
             'one for Debian and one for every Linux',
-            '{family: debian, run: a, creates: ~/.a}',
-            '{family: linux, run: b, creates: ~/.b}',
+            '{family: debian, run: a, installed-if: { path: ~/.a }}',
+            '{family: linux, run: b, installed-if: { path: ~/.b }}',
         ],
         [
             'one for every system beside one for macOS',
-            '{run: a, creates: ~/.a}',
-            '{os: macos, run: b, creates: ~/.b}',
+            '{run: a, installed-if: { path: ~/.a }}',
+            '{os: macos, run: b, installed-if: { path: ~/.b }}',
         ],
     ])(
         'two scripts that meet on one system, %s, are refused as unfit before anything runs',
@@ -363,7 +371,7 @@ describe('places', () => {
         const { dev, root } = bench();
         root.library.set(
             'two',
-            "kind: plugin\nsummary: 'Two.'\napp:\n    from:\n        script:\n            - {os: macos, run: install-mac, creates: ~/.it}\n            - {family: debian, run: install-deb, creates: ~/.it}\n",
+            "kind: plugin\nsummary: 'Two.'\napp:\n    install:\n        script:\n            - {os: macos, run: install-mac, installed-if: { path: ~/.it }}\n            - {family: debian, run: install-deb, installed-if: { path: ~/.it }}\n",
         );
         dev.answer('', 0, '/bin/sh', '-c', 'install-deb');
 

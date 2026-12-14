@@ -3,7 +3,7 @@ summary: 'uv, the Python package and project manager, in the home: the 0.13.13 a
 provides:
     - uv
 app:
-    from:
+    install:
         brew: uv
         script:
             - family: linux
@@ -22,7 +22,7 @@ app:
                   mkdir -p "$HOME/.local/bin"
                   install -m 0755 "$tmp/uv-$target/uv" "$tmp/uv-$target/uvx" "$HOME/.local/bin/"
                   "$HOME/.local/bin/uv" --version
-              creates: ~/.local/bin/uv
+              installed-if: { path: ~/.local/bin/uv }
 manager:
     keys:
         - uv
