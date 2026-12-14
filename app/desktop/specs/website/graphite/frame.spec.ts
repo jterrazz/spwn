@@ -28,18 +28,20 @@ async function frameFailing(page: Opened['page'], errors: readonly string[]): Pr
 
 // value: the last words of the top bar, where the page column starts in the demo's reading order.
 const FRAME_END = '⌘K';
-// invariant: the frame says the demo's words: the built text and the reference's, each cut where the page column starts,
-// invariant: right after the top bar's ⌘K, are equal, whether the page column is built or says "Not built yet". The
-// invariant: `text` decided difference covers the page column alone, since this holds every word before it.
+// value: what the shell draws in the page column while no page lot has registered one.
+const UNBUILT = ' Not built yet';
+
+// invariant: the frame says the demo's words: the built text, its unbuilt page column taken off, starts with the
+// invariant: reference's text cut where the page column starts, right after the top bar's ⌘K, and a page drawn in the
+// invariant: column follows it. The `text` decided difference covers the page column alone, since this holds every
+// invariant: word before it; the page's own words are its lot's measure.
 function wordsFailing(state: State, engine: Engine, width: Width, built: string): string[] {
     const reference = recorded(state, engine, width).text;
-    const cut = (text: string): string => {
-        const end = text.indexOf(FRAME_END);
-        return end === -1 ? text : text.slice(0, end + FRAME_END.length);
-    };
-    const frame = cut(reference);
-    const drawn = cut(built);
-    return drawn === frame ? [] : [`words: reference "${frame}", built "${built}"`];
+    const end = reference.indexOf(FRAME_END);
+    const frame = end === -1 ? reference : reference.slice(0, end + FRAME_END.length);
+    const drawn = built.endsWith(UNBUILT) ? built.slice(0, -UNBUILT.length) : built;
+    const framed = drawn === frame || drawn.startsWith(`${frame} `);
+    return framed ? [] : [`words: reference "${frame}", built "${built}"`];
 }
 
 const CASES = STATES.filter((state) => state.lot === 'shell').flatMap((state) =>
