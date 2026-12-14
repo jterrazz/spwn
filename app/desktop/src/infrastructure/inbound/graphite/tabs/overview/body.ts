@@ -1,0 +1,53 @@
+import type { Tone } from '@spwn/components/graphite';
+
+import type {
+    Call,
+    Extension,
+    Need,
+    Operation,
+    Series,
+} from '../../../../../application/fleet/model.ts';
+import type { StateWord } from '../../../../../application/fleet/rules.ts';
+import type { Seat } from '../../pages/machine/machine.ts';
+
+export type Segment = {
+    readonly colour: string;
+    readonly name: string;
+    readonly size: number;
+    readonly width: number;
+};
+
+// value: what a widget draws: a figure (unmeasured when `figure` is none) with its unit, one line, a spark, a bar and
+// value: a verb; the room of a device on its share bar; or a state said by its dot.
+export type Body =
+    | {
+          readonly act?: { readonly call: Call; readonly label: string };
+          readonly bar?: { readonly warn: boolean; readonly width: number };
+          readonly figure?: string;
+          readonly kind: 'figure';
+          readonly line?: string;
+          readonly spark?: readonly { readonly height: number; readonly high: boolean }[];
+          readonly unit?: string;
+          readonly verdict?: boolean;
+      }
+    | {
+          readonly figure: string;
+          readonly kept?: { readonly size: number; readonly width: number };
+          readonly kind: 'room';
+          readonly segments: readonly Segment[];
+          readonly unit: string;
+      }
+    | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
+
+// value: what the widgets of a place are drawn from: the place and its state, the extensions with their levels, the
+// value: needs, the operations, its usage series as served, and the clock.
+export type Around = {
+    readonly cpu: Series | undefined;
+    readonly extensions: readonly Extension[];
+    readonly memory: Series | undefined;
+    readonly needs: readonly Need[];
+    readonly now: number;
+    readonly operations: readonly Operation[];
+    readonly seat: Seat;
+    readonly state: StateWord;
+};
