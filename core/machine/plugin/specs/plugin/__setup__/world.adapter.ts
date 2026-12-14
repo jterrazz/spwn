@@ -78,13 +78,20 @@ export const miseInstaller = 'https://mise.run';
 // value: the folder of the store's plugins.
 const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
 
+// value: the value at a key of a document of keys, none for anything else.
+function field(value: unknown, key: string): unknown {
+    return typeof value === 'object' && value !== null
+        ? new Map<string, unknown>(Object.entries(value)).get(key)
+        : undefined;
+}
+
 // value: the store's written script of Bun, which fetches the script its maker serves and runs it with its switch that
 // leaves the shell's startup files alone.
 function bunWritten(): string {
-    const parsed = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8')) as {
-        readonly app?: { readonly install?: { readonly script?: readonly { readonly run?: string }[] } };
-    };
-    return parsed.app?.install?.script?.[0]?.run ?? '';
+    const parsed: unknown = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8'));
+    const scripts = field(field(field(parsed, 'app'), 'install'), 'script');
+    const run = field(Array.isArray(scripts) ? scripts.at(0) : undefined, 'run');
+    return typeof run === 'string' ? run : '';
 }
 
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
@@ -96,8 +103,7 @@ const installers = new Map([
     [served(miseInstaller), 'mise'],
 ]);
 
-// value: the program a script puts on the machine, by its served bytes, or Bun, by a written script that fetches the
-// script Bun's maker serves.
+// value: the program a script puts on the machine, by its served bytes or the address of Bun's maker it fetches.
 function installedBy(body: string): string | undefined {
     return installers.get(body) ?? (body.includes(`${bunInstaller} `) ? 'bun' : undefined);
 }
