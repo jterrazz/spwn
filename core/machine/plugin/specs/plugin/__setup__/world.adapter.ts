@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
@@ -6,7 +9,7 @@ import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
-import { miseAnswers, misePlaced, pkgAnswers } from './mise.adapter.ts';
+import { miseAnswers, pkgAnswers } from './mise.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
@@ -59,10 +62,6 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
     ],
 ]);
 
-// value: the words by which the store's `@spwn/bun` writes Bun where the user's PATH finds it, once its pinned archive
-// passed its sum (plan amendment 205): a script that holds them puts Bun on the machine of the world.
-export const bunPlaced = '"$HOME/.bun/bin/bun"';
-
 // value: what an address of the world serves: a script that says which installer it is.
 export function served(address: string): string {
     return `echo the installer served at ${address}\n`;
@@ -71,16 +70,42 @@ export function served(address: string): string {
 // value: the address Homebrew's installer is served at, for a plugin of the proofs that installs it on a Mac.
 export const brewInstaller = 'https://brew.example/install.sh';
 
-// value: the program each installer of the world puts on the machine once it ran, by the script it served.
-const installers = new Map([[served(brewInstaller), 'brew']]);
+// value: the addresses the makers of Bun and of mise serve their install scripts at, as the store's `@spwn/bun` and
+// `@spwn/mise` name them.
+export const bunInstaller = 'https://bun.sh/install';
+export const miseInstaller = 'https://mise.run';
 
-// value: the program a script puts on the machine, by its served bytes or by the words that place Bun.
+// value: the folder of the store's plugins.
+const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
+
+// value: the value at a key of a document of keys, none for anything else.
+function field(value: unknown, key: string): unknown {
+    return typeof value === 'object' && value !== null
+        ? new Map<string, unknown>(Object.entries(value)).get(key)
+        : undefined;
+}
+
+// value: the store's written script of Bun, which fetches the script its maker serves and runs it with its switch that
+// leaves the shell's startup files alone.
+function bunWritten(): string {
+    const parsed: unknown = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8'));
+    const scripts = field(field(field(parsed, 'app'), 'install'), 'script');
+    const run = field(Array.isArray(scripts) ? scripts.at(0) : undefined, 'run');
+    return typeof run === 'string' ? run : '';
+}
+
+// value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
+export const bunPlaced = `/bin/sh -c ${bunWritten()}`;
+
+// value: the program each installer of the world puts on the machine once it ran, by the script it served.
+const installers = new Map([
+    [served(brewInstaller), 'brew'],
+    [served(miseInstaller), 'mise'],
+]);
+
+// value: the program a script puts on the machine, by its served bytes or the address of Bun's maker it fetches.
 function installedBy(body: string): string | undefined {
-    return (
-        installers.get(body) ??
-        (body.includes(bunPlaced) ? 'bun' : undefined) ??
-        (body.includes(misePlaced) ? 'mise' : undefined)
-    );
+    return installers.get(body) ?? (body.includes(`${bunInstaller} `) ? 'bun' : undefined);
 }
 
 // value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
@@ -102,15 +127,15 @@ type Held = {
     readonly listExit: number;
     readonly bare: boolean;
     readonly homeFiles: Home;
-    readonly packages: ReadonlyMap<string, string>;
+    readonly packages: ReadonlySet<string>;
 };
 
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
-// ends well, and the store's pinned archive of Bun puts Bun on the machine.
+// ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'curl' && args.length === 5 && args[3] === '=https') {
-        return { exit: 0, output: served(args[4] ?? '') };
+    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[6] ?? '') };
     }
     if (
         (program === '/bin/sh' || program === '/bin/bash') &&
@@ -229,17 +254,17 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 
 // value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
 // Homebrew hold one package of every name asked, at a version (apt at 1.0 unless `archive` says otherwise), and it
-// holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the store's pinned
-// archive of Bun ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
+// holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the script the
+// maker of Bun serves ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
 // says otherwise. What a step installs is on it after, unless `fails` names its first words. The installer packages
-// its network serves are `packages`, each address with the sum of its bytes. Every command no plan asks answers as a
+// its network serves are `packages`, each by its address. Every command no plan asks answers as a
 // program the machine lacks.
 export class World extends Machine {
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();
     readonly held = new Set<string>();
-    readonly packages = new Map<string, string>();
+    readonly packages = new Set<string>();
     listExit = 0;
     readonly homeFiles: Home = new Map();
     readonly bare: boolean;

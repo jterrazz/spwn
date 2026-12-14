@@ -104,24 +104,20 @@ function asked(held: Set<string>, argv: readonly string[], used: boolean): Ran {
     return { exit: 1, output: '' };
 }
 
-// value: the words by which the store's `@spwn/mise` writes mise where the user's PATH finds it, once its pinned
-// archive passed its sum: a script that holds them puts mise on the machine.
-export const misePlaced = '"$HOME/.local/bin/mise"';
-
-// value: what macOS's `installer` does, run by Spwn's one admin step of an installer package: given the sum its
-// address serves, it installs the package (Homebrew's puts `brew` on the machine); given another, the step refuses
-// before `installer` runs. The packages the machine's network serves, by their address, are given by `served`.
+// value: what macOS's `installer` does, run by Spwn's one admin step of an installer package: it installs what the
+// address serves (Homebrew's puts `brew` on the machine); an address that serves nothing fails the fetch, and the
+// step with it, before `installer` runs. The packages the machine's network serves are given by `served`.
 export function pkgAnswers(
     held: Set<string>,
-    served: ReadonlyMap<string, string>,
+    served: ReadonlySet<string>,
     argv: readonly string[],
 ): Ran | undefined {
-    const [program, flag, body = '', , url = '', sum = ''] = argv;
+    const [program, flag, body = '', , url = ''] = argv;
     if (program !== '/bin/sh' || flag !== '-c' || !body.includes('/usr/sbin/installer -pkg')) {
         return undefined;
     }
-    if (served.get(url) !== sum) {
-        return { exit: 1, output: 'the package fetched is not the one its sum pins\n' };
+    if (!served.has(url)) {
+        return { exit: 22, output: 'curl: (22) The requested URL returned error: 404\n' };
     }
     held.add(`pkg:${url}`);
     if (url.endsWith('/Homebrew.pkg')) {

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
@@ -194,11 +193,6 @@ export function bench(): Bench {
     return { dev, packs, part, root, shelf };
 }
 
-// value: the digest of a fetched body, as a record keeps it.
-export function bodyDigest(body: string): string {
-    return `sha256:${createHash('sha256').update(body).digest('hex')}`;
-}
-
 // value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.
 export function confine(argv: readonly string[]): readonly string[] {
     return ['/usr/bin/sandbox-exec', '-p', 'profile', ...argv];
@@ -274,13 +268,18 @@ export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n
 
 // value: what the address serves, and the script that runs it, on a machine of the proofs.
 export function serve(dev: Machine, body: string): void {
-    dev.answer(body, 0, 'curl', '-fsSL', '--globoff', '--proto', '=https', address).answer(
-        '',
-        0,
-        '/bin/sh',
-        '-c',
+    dev.answer(
         body,
-    );
+        0,
+        'curl',
+        '-fsSL',
+        '--globoff',
+        '--proto',
+        '=https',
+        '--proto-redir',
+        '=https',
+        address,
+    ).answer('', 0, '/bin/sh', '-c', body);
 }
 
 // value: the install of a plugin on dev, on the owner's word typed again.

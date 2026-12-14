@@ -827,7 +827,7 @@
                   - {run: make, creates: /usr/local/bin/tool}
                   - {run: make, check: tool --version}
                   - {run: make, needs: [sudo], installed-if: { path: /a }}
-              pkg: {url: 'https://get.example/tool.pkg', sha256: 'e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b', user: true}
+              pkg: {url: 'https://get.example/tool.pkg', user: true}
   says:
       [
           '7:15: `app.install.script[0]` has no `installed-if`',
@@ -835,7 +835,7 @@
           '8:15: `app.install.script[1]` has no `installed-if`',
           '8:27: `app.install.script[1].check` is no key of a script now: what tells a script ran is said as `installed-if: { script: ... }` (ADR-030)',
           '9:27: `app.install.script[2].needs` is no key of a script now: a script run as an administrator says `sudo: true` (ADR-030)',
-          "10:128: `app.install.pkg.user` is no key of an installer package now: Homebrew's own package says `homebrew: true`: the account it installs for is the plan's (ADR-030)",
+          "10:52: `app.install.pkg.user` is no key of an installer package now: Homebrew's own package says `homebrew: true`: the account it installs for is the plan's (ADR-030)",
       ]
 - does: 'a manager written as text'
   proves: ['manager wrong-type']
@@ -903,12 +903,11 @@
           install: {cask: tool}
       manager: {keys: brew}
   says: ['5:17: `manager.keys` is text, where a list is expected']
-- does: 'an app named to mise, an installer package of macOS pinned by its sum, and a plugin that brings mise'
+- does: 'an app named to mise, an installer package of macOS, and a plugin that brings mise'
   proves:
       - 'app.install.mise accepted'
       - 'app.install.pkg accepted'
       - 'app.install.pkg.url accepted'
-      - 'app.install.pkg.sha256 accepted'
       - 'app.install.pkg.homebrew accepted'
       - 'manager.keys word.mise'
   given: |
@@ -920,7 +919,6 @@
               mise: node
               pkg:
                   url: https://get.example/tool.pkg
-                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
                   homebrew: true
       manager:
           keys: [mise]
@@ -934,7 +932,6 @@
           install:
               pkg:
                   url: https://get.example/tool.pkg
-                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
 - does: 'an installer package whose account is written as text'
   proves: ['app.install.pkg.homebrew wrong-type']
   given: |
@@ -945,9 +942,8 @@
           install:
               pkg:
                   url: https://get.example/tool.pkg
-                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
                   homebrew: admin
-  says: ['9:23: `app.install.pkg.homebrew` is text, where `true` or `false` is expected']
+  says: ['8:23: `app.install.pkg.homebrew` is text, where `true` or `false` is expected']
 - does: 'an installer package that says no presence'
   proves: ['app rule.package-is-seen']
   given: |
@@ -957,7 +953,6 @@
           install:
               pkg:
                   url: https://get.example/tool.pkg
-                  sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b
   says:
       [
           '4:5: its app is installed by an installer package and says no `installed-if`, how it is seen once installed',
@@ -992,44 +987,40 @@
       kind: plugin
       summary: 'A tool.'
       app:
-          install: {pkg: {url: https://get.example/tool.pkg, sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b, signer: me}}
-  says: ['4:130: `app.install.pkg.signer` is no key of an installer package']
+          install: {pkg: {url: https://get.example/tool.pkg, signer: me}}
+  says: ['4:56: `app.install.pkg.signer` is no key of an installer package']
+- does: 'an installer package pinned by a sum, a key the schema does not have'
+  proves: ['app.install.pkg unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {url: https://get.example/tool.pkg, sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b}}
+  says: ['4:56: `app.install.pkg.sha256` is no key of an installer package']
 - does: 'an installer package with no address'
   proves: ['app.install.pkg.url missing']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
-          install: {pkg: {sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b}}
+          install: {pkg: {homebrew: true}}
   says: ['4:20: `app.install.pkg` has no `url`']
-- does: 'an installer package with no sum'
-  proves: ['app.install.pkg.sha256 missing']
+- does: 'an installer package whose address is a list'
+  proves: ['app.install.pkg.url wrong-type']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
-          install: {pkg: {url: https://get.example/tool.pkg}}
-  says: ['4:20: `app.install.pkg` has no `sha256`']
-- does: 'an installer package whose address and sum are lists'
-  proves: ['app.install.pkg.url wrong-type', 'app.install.pkg.sha256 wrong-type']
+          install: {pkg: {url: [a]}}
+  says: ['4:26: `app.install.pkg.url` is a list, where text is expected']
+- does: 'an installer package whose address is empty'
+  proves: ['app.install.pkg.url empty-text']
   given: |
       kind: plugin
       summary: 'A tool.'
       app:
-          install: {pkg: {url: [a], sha256: [b]}}
-  says:
-      [
-          '4:26: `app.install.pkg.url` is a list, where text is expected',
-          '4:39: `app.install.pkg.sha256` is a list, where text is expected',
-      ]
-- does: 'an installer package whose address and sum are empty'
-  proves: ['app.install.pkg.url empty-text', 'app.install.pkg.sha256 empty-text']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          install: {pkg: {url: '', sha256: ''}}
-  says: ['4:26: `app.install.pkg.url` is empty', '4:38: `app.install.pkg.sha256` is empty']
+          install: {pkg: {url: ''}}
+  says: ['4:26: `app.install.pkg.url` is empty']
 - does: 'a summary written as a list'
   proves: ['summary wrong-type']
   given: |

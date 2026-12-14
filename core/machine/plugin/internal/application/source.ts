@@ -10,8 +10,3 @@ function sha256(bytes: string | Uint8Array): string {
 export function source(raw: Uint8Array, files: readonly Uint8Array[]): string {
     return sha256(marshal({ Manifest: sha256(raw), Files: files.map((file) => sha256(file)) }));
 }
-
-// value: the digest of the body a script fetched, the very text that runs.
-export function bodyOf(body: string): string {
-    return sha256(body);
-}

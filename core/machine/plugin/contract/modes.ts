@@ -124,7 +124,7 @@ export const sourceChanged = new Mode({
     code: 'plugins.source-changed',
     repair: "planned by a Machinefile, read the machine's `spwn machinefile plan` and apply it by day with `--seen`, its digest and `--yes`: the word of whoever drives that apply is the consent, and the night never gives it; otherwise run `spwn plugins show` on it to read what it runs now, then the command the refusal names, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`; if its way changed, remove it first",
     type: refused,
-    when: "the plugin's file in the Library, a file it takes from the store, or the body its script fetches, is no longer the one its install ran, and it was not named again, or a Machinefile planned it again and its apply was given no word, as the night never is, so nothing ran",
+    when: "the plugin's file in the Library, or a file it takes from the store, is no longer the one its install ran, and it was not named again, or a Machinefile planned it again and its apply was given no word, as the night never is, so nothing ran",
 });
 
 export const noSuchPackage = new Mode({

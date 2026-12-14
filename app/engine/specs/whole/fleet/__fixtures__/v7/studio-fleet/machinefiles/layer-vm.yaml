@@ -6,7 +6,6 @@ packs:
 plugins:
     # languages: pinned through mise, with pnpm, uv and the developer tools of his plan
     - dev-mise
-    - dev-bun-pinned
     - '@spwn/uv'
     - '@spwn/ast-grep'
     - '@spwn/difftastic'

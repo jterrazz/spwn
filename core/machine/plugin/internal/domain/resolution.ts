@@ -67,9 +67,9 @@ function rankOf(
 }
 
 // invariant: a manager of exact versions, mise, is the way of an item a file pins a version or a manager to; asked
-// for neither, it brings no version of its own worth its registry's trust on first use (RECONCILED R6), so it ranks
-// after every other way the item names, a script pinned by its sum included, unless `managers.prefer` orders it: Bun is
-// installed by its pinned script, and by mise only where a file pins it there.
+// for neither, it brings no version of its own, so it ranks after every other way the item names, a script
+// included, unless `managers.prefer` orders it: Bun is installed by its maker's script, and by mise only where a file
+// pins it there.
 function before(policy: Policy): (a: Method, b: Method) => number {
     const pinned = policy.version !== undefined || policy.via !== undefined;
     return (a, b) => {

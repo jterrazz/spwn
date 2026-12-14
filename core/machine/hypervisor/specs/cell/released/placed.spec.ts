@@ -5,7 +5,7 @@ import { integration } from '../cell.specification.ts';
 
 describe('placed', () => {
     test('a gzipped release is unpacked by the real tar from the file it was fetched to, and its program placed', async () => {
-        // Given - a gzipped release pinned by its sum, fetched to its file in a cell and unpacked by the cell's `tar`
+        // Given - a gzipped release, fetched to its file in a cell and unpacked by the cell's `tar`
         const archive = release('a program\n');
         const result = await integration.call(async ({ cell }) => await placedFrom(cell, archive));
 
@@ -21,7 +21,7 @@ describe('placed', () => {
     });
 
     test('a gzipped release whose program is cut short is unplaced by the real tar, and nothing lands', async () => {
-        // Given - the first half of a gzipped release, pinned by its own sum, so the sum holds and the unpack fails
+        // Given - the first half of a gzipped release, so the unpack fails
         const whole = release('a program\n');
         const cut = whole.slice(0, Math.floor(whole.length / 2));
         const result = await integration.call(async ({ cell }) => await placedFrom(cell, cut));

@@ -146,7 +146,7 @@ const RESTS: readonly (readonly [part: string, does: string])[] = [
     ],
     [
         `Spwn's own copy of ${technology}`,
-        "Placed in Spwn's own folder and held to the sha256 its release publishes: any other copy is refused, never run.",
+        "Placed in Spwn's own folder from its release, and held to the sum taken as it was placed: any other copy is refused, never run.",
     ],
     [fetcher, 'Fetches that release, over https alone.'],
     [unpacker, 'Unpacks it.'],

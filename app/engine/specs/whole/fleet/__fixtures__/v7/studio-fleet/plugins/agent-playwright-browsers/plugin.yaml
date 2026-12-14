@@ -1,5 +1,5 @@
 kind: plugin
-summary: "The browsers the gates of a Linux bench test in, Chromium (with its headless shell) and WebKit, installed by Playwright 1.63.0's own command, the package checked by its sum first, into ~/.cache/ms-playwright, where the gates look."
+summary: "The browsers the gates of a Linux bench test in, Chromium (with its headless shell) and WebKit, installed by Playwright 1.63.0's own command, run through npx, into ~/.cache/ms-playwright, where the gates look."
 requires:
     - dev-mise
     - vm-apt-libs

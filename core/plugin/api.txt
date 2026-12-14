@@ -1,4 +1,4 @@
-api: 13
+api: 14
 
 face core/plugin/plugin.ts
     Effect  core/plugin/plugin.ts
@@ -295,7 +295,6 @@ export type Manager = {
 };
 export type Pkg = {
     readonly url: string;
-    readonly sha256: string;
     readonly homebrew?: boolean;
 };
 export type Script = {
@@ -408,6 +407,6 @@ export declare class Effect {
     });
     sound(): Error | undefined;
 }
-export declare const api = 13;
-    = 13
+export declare const api = 14;
+    = 14
 export declare function said(given: Step): Error | undefined;

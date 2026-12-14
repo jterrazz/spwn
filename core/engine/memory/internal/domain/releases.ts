@@ -146,6 +146,19 @@ function keyed(rows: Rows): void {
     }
 }
 
+// invariant: the step of `unpin` (UNPIN): an install's record no longer says the sum of the body its script ran, so
+// a record that held one is written again without it, every other field as it was, and every other record reads in
+// the new shape as it is.
+function unsummed(rows: Rows): void {
+    for (const row of rows.list('plugins.installs')) {
+        const fields = fieldsOf(row.document);
+        if (fields !== undefined && 'body' in fields) {
+            const { body: _body, ...rest } = fields;
+            rows.put(row.store, row.key, encoder.encode(marshal(rest)));
+        }
+    }
+}
+
 // value: every release of the program, in the order they were given, each named once and stamped once. The first is
 // the switch's, which brings nothing forward, since nothing of the old program is read or kept (decision 029). Until
 // the switch ships, its stamp follows the shape of the memory; once it has shipped, a moved shape is a release appended
@@ -157,6 +170,7 @@ export const releases: readonly Release[] = [
     { release: 'forget-on-delete', stamp: 1_665_863_805, step: created },
     { release: 'bench-nat', stamp: 440_048_404, step: networked },
     { release: 'setup-l1', stamp: 1_300_219_708, step: keyed },
+    { release: 'unpin', stamp: 458_718_312, step: unsummed },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

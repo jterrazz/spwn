@@ -1,3 +1,5 @@
+import { heldIn } from '@spwn/test/copied';
+
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import {
     cloned,
@@ -16,7 +18,7 @@ import {
     valuesOf,
     valuesOfDev,
 } from './__setup__/fleet.ts';
-import { fleetPinned } from './__setup__/targets.ts';
+import { fleetPinned, targets } from './__setup__/targets.ts';
 
 afterAll(async () => {
     await unmade();
@@ -26,14 +28,15 @@ afterAll(async () => {
 // in the home of the guest's user, where a setting's steps run (plan amendment 203 (b)).
 const identityWritten = 'home: git config --file .config/git/spwn-identity user.email ';
 
-// value: the steps of the bench that once fetched their makers' moving installers, each now a script written in its
-// plugin that installs a release pinned by its sha256 (plan amendment 205): Claude Code's, which the fleet declares,
-// and Bun's, mise's and uv's, which the store declares. Sorted, as a plan's order is the brick's.
-const pinnedInstalls: readonly string[] = [
-    'run the install script of @fleet/claude-code',
-    'run the install script of @spwn/bun',
-    'run the install script of @spwn/mise',
-    'run the install script of @spwn/uv',
+// value: the steps of the bench that fetch the script their maker serves, as the install runs: mise's, which the store
+// declares, and Claude Code's, herdr-core's and rtk's, which the fleet declares, each by the address it names. Bun's and
+// uv's are written scripts that fetch their maker's with its switch that leaves the shell's startup files alone, so
+// their steps name no address. Sorted, as a plan's order is the brick's.
+const fetchedInstalls: readonly string[] = [
+    'run the install script of @fleet/claude-code, fetched from https://claude.ai/install.sh',
+    'run the install script of @fleet/herdr-core, fetched from https://releases.herdr.dev/core/install.sh',
+    'run the install script of @fleet/rtk, fetched from https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh',
+    'run the install script of @spwn/mise, fetched from https://mise.run',
 ];
 
 // value: a step of the bench's apply for each brick the composed engine hands a reader of the Library, by the words
@@ -63,9 +66,10 @@ const readOnAMac: readonly string[] = [
 ];
 
 // value: the plugins of the fixture written ahead of studio-fleet's b78c3555, in ADR-030's words since lot KEYS:
-// studio-fleet's v7 tree holds them so, and once the fixture is synced to it this list is empty.
+// studio-fleet's v7 tree holds them so, Claude Code, herdr-core and rtk by the scripts their makers serve, at the
+// addresses its main names. The Bun that commit wrote by hand is left out, as main dropped it, and its pack names it
+// no more.
 const aheadOfFleet = [
-    'bun-pinned',
     'claude-code',
     'dev-apt',
     'gate-host-root',
@@ -92,9 +96,9 @@ describe('fleet', () => {
         // Then - it is that commit, and differs in nothing
         expect(copied).toStrictEqual({
             commit: 'b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da',
-            differences: aheadOfFleet.map(
+            differences: ['packs/toolchain', ...aheadOfFleet.map((one) => `plugins/${one}`)].map(
                 (one) =>
-                    `plugins/${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
+                    `${one}.yaml differs from its file at b78c3555d8dfd3a65165bfb829ed5b3f4b9d73da`,
             ),
             left: [
                 '.gitignore',
@@ -102,25 +106,31 @@ describe('fleet', () => {
                 'machinefiles/README.md',
                 'packs/README.md',
                 'plugins/README.md',
+                'plugins/bun-pinned.yaml',
             ],
         });
     });
 
     // invariant: the fleet target is studio-fleet's main at the repo design v7 as it is, byte for byte, every file of it
-    // held to the commit recorded beside it (lot KEYS).
-    test('the fleet target is studio-fleet at the v7 commit it records, whole', () => {
+    // held to the commit recorded beside it (lot KEYS); and no file of it writes a sum beside a download, by the key
+    // `sha256` or by a script's own `want=` (DECISIONS of 2026-12-14).
+    test('the fleet target is studio-fleet at the v7 commit it records, whole, and writes no sum beside a download', () => {
         // Given - the target of the fleet, and the commit's object and tree listing recorded beside it
         const held = fleetPinned;
 
-        // When - the target is held to the commit it records
+        // When - the target is held to the commit it records, and its files read for a written sum
         const copied = held();
+        const summed = [...heldIn(targets.fleet.folder)]
+            .filter(([, bytes]) => /sha256|\bwant=|[0-9a-f]{64}/u.test(bytes.toString('utf8')))
+            .map(([path]) => path);
 
-        // Then - it is that commit, whole, and differs in nothing
+        // Then - it is that commit, whole, differs in nothing, and no file of it holds a sum
         expect(copied).toStrictEqual({
-            commit: 'b418ecb433afa26d4a6112890db5228357487f72',
+            commit: '279fb41b7ca4d8c5f57cd22c5f8ac0e7df01fa21',
             differences: [],
             left: [],
         });
+        expect(summed).toStrictEqual([]);
     });
 
     // invariant: the fleet's Linux bench is made through the real program, as the owner makes it on a real day (MF day
@@ -174,12 +184,12 @@ describe('fleet', () => {
             valuesOf(place),
         ]).toStrictEqual([true, true, true, true, true, ['dev@<made>.json']]);
         expect(readBy(applied.stdout, readByEveryBrick)).toStrictEqual(readByEveryBrick);
-        expect([
+        expect(
             doesOf(planned.stdout)
-                .filter((one) => pinnedInstalls.includes(one))
+                .filter((one) => one.includes(', fetched from '))
+                .map((one) => one.slice(0, one.indexOf(' as the install runs')))
                 .toSorted(),
-            doesOf(planned.stdout).filter((one) => one.includes(', fetched from ')),
-        ]).toStrictEqual([[...pinnedInstalls], []]);
+        ).toStrictEqual([...fetchedInstalls]);
         expect([outcome(listed), followedBy(listed.stdout)]).toStrictEqual([
             [0, ''],
             [{ file: '@fleet/linux-dev', matches: true }],
@@ -210,7 +220,7 @@ describe('fleet', () => {
             names.includes('@fleet/guest-shell'),
             names.length,
             ended,
-        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 23, 0]);
+        ]).toStrictEqual([[0, ''], names.map((name) => [name, 0, '']), true, 22, 0]);
     }, 120_000);
 
     // invariant: the fleet's macOS build machine plans through the real program on a fresh Mac (plan amendment 201): its
@@ -245,6 +255,12 @@ describe('fleet', () => {
             ended,
         ]).toStrictEqual([[true, true], [0, ''], [0, ''], [0, ''], false, [], 0]);
         expect(readBy(planned.stdout, readOnAMac)).toStrictEqual(readOnAMac);
+        expect(
+            doesOf(planned.stdout)
+                .filter((one) => one.includes('@fleet/') && one.includes(', fetched from '))
+                .map((one) => one.slice(0, one.indexOf(' as the install runs')))
+                .toSorted(),
+        ).toStrictEqual(fetchedInstalls.filter((one) => /@fleet\/(?:claude-code|rtk),/u.test(one)));
     }, 120_000);
 
     // invariant: a setting a plugin of the store declares as data alone, with no effect, is found by the composed

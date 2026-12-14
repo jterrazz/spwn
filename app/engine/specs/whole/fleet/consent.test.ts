@@ -24,9 +24,13 @@ afterAll(async () => {
 const changedStep =
     /^install \S+ \(1\.0\) with apt for @fleet\/dev-apt; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
-// value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install.
+// value: the address the fleet's plugin `@fleet/rtk` fetches its maker's script from.
+const rtkServed = 'https://raw.githubusercontent.com/rtk-ai/rtk/develop/install.sh';
+
+// value: a step of the fleet's plugin `@fleet/rtk` as a plan shows it once its file changed since its install: the
+// script fetched from its address, of the plugin at its sum, then the mark and the plugin's sum now.
 const changedRtk =
-    /^run the install script of @fleet\/rtk; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
+    /^run the install script of @fleet\/rtk, fetched from \S+ as the install runs, of the plugin sha256:[0-9a-f]{64}; changed since its install, its sum now sha256:[0-9a-f]{64}$/u;
 
 // value: a machine's plan of the file it follows, then its apply on a person's word by the digest that plan answered.
 function appliedOn(place: Place, machine: string): readonly [Said, Said] {
@@ -115,8 +119,8 @@ describe('consent', () => {
     }, 240_000);
 
     // invariant: the night never gives the word, whatever the call that beats it carries: after `sources update` changed
-    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them, and the
-    // plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
+    // a plugin of the fleet whose steps ask no rights, a beat asked with `--yes` at the hour runs none of them and
+    // fetches none of its scripts, since it reaches no address for a plan it will not run, and the plugin stays marked in the plan, its record as it was (DECISIONS of 2026-12-10, FLEET-CONSENT; the Fable read of
     // 2026-12-11, finding 1).
     test("a beat asked with --yes at the night's hour, after a plugin of the fleet changed in the owner's clone, runs none of its steps: the plan still shows it marked", async () => {
         // Given - an Ubuntu following @fleet/linux-dev at this UTC hour, its night seen an hour ahead, then rtk changed
@@ -155,7 +159,7 @@ describe('consent', () => {
         await again.stdin.end();
         const ended = await endedWithin(again);
 
-        // Then - the beat ran nothing of rtk's script on the machine, and the plan still holds its steps, marked
+        // Then - the beat neither fetched nor ran rtk's script, and the plan still holds it, marked
         expect([
             [shut, closed, ended],
             made,
@@ -176,7 +180,7 @@ describe('consent', () => {
             [0, ''],
         ]);
         expect([
-            ran.filter((line) => line.includes('aarch64-unknown-linux-musl')),
+            ran.filter((line) => line.includes(rtkServed)),
             planned.length > 0,
             planned.every((one) => changedRtk.test(one)),
         ]).toStrictEqual([[], true, true]);

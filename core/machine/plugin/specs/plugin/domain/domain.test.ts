@@ -202,12 +202,12 @@ describe('domain', () => {
                 },
             ],
             [
-                '@fleet/bun-pinned',
+                '@fleet/bun-own',
                 {
                     app: { 'installed-if': { command: 'bun' } },
                     internal: false,
                     manager: { keys: ['bun'] },
-                    summary: 'pinned',
+                    summary: 'own',
                 },
             ],
         ]);
@@ -222,7 +222,7 @@ describe('domain', () => {
         const brought = brings(byBun, ubuntu, plugins);
 
         // Then - the source's plugin, first by name, brings it
-        expect(brought).toStrictEqual(['@fleet/bun-pinned']);
+        expect(brought).toStrictEqual(['@fleet/bun-own']);
     });
 
     test('testAnInstallRecordsOnlyWhatTheMachineDidNotHold: git, which the image of Ubuntu holds, is the owner, and the install added only tool', async () => {

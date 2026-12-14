@@ -45,23 +45,23 @@ function served(address: string): string {
         : `echo the installer served at ${address}\n`;
 }
 
-// value: the program each installer puts on the guest once it ran, by the address that served it.
-const installers = new Map([[served('https://brew.sh/install.sh'), 'brew']]);
-
-// value: the program a script written in its plugin puts on the guest, by the words that place it where the user's
-// PATH finds it once its pinned archive passed its sum: the store's Bun and mise, and the fleet's Claude Code (plan
-// amendment 205).
-const pinnedPlaces = new Map([
-    ['"$HOME/.bun/bin/bun"', 'bun'],
-    ['"$HOME/.local/bin/mise"', 'mise'],
-    ['"$HOME/.local/bin/claude"', 'claude'],
+// value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, the
+// script mise's maker serves, which the store names, and Claude Code's, which the fleet names.
+const installers = new Map([
+    [served('https://brew.sh/install.sh'), 'brew'],
+    [served('https://mise.run'), 'mise'],
+    [served('https://claude.ai/install.sh'), 'claude'],
 ]);
 
-// value: the program a script puts on the guest, by its served bytes or by the words that place it.
+// value: the program each written script puts on the guest once it ran, by the address of its maker's script it
+// fetches: Bun's, which the store writes so its maker's script edits no startup file of the shell.
+const written = new Map([['https://bun.sh/install', 'bun']]);
+
+// value: the program a script puts on the guest, by its served bytes, or by the address a written script fetches.
 function installedBy(body: string): string | undefined {
     return (
         installers.get(body) ??
-        [...pinnedPlaces].find(([words]) => body.includes(words))?.[1]
+        [...written].find(([address]) => body.includes(`${address} `))?.[1]
     );
 }
 
@@ -268,8 +268,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 5 && args[3] === '=https') {
-        return { exit: 0, output: served(args[4] ?? '') };
+    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[6] ?? '') };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {

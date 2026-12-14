@@ -15,10 +15,7 @@ describe('seen', () => {
     // anything runs, by a sentence that names `command` and `path`: an installer package would be installed again by
     // every plan, and an app seen by nothing else said absent.
     test.each([
-        [
-            'installed by an installer package',
-            `pkg: { url: 'https://get.example/app.pkg', sha256: '${'a'.repeat(64)}' }`,
-        ],
+        ['installed by an installer package', "pkg: { url: 'https://get.example/app.pkg' }"],
         ['installed by apt', 'apt: [plain]'],
     ])(
         'an app %s and seen by a script is refused as unfit before anything runs',
