@@ -68,12 +68,37 @@ function Switch({
     );
 }
 
-function Page(): ReactElement {
-    const { fleet, shell } = useFleet();
-    const announce = useAnnounce();
-    const app = shell?.app ?? 'Spwn';
-    const switches = useSwitches(shell, announce);
+function Permissions({ app }: { readonly app: string }): null | ReactElement {
+    const { fleet } = useFleet();
     const permissions = useRead(fleet.permissions);
+    if (permissions.kind !== 'read') {
+        return null;
+    }
+    return (
+        <Section title="macOS permissions">
+            {permissions.value.map((permission) => {
+                const seen = seenOf(permission);
+                return (
+                    <div className="setrow" key={permission.name}>
+                        <div className="tx">
+                            <b>{permission.name}</b>
+                            <span>{named(permission.reason, app)}</span>
+                        </div>
+                        <span className="st">
+                            <Dot tone={seen.tone} />
+                            {seen.word}
+                        </span>
+                    </div>
+                );
+            })}
+        </Section>
+    );
+}
+
+// invariant: the version is the engine's own, with its own word; whether it is up to date is no read of the engine, so
+// invariant: the row never claims it.
+function Version({ app }: { readonly app: string }): ReactElement {
+    const { fleet } = useFleet();
     const engine = useRead(fleet.engine);
     const line = engine.kind === 'read' ? engine.value : undefined;
     const version = line?.state === 'running' ? line.version : undefined;
@@ -81,6 +106,24 @@ function Page(): ReactElement {
         line === undefined
             ? undefined
             : engineName(line, 0).replace(version === undefined ? '' : ` · ${version}`, '');
+    return (
+        <Section title="Version">
+            <div className="setrow">
+                <div className="tx">
+                    <b>{app}</b>
+                    {word === undefined ? null : <span>{word}</span>}
+                </div>
+                {version === undefined ? null : <span className="mono t2">{version}</span>}
+            </div>
+        </Section>
+    );
+}
+
+function Page(): ReactElement {
+    const { shell } = useFleet();
+    const announce = useAnnounce();
+    const app = shell?.app ?? 'Spwn';
+    const switches = useSwitches(shell, announce);
     return (
         <>
             <style>{sheet}</style>
@@ -100,38 +143,15 @@ function Page(): ReactElement {
                 ))}
                 <div className="setrow">
                     <span className="t2">
-                        {named('Spwn asks before every action and never changes a setting by itself.', app)}
+                        {named(
+                            'Spwn asks before every action and never changes a setting by itself.',
+                            app,
+                        )}
                     </span>
                 </div>
             </Section>
-            {permissions.kind === 'read' ? (
-                <Section title="macOS permissions">
-                    {permissions.value.map((permission) => {
-                        const seen = seenOf(permission);
-                        return (
-                            <div className="setrow" key={permission.name}>
-                                <div className="tx">
-                                    <b>{permission.name}</b>
-                                    <span>{named(permission.reason, app)}</span>
-                                </div>
-                                <span className="st">
-                                    <Dot tone={seen.tone} />
-                                    {seen.word}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </Section>
-            ) : null}
-            <Section title="Version">
-                <div className="setrow">
-                    <div className="tx">
-                        <b>{app}</b>
-                        {word === undefined ? null : <span>{word}</span>}
-                    </div>
-                    {version === undefined ? null : <span className="mono t2">{version}</span>}
-                </div>
-            </Section>
+            <Permissions app={app} />
+            <Version app={app} />
         </>
     );
 }

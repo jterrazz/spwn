@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
-import { NB } from '../../../../../../application/fleet/said.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { NB } from '../../../../../../application/fleet/said.ts';
 import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';

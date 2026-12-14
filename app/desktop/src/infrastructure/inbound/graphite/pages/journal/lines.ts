@@ -60,15 +60,11 @@ export function grouped(entries: readonly JournalEntry[], now: number): readonly
 // invariant: a filter of the address keeps a line when it names its machine, its rule, its result (retried, or done
 // invariant: when it was not) and, for the night, when the line is of it; an absent or empty filter keeps all.
 export function matching(query: Query): (line: JournalEntry) => boolean {
-    const [machine, rule, result, night] = [
-        query.machine,
-        query.rule,
-        query.result,
-        query.night,
-    ];
+    const [machine, rule, result, night] = [query.machine, query.rule, query.result, query.night];
     return (line) =>
         (machine === undefined || line.where === machine) &&
         (rule === undefined || line.rule === Number(rule)) &&
-        (result === undefined || (result === 'retried' ? line.result === 'retried' : line.result === undefined)) &&
+        (result === undefined ||
+            (result === 'retried' ? line.result === 'retried' : line.result === undefined)) &&
         (night === undefined || line.night);
 }

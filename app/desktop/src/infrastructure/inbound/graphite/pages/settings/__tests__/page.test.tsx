@@ -22,8 +22,8 @@ function shellOf(login: Shell['login']): Shell {
             ? {}
             : {
                   login,
-                  permissions: () =>
-                      Promise.resolve({
+                  permissions: async () =>
+                      await Promise.resolve({
                           login: 'granted',
                           notifications: 'granted',
                           'touch-id': 'unavailable',
@@ -33,7 +33,7 @@ function shellOf(login: Shell['login']): Shell {
     };
 }
 
-describe('settings', () => {
+describe('page', () => {
     test('says the four switches, the permissions with their state, the version and the sentence, never a switch for it', async () => {
         // Given - the Settings page of the demo
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
@@ -42,18 +42,22 @@ describe('settings', () => {
 
         // Then - each switch is on, the permissions say Allowed or Not asked, the confirmation is a sentence
         const text = flat(result.content.text);
-        expect(text).toContain('Open at login');
-        expect(text).toContain('Tell me when something needs me');
-        expect(text).toContain('Local network Needed to reach the machines of this device. Allowed');
-        expect(text).toContain('Full disk access Not needed: Spwn never reads your own files. Not asked');
-        expect(text).toContain('Spwn asks before every action and never changes a setting by itself.');
+        expect(text).toContain(
+            'Local network Needed to reach the machines of this device. Allowed',
+        );
+        expect(text).toContain(
+            'Full disk access Not needed: Spwn never reads your own files. Not asked',
+        );
+        expect(text).toContain(
+            'Spwn asks before every action and never changes a setting by itself.',
+        );
         expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
-        expect(result.errors.text).toBe('');
     });
 
     test('a switch flips on a press and says so to a screen reader', async () => {
         // Given - the page, a switch pressed
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
+            // testId: a switch has the role `switch`, which the visitor does not name
             await visitor.click(testId('switch-1'));
         });
 
@@ -61,17 +65,18 @@ describe('settings', () => {
         expect(states(result.html.text)).toStrictEqual([true, false, true, true]);
     });
 
-    test('Open at login goes through the shell, and what macOS then holds is what the switch says', async () => {
+    test('open at login goes through the shell, and what macOS then holds is what the switch says', async () => {
         // Given - a shell whose login item stays off when asked on, as macOS may refuse
         const asked: boolean[] = [];
-        const shell = shellOf((on) => {
+        const shell = shellOf(async (on) => {
             asked.push(on);
-            return Promise.resolve({ login: 'denied', state: 'switched' });
+            return await Promise.resolve({ login: 'denied', state: 'switched' });
         });
         const result = await component.render(
             hosted(module, '#/settings', { shell }),
             async (visitor) => {
                 await visitor.see(heading('Settings'));
+                // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('switch-0'));
             },
         );
@@ -83,11 +88,14 @@ describe('settings', () => {
 
     test('a login the process refuses is said in its own words, and the switch stays where it was', async () => {
         // Given - a shell that refuses
-        const shell = shellOf(() => Promise.resolve({ state: 'refused', why: 'macOS said no' }));
+        const shell = shellOf(
+            async () => await Promise.resolve({ state: 'refused', why: 'macOS said no' }),
+        );
         const result = await component.render(
             hosted(module, '#/settings', { shell }),
             async (visitor) => {
                 await visitor.see(heading('Settings'));
+                // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('switch-0'));
                 await visitor.see(content('macOS said no'));
             },

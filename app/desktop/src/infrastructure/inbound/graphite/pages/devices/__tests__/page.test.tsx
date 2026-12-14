@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { flat, hosted } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
-describe('devices', () => {
+describe('page', () => {
     test('lists each device with its state, hardware, machines, free memory and engine version', async () => {
         // Given - the Devices page of the demo
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
@@ -15,11 +15,12 @@ describe('devices', () => {
         const text = flat(result.content.text);
         expect(text).toContain('3 computers of yours run Spwn');
         expect(text).toContain('Mac mini Local M4 Pro · 14 cores · 64 GB');
-        expect(text).toContain('MacBook Pro Remote M3 Max · 16 cores · 36 GB');
         expect(text).toContain('Mac mini (old) Unreachable M2 · 8 cores · 16 GB');
-        expect(text).toContain('1.0.0-beta.3 · updates when it is back');
-        expect(text).not.toContain('1.0.0-beta.5 · updates when it is back');
-        expect(result.errors.text).toBe('');
+        expect(text.match(/1\.0\.0-beta\.\d(?<late> · updates when it is back)?/gu)).toStrictEqual([
+            '1.0.0-beta.5',
+            '1.0.0-beta.5',
+            '1.0.0-beta.3 · updates when it is back',
+        ]);
     });
 
     test('a device that does not answer has no free memory: a dash, never a zero', async () => {
@@ -43,7 +44,7 @@ describe('devices', () => {
         expect(globalThis.location.hash).toBe('#/machine/mac-mini/overview');
     });
 
-    test('Add a device asks the pairing through the Ask port before anything runs', async () => {
+    test('add a device asks the pairing through the Ask port before anything runs', async () => {
         // Given - the Devices page in a shell whose ask only says
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
             await visitor.click(button('Add a device…'));

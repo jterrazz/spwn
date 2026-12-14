@@ -1,5 +1,5 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call, Device, Operation } from '../../../../../application/fleet/model.ts';
@@ -7,12 +7,12 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { useAsk } from '../../shell/ask.tsx';
 import { useFleet, useRead } from '../../shell/fleeted.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 
 import sheet from './devices.css?inline';
-import { useAsk } from '../../shell/ask.tsx';
 
 const NONE = <span className="none">—</span>;
 
@@ -32,6 +32,46 @@ function hardwareOf(device: Device): string | undefined {
     return parts.length === 0 ? undefined : parts.join(' · ');
 }
 
+function Reach({ device }: { readonly device: Device }): ReactElement {
+    const reach = servedOf(device.reach);
+    if (reach === undefined) {
+        return NONE;
+    }
+    return (
+        <span className="st">
+            <Dot tone={reach === 'ok' ? 'ok' : 'off'} />
+            {reach === 'ok' ? (device.local ? 'Local' : 'Remote') : 'Unreachable'}
+        </span>
+    );
+}
+
+function Version({
+    current,
+    device,
+}: {
+    readonly current: string | undefined;
+    readonly device: Device;
+}): ReactElement {
+    const version = servedOf(device.version);
+    if (version === undefined) {
+        return NONE;
+    }
+    return (
+        <>
+            {version}
+            {current !== undefined && version !== current ? (
+                <span className="t3">{' · updates when it is back'}</span>
+            ) : null}
+        </>
+    );
+}
+
+// invariant: the memory of a device that does not answer is unmeasured, never the last value it answered.
+function freeOf(device: Device, operations: readonly Operation[]): ReactNode {
+    const free = servedOf(device.reach) === 'ok' ? freeMemory(device, operations) : undefined;
+    return free === undefined ? NONE : gb(free);
+}
+
 function Row({
     current,
     device,
@@ -42,10 +82,7 @@ function Row({
     readonly operations: readonly Operation[];
 }): ReactElement {
     const { open } = useNavigation();
-    const reach = servedOf(device.reach);
-    const hardware = hardwareOf(device);
     const machines = servedOf(device.machines);
-    const free = reach === 'ok' ? freeMemory(device, operations) : undefined;
     const version = servedOf(device.version);
     const old = version !== undefined && current !== undefined && version !== current;
     return (
@@ -62,55 +99,89 @@ function Row({
                 </button>
             </td>
             <td className="stc">
-                {reach === undefined ? (
-                    NONE
-                ) : (
-                    <span className="st">
-                        <Dot tone={reach === 'ok' ? 'ok' : 'off'} />
-                        {reach === 'ok' ? (device.local ? 'Local' : 'Remote') : 'Unreachable'}
-                    </span>
-                )}
+                <Reach device={device} />
             </td>
-            <td className="t2">{hardware ?? NONE}</td>
+            <td className="t2">{hardwareOf(device) ?? NONE}</td>
             <td className="num">{machines === undefined ? NONE : machines.length}</td>
-            <td className="num">{free === undefined ? NONE : gb(free)}</td>
+            <td className="num">{freeOf(device, operations)}</td>
             <td className={old ? 'mono' : 'mono t2'}>
-                {version === undefined ? (
-                    NONE
-                ) : (
-                    <>
-                        {version}
-                        {old ? <span className="t3">{' · updates when it is back'}</span> : null}
-                    </>
-                )}
+                <Version current={current} device={device} />
             </td>
         </tr>
     );
 }
 
-function Page(): ReactElement {
+function Table({
+    current,
+    devices,
+    operations,
+}: {
+    readonly current: string | undefined;
+    readonly devices: readonly Device[];
+    readonly operations: readonly Operation[];
+}): ReactElement {
+    return (
+        <Section
+            description="A device runs machines; its own page shows them, and its ⋯ menu unlinks it."
+            title="Your devices"
+        >
+            <div className="tscroll">
+                <table className="tbl dev">
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>State</th>
+                            <th>Hardware</th>
+                            <th className="n1 r">Machines</th>
+                            <th className="n1 r">Memory free</th>
+                            <th>Spwn</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {devices.map((device) => (
+                            <Row
+                                current={current}
+                                device={device}
+                                key={device.id}
+                                operations={operations}
+                            />
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </Section>
+    );
+}
+
+// invariant: nothing is paired unconfirmed: the pairing is asked through the Ask port, and only an answer runs it.
+function useAdd(devices: readonly Device[], operations: readonly Operation[]): () => void {
     const { clock, fleet } = useFleet();
     const announce = useAnnounce();
     const ask = useAsk();
+    return () => {
+        const act = actOf(PAIR, { devices, library: [], now: clock(), operations }, fleet.built);
+        void (async (): Promise<void> => {
+            const answer = await ask(act);
+            if (answer !== undefined) {
+                const ran = await fleet.run(PAIR, answer);
+                announce(ran.said);
+            }
+        })();
+    };
+}
+
+function Page(): ReactElement {
+    const { fleet } = useFleet();
     const devices = useRead(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
     const listed = devices.kind === 'read' ? devices.value : [];
     const running = operations.kind === 'read' ? operations.value : [];
     const current =
-        engine.kind === 'read' && engine.value.state === 'running' ? engine.value.version : undefined;
-    const add = (): void => {
-        const act = actOf(
-            PAIR,
-            { devices: listed, library: [], now: clock(), operations: running },
-            fleet.built,
-        );
-        void ask(act).then(async (answer) => {
-            if (answer !== undefined) {
-                announce((await fleet.run(PAIR, answer)).said);
-            }
-        });
-    };
+        engine.kind === 'read' && engine.value.state === 'running'
+            ? engine.value.version
+            : undefined;
+    const add = useAdd(listed, running);
     return (
         <>
             <style>{sheet}</style>
@@ -128,35 +199,7 @@ function Page(): ReactElement {
                 title="Devices"
             />
             {devices.kind === 'read' ? (
-                <Section
-                    description="A device runs machines; its own page shows them, and its ⋯ menu unlinks it."
-                    title="Your devices"
-                >
-                    <div className="tscroll">
-                        <table className="tbl dev">
-                            <thead>
-                                <tr>
-                                    <th>Device</th>
-                                    <th>State</th>
-                                    <th>Hardware</th>
-                                    <th className="n1 r">Machines</th>
-                                    <th className="n1 r">Memory free</th>
-                                    <th>Spwn</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {listed.map((device) => (
-                                    <Row
-                                        current={current}
-                                        device={device}
-                                        key={device.id}
-                                        operations={running}
-                                    />
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </Section>
+                <Table current={current} devices={listed} operations={running} />
             ) : null}
         </>
     );

@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { module } from '../page.tsx';
 import { flat, hosted } from './hosted.tsx';
 
-describe('journal', () => {
+describe('page', () => {
     test('says the last action, then the lines in their three groups with the machine a link', async () => {
         // Given - the Journal of the demo
         const result = await component.render(hosted(module, '#/journal'), async (visitor) => {
@@ -14,9 +14,7 @@ describe('journal', () => {
         // Then - the head says how long ago, the groups come in order, a line says who did what and how long
         const text = flat(result.content.text);
         expect(text).toContain('Last action 6 min ago');
-        expect(text).toMatch(
-            /Since last night[\s\S]*Last night[\s\S]*Earlier[\s\S]*Restarted/u,
-        );
+        expect(text).toMatch(/Since last night[\s\S]*Last night[\s\S]*Earlier[\s\S]*Restarted/u);
         expect(text).toContain('6 min ago You Opened a terminal · development-linux 0.9 s');
         expect(result.html.text).toContain('title="09:54"');
         expect(result.errors.text).toBe('');

@@ -31,29 +31,33 @@ export function useSwitches(shell: Shell | undefined, say: (said: string) => voi
             return;
         }
         let live = true;
-        void shell.permissions().then((granted) => {
+        const read = shell.permissions;
+        void (async (): Promise<void> => {
+            const granted = await read();
             if (live && granted !== undefined) {
                 set(0, granted.login === 'granted');
             }
-        });
+        })();
         return () => {
             live = false;
         };
     }, [shell, set]);
     const flip = useCallback(
         (at: number): void => {
-            const next = !on[at];
-            if (at !== 0 || shell?.login === undefined) {
+            const next = on[at] !== true;
+            const login = shell?.login;
+            if (at !== 0 || login === undefined) {
                 set(at, next);
                 return;
             }
-            void shell.login(next).then((switched) => {
+            void (async (): Promise<void> => {
+                const switched = await login(next);
                 if (switched.state === 'refused') {
                     say(switched.why);
                 } else {
                     set(0, switched.login === 'granted');
                 }
-            });
+            })();
         },
         [on, say, set, shell],
     );

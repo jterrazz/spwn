@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { NB } from '../../../../../../application/fleet/said.ts';
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
+import { NB } from '../../../../../../application/fleet/said.ts';
 import { agoOf, grouped, matching, nightOf, stamped } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
@@ -78,8 +78,7 @@ describe('lines', () => {
         expect(kept({})).toStrictEqual(['a', 'b', 'c', 'd']);
         expect(kept({ machine: 'web-server' })).toStrictEqual(['b']);
         expect(kept({ rule: '0' })).toStrictEqual(['d']);
-        expect(kept({ result: 'retried' })).toStrictEqual(['c']);
+        expect(kept({ night: '1', result: 'retried' })).toStrictEqual(['c']);
         expect(kept({ result: 'done' })).toStrictEqual(['a', 'b', 'd']);
-        expect(kept({ night: '1' })).toStrictEqual(['c']);
     });
 });

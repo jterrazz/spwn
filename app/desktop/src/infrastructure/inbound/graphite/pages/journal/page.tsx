@@ -2,14 +2,14 @@ import { Button, Chip, Dot, PageHead } from '@spwn/components/graphite';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
-import type { JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
+import type { Device, JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { dur } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
-import { useRead, useFleet } from '../../shell/fleeted.tsx';
+import { useFleet, useRead } from '../../shell/fleeted.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { agoOf, grouped, matching, stamped } from './lines.ts';
@@ -17,6 +17,13 @@ import { agoOf, grouped, matching, stamped } from './lines.ts';
 import sheet from './journal.css?inline';
 
 const KEYS = ['machine', 'rule', 'result', 'night'] as const;
+
+const DOCS = 'The docs open in your browser';
+
+const RESULTS: readonly Option[] = [
+    ['done', 'Done'],
+    ['retried', 'Retried'],
+];
 
 type Option = readonly [value: string, label: string];
 
@@ -38,11 +45,11 @@ function Filter({
             aria-label={label}
             className={current === undefined ? 'fsel' : 'fsel on'}
             onChange={(event) => {
-                const { [name]: dropped, ...rest } = query;
-                void dropped;
+                const rest = without(query, name);
                 filter({
                     page: 'journal',
-                    query: event.target.value === '' ? rest : { ...rest, [name]: event.target.value },
+                    query:
+                        event.target.value === '' ? rest : { ...rest, [name]: event.target.value },
                 });
             }}
             value={current ?? ''}
@@ -97,45 +104,14 @@ function rulesOf(read: Read<Served<Rules>>): readonly Option[] {
     if (read.kind !== 'read' || isUnserved(read.value)) {
         return [];
     }
-    return read.value.rules.map((rule, at): Option => [String(at), rule.sentence.replace(/\.$/u, '')]);
+    return read.value.rules.map((rule, at): Option => [
+        String(at),
+        rule.sentence.replace(/\.$/u, ''),
+    ]);
 }
 
-function Page({ route }: { readonly route: Route }): ReactElement {
-    const { clock, fleet } = useFleet();
-    const announce = useAnnounce();
-    const { filter } = useNavigation();
-    const journal = useRead(fleet.journal);
-    const devices = useRead(fleet.devices);
-    const rules = useRead(fleet.rules);
-    const query = route.page === 'journal' ? route.query : {};
-    const now = clock();
-    const docs = (): void => {
-        announce('The docs open in your browser');
-    };
-    const entries = journal.kind === 'read' && !isUnserved(journal.value) ? journal.value : undefined;
-    if (entries === undefined) {
-        return (
-            <>
-                <style>{sheet}</style>
-                <PageHead title="Journal" />
-                {journal.kind === 'waiting' ? null : (
-                    <div className="blk">
-                        <EmptyState
-                            command="spwn journal"
-                            docs={docs}
-                            sentence={
-                                journal.kind === 'unread'
-                                    ? journal.said
-                                    : 'The journal is not read from the engine yet.'
-                            }
-                        />
-                    </div>
-                )}
-            </>
-        );
-    }
-    const shown = entries.filter(matching(query));
-    const known = new Set(
+function knownOf(devices: Read<readonly Device[]>): ReadonlySet<string> {
+    return new Set(
         devices.kind === 'read'
             ? devices.value.flatMap((device) => [
                   device.id,
@@ -143,81 +119,176 @@ function Page({ route }: { readonly route: Route }): ReactElement {
               ])
             : [],
     );
-    const machines = [
-        ...new Set(entries.map((one) => one.where).filter((one) => known.has(one) || one.startsWith('tmp-'))),
-    ];
-    const any = KEYS.some((key) => query[key] !== undefined);
-    const last = Math.max(...entries.map((one) => one.at));
-    const clear = (): void => {
-        filter({ page: 'journal', query: {} });
-    };
+}
+
+function without(query: Query, key: string): Query {
+    return Object.fromEntries(Object.entries(query).filter(([name]) => name !== key));
+}
+
+function Bar({
+    entries,
+    known,
+    query,
+}: {
+    readonly entries: readonly JournalEntry[];
+    readonly known: ReadonlySet<string>;
+    readonly query: Query;
+}): ReactElement {
+    const { fleet } = useFleet();
+    const { filter } = useNavigation();
+    const rules = useRead(fleet.rules);
+    const machines = new Set(
+        entries.map((one) => one.where).filter((one) => known.has(one) || one.startsWith('tmp-')),
+    );
+    return (
+        <div className="fbar">
+            <Filter
+                label="Machine"
+                name="machine"
+                options={[...machines].map((one): Option => [one, one])}
+                query={query}
+            />
+            <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
+            <Filter label="Result" name="result" options={RESULTS} query={query} />
+            {query.night === undefined ? null : (
+                <Chip
+                    press={() => {
+                        filter({ page: 'journal', query: without(query, 'night') });
+                    }}
+                    solid
+                >
+                    {'Last night '}
+                    <Icon name="x" />
+                    <span className="vh-only">Remove this filter</span>
+                </Chip>
+            )}
+            {KEYS.some((key) => query[key] !== undefined) ? (
+                <Button
+                    press={() => {
+                        filter({ page: 'journal', query: {} });
+                    }}
+                    small
+                    weight="quiet"
+                >
+                    Clear
+                </Button>
+            ) : null}
+        </div>
+    );
+}
+
+function Lines({
+    entries,
+    known,
+    now,
+    query,
+}: {
+    readonly entries: readonly JournalEntry[];
+    readonly known: ReadonlySet<string>;
+    readonly now: number;
+    readonly query: Query;
+}): ReactElement {
+    const { filter } = useNavigation();
+    const announce = useAnnounce();
+    const shown = entries.filter(matching(query));
+    if (shown.length === 0) {
+        return (
+            <EmptyState
+                command="spwn journal"
+                docs={() => {
+                    announce(DOCS);
+                }}
+                sentence="No action matches these filters."
+                verb={
+                    <Button
+                        press={() => {
+                            filter({ page: 'journal', query: {} });
+                        }}
+                        small
+                    >
+                        Clear the filters
+                    </Button>
+                }
+            />
+        );
+    }
+    return (
+        <>
+            {grouped(shown, now).map((group) => (
+                <Fragment key={group.title}>
+                    <div className="day">{group.title}</div>
+                    {group.lines.map((entry) => (
+                        <Line
+                            entry={entry}
+                            key={`${entry.at}${entry.what}`}
+                            known={known}
+                            now={now}
+                        />
+                    ))}
+                </Fragment>
+            ))}
+        </>
+    );
+}
+
+function Unserved({
+    read,
+}: {
+    readonly read: Read<Served<readonly JournalEntry[]>>;
+}): ReactElement {
+    const announce = useAnnounce();
+    return (
+        <>
+            <PageHead title="Journal" />
+            {read.kind === 'waiting' ? null : (
+                <div className="blk">
+                    <EmptyState
+                        command="spwn journal"
+                        docs={() => {
+                            announce(DOCS);
+                        }}
+                        sentence={
+                            read.kind === 'unread'
+                                ? read.said
+                                : 'The journal is not read from the engine yet.'
+                        }
+                    />
+                </div>
+            )}
+        </>
+    );
+}
+
+function Page({ route }: { readonly route: Route }): ReactElement {
+    const { clock, fleet } = useFleet();
+    const journal = useRead(fleet.journal);
+    const devices = useRead(fleet.devices);
+    const query = route.page === 'journal' ? route.query : {};
+    const now = clock();
+    const entries =
+        journal.kind === 'read' && !isUnserved(journal.value) ? journal.value : undefined;
+    const known = knownOf(devices);
     return (
         <>
             <style>{sheet}</style>
-            <PageHead
-                sub={entries.length === 0 ? undefined : `Last action ${agoOf(now - last, now)}`}
-                title="Journal"
-            />
-            <div className="fbar">
-                <Filter
-                    label="Machine"
-                    name="machine"
-                    options={machines.map((one): Option => [one, one])}
-                    query={query}
-                />
-                <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
-                <Filter
-                    label="Result"
-                    name="result"
-                    options={[
-                        ['done', 'Done'],
-                        ['retried', 'Retried'],
-                    ]}
-                    query={query}
-                />
-                {query.night === undefined ? null : (
-                    <Chip
-                        press={() => {
-                            const { night: dropped, ...rest } = query;
-                            void dropped;
-                            filter({ page: 'journal', query: rest });
-                        }}
-                        solid
-                    >
-                        {'Last night '}
-                        <Icon name="x" />
-                        <span className="vh-only">Remove this filter</span>
-                    </Chip>
-                )}
-                {any ? (
-                    <Button press={clear} small weight="quiet">
-                        Clear
-                    </Button>
-                ) : null}
-            </div>
-            <div className="blk">
-                {shown.length === 0 ? (
-                    <EmptyState
-                        command="spwn journal"
-                        docs={docs}
-                        sentence="No action matches these filters."
-                        verb={
-                            <Button press={clear} small>
-                                Clear the filters
-                            </Button>
+            {entries === undefined ? (
+                <Unserved read={journal} />
+            ) : (
+                <>
+                    <PageHead
+                        sub={
+                            entries.length === 0
+                                ? undefined
+                                : `Last action ${agoOf(now - Math.max(...entries.map((one) => one.at)), now)}`
                         }
+                        title="Journal"
                     />
-                ) : (
-                    grouped(shown, now).map((group) => (
-                        <Fragment key={group.title}>
-                            <div className="day">{group.title}</div>
-                            {group.lines.map((entry) => (
-                                <Line entry={entry} key={`${entry.at}${entry.what}`} known={known} now={now} />
-                            ))}
-                        </Fragment>
-                    ))
-                )}
-            </div>
+                    <Bar entries={entries} known={known} query={query} />
+                    <div className="blk">
+                        <Lines entries={entries} known={known} now={now} query={query} />
+                    </div>
+                </>
+            )}
         </>
     );
 }
