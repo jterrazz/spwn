@@ -450,13 +450,19 @@ fn the_acts_of_the_graphite_window_are_these_five() {
 }
 
 // invariant: an act of the graphite window leaves only with the owner's word, his yes or the name he typed (ADR-023):
-// with no word, or with what it is made on alone, it is refused before it reaches the engine.
+// with no word, with what it is made on alone, or with a typed name that is empty, it is refused before it reaches
+// the engine.
 #[test]
 fn an_act_of_the_graphite_window_never_leaves_without_the_owners_word() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
     for act in FLEET_ACTS {
+        assert_eq!(
+            refusal(act, &json!({}), &unnamed),
+            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
+        );
         assert_eq!(refusal(act, &json!({}), &yes), None);
         assert_eq!(refusal(act, &json!({}), &typed), None);
         assert_eq!(
