@@ -5,11 +5,8 @@
 // invariant: `?mac` says a generic "Mac" glued to the word before it in the markup, `?wide` scrolls sideways, `?lone`
 // invariant: leaves a card alone on its row, `?error` throws, `?bare` draws no h1, `?wordy` passes the word budget, and
 // invariant: `?careless` loses the focus when a confirmation is cancelled. `?foundation` draws instead the specimen of
-// invariant: the Graphite components (`foundation.ts`). `?alone` before a machine's address (`?alone#/machine/mac-mini/machinefile`)
-// invariant: draws that tab alone in the page column, under a stand-in as tall as the demo's machine header and tab bar,
-// invariant: until the machine page lands: a tab lot measures its body in the place the demo draws it.
-import { createElement, Fragment } from 'react';
-import type { ReactElement } from 'react';
+// invariant: the Graphite components (`foundation.ts`).
+import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Composed } from '../../../src/infrastructure/inbound/graphite/shell/composed.tsx';
@@ -182,34 +179,7 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
-// value: the demo's machine header and tab bar, 120 px tall on a desktop and 160 px under 720 px, then the page's stack.
-const STAND_IN =
-    '.bare-head { height: 120px; } @media (max-width: 720px) { .bare-head { height: 160px; } }';
-
-function standIn(tabs: readonly TabModule[]): PageModule {
-    return {
-        Page: ({ route }): null | ReactElement => {
-            if (route.page !== 'machine') {
-                return null;
-            }
-            const tab = tabs.find((each) => each.id === route.tab);
-            const heading = createElement('h1', { className: 'vh-only' }, route.machine);
-            const head = createElement('div', { className: 'bare-head' }, heading);
-            const body =
-                tab === undefined ? null : createElement(tab.Tab, { machine: route.machine });
-            return createElement(
-                Fragment,
-                null,
-                createElement('style', null, STAND_IN),
-                head,
-                body,
-            );
-        },
-        routes: ['machine'],
-    };
-}
-
-function shell(page: Document, alone: boolean): void {
+function shell(page: Document): void {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
     root.style.display = 'contents';
@@ -226,16 +196,14 @@ function shell(page: Document, alone: boolean): void {
             now: () => new Date(),
         },
     });
-    const tabs = registered(TABS);
-    const pages = alone ? [standIn(tabs)] : registered(PAGES);
     createRoot(root).render(
         createElement(Composed, {
             clock: () => Date.now(),
             // value: the palette is lot UI-11's; until it lands, ⌘K and Find open nothing.
             find: () => undefined,
             fleet,
-            pages,
-            tabs,
+            pages: registered(PAGES),
+            tabs: registered(TABS),
         }),
     );
 }
@@ -243,7 +211,7 @@ function shell(page: Document, alone: boolean): void {
 const ASKED = new URLSearchParams(globalThis.location.search);
 
 if (globalThis.location.hash.startsWith('#/')) {
-    shell(globalThis.document, ASKED.has('alone'));
+    shell(globalThis.document);
 } else if (ASKED.has('foundation')) {
     foundation(globalThis.document);
 } else {
