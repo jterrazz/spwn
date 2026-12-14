@@ -11,19 +11,16 @@ const NEXT: Plugin = {
     },
 };
 
-// value: where each mode builds, and from which page: the proof and the new window each into their own folder, since
-// value: builds begun together empty the folder they write.
-const BUILDS: Readonly<Record<string, { readonly input: string; readonly outDir: string }>> = {
-    graphite: { input: 'graphite.html', outDir: '../../.artifacts/desktop/graphite' },
-    proof: { input: 'proof.html', outDir: '../../.artifacts/desktop/proof' },
-};
+// value: the pages of a proof: the old window's, and the new window's (`graphite.html`), built together in one build,
+// value: since two builds begun together empty the folder they both write.
+const PROOF = ['proof.html', 'graphite.html'];
 
 export default defineConfig(({ mode }) => ({
     build: {
         assetsInlineLimit: 0,
         emptyOutDir: true,
-        outDir: BUILDS[mode]?.outDir ?? 'dist',
-        rolldownOptions: { input: BUILDS[mode]?.input ?? 'index.html' },
+        outDir: mode === 'proof' ? '../../.artifacts/desktop/proof' : 'dist',
+        rolldownOptions: { input: mode === 'proof' ? PROOF : 'index.html' },
         target: 'esnext',
     },
     clearScreen: false,

@@ -1,19 +1,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
-import { extname, join, resolve as resolved } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { basename, extname, join, resolve as resolved } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Browser } from 'playwright';
+import { createViteServer } from 'vitest/node';
 
 import { builtAt, demoed, filed, measured, opened, started } from './measure.ts';
 import type { Engine } from './measure.ts';
 import type { State, States, Width } from './state.ts';
 
-// invariant: the recorder of the references: `--states <file>` (once or more) names the states, `--demo <path>` the
-// invariant: demo's `index.html` they are recorded from, a state of `source: 'built'` is recorded from the graphite
-// invariant: build itself (built first, `.artifacts/desktop/graphite/`), and `--out <folder>` writes the records
-// invariant: there instead of `reference/<lot>/`, for a dry run. Each record is the place and the size of every part
+// invariant: the recorder of the references: `--states <file>` (once or more) names the states of a lot by its file,
+// invariant: `__setup__/states/<lot>.ts`, `--demo <path>` the demo's `index.html` they are recorded from, a state of
+// invariant: `source: 'built'` is recorded from the new window itself (the proof build, made first), and `--out
+// invariant: <folder>` writes the records there instead of `reference/<lot>/`, for a dry run. The states are read
+// invariant: through vite, as the measure reads them, so that every lot's file is read by the one glob. Each record is the place and the size of every part
 // invariant: the state lists, read by its reference selector, with what the frame says.
 // value: pnpm hands the words after its own `--` on with that `--`, which would end the options here.
 const { values } = parseArgs({
@@ -26,7 +28,7 @@ const { values } = parseArgs({
     },
 });
 
-const BUILT = new URL('../../../../../../.artifacts/desktop/graphite/', import.meta.url);
+const BUILT = new URL('../../../../../../.artifacts/desktop/proof/', import.meta.url);
 
 // value: the types the graphite build serves.
 const TYPES: Readonly<Record<string, string>> = {
@@ -75,13 +77,21 @@ function listing(module: unknown): module is States {
 }
 
 async function statesOf(files: readonly string[]): Promise<State[]> {
-    const read = await Promise.all(
-        files.map(async (file) => {
-            const module: unknown = await import(pathToFileURL(resolved(file)).href);
-            return listing(module) ? module.STATES : [];
-        }),
-    );
-    return read.flat();
+    const lots = new Set(files.map((file) => basename(file, '.ts')));
+    const server = await createViteServer({
+        appType: 'custom',
+        configFile: false,
+        logLevel: 'silent',
+        server: { middlewareMode: true },
+    });
+    try {
+        const module: unknown = await server.ssrLoadModule(
+            fileURLToPath(new URL('states.ts', import.meta.url)),
+        );
+        return listing(module) ? module.STATES.filter((state) => lots.has(state.lot)) : [];
+    } finally {
+        await server.close();
+    }
 }
 
 function target(state: State, engine: Engine, width: Width): string {

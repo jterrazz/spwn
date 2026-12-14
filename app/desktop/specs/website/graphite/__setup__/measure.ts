@@ -57,7 +57,7 @@ export async function opened(browser: Browser, width: Width): Promise<Opened> {
         ...DRAWN,
         viewport: { height: HEIGHT[width], width },
     });
-    const page = await context.newPage();
+    const page: Page = await context.newPage();
     await page.clock.setFixedTime(CLOCK);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`pageerror ${error.message}`));

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { website } from '../graphite.specification.ts';
+import { website } from '../website.specification.ts';
 import { confirmKeys, failing, words } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, differing, measured, opened, recorded } from './__setup__/measure.ts';

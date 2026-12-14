@@ -5,10 +5,10 @@ import type { Engine } from './measure.ts';
 
 let served: string | undefined;
 
-/** The specification that serves the graphite build, as far as a measure asks it. */
+/** The specification that serves the proof build, as far as a measure asks it. */
 export type Site = { readonly visit: (path: string) => Promise<{ readonly url: string }> };
 
-/** Where the graphite build is served, asked of its specification once. */
+/** Where the new window is served, asked of its specification once. */
 export async function originOf(site: Site): Promise<string> {
     if (served === undefined) {
         const { url } = await site.visit('/graphite.html');

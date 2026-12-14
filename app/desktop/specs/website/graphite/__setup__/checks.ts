@@ -180,7 +180,7 @@ export async function confirmKeys(page: Page, asked: Confirmation): Promise<stri
     const failures: string[] = [];
     const sheet = page.locator(asked.sheet);
     await asked.opener.click();
-    await sheet.waitFor();
+    await page.locator(asked.sheet).waitFor();
     if (asked.typed !== undefined) {
         const field = sheet.locator('input').first();
         if (!(await focused(field))) {
@@ -202,7 +202,7 @@ export async function confirmKeys(page: Page, asked: Confirmation): Promise<stri
         failures.push('escape: the focus did not return to the opener');
     }
     await asked.opener.click();
-    await sheet.waitFor();
+    await page.locator(asked.sheet).waitFor();
     if (asked.typed !== undefined) {
         await page.keyboard.press('Enter');
         if (!(await sheet.isVisible()) || (await asked.done())) {
