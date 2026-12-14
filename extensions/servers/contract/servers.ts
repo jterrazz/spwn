@@ -1,7 +1,8 @@
 import { Mode, refused, wire } from '@spwn/core/extension';
 
 // value: one machine as the extension sees it: whether it is a server, the check Spwn asks of it, whether it answers,
-// and what its check answered, one of `answers`, `silent`, `unset`, `unreached`.
+// and what its check answered, one of `answers`, `silent`, `unset`, `unreached`. A check that is a URL is said by its
+// scheme, its host, its port and its path, never its query nor its fragment.
 export const server = wire.document('', {
     machine: wire.text(),
     server: wire.bool(),
