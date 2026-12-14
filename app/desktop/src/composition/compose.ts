@@ -89,49 +89,54 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, work: Work
         : engineFleet({ timer: windowTimer, transport: tauriTransport(work) });
 }
 
-/**
- * The one composition of the desktop app: every entry hands it the shell of its system, the fleet its launch reads and
- * the Guide's steps, and nothing else differs. The window opens where the launch asks, else where the shell kept it,
- * and keeps each route it moves to; the Guide is drawn over it until it is walked to its end. What the desktop begins
- * with no code to await it is begun in the one `work` the entry hands in.
- */
-export function compose(composed: {
+/** What the window is composed of: the fleet a launch reads, the Guide's steps, the shell and the work it holds. */
+export type Composed = {
     readonly fleet: Fleet;
     readonly guide?: Guiding;
     readonly launch: Launch;
     readonly shell: Shell;
     readonly work: Work;
-}): Desktop {
+};
+
+/**
+ * The window as a launch draws it: every page and tab, the Guide over it while it is not walked, each address it
+ * moves to kept beside the Guide's mark, and the shell told once the page drew.
+ */
+export function windowOf(composed: Composed): ReactElement {
     const { fleet, guide, launch, shell, work } = composed;
+    const guided = guide !== undefined && guidedAt(launch, shell.kept());
+    const moved = (at: string): void => {
+        shell.keep(keeping(shell.kept(), at));
+    };
+    const over = guided ? createElement(Guide, { begin: work.begin, guiding: guide }) : null;
+    const windowed = createElement(
+        Overlaid,
+        { clock: () => Date.now(), fleet, moved, pages: PAGES, shell, tabs: TABS },
+        over,
+    );
+    return createElement(Drawn, { children: windowed, drawn: shell.drawn });
+}
+
+/**
+ * The one composition of the desktop app: every entry hands it the shell of its system, the fleet its launch reads and
+ * the Guide's steps, and nothing else differs. The window opens where the launch asks, else where the shell kept it.
+ * What the desktop begins with no code to await it is begun in the one `work` the entry hands in.
+ */
+export function compose(composed: Composed): Desktop {
+    const { launch, shell } = composed;
     return {
         open: (page) => {
             const root = page?.querySelector<HTMLElement>('#desktop');
-            const at = page?.defaultView;
-            if (root === null || root === undefined || at === null || at === undefined) {
+            if (root === null || root === undefined) {
                 return () => undefined;
             }
             const start = openedAt(launch, shell.kept());
             if (start !== undefined) {
-                at.location.hash = start;
+                globalThis.history.replaceState(null, '', start);
             }
-            const guided = guide !== undefined && guidedAt(launch, shell.kept());
-            const moved = (): void => {
-                shell.keep(keeping(shell.kept(), at.location.hash));
-            };
-            at.addEventListener('hashchange', moved);
             const drawn = createRoot(root);
-            const over: null | ReactElement =
-                guided && guide !== undefined
-                    ? createElement(Guide, { begin: work.begin, guiding: guide })
-                    : null;
-            const windowed = createElement(
-                Overlaid,
-                { clock: () => Date.now(), fleet, pages: PAGES, shell, tabs: TABS },
-                over,
-            );
-            drawn.render(createElement(Drawn, { children: windowed, drawn: shell.drawn }));
+            drawn.render(windowOf(composed));
             return () => {
-                at.removeEventListener('hashchange', moved);
                 drawn.unmount();
             };
         },

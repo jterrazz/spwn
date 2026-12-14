@@ -14,6 +14,7 @@ export function Composed({
     clock,
     find,
     fleet,
+    moved,
     pages,
     shell,
     tabs,
@@ -24,6 +25,7 @@ export function Composed({
     readonly clock: () => number;
     readonly find: () => void;
     readonly fleet: Fleet;
+    readonly moved?: (at: string) => void;
     readonly pages: readonly PageModule[];
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
@@ -37,6 +39,7 @@ export function Composed({
             clock={clock}
             find={find}
             fleet={fleet}
+            {...(moved === undefined ? {} : { moved })}
             pages={pages}
             {...(shell === undefined ? {} : { shell })}
             tabs={tabs}

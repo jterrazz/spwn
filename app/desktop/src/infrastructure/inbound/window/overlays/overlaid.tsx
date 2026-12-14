@@ -186,6 +186,7 @@ type Drawn = {
     readonly children?: ReactNode;
     readonly clock: () => number;
     readonly fleet: Fleet;
+    readonly moved?: (at: string) => void;
     readonly pages: readonly PageModule[];
     readonly shell?: Shell;
     readonly tabs: readonly TabModule[];
@@ -195,7 +196,7 @@ type Drawn = {
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
 // invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
 // invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
-export function Overlaid({ children, clock, fleet, pages, shell, tabs }: Drawn): ReactElement {
+export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn): ReactElement {
     const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
     const layering = useLayering();
@@ -231,7 +232,7 @@ export function Overlaid({ children, clock, fleet, pages, shell, tabs }: Drawn):
                     find={palette}
                     fleet={fleet}
                     pages={pages}
-                    {...(shell === undefined ? {} : { shell })}
+                    {...app}
                     tabs={tabs}
                     voice={voice}
                 />

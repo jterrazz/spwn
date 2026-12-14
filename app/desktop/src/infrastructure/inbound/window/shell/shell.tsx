@@ -42,6 +42,7 @@ type Shown = {
     readonly clock: () => number;
     readonly find: () => void;
     readonly fleet: Fleet;
+    readonly moved?: (at: string) => void;
     readonly pages: readonly PageModule[];
     readonly shell?: App;
     readonly tabs: readonly TabModule[];
@@ -95,6 +96,15 @@ function usePageContext(
         }),
         [announce, asked, held, clock, filter, fleet, open, route, shell, tabs],
     );
+}
+
+// invariant: whoever holds the window is told each address it moves to, once the move is drawn, whether a press, a
+// invariant: filter, Back or Forward moved it.
+function useMoved(address: Addressed, moved: ((at: string) => void) | undefined): void {
+    const { route } = address;
+    useEffect(() => {
+        moved?.(globalThis.location.hash);
+    }, [route, moved]);
 }
 
 function useArrival(address: Addressed, page: RefObject<HTMLDivElement | null>): void {
@@ -260,6 +270,7 @@ export function Shell(shown: Shown): ReactElement {
         [opened, drawer],
     );
     useArrival(address, page);
+    useMoved(address, shown.moved);
     useOwnTab(address, shown.view, shown.tabs);
     useKeys(
         useMemo(
