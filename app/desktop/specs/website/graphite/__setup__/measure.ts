@@ -138,9 +138,7 @@ async function heard(
             const win = document.querySelector<HTMLElement>(frame) ?? document.body;
             const within: ParentNode = over === '' ? win : document;
             const said: Node =
-                over === ''
-                    ? win
-                    : (document.querySelector(over) ?? document.createElement('div'));
+                over === '' ? win : (document.querySelector(over) ?? document.createElement('div'));
             const held: { all: Element[]; name: string; texts: string[] }[] = holders.map(
                 ([name, selector]) => ({
                     all: [...within.querySelectorAll(selector ?? '')],
