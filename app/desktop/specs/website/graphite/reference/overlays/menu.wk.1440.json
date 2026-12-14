@@ -1,0 +1,33 @@
+{
+    "flat": {
+        "menu01.x": 1144,
+        "menu01.y": 120,
+        "menu01.w": 240,
+        "menu01.h": 177,
+        "item01.x": 1148,
+        "item01.y": 124,
+        "item01.w": 232,
+        "item01.h": 32,
+        "item02.x": 1148,
+        "item02.y": 156,
+        "item02.w": 232,
+        "item02.h": 32,
+        "item03.x": 1148,
+        "item03.y": 188,
+        "item03.w": 232,
+        "item03.h": 32,
+        "item04.x": 1148,
+        "item04.y": 220,
+        "item04.w": 232,
+        "item04.h": 32,
+        "item05.x": 1148,
+        "item05.y": 261,
+        "item05.w": 232,
+        "item05.h": 32
+    },
+    "size": {
+        "height": 876,
+        "width": 1416
+    },
+    "text": "Restart… Stop… Rebuild from its Machinefile… Its history Delete…"
+}

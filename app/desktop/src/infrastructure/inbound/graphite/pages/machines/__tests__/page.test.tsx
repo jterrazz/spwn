@@ -6,6 +6,7 @@ import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../../../application/fleet/gateway.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import { module } from '../page.tsx';
 
@@ -15,16 +16,18 @@ function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
 }
 
-function machines(ask?: Ask, variant: Variant = 'drawn'): ReactElement {
+function machines(ask?: Ask, variant: Variant = 'drawn', seen: string[] = []): ReactElement {
     return (
-        <Composed
-            {...(ask === undefined ? {} : { ask })}
-            clock={() => NOW}
-            find={() => undefined}
-            fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
-            pages={[module]}
-            tabs={[]}
-        />
+        <Overlaying seen={seen}>
+            <Composed
+                {...(ask === undefined ? {} : { ask })}
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fixtureFleet({ timer: { after: () => () => undefined }, variant })}
+                pages={[module]}
+                tabs={[]}
+            />
+        </Overlaying>
     );
 }
 
@@ -169,18 +172,35 @@ describe('page', () => {
         expect(result.html.text).not.toContain('Stopping development-linux');
     });
 
+    test('the spawn sheet of the overlays opens from Spawn a computer, asking nothing', async () => {
+        // Given - the Machines page, with an ask that would hear any act
+        at('#/machines');
+        const ask = vi.fn<Ask>(cancelled);
+        const seen: string[] = [];
+        await component.render(machines(ask, 'drawn', seen), async (visitor) => {
+            // When - the owner presses Spawn a computer
+            await visitor.click(button('Spawn a computer'));
+        });
+
+        // Then - the spawn sheet is opened and no act was asked
+        expect(seen).toStrictEqual(['spawn']);
+        expect(ask).not.toHaveBeenCalled();
+    });
+
     test('a confirmed act runs and is said in the live region', async () => {
         // Given - Start pressed on tmp-bench4 and confirmed, on a fleet whose acts end at once
         at('#/machines');
         const result = await component.render(
-            <Composed
-                ask={yes}
-                clock={() => NOW}
-                find={() => undefined}
-                fleet={quick}
-                pages={[module]}
-                tabs={[]}
-            />,
+            <Overlaying>
+                <Composed
+                    ask={yes}
+                    clock={() => NOW}
+                    find={() => undefined}
+                    fleet={quick}
+                    pages={[module]}
+                    tabs={[]}
+                />
+            </Overlaying>,
             async (visitor) => {
                 await visitor.hover(within(main(), button('tmp-bench4')));
                 await visitor.click(button('Start'));

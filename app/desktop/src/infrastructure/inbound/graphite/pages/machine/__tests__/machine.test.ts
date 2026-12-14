@@ -1,15 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
-import {
-    differOf,
-    factsOf,
-    failingOf,
-    primaryOf,
-    seatOf,
-    stateOf,
-    tabItemsOf,
-} from '../machine.ts';
+import { differOf } from '../../../tabs/machinefile/picked.ts';
+import { factsOf, failingOf, primaryOf, seatOf, stateOf, tabItemsOf } from '../machine.ts';
 import type { Seat } from '../machine.ts';
 import { fleetOf, once, STAND_INS } from './fixture.tsx';
 
@@ -27,9 +20,9 @@ function seat(id: string): Seat {
     return found;
 }
 
-function primary(id: string) {
+function primary(id: string, chosen: Readonly<Record<string, boolean>> = {}) {
     const place = seat(id);
-    return primaryOf(place, stateOf(place, undefined), differOf(HEALTH, id), undefined);
+    return primaryOf(place, stateOf(place, undefined), differOf(HEALTH, id, chosen), undefined);
 }
 
 const said = (id: string): readonly string[] =>
@@ -120,6 +113,24 @@ describe('machine', () => {
             '',
             '',
         ]);
+    });
+
+    test('applies only the programs the Machinefile tab did not keep, and closes its Apply when every one is kept', () => {
+        // Given - development-macos with Node kept, then with Node and xcodes kept
+        const one = primary('development-macos', { Node: false });
+        const none = primary('development-macos', { Node: false, xcodes: false });
+
+        // Then - the one left is applied alone; with none left the verb stays, closed
+        expect(one).toStrictEqual({
+            call: {
+                inputs: { machines: ['development-macos'], only: ['xcodes'] },
+                name: 'machinefile.apply',
+            },
+            kind: 'act',
+            label: 'Apply 1 change…',
+        });
+        expect(none).toMatchObject({ label: 'Apply 0 changes…', none: true });
+        expect(primary('development-macos')).not.toHaveProperty('none');
     });
 
     test('lists its tabs from the registry: Overview, its own, a divider, then the extensions set here and the unset last', () => {

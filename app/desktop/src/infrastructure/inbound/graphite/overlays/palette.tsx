@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as Pressed, ReactElement } from 'react';
+
+import type { Found } from './found.ts';
+import { Over } from './over.tsx';
+
+function Rows({
+    on,
+    rows,
+    run,
+}: {
+    readonly on: number;
+    readonly rows: readonly Found[];
+    readonly run: (found: Found, verb: boolean) => void;
+}): ReactElement {
+    if (rows.length === 0) {
+        return <div className="empty">Nothing matches.</div>;
+    }
+    return (
+        <>
+            {rows.map((found, place) => (
+                <div key={`${found.group}:${found.label}`} style={{ display: 'contents' }}>
+                    {rows[place - 1]?.group === found.group ? null : (
+                        <div className="pg2" role="presentation">
+                            {found.group}
+                        </div>
+                    )}
+                    <button
+                        aria-selected={place === on}
+                        className="pi"
+                        id={`pi${String(place)}`}
+                        onClick={() => {
+                            run(found, false);
+                        }}
+                        role="option"
+                        tabIndex={-1}
+                        type="button"
+                    >
+                        <span className="l">{found.label}</span>
+                        {found.said === undefined ? null : <span className="k">{found.said}</span>}
+                    </button>
+                </div>
+            ))}
+        </>
+    );
+}
+
+type Moving = {
+    readonly on: number;
+    readonly rows: readonly Found[];
+    readonly run: (found: Found, verb: boolean) => void;
+    readonly setAt: (at: number) => void;
+};
+
+function moved(event: Pressed, { on, rows, run, setAt }: Moving): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const count = Math.max(1, rows.length);
+        setAt((on + (event.key === 'ArrowDown' ? 1 : -1) + count) % count);
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const found = rows[on];
+        if (found !== undefined) {
+            run(found, event.metaKey || event.ctrlKey);
+        }
+    }
+}
+
+const KEYS: readonly (readonly [key: string, said: string])[] = [
+    ['↑↓', 'to move'],
+    ['↵', 'to open'],
+    ['⌘↵', 'its verb'],
+    ['esc', 'to close'],
+];
+
+// invariant: the palette keeps the focus in its field: arrows move the row, Enter opens it, ⌘Enter runs the verb of a
+// invariant: machine's row (which still confirms), Escape closes; a press outside closes it.
+export function Palette({
+    close,
+    find,
+    run,
+}: {
+    readonly close: () => void;
+    readonly find: (query: string) => readonly Found[];
+    readonly run: (found: Found, verb: boolean) => void;
+}): ReactElement {
+    const [query, setQuery] = useState('');
+    const [at, setAt] = useState(0);
+    const field = useRef<HTMLInputElement>(null);
+    const rows = find(query);
+    const on = Math.min(at, Math.max(0, rows.length - 1));
+    useEffect(() => {
+        field.current?.focus();
+    }, []);
+    useEffect(() => {
+        document.querySelector(`#pi${String(on)}`)?.scrollIntoView({ block: 'nearest' });
+    }, [on]);
+    return (
+        <Over
+            close={close}
+            keyed={(event) => {
+                moved(event, { on, rows, run, setAt });
+            }}
+            top
+        >
+            <div aria-label="Find or do" aria-modal="true" className="palb enter" role="dialog">
+                <input
+                    aria-activedescendant={rows.length > 0 ? `pi${String(on)}` : undefined}
+                    aria-controls="pl"
+                    aria-expanded="true"
+                    autoComplete="off"
+                    data-in="pal"
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        setAt(0);
+                    }}
+                    placeholder="Find a machine, a page or an action…"
+                    ref={field}
+                    role="combobox"
+                    spellCheck={false}
+                    value={query}
+                />
+                <div className="pl" id="pl" role="listbox">
+                    <Rows on={on} rows={rows} run={run} />
+                </div>
+                <div className="pf2">
+                    {KEYS.map(([key, said]) => (
+                        <span key={key}>
+                            <kbd>{key}</kbd> {said}
+                        </span>
+                    ))}
+                </div>
+            </div>
+        </Over>
+    );
+}

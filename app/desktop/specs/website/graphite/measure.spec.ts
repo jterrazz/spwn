@@ -36,7 +36,7 @@ describe('measure', () => {
         // Given - the state drawn by the graphite build, in the frame its reference was recorded in
         const { page } = await opened(await browserOf(engine), width);
         await builtAt(page, await originOf(website), state);
-        const drawn = await measured(page, state.parts, 'built');
+        const drawn = await measured(page, state.parts, 'built', state.over);
         await page.context().close();
 
         // Then - no part of it differs from the reference but by a difference that was decided

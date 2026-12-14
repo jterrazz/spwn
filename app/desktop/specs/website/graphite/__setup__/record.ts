@@ -122,7 +122,7 @@ async function recordedIn(
     await (state.source === 'built'
         ? builtAt(page, built?.origin ?? '', state)
         : demoed(page, demo ?? '', state));
-    const record = await measured(page, state.parts, 'reference');
+    const record = await measured(page, state.parts, 'reference', state.over);
     await page.context().close();
     const file = target(state, engine, width);
     mkdirSync(join(file, '..'), { recursive: true });

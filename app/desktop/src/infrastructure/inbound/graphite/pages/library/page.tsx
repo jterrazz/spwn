@@ -5,6 +5,7 @@ import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Call, LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
+import { useOverlays } from '../../overlays/overlaid.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { useAct } from './acted.ts';
@@ -129,6 +130,7 @@ function Library(): ReactElement {
     const heard = useHeard(fleet);
     const view = useCallback(() => viewOf(heard, fleet, clock()), [heard, fleet, clock]);
     const asked = useAct(view);
+    const overlays = useOverlays();
     const acts = useMemo<Acts>(() => {
         const act = (call: Call): void => {
             begin(async () => {
@@ -139,10 +141,10 @@ function Library(): ReactElement {
             act,
             docs: () => undefined,
             spawn: (entry: LibraryEntry) => {
-                act({ inputs: { machinefile: entry.id }, name: 'machines.create' });
+                overlays.spawn({ machinefile: entry.id });
             },
         };
-    }, [asked, begin]);
+    }, [asked, begin, overlays]);
     return (
         <>
             <style href="graphite-library" precedence="default">
