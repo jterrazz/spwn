@@ -1,23 +1,22 @@
 import { button, component, content, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { NB } from '../../../../../../application/fleet/said.ts';
-import { hosted } from '../../journal/__tests__/hosted.tsx';
+import { flat, hosted } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
 describe('devices', () => {
     test('lists each device with its state, hardware, machines, free memory and engine version', async () => {
         // Given - the Devices page of the demo
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
-            await visitor.see(focused(heading('devices')));
+            await visitor.see(focused(heading('Devices')));
         });
 
         // Then - three computers, the local one says Local, the far one Remote, the lost one Unreachable
-        const text = result.content.text.replaceAll(NB, ' ');
+        const text = flat(result.content.text);
         expect(text).toContain('3 computers of yours run Spwn');
-        expect(text).toContain('Mac miniLocalM4 Pro · 14 cores · 64 GB');
-        expect(text).toContain('MacBook ProRemoteM3 Max · 16 cores · 36 GB');
-        expect(text).toContain('Mac mini (old)UnreachableM2 · 8 cores · 16 GB');
+        expect(text).toContain('Mac mini Local M4 Pro · 14 cores · 64 GB');
+        expect(text).toContain('MacBook Pro Remote M3 Max · 16 cores · 36 GB');
+        expect(text).toContain('Mac mini (old) Unreachable M2 · 8 cores · 16 GB');
         expect(text).toContain('1.0.0-beta.3 · updates when it is back');
         expect(text).not.toContain('1.0.0-beta.5 · updates when it is back');
         expect(result.errors.text).toBe('');
@@ -26,7 +25,7 @@ describe('devices', () => {
     test('a device that does not answer has no free memory: a dash, never a zero', async () => {
         // Given - the demo's fleet
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
-            await visitor.see(heading('devices'));
+            await visitor.see(heading('Devices'));
         });
 
         // Then - the old Mac mini's row ends in a dash on its memory
@@ -36,7 +35,7 @@ describe('devices', () => {
     test('a row opens its device, which is a machine of the window', async () => {
         // Given - the Devices page
         await component.render(hosted(module, '#/devices'), async (visitor) => {
-            await visitor.see(heading('devices'));
+            await visitor.see(heading('Devices'));
             await visitor.click(button('Mac mini'));
         });
 
@@ -60,7 +59,7 @@ describe('devices', () => {
         const result = await component.render(
             hosted(module, '#/devices', { variant: 'unserved' }),
             async (visitor) => {
-                await visitor.see(heading('devices'));
+                await visitor.see(heading('Devices'));
             },
         );
 

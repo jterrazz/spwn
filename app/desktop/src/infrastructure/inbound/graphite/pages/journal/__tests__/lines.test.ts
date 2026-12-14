@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { NB } from '../../../../../application/fleet/said.ts';
-import type { JournalEntry } from '../../../../../application/fleet/model.ts';
+import { NB } from '../../../../../../application/fleet/said.ts';
+import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
 import { agoOf, grouped, matching, nightOf, stamped } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');

@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+import { NB } from '../../../../../../application/fleet/said.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
@@ -35,3 +36,6 @@ export function hosted(
         />
     );
 }
+
+// value: a text as one line of single spaces, the narrow no-break space too, as an owner reads it.
+export const flat = (text: string): string => text.replaceAll(NB, ' ').replaceAll(/\s+/gu, ' ');

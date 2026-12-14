@@ -1,41 +1,40 @@
 import { button, component, content, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import { NB } from '../../../../../../application/fleet/said.ts';
 import { module } from '../page.tsx';
-import { hosted } from './hosted.tsx';
+import { flat, hosted } from './hosted.tsx';
 
 describe('journal', () => {
     test('says the last action, then the lines in their three groups with the machine a link', async () => {
         // Given - the Journal of the demo
         const result = await component.render(hosted(module, '#/journal'), async (visitor) => {
-            await visitor.see(focused(heading('journal')));
+            await visitor.see(focused(heading('Journal')));
         });
 
         // Then - the head says how long ago, the groups come in order, a line says who did what and how long
-        const text = result.content.text.replaceAll(NB, ' ');
+        const text = flat(result.content.text);
         expect(text).toContain('Last action 6 min ago');
         expect(text).toMatch(
             /Since last night[\s\S]*Last night[\s\S]*Earlier[\s\S]*Restarted/u,
         );
-        expect(text).toContain('6 min agoYouOpened a terminal· development-linux0.9 s');
+        expect(text).toContain('6 min ago You Opened a terminal · development-linux 0.9 s');
         expect(result.html.text).toContain('title="09:54"');
         expect(result.errors.text).toBe('');
     });
 
-    test('a machine in the address keeps its lines, and a machine of the line opens that machine', async () => {
-        // Given - the lines of tmp-bench4 alone
+    test('a rule in the address keeps its lines, and a machine of the line opens that machine', async () => {
+        // Given - the lines of the security-updates rule alone
         const result = await component.render(
-            hosted(module, '#/journal?machine=tmp-bench4'),
+            hosted(module, '#/journal?rule=1'),
             async (visitor) => {
-                await visitor.see(heading('journal'));
-                await visitor.click(button('· tmp-bench4'));
+                await visitor.see(heading('Journal'));
+                await visitor.click(button('· web-server'));
             },
         );
 
-        // Then - Opened a terminal is not there, and the click moved the window to the machine
+        // Then - the line of another rule is not there, and the click moved the window to the machine
         expect(result.content.text).not.toContain('Opened a terminal');
-        expect(globalThis.location.hash).toBe('#/machine/tmp-bench4/overview');
+        expect(globalThis.location.hash).toBe('#/machine/web-server/overview');
     });
 
     test('the night filter is a chip that removes itself, and a retried line carries an amber dot', async () => {
@@ -43,7 +42,7 @@ describe('journal', () => {
         const result = await component.render(
             hosted(module, '#/journal?night=1'),
             async (visitor) => {
-                await visitor.see(heading('journal'));
+                await visitor.see(heading('Journal'));
                 await visitor.see(button('Last night Remove this filter'));
                 await visitor.click(button('Last night Remove this filter'));
             },
@@ -60,12 +59,13 @@ describe('journal', () => {
             hosted(module, '#/journal?machine=nowhere&result=retried'),
             async (visitor) => {
                 await visitor.see(content('No action matches these filters.'));
+                await visitor.see(content('spwn journal'));
                 await visitor.click(button('Clear the filters'));
             },
         );
 
-        // Then - the command is said, and clearing emptied the address
-        expect(result.html.text).toContain('spwn journal');
+        // Then - clearing emptied the address
+        expect(result.errors.text).toBe('');
         expect(globalThis.location.hash).toBe('#/journal');
     });
 
@@ -74,7 +74,7 @@ describe('journal', () => {
         const result = await component.render(
             hosted(module, '#/journal', { variant: 'unserved' }),
             async (visitor) => {
-                await visitor.see(heading('journal'));
+                await visitor.see(heading('Journal'));
             },
         );
 

@@ -1,0 +1,61 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import type { Shell } from '../../../../../application/gateway/shell.ts';
+
+// value: the switches of the Spwn section, in the order the page draws them; the first is the one the app's login item
+// value: answers, the others are the app's own.
+export const SWITCHES = [
+    ['Open at login', 'Starts in the menu bar, without a window.'],
+    ['Show in the menu bar', 'The mark, with a dot when something needs you.'],
+    ['Tell me when a long action ends', 'Longer than 30 s.'],
+    ['Tell me when something needs me', 'One notice per new need.'],
+] as const;
+
+export type Switches = {
+    readonly flip: (at: number) => void;
+    readonly on: readonly boolean[];
+};
+
+// invariant: where a process holds the login item, Open at login says what macOS holds of it, read once and again after
+// invariant: each press, and a refusal is said in the process's words with the switch left where it was; the other
+// invariant: switches, and the login without a process, are held by the page alone.
+export function useSwitches(shell: Shell | undefined, say: (said: string) => void): Switches {
+    const [on, setOn] = useState<readonly boolean[]>(
+        SWITCHES.map((_, at) => at !== 0 || shell?.login === undefined),
+    );
+    const set = useCallback((at: number, value: boolean): void => {
+        setOn((was) => was.map((one, each) => (each === at ? value : one)));
+    }, []);
+    useEffect(() => {
+        if (shell?.login === undefined || shell.permissions === undefined) {
+            return;
+        }
+        let live = true;
+        void shell.permissions().then((granted) => {
+            if (live && granted !== undefined) {
+                set(0, granted.login === 'granted');
+            }
+        });
+        return () => {
+            live = false;
+        };
+    }, [shell, set]);
+    const flip = useCallback(
+        (at: number): void => {
+            const next = !on[at];
+            if (at !== 0 || shell?.login === undefined) {
+                set(at, next);
+                return;
+            }
+            void shell.login(next).then((switched) => {
+                if (switched.state === 'refused') {
+                    say(switched.why);
+                } else {
+                    set(0, switched.login === 'granted');
+                }
+            });
+        },
+        [on, say, set, shell],
+    );
+    return { flip, on };
+}

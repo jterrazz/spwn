@@ -1,0 +1,139 @@
+import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import type { ReactElement } from 'react';
+import { useId } from 'react';
+
+import type { Permission } from '../../../../../application/fleet/model.ts';
+import { engineName } from '../../../../../application/fleet/rules.ts';
+import { named } from '../../../../../application/gateway/shell.ts';
+import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import type { PageModule } from '../../shell/modules.ts';
+import { useAnnounce } from '../../shell/navigation.tsx';
+import { SWITCHES, useSwitches } from './switches.ts';
+
+import sheet from './settings.css?inline';
+
+type Seen = { readonly tone: 'bad' | 'off' | 'ok'; readonly word: string };
+
+// value: a permission's state as the page says it: granted is Allowed, denied is Denied, and what is not asked or not
+// value: needed says Not asked; any other word is capitalised and left off.
+function seenOf(permission: Permission): Seen {
+    switch (permission.state) {
+        case 'granted': {
+            return { tone: 'ok', word: 'Allowed' };
+        }
+        case 'denied': {
+            return { tone: 'bad', word: 'Denied' };
+        }
+        case 'not-asked':
+        case 'not-needed': {
+            return { tone: 'off', word: 'Not asked' };
+        }
+        default: {
+            const word = permission.state.replaceAll('-', ' ');
+            return { tone: 'off', word: `${word.charAt(0).toUpperCase()}${word.slice(1)}` };
+        }
+    }
+}
+
+function Switch({
+    at,
+    detail,
+    flip,
+    on,
+    title,
+}: {
+    readonly at: number;
+    readonly detail: string;
+    readonly flip: () => void;
+    readonly on: boolean;
+    readonly title: string;
+}): ReactElement {
+    const id = useId();
+    return (
+        <div className="setrow">
+            <div className="tx">
+                <b id={id}>{title}</b>
+                <span>{detail}</span>
+            </div>
+            <button
+                aria-checked={on}
+                aria-labelledby={id}
+                className="swt"
+                data-testid={`switch-${at}`}
+                onClick={flip}
+                role="switch"
+                type="button"
+            />
+        </div>
+    );
+}
+
+function Page(): ReactElement {
+    const { fleet, shell } = useFleet();
+    const announce = useAnnounce();
+    const app = shell?.app ?? 'Spwn';
+    const switches = useSwitches(shell, announce);
+    const permissions = useRead(fleet.permissions);
+    const engine = useRead(fleet.engine);
+    const line = engine.kind === 'read' ? engine.value : undefined;
+    const version = line?.state === 'running' ? line.version : undefined;
+    const word =
+        line === undefined
+            ? undefined
+            : engineName(line, 0).replace(version === undefined ? '' : ` · ${version}`, '');
+    return (
+        <>
+            <style>{sheet}</style>
+            <PageHead title="Settings" />
+            <Section title={app}>
+                {SWITCHES.map(([title, detail], at) => (
+                    <Switch
+                        at={at}
+                        detail={named(detail, app)}
+                        flip={() => {
+                            switches.flip(at);
+                        }}
+                        key={title}
+                        on={switches.on[at] === true}
+                        title={title}
+                    />
+                ))}
+                <div className="setrow">
+                    <span className="t2">
+                        {named('Spwn asks before every action and never changes a setting by itself.', app)}
+                    </span>
+                </div>
+            </Section>
+            {permissions.kind === 'read' ? (
+                <Section title="macOS permissions">
+                    {permissions.value.map((permission) => {
+                        const seen = seenOf(permission);
+                        return (
+                            <div className="setrow" key={permission.name}>
+                                <div className="tx">
+                                    <b>{permission.name}</b>
+                                    <span>{named(permission.reason, app)}</span>
+                                </div>
+                                <span className="st">
+                                    <Dot tone={seen.tone} />
+                                    {seen.word}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </Section>
+            ) : null}
+            <Section title="Version">
+                <div className="setrow">
+                    <div className="tx">
+                        <b>{app}</b>
+                        {word === undefined ? null : <span>{word}</span>}
+                    </div>
+                    {version === undefined ? null : <span className="mono t2">{version}</span>}
+                </div>
+            </Section>
+        </>
+    );
+}
+
+export const module: PageModule = { Page, routes: ['settings'] };
