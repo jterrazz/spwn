@@ -114,8 +114,8 @@ type Held = {
 // ends well, and the script the maker of Bun serves puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'curl' && args.length === 5 && args[3] === '=https') {
-        return { exit: 0, output: served(args[4] ?? '') };
+    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[6] ?? '') };
     }
     if (
         (program === '/bin/sh' || program === '/bin/bash') &&

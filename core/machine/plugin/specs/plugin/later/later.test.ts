@@ -47,7 +47,7 @@ function digestOf(answered: string): string {
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
 // value: the one fetch of the script the maker of Bun serves, by the engine, as the install runs.
-const fetchedOnce = `curl -fsSL --globoff --proto =https ${bunInstaller}`;
+const fetchedOnce = `curl -fsSL --globoff --proto =https --proto-redir =https ${bunInstaller}`;
 
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran

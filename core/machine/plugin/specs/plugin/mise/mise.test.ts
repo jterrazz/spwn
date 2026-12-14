@@ -21,7 +21,7 @@ function pinned(version: string): string {
     return `[{"name":"@fleet/node","via":"mise","version":"${version}"}]`;
 }
 
-// value: a runtime its script installs, pinned by sum, and mise too.
+// value: a runtime its script installs, and mise too.
 const runtime =
     "kind: plugin\nsummary: 'A runtime.'\napp:\n    install:\n        script:\n            - run: 'true'\n              installed-if: { path: ~/.runtime/bin/runtime }\n        mise: runtime\n";
 
@@ -251,7 +251,7 @@ describe('mise', () => {
         },
     );
 
-    // invariant: an item that names a script pinned by sum and mise is installed by its script wherever no file pins it
+    // invariant: an item that names a script and mise is installed by its script wherever no file pins it
     // to mise, mise on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise
     // resolves (R5).
     test.each([

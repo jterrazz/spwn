@@ -182,6 +182,8 @@ describe('guards', () => {
             '--globoff',
             '--proto',
             '=https',
+            '--proto-redir',
+            '=https',
             'https://bun.sh/install',
         );
         dev.answer('', 0, '/bin/sh', '-c', unlit);

@@ -18,7 +18,16 @@ import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 
-const fetching = ['curl', '-fsSL', '--globoff', '--proto', '=https', address];
+const fetching = [
+    'curl',
+    '-fsSL',
+    '--globoff',
+    '--proto',
+    '=https',
+    '--proto-redir',
+    '=https',
+    address,
+];
 
 function curls(ran: readonly string[]): number {
     return ran.filter((line) => line.startsWith('curl ')).length;
@@ -222,7 +231,9 @@ describe('fetched', () => {
             updated[2],
             curls(dev.ran),
             dev.ran.includes('/bin/sh -c echo second\n'),
-            updated[1].includes(`run the install script of fetched, fetched from ${address} as the install runs`),
+            updated[1].includes(
+                `run the install script of fetched, fetched from ${address} as the install runs`,
+            ),
             after,
         ]).toStrictEqual([0, '', 1, true, true, before]);
     });

@@ -262,8 +262,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 5 && args[3] === '=https') {
-        return { exit: 0, output: served(args[4] ?? '') };
+    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[6] ?? '') };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {

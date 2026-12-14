@@ -8,7 +8,7 @@ const encoder = new TextEncoder();
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hands the very same bytes to
 // the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
 // machine takes in one word refuses the plan here, before anything of it runs. curl reads the address as it is
-// written, never as a pattern of several (`--globoff`).
+// written, never as a pattern of several (`--globoff`), and over https alone, its redirects too.
 export async function fetched(
     context: Context,
     machine: Machine,
@@ -23,6 +23,8 @@ export async function fetched(
             '-fsSL',
             '--globoff',
             '--proto',
+            '=https',
+            '--proto-redir',
             '=https',
             address,
         );
