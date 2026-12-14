@@ -52,6 +52,16 @@ describe('found', () => {
         ]);
     });
 
+    test('a machine that does not answer offers no Stop nor Restart, as the demo menu', () => {
+        // Given - the fleet of the demo, whose tmp-desktop1-build runs and does not answer
+        // Then - it holds
+        expect(labels('tmp-desktop1-build')).toStrictEqual([
+            'Rebuild from its Machinefile…',
+            'Its history',
+            'Delete…',
+        ]);
+    });
+
     test('an unreachable device offers Try again now, and a machine on it only its history', () => {
         // Given - the fleet of the demo
         // Then - it holds

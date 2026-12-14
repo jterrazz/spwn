@@ -64,7 +64,7 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
         return [history(id)];
     }
     const powered: readonly MenuItem[] =
-        key === 'running' || key === 'silent'
+        key === 'running'
             ? [
                   {
                       doing: acting('machines.restart', { name: id }),
@@ -95,7 +95,8 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
 }
 
 // invariant: the ⋯ menu holds the row actions' rules: during an operation Rebuild is closed and Delete becomes "Stop and
-// invariant: delete"; a machine whose device is unreachable offers only its history.
+// invariant: delete"; Restart and Stop are offered only while it runs, never while it does not answer; a machine whose
+// invariant: device is unreachable offers only its history.
 export function menuOf(view: View, id: string): readonly MenuItem[] {
     const { device, machine } = placed(view, id);
     if (device === undefined) {
