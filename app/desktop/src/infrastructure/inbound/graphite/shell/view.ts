@@ -1,7 +1,6 @@
-import type { Tone } from '../../../../../../../ui/components/package/src/graphite/index.ts';
-
 import type { ComponentProps } from 'react';
 
+import type { Tone } from '../../../../../../../ui/components/package/src/graphite/index.ts';
 import type { Pose } from '../parts/ghost.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import type { OperationLine } from '../parts/operation.tsx';
@@ -41,9 +40,13 @@ export function plural(n: number, word: string): string {
 }
 
 export function engineName(view: ShellView): string {
-    return view.now === 0 ? view.engine.said : `${view.engine.said} · ${plural(view.now, 'need')} you`;
+    return view.now === 0
+        ? view.engine.said
+        : `${view.engine.said} · ${plural(view.now, 'need')} you`;
 }
 
 export function deviceOf(view: ShellView, id: string): TreeDevice | undefined {
-    return view.devices.find((device) => device.id === id || device.machines.some((each) => each.id === id));
+    return view.devices.find(
+        (device) => device.id === id || device.machines.some((each) => each.id === id),
+    );
 }

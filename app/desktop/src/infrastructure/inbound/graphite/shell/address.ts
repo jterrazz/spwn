@@ -80,5 +80,13 @@ export function useAddress(): Addressed {
         }
     }, [where.trail.ahead.length]);
 
-    return { back, filter, forward, moved: where.moved, open, route: where.route, trail: where.trail };
+    return {
+        back,
+        filter,
+        forward,
+        moved: where.moved,
+        open,
+        route: where.route,
+        trail: where.trail,
+    };
 }

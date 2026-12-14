@@ -24,8 +24,8 @@ export function Space({
     note,
     press,
 }: {
-    readonly note: Soon | null;
-    readonly press: (space: Soon | null) => void;
+    readonly note: null | Soon;
+    readonly press: (space: null | Soon) => void;
 }): ReactElement {
     return (
         <div className="sw">

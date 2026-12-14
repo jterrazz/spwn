@@ -4,12 +4,12 @@ The new window of the desktop, drawn in Graphite v3 from the typed fleet reads, 
 
 It implements the design of demo v9 final (UI-SPEC.md of the programme's `demo-v6`): the demo's class structure, styled by the demo's own CSS split by owner, so the measure compares the same selectors. Nothing composes it into `src/macos.ts` before the swap; the proof entry `specs/website/__setup__/graphite.ts` draws it on the fixture.
 
-| Part       | Is                                                                                                       |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| `shell/`   | the frame: title bar, space switch, top bar, sidebar, engine line, the drawer under 720 px, live region |
-| `parts/`   | the product parts every page draws: the ghost, a need row, an operation line, a state word              |
-| `pages/`   | one folder per page, each a `page.tsx` that exports a `PageModule` as `module`                           |
-| `tabs/`    | one folder per tab of a machine, each a `tab.tsx` that exports a `TabModule` as `module`                 |
+| Part     | Is                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| `shell/` | the frame: title bar, space switch, top bar, sidebar, engine line, the drawer under 720 px, live region |
+| `parts/` | the product parts every page draws: the ghost, a need row, an operation line, a state word              |
+| `pages/` | one folder per page, each a `page.tsx` that exports a `PageModule` as `module`                          |
+| `tabs/`  | one folder per tab of a machine, each a `tab.tsx` that exports a `TabModule` as `module`                |
 
 ## The shell
 

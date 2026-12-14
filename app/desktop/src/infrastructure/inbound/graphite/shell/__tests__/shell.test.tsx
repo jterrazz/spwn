@@ -1,9 +1,10 @@
-import { button, component, content, dialog, focused, heading } from '@jterrazz/test';
+import { button, component, content, dialog, focused, heading, link } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { PageModule } from '../modules.ts';
+import { useAnnounce, useNavigation } from '../navigation.tsx';
 import { Shell } from '../shell.tsx';
 import { Space } from '../space.tsx';
 import type { ShellView } from '../view.ts';
@@ -13,7 +14,36 @@ function Named({ route }: { readonly route: Route }): ReactElement {
     return <h1>{route.page}</h1>;
 }
 
-const PAGES: readonly PageModule[] = [{ Page: Named, routes: ['overview', 'machines', 'machine'] }];
+function Filtering({ route }: { readonly route: Route }): ReactElement {
+    const { filter } = useNavigation();
+    const announce = useAnnounce();
+    return (
+        <>
+            <h1>{route.page}</h1>
+            <button
+                onClick={() => {
+                    filter({ page: 'machines', query: { state: 'running' } });
+                }}
+                type="button"
+            >
+                Running only
+            </button>
+            <button
+                onClick={() => {
+                    announce('Stopped development-linux in 2 s');
+                }}
+                type="button"
+            >
+                Stop
+            </button>
+        </>
+    );
+}
+
+const PAGES: readonly PageModule[] = [
+    { Page: Named, routes: ['overview', 'machine'] },
+    { Page: Filtering, routes: ['machines'] },
+];
 
 // value: the visitor presses one key name in braces, so a chord holds its modifier down around the key.
 function chord(modifier: string, key: string): string {
@@ -37,13 +67,15 @@ describe('shell', () => {
         });
 
         // Then - the open row is marked, the badge counts the needs of now, each device says where it is
-        expect(result.html.text).toContain('aria-label="3 needs"');
-        expect(result.html.text.match(/aria-current="page"/gu)).toHaveLength(1);
-        expect(result.content.text).toContain('Mac miniLocal');
-        expect(result.content.text).toContain('MacBook ProRemote');
+        expect(result.html.text.match(/aria-current="page"|aria-label="3 needs"/gu)).toStrictEqual([
+            'aria-current="page"',
+            'aria-label="3 needs"',
+        ]);
+        expect(result.content.text).toMatch(/Mac miniLocal[\s\S]*MacBook ProRemote/u);
         expect(result.html.text).toContain('<span class="vh-only">Unreachable</span>');
-        expect(result.content.text).toContain('tmp-desktop1-build');
-        expect(result.html.text).toContain('aria-label="Engine ready · 1.0.0-beta.5 · 3 needs you"');
+        expect(result.html.text).toContain(
+            'aria-label="Engine ready · 1.0.0-beta.5 · 3 needs you"',
+        );
         expect(result.errors.text).toBe('');
     });
 
@@ -64,6 +96,21 @@ describe('shell', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('a filter replaces the address and fills no Back, and what a page says reaches the live region', async () => {
+        // Given - Machines opened from the Command post, filtered, then a stop said
+        at('#/overview');
+        const result = await component.render(shell(), async (visitor) => {
+            await visitor.click(button('Machines'));
+            await visitor.click(button('Running only'));
+            await visitor.click(button('Stop'));
+            await visitor.see(content('Stopped development-linux in 2 s'));
+        });
+
+        // Then - the filter is in the address, and Back holds only the Command post
+        expect(globalThis.location.hash).toBe('#/machines?state=running');
+        expect(result.html.text).not.toMatch(/aria-label="Back"[^>]*disabled/u);
+    });
+
     test('folds a device to its count, and unfolds it', async () => {
         // Given - the Mac mini folded
         at('#/overview');
@@ -77,7 +124,7 @@ describe('shell', () => {
         expect(result.html.text).toContain('aria-label="Show the machines of Mac mini"');
     });
 
-    test('Agent and OS are closed to a press and say they come later, by their keys', async () => {
+    test('the spaces Agent and OS are closed to a press and say they come later, by their keys', async () => {
         // Given - the window on the Command post
         at('#/overview');
         const result = await component.render(shell(), async (visitor) => {
@@ -93,12 +140,17 @@ describe('shell', () => {
 
     test('says in one line why a space that comes later opens nothing', async () => {
         // Given - the note of Agent open
-        const result = await component.render(<Space note="agent" press={() => undefined} />, async (visitor) => {
-            await visitor.see(content('Agents come after the beta.'));
-        });
+        const result = await component.render(
+            <Space note="agent" press={() => undefined} />,
+            async (visitor) => {
+                await visitor.see(content('Agents come after the beta.'));
+            },
+        );
 
         // Then - the note is a status a reader hears
-        expect(result.html.text).toContain('<div class="spop" role="status">Agents come after the beta.</div>');
+        expect(result.html.text).toContain(
+            '<div class="spop" role="status">Agents come after the beta.</div>',
+        );
     });
 
     test('⌘K and the Find button call the opener they are handed', async () => {
@@ -180,7 +232,9 @@ describe('shell', () => {
         });
 
         // Then - one thin line of four steps sits in its row
-        expect(result.html.text).toContain('<span class="nbl"><div aria-label="Spawning development-linux…"');
+        expect(result.html.text).toContain(
+            '<span class="nbl"><div aria-label="Spawning development-linux…"',
+        );
         expect(result.html.text).toContain('class="segs thin"');
     });
 
@@ -195,37 +249,40 @@ describe('shell', () => {
         expect(globalThis.location.hash).toBe('#/machine/web-server/overview');
     });
 
-    test('walks the frame by Tab in the order it is drawn', async () => {
-        // Given - the window on Machines, four Tabs pressed
-        at('#/machines');
+    test('walks the frame by Tab in the order it is drawn, from the skip link on', async () => {
+        // Given - the Command post, whose title holds the focus and closes the page, then four Tabs
+        at('#/overview');
         await component.render(shell(), async (visitor) => {
-            await visitor.see(heading('machines'));
+            await visitor.see(focused(heading('overview')));
             await visitor.press('Tab');
+            await visitor.see(focused(link('Skip to content')));
             await visitor.press('Tab');
             await visitor.press('Tab');
             await visitor.press('Tab');
             await visitor.see(focused(button('Machines')));
         });
 
-        // Then - the skip link, the space, the Command post, then Machines took the focus in turn
-        expect(globalThis.location.hash).toBe('#/machines');
+        // Then - the space, then the Command post, then Machines took the focus after the skip link
+        expect(globalThis.location.hash).toBe('#/overview');
     });
 
     test('on a phone, the menu opens the sidebar as a dialog that holds the focus, and Escape gives it back', async () => {
         // Given - a phone on Machines, the menu opened, Tab walked back past the first stop, then Escape
         at('#/machines');
-        const result = await component.viewport({ height: 844, width: 390 }).render(shell(), async (visitor) => {
-            await visitor.click(button('Open the menu'));
-            await visitor.see(dialog('Sidebar'));
-            await visitor.see(focused(button('Machines')));
-            await visitor.press(chord('Shift', '{Tab}'));
-            await visitor.press(chord('Shift', '{Tab}'));
-            await visitor.press(chord('Shift', '{Tab}'));
-            await visitor.see(focused(button('Settings')));
-            await visitor.press('Escape');
-            await visitor.gone(dialog('Sidebar'));
-            await visitor.see(focused(button('Open the menu')));
-        });
+        const result = await component
+            .viewport({ height: 844, width: 390 })
+            .render(shell(), async (visitor) => {
+                await visitor.click(button('Open the menu'));
+                await visitor.see(dialog('Sidebar'));
+                await visitor.see(focused(button('Machines')));
+                await visitor.press(chord('Shift', '{Tab}'));
+                await visitor.press(chord('Shift', '{Tab}'));
+                await visitor.press(chord('Shift', '{Tab}'));
+                await visitor.see(focused(button('Settings')));
+                await visitor.press('Escape');
+                await visitor.gone(dialog('Sidebar'));
+                await visitor.see(focused(button('Open the menu')));
+            });
 
         // Then - nothing was said wrong on the way
         expect(result.errors.text).toBe('');

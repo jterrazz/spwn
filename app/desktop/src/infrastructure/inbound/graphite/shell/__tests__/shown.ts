@@ -7,9 +7,27 @@ export const SHOWN: ShellView = {
             id: 'mac-mini',
             local: true,
             machines: [
-                { icon: 'code', id: 'development-linux', name: 'development-linux', tone: 'warn', word: 'Running' },
-                { icon: 'term', id: 'development-macos', name: 'development-macos', tone: 'ok', word: 'Running' },
-                { icon: 'wrench', id: 'tmp-bench4', name: 'tmp-bench4', tone: 'off', word: 'Stopped' },
+                {
+                    icon: 'code',
+                    id: 'development-linux',
+                    name: 'development-linux',
+                    tone: 'warn',
+                    word: 'Running',
+                },
+                {
+                    icon: 'term',
+                    id: 'development-macos',
+                    name: 'development-macos',
+                    tone: 'ok',
+                    word: 'Running',
+                },
+                {
+                    icon: 'wrench',
+                    id: 'tmp-bench4',
+                    name: 'tmp-bench4',
+                    tone: 'off',
+                    word: 'Stopped',
+                },
                 {
                     icon: 'wrench',
                     id: 'tmp-desktop1-build',
@@ -24,7 +42,15 @@ export const SHOWN: ShellView = {
         {
             id: 'macbook-pro',
             local: false,
-            machines: [{ icon: 'server', id: 'web-server', name: 'web-server', tone: 'ok', word: 'Running' }],
+            machines: [
+                {
+                    icon: 'server',
+                    id: 'web-server',
+                    name: 'web-server',
+                    tone: 'ok',
+                    word: 'Running',
+                },
+            ],
             name: 'MacBook Pro',
             reach: 'ok',
         },
