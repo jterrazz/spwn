@@ -69,9 +69,12 @@ describe('context', () => {
     test('a page reads the fleet, the clock, its route and the shell of the app through the one page context', async () => {
         // Given - the window composed on the fixture and on the shell of the app, on Machines
         globalThis.history.replaceState(null, '', '#/machines');
-        const result = await component.render(composed(Reading, { shell: APP }), async (visitor) => {
-            await visitor.see(heading('3 devices at 7 on machines in Spwn Next'));
-        });
+        const result = await component.render(
+            composed(Reading, { shell: APP }),
+            async (visitor) => {
+                await visitor.see(heading('3 devices at 7 on machines in Spwn Next'));
+            },
+        );
 
         // Then - nothing was said wrong
         expect(result.errors.text).toBe('');

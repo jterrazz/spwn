@@ -54,9 +54,7 @@ function at(hash: string): void {
 }
 
 function shell(find: () => void = () => undefined, view: ShellView = SHOWN): ReactElement {
-    return (
-        <Shell clock={() => 0} find={find} fleet={FLEET} pages={PAGES} tabs={[]} view={view} />
-    );
+    return <Shell clock={() => 0} find={find} fleet={FLEET} pages={PAGES} tabs={[]} view={view} />;
 }
 
 describe('shell', () => {
