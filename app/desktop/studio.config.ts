@@ -10,6 +10,10 @@ export default defineConfig({
             entry: {
                 'specs/website/__setup__/next.ts':
                     'loaded by the page of a build of development, in place of `src/macos.ts`; no script imports it',
+                'specs/website/__setup__/graphite.ts':
+                    'loaded by `graphite.html`, the page of the new window in the proof build; no script imports it',
+                'specs/website/graphite/__setup__/record.ts':
+                    'run by `pnpm run graphite:record`, the recorder of the references of the new window; no script imports it',
                 'specs/website/__setup__/proof.ts':
                     'loaded by `proof.html`, the page of the proof build; no script imports it',
             },
