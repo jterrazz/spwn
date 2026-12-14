@@ -141,7 +141,7 @@ function Placed({
     const operation = runningOn(operations, machine);
     const state = stateOf(seat, operation);
     const items = tabItemsOf(tabs, seat, extensions, failingOf(health, machine));
-    const module = tabs.find((one) => one.id === tab && items.some((item) => item.id === tab));
+    const drawn = tabs.find((one) => one.id === tab && items.some((item) => item.id === tab));
     return (
         <>
             <div className="headwrap">
@@ -156,13 +156,13 @@ function Placed({
                 <Bar
                     items={items}
                     machine={machine}
-                    open={module === undefined ? 'overview' : tab}
+                    open={drawn === undefined ? 'overview' : tab}
                 />
             </div>
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />
             )}
-            {module === undefined ? (
+            {drawn === undefined ? (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -173,7 +173,7 @@ function Placed({
                     seat={seat}
                 />
             ) : (
-                <module.Tab machine={machine} />
+                <drawn.Tab machine={machine} />
             )}
         </>
     );
