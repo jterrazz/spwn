@@ -240,7 +240,7 @@ export const app: Type<App> = object(
         ),
         'installed-if': optional(
             maybe(installedIf),
-            'How Spwn sees that the app is already on the machine when nothing of Spwn installed it.',
+            'How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5.',
             effect,
         ),
         install: optional(

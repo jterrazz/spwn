@@ -218,7 +218,7 @@
                             ]
                         }
                     ],
-                    "description": "How Spwn sees that the app is already on the machine when nothing of Spwn installed it.",
+                    "description": "How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5.",
                     "properties": {
                         "command": {
                             "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
