@@ -612,7 +612,7 @@ button.chip:hover {
     display: flex;
     justify-content: space-between;
     font: var(--f-mono);
-    color: var(--t3);
+    color: var(--t4);
 }
 .ring {
     flex: none;

@@ -162,9 +162,12 @@ function TabButton({
             {item.icon}
             <span className="tl">{item.label}</span>
             {item.count === undefined ? null : (
-                <span aria-label={item.count.label} className="tn">
-                    {item.count.n}
-                </span>
+                <>
+                    {' '}
+                    <span aria-label={item.count.label} className="tn">
+                        {item.count.n}
+                    </span>
+                </>
             )}
         </button>
     );
