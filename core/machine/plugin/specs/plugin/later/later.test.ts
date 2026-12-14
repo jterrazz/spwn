@@ -6,7 +6,7 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
-import { brewInstaller, bunInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
+import { brewInstaller, bunPlaced, served } from '../__setup__/world.adapter.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
@@ -42,13 +42,10 @@ function digestOf(answered: string): string {
     return /"digest":"(?<digest>[^"]*)"/u.exec(answered)?.groups?.digest ?? '';
 }
 
-// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
 // value: the read, as the user, of the path the store's script of Bun creates, which no record holds yet.
 const probed = '/bin/sh -c test -e "$HOME/$1" sh .bun/bin/bun';
 
-// value: the one fetch of the script the maker of Bun serves, by the engine, as the install runs.
-const fetchedOnce = `curl -fsSL --globoff --proto =https --proto-redir =https ${bunInstaller}`;
-
+// value: what the machine ran of Bun, of its installer and of the fetch of a script, in order.
 function bunRan(world: World, from = 0): readonly string[] {
     return world.ran
         .slice(from)
@@ -133,12 +130,11 @@ describe('later', () => {
         // When - it is installed under that digest, on the owner's word
         const [exit, answered, refused] = await dev.command(...installOf(digestOf(planned)));
 
-        // Then - Bun was placed by its maker's script, fetched once, asked for agent-browser, which it installed at 1.0.0
+        // Then - Bun was placed by the store's script, which fetches its maker's, asked for agent-browser, which it installed at 1.0.0
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
             probed,
-            fetchedOnce,
             bunPlaced,
             'bun pm view agent-browser --json',
             'bun add -g agent-browser@1.0.0',
@@ -165,7 +161,6 @@ describe('later', () => {
         expect(bunRan(dev, ran)).toStrictEqual([
             'bun --version',
             probed,
-            fetchedOnce,
             bunPlaced,
             'bun pm view agent-browser --json',
         ]);

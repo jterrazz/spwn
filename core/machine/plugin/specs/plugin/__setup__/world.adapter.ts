@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
@@ -72,20 +75,31 @@ export const brewInstaller = 'https://brew.example/install.sh';
 export const bunInstaller = 'https://bun.sh/install';
 export const miseInstaller = 'https://mise.run';
 
-// value: the line a machine of the world ran once the store's script of Bun, fetched from its address, was handed to
-// the shell it names.
-export const bunPlaced = `/bin/bash -c ${served(bunInstaller)}`;
+// value: the folder of the store's plugins.
+const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
+
+// value: the store's written script of Bun, which fetches the script its maker serves and runs it with its switch that
+// leaves the shell's startup files alone.
+function bunWritten(): string {
+    const parsed = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8')) as {
+        readonly app?: { readonly install?: { readonly script?: readonly { readonly run?: string }[] } };
+    };
+    return parsed.app?.install?.script?.[0]?.run ?? '';
+}
+
+// value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
+export const bunPlaced = `/bin/sh -c ${bunWritten()}`;
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
 const installers = new Map([
     [served(brewInstaller), 'brew'],
-    [served(bunInstaller), 'bun'],
     [served(miseInstaller), 'mise'],
 ]);
 
-// value: the program a script puts on the machine, by its served bytes.
+// value: the program a script puts on the machine, by its served bytes, or Bun, by a written script that fetches the
+// script Bun's maker serves.
 function installedBy(body: string): string | undefined {
-    return installers.get(body);
+    return installers.get(body) ?? (body.includes(`${bunInstaller} `) ? 'bun' : undefined);
 }
 
 // value: the words a step that is no admin step is confined by on a Mac of the proofs, before its own.
@@ -111,7 +125,7 @@ type Held = {
 };
 
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
-// ends well, and the script the maker of Bun serves puts Bun on the machine.
+// ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
