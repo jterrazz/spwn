@@ -76,7 +76,7 @@ function read(judged: Judged): readonly [Node | null, readonly Said[]] {
         const [node, refusals] = recipes.judge('fuzz.yaml', raw);
         return [node, refusals.list];
     }
-    const reading = new Reading({ file: 'fuzz.yaml', head: 'kind', retired: [], see: '' });
+    const reading = new Reading({ file: 'fuzz.yaml', head: 'kind', see: '' });
     return [tree(raw, reading), reading.sorted().list];
 }
 

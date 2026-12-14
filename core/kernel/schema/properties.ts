@@ -2,7 +2,7 @@ import { mapping, sequence, text } from './node.ts';
 import type { Node } from './node.ts';
 import type { Refusals } from './refusals.ts';
 import { always, effect, fallback, joined, typed } from './shape.ts';
-import type { Hint, Presence, Role, Shape } from './shape.ts';
+import type { Presence, Role, Shape } from './shape.ts';
 
 // value: one supported property of a document: its path of keys, lists opened (`app.methods.cask`, empty for the
 // document itself), what it holds, and every proof it owes, each by the name a case claims it with. The list of them
@@ -34,7 +34,7 @@ function mapOwed(shape: Shape): Owed {
 }
 
 // invariant: what a property owes is read from its shape alone: its presence, each word, each limit, each key
-// group, each rule and each retired key of the object it holds, and a proof on a system when it changes one.
+// group and each rule of the object it holds, and a proof on a system when it changes one.
 export function owed(shape: Shape): Owed {
     if (shape.form === 'map') {
         return mapOwed(shape);
@@ -82,17 +82,12 @@ function presenceOwes(presence: Presence): string {
     return presence === fallback ? 'default' : 'absent';
 }
 
-export function properties(document: string, root: Shape, retired: readonly Hint[]): Property[] {
+export function properties(document: string, root: Shape): Property[] {
     const listed: Property[] = [
         {
             document,
             limits: [],
-            owes: [
-                'no-kind',
-                'other-kind',
-                ...owed(root).owes,
-                ...retired.map((hint) => `retired.${hint.path}`),
-            ],
+            owes: ['no-kind', 'other-kind', ...owed(root).owes],
             path: '',
             presence: always,
             role: 0,

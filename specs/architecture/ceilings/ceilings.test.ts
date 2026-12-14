@@ -5,7 +5,6 @@ import { onBase } from '../../__setup__/branch.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
 import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
 import { mayRise, unformed } from './__setup__/debts.ts';
-import { raisedFile, raisesOf } from './__setup__/raised.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -26,12 +25,10 @@ describe('ceilings', () => {
         const base = onBase(ceilingsFile);
         const now = countsOf(readFileSync(join(root, ceilingsFile), 'utf8')).counts;
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));
-        const raises = raisesOf(readFileSync(join(root, raisedFile), 'utf8'));
-        const wrong =
-            base === undefined ? [] : loosened(countsOf(base).counts, now, counted, raises.raised);
+        const wrong = base === undefined ? [] : loosened(countsOf(base).counts, now, counted);
 
-        // Then - no ceiling rose but by lines carrying their form or an API by its ruled line, no floor fell, none turned or left while it counts, and the debt did not grow
-        expect([wrong, raises.refused]).toStrictEqual([[], []]);
+        // Then - no ceiling rose but by lines carrying their form, no floor fell, none turned or left while it counts, and the debt did not grow
+        expect(wrong).toStrictEqual([]);
         expect(unformed(filesOnDisk(root))).toStrictEqual([]);
     });
 
@@ -68,13 +65,13 @@ describe('ceilings', () => {
             'extensions/ports/specs/programs/unattested.txt': 'tailscale serve\n',
         });
         const measured = measure(filesOf(ledgered));
-        const turned = written.replace('api ceiling 31', 'api floor 31');
+        const turned = written.replace('baseline.txt ceiling 6', 'baseline.txt floor 6');
         const kept = countsOf(`${turned}specs/gone/pending.txt ceiling 4\n`).counts;
 
         // Then - each is named
         expect(held(kept, measured)).toStrictEqual([
-            'api is a ceiling, and ceilings.txt writes it as a floor',
             'extensions/ports/specs/programs/unattested.txt counts 1 and has no line in ceilings.txt',
+            'specs/architecture/baseline.txt is a ceiling, and ceilings.txt writes it as a floor',
             'specs/gone/pending.txt is a line of ceilings.txt that counts nothing',
         ]);
     });
@@ -84,23 +81,23 @@ describe('ceilings', () => {
         const base = countsOf(written).counts;
         const now = countsOf(
             [
-                'api floor 31',
                 'app/cli/specs/stories/pending.txt ceiling 2',
                 'compared floor 0',
                 'specs/architecture/baseline.txt ceiling 7',
+                'specs/port/stories-passing.txt ceiling 1',
                 'specs/port/untranslated.txt:tests ceiling 0',
                 'packages/test/systems/pending.txt ceiling 2',
                 '',
             ].join('\n'),
         ).counts;
-        const counted = new Set(['api', 'compared', 'extensions/ports/specs/stories/pending.txt']);
+        const counted = new Set(['compared', 'extensions/ports/specs/stories/pending.txt']);
 
         // Then - the four wrong moves are named, the right ones are not
         expect(loosened(base, now, counted)).toStrictEqual([
-            'api turned from a ceiling into a floor',
             'the floor of compared fell from 1 to 0',
             'the ceiling of extensions/ports/specs/stories/pending.txt left ceilings.txt, and it still counts',
             'the ceiling of specs/architecture/baseline.txt rose from 6 to 7',
+            'specs/port/stories-passing.txt turned from a floor into a ceiling',
         ]);
     });
 
@@ -120,25 +117,6 @@ describe('ceilings', () => {
             'the ceilings sum to 22, above the 17 of the base branch: no list, renamed or new, grows the debt',
         ]);
         expect(loosened(base, traded, counted)).toStrictEqual([]);
-    });
-
-    test('the API numbers stand outside the sum, and each is a count of its own', () => {
-        // Given - the plugin API raised by one, and its file gone
-        const base = countsOf(written).counts;
-        const raised = countsOf(
-            written.replace('plugin-api ceiling 7', 'plugin-api ceiling 8'),
-        ).counts;
-        const gone = filesOf(without('core/plugin/api.txt'));
-
-        // Then - the rise is named once, not counted as debt, and a tree with no plugin API number or header is refused
-        expect(loosened(base, raised, new Set(['plugin-api']))).toStrictEqual([
-            'the ceiling of plugin-api rose from 7 to 8',
-        ]);
-        expect(() => measure(gone)).toThrow('core/plugin/api.txt is not in the tree');
-        const unheaded = filesOf({ ...tree(), 'core/extension/api.txt': 'x\napi: 31\n' });
-        expect(() => measure(unheaded)).toThrow(
-            'core/extension/api.txt opens with no `api: <number>`',
-        );
     });
 
     test('the untranslated ceiling is two counts, call lines and test lines, so a call declared frees no slot for a test', () => {
@@ -365,13 +343,13 @@ describe('ceilings', () => {
     test('a line of ceilings.txt that is no count, or a name written twice, is refused', () => {
         // Given - a line with no direction, one with a count that is no number, and a name twice
         const read = countsOf(
-            'api 31\napi ceiling many\npackages/test/systems/pending.txt ceiling 2\npackages/test/systems/pending.txt ceiling 2\n',
+            'compared 31\ncompared ceiling many\npackages/test/systems/pending.txt ceiling 2\npackages/test/systems/pending.txt ceiling 2\n',
         );
 
         // Then - each is refused with its line
         expect(read.refused).toStrictEqual([
-            'ceilings.txt:1: `api 31` is no `<name> <ceiling|floor> <count>`',
-            'ceilings.txt:2: `api ceiling many` is no `<name> <ceiling|floor> <count>`',
+            'ceilings.txt:1: `compared 31` is no `<name> <ceiling|floor> <count>`',
+            'ceilings.txt:2: `compared ceiling many` is no `<name> <ceiling|floor> <count>`',
             'ceilings.txt:4: packages/test/systems/pending.txt is written twice',
         ]);
     });

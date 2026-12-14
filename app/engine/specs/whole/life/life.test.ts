@@ -18,6 +18,7 @@ import {
     call,
     goneAndFree,
     guests,
+    holding,
     keyless,
     keyPlaced,
     listedHere,
@@ -48,9 +49,7 @@ describe('life', () => {
         // Given - an engine open in its home
         const place = placed();
         const engine = opened(place.home);
-        const opening = await soon(
-            async () => (await answers(place.socket)) && pidOf(place) === engine.pid,
-        );
+        const opening = await soon(async () => await holding(place, engine));
         const pid = pidOf(place);
         const openedLine = `"from":"engine","says":"opened, pid ${String(pid)}"`;
         const refused = '"says":"engine.quit refused: confirmation.needed';
@@ -91,9 +90,7 @@ describe('life', () => {
         writeFileSync(join(own, 'tart'), recording(runs), { mode: 0o700 });
         const adds = { PATH: `${bin}:/usr/bin:/bin` };
         const engine = opened(place.home, adds);
-        const opening = await soon(
-            async () => (await answers(place.socket)) && pidOf(place) === engine.pid,
-        );
+        const opening = await soon(async () => await holding(place, engine));
         const pid = pidOf(place);
 
         // When - the quit is asked without its word, the engine asked again, then the quit asked with its word
@@ -145,7 +142,7 @@ describe('life', () => {
         );
         const adds = { PATH: '/usr/bin:/bin' };
         const engine = opened(place.home, adds);
-        const opening = await soon(async () => await answers(place.socket));
+        const opening = await soon(async () => await holding(place, engine));
         const pid = pidOf(place);
 
         // When - the machines are listed, restart is asked while `tart` lists them, and the engine is asked again

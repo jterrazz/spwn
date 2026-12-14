@@ -20,14 +20,7 @@ describe('properties', () => {
             'steps.boil': owes['steps.boil'],
             tags: owes.tags,
         }).toStrictEqual({
-            '': [
-                'no-kind',
-                'other-kind',
-                'unknown-key',
-                'rule.hot-says-why',
-                'retired.title',
-                'retired.steps.roast',
-            ],
+            '': ['no-kind', 'other-kind', 'unknown-key', 'rule.hot-says-why'],
             heat: [
                 'accepted',
                 'wrong-type',

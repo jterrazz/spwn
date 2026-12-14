@@ -46,9 +46,6 @@ export type Choice = {
 
 export type Across = { readonly at: string; readonly id: string };
 
-// value: one retired key: its path in the document, and the words that say what to write instead.
-export type Hint = { readonly path: string; readonly says: string };
-
 // value: what a type reads, as data: everything derived from a document is derived from this, never from the code
 // that reads it. `form` is `text`, `yes-or-no`, `word`, `list` or `object` for a document a person writes, and also
 // `number`, `map`, `any` or `one-of` for one the wire carries; `noun` is what an object is called in a sentence.

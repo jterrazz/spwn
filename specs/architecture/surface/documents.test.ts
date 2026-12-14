@@ -22,16 +22,13 @@ describe('documents', () => {
         ).toStrictEqual([...generated]);
     });
 
-    test('the page teaches the shape a manifest is read with, and names the retired keys only as gone', () => {
+    test('the page teaches the shape a manifest is read with, and no key that is gone', () => {
         // Given - the page of the manifest as it is generated
         const page = generatedDocuments()[1]?.text ?? '';
-        const [live, gone] = page.split('### The keys that are gone');
 
-        // Then - `install`, `installed-if`, `sudo` and `manager` are keys; the words ADR-030 retired are only refusals
+        // Then - `install`, `installed-if`, `sudo` and `manager` are keys, and the page lists no key as gone
         const keys = ['`install`', '`installed-if`', '`sudo`', '`homebrew`', '`manager`', '`keys`'];
-        expect(keys.filter((key) => !(live ?? '').includes(`| ${key}`))).toStrictEqual([]);
-        expect(live).not.toMatch(/`(?:methods|installs|present|creates|needs)`/u);
-        const retired = ['app.methods', 'app.installs', 'app.from', 'app.present', 'app.needs'];
-        expect(retired.filter((key) => !(gone ?? '').includes(`\`${key}\``))).toStrictEqual([]);
+        expect(keys.filter((key) => !page.includes(`| ${key}`))).toStrictEqual([]);
+        expect(page).not.toContain('The keys that are gone');
     });
 });

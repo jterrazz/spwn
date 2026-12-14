@@ -1,8 +1,8 @@
 import type { Step } from '../kernel/step/step.ts';
 import type { Block } from './block.ts';
 
-// value: the number of the exported surface of this API, which rises each time that surface changes. No document
-// carries it: a manifest says its kind, and is read by the one description, `Document`.
+// value: the number this API says of itself. No document carries it: a manifest says its kind, and is read by the one
+// description, `Document`.
 export const api = 14;
 
 // value: one thing to do on a machine, as a document: the words a person approves, the command the core runs, and the

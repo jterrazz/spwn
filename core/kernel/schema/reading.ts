@@ -3,13 +3,11 @@ import type { Words } from './fault.ts';
 import type { Node } from './node.ts';
 import { Refusal } from './refusal.ts';
 import { Refusals } from './refusals.ts';
-import type { Hint } from './shape.ts';
 
 export interface Occasion {
     readonly file: string;
     readonly see: string;
     readonly head: string;
-    readonly retired: readonly Hint[];
     readonly words?: undefined | Words;
 }
 
@@ -17,12 +15,11 @@ export interface Occasion {
 export const listed = 1000;
 
 // value: one reading of one file: whom its refusals name, the page they send to, the key the root holds beside its
-// description, the retired keys, the document's own words, and every refusal so far.
+// description, the document's own words, and every refusal so far.
 export class Reading {
     readonly file: string;
     readonly see: string;
     readonly head: string;
-    readonly retired: readonly Hint[];
     readonly words: undefined | Words;
     readonly refusals: Refusal[];
     count = 0;
@@ -31,7 +28,6 @@ export class Reading {
         this.file = given.file;
         this.see = given.see;
         this.head = given.head;
-        this.retired = given.retired;
         this.words = given.words;
         this.refusals = [];
     }

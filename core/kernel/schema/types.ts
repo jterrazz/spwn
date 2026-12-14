@@ -3,7 +3,7 @@ import { mapping, sequence, text, yesNo } from './node.ts';
 import type { Node } from './node.ts';
 import type { Reading } from './reading.ts';
 import { always, fallback, limited, oneOf, shaped, sometimes } from './shape.ts';
-import type { Hint, Limit, Meaning, Presence, Role, Shape } from './shape.ts';
+import type { Limit, Meaning, Presence, Role, Shape } from './shape.ts';
 import { nearest, subject, wrong } from './wording.ts';
 
 // value: what a reading answers where it refused: no value, so nothing refused is ever handed on as read.
@@ -277,9 +277,4 @@ export function arm<V>(
     role: Role,
 ): Bound<V, typeof oneOf> {
     return { group, of, presence: oneOf, role, says };
-}
-
-// invariant: a retired key is bound to no field and its value is never read: it is the words of a refusal alone.
-export function retired(path: string, sentence: string): Hint {
-    return { path, says: sentence };
 }

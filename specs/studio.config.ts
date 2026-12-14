@@ -24,7 +24,7 @@ export default defineConfig({
                 'extensions/adapters/__setup__/generate.ts':
                     'the writer of specs/extensions/adapters/adapters.txt `make generate` runs, the matrix of where each extension applies',
                 'architecture/surface/__setup__/generate.ts':
-                    'the writer of the two api.txt `make generate` runs, which refuses a surface changed under its number',
+                    'the writer of the two api.txt `make generate` runs',
                 'port/replay/__setup__/engine.ts':
                     "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
                 'port/replay/__setup__/tart.ts':

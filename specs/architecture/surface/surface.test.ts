@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 import { onBase } from '../../__setup__/branch.ts';
-import { apis, emit, numberOf, refused, root } from './__setup__/emit.ts';
+import { apis, emit, root } from './__setup__/emit.ts';
 import { isAlias } from './__setup__/literals.ts';
 
 const emitted = apis.map((api) => emit(api));
@@ -57,33 +57,15 @@ describe('surface', () => {
         expect(committed).toStrictEqual(emitted);
     }, 60_000);
 
-    test('each surface opens with the number its API says: 39 for extensions, 14 for plugins', () => {
+    test('a surface opens with its faces, and carries no number line', () => {
         // Given - the two surfaces emitted
 
-        // Then - each says its number first
-        expect(emitted.map((surface) => numberOf(surface))).toStrictEqual([39, 14]);
-    });
-
-    test('a surface that changed under the number it had is refused, and a raised number or the Go surface is not', () => {
-        // Given - a surface, the same with one line more, the same raised, and the Go's surface at the same number
-        const before = 'api: 31\n\nface core/extension/index.ts\n    Call\n';
-        const changed = `${before}    Check\n`;
-        const raised = changed.replace('api: 31', 'api: 32');
-        const go = 'api: 31\n\nconst (\n\tAsArgument\tPlace\t= "argument"\n)\n';
-        const file = 'core/extension/api.txt';
-
-        // Then - only the change under the same number is refused, in a sentence; the Go's is replaced once
-        expect([
-            refused(before, changed, file),
-            refused(before, raised, file),
-            refused(before, before, file),
-            refused(go, changed, file),
-        ]).toStrictEqual([
-            `${file}: the surface changed and its number is still 31: raise \`api\` with the change`,
-            undefined,
-            undefined,
-            undefined,
+        // Then - each opens with its first face, and no line of it is a number of the API
+        expect(emitted.map((surface) => surface.split('\n')[0])).toStrictEqual([
+            'face core/extension/index.ts',
+            'face core/plugin/plugin.ts',
         ]);
+        expect(emitted.map((surface) => /^api: /mu.test(surface))).toStrictEqual([false, false]);
     });
 
     test('a name both faces of the extension API export is one declaration, or a twin twins.txt lists', () => {
@@ -93,17 +75,6 @@ describe('surface', () => {
 
         // Then - every twin that is two declarations is listed, and every line names one
         expect(twins.filter((one) => !one.same).map((one) => one.name)).toStrictEqual([...kept]);
-    }, 60_000);
-
-    test('no surface changed from the base branch under the number the base gave it, whatever the tree holds', () => {
-        // Given - each surface emitted, and the one of the base branch, a clone without the base being a failure
-        const based = apis.map((api, at) => {
-            const file = join(api.folder, 'api.txt');
-            return refused(onBase(file), emitted[at] ?? '', file);
-        });
-
-        // Then - none is refused
-        expect(based).toStrictEqual(apis.map(() => undefined));
     }, 60_000);
 
     test('twins.txt only shrinks from the base branch: a line the base does not list is refused', () => {

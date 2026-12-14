@@ -64,12 +64,10 @@ describe('kept', () => {
         expect(said(rules, files, { ...none, rule: 'V-02' })).toStrictEqual([]);
     });
 
-    test('the list of retired keys beside its description, importing the schema twice, and an extension that ships the kind it declares, are refused by no rule of the store', () => {
-        // Given - the sound tree with the plugin API's list of retired keys and the sign-ins accounts declares and ships
+    test('an extension that ships the kind it declares is refused by no rule of the store', () => {
+        // Given - the sound tree with the sign-ins accounts declares and ships
         const files = {
             ...sound(),
-            'core/plugin/retired.ts':
-                "import { retired as said } from '../kernel/schema/schema.ts';\nimport type { Hint } from '../kernel/schema/schema.ts';\nexport const retired: readonly Hint[] = [said('manifest', 'remove the line')];\n",
             'extensions/accounts/extension.yaml': manifest(
                 'accounts',
                 accountsMore,
@@ -79,9 +77,8 @@ describe('kept', () => {
             'extensions/accounts/store/sign-in/gh/README.md': '# gh\n',
         };
 
-        // Then - neither the rule of the entries nor the rule of the retired keys says anything of it
+        // Then - the rule of the entries says nothing of it
         expect(said(rules, files, { ...none, rule: 'S-01' })).toStrictEqual([]);
-        expect(said(rules, files, { ...none, rule: 'S-14' })).toStrictEqual([]);
     });
 
     test('a record of the memory, declared by a store of the product with its description or with the function that makes it, is held by no gate', () => {

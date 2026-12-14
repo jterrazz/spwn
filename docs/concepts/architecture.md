@@ -46,7 +46,7 @@ A file a person writes is described in one place, with `core/kernel/schema`, and
 - **A file says its kind, and no number.** One shape per kind is read. A file that does not fit is refused, every fault at once, each with its file, its line, its column, the nearest key and the page of the document. Spwn never rewrites a file of its owner: the sentence says what to change by hand.
 - **What is supported is a list.** Each property of a description is a row of [what each document supports](../reference/schema-coverage.md), with the proofs its shape owes. A proof is a case, or a line of a pending list that only shrinks; a proof that is neither fails the gate. A proof that needs a real system, `effect`, is pending for every property until a case can run on one.
 - **What is derived is checked by a stranger.** The generated JSON Schema is held against a judge that knows nothing of the reading, on every case and every manifest of the store.
-- **What is retired is kept apart.** A key a document no longer has is the words of a refusal, said out of kindness, in the one `retired.go` beside the description. Nothing reads what is written under it, and no live description names an old shape.
+- **Nothing names an old shape.** A key a document does not have is refused as any unknown key, by its name and the nearest one; no description, no reading and no hint keeps a key that is gone.
 
 Two things stand on it and are outlines. Between two devices, `core/kernel/channel`: each channel carries a mark taken from its descriptions, so two Macs on different builds keep talking where they agree and switch off the one channel that differs. For what the engine remembers, `core/engine/memory`: one embedded database file whose rows are described documents, of one shape before V1, stamped in the file, and a memory of any other shape is refused rather than brought forward.
 
@@ -88,7 +88,7 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 | `Configuration` | its section of how the program runs                                | `storage.images`, `storage.nearly-full`      |
 | `Grant`         | what it reaches beyond documents                                   | `run-on-machine`, `host-files`               |
 
-Its exported surface is `core/extension/api.txt`, generated and committed: a change of it without `API` raised fails.
+Its exported surface is `core/extension/api.txt`, generated and committed: a change of it shows in that file, and fails until `make generate` writes it again.
 
 Every concept is used by at least one living extension, the specimen of the proofs not counting: [the coverage](../reference/api-coverage.md), generated, is the table, and `TestEveryConceptOfTheAPIIsUsedByALivingExtension` fails on a concept nothing uses. `Job` and `History` entered the API with `activity`, the extension that needed them. A page is blocks, drawn from a document a presenter of `page/` answers, or code, a file of `display/`; the line a page says of a machine is its `Brief`.
 

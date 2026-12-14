@@ -24,8 +24,6 @@ import {
     managersDocument,
     managersKey,
     pluginsDocument,
-    retiredPolicy,
-    retiredRefusal,
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
@@ -99,19 +97,6 @@ function policyKey(): Key {
     );
 }
 
-// invariant: a key of the policy ADR-030 moved under `managers` is refused whatever it holds, by the words of the key
-// to write instead, on every path that reads it: a validation, a plan, an apply and an update; nothing of it is read.
-function retiredKey(name: string): Key {
-    const refused = async (): Promise<readonly never[]> =>
-        await Promise.reject(retiredRefusal(name));
-    return new Key({
-        accepts: () => retiredRefusal(name),
-        name,
-        plan: refused,
-        update: refused,
-    });
-}
-
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
 // core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
@@ -136,7 +121,6 @@ function keysOf(handed: Handed): readonly Key[] {
                 ),
         }),
         policyKey(),
-        ...retiredPolicy.map(retiredKey),
         keeps(
             defineKey({
                 name: packsKey,

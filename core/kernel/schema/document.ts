@@ -6,48 +6,35 @@ import { properties } from './properties.ts';
 import type { Property } from './properties.ts';
 import { Reading } from './reading.ts';
 import type { Refusals } from './refusals.ts';
-import type { Hint, Shape } from './shape.ts';
+import type { Shape } from './shape.ts';
 import { tree } from './tree.ts';
 import { missing, reads } from './types.ts';
 import type { Type } from './types.ts';
 
-// value: one kind of document: the word its file opens with, the page that lists its keys, its root, the keys it no
-// longer has, each with the words it is refused with, and its own sentence for a refusal it keeps words for, or
-// nothing, for the reading's own.
+// value: one kind of document: the word its file opens with, the page that lists its keys, its root, and its own
+// sentence for a refusal it keeps words for, or nothing, for the reading's own.
 // invariant: a file says its kind and no number: one shape per kind is read, and a file that does not fit is told
 // what to change, never rewritten.
 export class Document<T> implements Described {
     readonly kind: string;
     readonly address: string;
     readonly root: Type<T>;
-    readonly retired: readonly Hint[];
     readonly sentences: undefined | Words;
 
     constructor(given: {
         readonly address?: string;
         readonly kind: string;
-        readonly retired?: readonly Hint[];
         readonly root: Type<T>;
         readonly sentences?: Words;
     }) {
         this.kind = given.kind;
         this.address = given.address ?? '';
         this.root = given.root;
-        this.retired = given.retired ?? [];
         this.sentences = given.sentences;
     }
 
-    // invariant: a key is described or retired, never both.
     whole(): Property[] {
-        const listed = properties(this.kind, this.root.shape(), this.retired);
-        for (const hint of this.retired) {
-            if (listed.some((one) => one.path === hint.path)) {
-                throw new TypeError(
-                    `schema: ${this.kind}: the key \`${hint.path}\` is retired and bound: a retired key is the words of a refusal alone`,
-                );
-            }
-        }
-        return listed;
+        return properties(this.kind, this.root.shape());
     }
 
     named(): string {
@@ -62,10 +49,6 @@ export class Document<T> implements Described {
         return this.root.shape();
     }
 
-    gone(): readonly Hint[] {
-        return this.retired;
-    }
-
     properties(): readonly Property[] {
         return this.whole();
     }
@@ -77,7 +60,6 @@ export class Document<T> implements Described {
         const r = new Reading({
             file,
             head: 'kind',
-            retired: this.retired,
             see: this.address,
             words: this.sentences,
         });

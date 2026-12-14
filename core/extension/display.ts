@@ -7,8 +7,7 @@ export type * from './navigation.ts';
 export type * from './values.ts';
 
 /**
- * The number every manifest carries, for both faces of the API: 0 promises nothing; it rises each time the surface of
- * the API changes.
+ * The number every manifest carries, for both faces of the API, and the one `engine.judge` compares a face's with.
  */
 export const api = 39;
 

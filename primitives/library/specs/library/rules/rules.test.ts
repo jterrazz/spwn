@@ -179,7 +179,6 @@ describe('rules', () => {
         const tree = new Mapped({
             'README.md': '# A source\n',
             'loose.yaml': 'kind: plugin\n',
-            'kits/old.yaml': 'kind: kit\n',
             'gadgets/x.yaml': 'kind: gadget\n',
             'plugins/README.md': '# Plugins\n',
             'plugins/git.yaml': 'kind: plugin\nsummary: Git.\n',
@@ -191,7 +190,6 @@ describe('rules', () => {
             'plugins/notes.txt': 'notes\n',
             'plugins/Upper.yaml': 'kind: plugin\n',
             'plugins/numbered.yaml': 'kind: plugin\nformat: 2\n',
-            'packs/old.yaml': 'kind: kit\nkits: [x]\n',
             'packs/far.yaml': "kind: pack\nplugins: ['@spwn/git', 'Bad Name']\n",
             'templates/broken.yaml': 'kind: template\nimage: [\n',
         });
@@ -203,11 +201,8 @@ describe('rules', () => {
         // Then - each fault is said of its file, in order, the broken file last; the folders named are the Machine's
         expect(told.slice(0, -1)).toStrictEqual([
             'gadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles',
-            'kits/: is no kind now: a kit is a plugin pack now: its folder is `packs/`',
             'loose.yaml: a file of the Library lies in the folder of its kind, `<kind>/<name>.yaml`',
             "packs/far.yaml: names `Bad Name`, which is no name of the Library: a bare name for a file of yours, `'@spwn/<name>'` for one that ships, `'@<source>/<name>'` for a shared one",
-            'packs/old.yaml: `kind: kit` is no kind now: a kit is a plugin pack now: write `kind: pack`, in `packs/`',
-            'packs/old.yaml: `kits` is no key now: a kit is a plugin pack, so write `packs`',
             'plugins/Upper.yaml: its name is not lowercase letters, digits, dots and dashes',
             'plugins/bare.yaml: it has no `kind`: a file of plugins opens with `kind: plugin`',
             'plugins/lonely/: an entry is one file, `plugins/<name>.yaml`, or a folder holding its manifest, `plugins/<name>/plugin.yaml`; any other folder only carries the files of the entry named like it',
