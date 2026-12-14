@@ -12,7 +12,13 @@ describe('seen', () => {
         const seen = seenOf(joinedOf('mac-mini'));
 
         // Then - the ring line counts the passing checks of those read
-        expect(seen.line).toMatchObject({ at: '2\u202Fmin ago', failing: true, kind: 'ring', pass: 8, total: 9 });
+        expect(seen.line).toMatchObject({
+            at: '2\u202Fmin ago',
+            failing: true,
+            kind: 'ring',
+            pass: 8,
+            total: 9,
+        });
         expect(seen.change).toBe(false);
         expect(seen.checkNow).toStrictEqual({ label: 'Check now', off: false });
     });
@@ -24,7 +30,12 @@ describe('seen', () => {
         // Then - Security folds whole, System keeps Stays awake (set here by Keep awake) and the failing Free disk open
         expect(security?.title).toBe('Security');
         expect(names(security?.open ?? [])).toStrictEqual([]);
-        expect(names(security?.folded ?? [])).toStrictEqual(['FileVault', 'Firewall', 'Remote login', 'Gatekeeper']);
+        expect(names(security?.folded ?? [])).toStrictEqual([
+            'FileVault',
+            'Firewall',
+            'Remote login',
+            'Gatekeeper',
+        ]);
         expect(names(system?.open ?? [])).toStrictEqual(['Stays awake', 'Free disk']);
         expect(names(system?.folded ?? [])).toStrictEqual(['macOS updates']);
     });
@@ -34,8 +45,15 @@ describe('seen', () => {
         const awake = seenOf(joinedOf('mac-mini')).areas[1]?.open[0];
 
         // Then - the extension's value, its origin, and the verb that falls back to All machines
-        expect(awake?.value).toStrictEqual({ kind: 'plain', text: 'Until 18:00, then while machines run' });
-        expect(awake?.origin).toStrictEqual({ extension: 'awake', glyph: 'pen', label: 'Changed here' });
+        expect(awake?.value).toStrictEqual({
+            kind: 'plain',
+            text: 'Until 18:00, then while machines run',
+        });
+        expect(awake?.origin).toStrictEqual({
+            extension: 'awake',
+            glyph: 'pen',
+            label: 'Changed here',
+        });
         expect(awake?.verb).toStrictEqual({
             call: { inputs: { for: 'mac-mini', name: 'awake' }, name: 'settings.unset' },
             hover: true,
@@ -52,11 +70,17 @@ describe('seen', () => {
         expect(free?.check).toStrictEqual({ kind: 'fail', read: '14 % free' });
         expect(free?.origin.glyph).toBe('file');
         expect(free?.verb).toMatchObject({
-            call: { inputs: { device: 'mac-mini', image: 'macos-sequoia-base', leftovers: 'yes' }, name: 'storage.free' },
+            call: {
+                inputs: { device: 'mac-mini', image: 'macos-sequoia-base', leftovers: 'yes' },
+                name: 'storage.free',
+            },
             label: 'Free space…',
         });
         expect(free?.detail.declared).toMatch(/:16$/u);
-        expect(free?.detail.again).toStrictEqual({ inputs: { machine: 'mac-mini', only: 'diskfree' }, name: 'checks.run' });
+        expect(free?.detail.again).toStrictEqual({
+            inputs: { machine: 'mac-mini', only: 'diskfree' },
+            name: 'checks.run',
+        });
     });
 
     test('programs that differ show their versions and an Apply or Keep choice, hand-installed ones apart', () => {
@@ -90,14 +114,20 @@ describe('seen', () => {
         const seen = seenOf(joinedOf('mac-mini', fixture('unserved')));
 
         // Then - a dash and the match, no area, no technical detail
-        expect(seen.line).toStrictEqual({ kind: 'unmeasured', said: 'Differs from its Machinefile' });
+        expect(seen.line).toStrictEqual({
+            kind: 'unmeasured',
+            said: 'Differs from its Machinefile',
+        });
         expect(seen.areas).toStrictEqual([]);
         expect(seen.technical).toBeUndefined();
     });
 
     test('a read that failed says the engine sentence in place', () => {
         // Given - machinefile.list refused
-        const seen = seenOf({ ...joinedOf('mac-mini'), machinefile: { kind: 'unread', said: 'The engine does not answer.' } });
+        const seen = seenOf({
+            ...joinedOf('mac-mini'),
+            machinefile: { kind: 'unread', said: 'The engine does not answer.' },
+        });
 
         // Then - its sentence
         expect(seen.line).toStrictEqual({ kind: 'refused', said: 'The engine does not answer.' });

@@ -162,7 +162,7 @@
 }
 @media (hover: hover) and (min-width: 721px) {
     @container pg (max-width: 860px) {
-        .srow .sverb:has( > .hvb) {
+        .srow .sverb:has(> .hvb) {
             position: absolute;
             right: var(--sp4);
             top: 50%;
@@ -170,11 +170,11 @@
             padding: 0;
             pointer-events: none;
         }
-        .srow:hover .sverb:has( > .hvb),
-        .srow:focus-within .sverb:has( > .hvb) {
+        .srow:hover .sverb:has(> .hvb),
+        .srow:focus-within .sverb:has(> .hvb) {
             background: var(--s2);
         }
-        .srow .sverb:has( > .hvb) .hvb {
+        .srow .sverb:has(> .hvb) .hvb {
             pointer-events: auto;
         }
     }
@@ -216,7 +216,9 @@
     border-radius: var(--r-ctl);
     color: var(--t4);
     flex: none;
-    transition: background-color 0.15s, color 0.15s;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
 }
 .og svg {
     width: 12px;
@@ -274,7 +276,9 @@
     border-radius: var(--r-ctl);
     color: var(--t3);
     font: var(--f-label);
-    transition: background-color 0.15s, color 0.15s;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
 }
 .seg button:hover {
     color: var(--t1);

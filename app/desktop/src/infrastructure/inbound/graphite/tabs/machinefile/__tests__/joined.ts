@@ -8,7 +8,10 @@ import type { Joined } from '../seen.ts';
 export const NOW = Date.parse('2026-12-13T10:00:00Z');
 
 export function fixture(variant: Variant = 'drawn'): Fleet {
-    return fixtureFleet({ timer: { after: () => () => undefined, now: () => new Date(NOW) }, variant });
+    return fixtureFleet({
+        timer: { after: () => () => undefined, now: () => new Date(NOW) },
+        variant,
+    });
 }
 
 export function heardOnce<T>(follow: Follow<T>): Read<T> {

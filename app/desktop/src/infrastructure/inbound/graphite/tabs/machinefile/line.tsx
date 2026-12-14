@@ -1,0 +1,114 @@
+import { Ring } from '@spwn/components/graphite';
+import type { ReactElement } from 'react';
+
+import type { Call } from '../../../../../application/fleet/model.ts';
+import type { Pressed } from './pressed.ts';
+import type { Line, Seen } from './seen.ts';
+import { Act } from './verbs.tsx';
+
+function RingFacts({
+    line,
+    stamped,
+}: {
+    readonly line: Extract<Line, { kind: 'ring' }>;
+    readonly stamped: null | ReactElement;
+}): ReactElement {
+    return (
+        <div className="tt">
+            <Ring failing={line.failing} pass={line.pass} total={line.total} />
+            <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
+            <span className="t3">
+                checked{' '}
+                <time dateTime={line.iso} title={line.title}>
+                    {line.at}
+                </time>
+            </span>
+            {stamped}
+        </div>
+    );
+}
+
+function LineFacts({
+    kept,
+    line,
+}: {
+    readonly kept: string | undefined;
+    readonly line: Line;
+}): ReactElement {
+    const stamped = kept === undefined ? null : <span className="mono t3">{kept}</span>;
+    switch (line.kind) {
+        case 'ring': {
+            return <RingFacts line={line} stamped={stamped} />;
+        }
+        case 'checking': {
+            return (
+                <div className="tt">
+                    <i className="dot" data-tone="busy" />
+                    <span className="t2">Checking…</span>
+                </div>
+            );
+        }
+        case 'refused': {
+            return (
+                <div className="tt">
+                    <i className="dot" data-tone="bad" />
+                    <span>{line.said}</span>
+                    {stamped}
+                </div>
+            );
+        }
+        case 'off': {
+            return (
+                <div className="tt">
+                    <i className="dot" data-tone="off" />
+                    <span className="mono">—</span>
+                    <span className="t3">{line.said}</span>
+                    {stamped}
+                </div>
+            );
+        }
+        default: {
+            return (
+                <div className="tt">
+                    <i className="dot" data-tone="off" />
+                    <span className="mono">—</span>
+                    {line.said === undefined ? null : <span className="t3">{line.said}</span>}
+                    {stamped}
+                </div>
+            );
+        }
+    }
+}
+
+// value: the ring line: what the checks found, then Check now and, on a machine, Change….
+export function RingLine({
+    pressed,
+    seen,
+}: {
+    readonly pressed: Pressed;
+    readonly seen: Seen;
+}): ReactElement {
+    const check: Call = { inputs: { machine: seen.machine }, name: 'checks.run' };
+    const change: Call = { inputs: { machine: seen.machine }, name: 'machinefile.follow' };
+    return (
+        <div className="mfline">
+            <LineFacts kept={seen.kept} line={seen.line} />
+            <div className="acts">
+                {seen.checkNow.off ? (
+                    <button className="btn sm" disabled type="button">
+                        {seen.checkNow.label}
+                    </button>
+                ) : (
+                    <Act call={check} className="btn sm" pressed={pressed}>
+                        {seen.checkNow.label}
+                    </Act>
+                )}
+                {seen.change ? (
+                    <Act call={change} className="btn sm" pressed={pressed}>
+                        Change…
+                    </Act>
+                ) : null}
+            </div>
+        </div>
+    );
+}

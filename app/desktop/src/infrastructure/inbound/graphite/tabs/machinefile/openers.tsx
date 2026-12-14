@@ -2,7 +2,11 @@ import { createContext, useContext } from 'react';
 
 // value: what a setting's origin glyph asks the Why popover to say: the machine, the setting, and the extension that
 // value: sets it when one does (the Machinefile declares it otherwise).
-export type Why = { readonly extension?: string; readonly machine: string; readonly setting: string };
+export type Why = {
+    readonly extension?: string;
+    readonly machine: string;
+    readonly setting: string;
+};
 
 // value: what the sheet that edits an extension's value is opened on: the extension and the level it writes.
 export type Edit = { readonly extension: string; readonly level: string };

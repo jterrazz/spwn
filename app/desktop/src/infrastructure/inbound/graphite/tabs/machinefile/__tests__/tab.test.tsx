@@ -8,12 +8,14 @@ import type { MachineMachinefile } from '../../../../../../application/fleet/mod
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
 import { Asked } from '../../../shell/ask.tsx';
-import { Fleeted } from '../../../shell/fleeted.tsx';
+import { FleetOf } from '../../../shell/fleeted.tsx';
 import { Navigated } from '../../../shell/navigation.tsx';
 import { Opened } from '../openers.tsx';
 import type { Openers } from '../openers.tsx';
 import { module } from '../tab.tsx';
 import { fixture, NOW } from './joined.ts';
+
+const silent: Follow<MachineMachinefile> = () => () => undefined;
 
 type Drawn = {
     readonly asked: Act[];
@@ -21,12 +23,15 @@ type Drawn = {
     readonly whys: string[];
 };
 
-function drawn(machine: string, fleet: Fleet = fixture()): { readonly page: ReactElement; readonly seen: Drawn } {
+function drawn(
+    machine: string,
+    fleet: Fleet = fixture(),
+): { readonly page: ReactElement; readonly seen: Drawn } {
     const seen: Drawn = { asked: [], opened: [], whys: [] };
     const ask: Ask = async (act) => {
         seen.asked.push(act);
         await Promise.resolve();
-        return undefined;
+        return;
     };
     const openers: Openers = {
         edit: () => undefined,
@@ -36,7 +41,7 @@ function drawn(machine: string, fleet: Fleet = fixture()): { readonly page: Reac
     };
     const route: Route = { machine, page: 'machine', tab: 'machinefile' };
     const page = (
-        <Fleeted.Provider value={{ clock: () => NOW, fleet }}>
+        <FleetOf.Provider value={{ clock: () => NOW, fleet }}>
             <Asked.Provider value={ask}>
                 <Navigated.Provider
                     value={{
@@ -53,19 +58,24 @@ function drawn(machine: string, fleet: Fleet = fixture()): { readonly page: Reac
                     </Opened.Provider>
                 </Navigated.Provider>
             </Asked.Provider>
-        </Fleeted.Provider>
+        </FleetOf.Provider>
     );
     return { page, seen };
 }
 
-describe('the Machinefile tab', () => {
+describe('tab', () => {
     test('is a core tab of every machine', () => {
+        // Given - the module the tab registers
+        const { applies, id, kind } = module;
+
         // Then - it registers itself as the core tab machinefile, on a device and on a machine
-        expect([module.id, module.kind]).toStrictEqual(['machinefile', 'core']);
-        expect(module.applies({ device: true, id: 'mac-mini' }) && module.applies({ device: false, id: 'x' })).toBe(true);
+        expect([id, kind]).toStrictEqual(['machinefile', 'core']);
+        expect(
+            applies({ device: true, id: 'mac-mini' }) && applies({ device: false, id: 'x' }),
+        ).toBe(true);
     });
 
-    test('draws the ring line, unfolds the passing settings of an area and a setting\'s detail', async () => {
+    test("draws the ring line, unfolds the passing settings of an area and a setting's detail", async () => {
         // Given - the Mac mini's tab
         const { page } = drawn('mac-mini');
         const result = await component.render(page, async (visitor) => {
@@ -79,12 +89,14 @@ describe('the Machinefile tab', () => {
         // Then - 8/9 checked 2 min ago, the four passing settings shown, the detail of Free disk
         expect(result.content.text).toContain('8/9');
         expect(result.content.text).toContain('checked 2\u202Fmin ago');
-        expect(result.content.text).toMatch(/Expected\s*At least 15 %\s*Read\s*14 % free\s*How\s*df -h \//u);
+        expect(result.content.text).toMatch(
+            /Expected\s*At least 15 %\s*Read\s*14 % free\s*How\s*df -h \//u,
+        );
         expect(result.html.text).toContain('class="ck pass" title="Passed · checked 09:58"');
         expect(result.errors.text).toBe('');
     });
 
-    test('Check now and Check again are asked through the confirmation, their command formed from the call', async () => {
+    test('check now and check again are asked through the confirmation, their command formed from the call', async () => {
         // Given - the Mac mini's tab
         const { page, seen } = drawn('mac-mini');
         await component.render(page, async (visitor) => {
@@ -145,7 +157,9 @@ describe('the Machinefile tab', () => {
         });
 
         // Then - the file, and the Library page of the Machinefile
-        expect(result.content.text).toContain('diskfree: { run: "df -h /", expect: "At least 15 %" }');
+        expect(result.content.text).toContain(
+            'diskfree: { run: "df -h /", expect: "At least 15 %" }',
+        );
         expect(seen.opened).toStrictEqual([{ id: 'host', page: 'machinefile' }]);
     });
 
@@ -153,7 +167,6 @@ describe('the Machinefile tab', () => {
         // Given - a source whose machinefile.list has not answered, counted
         const asked: string[] = [];
         const base = fixture();
-        const silent: Follow<MachineMachinefile> = () => () => undefined;
         const fleet: Fleet = {
             ...base,
             machinefile: (machine) => {
@@ -167,7 +180,9 @@ describe('the Machinefile tab', () => {
         });
 
         // Then - the line checking, Check now closed, one read asked
-        expect(result.html.text).toMatch(/<button class="btn sm" disabled="" type="button">Check now<\/button>/u);
+        expect(result.html.text).toMatch(
+            /<button class="btn sm" disabled="" type="button">Check now<\/button>/u,
+        );
         expect(asked).toStrictEqual(['mac-mini']);
     });
 });
