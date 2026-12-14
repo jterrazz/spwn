@@ -27,15 +27,15 @@ const PARTS: readonly Part[] = [
 ];
 
 // value: the tab is drawn inside lot UI-7's machine page, and its body (`body`, everything under the header and the
-// value: tab bar) says the demo's words exactly; the frame's words differ only by the labels of the tabs that lots not
-// value: yet merged register: an extension's (UI-9) on every place, and a device's Machines (UI-6).
+// value: tab bar) says the demo's words exactly; the frame's words differ only by the labels of the extension tabs lot
+// value: UI-9 registers, not merged, which a device has more of.
 const MACHINE_WORDS: Decided = [
     'text',
     'the tab bar lacks the labels of the extension tabs (Passwords, Accounts, Usage, Storage, Network, Backups, Servers), registered by lot UI-9, not merged; every word under the bar is compared exactly as the part `body`',
 ];
 const DEVICE_WORDS: Decided = [
     'text',
-    "the tab bar lacks the label of a device's Machines tab, registered by lot UI-6, and of the extension tabs (Passwords, Accounts, Usage, Storage, Network, Keep awake, Virtualization, Backups, Servers), registered by lot UI-9, neither merged; every word under the bar is compared exactly as the part `body`",
+    'the tab bar lacks the labels of the extension tabs (Passwords, Accounts, Usage, Storage, Network, Keep awake, Virtualization, Backups, Servers), registered by lot UI-9, not merged; every word under the bar is compared exactly as the part `body`',
 ];
 
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
