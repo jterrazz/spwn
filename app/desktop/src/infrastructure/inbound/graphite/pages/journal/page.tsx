@@ -9,10 +9,10 @@ import { dur } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
 import { agoOf, grouped, matching, stamped } from './lines.ts';
+import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
 
@@ -38,7 +38,7 @@ function Filter({
     readonly options: readonly Option[];
     readonly query: Query;
 }): ReactElement {
-    const { filter } = useNavigation();
+    const { filter } = usePage();
     const current = query[name];
     return (
         <select
@@ -71,7 +71,7 @@ function Line({
     readonly known: ReadonlySet<string>;
     readonly now: number;
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamped(entry.at, now)}>
@@ -134,8 +134,7 @@ function Bar({
     readonly known: ReadonlySet<string>;
     readonly query: Query;
 }): ReactElement {
-    const { fleet } = useFleet();
-    const { filter } = useNavigation();
+    const { filter, fleet } = usePage();
     const rules = useRead(fleet.rules);
     const machines = new Set(
         entries.map((one) => one.where).filter((one) => known.has(one) || one.startsWith('tmp-')),
@@ -188,8 +187,7 @@ function Lines({
     readonly now: number;
     readonly query: Query;
 }): ReactElement {
-    const { filter } = useNavigation();
-    const announce = useAnnounce();
+    const { announce, filter } = usePage();
     const shown = entries.filter(matching(query));
     if (shown.length === 0) {
         return (
@@ -236,7 +234,7 @@ function Unserved({
 }: {
     readonly read: Read<Served<readonly JournalEntry[]>>;
 }): ReactElement {
-    const announce = useAnnounce();
+    const { announce } = usePage();
     return (
         <>
             <PageHead title="Journal" />
@@ -260,7 +258,7 @@ function Unserved({
 }
 
 function Page({ route }: { readonly route: Route }): ReactElement {
-    const { clock, fleet } = useFleet();
+    const { clock, fleet } = usePage();
     const journal = useRead(fleet.journal);
     const devices = useRead(fleet.devices);
     const query = route.page === 'journal' ? route.query : {};
@@ -285,6 +283,7 @@ function Page({ route }: { readonly route: Route }): ReactElement {
                         }
                         title="Journal"
                     />
+                    <ReadNote read={journal} />
                     <Bar entries={entries} known={known} query={query} />
                     <div className="blk">
                         <Lines entries={entries} known={known} now={now} query={query} />

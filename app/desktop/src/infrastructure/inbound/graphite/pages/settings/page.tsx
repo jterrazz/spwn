@@ -5,9 +5,9 @@ import { useId } from 'react';
 import type { Permission } from '../../../../../application/fleet/model.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce } from '../../shell/navigation.tsx';
+import { ReadNote } from '../journal/note.tsx';
 import { SWITCHES, useSwitches } from './switches.ts';
 
 import sheet from './settings.css?inline';
@@ -66,21 +66,22 @@ function Switch({
                 type="button"
                 {...(measured
                     ? { 'aria-checked': on }
-                    : { 'aria-disabled': true, 'data-unbuilt': '' })}
+                    : { 'aria-checked': 'mixed', 'aria-disabled': true, 'data-unbuilt': '' })}
             />
         </div>
     );
 }
 
 function Permissions({ app }: { readonly app: string }): null | ReactElement {
-    const { fleet } = useFleet();
+    const { fleet } = usePage();
     const permissions = useRead(fleet.permissions);
-    if (permissions.kind !== 'read') {
+    if (permissions.kind === 'waiting') {
         return null;
     }
     return (
         <Section title="macOS permissions">
-            {permissions.value.map((permission) => {
+            <ReadNote read={permissions} />
+            {(permissions.kind === 'read' ? permissions.value : []).map((permission) => {
                 const seen = seenOf(permission);
                 return (
                     <div className="setrow" key={permission.name}>
@@ -102,7 +103,7 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
 // invariant: the version is the engine's own, with its own word; whether it is up to date is no read of the engine, so
 // invariant: the row never claims it.
 function Version({ app }: { readonly app: string }): ReactElement {
-    const { fleet } = useFleet();
+    const { fleet } = usePage();
     const engine = useRead(fleet.engine);
     const line = engine.kind === 'read' ? engine.value : undefined;
     const version = line?.state === 'running' ? line.version : undefined;
@@ -124,8 +125,7 @@ function Version({ app }: { readonly app: string }): ReactElement {
 }
 
 function Page(): ReactElement {
-    const { begin, fleet, shell } = useFleet();
-    const announce = useAnnounce();
+    const { announce, begin, fleet, shell } = usePage();
     const app = shell?.app ?? 'Spwn';
     const switches = useSwitches(shell, announce, begin, fleet.source === 'engine');
     return (

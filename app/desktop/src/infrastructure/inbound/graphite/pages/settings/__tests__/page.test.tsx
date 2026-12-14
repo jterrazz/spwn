@@ -1,6 +1,8 @@
 import { component, content, focused, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Permission } from '../../../../../../application/fleet/model.ts';
+import type { Read } from '../../../../../../application/fleet/read.ts';
 import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { fixture, flat, hosted } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
@@ -116,7 +118,7 @@ describe('page', () => {
         expect(result.content.text).not.toContain('Up to date');
     });
 
-    test('on the engine source no app switch claims a state, and each is disabled', async () => {
+    test('on the engine source no app switch claims a state: each is mixed and disabled', async () => {
         // Given - the fleet as the engine answers it, no shell holding a login item
         const engine = { ...fixture('unserved'), source: 'engine' } as const;
         const result = await component.render(
@@ -126,16 +128,78 @@ describe('page', () => {
             },
         );
 
-        // Then - no switch carries aria-checked, and each is marked unbuilt and disabled
+        // Then - each switch is mixed, marked unbuilt and disabled
         const switches = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)].map(
             (one) => ({
-                checked: one[0].includes('aria-checked'),
+                mixed: one[0].includes('aria-checked="mixed"'),
                 disabled: one[0].includes('aria-disabled="true"'),
                 unbuilt: one[0].includes('data-unbuilt'),
             }),
         );
         expect(switches).toStrictEqual(
-            Array.from({ length: 4 }, () => ({ checked: false, disabled: true, unbuilt: true })),
+            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unbuilt: true })),
         );
+    });
+
+    test("open at login is unmeasured until the shell's permissions answer", async () => {
+        // Given - a shell holding the login item whose permissions never answer
+        const pending: ((answer: never) => void)[] = [];
+        const shell: Shell = {
+            ...shellOf(async () => await Promise.resolve({ login: 'granted', state: 'switched' })),
+            permissions: async () =>
+                await new Promise<never>((resolve) => {
+                    pending.push(resolve);
+                }),
+        };
+        const result = await component.render(
+            hosted(module, '#/settings', { shell }),
+            async (visitor) => {
+                await visitor.see(heading('Settings'));
+            },
+        );
+
+        // Then - the first switch is mixed and unbuilt
+        const [first] = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)];
+        expect(first?.[0]).toContain('aria-checked="mixed"');
+        expect(first?.[0]).toContain('data-unbuilt');
+    });
+
+    test("permissions never read say the engine's sentence, and a kept read says when it was read", async () => {
+        // Given - permissions unread, then kept from a read at 09:30
+        const unread = {
+            ...fixture('drawn'),
+            permissions: (heard: (read: Read<readonly Permission[]>) => void) => {
+                heard({ kind: 'unread', said: 'The engine does not answer.' });
+                return () => undefined;
+            },
+        };
+        const kept = {
+            ...fixture('drawn'),
+            permissions: (heard: (read: Read<readonly Permission[]>) => void) => {
+                heard({
+                    at: Date.parse('2026-12-13T09:30:00Z'),
+                    kept: true,
+                    kind: 'read',
+                    value: [],
+                });
+                return () => undefined;
+            },
+        };
+        const first = await component.render(
+            hosted(module, '#/settings', { fleet: unread }),
+            async (visitor) => {
+                await visitor.see(content('The engine does not answer.'));
+            },
+        );
+        const second = await component.render(
+            hosted(module, '#/settings', { fleet: kept }),
+            async (visitor) => {
+                await visitor.see(content('as of 09:30'));
+            },
+        );
+
+        // Then - each said its own words
+        expect(first.content.text).toContain('The engine does not answer.');
+        expect(second.content.text).toContain('as of 09:30');
     });
 });

@@ -30,6 +30,7 @@ export function useSwitches(
     const [on, setOn] = useState<readonly boolean[]>(
         SWITCHES.map((_, at) => at !== 0 || shell?.login === undefined),
     );
+    const [answered, setAnswered] = useState(false);
     const set = useCallback((at: number, value: boolean): void => {
         setOn((was) => was.map((one, each) => (each === at ? value : one)));
     }, []);
@@ -43,6 +44,7 @@ export function useSwitches(
             const granted = await read();
             if (live && granted !== undefined) {
                 set(0, granted.login === 'granted');
+                setAnswered(true);
             }
         });
         return () => {
@@ -68,11 +70,11 @@ export function useSwitches(
         },
         [begin, on, say, set, shell],
     );
-    // invariant: on the engine source no store answers the three app switches, and Open at login is measured only
-    // invariant: where a process holds the login item; an unmeasured switch is drawn without a state, never from the demo.
+    // invariant: Open at login is measured only once the shell's permissions answered, and on the engine source no store
+    // invariant: answers the three app switches; an unmeasured switch is drawn mixed, never from the demo.
     const measured = useCallback(
-        (at: number): boolean => !engine || (at === 0 && shell?.login !== undefined),
-        [engine, shell],
+        (at: number): boolean => (at === 0 && shell?.login !== undefined ? answered : !engine),
+        [answered, engine, shell],
     );
     return { flip, measured, on };
 }

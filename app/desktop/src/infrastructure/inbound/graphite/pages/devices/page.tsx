@@ -7,10 +7,9 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { useAsk } from '../../shell/ask.tsx';
-import { useFleet, useRead } from '../../shell/fleeted.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { useAnnounce, useNavigation } from '../../shell/navigation.tsx';
+import { ReadNote } from '../journal/note.tsx';
 
 import sheet from './devices.css?inline';
 
@@ -81,7 +80,7 @@ function Row({
     readonly device: Device;
     readonly operations: readonly Operation[];
 }): ReactElement {
-    const { open } = useNavigation();
+    const { open } = usePage();
     const machines = servedOf(device.machines);
     const version = servedOf(device.version);
     const old = version !== undefined && current !== undefined && version !== current;
@@ -155,9 +154,7 @@ function Table({
 
 // invariant: nothing is paired unconfirmed: the pairing is asked through the Ask port, and only an answer runs it.
 function useAdd(devices: readonly Device[], operations: readonly Operation[]): () => void {
-    const { begin, clock, fleet } = useFleet();
-    const announce = useAnnounce();
-    const ask = useAsk();
+    const { announce, ask, begin, clock, fleet } = usePage();
     return () => {
         const act = actOf(PAIR, { devices, library: [], now: clock(), operations }, fleet.built);
         begin(async () => {
@@ -171,7 +168,7 @@ function useAdd(devices: readonly Device[], operations: readonly Operation[]): (
 }
 
 function Page(): ReactElement {
-    const { fleet } = useFleet();
+    const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
@@ -200,6 +197,7 @@ function Page(): ReactElement {
                 }
                 title="Devices"
             />
+            <ReadNote read={devices} />
             {devices.kind === 'read' ? (
                 <Table current={current} devices={listed} operations={running} />
             ) : null}
