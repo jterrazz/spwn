@@ -7,8 +7,9 @@
     "exports": {
         ".": "./src/index.ts",
         "./components.css": "./src/components.css",
-        "./graphite": "./src/graphite/index.ts",
-        "./graphite.css": "./src/graphite/graphite.css"
+        "./graphite": "./contract/graphite.ts",
+        "./graphite/specimen": "./contract/specimen.ts",
+        "./graphite.css": "./contract/graphite.css"
     },
     "scripts": {
         "test": "vitest --run"
