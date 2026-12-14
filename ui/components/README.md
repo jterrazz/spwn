@@ -23,6 +23,8 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 
 A tone is one of `ok`, `warn`, `bad`, `new`, `busy` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
 
+`package/src/graphite/` is Graphite v3, the design system of the window being rebuilt beside the old one (`app/desktop/src/infrastructure/inbound/graphite/`): its tokens and the Geist faces (`graphite.css`, exported as `./graphite.css`), and the generic components of its spec, exported as `./graphite`, each drawn with the class structure of the design's demo so a built page measures against it. Its tests draw each of them once in `specimen.tsx`, which the folder keeps for them and does not export, and read what the page computes for every row of the spec's token and component tables.
+
 Still false: the colours and sizes these are drawn with are read from the host's stylesheet as custom properties, since `ui/theme` generates none yet.
 
 ## Owns
