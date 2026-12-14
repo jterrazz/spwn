@@ -156,10 +156,10 @@ describe('tab', () => {
         expect(seen.whys).toStrictEqual(['mac-mini:awake:awake', 'mac-mini:diskfree:machinefile']);
     });
 
-    test('Change… opens the Machinefile change sheet and never asks machinefile.follow without a Machinefile', async () => {
-        // Given - the Mac mini's tab, with the change sheet, then without it
-        const handed = drawn('mac-mini');
-        const alone = drawn('mac-mini', fixture(), false);
+    test('change… opens the Machinefile change sheet and never asks machinefile.follow without a Machinefile', async () => {
+        // Given - development-macos's tab, with the change sheet, then without it
+        const handed = drawn('development-macos');
+        const alone = drawn('development-macos', fixture(), false);
         await component.render(handed.page, async (visitor) => {
             // When - the owner presses Change… on each
             await visitor.click(button('Change…'));
@@ -169,7 +169,7 @@ describe('tab', () => {
         });
 
         // Then - the sheet is opened on the machine, the fallback says it is not built, and nothing is asked
-        expect(handed.seen.changes).toStrictEqual(['mac-mini']);
+        expect(handed.seen.changes).toStrictEqual(['development-macos']);
         expect(alone.seen.said).toStrictEqual(['Changing the Machinefile is not built yet.']);
         expect([...handed.seen.asked, ...alone.seen.asked]).toStrictEqual([]);
     });
