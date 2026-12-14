@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import type { Tone } from '../../../../../../../ui/components/package/src/graphite/index.ts';
+import type { Tone } from './dot.tsx';
 import type { Pose } from '../parts/ghost.tsx';
 import type { IconName } from '../parts/icons.tsx';
 import type { OperationLine } from '../parts/operation.tsx';

@@ -18,12 +18,7 @@ import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
 
-import graphite from '../../../../../../../ui/components/package/src/graphite/graphite.css?inline';
-import parts from '../parts/parts.css?inline';
-import frame from './shell.css?inline';
-
-// value: the frame is the document every page is drawn in, so it carries the Graphite sheet, the parts' and its own.
-const STYLE = [graphite, parts, frame].join('\n');
+import sheet from './shell.css?inline';
 
 type Shown = {
     readonly find: () => void;
@@ -230,7 +225,7 @@ export function Shell(shown: Shown): ReactElement {
     return (
         <Announced.Provider value={announce}>
             <Navigated.Provider value={navigation}>
-                <style>{STYLE}</style>
+                <style>{sheet}</style>
                 <Skip />
                 <Window
                     address={address}

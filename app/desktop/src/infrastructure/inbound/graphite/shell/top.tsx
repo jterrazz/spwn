@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
-import { Dot } from '../../../../../../../ui/components/package/src/graphite/index.ts';
+import { Dot } from './dot.tsx';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Icon } from '../parts/icons.tsx';
 import type { Addressed } from './address.ts';
