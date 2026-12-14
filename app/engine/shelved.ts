@@ -279,7 +279,8 @@ export function fileOf(
             const parts = file.split('/');
             if (
                 folders.some((folder) => file.startsWith(folder)) &&
-                (parts.length === 2 || (parts.length === 3 && parts[2] === 'plugin.yaml')) &&
+                (parts.length === 2 ||
+                    (parts.length === 3 && parts[0] === 'plugins' && parts[2] === 'plugin.yaml')) &&
                 file.endsWith('.yaml')
             ) {
                 return [raw, true];
