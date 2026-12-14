@@ -5,11 +5,24 @@ import { retired } from './kind.ts';
 import type { Kind } from './kind.ts';
 import { named } from './name.ts';
 
-// value: one file of a source, found by its kind and its name: `<folder>/<base>.yaml`.
-export type Entry = { readonly base: string; readonly kind: Kind };
+// value: one file of a source, found by its kind and its name: `<folder>/<base>.yaml`, or, for a plugin written as its own
+// folder (ADR-028), its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
+export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
 export function fileOf(entry: Entry): string {
-    return `${entry.kind.folder}/${entry.base}.yaml`;
+    return entry.inside === true
+        ? `${entry.kind.folder}/${entry.base}/${manifestOf(entry.kind)}`
+        : `${entry.kind.folder}/${entry.base}.yaml`;
+}
+
+// value: the kind whose entry may be a folder holding its manifest (ADR-028), and the folders that folder holds beside
+// it: what it places (`files/`), what runs (`scripts/`, ADR-031) and the programs it puts on a machine (`bin/`).
+export const foldered = 'plugin';
+export const besideManifest: readonly string[] = ['bin', 'files', 'scripts'];
+
+// value: the manifest of an entry written as its own folder: `plugin.yaml` for a plugin.
+export function manifestOf(kind: Kind): string {
+    return `${kind.word}.yaml`;
 }
 
 // value: what is wrong in a source, said of one file.

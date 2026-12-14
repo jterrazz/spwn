@@ -10,12 +10,11 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/rules.ts';
-import { day, hm } from '../../../../../application/fleet/said.ts';
+import { ago, day, hm, stampOf } from '../../../../../application/fleet/said.ts';
 import { joined, placedOf } from './fixes.ts';
 import type { Placed } from './fixes.ts';
 import type { Chosen } from './picked.ts';
-import { ago, lastChecked } from './said.ts';
+import { lastChecked } from './said.ts';
 import { areasOf } from './settings.ts';
 import type { Formed } from './settings.ts';
 import { yamlOf } from './yaml.ts';

@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { Follow, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/rules.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { Unread, Unserved } from './here.tsx';
 

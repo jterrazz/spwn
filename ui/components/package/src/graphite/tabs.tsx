@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
 
 export type Tab = {
@@ -106,6 +106,9 @@ function useEdges(bar: RefObject<HTMLElement | null>): readonly [Edges, () => vo
     return [edges, fit];
 }
 
+// invariant: the underline is placed under the open tab when that tab changes, sliding from where it was, and placed
+// invariant: again, without a slide, each time the page's fonts end a load: a tab measured in the fallback face is wider or
+// invariant: narrower than in its own, and the line keeps the tab's width, never the first draw's.
 function useOpen(
     bar: RefObject<HTMLElement | null>,
     open: string,
@@ -113,20 +116,36 @@ function useOpen(
 ): RefObject<HTMLElement | null> {
     const line = useRef<HTMLElement>(null);
     const placed = useRef<null | Placed>(null);
+    const place = useCallback(
+        (slides: boolean): void => {
+            const selected = bar.current?.querySelector<HTMLElement>('[aria-selected=true]');
+            if (
+                bar.current === null ||
+                selected === null ||
+                selected === undefined ||
+                line.current === null
+            ) {
+                return;
+            }
+            inView(bar.current, selected);
+            placed.current = underline(line.current, selected, slides ? placed.current : null);
+            fit();
+        },
+        [bar, fit],
+    );
     useLayoutEffect(() => {
-        const selected = bar.current?.querySelector<HTMLElement>('[aria-selected=true]');
-        if (
-            bar.current === null ||
-            selected === null ||
-            selected === undefined ||
-            line.current === null
-        ) {
-            return;
-        }
-        inView(bar.current, selected);
-        placed.current = underline(line.current, selected, placed.current);
-        fit();
-    }, [bar, open, fit]);
+        place(true);
+    }, [place, open]);
+    useEffect(() => {
+        const again = (): void => {
+            place(false);
+        };
+        const { fonts } = globalThis.document;
+        fonts.addEventListener('loadingdone', again);
+        return () => {
+            fonts.removeEventListener('loadingdone', again);
+        };
+    }, [place]);
     return line;
 }
 

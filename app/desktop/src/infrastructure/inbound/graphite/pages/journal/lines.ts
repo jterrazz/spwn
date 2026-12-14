@@ -1,5 +1,4 @@
 import type { JournalEntry } from '../../../../../application/fleet/model.ts';
-import { day, hm, NB } from '../../../../../application/fleet/said.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
 
 const HOUR = 3_600_000;
@@ -12,28 +11,6 @@ export function nightOf(now: number): number {
     date.setUTCHours(3, 0, 0, 0);
     const three = date.getTime();
     return now - three < 2 * HOUR ? three - DAY : three;
-}
-
-// value: how long ago, as a journal line says it under a day: now, seconds, minutes, hours; its date beyond.
-export function agoOf(age: number, now: number): string {
-    if (age < 5000) {
-        return 'now';
-    }
-    if (age < 60_000) {
-        return `${Math.round(age / 1000)}${NB}s ago`;
-    }
-    if (age < HOUR) {
-        return `${Math.round(age / 60_000)}${NB}min ago`;
-    }
-    if (age < DAY) {
-        return `${Math.round(age / HOUR)}${NB}h ago`;
-    }
-    return day(now - age);
-}
-
-// value: the absolute time of a line, in its tooltip: the hour, and the day too past twenty hours.
-export function stamped(at: number, now: number): string {
-    return now - at > 20 * HOUR ? `${day(at)}, ${hm(at)}` : hm(at);
 }
 
 export type Group = { readonly lines: readonly JournalEntry[]; readonly title: string };

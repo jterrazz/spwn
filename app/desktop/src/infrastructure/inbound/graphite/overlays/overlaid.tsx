@@ -17,6 +17,7 @@ import type { Openers } from '../pages/machine/openers.tsx';
 import { Opening } from '../pages/machine/openers.tsx';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
+import { useVoice } from '../shell/voice.ts';
 import { grownFrom, returned } from './focus.ts';
 import { foundIn, verbOn } from './found.ts';
 import type { Layering, MenuAt, Overlays } from './held.ts';
@@ -42,17 +43,6 @@ export function useOverlays(): Overlays {
         throw new Error('an overlay of the window is opened inside its overlays');
     }
     return overlays;
-}
-
-function useAnnouncer(): readonly [string, (said: string) => void] {
-    const [said, setSaid] = useState('');
-    const announce = useCallback((next: string): void => {
-        setSaid('');
-        globalThis.setTimeout(() => {
-            setSaid(next);
-        }, 30);
-    }, []);
-    return [said, announce];
 }
 
 function here(): string | undefined {
@@ -201,18 +191,19 @@ type Drawn = {
 
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
-// invariant: and its style follows the shell's, so that `.over.top` wins over the top bar's `.top` as in the demo.
+// invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
+// invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
 export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactElement {
     const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
     const layering = useLayering();
     const [toasts, toast] = useToasts();
-    const [said, announce] = useAnnouncer();
-    const acting = useActing(fleet, latest, layering, announce);
+    const voice = useVoice();
+    const acting = useActing(fleet, latest, layering, voice.announce);
     const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
     const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
-    const openers = useOpeners(overlays, announce);
+    const openers = useOpeners(overlays, voice.announce);
     const copy = useCopy(toast, acting.begin);
     const ovl = useRef<HTMLDivElement>(null);
     const { close, layer, menued, opener, shown } = layering;
@@ -220,7 +211,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
         grownFrom(opener.current, ovl.current?.querySelector('.sheet, .mmenu') ?? null);
     }, [layer, menued, opener]);
     const layered = {
-        announce,
+        announce: voice.announce,
         begin: acting.begin,
         close,
         copy,
@@ -240,10 +231,13 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
                     fleet={fleet}
                     pages={pages}
                     tabs={tabs}
+                    voice={voice}
                 />
             </Opening.Provider>
             {children}
-            <style>{sheet}</style>
+            <style href="graphite-overlays" precedence="overlays">
+                {sheet}
+            </style>
             <div id="ovl" ref={ovl}>
                 {layer === null ? null : <Layered around={layered} layer={layer} />}
                 {menued === null ? null : (
@@ -256,9 +250,6 @@ export function Overlaid({ children, clock, fleet, pages, tabs }: Drawn): ReactE
                 ) : null}
             </div>
             <Toasts toasts={toasts} />
-            <div aria-live="polite" className="vh-only" role="status">
-                {said}
-            </div>
         </OverlaysGiven.Provider>
     );
 }

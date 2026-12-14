@@ -22,16 +22,24 @@ export type Keys = { readonly done: string; readonly typed?: string; readonly ve
  */
 export type Counted = { readonly inside: string; readonly most: number; readonly skip?: string };
 
+/** The most words a page may show: one count at every width, or one per width (UI-SPEC gives a phone its own). */
+export type Budget = number | Readonly<Record<Width, number>>;
+
+/** The most words a budget allows at a width. */
+export function budgetAt(budget: Budget, width: Width): number {
+    return typeof budget === 'number' ? budget : budget[width];
+}
+
 /**
  * A state of the new window measured against the demo: the lot that owns it, its id, the address of the built page
  * after `graphite.html` (`#/overview`), the demo's hash route (`/overview`), the widths it is drawn at, the parts
  * measured, the controls pressed once it is drawn (a button, a menu item or an option, by name), the differences
- * decided, the most words its page may show, `built` when its reference is recorded from the built page itself rather
+ * decided, the most words its page may show (at each width when they differ), `built` when its reference is recorded from the built page itself rather
  * than from the demo, the layer drawn beside the frame that it measures (`over`), the words that layer may show, and the
  * keys its confirmation keeps.
  */
 export type State = {
-    readonly budget?: number;
+    readonly budget?: Budget;
     readonly counted?: Counted;
     readonly decided: readonly Decided[];
     readonly demo: string;

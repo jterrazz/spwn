@@ -9,7 +9,7 @@ const composers: Readonly<Record<string, readonly string[]>> = {
     hypervisor: ['opener'],
     image: ['ownImages'],
     machine: ['own', 'pairedMacs', 'creationOf'],
-    machinefile: ['machinefile', 'baked', 'declared'],
+    machinefile: ['machinefile', 'forFleet', 'declared'],
     overview: ['overview'],
     plugin: ['plugin'],
     setting: ['setting', 'forgetting'],

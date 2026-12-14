@@ -2,7 +2,7 @@ import { byBytes, items, keys, marshal } from '../../../../kernel/call/json.ts';
 import type { Given, Step } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
-import { byLeaves } from './leaves.ts';
+import { alike, byLeaves, mergedByLeaves } from './leaves.ts';
 import type { Chain, Names } from './leaves.ts';
 
 function sorted(names: Iterable<string>): string[] {
@@ -138,7 +138,7 @@ class Resolver {
             resolved.set(key, this.#merged(key, given.get(key) ?? []));
         }
         for (const [key, document] of own) {
-            resolved.set(key, { document: byLeaves(this.#leafed, resolved, key, document), file });
+            resolved.set(key, byLeaves(this.#leafed, resolved, key, { document, file }));
         }
         this.#done.set(file, resolved);
         return resolved;
@@ -164,36 +164,34 @@ class Resolver {
         return given;
     }
 
-    // invariant: of what parents give a key, what a file below another one gives is left out, the same file's counts
-    // once, and what is left gives it alike or is refused.
+    // invariant: a key read by its leaves is merged by them from every candidate, each leaf judged by the file that
+    // gave it, never by the file a candidate's whole document is said to come from. Any other key, or one whose
+    // document is no map: of what parents give it, what a file below another one gives is left out, the same file's
+    // counts once, and what is left gives it alike or is refused.
     #merged(key: string, candidates: readonly Given[]): Given {
+        const over = (file: string, other: string): boolean =>
+            (this.#below.get(file) ?? []).includes(other);
+        const leafed = this.#leafed.has(key) ? mergedByLeaves(key, candidates, over) : undefined;
+        if (leafed !== undefined) {
+            return leafed;
+        }
         const kept: Given[] = [];
         for (const one of candidates) {
-            const over = candidates.some((other) =>
-                (this.#below.get(other.file) ?? []).includes(one.file),
-            );
-            if (!over && !kept.some((k) => k.file === one.file)) {
+            const lower = candidates.some((other) => over(other.file, one.file));
+            if (!lower && !kept.some((k) => k.file === one.file)) {
                 kept.push(one);
             }
         }
-        const [first, ...rest] = kept;
-        if (first === undefined) {
-            throw badExtends.of(`${key}: given by no file`);
-        }
-        const other = rest.find((one) => one.document !== first.document);
-        if (other !== undefined) {
-            throw badExtends.of(
-                `${first.file} and ${other.file} give ${key} differently, and neither extends the other`,
-            );
-        }
-        return first;
+        return alike(key, kept);
     }
 }
 
 // invariant: a key of a chain is the file's own when it holds it; else the one its parents give, a parent that extends
 // another giving it over that other; two parents neither of which extends the other give it alike or the chain is
-// refused, by both their names; a key read by its leaves (`leafed`) is given leaf by leaf. A file is read once however
-// many extend it; a loop, a line deeper than eight files or a chain of more than thirty-two is refused, giving nothing.
+// refused, by both their names; a key read by its leaves (`leafed`) is given leaf by leaf, and two parents give its
+// leaves together, each leaf from the file nearest it, a leaf two files neither extending the other give differently
+// refused by both their names. A file is read once however many extend it; a loop, a line deeper than eight files or
+// a chain of more than thirty-two is refused, giving nothing.
 
 export async function resolve(file: string, read: Read, leafed: Names): Promise<Chain> {
     return await new Resolver(read, leafed).walk(file, []);

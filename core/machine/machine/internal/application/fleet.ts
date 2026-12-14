@@ -24,7 +24,8 @@ import { folded } from '../domain/name.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
-import type { Host } from './gateway/host.ts';
+import type { Host, Machinefiles } from './gateway/host.ts';
+import { instance } from './instance.ts';
 import { Machines } from './machines.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
@@ -44,6 +45,8 @@ export type Given = {
     readonly guests?: Guests;
     readonly home?: (context: Context) => Promise<Home>;
     readonly made?: (context: Context, name: string) => Promise<boolean>;
+    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
+    readonly machinefiles?: Machinefiles | undefined;
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
@@ -98,10 +101,10 @@ async function notThisMac(
     }
 }
 
-function making(machines: Machines, thisMac: Given['thisMac']): Handler {
+function making(machines: Machines, given: Given): Handler {
     return bind(create, async (context, input) => {
-        await notThisMac(context, thisMac, input.name);
-        return await machines.create(context, input);
+        await notThisMac(context, given.thisMac, input.name);
+        return await instance(machines, given.machinefiles, context, input);
     });
 }
 
@@ -178,7 +181,7 @@ function fleetOf(
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
-            making(machines, given.thisMac),
+            making(machines, given),
             bind(start, async (context, input) => await machines.start(context, input)),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),

@@ -53,31 +53,12 @@ const FIND = 'Find or do (⌘K)';
 
 // value: the demo writes one act by hand into development-linux's rows, "Sign development-linux in to GitHub…"
 // value: (overlays.js machineActs, `n==='development-linux'&&!S.signed`); the built palette lists a machine's acts from
-// value: its state alone and offers that sign-in once, as the need it meets under "Needs you". So the rows after the
-// value: machine's acts move up by one, and the sixteenth row is the next page, Rules.
+// value: its state alone and offers that sign-in once, as the need it meets under "Needs you". So the eleventh row is
+// value: the next one's and the third group's head moves up by a row; the rows after it measure as the demo's, each
+// value: the height of the one it replaces, and the list ends one row later, on Rules.
 const SIGN_IN: State['decided'] = [
     [
         'row11',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'row12',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'row13',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'row14',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'row15',
-        'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
-    ],
-    [
-        'row16',
         'one act fewer above it: the demo hand-writes a GitHub sign-in into the machine rows',
     ],
     [

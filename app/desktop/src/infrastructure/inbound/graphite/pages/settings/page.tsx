@@ -66,7 +66,7 @@ function Switch({
                 type="button"
                 {...(measured
                     ? { 'aria-checked': on }
-                    : { 'aria-checked': 'mixed', 'aria-disabled': true, 'data-unbuilt': '' })}
+                    : { 'aria-checked': 'mixed', 'aria-disabled': true, 'data-unmeasured': '' })}
             />
         </div>
     );

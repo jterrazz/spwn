@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import type { Device, Need } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/rules.ts';
+import { stampOf } from '../../../../../application/fleet/said.ts';
 import { Ghost } from '../../parts/ghost.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';

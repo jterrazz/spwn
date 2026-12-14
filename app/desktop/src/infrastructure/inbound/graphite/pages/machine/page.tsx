@@ -2,9 +2,15 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
-import type { Device, Extension, Need, Operation } from '../../../../../application/fleet/model.ts';
+import type {
+    Device,
+    Extension,
+    MachineMachinefile,
+    Need,
+    Operation,
+} from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import type { Follow, Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
@@ -105,18 +111,49 @@ function OverviewOf({
     );
 }
 
+// value: a Machinefile nobody asks: the read of a machine whose programs do not differ, which waits and asks nothing.
+const UNASKED: Follow<MachineMachinefile> = (heard) => {
+    heard({ kind: 'waiting' });
+    return () => undefined;
+};
+
+// invariant: the machine's Machinefile is read by its page only while its header offers Apply, so that the
+// invariant: confirmation says the programs it changes (machinefile.list is slow: asked once, when the programs
+// invariant: differ, never polled, and never for a machine whose checks pass).
+function useMachinefiles(machine: string, differs: boolean): View['machinefiles'] {
+    const { fleet } = usePage();
+    const listed = useMemo(
+        () => (differs ? fleet.machinefile(machine) : UNASKED),
+        [fleet, machine, differs],
+    );
+    const read = useRead(listed);
+    return useMemo(
+        () => (differs && read.kind === 'read' ? { [machine]: read.value } : undefined),
+        [differs, machine, read],
+    );
+}
+
 // value: what a machine's page reads beside its devices, and how it acts from them.
-function useAround(devices: readonly Device[]) {
+function useAround(devices: readonly Device[], machine: string) {
     const { clock, fleet } = usePage();
     const needs = valueOf(useRead(fleet.needs)) ?? [];
     const operations = valueOf(useRead(fleet.operations)) ?? [];
     const health = valueOf(useRead(fleet.health));
     const extensions = valueOf(useRead(fleet.extensions)) ?? [];
     const library = valueOf(useRead(fleet.library)) ?? [];
+    const machinefiles = useMachinefiles(machine, differOf(health, machine, {}).count > 0);
     const now = clock();
     const view = useMemo<View>(
-        () => ({ devices, extensions, library, now, operations, usual: fleet.usual }),
-        [devices, extensions, library, now, operations, fleet],
+        () => ({
+            devices,
+            extensions,
+            library,
+            ...(machinefiles === undefined ? {} : { machinefiles }),
+            now,
+            operations,
+            usual: fleet.usual,
+        }),
+        [devices, extensions, library, machinefiles, now, operations, fleet],
     );
     const acting = useActing(view);
     return { acting, extensions, health, library, needs, now, operations };
@@ -133,7 +170,10 @@ function Placed({
 }): ReactElement {
     const { clock, fleet, tabs } = usePage();
     const { chosen } = usePicks();
-    const { acting, extensions, health, library, needs, now, operations } = useAround(devices);
+    const { acting, extensions, health, library, needs, now, operations } = useAround(
+        devices,
+        machine,
+    );
     const seat = seatOf(devices, machine);
     if (seat === undefined) {
         return <Gone />;
@@ -185,16 +225,27 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
     const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     if (route.page !== 'machine' || devices.kind === 'waiting') {
-        return <style>{sheet}</style>;
+        return (
+            <style href="graphite-machine" precedence="page">
+                {sheet}
+            </style>
+        );
     }
     return (
         <>
-            <style>{sheet}</style>
+            <style href="graphite-machine" precedence="page">
+                {sheet}
+            </style>
             {devices.kind === 'unread' ? (
                 <p className="t3">{devices.said}</p>
             ) : (
                 <Picking>
-                    <Placed devices={devices.value} machine={route.machine} tab={route.tab} />
+                    <Placed
+                        devices={devices.value}
+                        key={route.machine}
+                        machine={route.machine}
+                        tab={route.tab}
+                    />
                 </Picking>
             )}
         </>

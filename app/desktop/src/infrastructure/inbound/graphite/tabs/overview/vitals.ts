@@ -1,17 +1,12 @@
 import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { day, gb, hm, NB } from '../../../../../application/fleet/said.ts';
+import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
 const pct = (value: number): string => `${String(Math.round(value))}${NB}%`;
-
-// value: a stamp as the demo says a time: its hour today, the day and the hour past 20 hours.
-function stamp(at: number, now: number): string {
-    return now - at > 20 * 3_600_000 ? `${day(at)}, ${hm(at)}` : hm(at);
-}
 
 export function lastSeen(around: Around): string | undefined {
     const seen = servedOf(around.seat.device.lastSeen);

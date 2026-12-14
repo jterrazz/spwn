@@ -49,6 +49,8 @@ A guest Spwn made is the plugin's own wall (A-022, now `core/agent/agent`, a dra
 - The calls `plugins.*`, the keys `plugins` and `packs` of a Machinefile, the reading of a pack, and the store `plugins.installs`, keyed `<plugin> on <machine>`, whose records a machine renamed takes to its new name by `carried`, in the step that renames it.
 - Every error code that starts with `plugins.`.
 
+- An item of a Machinefile's `plugins:` named by its manager, `{ cask: tailscale-app }` (N1): one package of `apt`, `brew`, `bun`, `cask`, `mise` or `uv`, read as the plugin of that one app under the name `cask:tailscale-app`, pinned to that manager, with no file in any source. A name of that form is read as its item wherever a plugin is named, a pack's list included: nothing holds a pack to Library names alone.
+
 ## Never
 
 - A name the machine held before the install, the owner's or another app's: a removal never takes it.

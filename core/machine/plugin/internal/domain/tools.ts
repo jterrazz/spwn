@@ -13,7 +13,7 @@ const tool = new RegExp(
     'u',
 );
 
-function tooled(name: string): boolean {
+export function tooled(name: string): boolean {
     return tool.test(name) && !name.split('/').includes('..');
 }
 

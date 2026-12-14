@@ -1,8 +1,9 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
+import { differing } from './__setup__/compared.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
-import { builtAt, differing, measured, opened, recorded } from './__setup__/measure.ts';
+import { builtAt, measured, opened, recorded } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 const CASES = STATES.flatMap((state) =>

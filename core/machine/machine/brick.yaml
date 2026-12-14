@@ -20,6 +20,7 @@ handed:
     - home
     - key
     - locks
+    - machinefiles
     - open
     - pages
     - paired
@@ -95,7 +96,7 @@ publishes:
             - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.create:
             - { name: name, as: argument, takes: text, grammar: name }
-            - { name: from, as: option, of: library, owed: true }
+            - { name: from, as: option, of: library }
             - { name: image, as: option, of: images }
             - { name: ephemeral, as: switch }
             - { name: for, as: option, takes: text, grammar: free, owed: true }
@@ -156,6 +157,8 @@ publishes:
                 machine.bad-network,
                 machine.taken,
                 machine.no-image,
+                machine.bad-machinefile,
+                machine.unfollowed,
                 machine.host-failed,
             ]
         machines.stop: [machine.bad-name, machine.no-machine, machine.host-failed]

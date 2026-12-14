@@ -38,6 +38,8 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - The shape of a page on the wire: four open strings.
 - The page of a machine's place, `internal/application/place.ts` (the oracle's `page/place.go`), folded from `machines.show`: its name and its state, and in its head the gestures of its life the command line has, each made on that machine and asking what its declaration asks: Start on a machine stopped, Stop on one that runs, asking a yes, Delete on any, asking its name typed again. The engine judges each when it is made.
 
+- The keys `image:` and `size:` of a Machinefile (ADR-029, K7): each plans nothing on a machine that exists; they are read once, as the defaults of `machines create --from` the file, a flag typed winning over each, and a document that is no image's Library name or no size of `cpus`, `memory` and `disk` is refused by `machine.no-image` or `machine.bad-size`.
+
 ## Never
 
 - Which pages exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
@@ -47,7 +49,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 ## What is a seed here
 
-- Two states. A machine is made from a guest the hypervisor holds, named by `--image`; a create takes its sizes, `--ephemeral` and `--network`, but not yet its template, its purpose or `--no-start` (each is `owed`).
+- Two states. A machine is made from a guest the hypervisor holds, named by `--image`; a create takes its sizes, `--ephemeral` and `--network`, and `--from` a Machinefile it is an instance of, whose `image:` and `size:` are its defaults and which it follows once made (ADR-029); but not yet its purpose or `--no-start` (each is `owed`).
 - A machine whose image is locked down runs where its record says (`--network`, kept as `network`): `nat`, the default, locked down behind the Mac at every start and kept there (booted there again when it shares folders), its host key read again over the hypervisor's channel, its first dial waiting within the same 90 s window as a boot onto the network, located again at each dial; `bridged`, locked down behind the Mac then booted onto the network. A record that says none is bridged, as every machine made before the network was asked was. `bridged` from an image not locked down is `machine.bad-network`: such a machine only ever runs behind the Mac.
 - A machine has a name, the owner's words (NFC, its spaces tidied, 1 to 64 code points, no control or format character), and an id (`internal/domain/name.ts`). Uniqueness and lookup judge the fold of a name, lowercased with no locale: a name whose fold is another machine's id or folded name is `machine.taken`, a derived id skips every held id, every guest of the hypervisor and every folded name, and a name whose slug is This Mac's is `machine.this-mac`. A word on the command line finds a machine by its id or its name, in any case. A compound word (`<machine>:<path>`) and the ssh files take the id alone. A rename (`machines edit --name`) writes the name in the record and moves nothing.
 - A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
