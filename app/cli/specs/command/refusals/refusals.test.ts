@@ -185,4 +185,62 @@ describe('refusals', () => {
             '\u001B[31mit broke\u001B[0m\n  fix: mend it\n',
         ]);
     });
+
+    // invariant: the program of this channel names the commands of the words the program writes itself, the sentence
+    // and repair of a refusal and the line that applies a plan; what a refusal is about, its cause and the values of a
+    // document are said as they came, so the text says what `--json` says.
+    test('testOnlyTheProgramsOwnWordsNameThisChannelsProgram', () => {
+        // Given - a Drawn of spwn-next, a refusal, a journal line and a plan, each naming spwn
+        const errors = new Written();
+        const out = new Written();
+        const drawing = new Drawn({
+            answers: pipe,
+            data: new Json(out),
+            err: errors,
+            out,
+            present: (call, document) => present(call, document, 'spwn-next'),
+            program: 'spwn-next',
+            refusals: pipe,
+            said: {},
+        });
+        drawing.refuse({
+            code: 'demo.refused',
+            cause: 'a log line says `spwn apply`',
+            exit: 2,
+            repair: 'run `spwn machinefile apply` again',
+            subject: 'spwn apply',
+            type: 'refused',
+            when: 'nothing ran: `spwn machinefile plan` first',
+        });
+        drawing.answer({
+            call: 'journal.kept',
+            document: { lines: [{ at: '2026-12-15', says: 'ran spwn apply' }] },
+            words: '',
+        });
+        drawing.answer({
+            call: 'machinefile.plan',
+            document: {
+                digest: '5d4c6d2b7ef2d037',
+                file: 'Machinefile',
+                machine: 'dev',
+                steps: [{ does: 'say hello', key: 'greeting' }],
+            },
+            words: '',
+        });
+
+        // Then - the sentence, the repair and the plan's line say spwn-next; the subject, cause and journal spwn
+        expect(errors.said).toBe(
+            'nothing ran: `spwn-next machinefile plan` first: spwn apply: a log line says `spwn apply`\n  repair: run `spwn-next machinefile apply` again\n',
+        );
+        expect(out.said).toBe(
+            'lines\n' +
+                '2026-12-15\tran spwn apply\n' +
+                '\n' +
+                'machine\tdev\n' +
+                'file\tMachinefile\n' +
+                'plan\t5d4c6d2b7ef2d037\n' +
+                'greeting\tsay hello\n' +
+                'apply it: `spwn-next machinefile apply Machinefile --on dev --seen 5d4c6d2b7ef2d037 --yes`\n',
+        );
+    });
 });

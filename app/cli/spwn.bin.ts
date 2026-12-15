@@ -193,7 +193,7 @@ function drawnWith(said: ReturnType<typeof messages>): Drawn {
         data,
         err,
         out,
-        present,
+        present: (call, document) => present(call, document, named),
         program: named,
         refusals: pipe,
         said,

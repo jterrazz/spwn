@@ -29,8 +29,8 @@ function on(document: unknown): string {
 
 // invariant: a plan is said as a person reads it: each step by what it does under its key, never the command a
 // manager runs, which `--json` carries; then the one line that applies it, by its digest, or that there is nothing to
-// do when it holds no step.
-export function plan(document: unknown): View {
+// do when it holds no step, named by the program a person runs.
+export function plan(document: unknown, program: string): View {
     const steps = list(document, 'steps');
     const rows = steps.map((step) => [
         cell(text(step, 'key'), 'strong'),
@@ -39,7 +39,7 @@ export function plan(document: unknown): View {
     const next =
         steps.length === 0
             ? 'nothing to do: the machine is as the file says'
-            : `apply it: \`spwn machinefile apply ${quoted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
+            : `apply it: \`${program} machinefile apply ${quoted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
     const blocks: Block[] = [
         where(document),
         ...(rows.length === 0 ? [] : [{ columns: ['key', 'does'], kind: 'table' as const, rows }]),
