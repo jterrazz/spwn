@@ -10,6 +10,7 @@ import { Attended } from './internal/application/attended.ts';
 import { Clone as Cloned } from './internal/application/clone.ts';
 import { Git } from './internal/application/git.ts';
 import { Installs } from './internal/application/installs.ts';
+import { asked as askedOf } from './internal/application/root/asked.ts';
 import { childProcess, forget, rootPlan as served } from './internal/application/root/child.ts';
 import { Guest } from './internal/application/root/guest.ts';
 import type { Bounding } from './internal/application/root/guest.ts';
@@ -17,6 +18,7 @@ import { Held } from './internal/application/root/held.ts';
 import { Host } from './internal/application/root/host.ts';
 import { startOf as started } from './internal/application/root/started.ts';
 import {
+    asks as asksOf,
     confined as confinedOf,
     escalates as escalatesOf,
 } from './internal/application/root/steps.ts';
@@ -122,6 +124,21 @@ export async function serveRoot(
 // when it starts, for a child of a plan that was killed before its end.
 export async function forgetRoot(kernel: Kernel): Promise<void> {
     await forget(new Runner(kernel));
+}
+
+// value: whether a word is the question of the rights of a plan, as sudo hands it to the program that asks the owner.
+export function asksRoot(word: string): boolean {
+    return asksOf(word);
+}
+
+// value: the question of the rights of a plan asked of the owner of this Mac, by a dialog macOS draws, and what he
+// typed, which is sudo's to read; nothing when he refused, did not answer in time, or no dialog could be drawn.
+export async function rootAsked(
+    kernel: Kernel,
+    context: Context,
+    question: string,
+): Promise<string | undefined> {
+    return await askedOf(new Runner(kernel), context, question);
 }
 
 // value: whether a program reaches root by itself, which only an admin step may run, through the port of root.

@@ -7,7 +7,7 @@ import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
-import { inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
+import { foldersOf, inGuest, ownersFolders, thisMacBeside } from '../../../composition.ts';
 
 // value: the folders a guest's programs are found in: the user's own and Bun's first, the package managers, the system.
 const guestFolders =
@@ -76,6 +76,54 @@ function laid(mac: boolean | undefined): {
     return { asked, ran, reached };
 }
 
+// value: the PATH This Mac's commands are handed in the proofs' home: the home's two folders, then the owner's fixed ones.
+const handedPath = `PATH=/Users/admin/.local/bin:/Users/admin/.bun/bin:${ownersFolders}`;
+
+// value: This Mac of a home of the proof's own, whose door runs each command for real with the environment it is
+// handed and nothing else, its program found by this computer's shell on the PATH handed, or ended 127.
+function realMac(home: string): ReturnType<typeof thisMacBeside> {
+    return thisMacBeside(
+        {
+            home: { path: home },
+            mac: true,
+            system: {
+                programs: {
+                    run: async (_context, command) => {
+                        const done = Bun.spawnSync(
+                            [
+                                '/bin/sh',
+                                '-c',
+                                'command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"',
+                                command.program,
+                                ...(command.args ?? []),
+                            ],
+                            {
+                                env: Object.fromEntries(
+                                    (command.env ?? []).map((line) => {
+                                        const at = line.indexOf('=');
+                                        return [line.slice(0, at), line.slice(at + 1)];
+                                    }),
+                                ),
+                                stderr: 'pipe',
+                                stdout: 'pipe',
+                            },
+                        );
+                        return await Promise.resolve({
+                            errors: '',
+                            exit: done.exitCode,
+                            output: done.stdout.toString(),
+                        });
+                    },
+                },
+            },
+        },
+        {
+            find: async (_context, name) => await Promise.resolve(name),
+            run: async () => await Promise.resolve({ exit: 0, output: '' }),
+        },
+    );
+}
+
 // value: what a promise ended with: `found` when it kept its word, else the code or the message it was refused with.
 async function ended(asked: Promise<unknown>): Promise<string> {
     try {
@@ -90,7 +138,7 @@ async function ended(asked: Promise<unknown>): Promise<string> {
 }
 
 describe('this Mac', () => {
-    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the fixed folders of its owner, his package managers first, as its PATH and the home as its HOME, never ssh nor a shell', async () => {
+    test('on a Mac, This Mac is found whatever the fleet holds, and a command on it is its program and its words run through the door, with the two folders of the home the official scripts install into, then the fixed folders of its owner, his package managers first, as its PATH and the home as its HOME, never ssh nor a shell', async () => {
         // Given - a Mac beside a fleet that knows dev alone
         const on = laid(true);
 
@@ -111,7 +159,7 @@ describe('this Mac', () => {
             [
                 {
                     args: ['-Pk', '/'],
-                    env: [`PATH=${ownersFolders}`, 'HOME=/Users/admin'],
+                    env: [handedPath, 'HOME=/Users/admin'],
                     program: 'df',
                 },
             ],
@@ -124,6 +172,52 @@ describe('this Mac', () => {
         );
     });
 
+    test("a program an official script just installed in the home's .local/bin or .bun/bin is on This Mac for the next command, before any of the fixed folders", async () => {
+        // Given - a home where mise's script put mise in .local/bin and Bun's put bun in .bun/bin, and nothing else is
+        const home = madeHome();
+        for (const [folder, name] of [
+            ['.local/bin', 'mise'],
+            ['.bun/bin', 'bun'],
+        ] as const) {
+            mkdirSync(join(home, folder), { recursive: true });
+            writeFileSync(join(home, folder, name), `#!/bin/sh\necho "${name} of the home"\n`);
+            chmodSync(join(home, folder, name), 0o755);
+        }
+        const mac = realMac(home);
+
+        // When - This Mac is asked each, then a program no folder holds
+        const ran = [
+            await mac.run(background(), thisMac, ['mise', '--version']),
+            await mac.run(background(), thisMac, ['bun', '--version']),
+            await mac.run(background(), thisMac, ['spwn-no-such-program']),
+        ];
+        rmSync(home, { force: true, recursive: true });
+
+        // Then - each is found in the home and ran; the absent one ends 127
+        expect(ran).toStrictEqual([
+            { exit: 0, output: 'mise of the home\n' },
+            { exit: 0, output: 'bun of the home\n' },
+            { exit: 127, output: '' },
+        ]);
+    });
+
+    test('the folders of This Mac are the two of the home, then the fixed ones; a home that is no absolute path, or that holds the colon a PATH is cut at, adds none', () => {
+        // Given - homes as a composition root may hand them
+
+        // Then - the two folders first, a trailing slash dropped; no folder for a home that cannot name one
+        expect(
+            ['/Users/admin', '/Users/admin/', '', 'Users/admin', '/Users/a:b'].map((home) =>
+                foldersOf(home),
+            ),
+        ).toStrictEqual([
+            `/Users/admin/.local/bin:/Users/admin/.bun/bin:${ownersFolders}`,
+            `/Users/admin/.local/bin:/Users/admin/.bun/bin:${ownersFolders}`,
+            ownersFolders,
+            ownersFolders,
+            ownersFolders,
+        ]);
+    });
+
     test("the owner's npm on This Mac runs with its update notifier off, and no other program is handed it", async () => {
         // Given - a Mac beside a fleet
         const on = laid(true);
@@ -134,8 +228,8 @@ describe('this Mac', () => {
 
         // Then - npm alone is handed NPM_CONFIG_UPDATE_NOTIFIER=false beside the fixed PATH and the HOME
         expect(on.ran.map((command) => command.env)).toStrictEqual([
-            [`PATH=${ownersFolders}`, 'HOME=/Users/admin', 'NPM_CONFIG_UPDATE_NOTIFIER=false'],
-            [`PATH=${ownersFolders}`, 'HOME=/Users/admin'],
+            [handedPath, 'HOME=/Users/admin', 'NPM_CONFIG_UPDATE_NOTIFIER=false'],
+            [handedPath, 'HOME=/Users/admin'],
         ]);
     });
 

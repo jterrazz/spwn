@@ -13,7 +13,8 @@ type Home = {
 // invariant: the grounds of the shipped core are the composition root's alone: the kernel and the system it made, the
 // folders of the program's data and state, this very program, the home the engine opened once, the folder it runs in as
 // the project, each folder opened through the one door of the system opened for the state, the guest programs this
-// build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, the folder the values
+// build ships, as they were handed, whether it runs on a Mac, This Mac a machine of the fleet then, the program that asks
+// the owner the rights of an administrator when a face names one, the folder the values
 // of the settings are kept in when it is not the project, and what the program composes beside the core with the stores
 // it keeps. The account
 // a share is held to is the home the system's list of users gives the engine's account, read through the same door
@@ -21,6 +22,7 @@ type Home = {
 export function grounded(
     local: Pick<Local, 'account' | 'files' | 'wait'>,
     given: {
+        readonly askpass?: string;
         readonly beside?: NonNullable<Grounds['beside']>;
         readonly data: string;
         readonly guests: NonNullable<Grounds['guests']>;
@@ -37,6 +39,7 @@ export function grounded(
 ): Grounds {
     const folder = async (root: string): ReturnType<Local['files']> => await local.files(root);
     return {
+        ...(given.askpass === undefined ? {} : { askpass: given.askpass }),
         ...(given.beside === undefined ? {} : { beside: given.beside }),
         data: given.data,
         folder,
