@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
+**Status note (2026-12-15, ORACLE-OUT):** the Go oracle and its `make guests` are deleted (tag `legacy-go`); the programs the build embeds are packed beside their sums by `make guest-programs`.
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
