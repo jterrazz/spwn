@@ -16,7 +16,7 @@ import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../_
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries out its own update, as the key `plugins` does: by day it moves a tool as the
-// user and a package as root; at night, with the word withheld, the package is left and said, unless told to keep it
+// user and a package as root, through the root it is handed; at night, with the word withheld, the package is left and said, unless told to keep it
 // (`stubborn`), which a key that breaks the night's rule would do.
 function updating(stubborn = false): ReturnType<typeof defineKey> {
     const key = defineKey({
@@ -32,10 +32,12 @@ function updating(stubborn = false): ReturnType<typeof defineKey> {
             ...(night ? [] : [writes('move the package', ['move', 'package']).asRoot()]),
         ];
         return await Promise.resolve({
-            carry: async (carrying) => {
+            carry: async (carrying, root) => {
                 const done = [];
                 for (const step of steps) {
-                    const ran = await machine.run(carrying, ...step.run());
+                    const ran = step.root()
+                        ? await root(carrying, step)
+                        : await machine.run(carrying, ...step.run());
                     done.push({ does: step.does(), output: ran.output });
                 }
                 return [done, undefined];
@@ -72,23 +74,25 @@ async function following(
     text: string,
     hour: string | undefined,
     stubborn = false,
-): Promise<{ readonly part: Extension; readonly dev: Machine }> {
+): Promise<{ readonly part: Extension; readonly dev: Machine; readonly held: Held }> {
     const project = await projectOf({ Machinefile: text });
-    const part = compose(project.files, [words, updating(stubborn)], new Held().port);
+    const held = new Held();
+    const part = compose(project.files, [words, updating(stubborn)], held.port);
     const dev = machineOf('dev', part);
     const flags = hour === undefined ? [] : ['--nightly', hour];
     refusedOf(await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', ...flags));
-    return { dev, part };
+    return { dev, held, part };
 }
 
 describe('updating', () => {
     afterEach(settled);
 
     // invariant: `machinefile update` hands a key that carries out its own update the one plan it answers: its steps are
-    // shown with their digest, and its act runs them once that digest is given back, admin steps included by day.
+    // shown with their digest, and its act runs them once that digest is given back, admin steps included by day, each
+    // through the plan's one authorization.
     test('an update by day shows the steps a key carries out itself, then runs them under their digest', async () => {
         // Given - a machine that follows a file holding the key
-        const { dev } = await following('apps: all\n', undefined);
+        const { dev, held } = await following('apps: all\n', undefined);
 
         // When - the update is asked with no digest, then with the digest it showed
         const shown = refusedOf(await dev.command('machinefile', 'update', '--on', 'dev', '--yes'));
@@ -104,12 +108,13 @@ describe('updating', () => {
             ),
         );
 
-        // Then - shown first, then both steps ran
+        // Then - shown first, the tool moved as the user, the package through the one authorization, which named it
         expect(shown).toContain('machinefile.unseen');
         expect(ran).toBe('');
-        expect(dev.ran.filter((line) => line.startsWith('move'))).toStrictEqual([
-            'move tool',
-            'move package',
+        expect(dev.ran.filter((line) => line.startsWith('move'))).toStrictEqual(['move tool']);
+        expect([held.asked, held.ran]).toStrictEqual([
+            [['apps: move the package (move package)']],
+            ['move package'],
         ]);
     });
 
