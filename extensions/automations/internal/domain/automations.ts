@@ -142,9 +142,10 @@ export function read(listed: string): readonly Job[] {
     return lines.slice(1).map((line) => jobOf(line));
 }
 
-// value: the statuses `launchctl list` says of a run launchd ended itself by a signal, SIGKILL (-9) of a job idle or
-// past its time and SIGTERM (-15) of a job it stopped: an end the job manager chose, never a run that failed.
-const endedByLaunchd: ReadonlySet<number> = new Set([-9, -15]);
+// value: the status `launchctl list` says of a run launchd ended itself, SIGKILL (-9) of a job idle or past its time:
+// an end the job manager chose, never a run that failed. SIGTERM (-15) is sent from outside launchd as well, so a job
+// it ended still shows as failing.
+const endedByLaunchd: ReadonlySet<number> = new Set([-9]);
 
 // invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never,
 // nor one launchd itself ended by a signal (E2E-FIX-A #9). Then Spwn's own is Spwn's; then a job whose program is gone

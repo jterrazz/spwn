@@ -55,8 +55,7 @@ export function netDev(said: string): number {
     return total;
 }
 
-// invariant: what the network of a Mac received is read from `netstat -ibn`, numbers alone, since a name looked up for
-// each address took 5 s of a 2 s beat on a Mac (E2E-FIX-A #8): the bytes in of the row of each link, the
+// invariant: what the network of a Mac received is read from `netstat -ib`: the bytes in of the row of each link, the
 // fifth count from the end of its line, summed over every link but the loopback; the rows of an address repeat the
 // link's and are not counted. A table with no link, or a count that is no number, is not read.
 export function netstat(said: string): number {

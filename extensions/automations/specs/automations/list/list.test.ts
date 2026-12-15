@@ -26,9 +26,9 @@ describe('list', () => {
         expect(runs(machine)).toStrictEqual(['launchctl list']);
     });
 
-    // invariant: a job launchd ended itself by a signal, SIGKILL of an idle agent or SIGTERM, is not failing; any other
-    // status but 0 is (E2E-FIX-A #9).
-    test('a job launchd ended by a signal is not failing, and one that exited otherwise is', () => {
+    // invariant: a job launchd ended itself by SIGKILL, an idle agent or one past its time, is not failing; any other
+    // status but 0 is, SIGTERM included, since it is sent from outside launchd as well (E2E-FIX-A #9).
+    test('a job launchd ended by SIGKILL is not failing, and one ended by SIGTERM or that exited otherwise is', () => {
         // Given - a waiting job of no app Spwn knows
         const job = {
             app: '',
@@ -42,8 +42,8 @@ describe('list', () => {
         // When - it is judged after each status
         const groups = [-9, -15, 78, 1].map((exit) => judge({ ...job, exit }, false).group);
 
-        // Then - the two signals of launchd are no failure
-        expect(groups).toStrictEqual(['unknown', 'unknown', 'failing', 'failing']);
+        // Then - launchd's SIGKILL alone is no failure
+        expect(groups).toStrictEqual(['unknown', 'failing', 'failing', 'failing']);
     });
 
     test('testAllUnfoldsEveryGroup: `--all` says every group, each by label', async () => {
