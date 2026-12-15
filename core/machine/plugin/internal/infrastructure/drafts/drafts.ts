@@ -1,4 +1,4 @@
-import { noFile, noFolder } from '../../../../../engine/system/contract/errors.ts';
+import { noFile, noFolder, tooLarge } from '../../../../../engine/system/contract/errors.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { from as failureOf } from '../../../../../kernel/failure/mode.ts';
 import { draftOutside, draftThere, draftUnwritten } from '../../../contract/modes.ts';
@@ -6,14 +6,23 @@ import type { Drafts } from '../../application/gateway/gateway.ts';
 
 const encoder = new TextEncoder();
 
-// value: the most of a file read to know it is there; what it holds is never read.
+// value: the most of a file read to know it is there; what it holds is never read, and a file past it is there all the
+// same.
 const most = 1024;
 
 const none = { sum: '', there: false };
 
-function absent(error: unknown): boolean {
+// invariant: a read that finds no file or no folder says the file is not there, and one refused as past its bound
+// says it is; every other refusal is thrown as it came.
+function present(error: unknown): boolean {
     const { code } = failureOf(error).mode;
-    return code === noFile.code || code === noFolder.code;
+    if (code === noFile.code || code === noFolder.code) {
+        return false;
+    }
+    if (code === tooLarge.code) {
+        return true;
+    }
+    throw error;
 }
 
 // invariant: a path is clean when it is absolute or starts at `~/`, and no step of it is empty, `.` or `..`, and it
@@ -76,12 +85,7 @@ export function drafts(home: Home | undefined): Drafts {
                 for (const name of files.keys()) {
                     const there = await door.read(context, `${relative}/${name}`, most).then(
                         () => true,
-                        (error: unknown) => {
-                            if (absent(error)) {
-                                return false;
-                            }
-                            throw error;
-                        },
+                        present,
                     );
                     if (there) {
                         throw draftThere.of(`~/${relative}/${name}`);

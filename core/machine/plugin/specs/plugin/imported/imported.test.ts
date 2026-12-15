@@ -245,6 +245,22 @@ describe('imported', () => {
         expect(tree(at)).toStrictEqual(before);
     });
 
+    test('a kept list to sort past the bytes read to know a file is there is a draft there all the same', async () => {
+        // Given - a folder where the owner kept a list to sort of 2 KiB
+        const at = home();
+        mkdirSync(join(at, 'spwn-import'));
+        writeFileSync(join(at, 'spwn-import', 'to-sort.yaml'), '- { cask: kept }\n'.repeat(128));
+        const before = tree(at);
+
+        // When - a Mac is imported into it again
+        const [exit, , refused] = await imported(mac(at), '~/spwn-import');
+
+        // Then - refused as a draft there, and neither file is written
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('plugins.draft-there');
+        expect(tree(at)).toStrictEqual(before);
+    });
+
     // invariant: a name a parser of YAML reads bare as a number, a boolean or null is written quoted in the list to
     // sort, so a line the owner keeps names the package and not a value; every other plain name stays bare.
     test('a name that reads as a number, a boolean or null is written quoted in the list to sort', () => {
