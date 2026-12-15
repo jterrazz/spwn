@@ -14,7 +14,7 @@ import { dirname, join, posix, relative } from 'node:path';
 import { settled } from '../../../double/src/settle.ts';
 
 const tree = join(import.meta.dir, '..', '..', '..', '..', '..');
-const kept = new Set(['.git', '.artifacts', 'node_modules', '__legacy__']);
+const kept = new Set(['.git', '.artifacts', 'node_modules']);
 const importing = /(?:^|\n)\s*(?:import|export)\b[^'"]*['"](?<path>\.[^'"]+)['"]/gu;
 
 function tests(folder: string): string[] {

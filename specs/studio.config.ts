@@ -11,10 +11,6 @@ export default defineConfig({
         },
         knip: {
             entry: {
-                'port/ssh-settle/__setup__/marked.ts':
-                    'the first thing run.sh runs: whether the guest is marked, before any container or sshd; deleted when T1-LINK lands',
-                'port/ssh-settle/__setup__/settle.ts':
-                    'the harness of lot T0-SSH as a program, which compiled.guest.test.ts builds with bun build --compile and runs; deleted when T1-LINK lands',
                 'port/__setup__/stories-run.ts':
                     'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
                 'port/__setup__/layer-run.ts':

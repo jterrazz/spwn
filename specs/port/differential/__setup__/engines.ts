@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { divergences, engines, untranslated } from '../../../__setup__/ledger.ts';
-import { heldTo, sourceSum, sums } from '../../../__setup__/sum.ts';
+import { sums } from '../../../__setup__/sum.ts';
 import { normalized, pathOf } from '../../__setup__/differential.ts';
 import type { Allowed, Side } from '../../__setup__/differential.ts';
 import { frozenCalls } from '../../__setup__/frozen.ts';
@@ -14,21 +14,11 @@ import { refusedCalls, refusedFile } from '../../__setup__/written.ts';
 export const root = resolve(import.meta.dir, '../../../..');
 export const port = join(root, 'specs/port');
 
-// value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root, the data
-// it reads copied there from the root by `make oracle-shared`, which `make port-differential` runs first.
-const oracleModule = join(root, '__legacy__/go');
-
-// value: the port's engine as `make port-differential` builds it for the system it runs on, and the way the Makefile
-// says the oracle is had: `built` (the Go built as it ships), `record` (built, its answers frozen into the fixture and
-// the list of what is compared written again) or `frozen` (the fixture alone, once the Go is gone).
+// value: the port's engine as `make port-differential` builds it for the system it runs on.
 export const program = join(root, '.artifacts/port/engine');
-export const mode = existsSync(join(root, '.artifacts/port/oracle'))
-    ? readFileSync(join(root, '.artifacts/port/oracle'), 'utf8').trim()
-    : 'built';
 export const compared = join(port, 'compared.txt');
 
-// value: what the kept sums say of this run: the oracle's files at the frozen commit while the Go is built, the fixture
-// once it is frozen.
+// value: what the kept sums say of this run: the fixture the oracle's answers were frozen into.
 export const sumFile = join(port, 'oracle.sum');
 export const kept = sums(sumFile);
 
@@ -55,49 +45,9 @@ export function owedStores(): ReadonlySet<string> {
     );
 }
 
-// value: the calls the oracle composes: printed by its own driver while it is built, read back from the fixture once
-// it is frozen.
+// value: the calls the oracle composed, read back from the fixture its answers are frozen in.
 export function oracleCalls(fixture: string): readonly string[] {
-    if (mode === 'frozen') {
-        return frozenCalls(fixture);
-    }
-    const home = mkdtempSync('/tmp/port-calls-');
-    const driver = join(home, 'driver');
-    const made = Bun.spawnSync(
-        ['env', 'GOWORK=off', 'go', 'build', '-mod=mod', '-o', driver, '.'],
-        {
-            cwd: join(oracleModule, 'specs/port/calls/driver'),
-        },
-    );
-    const ran = Bun.spawnSync([driver], { cwd: home, env: { HOME: home } });
-    rmSync(home, { force: true, recursive: true });
-    if (made.exitCode !== 0 || ran.exitCode !== 0) {
-        throw new Error(
-            `the oracle's calls were not listed: ${made.stderr.toString()}${ran.stderr.toString()}`,
-        );
-    }
-    return ran.stdout
-        .toString()
-        .split('\n')
-        .filter((one) => one !== '');
-}
-
-// invariant: the oracle is the Go of `./app/cli`, built here from the files whose sum is the one kept at the frozen
-// commit, and named so by its own build information; no program left under `.artifacts` stands for it.
-export function goOracle(): string {
-    const refused = heldTo(kept, { source: sourceSum(root, oracleModule) });
-    if (refused.length > 0) {
-        throw new Error(refused.join('; '));
-    }
-    const binary = join(root, '.artifacts/port/oracle-go');
-    const made = Bun.spawnSync(['env', 'GOWORK=off', 'go', 'build', '-o', binary, './app/cli'], {
-        cwd: oracleModule,
-    });
-    const named = Bun.spawnSync(['go', 'version', '-m', binary], { cwd: root }).stdout.toString();
-    if (made.exitCode !== 0 || !/^\tpath\tspwn\.sh\/app\/cli$/mu.test(named)) {
-        throw new Error(`the oracle was not built from ./app/cli: ${made.stderr.toString()}`);
-    }
-    return binary;
+    return frozenCalls(fixture);
 }
 
 // invariant: an engine started for a differential runs from its home with that home and the PATH given alone, and
@@ -172,11 +122,6 @@ const standIn = join(root, 'packages/test/specs/oracle/engine/__setup__/own-tart
 const marker = '.config/spwn-next/own-machines';
 const ownProgram = '.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart';
 const ownSum = '.local/share/spwn-next/tart/tart.sum';
-
-// value: the oracle's machines run by its own `tart`, never those of the program before it, as the port's always are: the oracle's
-// configuration said by its variable, which the port reads none of (plan amendment 71: the oracle runs in its `tart`
-// mode for the differential and the recordings).
-export const ownHypervisor = { SPWN_MACHINES_HYPERVISOR: 'tart' };
 
 function laid(home: string, file: string, content: string | Uint8Array, bits: number): void {
     const path = join(home, file);

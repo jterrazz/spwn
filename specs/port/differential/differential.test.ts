@@ -2,18 +2,18 @@ import { realKernel } from '@spwn/core/engine/system';
 import { bin } from '@spwn/test/bin';
 import { packageData } from '@spwn/test/data';
 import { macos, settled } from '@spwn/test/double';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
 import { operationsNamed } from '../../../app/engine/operations.ts';
 import { addedOf, divergences, readsOf, untranslated } from '../../__setup__/ledger.ts';
 import { addedPlugins, storeOut } from '../../__setup__/store.ts';
-import { fileSum, heldTo, keepSums } from '../../__setup__/sum.ts';
+import { fileSum, heldTo } from '../../__setup__/sum.ts';
 import { bytesFile, differingBytes, differingOf } from '../__setup__/bytes.ts';
 import { compare } from '../__setup__/differential.ts';
 import type { Side } from '../__setup__/differential.ts';
-import { frozen, frozenHeld, frozenSettled, recorded } from '../__setup__/frozen.ts';
+import { frozen, frozenHeld, frozenSettled } from '../__setup__/frozen.ts';
 import {
     askings,
     endingLast,
@@ -35,13 +35,10 @@ import {
     allowed,
     compared,
     expectedCodes,
-    goOracle,
     kept,
-    mode,
     oracleCalls,
     owedStores,
     owned,
-    ownHypervisor,
     port,
     program,
     refusals,
@@ -129,8 +126,7 @@ describe('differential', () => {
 
     test('the port answers every call it declares, and every refusal, as the oracle does, and leaves the same files', async () => {
         // Given - the oracle and the port each in a world of macOS whose engine runs machines of its own (amendment 71: the oracle runs in its tart mode for the differential; amendment 104: a Linux host is after the beta, so no world of Ubuntu is a host either engine serves), the port asked every call the oracle composes
-        const oracle = mode === 'frozen' ? '' : goOracle();
-        const fixtureSum = heldTo(kept, mode === 'frozen' ? { fixture: fileSum(fixture) } : {});
+        const fixtureSum = heldTo(kept, { fixture: fileSum(fixture) });
         const composed = oracleCalls(fixture);
         const held = { data: packageData() };
         const ours = await bin(macos, held);
@@ -156,14 +152,9 @@ describe('differential', () => {
             program: [...declared, ...operationsNamed, ...published(root)],
         });
         const known = lists.compared;
-        const live: Side =
-            mode === 'frozen'
-                ? frozen(fixture)
-                : await started([oracle, 'internal', 'engine'], theirs, ownHypervisor);
-        const recording = mode === 'record' ? recorded(live, fixture, composed) : undefined;
+        const told: Side = frozen(fixture);
         const owed = owedStores();
         const added = addedPlugins(root);
-        const told = recording ?? live;
         const oracleSide: Side = {
             ask: async (line) => {
                 const withoutOwed = owedOut(line, await told.ask(line), owed);
@@ -185,10 +176,7 @@ describe('differential', () => {
             ]),
         ];
         const heldLines = lines.filter((one) => one.kind === 'held').map((one) => one.line);
-        const oracleHeld =
-            mode === 'frozen'
-                ? frozenHeld(fixture)
-                : await heldBy(join(theirs.home, socketIn), heldLines);
+        const oracleHeld = frozenHeld(fixture);
         const open = heldAlike(oracleHeld, await heldBy(join(ours.home, socketIn), heldLines));
         const refusing = new Set(
             lines
@@ -224,32 +212,14 @@ describe('differential', () => {
                     : `${call} ${droppedCalls.has(call) ? 'dropped by a decision' : 'unknown to the port'}\n`,
             )
             .join('');
-        const theirsSettled = settledWorld(theirs);
         const oursSettled = settledWorld(ours);
         const rowsText = readFileSync(join(port, 'divergences.md'), 'utf8');
         const rowsKept = divergences(rowsText).rows;
         const worlds = settledAlike(
-            mode === 'frozen' ? frozenSettled(fixture) : theirsSettled,
+            frozenSettled(fixture),
             oursSettled,
             readsOf(rowsKept),
         );
-        const green =
-            [
-                ...fixtureSum,
-                ...perCall.refused,
-                ...judged.differences,
-                ...lists.differences,
-                ...differences,
-                ...unused,
-                ...worlds,
-                ...open,
-                ...paid,
-            ].length === 0;
-        if (recording !== undefined && green) {
-            writeFileSync(compared, written);
-            recording.keep(theirsSettled, oracleHeld);
-            keepSums(sumFile, { fixture: fileSum(fixture), source: kept.source });
-        }
 
         // Then - nothing differs that no divergence lets through, every compared call was asked its recorded lines, its written inputs and its built ones, the oracle answered what is accepted and refused what is refused, every call the port does not declare is owed, the fixture is the one recorded, and the list of what is compared, with the lines each was asked, is the one kept
         expect([

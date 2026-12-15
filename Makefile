@@ -1,58 +1,8 @@
 .DEFAULT_GOAL := help
 
 # invariant: the repository is one pnpm workspace whose zones are its members, the program's on the one Bun of
-# `.bun-version`; the Go module `spwn.sh` is the oracle the port is held to, frozen in `__legacy__/go` with the paths it
-# had at the root, and its gates are the `oracle-*` targets, run there. Five Go targets keep their names until the Go
-# goes: `build`, `guests` and `skeleton-build`, which build the oracle, and the two runners the lots beside the port
-# still call by name, `systems-real` and `sshd-story`.
-FOLDERS := core primitives extensions store app specs
-GO      := $(FOLDERS:%=./%/...)
-
-# invariant: the oracle's module stands at one path, which no value given to make moves: `ORACLE` is the word of
-# `port-differential`, never this path, and the targets that clean and copy under it would reach the root from any other.
-override LEGACY_GO := __legacy__/go
-
-# invariant: the go command reads no workspace: `__legacy__/go.work`, the old product's, stands above the oracle's module.
-export GOWORK := off
-
-# invariant: the oracle embeds and reads data the TypeScript owns at the root, each path `$(LEGACY_GO)/.gitignore` lists:
-# `oracle-shared` copies them from the root to the same paths under $(LEGACY_GO) before every target that builds or tests
-# the oracle, so the Go reads the root's bytes and git keeps one copy.
-SHARED  := $(patsubst /%,%,$(patsubst %/,%,$(shell grep '^/' $(LEGACY_GO)/.gitignore)))
-
-# invariant: the oracle's store is `store/plugins` as git holds it at the commit the oracle is frozen at, which
-# `specs/__setup__/sum.ts` names alone (plan amendment 197): `oracle-shared` copies that set of files alone into
-# the oracle, so a plugin added to the store after the freeze is no file the oracle embeds, and a file the port changed
-# is kept at its frozen bytes under $(LEGACY_GO); the differential reads both engines without the added plugins
-# (`specs/__setup__/store.ts`).
-FROZEN_AT    := $(shell grep "^export const frozenAt = '" specs/__setup__/sum.ts | cut -d"'" -f2)
-FROZEN_STORE := $(CURDIR)/.artifacts/oracle-store.txt
-
-# invariant: the oracle's installer is `scripts/install/install.sh` as git holds it at $(FROZEN_AT), like its store: the
-# frozen Go tests serve the release page the script of that commit asked, and the root's script has since moved to the
-# release channel, so `oracle-shared` writes the frozen bytes over the root's copy, keeping the copy's mode.
-FROZEN_INSTALL := scripts/install/install.sh
-
-# invariant: the data of `specs/systems` the Go reads is owned by the package that plays it, `packages/test/systems`: the
-# Go embeds it from the same path under $(LEGACY_GO), and the copy takes it from its home, byte for byte, before every
-# build and every test of the oracle.
-SYSTEMS_HOME := packages/test/systems
-sharedfrom    = $(if $(filter specs/systems/%,$(1)),$(SYSTEMS_HOME)/$(patsubst specs/systems/%,%,$(1)),$(1))
-
-# invariant: the frozen Go's structural rules are retired, each a row of `specs/port/divergences.md`: the rules of
-# `specs/architecture/skeleton`, which judged the whole tree and generated from it, and the tests that walk the root's
-# layout, RETIRED, with the one that reads the root's Makefile, which `specs/shipped/oracle` holds in its place; `tested`
-# lists every other package of a pattern, from $(LEGACY_GO).
-RETIRED := ^(TestEveryBuildOfTheMakefileChecksWhatItBuilt|TestEveryExtensionCanBeDeleted|TestEveryEffectOfAPluginCanBeDeleted|TestTheDeletionTestRefusesACoreThatNamesAnEffect|TestTheDeletionTestRefusesACoreThatNamesAnExtension|TestARunThatOutlivesTheDeletionTestLeavesNothing)$$
-tested   = $(shell cd $(LEGACY_GO) && GOWORK=off go list $(1) | grep -v '^spwn.sh/specs/architecture/skeleton')
-
-# invariant: the program ships to macOS on arm64 and is proved on Linux benches, so every gate builds and vets the
-# module for darwin too: code that compiles only on Linux is red on the bench that never runs a Mac.
-DARWIN  := GOOS=darwin GOARCH=arm64
-
-# invariant: a program a target builds to ship is refused when a seam of a proof reached its build, or when the
-# check cannot read it, before anything else reads it.
-UNPROVED := app/desktop/specs/bench/unproved.sh
+# `.bun-version`, written in TypeScript with the native corner's Rust and Swift. The Go oracle the port was held to is
+# deleted, and kept by the tag `legacy-go`.
 
 # invariant: every Bun target runs the Bun `.bun-version` pins and refuses any other before it runs anything; a
 # program it builds is refused, before anything else reads it, when the metafile of its build names a file of a
@@ -64,7 +14,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./app/cli ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='packages/test/specs/oracle/engine/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts'
+VITEST_ONLY := --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -99,12 +49,11 @@ DOOR_LINUX  := aarch64-unknown-linux-gnu
 DOOR_DARWIN := aarch64-apple-darwin
 DOOR_CROSS  := CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=rust-lld CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS="-C linker-flavor=ld64.lld"
 
-# invariant: the proofs that hand a bin of emulated programs to a built engine run in a marked throwaway guest alone
-# (tmp-bench3, tmp-desktop1-build), by their own target: the Go oracle runs some programs by a pinned path, which no
-# bin shadows; so do the device's fingerprints held to the real ssh-keygen, and the vault's keychain held to the real
-# keychain through the door in keychains of the run's own home, which only such a guest may reach. Every other target leaves them by
-# their path above.
-GUEST_TESTS := ./packages/test/specs/oracle/engine ./specs/adapters/ssh-keygen ./specs/adapters/security
+# invariant: the proofs held to a real program of the system run in a marked throwaway guest alone (tmp-bench4,
+# tmp-desktop1-build), by their own target: the device's fingerprints held to the real ssh-keygen, and the vault's
+# keychain held to the real keychain through the door in keychains of the run's own home, which only such a guest may
+# reach. Every other target leaves them by their path above.
+GUEST_TESTS := ./specs/adapters/ssh-keygen ./specs/adapters/security
 PORT_GUEST  := ./specs/port/differential ./specs/port/hardened
 
 # invariant: the kernel cases are tier C: each behaviour of a verb of the kernel, run on the real kernel in a temporary
@@ -117,11 +66,8 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 # value: the router: it runs the emulated suites with bun test and names each other suite with the target that runs it.
 ROUTE        := bun packages/test/route/route.ts
 
-# value: the Go driver of the ssh harness, a module of its own that drives the frozen link as a door, a dial and an
-# agent's client: the one place its folder is named.
-SSH_DRIVER  := $(LEGACY_GO)/specs/port/ssh-settle/oracle
 
-.PHONY: help install bun door door-test build guests guest-programs fix lint test stories check generate skeleton darwin sign sign-app skeleton-build systems-real sshd-story mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight oracle-shared oracle-back oracle-fix oracle-lint oracle-test oracle-check oracle-skeleton oracle-darwin oracle-mac-go oracle-world kernel-cases kernel-fuzz-long real mac-real kit-fuzz-long port-differential port-ssh port-stories port-layer port-lots memory-released channeled fleet-target library-target
+.PHONY: help install bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential port-stories port-layer port-lots memory-released channeled fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -242,9 +188,8 @@ endef
 # embeds what this folder holds, each file by its own name, and holds each program to its sum before it ships it
 # (`app/engine/guests.ts`); with nothing packed, the engine ships none. A Linux bench builds both, since the door of
 # each system is linked there, and a Mac builds both from the Linux door the bench left in `.artifacts/door/shipped/`
-# (`linux-door`, below); the command line embeds no guest. The folder is the port's own, since the oracle's
-# `make guests` writes a file under each name a pack makes a folder of; what is embedded is never read from the
-# environment, only from that folder or a GUESTS given on the command line.
+# (`linux-door`, below); the command line embeds no guest. What is embedded is never read from the environment, only
+# from that folder or a GUESTS given on the command line.
 GUEST_FOLDER := .artifacts/guest-programs
 GUESTS := $(wildcard $(GUEST_FOLDER)/*.program.zst $(GUEST_FOLDER)/*.sha256)
 PACK := bun specs/shipped/__setup__/packed.ts
@@ -359,15 +304,15 @@ sign-app: ## Sign APP=<the desktop's .app> whole, by the identity make darwin si
 	@test -n "$(APP)" || { echo "refused: make sign-app is given APP=<the desktop's .app>" >&2; exit 2; }
 	$(call app-signed,"$(APP)")
 
-# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the oracle's Go tests on darwin
-# (the tests of macOS alone among them, until the Go goes), the stories of the command line, the Rust of the door and
-# of the desktop's native part, the stories of its menu bar, and the system brick's tests through the door that ships.
-# Each suite is its own target, so `make -k mac` runs all six and fails when one is red; what a run builds goes under
-# .artifacts. It runs in a virtual Mac alone, which the kernel says by `kern.hv_vmm_present`: never on a Mac a person
-# uses, whose account the keychain's test and the system's own programs would reach. The six run one after the other:
+# invariant: what no Linux bench runs, on a Mac alone: bun test of the members on Bun, the stories of the command line,
+# the Rust of the door and of the desktop's native part, the stories of its menu bar, and the system brick's tests
+# through the door that ships. Each suite is its own target, so `make -k mac` runs all five and fails when one is red;
+# what a run builds goes under .artifacts. It runs in a virtual Mac alone, which the kernel says by
+# `kern.hv_vmm_present`: never on a Mac a person uses, whose account the keychain's test and the system's own programs
+# would reach. The five run one after the other:
 # `mac-door` puts the shipped door where `mac-test` reads the Mac's own.
 .NOTPARALLEL: mac
-mac: mac-test oracle-mac-go mac-door mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the oracle's darwin Go tests, the door that ships, the CLI stories, cargo test of the door and of the native part, the menu bar's stories
+mac: mac-test mac-door mac-stories mac-native mac-menubar ## In a macOS VM only, the macOS build VM: bun test, the door that ships, the CLI stories, cargo test of the door and of the native part, the menu bar's stories
 
 mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
@@ -384,7 +329,7 @@ mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the
 	cp $(DOOR_SHIPPED)/darwin-arm64.door $(DOOR_SHIPPED)/darwin-arm64.door.sha256 $(DOOR_BUILT)/
 	$(ROUTE) test ./core/engine/system; ran=$$?; cp $(DOOR_BUILT)/target/$(DOOR_DARWIN)/release/libdoor.dylib $(DOOR_BUILT)/darwin-arm64.door; $(call door-sum,$(DOOR_BUILT)/darwin-arm64.door); exit $$ran
 
-oracle-world: bun ## In tmp-bench3 or tmp-desktop1-build alone: the Go oracle built as it ships, its engine on a bin of emulated programs, and the device's fingerprints against the real ssh-keygen
+guest-adapters: bun ## In tmp-bench4 or tmp-desktop1-build alone: the device's fingerprints against the real ssh-keygen, and the vault's keychain against the real keychain
 	bun test $(GUEST_TESTS)
 
 # invariant: the cell tier on Linux: every suite of a cell specification and the cell's own rules, each test in a cell
@@ -416,12 +361,10 @@ fleet-target: bun door ## On demand: the owner's target fleet validated and plan
 library-target: bun door ## On demand: the Library's five launch jobs validated and planned on both fake systems; what refuses them is the setup backlog
 	bun app/engine/specs/whole/fleet/__setup__/target.ts library
 
-# invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's: both in a
-# world of their own, in a marked guest alone, asked the same lines. ORACLE says how the oracle is had: `built` (the
-# Go as it ships), `record` (built, its answers frozen into the fixture and `specs/port/compared.txt` written again),
-# or `frozen` (the fixture alone, once the Go is gone). The word is handed to the test in a file, removed after.
-port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build alone: the port's engine and the oracle's asked the same lines, ORACLE=built|record|frozen
-	@case "$(or $(ORACLE),built)" in built|record|frozen) ;; *) echo "refused: ORACLE is built, record or frozen, not $(ORACLE)" >&2; exit 2;; esac
+# invariant: the differential holds the port's engine, built for the system it runs on, to the oracle's answers as its
+# last recording froze them into the fixture: the port in a world of its own, in a marked guest alone, asked the lines
+# the oracle was asked.
+port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the port's engine asked the lines the oracle answered, held to its frozen answers
 	mkdir -p .artifacts/port
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
@@ -429,22 +372,12 @@ port-differential: bun door oracle-shared ## In tmp-bench3 or tmp-desktop1-build
 	bun build --compile $(SEALED) $(BAKED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
-	echo "$(or $(ORACLE),built)" > .artifacts/port/oracle
-	bun test $(PORT_GUEST); ran=$$?; rm -f .artifacts/port/oracle; exit $$ran
+	bun test $(PORT_GUEST)
 
-# invariant: the proofs that the link's ssh transport, `ssh2` on Bun, meets the Go link's own door, dial and agent, and a
-# real sshd, run in a marked guest alone, on Linux and on macOS, and on every change of `ssh2` or of Bun (the record
-# 028's condition 2): `run.sh` asks first whether the guest is marked, makes the throwaway keys, the Go door, the sshd and
-# the world file the tests read, and removes them however the run ends. Its tests are `*.guest.test.ts`, which no other
-# target runs; a guest with no Go is handed the driver built elsewhere, by ORACLE_PROGRAM.
-port-ssh: bun oracle-shared ## In tmp-bench3, tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun against the Go link's door, dial and agent and a real sshd
-	mkdir -p .artifacts/port/ssh-settle
-	bash specs/port/ssh-settle/run.sh $(SSH_DRIVER) $(CURDIR)/.artifacts/port/ssh-settle/world.json bun test ./specs/port/ssh-settle
-
-# invariant: the stories of the command line, unchanged, run against the TypeScript program: a marker under
-# .artifacts/port tells the stories' global setup to build `app/cli/spwn.bin.ts` for the length of the run, and is
-# removed by a trap when the run ends, however it ends; the targets that run the stories as the Go ships them remove
-# it first, so a run that was killed leaves no marker to build the TypeScript program under them. The runner's failures
+# invariant: every story of the command line runs against the TypeScript program: a marker under .artifacts/port tells
+# the cli project to run every story file, and not only those `specs/port/stories-passing.txt` lists, for the length of
+# the run, and is removed by a trap when the run ends, however it ends; the targets that run the listed stories remove
+# it first, so a run that was killed leaves no marker under them. The runner's failures
 # are the stories' own and never this target's; the report names each story, and `specs/port/stories-passing.txt` lists
 # the story files that pass and tell more than `not-open`, which the target fails to find different from the run. The
 # list's line count is a floor of `specs/architecture/ceilings.txt`.
@@ -454,11 +387,12 @@ port-stories: bun ## The stories of the command line run against the TypeScript 
 	trap 'rm -f .artifacts/port/stories-build' EXIT INT TERM; echo typescript > .artifacts/port/stories-build; pnpm --filter @spwn/cli exec vitest --run --reporter=json --outputFile=$(CURDIR)/.artifacts/port/stories.json || true
 	bun specs/port/__setup__/stories-run.ts .artifacts/port/stories.json specs/port/stories-passing.txt $(CURDIR)
 
-# invariant: a zone meets the gate of a layer when each of its Go tests has a twin that ran, passed and asserted in a test
-# file of its brick (read from the JUnit report of `bun test` of the zone, never from the text of a test), or a line of
-# untranslated.txt, or a row of divergences.md; its bun test is green, each of its calls is declared by the port or owed,
-# the differential is green for the calls it compares, each asked an input the oracle answered, the replay of the recordings against
-# the port's engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
+# invariant: a zone meets the gate of a layer when each of the oracle's Go tests of it, read from
+# `specs/port/oracle.index`, has a twin that ran, passed and asserted in a test file of its brick (read from the JUnit
+# report of `bun test` of the zone, never from the text of a test), or a line of untranslated.txt, or a row of
+# divergences.md; its bun test is green, each of its calls is declared by the port or owed, the differential is green
+# for the calls it compares, each asked an input the oracle answered, the replay of the recordings against the port's
+# engine is green, and no ceiling is raised. It answers `matches` and exits 0, or `does not match` naming
 # what is missing and exits 1 (make reports it as 2).
 port-layer: bun door ## Whether a zone meets the gate of a layer, LAYER=<zone> as core/kernel; MACOS=<JUnit report of bun test ./<zone> run from the root of a clone in the macOS VM> counts the twins of Go tests of macOS alone
 	@test -n "$(LAYER)" || { echo "refused: LAYER is the zone to judge, as make port-layer LAYER=core/kernel" >&2; exit 2; }
@@ -467,11 +401,6 @@ port-layer: bun door ## Whether a zone meets the gate of a layer, LAYER=<zone> a
 port-lots: bun ## The lots a ledger of the port may name, written from the plan and its merges: PLAN=<PLAN-TS file> MERGED=<MERGED.md>
 	@test -f "$(PLAN)" && test -f "$(MERGED)" || { echo "refused: PLAN and MERGED name the plan and the list of its merges" >&2; exit 2; }
 	bun specs/port/__setup__/plan.ts "$(PLAN)" "$(MERGED)"
-
-kit-fuzz-long: bun oracle-shared ## On demand: the fake systems kit against the Go kit over 300,000 seeded sequences, SEED=<first seed>
-	mkdir -p .artifacts/kit-fuzz
-	cd $(LEGACY_GO)/specs/port/kit-fuzz/driver && go run -mod=mod . -seed $(or $(SEED),100001) -n 300000 -kit $(CURDIR)/$(SYSTEMS_HOME) -out $(CURDIR)/.artifacts/kit-fuzz/long.jsonl
-	bun test ./packages/test/specs/oracle/fuzz; status=$$?; rm -rf .artifacts/kit-fuzz; exit $$status
 
 mac-stories: mac-host ## On a Mac: the stories of the command line
 	rm -f .artifacts/port/stories-build
@@ -519,87 +448,3 @@ mac-weight: mac-host bun ## In a macOS VM only: the app of CHANNEL built and sig
 	@test -s $(GUEST_FOLDER)/linux-arm64.program.zst && test -s $(GUEST_FOLDER)/darwin-arm64.program.zst || { echo "refused: $(GUEST_FOLDER)/ holds no guests' programs: copy that folder from the Linux bench where make guest-programs ran, at this commit" >&2; exit 2; }
 	sh app/desktop/specs/bench/build-app.sh $(CHANNEL)
 	$(NAMED) && $(WEIGHT) macos "$(APP_BUILT)/Contents/Resources/bin/spwn-engine" "$(APP_BUILT)/Contents/Resources/bin/spwn" "$(APP_BUILT)"
-
-build: guests skeleton-build ## The oracle: build the Go program, the guest's own programs embedded in it
-
-# invariant: each guest's program is this program built for the system of a guest and the arm64 of Apple silicon,
-# with no guest's program inside it, and is laid beside the sum of its bytes, which the program it is embedded in holds
-# it to before it ships it.
-guests: oracle-shared ## The oracle: build the guest's own Go programs, linux and macOS on arm64, each beside its sum, into __legacy__/go/app/engine/guests
-	find $(LEGACY_GO)/app/engine/guests -mindepth 1 ! -name .gitkeep -delete
-	mkdir -p .artifacts/guests
-	cd $(LEGACY_GO) && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o $(CURDIR)/.artifacts/guests/linux-arm64 ./app/cli
-	sh $(UNPROVED) $(CURDIR)/.artifacts/guests/linux-arm64
-	cd $(LEGACY_GO) && GOOS=darwin GOARCH=arm64 go build -o $(CURDIR)/.artifacts/guests/darwin-arm64 ./app/cli
-	sh $(UNPROVED) $(CURDIR)/.artifacts/guests/darwin-arm64
-	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest $(LEGACY_GO)/app/engine/guests/$$guest && shasum -a 256 $(LEGACY_GO)/app/engine/guests/$$guest | cut -d' ' -f1 > $(LEGACY_GO)/app/engine/guests/$$guest.sha256; done
-
-skeleton-build: oracle-shared ## The oracle: build the specimen Go binary into .artifacts/go/spwn
-	cd $(LEGACY_GO) && go build -o $(CURDIR)/.artifacts/go/spwn ./app/cli
-	sh $(UNPROVED) $(CURDIR)/.artifacts/go/spwn
-
-# invariant: a real run writes what it attested where the oracle reads it, under $(LEGACY_GO); the cases, the rows and the
-# pending list are the root's, so what the run left there is written back to the root by `oracle-back`, pass or fail.
-systems-real: oracle-shared ## The oracle: attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
-	cd $(LEGACY_GO) && go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"; ran=$$?; \
-	cd $(CURDIR) && $(MAKE) --no-print-directory oracle-back || exit 1; exit $$ran
-
-# invariant: what a real run left of the systems' data under $(LEGACY_GO), its Go aside, is the root's again: a file it
-# wrote or changed is copied to the same path at the root, and a file of the root it removed is removed. A copy that
-# holds no rows of attestation is no run's, and is refused before the root loses anything.
-SYSTEMS := programs attested pending.txt
-
-oracle-back: ## The oracle: write back to the package's data the systems' data a real run left under __legacy__/go, removals included
-	@test -d $(LEGACY_GO)/specs/systems/attested || { echo "refused: $(LEGACY_GO)/specs/systems/attested holds no copy of the rows, so no run left anything to write back" >&2; exit 2; }
-	(cd $(LEGACY_GO)/specs/systems && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do mkdir -p "$$(dirname "$(SYSTEMS_HOME)/$$one")" && cp "$(LEGACY_GO)/specs/systems/$$one" "$(SYSTEMS_HOME)/$$one" || exit 1; done
-	(cd $(SYSTEMS_HOME) && find $(SYSTEMS) -type f ! -name '*.go') | while read -r one; do test -e "$(LEGACY_GO)/specs/systems/$$one" || rm "$(SYSTEMS_HOME)/$$one" || exit 1; done
-
-sshd-story: oracle-shared ## A guest reached under its pinned host key, its program kept, and the owner's OpenSSH let in through Spwn's agent to a pinned host alone, against a real sshd in a throwaway container removed pass or fail: a Linux bench with docker, no ssh agent
-	bash specs/adapters/sshd/story.sh
-
-# invariant: the clean before the copy names each path it removes, and each under $(LEGACY_GO): a list read empty, or one
-# path that climbs out, is refused before git runs, since `git clean -X` with no path removes every ignored file of the
-# checkout. The effects the store keeps in TypeScript beside its manifests are the port's, so the copy leaves them out:
-# the oracle embeds the same bytes it embedded when it was frozen. The ground `git/identified` is the port's too: the
-# Go proofs name every ground a case lays, and none of its cases lays that one. A file of the data the port changed
-# after the freeze is kept in git under $(LEGACY_GO) at its frozen bytes, and set back after the copy, so the oracle
-# still embeds what it embedded when it was frozen (the store's Ubuntu 24.04 image, pinned by plan amendment 112).
-oracle-shared: ## The oracle: copy the data it reads from the root, each path of __legacy__/go/.gitignore, to the same path under it
-	$(if $(strip $(SHARED)),,$(error refused: no path to share was read from $(LEGACY_GO)/.gitignore, and git clean runs only on the paths it names))
-	$(if $(findstring ..,$(SHARED)),$(error refused: a path to share climbs out of $(LEGACY_GO): $(SHARED)))
-	mkdir -p $(dir $(FROZEN_STORE))
-	git ls-tree -r --name-only $(FROZEN_AT) -- store/plugins/ store/images/ | LC_ALL=C sort > $(FROZEN_STORE)
-	test -s $(FROZEN_STORE) || { echo "refused: the store at the frozen commit $(FROZEN_AT) was not read" >&2; exit 2; }
-	git clean -fdqX -- $(addprefix $(LEGACY_GO)/,$(SHARED))
-	$(foreach one,$(SHARED),mkdir -p $(LEGACY_GO)/$(dir $(one)) && cp -R $(call sharedfrom,$(one)) $(LEGACY_GO)/$(dir $(one)) &&) true
-	git show $(FROZEN_AT):$(FROZEN_INSTALL) > $(LEGACY_GO)/$(FROZEN_INSTALL)
-	find $(LEGACY_GO)/store -name '*.ts' -delete
-	cd $(LEGACY_GO) && find store/plugins store/images -type f | LC_ALL=C sort | LC_ALL=C comm -23 - $(FROZEN_STORE) | tr '\n' '\0' | xargs -0r rm -f --
-	find $(LEGACY_GO)/store/plugins -type d -empty -delete
-	rm -f $(FROZEN_STORE)
-	rm -rf $(LEGACY_GO)/specs/systems/programs/git/cases/__fixtures__/identified
-	git ls-files -z -- $(addprefix $(LEGACY_GO)/,$(SHARED)) | xargs -0r git checkout --
-
-oracle-fix: ## The oracle: gofmt
-	cd $(LEGACY_GO) && gofmt -w $(FOLDERS)
-
-oracle-lint: oracle-darwin ## The oracle: gofmt, go vet, the build for macOS
-	@cd $(LEGACY_GO) && { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
-	cd $(LEGACY_GO) && go vet $(GO)
-
-oracle-test: oracle-shared ## The oracle: every test of the Go module but the retired structural rules
-	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
-
-oracle-check: oracle-lint oracle-test ## The oracle: the Go half of what `make check` was before the port
-
-oracle-skeleton: oracle-darwin ## The oracle: gofmt, vet, the build for macOS, every test but the retired structural rules
-	@cd $(LEGACY_GO) && { test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }; }
-	cd $(LEGACY_GO) && go vet $(GO)
-	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,$(GO))
-
-oracle-darwin: oracle-shared ## The oracle: build and vet the module for macOS on arm64, from whatever host runs it
-	cd $(LEGACY_GO) && $(DARWIN) go build $(GO)
-	cd $(LEGACY_GO) && $(DARWIN) go vet $(GO)
-
-oracle-mac-go: mac-host oracle-shared ## The oracle, on a Mac: every Go test of the module but the retired structural rules, the darwin-only ones among them
-	cd $(LEGACY_GO) && go test -count=1 -skip '$(RETIRED)' $(call tested,./...)
