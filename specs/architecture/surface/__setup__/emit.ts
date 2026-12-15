@@ -13,6 +13,12 @@ export type Api = {
     readonly faces: readonly string[];
 };
 
+// value: the API whose surface tells two builds apart, and the module its mark is written in.
+export const marked = {
+    file: 'core/extension/mark.generated.ts',
+    folder: 'core/extension',
+} as const;
+
 export const apis: readonly Api[] = [
     {
         faces: ['core/extension/index.ts', 'core/extension/display.ts'],
@@ -166,7 +172,8 @@ function declarationOf(
     );
     const printer = ts.createPrinter({ removeComments: true });
     const initializer = initializerOf(source, named.name);
-    const literal = literalOf(initializer);
+    // invariant: the mark is the hash of the surface, so the surface writes its declaration and never its literal.
+    const literal = named.file === join(root, marked.file) ? undefined : literalOf(initializer);
     const text = [
         ...statements.map((statement) =>
             printer.printNode(ts.EmitHint.Unspecified, statement, dts),

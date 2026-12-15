@@ -209,7 +209,6 @@ describe('documents', () => {
         engine.of('extensions.list')[0]?.tell(
             line({
                 answer: {
-                    api: 39,
                     extensions: [
                         {
                             calls: [],
