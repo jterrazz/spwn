@@ -142,6 +142,25 @@ describe('project', () => {
         ]);
     });
 
+    // invariant: a file named by an absolute path extends a sibling and a file of a folder below it by the folder that
+    // holds it, never by the project's: the owner's ~/proj/Machinefile extends the import draft beside it by its path.
+    test('an absolute name extends a sibling and a ./sub file from its own folder, and plans with their keys', async () => {
+        // Given - a Machinefile outside the project extending a sibling and a ./sub file, the project's own saying otherwise
+        const [on, outside] = await beside();
+        const file = join(outside, 'Machinefile');
+        lay(file, 'extends: [base.yaml, ./sub/child.yaml]\n');
+        lay(join(outside, 'base.yaml'), 'example: theirs\n');
+        lay(join(outside, 'sub', 'child.yaml'), 'extends: base.yaml\n');
+        lay(join(outside, 'sub', 'base.yaml'), 'example: theirs\n');
+        lay(join(on.project, 'base.yaml'), 'example: wrong\n');
+
+        // When - the file is planned by its absolute name
+        const [exit, answered, told] = await on.run('machinefile', 'plan', '--on', 'dev', file);
+
+        // Then - it plans with the key its parents beside it give
+        expect([exit, answered.includes('"does":"say theirs"'), told]).toStrictEqual([0, true, '']);
+    });
+
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
         // Given - a project whose folder conf holds a Machinefile, and a thread that swaps conf for a link out and back
         const [on, outside] = await beside();

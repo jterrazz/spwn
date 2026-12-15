@@ -62,7 +62,8 @@ export function placed(door: Door, open: (root: string) => Promise<Door>): Door 
     });
 }
 
-// value: the Machinefiles of a project, written as YAML, read through the door below the project's folder alone.
+// value: the Machinefiles of a project, written as YAML, read through the door: a relative name below the project's
+// folder alone, an absolute one from the folder that holds it (`placed`).
 export function projectOf(door: Door): Files {
     return {
         read: async (context, name) => {
