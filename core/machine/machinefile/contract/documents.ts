@@ -1,4 +1,6 @@
 import { wire } from '../../../kernel/schema/schema.ts';
+import { row as line, verdict as verdictDocument } from '../../overview/contract/rows.ts';
+import type { Row as Line, Verdict } from '../../overview/contract/rows.ts';
 
 // value: one thing a plan would do: the key that asked for it, the words a person approves, the command, and whether
 // it is an admin step, which runs as root, and whether it takes back what Spwn installed under its key that the file no
@@ -81,13 +83,17 @@ export const applied = wire.document('Applied', {
 export const project = 'project';
 
 // value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine
-// matches it, its plan holding no step; a file whose plan is refused does not match, and says why.
+// matches it, its plan holding no step; a file whose plan is refused does not match, and says why. Where the program
+// reads the rows of a machine, it carries them and their verdict, as the overview judges them: one row per app and
+// per check, and the count of those that differ.
 export type Listed = {
     readonly file: string;
     readonly source: string;
     readonly nightly?: string;
     readonly matches: boolean;
     readonly refused?: string;
+    readonly verdict?: Verdict;
+    readonly rows?: readonly Line[];
 };
 
 const listed = wire.document('Listed', {
@@ -96,6 +102,8 @@ const listed = wire.document('Listed', {
     nightly: wire.sometimes(wire.text()),
     matches: wire.bool(),
     refused: wire.sometimes(wire.text()),
+    verdict: wire.sometimes(verdictDocument),
+    rows: wire.sometimes(wire.list(line)),
 });
 
 export type Listing = { readonly machine: string; readonly files: readonly Listed[] };

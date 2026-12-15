@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that the Mac asks for its password soon after its screen turns off.'
+checks:
+    - name: screen-lock
+      summary: 'How long after the screen turns off the password is asked: `immediate`, a delay as `5m`, or `off`.'
+      fix: 'Set the delay in System Settings, Lock Screen, under Require password after the screen saver begins or the display is turned off.'

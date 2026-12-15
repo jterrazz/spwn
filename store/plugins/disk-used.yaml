@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check of how full the disk of the home is, so a job never fills its machine.'
+checks:
+    - name: disk-used
+      summary: 'The share of the disk of the home that is used, as `63%`.'
+      fix: 'Free space in the folders the work writes to, or give the machine a larger disk.'

@@ -92,6 +92,24 @@ export const installDocument = new Document({
     root: install,
 });
 
+// value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
+// file the machine follows names it; the manager Spwn's record holds it by, the name it holds it by and the version
+// read after its install, none for an app Spwn did not install; whether it is seen on the machine with no record; the
+// manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
+// for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
+// or not, the one it picks (`moves`); whether its plugin changed since its install; and whether its install
+// is still begun.
+export type Standing = {
+    readonly plugin: string;
+    readonly named: boolean;
+    readonly kept?: { readonly manager: string; readonly pkg: string; readonly version?: string };
+    readonly seen?: boolean;
+    readonly picks?: { readonly manager: string; readonly pkg: string };
+    readonly moves?: string;
+    readonly rewritten?: boolean;
+    readonly begun?: boolean;
+};
+
 // value: one plugin as a machine carries it: its name, the way it was installed by, what its install added, and,
 // while its record is still begun, that it is: an install that did not reach its end, which the next one runs again.
 export type Carried = {

@@ -1,0 +1,10 @@
+kind: plugin
+summary: "A check that System Integrity Protection guards the Mac's own files."
+checks:
+    - name: sip
+      summary: 'Whether System Integrity Protection is on.'
+      read: [csrutil, status]
+      values:
+          'on': 'status: enabled'
+          'off': 'status: disabled'
+      fix: 'Start the Mac in Recovery, open Terminal and run `csrutil enable`.'

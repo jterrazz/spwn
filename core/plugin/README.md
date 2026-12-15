@@ -23,7 +23,7 @@ Every key, with what it holds, is [the manifest of a plugin](../../docs/referenc
 
 ## Read it in five minutes
 
-1. `manifest.ts`: the value a manifest is read as, and `document`, its one description: every key, the two rules across keys, and the words of the refusals it keeps. Its parts are `words.ts` (the closed lists of words), `app.ts` (the app: `from`, `present`, the scripts, and `manager`) and `contents.ts` (settings, files, skills and the service).
+1. `manifest.ts`: the value a manifest is read as, and `document`, its one description: every key, the two rules across keys, and the words of the refusals it keeps. Its parts are `words.ts` (the closed lists of words), `app.ts` (the app: `from`, `present`, the scripts, and `manager`), `contents.ts` (settings, files, skills and the service) and `check.ts` (a check and the rules of its `read`).
 2. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
 3. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
 4. `plugin.ts` and `block.ts`, the port of `plugin.go` (T1-EXTENSION): what an effect is written with: `Effect`, `Step` and `writes`, or `Block` for a setting that is lines of a file, which the core writes between markers of its own through the door of the files. `quote.ts` writes a text as Go's `%q` does, for the sentences that name one. Each step of an effect says the files it may change; `specs/effecttest/` runs a manifest's effects on the held systems of `@spwn/test/double` and refuses one that changes any other, one that cannot say them, and a set that, stopped after any step, the next set does not finish.

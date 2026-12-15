@@ -27,6 +27,26 @@ function noticeOf(plugin: string, name: string, his: Pinned): string {
     return `${plugin}: ${his.file} pins ${his.name} at ${his.version}: his file wins; ${spwns} has no effect, so nothing is installed for it`;
 }
 
+// value: what a manager that keeps no record answers of the names asked of it, read once as the user: whether it holds
+// each, in its globals at what the name asks (`holdsName`) or by a pin of the owner's own file, and that pin by name.
+export async function globallyKept(
+    context: Context,
+    machine: Machine,
+    globals: Globals,
+    asking: readonly string[],
+): Promise<{ readonly holds: boolean; readonly his: (name: string) => Pinned | undefined }> {
+    const answered = await globalsOf(context, machine, globals);
+    const listed = globals.names(answered);
+    const pinned = globals.theirs?.(answered) ?? [];
+    const normal = globals.normal ?? ((name: string): string => name);
+    const his = (name: string): Pinned | undefined =>
+        pinned.find((each) => normal(each.name) === normal(name));
+    return {
+        his,
+        holds: asking.every((name) => his(name) !== undefined || holdsName(globals, listed, name)),
+    };
+}
+
 // invariant: the account an installer package that installs for one account is handed is the one the plan runs as,
 // read of the machine as that user while the plan is read (`/usr/bin/id -un`), so the plan shows it and the step
 // carries it: never the account at the screen, which a plan over ssh, or a Mac where another account is logged in, does
@@ -122,13 +142,8 @@ export async function actsOf(
     }
     const globals = providerOf(by)?.globals;
     if (globals !== undefined && asking.length > 0) {
-        const answered = await globalsOf(context, machine, globals);
-        const listed = globals.names(answered);
-        const pinned = globals.theirs?.(answered) ?? [];
-        const normal = globals.normal ?? ((name: string): string => name);
-        const his = (name: string): Pinned | undefined =>
-            pinned.find((each) => normal(each.name) === normal(name));
-        if (asking.every((name) => his(name) !== undefined || holdsName(globals, listed, name))) {
+        const { his, holds } = await globallyKept(context, machine, globals, asking);
+        if (holds) {
             return {
                 acts: [],
                 notices: asking.flatMap((name) => {

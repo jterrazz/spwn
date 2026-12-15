@@ -15,12 +15,15 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
+import { check } from './check.ts';
+import type { Check } from './check.ts';
 import { files, mcp, service, setting, skill } from './contents.ts';
 import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
+export type { Check } from './check.ts';
 export type {
     Cookies,
     File,
@@ -71,6 +74,7 @@ export type Manifest = {
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
+    readonly checks?: readonly Check[];
     readonly files?: readonly File[];
     // value: the bytes of each file `files` names, in their order, read by the Library beside the manifest; no
     // document writes it.
@@ -86,6 +90,7 @@ export type Manifest = {
 };
 
 const settings: Type<readonly Setting[]> = list(setting);
+const checks: Type<readonly Check[]> = list(check);
 const skills: Type<readonly Skill[]> = list(skill);
 
 const plugin: Type<Manifest> = object(
@@ -125,6 +130,11 @@ const plugin: Type<Manifest> = object(
             'Named values of a machine, which the core sets, reads and takes back.',
             effect,
         ),
+        checks: optional(
+            checks,
+            'States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.',
+            effect,
+        ),
         files: optional(
             files,
             "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
@@ -145,11 +155,12 @@ const plugin: Type<Manifest> = object(
     rule('holds-something', '', (given) =>
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
+        (given.checks ?? []).length === 0 &&
         (given.files ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
         given.mcp === undefined &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, files, skills, MCP servers, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('skills-once', 'skills', (given) => {
@@ -158,6 +169,13 @@ const plugin: Type<Manifest> = object(
         return twice === undefined
             ? ''
             : `it names the skill ${twice} twice: a plugin gives a skill once`;
+    }),
+    rule('checks-once', 'checks', (given) => {
+        const named = (given.checks ?? []).map((one) => one.name);
+        const twice = named.find((one, at) => named.indexOf(one) !== at);
+        return twice === undefined
+            ? ''
+            : `it names the check ${twice} twice: a plugin gives a check once`;
     }),
     rule('service-provides', 'service', (given) =>
         given.service !== undefined && (given.provides ?? []).length === 0

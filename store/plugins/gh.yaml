@@ -7,3 +7,11 @@ app:
         brew: gh
         apt:
             - gh
+checks:
+    - name: github-auth
+      summary: 'Whether `gh` is signed in to GitHub.'
+      read: [gh, auth, status]
+      values:
+          signed-in: 'Logged in to'
+          signed-out: 'not logged in'
+      fix: 'Sign in on the machine with `gh auth login`.'
