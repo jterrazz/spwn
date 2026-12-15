@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -184,6 +184,31 @@ describe('defaults', () => {
                 `${other.plugin}: the default com.example k is written by ${plugin}: one key has one value, and it is left`,
             ],
             'string a',
+        ]);
+    });
+
+    // invariant: a mark written before the restart had its line (the layout of L4b: the header, then what the key held)
+    // is read as it was written: a write over it keeps what the key held before, and the taking back gives that back.
+    test('a mark of the layout before the restart line is read right, by a write over it and by the taking back', async () => {
+        // Given - his tilesize of 36, written by Spwn, its mark then in the layout before the restart line
+        const at = mac();
+        set(at, ['com.apple.dock', 'tilesize', 'int', '36']);
+        await applied(at, manifestOf([tilesize]));
+        const [name = ''] = markNames(at);
+        const file = join(at, marks, name);
+        const [head = '', , ...before] = readFileSync(file, 'utf8').split('\n');
+        writeFileSync(file, [head, ...before].join('\n'));
+
+        // When - a new size is written over it, then the plugin is taken back
+        const over = await applied(at, manifestOf([{ ...tilesize, value: '64' }]));
+        const written = held(at, 'com.apple.dock', 'tilesize');
+        const taken = await removed(at);
+
+        // Then - his 36 is back and no mark is left
+        expect([over.exits, written, taken]).toStrictEqual([[0, 0], 'int 64', [0, 0]]);
+        expect([held(at, 'com.apple.dock', 'tilesize'), markNames(at)]).toStrictEqual([
+            'int 36',
+            [],
         ]);
     });
 
