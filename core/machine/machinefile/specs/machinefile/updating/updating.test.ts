@@ -74,14 +74,32 @@ async function following(
     text: string,
     hour: string | undefined,
     stubborn = false,
-): Promise<{ readonly part: Extension; readonly dev: Machine; readonly held: Held }> {
+): Promise<{
+    readonly part: Extension;
+    readonly dev: Machine;
+    readonly held: Held;
+    readonly followed: string;
+}> {
     const project = await projectOf({ Machinefile: text });
     const held = new Held();
     const part = compose(project.files, [words, updating(stubborn)], held.port);
     const dev = machineOf('dev', part);
     const flags = hour === undefined ? [] : ['--nightly', hour];
-    refusedOf(await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', ...flags));
-    return { dev, held, part };
+    const [, followed] = await dev.command(
+        'machinefile',
+        'follow',
+        '--on',
+        'dev',
+        'Machinefile',
+        ...flags,
+    );
+    return { dev, followed, held, part };
+}
+
+// value: what `machinefile follow` answers, of the hour given, none for no night.
+function answer(hour: string | undefined): string {
+    const nightly = hour === undefined ? '' : `,"nightly":"${hour}"`;
+    return `{"machine":"dev","file":"Machinefile","was":""${nightly}}\n`;
 }
 
 describe('updating', () => {
@@ -165,24 +183,129 @@ describe('updating', () => {
         expect(refused).toContain('machinefile.night-refused');
     });
 
-    // invariant: the hour of the night is read in one place: the file's `update-at` wins over `--nightly`, `never` turns
-    // the night off, and with neither there is none.
+    // invariant: the hour of the night is read in one place: the file's `update-at` is the hour, `never` turns the night
+    // off, `--nightly` is the hour of a file that declares none, and with neither there is none. Follow answers the hour
+    // the night reads.
     test.each([
-        ["update-at: '03:00' with no --nightly", "update-at: '03:00'\n", undefined, ['say hello']],
-        ["update-at: '05:00' over --nightly 03:00", "update-at: '05:00'\n", '03:00', []],
-        ['update-at: never over --nightly 03:00', 'update-at: never\n', '03:00', []],
-        ['--nightly 03:00 alone', '', '03:00', ['say hello']],
-        ['neither', '', undefined, []],
-    ] as const)('%s', async (_does, said, hour, ran) => {
+        {
+            does: "update-at: '03:00'",
+            hour: undefined,
+            ran: [['say hello'], []],
+            read: '03:00',
+            said: "update-at: '03:00'\n",
+        },
+        {
+            does: "update-at: '05:00'",
+            hour: undefined,
+            ran: [[], ['say hello']],
+            read: '05:00',
+            said: "update-at: '05:00'\n",
+        },
+        {
+            does: 'update-at: never',
+            hour: undefined,
+            ran: [[], []],
+            read: undefined,
+            said: 'update-at: never\n',
+        },
+        {
+            does: '--nightly 03:00 alone',
+            hour: '03:00',
+            ran: [['say hello'], []],
+            read: '03:00',
+            said: '',
+        },
+        {
+            does: '--nightly 05:00 alone',
+            hour: '05:00',
+            ran: [[], ['say hello']],
+            read: '05:00',
+            said: '',
+        },
+        { does: 'neither', hour: undefined, ran: [[], []], read: undefined, said: '' },
+    ])('$does', async ({ hour, ran, read, said }) => {
         // Given - a machine that follows a file holding a word and what is given of its hour
-        const { dev, part } = await following(`words: [hello]\n${said}`, hour);
+        const { dev, followed, part } = await following(`words: [hello]\n${said}`, hour);
         await beat(part, dev, at('2026-12-01T12:00'));
 
-        // When - 03:00 comes
+        // When - 03:00 comes, then 05:00
+        const [three] = await beat(part, dev, at('2026-12-02T03:00'));
+        const [five] = await beat(part, dev, at('2026-12-02T05:00'));
+
+        // Then - follow answered the hour read, and the plan ran at that hour alone
+        expect(followed).toBe(answer(read));
+        expect([three, five]).toStrictEqual(ran.map((one) => [...one]));
+    });
+
+    // invariant: a file whose chain declares `update-at` holds the hour alone: `--nightly` or `--no-nightly` given to
+    // follow it is refused under that key, nothing is followed, and the night runs at the file's hour.
+    test.each([
+        [
+            '--nightly 05:00',
+            ['--nightly', '05:00'],
+            'machinefile.bad-nightly: --nightly 05:00, while update-at of the file says 03:00',
+        ],
+        [
+            '--no-nightly',
+            ['--no-nightly'],
+            'machinefile.bad-nightly: --no-nightly, while update-at of the file says 03:00',
+        ],
+    ] as const)('%s against update-at: 03:00 is refused', async (_does, flags, refused) => {
+        // Given - a machine that follows a file whose update-at says 03:00
+        const { dev, part } = await following("words: [hello]\nupdate-at: '03:00'\n", undefined);
+        await beat(part, dev, at('2026-12-01T12:00'));
+
+        // When - it is followed again with the flag, then 03:00 comes
+        const answered = await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            ...flags,
+        );
         const [night] = await beat(part, dev, at('2026-12-02T03:00'));
 
-        // Then - the plan ran only when the hour read is 03:00
-        expect(night).toStrictEqual(ran);
+        // Then - refused under update-at, and the night ran at the file's hour
+        expect(refusedOf(answered)).toBe(refused);
+        expect(night).toStrictEqual(['say hello']);
+    });
+
+    // invariant: a machine whose hour was kept by `--nightly` and that then follows a file declaring `update-at` is
+    // answered the file's hour, the one its night reads.
+    test("follow answers update-at's hour over the one kept by --nightly", async () => {
+        // Given - a machine that followed a file of no update-at at 05:00
+        const project = await projectOf({
+            Machinefile: "words: [hello]\nupdate-at: '03:00'\n",
+            'plain.yaml': 'words: [hello]\n',
+        });
+        const part = compose(project.files, [words], undefined);
+        const dev = machineOf('dev', part);
+        refusedOf(
+            await dev.command(
+                'machinefile',
+                'follow',
+                '--on',
+                'dev',
+                'plain.yaml',
+                '--nightly',
+                '05:00',
+            ),
+        );
+
+        // When - it follows the file whose update-at says 03:00, with no flag
+        const [, answered] = await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
+
+        // Then - the hour answered is the file's
+        expect(answered).toBe(
+            '{"machine":"dev","file":"Machinefile","was":"plain.yaml","nightly":"03:00"}\n',
+        );
     });
 
     // invariant: `update-at` is a time of day as HH:MM or `never`; anything else refuses the file when it is read.

@@ -24,7 +24,7 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import { badFile, badNightly, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
+import { badFile, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { carry } from './carry.ts';
@@ -33,7 +33,7 @@ import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { moves, nightDigest } from './moving.ts';
-import { hourOf, hourRead, updateAt } from './night.ts';
+import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
 import { night, nightOf } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
@@ -126,22 +126,21 @@ export class Machinefiles {
     // invariant: a machine follows a file once the file reads as a document of keys this build owns; following it
     // applies nothing, runs nothing, and never writes the file: what is kept is its path, in the history of the
     // machine. The hour of the nightly update is kept beside the path: `--nightly` sets it, `--no-nightly` clears it,
-    // and neither keeps the one the machine had.
+    // and neither keeps the one the machine had; a file whose chain declares `update-at` refuses both, and the hour
+    // answered is the one the night reads (`nightHour`), the file's own when it declares one.
     async follow(context: Context, machine: Machine, input: FollowInput): Promise<Following> {
         const last = await lastFollowed(context, machine);
-        const off = input['no-nightly'] === 'true';
-        if (input.nightly !== null && off) {
-            throw badNightly.of(`--nightly ${input.nightly} --no-nightly`);
-        }
-        if (input.nightly !== null) {
-            hourOf(input.nightly);
-        }
-        const nightly = input.nightly ?? (off ? '' : (last.nightly ?? ''));
+        const flag = flagOf(input.nightly, input['no-nightly'] === 'true');
         const declared = await this.#read(context, input.machinefile);
         ordered([...declared.keys()], this.#owners.owned);
-        const hour = nightly === '' ? {} : { nightly };
-        await remember(context, machine, follows, { file: input.machinefile, ...hour });
-        return { machine: machine.name(), file: input.machinefile, was: last.file, ...hour };
+        const { answered, kept } = hourFollowed({
+            declared: declared.get(updateAtKey),
+            flag,
+            last: last.nightly,
+            nightly: input.nightly,
+        });
+        await remember(context, machine, follows, { file: input.machinefile, ...kept });
+        return { machine: machine.name(), file: input.machinefile, was: last.file, ...answered };
     }
 
     // value: the night of a machine (`nightly.ts`), handed the hour, the update, the plan and the apply of its file.

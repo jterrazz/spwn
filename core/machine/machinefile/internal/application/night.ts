@@ -51,6 +51,43 @@ export function updateAt(given: readonly Key[]): readonly Key[] {
     ];
 }
 
+// invariant: the flags of a follow are an hour as HH:MM, `--no-nightly` alone, or neither: both, or an hour that is no
+// time of day, are refused. The flag is answered as given, none when neither was.
+export function flagOf(nightly: null | string, off: boolean): string | undefined {
+    if (nightly !== null && off) {
+        throw badNightly.of(`--nightly ${nightly} --no-nightly`);
+    }
+    if (nightly !== null) {
+        hourOf(nightly);
+        return `--nightly ${nightly}`;
+    }
+    return off ? '--no-nightly' : undefined;
+}
+
+// value: an hour as a follow keeps and answers it: none is no `nightly` at all.
+type Hour = { readonly nightly?: string };
+
+function hourAt(said: string | undefined): Hour {
+    return said === undefined || said === '' ? {} : { nightly: said };
+}
+
+// invariant: a file whose chain declares `update-at` holds the hour of its night alone: a flag given to follow it is
+// refused under that key, never kept to be overridden in silence. Otherwise `--nightly` keeps its hour, `--no-nightly`
+// none, and neither the one kept before; the hour answered is the one the night reads (`nightHour`).
+export function hourFollowed(said: {
+    readonly declared: string | undefined;
+    readonly flag: string | undefined;
+    readonly nightly: null | string;
+    readonly last: string | undefined;
+}): { readonly kept: Hour; readonly answered: Hour } {
+    const file = updateAtOf(said.declared);
+    if (file !== undefined && said.flag !== undefined) {
+        throw badNightly.of(`${said.flag}, while ${updateAtKey} of the file says ${file}`);
+    }
+    const kept = hourAt(said.flag === undefined ? said.last : (said.nightly ?? undefined));
+    return { answered: hourAt(nightHour({ file, followed: kept.nightly })), kept };
+}
+
 // invariant: the one place the hour of a machine's night is read: the file's own `update-at`, `never` turning the night
 // off, wins over the hour the machine was made to follow the file at (`--nightly`), and with neither there is no night.
 // The fleet's default hour, once the engine keeps one, is read here too, under both.
