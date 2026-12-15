@@ -63,7 +63,7 @@ function counted(starts: string[], hosts: string[]): Root {
 
 // value: the engine composed over the lifter and the root of the composition, one machine `dev` Spwn made, and one
 // `byhand` it did not; each command run on a machine is written.
-function seamed(root: Root, ran: string[]): ReturnType<typeof rootCore> {
+function seamed(root: Root, ran: string[], askpass = ''): ReturnType<typeof rootCore> {
     return rootCore(undefined, lifter([runAsRoot], [raise('raise', 'pmset')]), {
         fleet: () => ({
             locate: async (_context, machine) => await Promise.resolve(machine),
@@ -73,7 +73,7 @@ function seamed(root: Root, ran: string[]): ReturnType<typeof rootCore> {
                 return await Promise.resolve({ exit: 0, output: '' });
             },
         }),
-        root: rooted(root),
+        root: rooted(root, askpass),
     });
 }
 
@@ -175,8 +175,8 @@ async function plannedOnDev(part: Extension, name: string): Promise<string> {
 }
 
 describe('seam', () => {
-    test('a plan on This Mac is refused before any child of a plan starts while no face draws the question', async () => {
-        // Given - the engine over the one root of its composition
+    test('a plan on This Mac is refused before any child of a plan starts where no face names the program that asks the owner', async () => {
+        // Given - the engine over the one root of its composition, handed no program to ask the owner through
         const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];
         const core = seamed(counted(starts, hosts), ran);
 
@@ -190,6 +190,25 @@ describe('seam', () => {
             [],
             [],
         ]);
+        expect(refused).toContain('no face of Spwn on this Mac draws the question');
+    });
+
+    test('a plan on This Mac asks the owner through the program the face named at the composition root, by the child of a plan it starts', async () => {
+        // Given - the engine over the one root of its composition, whose face names the program that asks the owner
+        const [starts, hosts, ran]: [string[], string[], string[]] = [[], [], []];
+        const core = seamed(counted(starts, hosts), ran, '/Applications/Spwn.app/ask');
+
+        // When - a declared plan is asked on This Mac
+        const refused = await refusedOf(core, 'lifter', 'lift', '--on', thisMac, 'raise');
+
+        // Then - the host is made with that program and the child of the plan started; the proof's child cannot start, so the plan is refused and nothing ran
+        expect([refused.includes('system.root-refused'), hosts, starts, ran]).toStrictEqual([
+            true,
+            ['/Applications/Spwn.app/ask'],
+            ['started'],
+            [],
+        ]);
+        expect(refused).not.toContain('no face of Spwn on this Mac draws the question');
     });
 
     test('a plan on a guest Spwn made runs each step behind `sudo -n --` over the machine own run', async () => {
@@ -231,7 +250,7 @@ describe('seam', () => {
                     return await Promise.resolve({ exit: 0, output: '' });
                 },
             }),
-            root: rooted(counted([], [])),
+            root: rooted(counted([], []), ''),
         });
 
         // When - a declared plan is asked on dev
@@ -264,7 +283,7 @@ describe('seam', () => {
                         return await Promise.resolve({ exit: 0, output: '' });
                     },
                 }),
-                root: rooted(counted(starts, hosts)),
+                root: rooted(counted(starts, hosts), '/Applications/Spwn.app/ask'),
             },
         );
 
@@ -287,7 +306,10 @@ describe('seam', () => {
     test('the port of root refuses a far caller whoever asks it, before it reads whether Spwn made the machine', async () => {
         // Given - the one port of root of the composition, as the Machinefile's carry is handed it
         const [starts, hosts, made]: [string[], string[], string[]] = [[], [], []];
-        const port = rooted(counted(starts, hosts))(async (_context, name) => {
+        const port = rooted(
+            counted(starts, hosts),
+            '/Applications/Spwn.app/ask',
+        )(async (_context, name) => {
             made.push(name);
             return await Promise.resolve(true);
         });

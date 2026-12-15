@@ -25,6 +25,7 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `manager`     | a manager                                                                         | optional                      | The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.                                                                                |
 | `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                                                                                                        |
 | `checks`      | list of a check                                                                   | optional                      | States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.                                                                                                                 |
+| `files`       | list of a file                                                                    | optional                      | Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.                                                       |
 | `skills`      | list of a skill                                                                   | optional                      | Files read to use what the plugin installs.                                                                                                                                                                  |
 | `mcp`         | MCP servers                                                                       | optional                      | The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration. |
 | `service`     | a service                                                                         | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                                                                    |
@@ -110,17 +111,7 @@ A named value of a machine, which the core sets, reads and takes back.
 | `name`    | text, lowercase letters, digits and dashes | required                      | The name a person sets it by.                                                                                           |
 | `summary` | text, never empty                          | required                      | One sentence.                                                                                                           |
 | `values`  | list of text, each once, never empty       | optional                      | The values it takes; none listed is any text.                                                                           |
-| `files`   | list of a file                             | optional                      | The files setting it puts on the machine.                                                                               |
 | `effect`  | `true` or `false`                          | optional, `false` when absent | Whether setting it needs a procedure: the `effect.go` of the folder, which answers an `Effect` named after the setting. |
-
-### A file
-
-One file a setting puts on a machine.
-
-| Key    | Holds             | Presence | What it is                                          |
-| ------ | ----------------- | -------- | --------------------------------------------------- |
-| `from` | text, never empty | required | The file, from the folder of files the store keeps. |
-| `to`   | text, never empty | required | Where it lands on the machine.                      |
 
 ### A check
 
@@ -133,6 +124,20 @@ A state of a machine the plugin reads and never sets, which a Machinefile expect
 | `read`    | list of text, at least 1, never empty      | optional | The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name. |
 | `values`  | map of text, never empty                   | optional | Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.                                                                                                                  |
 | `fix`     | text, never empty                          | required | One sentence, which says how a person brings it back.                                                                                                                                                                                                   |
+
+### A file
+
+One file of the plugin's folder, and where it lands in the home of the machine's user.
+
+| Key          | Holds                                                                                                    | Presence       | What it is                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from`       | text, never empty                                                                                        | required       | The file, by its path inside the plugin's folder.                                                                                                                    |
+| `to`         | text, never empty                                                                                        | one of a group | Where it lands whole, by a path from `~/`.                                                                                                                           |
+| `include-in` | text, never empty                                                                                        | one of a group | The file of the owner that loads it, by one line Spwn generates between its two markers: `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, and no other. |
+| `merge-into` | text, never empty                                                                                        | one of a group | The JSON file of the owner it is merged into, by a path from `~/`.                                                                                                   |
+| `mode`       | text, a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755` | optional       | The mode a file that lands whole takes; `0644` when it says none.                                                                                                    |
+
+It lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`: exactly one of `to`, `include-in`, `merge-into`.
 
 ### A skill
 

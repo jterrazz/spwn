@@ -7,8 +7,7 @@ import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 
-const keys =
-    "settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ~/.config/tool/keys\n";
+const keys = 'files:\n    - from: keys\n      to: ~/.config/tool/keys\n';
 
 // value: the mark a step of a plugin planned again by the key carries, with the plugin's sum now.
 const mark = /; changed since its install, its sum now (?<sum>sha256:[0-9a-f]{64})$/u;

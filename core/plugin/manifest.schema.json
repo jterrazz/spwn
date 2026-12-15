@@ -309,6 +309,65 @@
             "type": "array",
             "x-spwn-role": "effect"
         },
+        "files": {
+            "description": "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
+            "items": {
+                "additionalProperties": false,
+                "allOf": [
+                    {
+                        "oneOf": [
+                            {
+                                "required": ["to"]
+                            },
+                            {
+                                "required": ["include-in"]
+                            },
+                            {
+                                "required": ["merge-into"]
+                            }
+                        ]
+                    }
+                ],
+                "description": "One file of the plugin's folder, and where it lands in the home of the machine's user.",
+                "properties": {
+                    "from": {
+                        "description": "The file, by its path inside the plugin's folder.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "include-in": {
+                        "description": "The file of the owner that loads it, by one line Spwn generates between its two markers: `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, and no other.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "merge-into": {
+                        "description": "The JSON file of the owner it is merged into, by a path from `~/`.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "mode": {
+                        "description": "The mode a file that lands whole takes; `0644` when it says none.",
+                        "pattern": "^0[67][045][045]$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "to": {
+                        "description": "Where it lands whole, by a path from `~/`.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["from"],
+                "type": "object",
+                "x-spwn-rules": ["mode-of-a-whole-file"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
         "internal": {
             "default": false,
             "description": "Plumbing: a plugin the others require, which nobody picks from the store.",
@@ -453,31 +512,6 @@
                         "default": false,
                         "description": "Whether setting it needs a procedure: the `effect.go` of the folder, which answers an `Effect` named after the setting.",
                         "type": "boolean",
-                        "x-spwn-role": "effect"
-                    },
-                    "files": {
-                        "description": "The files setting it puts on the machine.",
-                        "items": {
-                            "additionalProperties": false,
-                            "description": "One file a setting puts on a machine.",
-                            "properties": {
-                                "from": {
-                                    "description": "The file, from the folder of files the store keeps.",
-                                    "minLength": 1,
-                                    "type": "string",
-                                    "x-spwn-role": "effect"
-                                },
-                                "to": {
-                                    "description": "Where it lands on the machine.",
-                                    "minLength": 1,
-                                    "type": "string",
-                                    "x-spwn-role": "effect"
-                                }
-                            },
-                            "required": ["from", "to"],
-                            "type": "object"
-                        },
-                        "type": "array",
                         "x-spwn-role": "effect"
                     },
                     "name": {

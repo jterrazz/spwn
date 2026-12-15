@@ -1,5 +1,3 @@
-import { basename } from 'node:path';
-
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
@@ -7,10 +5,12 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
+import { escalates } from './guard.ts';
 import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
 import { Shelf } from './shelf.adapter.ts';
 
+export { escalates } from './guard.ts';
 export { Root } from './root.adapter.ts';
 export { Shelf } from './shelf.adapter.ts';
 
@@ -59,11 +59,6 @@ export const digest = `sha256:${'0'.repeat(64)}`;
 // value: a record of the proofs laid by hand: one apt name, added by its install, on dev.
 export function laid(plugin: string): string {
     return `{"kind":"install","machine":"dev","plugin":"${plugin}","way":"apt","names":["${plugin}"],"added":["${plugin}"],"source":"${digest}"}`;
-}
-
-// value: the guard of the proofs, judging as `core/engine/system`'s does, which only the core is handed.
-export function escalates(program: string): boolean {
-    return ['sudo', 'doas', 'pkexec', 'su', 'osascript'].includes(basename(program));
 }
 
 // value: what apt's simulation of a removal of one name answers on dev: that name alone.

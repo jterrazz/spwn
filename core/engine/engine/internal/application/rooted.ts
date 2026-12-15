@@ -8,19 +8,18 @@ import type { Root } from '../../../system/contract/root.ts';
 import type { Port } from './handle.ts';
 import type { Made } from './spaces.ts';
 
-// value: the program that asks the owner for the rights of an administrator on This Mac: none, while no face draws
-// its question.
-const askpass = '';
-
 // value: whether a plan with an admin step can run on This Mac, so that a child of one may have been killed holding
-// sudo's ticket; while none can, the engine has no ticket to give back, and runs no `sudo` at its start.
-export const rootOnThisMac: boolean = askpass.length > 0;
+// sudo's ticket: only where a face names the program that asks the owner. Where none does, the engine has no ticket to
+// give back, and runs no `sudo` at its start.
+export function rootOnThisMac(askpass: string): boolean {
+    return askpass.length > 0;
+}
 
 // value: what the engine runs at its start to give back the rights of an administrator a killed child of a plan may
-// have left: nothing while no plan with an admin step runs on This Mac.
-export const forgetRoot: ((kernel: Kernel) => Promise<void>) | undefined = rootOnThisMac
-    ? forgetRootOf
-    : undefined;
+// have left: nothing where no face names the program that asks the owner, so no plan with an admin step runs.
+export function forgetRoot(askpass: string): ((kernel: Kernel) => Promise<void>) | undefined {
+    return rootOnThisMac(askpass) ? forgetRootOf : undefined;
+}
 
 // invariant: root is asked of a machine only by This Mac's own engine: a far call a paired device asked is refused,
 // whatever asks root on its behalf, before anything is read or asked.
@@ -44,12 +43,13 @@ export function hereAlone<Rest extends readonly unknown[]>(
 }
 
 // invariant: root is reached through the one port of the system, over the one root of the composition, made once by
-// its root: This Mac is a host, and no face draws its question yet, so every plan with an admin step is refused there
-// before any child of a plan starts. Every other machine is a guest; whether Spwn made it is read from the record the
-// engine of this Mac wrote when it made it, never from the guest. Root is asked only by This Mac's own engine: a far
-// call a paired device asked is refused here, whoever asks the port (a part's handle, the Machinefile's carry), before
-// anything is read or asked.
-export function rooted(root: Root): (made: Made) => Port {
+// its root: This Mac is a host, whose question is drawn by the program a face names (`askpass`, ADR-011): the
+// composition root hands it, no input of a call, no file and no variable chooses it, and with none named every plan
+// with an admin step is refused there before any child of a plan starts. Every other machine is a guest; whether Spwn
+// made it is read from the record the engine of this Mac wrote when it made it, never from the guest. Root is asked
+// only by This Mac's own engine: a far call a paired device asked is refused here, whoever asks the port (a part's
+// handle, the Machinefile's carry), before anything is read or asked.
+export function rooted(root: Root, askpass: string): (made: Made) => Port {
     return (made) => async (context, machine) => {
         const name = machine.name();
         refusedFar(context, name);

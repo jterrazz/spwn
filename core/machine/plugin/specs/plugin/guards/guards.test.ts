@@ -54,7 +54,7 @@ async function carriedByKey(
 const app = 'app:\n    install:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
-    return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
+    return `files:\n    - from: keys\n      to: ${to}\n${app}`;
 }
 
 const outside =
@@ -172,7 +172,7 @@ describe('guards', () => {
         root.files.set('fine/theme', '{}');
         root.library.set(
             'fine',
-            "kind: plugin\nsummary: 'Fine.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: theme\n            to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      repo: vercel-labs/agent-browser\n      path: skills/agent-browser\n      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e\napp:\n    install:\n        script:\n            - url: https://bun.sh/install\n              installed-if: { path: ~/.it }\n",
+            "kind: plugin\nsummary: 'Fine.'\nfiles:\n    - from: theme\n      to: ~/.config/zed/settings.json\nskills:\n    - name: lore\n      summary: 'Lore.'\n      repo: vercel-labs/agent-browser\n      path: skills/agent-browser\n      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e\napp:\n    install:\n        script:\n            - url: https://bun.sh/install\n              installed-if: { path: ~/.it }\n",
         );
         dev.answer(
             unlit,

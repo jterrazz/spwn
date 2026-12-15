@@ -80,6 +80,9 @@ export type Grounds = {
     readonly hosting: Tart['hosting'];
     readonly kernel: Kernel;
     readonly mac?: boolean;
+    // value: the program that asks the owner the rights of an administrator on This Mac, named by the face that draws
+    // its question (ADR-011); none where no face draws it, and every plan with an admin step is refused there.
+    readonly askpass?: string;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
     // value: the data folder of an engine with no project, its settings' values kept there (plan amendment 202).
@@ -162,7 +165,7 @@ function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<type
 // for the fleet's two fixed step lists alone, the admin key at a boot and the poweroff, none read from an input.
 function spaced(grounds: Grounds): Spaces {
     const root = createRoot(grounds.kernel);
-    const port = rooted(root);
+    const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = grounds.project.files;
     const builds: Builds = {};

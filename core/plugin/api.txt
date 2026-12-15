@@ -6,7 +6,7 @@ face core/plugin/plugin.ts
     writes  core/kernel/step/step.ts
 face core/plugin/manifest.ts
     App  core/plugin/app.ts
-    Check  core/plugin/contents.ts
+    Check  core/plugin/check.ts
     Cookies  core/plugin/contents.ts
     File  core/plugin/contents.ts
     Install  core/plugin/app.ts
@@ -313,7 +313,7 @@ export declare class Block {
     sound(): Error | undefined;
 }
 
-file core/plugin/contents.ts
+file core/plugin/check.ts
 export type Check = {
     readonly name: string;
     readonly summary: string;
@@ -321,13 +321,18 @@ export type Check = {
     readonly values?: Readonly<Record<string, string>>;
     readonly fix: string;
 };
+
+file core/plugin/contents.ts
 export type Cookies = {
     readonly names?: readonly string[];
     readonly domains: readonly string[];
 };
 export type File = {
     readonly from: string;
-    readonly to: string;
+    readonly to?: string;
+    readonly 'include-in'?: string;
+    readonly 'merge-into'?: string;
+    readonly mode?: string;
 };
 export type Mcp = {
     readonly from: string;
@@ -351,7 +356,6 @@ export type Service = {
 };
 export type Setting = {
     readonly values?: readonly string[];
-    readonly files?: readonly File[];
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
@@ -379,6 +383,8 @@ export type Manifest = {
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly checks?: readonly Check[];
+    readonly files?: readonly File[];
+    readonly contents?: readonly Uint8Array[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     readonly servers?: readonly Server[];

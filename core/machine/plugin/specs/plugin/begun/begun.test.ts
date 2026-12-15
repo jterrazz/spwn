@@ -146,6 +146,37 @@ describe('begun', () => {
         ]);
     });
 
+    test('an install refused the rights of an administrator leaves no record: `plugins list` then holds nothing of it, and the next install runs and settles', async () => {
+        // Given - dev, a script run as root, and a port of root whose owner does not give the rights
+        const { dev, root, shelf } = bench();
+        root.library.set('rooted', rooted);
+        root.authorizing = () => {
+            throw new Error('the owner did not give the rights');
+        };
+
+        // When - the script is installed, then the machine listed, then installed again once the owner gives them
+        const refused = await dev.command(...installing('rooted'));
+        const [, listed] = await dev.command('plugins', 'list', '--on', 'dev');
+        const record = await recordOf(shelf, context, 'rooted');
+        root.authorizing = undefined;
+        const [again] = await dev.command(...installing('rooted'));
+        const settledRecord = await recordOf(shelf, context, 'rooted');
+
+        // Then - refused for root, nothing ran, no record begun and nothing listed; then it ran and settled
+        expect([
+            refused[0],
+            refused[2].includes('plugins.root-refused'),
+            listed,
+            record,
+        ]).toStrictEqual([2, true, '{"machine":"dev","plugins":[]}\n', undefined]);
+        expect([again, root.ran, settledRecord?.begun, settledRecord?.plugin]).toStrictEqual([
+            0,
+            ['/bin/sh -c install-it'],
+            undefined,
+            'rooted',
+        ]);
+    });
+
     test('`plugins list` marks a record still begun, and no longer once its install settled', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const { dev, root } = bench();

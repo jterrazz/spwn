@@ -1,7 +1,9 @@
 import {
+    arm,
     bool,
     defaulted,
     effect,
+    exactlyOne,
     label,
     link,
     list,
@@ -16,18 +18,6 @@ import {
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
 import { distinct, filled, name, some, texts } from './words.ts';
-
-// value: a state of a machine a plugin reads and never sets: the name a Machinefile expects it by under `checks:`, the
-// words the machine runs to read it, one program and never a shell, each value it answers with the text the read
-// prints when it holds, and the sentence that says how a person brings it back. One that names no read is read by the
-// read this build holds under its name, which no file replaces.
-export type Check = {
-    readonly name: string;
-    readonly summary: string;
-    readonly read?: readonly string[];
-    readonly values?: Readonly<Record<string, string>>;
-    readonly fix: string;
-};
 
 // value: where a skill is taken from: a folder of a repository, as `owner/name`, at one commit, by its full id.
 export type Source = {
@@ -79,16 +69,20 @@ export type Server = {
     readonly secrets?: readonly Secret[];
 };
 
-// value: one file a setting puts on a machine.
+// value: one file of a plugin's folder and where it lands in the home of the machine's user, one way of three
+// (ADR-024, the repo design v7's K4): whole at `to`; loaded from one of the owner's files by a managed block Spwn keeps
+// there, `include-in`; or merged into a JSON file of his, `merge-into`. A whole file may say its mode.
 export type File = {
     readonly from: string;
-    readonly to: string;
+    readonly to?: string;
+    readonly 'include-in'?: string;
+    readonly 'merge-into'?: string;
+    readonly mode?: string;
 };
 
 // value: a named value of a machine, which the core sets, reads and takes back.
 export type Setting = {
     readonly values?: readonly string[];
-    readonly files?: readonly File[];
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
@@ -164,12 +158,50 @@ export const mcp: Type<Mcp> = object(
     },
 );
 
-const file: Type<File> = object('a file', 'One file a setting puts on a machine.', {
-    from: required(filled, 'The file, from the folder of files the store keeps.', effect),
-    to: required(filled, 'Where it lands on the machine.', effect),
-});
+const lands = exactlyOne(
+    'lands',
+    'lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`',
+);
 
-const files: Type<readonly File[]> = list(file);
+const mode: Type<string> = string(
+    pattern(
+        '^0[67][045][045]$',
+        'a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`',
+    ),
+);
+
+const file: Type<File> = object(
+    'a file',
+    "One file of the plugin's folder, and where it lands in the home of the machine's user.",
+    {
+        from: required(filled, "The file, by its path inside the plugin's folder.", effect),
+        to: arm(lands, filled, 'Where it lands whole, by a path from `~/`.', effect),
+        'include-in': arm(
+            lands,
+            filled,
+            'The file of the owner that loads it, by one line Spwn generates between its two markers: `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, and no other.',
+            effect,
+        ),
+        'merge-into': arm(
+            lands,
+            filled,
+            'The JSON file of the owner it is merged into, by a path from `~/`.',
+            effect,
+        ),
+        mode: optional(
+            mode,
+            'The mode a file that lands whole takes; `0644` when it says none.',
+            effect,
+        ),
+    },
+    rule('mode-of-a-whole-file', 'mode', (given) =>
+        given.mode !== undefined && given.to === undefined
+            ? 'it says a `mode` and lands at no `to`: only a file that lands whole takes a mode'
+            : '',
+    ),
+);
+
+export const files: Type<readonly File[]> = list(file);
 
 export const setting: Type<Setting> = object(
     'a setting',
@@ -178,7 +210,6 @@ export const setting: Type<Setting> = object(
         name: required(name, 'The name a person sets it by.', label),
         summary: required(filled, 'One sentence.', label),
         values: optional(distinct, 'The values it takes; none listed is any text.', effect),
-        files: optional(files, 'The files setting it puts on the machine.', effect),
         effect: defaulted(
             bool(),
             false,
@@ -186,45 +217,6 @@ export const setting: Type<Setting> = object(
             effect,
         ),
     },
-);
-
-// invariant: the first word of a check's `read` is the tool it reads by. A shell, an interpreter, and a program whose
-// work is to run another (as root, as another account, under another environment, for each line it is fed) are each
-// refused by their name, at any path and any version, since what they run is any words at all. The list names what
-// is refused and proves nothing of the rest: whose `read` runs at all is the reader's rule, not this one's.
-const runsOthers =
-    /^(?:(?:ba|z|da|k|c|tc|fi|a)?sh|sudo|doas|su|env|exec|eval|command|nohup|nice|time|timeout|xargs|busybox|osascript|(?:python|pypy|perl|ruby|node|nodejs|bun|bunx|npx|deno|php|lua|tclsh|awk|gawk)[0-9.]*)$/u;
-
-export const check: Type<Check> = object(
-    'a check',
-    'A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.',
-    {
-        name: required(name, 'The name a Machinefile expects it by.', label),
-        summary: required(filled, 'One sentence, which says what is read.', label),
-        read: optional(
-            some,
-            'The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name.',
-            effect,
-        ),
-        values: optional(
-            map(filled, filled),
-            'Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.',
-            effect,
-        ),
-        fix: required(filled, 'One sentence, which says how a person brings it back.', label),
-    },
-    rule('read-with-values', 'read', (given) =>
-        (given.read === undefined) === (given.values === undefined)
-            ? ''
-            : 'a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
-    ),
-    rule('read-is-a-program', 'read', (given) => {
-        const [first = ''] = given.read ?? [];
-        const program = first.slice(first.lastIndexOf('/') + 1);
-        return runsOthers.test(program)
-            ? `a check's \`read\` begins with the program it reads by, never \`${program}\`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user`
-            : '';
-    }),
 );
 
 const cookies: Type<Cookies> = object(

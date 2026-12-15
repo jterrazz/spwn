@@ -5,7 +5,9 @@ import type { Install } from '../../contract/documents.ts';
 import { isSaid } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
+import { marks } from '../domain/filed.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
+import { filePaths, fileRemovals, fileSteps } from './filing.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
 import type { Act, Notice } from './planning.ts';
@@ -38,6 +40,10 @@ export function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean
     return (manifest.skills ?? []).length + (manifest.servers ?? []).length > 0;
 }
 
+function files(manifest: Pick<Manifest, 'files'>): boolean {
+    return (manifest.files ?? []).length > 0;
+}
+
 // value: the commands the plugins given provide, with those of every plugin a record of the machine holds.
 async function providedOf(
     context: Context,
@@ -57,16 +63,18 @@ async function providedOf(
 
 // value: what a plugin's steps give a plan: a line that only says is a notice of the plugin, which no carry runs and
 // no plan counts as a step; every other step is an act, and one that writes again what Spwn placed before is marked
-// with what it writes now, which runs only on the word given to the day's apply (`consented`).
-function acted(plugin: string, steps: readonly Given[]): Gave {
+// with what it writes now, which runs only on the word given to the day's apply (`consented`); one whose last word is
+// the text of a file it places keeps saying so (`data`).
+export function acted(plugin: string, steps: readonly Given[]): Gave {
     return {
         acts: steps
             .filter(({ step }) => !isSaid(step))
-            .map(({ changed, step }) => ({
+            .map(({ changed, data, step }) => ({
                 fetched: false,
                 plugin,
                 step,
                 ...(changed === undefined ? {} : { changed }),
+                ...(data === undefined ? {} : { data }),
             })),
         notices: steps
             .filter(({ step }) => isSaid(step))
@@ -74,6 +82,10 @@ function acted(plugin: string, steps: readonly Given[]): Gave {
     };
 }
 
+// invariant: the files of the plugins of a plan are placed by the same read of the home and before the agents' items,
+// whenever a plugin of the plan gives a file (`filing.ts`); a plugin taken back takes its files and blocks back by the
+// marks the machine holds.
+//
 // invariant: the skills and MCP servers of the plugins of a plan go to the agents of the machine, found by the
 // commands the plan's plugins and the recorded ones provide, after every app of the plan, so an agent, `jq` and `git`
 // the same plan installs are there before them; the home is read once for them all, whenever the machine has an agent
@@ -99,14 +111,11 @@ export async function agentActs(
     const manifests = given.read.map((one) => one.manifest);
     const provided = await providedOf(context, handed.library, manifests, given.records);
     const found = agentsOf(provided);
-    const home = await homeOf(
-        context,
-        machine,
-        pathsOf(
-            given.read.map((one) => one.manifest),
-            found,
-        ),
-    );
+    const filed = given.read.some((one) => files(one.manifest));
+    const home = await homeOf(context, machine, [
+        ...pathsOf(manifests, found),
+        ...(filed ? filePaths(given.read) : []),
+    ]);
     const accounts = new Set(given.accounts);
     const held = heldOf(given.whole);
     const seen = {
@@ -115,16 +124,16 @@ export async function agentActs(
         jq: home.jq || provided.has('jq'),
     };
     const gave = given.read.map((one) =>
-        acted(
-            one.name,
-            agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
+        acted(one.name, [
+            ...(filed ? fileSteps({ plugin: one.name, sum: one.source }, one.manifest, home) : []),
+            ...agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
                 accounts,
                 agents: found,
                 held,
                 home: seen,
                 unserved: unservedOf(provided),
             }),
-        ),
+        ]),
     );
     return {
         acts: gave.flatMap((one) => one.acts),
@@ -154,18 +163,19 @@ export async function agentTakings(
         const manifest = await manifestOf(context, handed.library, name);
         read.push({ manifest: manifest !== undefined && carries(manifest) ? manifest : {}, name });
     }
-    const home = await homeOf(
-        context,
-        machine,
-        pathsOf(
+    const home = await homeOf(context, machine, [
+        ...pathsOf(
             read.map((one) => one.manifest),
             agents,
         ),
-    );
+        `${marks}/*`,
+    ]);
     const taken = read.map((one) =>
         acted(
             one.name,
-            agentRemovals(one.name, { agents, home }).map((step) => ({ step })),
+            [...agentRemovals(one.name, { agents, home }), ...fileRemovals(one.name, home)].map(
+                (step) => ({ step }),
+            ),
         ),
     );
     return {

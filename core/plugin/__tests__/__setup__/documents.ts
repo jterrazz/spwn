@@ -67,7 +67,7 @@ export const cases: readonly Case[] = [
         'nothing held',
         "kind: plugin\nsummary: 'An editor.'\n",
         [
-            '1:1: it holds nothing: a plugin is an app, settings, checks, skills, MCP servers, a service, or a mix of them',
+            '1:1: it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them',
         ],
     ],
     ['a service alone', served, []],

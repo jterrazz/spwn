@@ -15,14 +15,16 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
-import { check, mcp, service, setting, skill } from './contents.ts';
-import type { Check, Mcp, Server, Service, Setting, Skill } from './contents.ts';
+import { check } from './check.ts';
+import type { Check } from './check.ts';
+import { files, mcp, service, setting, skill } from './contents.ts';
+import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
+export type { Check } from './check.ts';
 export type {
-    Check,
     Cookies,
     File,
     Mcp,
@@ -73,6 +75,10 @@ export type Manifest = {
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
     readonly checks?: readonly Check[];
+    readonly files?: readonly File[];
+    // value: the bytes of each file `files` names, in their order, read by the Library beside the manifest; no
+    // document writes it.
+    readonly contents?: readonly Uint8Array[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     // value: the servers the file `mcp.from` names gives, read by the Library beside the manifest (`serversOf`); no
@@ -129,6 +135,11 @@ const plugin: Type<Manifest> = object(
             'States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.',
             effect,
         ),
+        files: optional(
+            files,
+            "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
+            effect,
+        ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
         mcp: optional(
             maybe(mcp),
@@ -145,10 +156,11 @@ const plugin: Type<Manifest> = object(
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
         (given.checks ?? []).length === 0 &&
+        (given.files ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
         given.mcp === undefined &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, checks, skills, MCP servers, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('skills-once', 'skills', (given) => {
