@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
 import {
     cloned,
+    dataOf,
     digestOf,
     doesOf,
     keptBy,
@@ -75,7 +76,7 @@ describe('updated', () => {
     // invariant: by day, `machinefile update` moves a recorded apt package its archive names a newer version of through
     // the key `plugins`' own update (ADR-027): the step is shown as an admin step inside the digest, and once that
     // digest is given back it runs through the plan's one authorization, as root in the guest by `sudo -n`, once, never
-    // as the user; the record then keeps the new version, so a second update has nothing to do.
+    // as the user; the record then keeps the new version, so a second update moves nothing and ends well.
     test('a recorded apt package its archive names a newer version of is shown as an admin step by machinefile update, and moved as root under its digest', async () => {
         // Given - an Ubuntu following @fleet/dev, applied with tool at 1.0, then its archive naming tool 1.1
         const { engine, place, state } = await openedOver('linux');
@@ -140,10 +141,10 @@ describe('updated', () => {
             ['root: apt-get update -qq', 'root: apt-get install -y -qq --only-upgrade tool=1.1'],
             [],
         ]);
-        const [, left] = refusalOf(again.stdout);
         expect([
             guest.held.includes('apt-at:tool@1.1'),
-            left.endsWith(': nothing to do'),
-        ]).toStrictEqual([true, true]);
+            outcome(again),
+            dataOf(again.stdout, 'steps'),
+        ]).toStrictEqual([true, [0, ''], []]);
     }, 240_000);
 });

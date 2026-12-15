@@ -116,7 +116,14 @@ async function judged(system: 'linux' | 'macos'): Promise<Readonly<Record<string
     said(place, ['sources', 'add', 'fleet', '--clone', cloned(homed(), policyFleet())]);
     const seen: Record<string, Judged> = {};
     for (const name of files) {
-        const validated = said(place, ['machinefile', 'validate', `@fleet/${name}`, '--on', 'dev']);
+        const validated = said(place, [
+            'machinefile',
+            'validate',
+            `@fleet/${name}`,
+            '--on',
+            'dev',
+            '--json',
+        ]);
         said(place, ['machinefile', 'follow', `@fleet/${name}`, '--on', 'dev']);
         const planned = said(place, ['machinefile', 'plan', '--on', 'dev', '--json']);
         seen[name] = {

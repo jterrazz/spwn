@@ -43,7 +43,7 @@ async function heldPast(ms: number): Promise<string> {
 
 describe('life', () => {
     // invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read
-    // by the command line from the engine while it answers: the opening first, then a quit it refused while the follow
+    // by the command line from the engine while it answers, each answer as data: the opening first, then a quit it refused while the follow
     // ran, and the follow ends when it is interrupted by Ctrl-C, with the status 130.
     test('testLogsFollowsTheLinesAsTheEngineWritesThem: the opening first, then the quit refused while it follows, and Ctrl-C ends it with 130', async () => {
         // Given - an engine open in its home
@@ -55,7 +55,7 @@ describe('life', () => {
         const refused = '"says":"engine.quit refused: confirmation.needed';
 
         // When - the log is followed, a quit is asked without its word, then the follow is interrupted
-        const follow = following(place.home, ['logs', '--follow']);
+        const follow = following(place.home, ['logs', '--follow', '--json']);
         const first = await soon(() => follow.said().includes(openedLine));
         const quit = told(place.home, ['quit']).exit;
         const after = await soon(() => follow.said().includes(refused));
@@ -110,10 +110,10 @@ describe('life', () => {
                 [
                     2,
                     '',
-                    'the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n',
+                    'nothing ran: the call waits for your yes to what it does: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what it does, then run it again with --yes\n',
                 ],
                 [0, '', ''],
-                [0, '{"data":{"stopped":[]},"citation":null,"machine":null}\n', ''],
+                [0, 'stopped\nnone\n', ''],
             ],
         ]);
         expect([ended, free, after.exit, after.stderr]).toStrictEqual([0, true, 3, notOpen]);
@@ -164,7 +164,7 @@ describe('life', () => {
             {
                 exit: 0,
                 stderr: '',
-                stdout: `{"data":{"pid":${String(pid)}},"citation":null,"machine":null}\n`,
+                stdout: `pid\t${String(pid)}\n`,
             },
             listedHere(),
             true,
