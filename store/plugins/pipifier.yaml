@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'PiPifier, Picture in Picture for every video in Safari, from the App Store.'
+requires:
+    - '@spwn/mas'
+app:
+    bundle: PiPifier
+    install:
+        mas: '1160374471'

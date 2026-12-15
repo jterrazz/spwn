@@ -19,6 +19,9 @@ export type Job = {
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
     // value: the seconds at least between two runs of the job on one machine; 60 when it says none.
     readonly every?: number;
+    // value: a job that acts on its machine, run as an act and never as a reading, for at most `bound` seconds; none
+    // saying it reads, its guest commands given the reading's time and the whole job 30 s at most.
+    readonly acts?: { readonly bound: number };
 };
 
 // value: a history the core keeps for the extension, one per machine: the documents it was told to remember, in

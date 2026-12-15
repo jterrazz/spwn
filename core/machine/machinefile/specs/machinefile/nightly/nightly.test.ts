@@ -9,6 +9,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
+import { leftOf } from '../__setup__/listed.ts';
 import {
     admin,
     chores,
@@ -145,7 +146,7 @@ describe('nightly', () => {
         ]);
     });
 
-    test('testANightThatFailsIsNotRunAgain: a night is written before it runs', async () => {
+    test('testANightThatFailsIsNotRunAgain: a night that failed ran to its end, and is not run again', async () => {
         // Given - a machine that follows a file whose step fails, with an hour
         const project = await projectOf({ Machinefile: 'chores: shout\n' });
         const part = compose(project.files, [chores], undefined);
@@ -177,6 +178,21 @@ describe('nightly', () => {
 
         // Then - the night that failed is not run again, and the next night runs as any other
         expect([followed, ran]).toStrictEqual(['', [[], ['say shout'], [], [], ['say shout']]]);
+    });
+
+    // invariant: the night acts on its machine (an archive read, an update, an apply), so the job says it acts, and the
+    // beat runs it as an act under its own bound of three hours, never as a reading whose guest commands are cut at 2 s
+    // (the VM night of SETUP-L6, R2: apt's archive read took about 5 s).
+    test('the job nightly acts, under a bound of three hours', async () => {
+        // Given - the brick composed
+        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
+        const part = compose(project.files, [words], undefined);
+
+        // When - its job nightly is read
+        const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
+
+        // Then - it acts, for three hours at most
+        expect(nightly?.acts).toStrictEqual({ bound: 3 * 60 * 60 });
     });
 
     test("the night hands a key's carry no word, where a day's apply --seen hands it a person's: a key that runs only on a person's word runs nothing at night and throws, and runs by day", async () => {
@@ -311,5 +327,54 @@ describe('nightly', () => {
             refused.startsWith('machinefile.night-refused: Machinefile on dev'),
             root.asked,
         ]).toStrictEqual([[], true, []]);
+    });
+
+    // invariant: an admin step of the plan the night refuses is left for a person, and the morning's listing says it by
+    // its key, behind and needing you by day.
+    test('an admin step of the plan the night refuses is said the next morning by the listing', async () => {
+        // Given - a machine that follows a file whose plan alone holds an admin step, with an hour
+        const rooted = defineKey({
+            name: 'rooted',
+            wanted: wire.text(),
+            plan: async (_context, _machine, wanted) =>
+                await Promise.resolve([
+                    writes(`install ${wanted ?? ''}`, [
+                        'apt-get',
+                        'install',
+                        wanted ?? '',
+                    ]).asRoot(),
+                ]),
+        });
+        const project = await projectOf({ Machinefile: 'rooted: git\n' });
+        const root = new Held();
+        const part = compose(project.files, [rooted], root.port);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--nightly',
+            '03:00',
+        );
+
+        // When - the night comes, then the machine is listed in the morning
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
+        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - refused, nothing ran, and the admin step is said left by its key
+        expect([ran, refused.startsWith('machinefile.night-refused'), root.asked]).toStrictEqual([
+            [],
+            true,
+            [],
+        ]);
+        expect(leftOf(morning)).toStrictEqual([
+            {
+                key: 'rooted',
+                says: 'install git: an admin step, which the night never takes; it is behind, and needs you by day',
+            },
+        ]);
     });
 });

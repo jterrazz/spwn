@@ -40,6 +40,10 @@ export type { Judges } from './internal/application/gateway/judges.ts';
 // value: the machine of a name, through the handle of this brick there.
 type Open = (context: Context, machine: string) => Promise<Machine>;
 
+// value: the longest a night may run, in seconds: it acts on its machine (an archive read, an update, an apply), each
+// step as long as it takes, and is cut only past three hours.
+const nightBound = 3 * 60 * 60;
+
 const histories: readonly History[] = [
     {
         name: follows,
@@ -148,6 +152,7 @@ export function composed(given: Composed): Extension {
         ],
         jobs: [
             {
+                acts: { bound: nightBound },
                 name: 'nightly',
                 run: async (context, machine, at) => {
                     await machinefiles.nightly(withheld(context), machine, at);

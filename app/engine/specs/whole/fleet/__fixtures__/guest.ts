@@ -67,13 +67,9 @@ function installedBy(body: string): string | undefined {
 
 const done: Ran = { exit: 0, output: '' };
 
-// value: what a manager answers of a name it is asked for: the one package of that very name, at a version, as apt
-// and Homebrew print it.
+// value: what a manager answers of a name it is asked for: the one package of that very name, at a version, as
+// Homebrew prints it.
 const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
-    [
-        /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u,
-        (name) => `Package: ${name}\nVersion: 1.0\n`,
-    ],
     [
         /^brew info --cask --json=v2 (?<name>\S+)$/u,
         (name) =>
@@ -248,15 +244,44 @@ function miseUse(state: State, argv: readonly string[]): Ran | undefined {
 
 // value: what apt and dpkg answer: an install puts each package on the guest, and dpkg-query answers a version of each
 // package it holds alone.
+// value: the version a name is held at under a mark of the state, `<mark>:<name>@<version>`: `apt-archive` what the
+// archive names now, `apt-at` what the guest holds; 1.0 when the state says none.
+function aptAt(state: State, mark: string, name: string): string {
+    const said = state.held.find((one) => one.startsWith(`${mark}:${name}@`));
+    return said?.slice(`${mark}:${name}@`.length) ?? '1.0';
+}
+
+// value: a name set at a version under a mark, none kept at 1.0, as a fresh guest holds every name.
+function aptSet(state: State, mark: string, name: string, version: string): void {
+    const at = state.held.findIndex((one) => one.startsWith(`${mark}:${name}@`));
+    if (at !== -1) {
+        state.held.splice(at, 1);
+    }
+    if (version !== '1.0') {
+        state.held.push(`${mark}:${name}@${version}`);
+    }
+}
+
 function apt(state: State, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
+    const line = argv.join(' ');
+    const shown = /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u.exec(line)?.groups?.name;
+    if (shown !== undefined) {
+        return { exit: 0, output: `Package: ${shown}\nVersion: ${aptAt(state, 'apt-archive', shown)}\n` };
+    }
     if (program === 'apt-get' && args[0] === 'install') {
-        state.held.push(...args.slice(3).map((one) => `apt:${one.split('=')[0] ?? one}`));
+        for (const one of args.slice(1).filter((word) => !word.startsWith('-'))) {
+            const [name = one, version = '1.0'] = one.split('=');
+            if (!state.held.includes(`apt:${name}`)) {
+                state.held.push(`apt:${name}`);
+            }
+            aptSet(state, 'apt-at', name, version);
+        }
         return done;
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         return state.held.includes(`apt:${args[2] ?? ''}`)
-            ? { exit: 0, output: '1.0\n' }
+            ? { exit: 0, output: `${aptAt(state, 'apt-at', args[2] ?? '')}\n` }
             : { exit: 1, output: '' };
     }
     return undefined;

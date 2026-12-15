@@ -12,7 +12,8 @@ const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 // value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
 // order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
 // never one it knows of with none. Homebrew holds a cask or a formula its list of that way names, every formula poured
-// for another among them. A list of Homebrew that cannot be read rejects.
+// for another among them. The App Store holds an app whose id `mas list` begins a line with. A list of Homebrew or of
+// the App Store that cannot be read rejects.
 export async function heldOf(
     context: Context,
     machine: Machine,
@@ -28,6 +29,11 @@ export async function heldOf(
         );
         const kegs = listed.output.split(/\s+/u);
         return (name) => kegs.includes(name);
+    }
+    if (given === 'mas') {
+        const listed = await machine.run(context, 'mas', 'list');
+        const ids = new Set(listed.output.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
+        return (name) => ids.has(name);
     }
     const held = new Set<string>();
     if (given === 'apt') {

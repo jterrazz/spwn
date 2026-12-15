@@ -55,6 +55,7 @@ export type Install = {
     readonly apt?: readonly string[];
     readonly brew?: string;
     readonly cask?: string;
+    readonly mas?: string;
     readonly bun?: string;
     readonly uv?: string;
     readonly mise?: string;
@@ -77,7 +78,7 @@ export type Manager = {
 };
 
 // value: a key of `install:` a manager plugin may bring.
-export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mise' | 'uv';
+export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 
 const source = exactlyOne('source', 'is fetched from a `url` or written as a `run`');
 const seen = exactlyOne(
@@ -188,6 +189,11 @@ const install: Type<Install> = object(
             effect,
         ),
         cask: optional(filled, 'The cask asked of Homebrew.', effect),
+        mas: optional(
+            filled,
+            'The id of the app asked of the App Store through mas, which installs only an app the signed-in account already owns.',
+            effect,
+        ),
         bun: optional(
             filled,
             'The name asked of Bun, which installs a command written for it.',
@@ -258,6 +264,7 @@ const managed: Type<Managed> = enumOf(
     { says: 'apt', value: 'apt' },
     { says: 'the formulae of Homebrew', value: 'brew' },
     { says: 'the casks of Homebrew', value: 'cask' },
+    { says: 'the App Store, through mas', value: 'mas' },
     { says: 'Bun', value: 'bun' },
     { says: 'uv', value: 'uv' },
     { says: 'mise', value: 'mise' },

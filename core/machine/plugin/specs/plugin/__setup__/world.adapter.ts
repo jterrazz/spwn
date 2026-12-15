@@ -9,6 +9,7 @@ import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
+import { masAnswers } from './mas.adapter.ts';
 import { miseAnswers, pkgAnswers } from './mise.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
@@ -215,6 +216,7 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         indexAnswers(argv) ??
         uvAnswers(state.held, argv) ??
         miseAnswers(state.held, argv) ??
+        masAnswers(state.held, argv) ??
         pkgAnswers(state.held, state.packages, argv)
     );
 }

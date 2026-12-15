@@ -97,8 +97,8 @@ export const installDocument = new Document({
 // read after its install, none for an app Spwn did not install; whether it is seen on the machine with no record; the
 // manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
 // for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
-// or not, the one it picks (`moves`); whether its plugin changed since its install; and whether its install
-// is still begun.
+// or not, the one it picks (`moves`); whether its plugin changed since its install; whether its install
+// is still begun; and, for a recorded app its manager names a newer version of, that version (`latest`).
 export type Standing = {
     readonly plugin: string;
     readonly named: boolean;
@@ -108,6 +108,7 @@ export type Standing = {
     readonly moves?: string;
     readonly rewritten?: boolean;
     readonly begun?: boolean;
+    readonly latest?: string;
 };
 
 // value: one plugin as a machine carries it: its name, the way it was installed by, what its install added, and,

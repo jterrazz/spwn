@@ -33,8 +33,9 @@ export type Machines = {
 
 // value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name;
 // `applies` says whether its part is active on that machine now, none saying it always is; `every` is the seconds at
-// least between two of its runs on one machine that the engine's clock keeps, 60 when it says none.
+// least between two of its runs on one machine, 60 when it says none; `acts`, the seconds at most of one that acts.
 export type Job = {
+    readonly acts?: { readonly bound: number };
     readonly applies?: (context: Context, machine: string) => Promise<boolean>;
     readonly every?: number;
     readonly name: string;

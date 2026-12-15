@@ -105,14 +105,14 @@ const beyond = new Set([
 ]);
 // value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
 // reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
-// that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, and
+// that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); and `Prepared.notices`, what a
 // key's plan says with no step (the setup-architecture college's answers, SETUP-L2).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
-    ['Job', ['every']],
+    ['Job', ['acts', 'every']],
     ['Machine', ['address', 'facts']],
     ['Prepared', ['notices']],
 ]);

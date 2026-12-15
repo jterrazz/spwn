@@ -700,6 +700,9 @@ export type Job = {
     readonly name: string;
     readonly run: (context: Context, machine: Machine, at: Date) => Promise<void>;
     readonly every?: number;
+    readonly acts?: {
+        readonly bound: number;
+    };
 };
 export type Kind = {
     readonly name: string;

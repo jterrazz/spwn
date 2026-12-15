@@ -63,7 +63,7 @@ export function entries(app: App): readonly Method[] {
     if (install.apt !== undefined) {
         named.push(packaged('apt', install.apt));
     }
-    for (const key of ['brew', 'cask', 'bun', 'uv', 'mise'] as const) {
+    for (const key of ['brew', 'cask', 'mas', 'bun', 'uv', 'mise'] as const) {
         const name = install[key];
         if (name !== undefined) {
             named.push(packaged(key, [name]));

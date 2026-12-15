@@ -83,15 +83,17 @@ export const applied = wire.document('Applied', {
 export const project = 'project';
 
 // value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine
-// matches it, its plan holding no step; a file whose plan is refused does not match, and says why. Where the program
-// reads the rows of a machine, it carries them and their verdict, as the overview judges them: one row per app and
-// per check, and the count of those that differ.
+// matches it, its plan holding no step; a file whose plan is refused does not match, and says why. What the last night
+// left for a person, behind and needing you by day, is said by its key (`left`). Where the program reads the rows of a
+// machine, it carries them and their verdict, as the overview judges them: one row per app and per check, and the
+// count of those that differ.
 export type Listed = {
     readonly file: string;
     readonly source: string;
     readonly nightly?: string;
     readonly matches: boolean;
     readonly refused?: string;
+    readonly left?: readonly Notice[];
     readonly verdict?: Verdict;
     readonly rows?: readonly Line[];
 };
@@ -102,6 +104,7 @@ const listed = wire.document('Listed', {
     nightly: wire.sometimes(wire.text()),
     matches: wire.bool(),
     refused: wire.sometimes(wire.text()),
+    left: wire.sometimes(wire.list(notice)),
     verdict: wire.sometimes(verdictDocument),
     rows: wire.sometimes(wire.list(line)),
 });
@@ -232,13 +235,25 @@ export const followed = wire.document('Followed', {
     nightly: wire.sometimes(wire.text()),
 });
 
-// value: the history of the nightly update, the last night it took: the hour it was set to then, and the night, the
-// time that hour last came. The job `nightly` writes it at each night it takes, before it runs.
+// value: the history of the nightly update, the last night it took: the hour it was set to then, the night, the time
+// that hour last came, how many times it was begun while it has not ended (`begun`, none once it ended), and what that
+// night left for a person, each sentence by its key (ADR-027: behind, and needs you). The job `nightly` writes it
+// begun at each night it takes, before it runs, and again ended once it ran to its end.
 export const nights = 'nights';
 
-export type Night = { readonly hour: string; readonly at: string };
+export type Night = {
+    readonly hour: string;
+    readonly at: string;
+    readonly begun?: number;
+    readonly left?: readonly Notice[];
+};
 
-export const night = wire.document('Night', { hour: wire.text(), at: wire.text() });
+export const night = wire.document('Night', {
+    hour: wire.text(),
+    at: wire.text(),
+    begun: wire.sometimes(wire.integer()),
+    left: wire.sometimes(wire.list(notice)),
+});
 
 // value: the record that bounds a removal: for one file, the document under each key whose steps last all ran on the
 // machine. An apply writes it; nothing else does, so it starts empty and what another program installed is never in it.

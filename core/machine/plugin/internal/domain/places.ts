@@ -31,6 +31,14 @@ function casked(name: string): boolean {
     return token.test(name);
 }
 
+// invariant: the App Store is asked for one app by its id alone: digits, from a digit other than 0, never a name,
+// which mas would search.
+const appId = /^[1-9]\d{0,15}$/u;
+
+function appStored(name: string): boolean {
+    return appId.test(name);
+}
+
 // invariant: Homebrew is asked for the name of one formula alone: lower-case letters, digits, `-` and `+`, from a
 // letter or a digit to a letter, a digit or `+` (`gtk+3`, `libsigc++`), with at most one `@version` after them
 // (`python@3.12`). Never an option, a tap (`owner/tap/formula`, the core's own written whole), a path or a file of
@@ -83,6 +91,9 @@ export function named(way: string, name: string): boolean {
         }
         case 'mise': {
             return misesName(name);
+        }
+        case 'mas': {
+            return appStored(name);
         }
         default: {
             return true;

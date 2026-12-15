@@ -40,6 +40,7 @@ import {
     sourceChanged,
     stepFailed,
     stillRequired,
+    storeSignedOut,
     unfit,
     unknown,
     unknownWrites,
@@ -87,6 +88,7 @@ const acting = [
     sourceChanged,
     scriptTooLarge,
     noSuchPackage,
+    storeSignedOut,
 ];
 
 export const list: Reads<typeof listInput, Carries> = {
@@ -127,6 +129,7 @@ const planning = [
     recordUnreadable,
     sourceChanged,
     noSuchPackage,
+    storeSignedOut,
     stepFailed,
 ];
 

@@ -20,7 +20,7 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
-import { checked, still } from './exact.ts';
+import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
@@ -136,7 +136,8 @@ async function stillHeld(context: Context, machine: Machine, act: Act): Promise<
 }
 
 // invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
-// that does not succeed stops the rest; what ran is answered with the failure. An admin step whose guard was killed
+// that does not succeed stops the rest; what ran is answered with the failure, `plugins.signed-out` when its manager
+// says no account is signed in (`signedOutStep`). An admin step whose guard was killed
 // is `plugins.root-unsupervised`: nothing runs after it. A step of Homebrew asks it again first, and a step whose
 // manager an earlier step installed asks it for the first time there (`checked`), refused before it runs.
 export async function carry(
@@ -181,7 +182,10 @@ export async function carry(
         }
         if (done.exit !== 0) {
             return answer(
-                stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`),
+                signedOutStep(given.machine, act, done.output) ??
+                    stepFailed.of(
+                        `${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`,
+                    ),
             );
         }
         steps.push(doneOf(act));
