@@ -11,15 +11,8 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
-import {
-    fails,
-    machineOf,
-    projectOf,
-    refusedOf,
-    shownDigest,
-    words,
-} from '../__setup__/proofs.ts';
 import { leftOf } from '../__setup__/listed.ts';
+import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries out its own update, as the key `plugins` does: by day it moves a tool as the

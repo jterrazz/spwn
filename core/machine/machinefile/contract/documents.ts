@@ -240,7 +240,11 @@ export const followed = wire.document('Followed', {
 // you). The job `nightly` writes it at each night it takes, before it runs, and again once it ran when it left any.
 export const nights = 'nights';
 
-export type Night = { readonly hour: string; readonly at: string; readonly left?: readonly Notice[] };
+export type Night = {
+    readonly hour: string;
+    readonly at: string;
+    readonly left?: readonly Notice[];
+};
 
 export const night = wire.document('Night', {
     hour: wire.text(),

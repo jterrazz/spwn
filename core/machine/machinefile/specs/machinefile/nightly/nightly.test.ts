@@ -9,6 +9,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
+import { leftOf } from '../__setup__/listed.ts';
 import {
     admin,
     chores,
@@ -20,7 +21,6 @@ import {
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
-import { leftOf } from '../__setup__/listed.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries its one step itself, as the key `plugins` carries a plugin changed since its
@@ -323,7 +323,11 @@ describe('nightly', () => {
             wanted: wire.text(),
             plan: async (_context, _machine, wanted) =>
                 await Promise.resolve([
-                    writes(`install ${wanted ?? ''}`, ['apt-get', 'install', wanted ?? '']).asRoot(),
+                    writes(`install ${wanted ?? ''}`, [
+                        'apt-get',
+                        'install',
+                        wanted ?? '',
+                    ]).asRoot(),
                 ]),
         });
         const project = await projectOf({ Machinefile: 'rooted: git\n' });
