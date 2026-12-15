@@ -640,5 +640,11 @@
     "required": ["kind", "summary"],
     "title": "plugin",
     "type": "object",
-    "x-spwn-rules": ["holds-something", "skills-once", "defaults-once", "checks-once", "service-provides"]
+    "x-spwn-rules": [
+        "holds-something",
+        "skills-once",
+        "defaults-once",
+        "checks-once",
+        "service-provides"
+    ]
 }
