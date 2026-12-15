@@ -39,10 +39,10 @@ function seenOf(permission: Permission): Seen {
     }
 }
 
-// value: Touch ID on a Mac macOS says has no sensor: nothing to ask, said as such rather than as a missing grant.
+// value: Touch ID on a Mac macOS says has no sensor connected: nothing to ask, said as such rather than as missing.
 const TOUCH_ID = 'Touch ID';
 const NO_SENSOR: Seen = {
-    does: 'This Mac has no Touch ID sensor, so there is nothing to allow.',
+    does: 'No Touch ID sensor is connected to this Mac, so there is nothing to allow.',
     tone: 'off',
     word: 'No sensor',
 };

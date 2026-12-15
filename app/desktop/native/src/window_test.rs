@@ -110,6 +110,8 @@ fn touch_id_is_said_by_the_code_local_authentication_answers_and_no_sensor_is_ne
     // Then - granted, not asked, not on this Mac, denied; a code that is no number is not read
     assert_eq!(touch_id("0"), "granted");
     assert_eq!(touch_id("-7"), "not-asked");
+    assert_eq!(touch_id("-12"), "unavailable");
+    assert_eq!(touch_id("-13"), "unavailable");
     assert_eq!(touch_id("-6"), "unavailable");
     assert_eq!(touch_id("-8"), "denied");
     assert_eq!(touch_id("granted"), "unread");

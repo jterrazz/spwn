@@ -288,6 +288,10 @@ extern "C" {
 const CONFIRMS: i64 = 0;
 const NOT_ENROLLED: i64 = -7;
 const NOT_AVAILABLE: i64 = -6;
+// value: LAError.biometryNotPaired and biometryDisconnected: a Mac whose Touch ID is a keyboard's, none paired or the
+// value: paired one away, as a Mac mini with no Magic Keyboard with Touch ID at hand.
+const NOT_PAIRED: i64 = -12;
+const DISCONNECTED: i64 = -13;
 
 // invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
 // invariant: without its sensor, and denied where it is there and refused, as when it is locked out; a code that is
@@ -296,7 +300,7 @@ pub fn touch_id(code: &str) -> &'static str {
     match code.parse::<i64>() {
         Ok(CONFIRMS) => "granted",
         Ok(NOT_ENROLLED) => "not-asked",
-        Ok(NOT_AVAILABLE) => "unavailable",
+        Ok(NOT_AVAILABLE | NOT_PAIRED | DISCONNECTED) => "unavailable",
         Ok(_) => "denied",
         Err(_) => "unread",
     }

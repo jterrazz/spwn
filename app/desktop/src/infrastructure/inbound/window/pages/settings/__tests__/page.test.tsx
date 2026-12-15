@@ -226,7 +226,7 @@ describe('page', () => {
 
         // Then - the row says the Mac has no sensor
         expect(flat(result.content.text)).toContain(
-            'Touch ID This Mac has no Touch ID sensor, so there is nothing to allow. No sensor',
+            'Touch ID No Touch ID sensor is connected to this Mac, so there is nothing to allow. No sensor',
         );
         expect(result.content.text).not.toContain('Missing');
     });
