@@ -6,7 +6,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
-import type { TabItem } from './machine.ts';
+import type { TabItem } from './tabs.ts';
 
 const ARROWS = {
     left: { icon: <Icon name="back" />, label: 'Show the tabs on the left' },

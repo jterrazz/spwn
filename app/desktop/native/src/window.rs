@@ -65,9 +65,18 @@ fn stand(app: &AppHandle, dock: Dock) {
 #[cfg(not(target_os = "macos"))]
 fn stand(_app: &AppHandle, _dock: Dock) {}
 
+// invariant: macOS puts the traffic lights back at its default place when a hidden window is shown or resized; setting
+// invariant: the title again makes tao put them back where `trafficLightPosition` asks, on the page's head row.
+fn lights(window: &WebviewWindow) {
+    if let Ok(title) = window.title() {
+        let _ = window.set_title(&title);
+    }
+}
+
 fn reveal(window: &WebviewWindow) {
     stand(window.app_handle(), docked(true));
     let _ = window.show();
+    lights(window);
 }
 
 // value: the launch read at setup: one macOS made at login shows no window and stands out of the Dock.
@@ -96,7 +105,8 @@ const DEV: bool = cfg!(feature = "dev");
 // value: was started with.
 // value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words;
 // value: and the HOME the process runs with, which what the window keeps is kept under; and the name of the app,
-// value: Tauri's product name, which the build of its channel gives it, so the window says the app it is drawn in.
+// value: Tauri's product name, which the build of its channel gives it, so the window says the app it is drawn in;
+// value: and the version of the app, its package's, which Settings says.
 #[derive(serde::Serialize)]
 pub struct Launch {
     dev: bool,
@@ -106,6 +116,7 @@ pub struct Launch {
     #[serde(skip_serializing_if = "Option::is_none")]
     home: Option<String>,
     app: String,
+    version: String,
 }
 
 impl Launch {
@@ -115,6 +126,7 @@ impl Launch {
         unplaced: Option<&'static str>,
         home: Option<String>,
         app: &str,
+        version: &str,
     ) -> Self {
         Launch {
             dev,
@@ -122,6 +134,7 @@ impl Launch {
             unplaced,
             home,
             app: app.to_owned(),
+            version: version.to_owned(),
         }
     }
 }
@@ -146,6 +159,7 @@ pub fn window_asked(app: AppHandle) -> Launch {
         crate::engine_child::unplaced(app.path().resource_dir().ok()),
         std::env::var("HOME").ok(),
         &app.package_info().name,
+        &app.package_info().version.to_string(),
     )
 }
 
@@ -274,6 +288,10 @@ extern "C" {
 const CONFIRMS: i64 = 0;
 const NOT_ENROLLED: i64 = -7;
 const NOT_AVAILABLE: i64 = -6;
+// value: LAError.biometryNotPaired and biometryDisconnected: a Mac whose Touch ID is a keyboard's, none paired or the
+// value: paired one away, as a Mac mini with no Magic Keyboard with Touch ID at hand.
+const NOT_PAIRED: i64 = -12;
+const DISCONNECTED: i64 = -13;
 
 // invariant: Touch ID is granted where it can confirm, not asked where no finger is enrolled, unavailable on a Mac
 // invariant: without its sensor, and denied where it is there and refused, as when it is locked out; a code that is
@@ -282,7 +300,7 @@ pub fn touch_id(code: &str) -> &'static str {
     match code.parse::<i64>() {
         Ok(CONFIRMS) => "granted",
         Ok(NOT_ENROLLED) => "not-asked",
-        Ok(NOT_AVAILABLE) => "unavailable",
+        Ok(NOT_AVAILABLE | NOT_PAIRED | DISCONNECTED) => "unavailable",
         Ok(_) => "denied",
         Err(_) => "unread",
     }
@@ -398,6 +416,16 @@ pub fn backstop(app: AppHandle) {
 
 // invariant: closing the window hides it and ends nothing: the process, its menu bar and its link live until Quit; the
 // invariant: app leaves the Dock with it, and the panel's Open Spwn shows the same window again, back in the Dock.
+// invariant: a resize of the window puts its traffic lights back where `trafficLightPosition` asks, as a show does.
+#[cfg(target_os = "macos")]
+pub fn resized(window: &tauri::Window) {
+    if window.label() == MAIN {
+        if let Ok(title) = window.title() {
+            let _ = window.set_title(&title);
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub fn closing(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     if window.label() == MAIN {

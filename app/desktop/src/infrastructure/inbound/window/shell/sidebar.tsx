@@ -62,7 +62,7 @@ function Badge({ now }: { readonly now: null | number }): null | ReactElement {
     before.current = now;
     if (now === null) {
         return (
-            <span aria-label="Needs not read yet" className="nb">
+            <span aria-label="Needs not read yet" className="nb unread">
                 —
             </span>
         );

@@ -122,14 +122,20 @@ describe('seen', () => {
         expect(seen.technical).toBeUndefined();
     });
 
-    test('a read that failed says the engine sentence in place', () => {
-        // Given - machinefile.list refused
-        const seen = seenOf({
-            ...joinedOf('mac-mini'),
-            machinefile: { kind: 'unread', said: 'The engine does not answer.' },
-        });
+    test('a read that failed says it in words with its repair, never the engine sentence alone', () => {
+        // Given - machinefile.list refused, for a machine and for a device
+        const refused = { kind: 'unread', said: 'this host has no machine of that name' } as const;
+        const machine = seenOf({ ...joinedOf('web-server'), machinefile: refused });
+        const device = seenOf({ ...joinedOf('mac-mini'), machinefile: refused });
 
-        // Then - its sentence
-        expect(seen.line).toStrictEqual({ kind: 'refused', said: 'The engine does not answer.' });
+        // Then - both say it could not be read, the engine's reason, and the repair; the device is named as such
+        expect(machine.line).toStrictEqual({
+            kind: 'refused',
+            said: 'Its Machinefile could not be read (this host has no machine of that name). Check now asks again.',
+        });
+        expect(device.line).toStrictEqual({
+            kind: 'refused',
+            said: "This device's Machinefile could not be read (this host has no machine of that name). Check now asks again.",
+        });
     });
 });

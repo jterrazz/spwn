@@ -128,4 +128,5 @@ export type Shell = {
     readonly sought?: string;
     readonly system: 'linux' | 'macos';
     readonly terminal?: (machine: string) => Promise<Opened>;
+    readonly version?: string;
 };

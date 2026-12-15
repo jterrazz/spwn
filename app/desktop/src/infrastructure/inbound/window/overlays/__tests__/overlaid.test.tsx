@@ -281,6 +281,40 @@ describe('Overlaid', () => {
         expect(result.html.text).not.toContain('Spawn a computer?');
     });
 
+    test('a spawn opened before the Library is read opens its sheet and asks the Library again', async () => {
+        // Given - a fleet whose Library is not read the first time it is asked
+        const fleet = fleetOf();
+        let asked = 0;
+        const late: Fleet = {
+            ...fleet,
+            library: (heard) => {
+                asked += 1;
+                if (asked === 1) {
+                    heard({ kind: 'unread', said: 'no engine answers' });
+                    return () => undefined;
+                }
+                return fleet.library(heard);
+            },
+        };
+        globalThis.history.replaceState(null, '', '#/machines');
+        await component.render(
+            <Overlaid
+                clock={() => NOW}
+                fleet={late}
+                pages={[pageOf(late, aroundIn(fleet).view)]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.click(button('Spawn a computer'));
+                await visitor.see(heading('Spawn a computer'));
+                await visitor.see(enabled(button('Spawn it', { exact: false })));
+            },
+        );
+
+        // Then - the Library was asked again, and the sheet opened on it
+        expect(asked).toBe(2);
+    });
+
     test('find opens it, a query finds the act, and Enter asks it', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {

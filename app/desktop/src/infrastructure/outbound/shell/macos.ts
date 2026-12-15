@@ -24,11 +24,15 @@ export type Launched = {
     readonly dev: boolean;
     readonly home?: string;
     readonly unplaced?: string;
+    readonly version?: string;
     readonly words: string[];
 };
 
 /** Where the shell of a launch stands: the name of its app, the HOME it runs with, and this Mac as it was read. */
-export type Placed = Pick<Launched, 'home'> & { readonly app: string; readonly mac?: Mac };
+export type Placed = Pick<Launched, 'home' | 'version'> & {
+    readonly app: string;
+    readonly mac?: Mac;
+};
 
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.
@@ -54,8 +58,8 @@ async function allow(): Promise<void> {
  * What the process of the desktop says of its launch, as `window_asked` answers it: whether it is a build of
  * development, the words it was started with, after its own name, and, when its bundle starts no engine for a reason
  * the owner can mend, that reason, `unplaced`; the HOME it runs with, `home`, read only as a path from the root; and
- * the name of its app, `app`, Tauri's product name, which its channel's build gives it. An answer of any other shape
- * is a release that asks for nothing.
+ * the name of its app, `app`, Tauri's product name, which its channel's build gives it, and its `version`. An answer
+ * of any other shape is a release that asks for nothing.
  */
 export function launchOf(said: unknown): Launched {
     const launch: object = typeof said === 'object' && said !== null ? said : {};
@@ -63,11 +67,13 @@ export function launchOf(said: unknown): Launched {
     const unplaced: unknown = Reflect.get(launch, 'unplaced');
     const home: unknown = Reflect.get(launch, 'home');
     const app: unknown = Reflect.get(launch, 'app');
+    const version: unknown = Reflect.get(launch, 'version');
     return {
         ...(typeof app === 'string' && app !== '' ? { app } : {}),
         dev: Reflect.get(launch, 'dev') === true,
         ...(typeof home === 'string' && home.startsWith('/') ? { home } : {}),
         ...(typeof unplaced === 'string' && unplaced !== '' ? { unplaced } : {}),
+        ...(typeof version === 'string' && version !== '' ? { version } : {}),
         words: Array.isArray(words)
             ? words.filter((word): word is string => typeof word === 'string')
             : [],
@@ -242,7 +248,7 @@ function kept(store: Store, key: string): string | undefined {
  * `app` is the name of the app its process gives, and every sentence the shell says names it.
  */
 export function macosShell(work: Work, at: Placed, store: Store = webview): Shell {
-    const { app, home, mac } = at;
+    const { app, home, mac, version } = at;
     const key = keptUnder(home);
     return {
         ...(mac === undefined ? {} : { mac }),
@@ -268,5 +274,6 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         ...quitIn(work),
         refused,
         system: 'macos',
+        ...(version === undefined ? {} : { version }),
     };
 }

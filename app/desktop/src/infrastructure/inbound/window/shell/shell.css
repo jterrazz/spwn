@@ -43,6 +43,16 @@
     box-shadow: 0 0 0 1px var(--edge);
     overflow: hidden;
 }
+.window-native .stage {
+    padding: 0;
+}
+.window-native .win {
+    border-radius: 0;
+    box-shadow: none;
+}
+.window-native .nav .lights .lt {
+    visibility: hidden;
+}
 .nav {
     display: flex;
     flex-direction: column;
@@ -75,6 +85,7 @@
 }
 .sw {
     position: relative;
+    z-index: 3;
     flex: none;
     height: var(--tab-h);
     padding: 0 var(--sp2);
@@ -190,6 +201,8 @@
     font: var(--f-label);
 }
 .nl {
+    position: relative;
+    z-index: 0;
     flex: 1;
     min-height: 0;
     overflow: auto;
@@ -274,6 +287,9 @@
 }
 .ni .nb {
     background: var(--s3);
+}
+.nb.unread {
+    color: var(--t3);
 }
 .ni.child {
     padding-left: var(--sp5);

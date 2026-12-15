@@ -138,6 +138,24 @@ describe('macos', () => {
         expect(shell.app).toBe('Spwn Next');
     });
 
+    test('the version of the app is read beside its launch, and the shell says it', () => {
+        // Given - a launch of version 1.0.0-beta.5, one of an empty version, and one of a version that is no text
+        const answers = [
+            { app: 'Spwn Next', dev: false, version: '1.0.0-beta.5', words: [] },
+            { app: 'Spwn Next', dev: false, version: '', words: [] },
+            { app: 'Spwn Next', dev: false, version: 5, words: [] },
+        ];
+        const work = { begin: () => undefined, settled: async () => {} };
+
+        // When - each is read, and a shell is made for the version read
+        const read = answers.map((said) => launchOf(said).version);
+        const shell = macosShell(work, { app: 'Spwn Next', version: '1.0.0-beta.5' });
+
+        // Then - a version is read when it is a text that says one, and the shell holds it
+        expect(read).toStrictEqual(['1.0.0-beta.5', undefined, undefined]);
+        expect(shell.version).toBe('1.0.0-beta.5');
+    });
+
     test('what the window keeps is kept apart for each HOME, so a run under another HOME starts as at first', () => {
         // Given - one store of the webview, shared by every run of the same user, and a work that runs nothing
         const texts = new Map<string, string>();

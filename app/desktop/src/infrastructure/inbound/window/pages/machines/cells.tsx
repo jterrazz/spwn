@@ -6,7 +6,7 @@ import { CPU_HIGH, pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
-const DASH = <span className="none">—</span>;
+const DASH = <span className="none nil">—</span>;
 
 const width = (share: number): string => `${String(Math.min(1, share) * 100)}%`;
 
@@ -15,7 +15,7 @@ export function StateCell({ row }: { readonly row: Row }): ReactElement {
     const word = row.state.key === 'away' ? 'Unreachable' : row.state.label;
     if (row.spawned) {
         return (
-            <span className="st" title={word}>
+            <span aria-label={word} className="st" role="img" title={word}>
                 <i aria-hidden="true" className="dot ripple" data-tone="ok" />
                 <span className="vh-only">{word}</span>
             </span>

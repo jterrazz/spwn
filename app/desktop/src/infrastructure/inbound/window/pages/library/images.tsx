@@ -31,6 +31,13 @@ export function stateOf(image: Image): readonly [Tone, string] {
     }
 }
 
+// value: an image's system, or that it is known once the image is built when the source does not say it yet.
+export function systemOf(image: Image): { readonly known: boolean; readonly said: string } {
+    return image.system === ''
+        ? { known: false, said: 'Known once built' }
+        : { known: true, said: image.system };
+}
+
 function ImageRow({
     image,
     update,
@@ -41,17 +48,20 @@ function ImageRow({
     const [tone, word] = stateOf(image);
     const size = servedOf(image.size);
     const used = servedOf(image.usedBy);
+    const system = systemOf(image);
     return (
         <tr>
             <td className="mono">{image.name}</td>
-            <td>{image.system}</td>
+            <td>{system.known ? system.said : <span className="t3">{system.said}</span>}</td>
             <td>
                 <span className="st">
                     <Dot tone={tone} />
                     {word}
                 </span>
             </td>
-            <td className="num">{size === undefined ? '—' : gb(size)}</td>
+            <td className="num">
+                {size === undefined ? <span className="nil t3">—</span> : gb(size)}
+            </td>
             <td>{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
             <td className="n1">
                 {image.state === 'older' ? (
