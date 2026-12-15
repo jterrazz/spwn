@@ -70,7 +70,9 @@ function leavesHttps(run: string): boolean {
 // value: the scripts of makers that edit the shell's startup files unless told not to, by the address they are served
 // at, each with the switch that tells it not to: uv's, its maker's documented environment variable; rustup's, its
 // argument; Bun's, which edits the file of the shell `SHELL` names and only prints the line for `sh` (each read
-// 2026-12-14).
+// 2026-12-14). Claude Code's, `https://claude.ai/install.sh`, is none of them: run once by a user whose shell is bash
+// on Ubuntu 24.04, it left `~/.bashrc`, `~/.profile`, `~/.bash_profile`, `~/.zshrc`, `~/.zprofile` and `~/.zshenv`
+// as they were and only printed the line to add (2026-12-15).
 const startupEditors: ReadonlyMap<string, string> = new Map([
     ['https://astral.sh/uv/install.sh', 'UV_NO_MODIFY_PATH=1'],
     ['https://bun.sh/install', 'SHELL=/bin/sh'],
