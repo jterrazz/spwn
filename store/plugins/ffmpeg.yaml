@@ -7,3 +7,10 @@ app:
     install:
         apt: ffmpeg
         brew: ffmpeg
+checks:
+    - name: ffmpeg
+      summary: 'Whether FFmpeg answers with its version.'
+      read: [ffmpeg, -version]
+      values:
+          ok: 'ffmpeg version'
+      fix: 'Apply the Machinefile again: it installs FFmpeg, which brings FFprobe.'

@@ -7,12 +7,14 @@ const fleet = join(import.meta.dir, '__fixtures__/v7/studio-fleet');
 const library = join(import.meta.dir, 'target/library');
 
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:
-// a setting the core does not apply yet, a check, an app of the App Store, or an app no package manager carries and
-// whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
+// a setting the core does not apply yet, a check no read can take yet, an app of the App Store, or an app no package
+// manager carries and whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
 const owed: ReadonlyMap<string, string> = new Map([
-    ['clock-synced', 'L5: a check'],
     ['compressor', 'L6: an app of the App Store'],
-    ['disk-encrypted', 'L5: a check'],
+    [
+        'disk-encrypted',
+        'no way yet: a check read on the host, and a check is read on its machine alone',
+    ],
     ['dock', 'L4b: a setting'],
     ['encrypted-dns', 'L4b: a setting'],
     ['final-cut-pro', 'L6: an app of the App Store'],

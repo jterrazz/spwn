@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'A check that the clock follows network time, since a ticket, a bank feed or a signature is dated by it.'
+checks:
+    - name: clock-synced
+      summary: 'Whether systemd says the clock is synchronised with network time; a Mac has no `timedatectl`, so there it cannot be read.'
+      read: [timedatectl, show, --property=NTPSynchronized, --value]
+      values:
+          'on': 'yes'
+          'off': 'no'
+      fix: 'Turn network time on: `timedatectl set-ntp true`.'

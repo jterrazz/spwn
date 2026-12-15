@@ -8,3 +8,10 @@ app:
             - fonts-dejavu-core
             - fonts-noto-core
             - fonts-noto-color-emoji
+checks:
+    - name: fonts
+      summary: 'Whether fontconfig lists a font, without which Chrome draws no text at all; a Mac has no `fc-list`, so there it cannot be read.'
+      read: [fc-list, --format=present]
+      values:
+          present: present
+      fix: 'Apply the Machinefile again: it installs the font packages.'

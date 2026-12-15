@@ -13,7 +13,9 @@ Every file names the others by their Library name, `'@spwn/<name>'`, as a file o
 
 ## Plugins
 
-A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects. The two left here, `clock-synced` and `disk-encrypted`, are checks alone; `disk-used` is the store's since lot L5, which reads it by its name, so the pack `agent-base` that names it is the store's too. The checks the tools gave as drafts (`ffmpeg`, `fonts`, `duckdb-answers`, `jupyter-kernel`, `hyperframes-doctor`, `hyperframes-renders`, `hyperframes-telemetry`) were not carried to the store, which holds no check of that shape; they are L5's to write in its own, from this folder's history.
+A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects. The store holds what its `checks:` can say: `disk-used`, read by its name since lot L5, so the pack `agent-base` that names it is the store's too; `clock-synced`, `ffmpeg` and `fonts`, each one program of the system and the text it prints. The one left here, `disk-encrypted`, reads the host's FileVault, and a check is read on its machine alone.
+
+The other checks the drafts gave do not fit, since a read is one program run as the user, never a shell, and with no `~` to expand: `duckdb-answers`, `jupyter-kernel`, `hyperframes-doctor` and `hyperframes-telemetry` read a tool mise or uv put in the home, which a read can name by no fixed path; `hyperframes-renders` needs a shell to render and measure. They stay in this folder's history until a read can take them, and the jobs that expect them are refused for it.
 
 ## Secrets
 
