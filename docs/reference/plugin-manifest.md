@@ -126,13 +126,13 @@ One file a setting puts on a machine.
 
 A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.
 
-| Key       | Holds                                      | Presence | What it is                                                                                                                                               |
-| --------- | ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | text, lowercase letters, digits and dashes | required | The name a Machinefile expects it by.                                                                                                                    |
-| `summary` | text, never empty                          | required | One sentence, which says what is read.                                                                                                                   |
-| `read`    | list of text, at least 1, never empty      | optional | The words the machine runs to read it, as the user: a program and its arguments, never a line of a shell. None for a check this build reads by its name. |
-| `values`  | map of text, never empty                   | optional | Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.                   |
-| `fix`     | text, never empty                          | required | One sentence, which says how a person brings it back.                                                                                                    |
+| Key       | Holds                                      | Presence | What it is                                                                                                                                                                                                                                              |
+| --------- | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | text, lowercase letters, digits and dashes | required | The name a Machinefile expects it by.                                                                                                                                                                                                                   |
+| `summary` | text, never empty                          | required | One sentence, which says what is read.                                                                                                                                                                                                                  |
+| `read`    | list of text, at least 1, never empty      | optional | The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name. |
+| `values`  | map of text, never empty                   | optional | Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.                                                                                                                  |
+| `fix`     | text, never empty                          | required | One sentence, which says how a person brings it back.                                                                                                                                                                                                   |
 
 ### A skill
 

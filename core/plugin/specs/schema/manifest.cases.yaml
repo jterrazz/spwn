@@ -1196,6 +1196,23 @@
       [
           '4:32: a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
       ]
+- does: 'a check whose read begins with a shell, with sudo at a path, with an interpreter at a version, and with env'
+  proves: ['checks rule.read-is-a-program']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [sh, -c, 'id'], values: {on: 'x'}, fix: 'Mend a.'}
+          - {name: b, summary: 'B.', read: [/usr/bin/sudo, -n, id], values: {on: 'x'}, fix: 'Mend b.'}
+          - {name: c, summary: 'C.', read: [python3.12, -c, 'x'], values: {on: 'x'}, fix: 'Mend c.'}
+          - {name: d, summary: 'D.', read: [env, tool], values: {on: 'x'}, fix: 'Mend d.'}
+  says:
+      [
+          "4:32: a check's `read` begins with the program it reads by, never `sh`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "5:32: a check's `read` begins with the program it reads by, never `sudo`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "6:32: a check's `read` begins with the program it reads by, never `python3.12`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "7:32: a check's `read` begins with the program it reads by, never `env`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+      ]
 - does: 'a plugin that names one check twice'
   proves: ['. rule.checks-once']
   given: |

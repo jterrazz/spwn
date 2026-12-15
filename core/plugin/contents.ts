@@ -18,9 +18,9 @@ import type { Type } from '../kernel/schema/schema.ts';
 import { distinct, filled, name, some, texts } from './words.ts';
 
 // value: a state of a machine a plugin reads and never sets: the name a Machinefile expects it by under `checks:`, the
-// words the machine runs to read it, never a line of a shell, each value it answers with the text the read prints
-// when it holds, and the sentence that says how a person brings it back. One that names no read is read by the read
-// this build holds under its name.
+// words the machine runs to read it, one program and never a shell, each value it answers with the text the read
+// prints when it holds, and the sentence that says how a person brings it back. One that names no read is read by the
+// read this build holds under its name, which no file replaces.
 export type Check = {
     readonly name: string;
     readonly summary: string;
@@ -188,6 +188,13 @@ export const setting: Type<Setting> = object(
     },
 );
 
+// invariant: the first word of a check's `read` is the tool it reads by. A shell, an interpreter, and a program whose
+// work is to run another (as root, as another account, under another environment, for each line it is fed) are each
+// refused by their name, at any path and any version, since what they run is any words at all. The list names what
+// is refused and proves nothing of the rest: whose `read` runs at all is the reader's rule, not this one's.
+const runsOthers =
+    /^(?:(?:ba|z|da|k|c|tc|fi|a)?sh|sudo|doas|su|env|exec|eval|command|nohup|nice|time|timeout|xargs|busybox|osascript|(?:python|pypy|perl|ruby|node|nodejs|bun|bunx|npx|deno|php|lua|tclsh|awk|gawk)[0-9.]*)$/u;
+
 export const check: Type<Check> = object(
     'a check',
     'A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.',
@@ -196,7 +203,7 @@ export const check: Type<Check> = object(
         summary: required(filled, 'One sentence, which says what is read.', label),
         read: optional(
             some,
-            'The words the machine runs to read it, as the user: a program and its arguments, never a line of a shell. None for a check this build reads by its name.',
+            'The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name.',
             effect,
         ),
         values: optional(
@@ -211,6 +218,13 @@ export const check: Type<Check> = object(
             ? ''
             : 'a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
     ),
+    rule('read-is-a-program', 'read', (given) => {
+        const [first = ''] = given.read ?? [];
+        const program = first.slice(first.lastIndexOf('/') + 1);
+        return runsOthers.test(program)
+            ? `a check's \`read\` begins with the program it reads by, never \`${program}\`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user`
+            : '';
+    }),
 );
 
 const cookies: Type<Cookies> = object(
