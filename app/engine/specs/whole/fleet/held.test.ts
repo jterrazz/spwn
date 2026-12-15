@@ -6,10 +6,6 @@ const store = join(import.meta.dir, '../../../../../store');
 const fleet = join(import.meta.dir, '__fixtures__/v7/studio-fleet');
 const library = join(import.meta.dir, 'target/library');
 
-// value: what owes a setting only root can write: an admin step the owner is asked for, never at night.
-const rootEffect =
-    'a root effect: an admin step through the root port (ADR-011, repo ADR-035), not built yet';
-
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:
 // a setting the core does not apply yet, a check no read can take yet, an app of the App Store, or an app no package
 // manager carries and whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
@@ -19,16 +15,19 @@ const owed: ReadonlyMap<string, string> = new Map([
         'disk-encrypted',
         'no way yet: a check read on the host, and a check is read on its machine alone',
     ],
-    ['encrypted-dns', rootEffect],
+    [
+        'encrypted-dns',
+        'no way yet: a configuration profile, which macOS installs only by the owner in System Settings, never by a root step or a default',
+    ],
     ['final-cut-pro', 'L6: an app of the App Store'],
-    ['firewall', rootEffect],
     ['logic-pro', 'L6: an app of the App Store'],
-    ['never-sleeps', rootEffect],
     ['pipifier', 'L6: an app of the App Store'],
     ['raindrop', 'L6: an app of the App Store'],
-    ['restart-after-power-cut', rootEffect],
     ['rex', 'no way: no package manager carries it, and its maker publishes no script'],
-    ['spotlight-exclude', rootEffect],
+    [
+        'spotlight-exclude',
+        "no way yet: Spotlight's own file, which macOS opens only to a program granted Full Disk Access, not to a root step alone",
+    ],
     ['tailscale-cli', 'no way: a launcher of the App Store app, a file of macOS alone'],
     ['tart', 'no way: Homebrew carries it in its makers’ tap alone, and they publish no script'],
     ['tart-launcher', 'no way: the launcher of tart'],
