@@ -17,11 +17,17 @@ function sha(text: string): string {
     return createHash('sha256').update(text).digest('hex');
 }
 
+// value: the keys plugins earlier in the plan write, by the path their mark names them by, each to the plugin that
+// writes it.
+type Claimed = Map<string, string>;
+
 // value: what one read of the defaults answered: whether the machine has `defaults` at all, and each key asked, by its
-// domain then its key, with the kind it holds and the text `defaults read` printed of it.
+// domain then its key, with the kind it holds and the text `defaults read` printed of it; and, as the plan is made
+// plugin by plugin from that one read, the keys the plugins before write (`claimed`).
 export type Defaults = {
     readonly absent: boolean;
     readonly at: ReadonlyMap<string, { readonly held: Held; readonly text: string }>;
+    readonly claimed: Claimed;
 };
 
 const helds: readonly Held[] = ['bool', 'float', 'int', 'none', 'other', 'string'];
@@ -49,7 +55,7 @@ export async function defaultsOf(
     keys: readonly string[],
 ): Promise<Defaults> {
     if (keys.length === 0) {
-        return { absent: false, at: new Map() };
+        return { absent: false, at: new Map(), claimed: new Map() };
     }
     const words = keys.flatMap((key) => {
         const cut = key.indexOf('/');
@@ -74,7 +80,7 @@ export async function defaultsOf(
         const held = helds.find((one) => one === said) ?? 'other';
         at.set(key, { held, text: line === -1 ? '' : part.slice(line + 1) });
     }
-    return { absent, at };
+    return { absent, at, claimed: new Map() };
 }
 
 // invariant: a value read back is the plugin's when it is of its kind and says its value as `defaults read` prints
@@ -102,6 +108,11 @@ function restarted(named: Restart): Given {
     return { daytime: `it restarts ${named}`, step: restarts(named) };
 }
 
+// value: whose a key is: its mark's plugin, else the one before in the plan that writes it, else the one asking.
+function holderOf(rel: string, mark: Mark | undefined, seen: Defaults, plugin: string): string {
+    return mark?.plugin ?? seen.claimed.get(rel) ?? plugin;
+}
+
 // value: the steps of one default of a plugin, read against what the key holds and the mark Spwn keeps for it.
 function oneDefault(
     owner: Owner,
@@ -114,6 +125,7 @@ function oneDefault(
     const read = seen.at.get(rel) ?? { held: 'none', text: '' };
     const mark = found.find((one) => one.kind === 'default' && one.rel === rel);
     const named = `the default ${given.domain} ${given.key}`;
+    const holder = holderOf(rel, mark, seen, plugin);
     if (read.held === 'other') {
         return [
             plain(
@@ -124,16 +136,17 @@ function oneDefault(
             ),
         ];
     }
-    if (mark !== undefined && mark.plugin !== plugin) {
+    if (holder !== plugin) {
         return [
             plain(
                 says(
                     plugin,
-                    `${named} is written by ${mark.plugin}: one key has one value, and it is left`,
+                    `${named} is written by ${holder}: one key has one value, and it is left`,
                 ),
             ),
         ];
     }
+    seen.claimed.set(rel, plugin);
     const current = read.held === 'none' ? '' : sha(read.text);
     if (mark !== undefined && current !== mark.holds) {
         return [
@@ -163,7 +176,8 @@ function oneDefault(
 // A key is written where it holds nothing of the four kinds' that is not the plugin's value; one that holds an array, a
 // dictionary, a date or bytes is the owner's, and left. Its mark keeps the value it held before. A key Spwn wrote is
 // written again only when the plugin's value or its sum changed, and only while it still holds what Spwn wrote: one he
-// set since is his, and left. A key another plugin wrote is that plugin's. A default Spwn wrote that the plugin no
+// set since is his, and left. A key another plugin's mark names is that plugin's, and so is a key a plugin earlier in
+// the plan writes (`claimed`): the later plugin is told, and writes nothing. A default Spwn wrote that the plugin no
 // longer gives is given back the value it held before. Each restart a write asks follows it, a step of the plan shown
 // and run by day alone; a machine with no `defaults` is no Mac, and the plan says so.
 export function defaultSteps(

@@ -21,8 +21,10 @@ import {
 import { filePaths, marksOf } from '../../../internal/application/filing.ts';
 import { acted } from '../../../internal/application/giving.ts';
 import { consented } from '../../../internal/application/judged.ts';
+import { markAt } from '../../../internal/application/marking.ts';
 import type { Given } from '../../../internal/domain/agented.ts';
 import { isSaid } from '../../../internal/domain/agented.ts';
+import { unwritesDefault } from '../../../internal/domain/defaulted.ts';
 import { marks } from '../../../internal/domain/filed.ts';
 import { shell } from '../__setup__/shell.ts';
 import { home, owner, plugin, roots } from './__setup__/home.ts';
@@ -112,9 +114,33 @@ async function applied(
     };
 }
 
-async function removed(at: string): Promise<readonly number[]> {
+async function removed(at: string, name = plugin): Promise<readonly number[]> {
     const read = await homeOf(background(), shell(at, pathOf(at)), [`${marks}/*`]);
-    return defaultTakings(plugin, marksOf(read)).map((step) => run(at, step.run()));
+    return defaultTakings(name, marksOf(read)).map((step) => run(at, step.run()));
+}
+
+// value: one plan of several plugins, as the engine makes it: the home and the defaults read once, then each
+// plugin's steps in turn, the keys an earlier one writes handed to the next by that one read (`claimed`).
+async function plannedTogether(
+    at: string,
+    given: readonly (readonly [typeof owner, Pick<Manifest, 'contents' | 'defaults' | 'files'>])[],
+): Promise<readonly Given[]> {
+    const machine = shell(at, pathOf(at));
+    const manifests = given.map(([as, manifest]) => ({ manifest, name: as.plugin }));
+    const read = await homeOf(background(), machine, filePaths(manifests));
+    const found = marksOf(read);
+    const seen = await defaultsOf(background(), machine, defaultKeys(manifests, found));
+    return given.flatMap(([as, manifest]) => defaultSteps(as, manifest, seen, found));
+}
+
+function markNames(at: string): readonly string[] {
+    return existsSync(join(at, marks)) ? readdirSync(join(at, marks)) : [];
+}
+
+const other = { plugin: '@fleet/other-prefs', sum: `sha256:${'b'.repeat(64)}` };
+
+function keyOf(value: string): Default {
+    return { domain: 'com.example', key: 'k', type: 'string', value };
 }
 
 const autohide: Default = {
@@ -233,6 +259,68 @@ describe('defaults', () => {
             stopped,
             held(at, 'com.apple.dock', 'tilesize'),
         ]).toStrictEqual([[0], 'bool 0', 1, 'int 20']);
+    });
+
+    // invariant: a key another plugin's mark names is that plugin's (ADR-037 §3): the later plugin is told and writes
+    // nothing, its taking back leaves the key and the mark, even a step handed that mark; and in one plan the first
+    // plugin that gives the key holds it.
+    test("a key another plugin wrote is that plugin's: the later one is told, its taking back leaves it, and in one plan the first holds it", async () => {
+        // Given - a Mac where the plugin wrote com.example k
+        const at = mac();
+        const first = await applied(at, manifestOf([keyOf('a')]));
+        const written = markNames(at);
+
+        // When - another plugin gives the same key, is taken back, and a step takes back the mark in its name
+        const later = await applied(at, manifestOf([keyOf('b')]), other);
+        const taken = await removed(at, other.plugin);
+        const handed = run(
+            at,
+            unwritesDefault(other.plugin, {
+                domain: 'com.example',
+                key: 'k',
+                mark: markAt('default', '', 'com.example/k'),
+            }).run(),
+        );
+
+        // Then - the key and its mark stay the plugin's, and the other is told why
+        expect([first, later]).toStrictEqual([
+            { exits: [0], said: [] },
+            {
+                exits: [],
+                said: [
+                    `${other.plugin}: the default com.example k is written by ${plugin}: one key has one value, and it is left`,
+                ],
+            },
+        ]);
+        expect([taken, handed, held(at, 'com.example', 'k'), markNames(at)]).toStrictEqual([
+            [],
+            0,
+            'string a',
+            written,
+        ]);
+
+        // When - on a fresh Mac, two plugins that no mark names give the key in one plan
+        const fresh = mac();
+        const together = await plannedTogether(fresh, [
+            [owner, manifestOf([keyOf('a')])],
+            [other, manifestOf([keyOf('b')])],
+        ]);
+        const exits = together
+            .filter((one) => !isSaid(one.step))
+            .map((one) => run(fresh, one.step.run()));
+
+        // Then - the first writes it, the second is told, and the apply runs through
+        expect([
+            exits,
+            together.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
+            held(fresh, 'com.example', 'k'),
+        ]).toStrictEqual([
+            [0],
+            [
+                `${other.plugin}: the default com.example k is written by ${plugin}: one key has one value, and it is left`,
+            ],
+            'string a',
+        ]);
     });
 
     // invariant: a machine with no `defaults` is no Mac: the plan says so and writes nothing.

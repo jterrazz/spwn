@@ -29,7 +29,7 @@ export function defaultedRun(next: (text: string) => string): (text: string) => 
         const steps = defaultSteps(
             { plugin: '@case/defaults', sum: `sha256:${'0'.repeat(64)}` },
             read,
-            { absent: false, at: new Map() },
+            { absent: false, at: new Map(), claimed: new Map() },
             [],
         )
             .map((one) => one.step)
