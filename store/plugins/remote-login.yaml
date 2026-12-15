@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check of whether the Mac answers ssh.'
+checks:
+    - name: remote-login
+      summary: 'Whether Remote Login, the ssh server of macOS, is on.'
+      fix: 'Turn Remote Login on or off in System Settings, General, Sharing.'

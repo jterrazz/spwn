@@ -92,6 +92,24 @@ export const installDocument = new Document({
     root: install,
 });
 
+// value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
+// file the machine follows names it; the manager Spwn's record holds it by, the name it holds it by and the version
+// read after its install, none for an app Spwn did not install; whether it is seen on the machine with no record; the
+// manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
+// for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
+// or not, the one it picks (`moves`); whether its plugin changed since its install; and whether its install
+// is still begun.
+export type Standing = {
+    readonly plugin: string;
+    readonly named: boolean;
+    readonly kept?: { readonly manager: string; readonly pkg: string; readonly version?: string };
+    readonly seen?: boolean;
+    readonly picks?: { readonly manager: string; readonly pkg: string };
+    readonly moves?: string;
+    readonly rewritten?: boolean;
+    readonly begun?: boolean;
+};
+
 // value: one plugin as a machine carries it: its name, the way it was installed by, what its install added, and,
 // while its record is still begun, that it is: an install that did not reach its end, which the next one runs again.
 export type Carried = {
@@ -183,3 +201,55 @@ export const planned = wire.document('PluginsPlanned', {
 
 // value: the plugins a document of the key `plugins` lists, by their Library names.
 export const listed = texts;
+
+// value: one plugin of the Library a machine already holds, as an import read it: the manager that holds it, the
+// packages its app names for that manager, and whether a plan brings it by itself, so the draft leaves it out.
+export type Known = {
+    readonly plugin: string;
+    readonly manager: string;
+    readonly packages: readonly string[];
+    readonly brought: boolean;
+};
+
+const known = wire.document('PluginKnown', {
+    plugin: wire.text(),
+    manager: wire.text(),
+    packages: texts,
+    brought: wire.bool(),
+});
+
+// value: one package a manager of the machine holds that no plugin of the Library names: to sort.
+export type Unsorted = {
+    readonly manager: string;
+    readonly package: string;
+    readonly version?: string;
+};
+
+const unsorted = wire.document('PluginUnsorted', {
+    manager: wire.text(),
+    package: wire.text(),
+    version: wire.sometimes(wire.text()),
+});
+
+// value: what an import read and wrote: the machine it read, the managers that answered what they hold and those the
+// machine lacks, the plugins of the Library it holds, the packages to sort, the folder it wrote in, from `~/`, and the
+// two files it wrote there, the only ones.
+export type Imported = {
+    readonly machine: string;
+    readonly managers: readonly string[];
+    readonly absent: readonly string[];
+    readonly plugins: readonly Known[];
+    readonly unsorted: readonly Unsorted[];
+    readonly folder: string;
+    readonly files: readonly string[];
+};
+
+export const imported = wire.document('PluginsImported', {
+    machine: wire.text(),
+    managers: texts,
+    absent: texts,
+    plugins: wire.list(known),
+    unsorted: wire.list(unsorted),
+    folder: wire.text(),
+    files: texts,
+});

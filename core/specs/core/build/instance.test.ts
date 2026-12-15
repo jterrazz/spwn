@@ -96,7 +96,7 @@ describe('instance', () => {
         ]);
         expect(tart(on, 'web').at(-1)).toBe('set web --cpu 4 --memory 16384 --disk-size 40');
         expect(followed).toBe(
-            '{"machine":"dev","files":[{"file":"machines/dev.yaml","source":"project","matches":true}]}',
+            '{"machine":"dev","files":[{"file":"machines/dev.yaml","source":"project","matches":true,"rows":[],"verdict":{"differ":0,"says":"In order","unread":0}}]}',
         );
     });
 

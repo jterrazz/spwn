@@ -1,7 +1,8 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
-import { carries, changed, planned, shown } from './documents.ts';
-import type { Carries, Changed, Planned, Shown } from './documents.ts';
+import { carries, changed, imported, planned, shown } from './documents.ts';
+import type { Carries, Changed, Imported, Planned, Shown } from './documents.ts';
 import {
+    importInput,
     installInput,
     listInput,
     moveInput,
@@ -12,8 +13,13 @@ import {
 import {
     climbsOnHost,
     cycle,
+    draftOutside,
+    draftThere,
+    draftUnwritten,
+    dumpUnread,
     escalates,
     heldForbidden,
+    libraryUnread,
     managerForbidden,
     noManager,
     noMethod,
@@ -194,4 +200,18 @@ export const move: Acts<typeof moveInput, Changed> = {
     name: 'plugins.move',
     summary:
         'Switch an installed plugin to another of its install methods, installing the new copy before removing the old.',
+};
+
+// invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as
+// the user, by words that write nothing, installs nothing and removes nothing; what it writes is two files in the
+// folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
+export const importOf: Acts<typeof importInput, Imported> = {
+    answers: imported,
+    errors: [draftOutside, draftThere, draftUnwritten, dumpUnread, libraryUnread, noSystem, silent],
+    example: 'plugins import ~/spwn-import',
+    inputs: importInput,
+    mark: 'acts',
+    name: 'plugins.import',
+    summary:
+        'Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.',
 };

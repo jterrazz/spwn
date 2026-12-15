@@ -86,6 +86,7 @@
       - 'app absent'
       - 'settings absent'
       - 'skills absent'
+      - 'checks absent'
       - 'internal default'
       - 'requires absent'
       - 'permissions absent'
@@ -137,7 +138,7 @@
       summary: 'The clock.'
   says:
       [
-          '1:1: it holds nothing: a plugin is an app, settings, files, skills, MCP servers, a service, or a mix of them',
+          '1:1: it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them',
       ]
 - does: 'a service shown as no command'
   proves: ['. rule.service-provides']
@@ -1099,6 +1100,174 @@
           - {name: a, summary: 'A.'}
           - {name: a, summary: 'A again.'}
   says: ['3:1: it names the skill a twice: a plugin gives a skill once']
+- does: 'checks alone: one check, read by one word, whose one value is read by the text it prints'
+  proves:
+      - 'checks accepted'
+      - 'checks one'
+      - 'checks.name accepted'
+      - 'checks.summary accepted'
+      - 'checks.read accepted'
+      - 'checks.read one'
+      - 'checks.values accepted'
+      - 'checks.values one'
+      - 'checks.fix accepted'
+  given: |
+      kind: plugin
+      summary: 'A check of a lamp.'
+      checks:
+          - name: lamp
+            summary: 'Whether the lamp is lit.'
+            read: [lamp]
+            values:
+                'on': 'lit'
+            fix: 'Light the lamp.'
+- does: 'a check that names no read and no value, which this build reads by its name'
+  proves: ['checks.read absent', 'checks.values absent']
+  given: |
+      kind: plugin
+      summary: 'A check of the screen.'
+      checks:
+          - name: screen-lock
+            summary: 'How long after the screen turns off the password is asked.'
+            fix: 'Set the delay in System Settings, Lock Screen.'
+- does: 'a check whose read, run on a fake Mac that prints what FileVault prints, answers each of its values by the text it names'
+  proves:
+      - 'checks effect'
+      - 'checks.read effect'
+      - 'checks.values effect'
+  given: |
+      kind: plugin
+      summary: 'A check that the disk is encrypted.'
+      checks:
+          - name: filevault
+            summary: 'Whether FileVault encrypts the disk.'
+            read: [fdesetup, status]
+            values:
+                'on': 'FileVault is On'
+                'off': 'FileVault is Off'
+            fix: 'Turn FileVault on.'
+- does: 'an app with an empty list of checks'
+  proves: ['checks empty']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              brew: tool
+      checks: []
+- does: 'a check that names a read and an empty map of values'
+  proves: ['checks.values empty']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [tool], values: {}, fix: 'Mend a.'}
+- does: 'checks written as a text'
+  proves: ['checks wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks: filevault
+  says: ['3:9: `checks` is text, where a list is expected']
+- does: 'a check with a key it does not have, and one with no name, no summary and no fix'
+  proves:
+      - 'checks unknown-key'
+      - 'checks.name missing'
+      - 'checks.summary missing'
+      - 'checks.fix missing'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', fix: 'Mend a.', run: 'echo on'}
+          - {read: [tool], values: {'on': 'On'}}
+  says:
+      [
+          '4:48: `checks[0].run` is no key of a check',
+          '5:7: `checks[1]` has no `name`',
+          '5:7: `checks[1]` has no `summary`',
+          '5:7: `checks[1]` has no `fix`',
+      ]
+- does: 'a check that names its read and no value'
+  proves: ['checks rule.read-with-values']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [tool], fix: 'Mend a.'}
+  says:
+      [
+          '4:32: a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
+      ]
+- does: 'a check whose read begins with a shell, with sudo at a path, with an interpreter at a version, and with env'
+  proves: ['checks rule.read-is-a-program']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [sh, -c, 'id'], values: {on: 'x'}, fix: 'Mend a.'}
+          - {name: b, summary: 'B.', read: [/usr/bin/sudo, -n, id], values: {on: 'x'}, fix: 'Mend b.'}
+          - {name: c, summary: 'C.', read: [python3.12, -c, 'x'], values: {on: 'x'}, fix: 'Mend c.'}
+          - {name: d, summary: 'D.', read: [env, tool], values: {on: 'x'}, fix: 'Mend d.'}
+  says:
+      [
+          "4:32: a check's `read` begins with the program it reads by, never `sh`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "5:32: a check's `read` begins with the program it reads by, never `sudo`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "6:32: a check's `read` begins with the program it reads by, never `python3.12`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "7:32: a check's `read` begins with the program it reads by, never `env`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+      ]
+- does: 'a plugin that names one check twice'
+  proves: ['. rule.checks-once']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', fix: 'Mend a.'}
+          - {name: a, summary: 'A again.', fix: 'Mend a again.'}
+  says: ['3:1: it names the check a twice: a plugin gives a check once']
+- does: 'a check whose name, summary, read, values and fix are each of the wrong type'
+  proves:
+      - 'checks.name wrong-type'
+      - 'checks.summary wrong-type'
+      - 'checks.read wrong-type'
+      - 'checks.values wrong-type'
+      - 'checks.fix wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: [a], summary: [a], read: tool, values: [a], fix: [a]}
+  says:
+      [
+          '4:14: `checks[0].name` is a list, where text is expected',
+          '4:28: `checks[0].summary` is a list, where text is expected',
+          '4:39: `checks[0].read` is text, where a list is expected',
+          '4:53: `checks[0].values` is a list, where a map of keys is expected',
+          '4:63: `checks[0].fix` is a list, where text is expected',
+      ]
+- does: 'a check whose name is not written in lowercase, whose summary and fix are empty, whose read is empty or holds an empty word, and a value read by no text'
+  proves:
+      - 'checks.name does-not-fit'
+      - 'checks.summary empty-text'
+      - 'checks.fix empty-text'
+      - 'checks.read too-few'
+      - 'checks.read empty-text'
+      - 'checks.values empty-text'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: File Vault, summary: '', read: [], values: {'on': ''}, fix: ''}
+          - {name: b, summary: 'B.', read: [''], values: {'on': 'On'}, fix: 'Mend b.'}
+  says:
+      [
+          '4:14: `checks[0].name` is not lowercase letters, digits and dashes',
+          '4:35: `checks[0].summary` is empty',
+          '4:45: `checks[0].read` holds 0, and it holds at least 1',
+          '4:64: `checks[0].values[0]` is empty',
+          '4:74: `checks[0].fix` is empty',
+          '5:39: `checks[1].read[0]` is empty',
+      ]
 - does: 'a file loaded from a file of the owner, one merged into a JSON file of his, and a whole one with its mode'
   proves:
       - 'files.include-in accepted'

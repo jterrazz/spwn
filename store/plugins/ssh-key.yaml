@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that the machine holds an ssh key of its own, which signs its commits and reaches its hosts.'
+checks:
+    - name: ssh-key
+      summary: 'Whether `~/.ssh/id_ed25519` is there: `present` or `absent`. No byte of the key is read.'
+      fix: 'Make one with `ssh-keygen -t ed25519`, then add its public half where the machine signs in.'
