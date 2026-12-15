@@ -18,9 +18,11 @@ import {
     manifestOf,
     modeOf,
     owner,
+    planned,
     plugin,
     removed,
     roots,
+    run,
 } from './__setup__/home.ts';
 
 describe('whole', () => {
@@ -98,6 +100,33 @@ describe('whole', () => {
             [],
             [],
         ]);
+    });
+
+    // invariant: the step itself checks, when it runs, that the file it writes over is still the one Spwn placed, and
+    // that nothing appeared where the plan saw nothing.
+    test('a whole file that changed since the plan was read is not written over', async () => {
+        // Given - a file Spwn placed and a plan that replaces it, then his edit; and a plan over nothing, then a file
+        const [edited, appeared] = [home(), home()];
+        const files = [{ from: 'f', to: '~/.config/f' }];
+        await applied(edited, manifestOf(files, ['one\n']));
+        const replacing = await planned(edited, manifestOf(files, ['two\n']));
+        writeFileSync(join(edited, '.config/f'), 'his\n');
+        const placing = await planned(appeared, manifestOf(files, ['one\n']));
+        mkdirSync(join(appeared, '.config'));
+        writeFileSync(join(appeared, '.config/f'), 'his\n');
+
+        // When - both steps run
+        const exits = [
+            run(edited, replacing[0]?.step.run() ?? []),
+            run(appeared, placing[0]?.step.run() ?? []),
+        ];
+
+        // Then - both are refused, and both files are his
+        expect([
+            exits.map((exit) => exit !== 0),
+            readFileSync(join(edited, '.config/f'), 'utf8'),
+            readFileSync(join(appeared, '.config/f'), 'utf8'),
+        ]).toStrictEqual([[true, true], 'his\n', 'his\n']);
     });
 
     // invariant: a mark is believed only under the name its own words give, for the plugin asked: a file put among the
