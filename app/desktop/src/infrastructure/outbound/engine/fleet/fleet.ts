@@ -204,7 +204,11 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         rules: answered(link, UNSERVED),
-        run: async (call, answer) => await run(link, mine, call, answer),
+        run: async (call, answer) => {
+            const ran = await run(link, mine, call, answer);
+            link.acts?.answered();
+            return ran;
+        },
         source: 'engine',
         usual: () => UNSERVED,
     };

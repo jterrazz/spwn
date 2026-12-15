@@ -11,6 +11,22 @@ function holds(name: string, output: string): string {
     return packages.every((one) => one === name) ? (fields(output, 'Version')[0] ?? '') : '';
 }
 
+// value: the version apt holds each of several names at, read from one `apt-cache show` of them all: a stanza a line
+// apart each, its first `Package` and `Version`; a name is answered by the first stanza named that very name, and one
+// no stanza names is left out.
+function newest(names: readonly string[], output: string): ReadonlyMap<string, string> {
+    const asked = new Set(names);
+    const found = new Map<string, string>();
+    for (const stanza of output.split(/\n\s*\n/u)) {
+        const [pkg = ''] = fields(stanza, 'Package');
+        const [at = ''] = fields(stanza, 'Version');
+        if (asked.has(pkg) && !found.has(pkg) && at !== '') {
+            found.set(pkg, at);
+        }
+    }
+    return found;
+}
+
 // value: apt, the home manager of a Debian guest: always on it, its installs run as root at the very version the
 // plan named (`<name>=<version>`), and a removal takes the names given alone, never what they pulled in.
 export const apt: Provider = {
@@ -32,6 +48,10 @@ export const apt: Provider = {
             ...written,
         ),
     key: 'apt',
+    newest: {
+        asks: (names, options) => ['apt-cache', ...options, 'show', '--no-all-versions', ...names],
+        holds: newest,
+    },
     one: 'package',
     rank: 10,
     records: true,

@@ -108,7 +108,7 @@ describe('nextEngine', () => {
     test('the engine is handed first the mark of the build of the desktop, and an engine of another build is not read', () => {
         // Given - three engines that run: one of another build, one that refuses, one that answers no verdict it knows
         const twoBuilds =
-            'The engine and this app are of two builds. Nothing is read until they match.';
+            'The engine and this app are of two builds. Nothing is read until they match: quit Spwn and open it again.';
         const verdicts = [
             { answer: { compatible: false, says: twoBuilds } },
             { failure: { code: 'call.bad-input', repair: '', type: 'refused', when: 'no input' } },

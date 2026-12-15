@@ -41,6 +41,50 @@ function caskClimbs(output: string): boolean {
     });
 }
 
+// value: what one `brew info` of several names answers of one kind, by the full name or token of each it lists and
+// the version that kind says, as `holds` reads one: a name it lists otherwise, an alias or an old name, is left out.
+function listedOf(
+    output: string,
+    of: { readonly list: string; readonly name: string; readonly version: (one: object) => string },
+): ReadonlyMap<string, string> {
+    const listed: unknown = Reflect.get(printed(output) ?? {}, of.list);
+    const found = new Map<string, string>();
+    for (const each of Array.isArray(listed) ? listed : []) {
+        const one = held(each);
+        const name = text(one, of.name);
+        if (one !== undefined && name !== '' && !found.has(name)) {
+            found.set(name, of.version(one));
+        }
+    }
+    return found;
+}
+
+// value: the versions Homebrew holds several casks or formulae at, read from one `brew info` of them all.
+function newestOf(
+    kind: 'cask' | 'formula',
+): (names: readonly string[], output: string) => ReadonlyMap<string, string> {
+    return (names, output) => {
+        const listed =
+            kind === 'cask'
+                ? listedOf(output, {
+                      list: 'casks',
+                      name: 'full_token',
+                      version: (one) => text(one, 'version'),
+                  })
+                : listedOf(output, {
+                      list: 'formulae',
+                      name: 'full_name',
+                      version: (one) => text(held(Reflect.get(one, 'versions')), 'stable'),
+                  });
+        return new Map(
+            names.flatMap((name) => {
+                const at = listed.get(name);
+                return at === undefined || at === '' ? [] : [[name, at] as const];
+            }),
+        );
+    };
+}
+
 // value: the stable version Homebrew holds a formula at, when it answers exactly one formula whose full name is that
 // very name: an alias answers the formula it stands for, an old name the new one, and one of another tap the full name
 // `owner/tap/formula`.
@@ -95,6 +139,10 @@ function homebrew(kind: Kind): Provider {
             holds: bundled(key),
         },
         exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], climbs, holds },
+        newest: {
+            asks: (names) => ['brew', 'info', `--${one}`, '--json=v2', ...names],
+            holds: newestOf(one === 'cask' ? 'cask' : 'formula'),
+        },
         home: 'macos',
         install: ({ pkg, plugin, version }: Exact) =>
             brewing(

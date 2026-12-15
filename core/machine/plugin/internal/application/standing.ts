@@ -6,7 +6,7 @@ import type { Method } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
-import { exactly } from './exact.ts';
+import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { created, heldOf, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
@@ -19,41 +19,48 @@ function keptOf(at: Install): NonNullable<Standing['kept']> {
     return { manager: at.way, pkg, ...(version === undefined ? {} : { version }) };
 }
 
-// invariant: the newest version of a recorded app is what its manager answers now, asked as the user exactly as a
-// plan asks it (`exactly`), apt from the machine's own lists, never a refresh: only a manager that can say a newer
-// version exists (`can.behind`) is asked, only for the name the record holds a version of, and an answer that cannot
-// be read, or a manager that cannot be asked, says nothing, never a version.
+// value: the newest version each recorded app's manager names, by the plugin that recorded it.
+type Latest = ReadonlyMap<string, string>;
+
+// invariant: the newest version of a recorded app is what its manager answers now, asked as the user from the
+// machine's own lists, never a refresh, in one read per manager for every app it holds (`newest`, RECONCILED 3.4): only
+// a manager that can say a newer version exists (`can.behind`) is asked, only for a record that holds a version of its
+// name and is not begun, and an answer that cannot be read, or a manager that cannot be asked, says nothing, never a
+// version.
 async function latestOf(
     context: Context,
     machine: Machine,
-    at: Install,
-): Promise<string | undefined> {
-    const { pkg, version } = keptOf(at);
-    if (version === undefined || at.begun === true || providerOf(at.way)?.can.behind !== true) {
-        return undefined;
-    }
-    try {
-        const answered = await exactly(
+    records: readonly Install[],
+): Promise<Latest> {
+    const asked = records.filter(
+        (at) =>
+            keptOf(at).version !== undefined &&
+            at.begun !== true &&
+            providerOf(at.way)?.can.behind === true,
+    );
+    const latest = new Map<string, string>();
+    for (const manager of new Set(asked.map((at) => at.way))) {
+        const mine = asked.filter((at) => at.way === manager);
+        const answered = await newest(
             context,
             machine,
-            { lists: own, plugin: at.plugin, way: at.way },
-            [pkg],
+            { lists: own, plugin: mine[0]?.plugin ?? '', way: manager },
+            mine.map((at) => keptOf(at).pkg),
         );
-        return answered.get(pkg);
-    } catch {
-        return undefined;
+        for (const at of mine) {
+            const now = answered.get(keptOf(at).pkg);
+            if (now !== undefined) {
+                latest.set(at.plugin, now);
+            }
+        }
     }
+    return latest;
 }
 
 // value: an app a record of the machine holds, read against the plugin the file names now, with the newest version its
 // manager names when it is another than the one held (`latest`).
-async function held(
-    context: Context,
-    machine: Machine,
-    one: Chosen,
-    at: Install,
-): Promise<Standing> {
-    const latest = await latestOf(context, machine, at);
+function held(one: Chosen, at: Install, latest: Latest): Standing {
+    const now = latest.get(at.plugin);
     return {
         kept: keptOf(at),
         named: true,
@@ -61,9 +68,7 @@ async function held(
         ...(at.begun === true ? { begun: true } : {}),
         ...(one.moves === undefined ? {} : { moves: one.moves }),
         ...(at.source === one.source ? {} : { rewritten: true }),
-        ...(latest === undefined || latest === '' || latest === keptOf(at).version
-            ? {}
-            : { latest }),
+        ...(now === undefined || now === '' || now === keptOf(at).version ? {} : { latest: now }),
     };
 }
 
@@ -128,16 +133,18 @@ export async function standings(
         wanted.length === 0
             ? []
             : await read(context, handed, machine, { policies, requiring: true, wanted });
+    const apps = chosen.filter((one) => one.manifest.app !== undefined);
+    const latest = await latestOf(
+        context,
+        machine,
+        records.filter((record) => apps.some((one) => one.name === record.plugin)),
+    );
     const standing: Standing[] = [];
-    for (const one of chosen) {
-        if (one.manifest.app !== undefined) {
-            const at = records.find((record) => record.plugin === one.name);
-            standing.push(
-                at === undefined
-                    ? await unheld(context, machine, one)
-                    : await held(context, machine, one, at),
-            );
-        }
+    for (const one of apps) {
+        const at = records.find((record) => record.plugin === one.name);
+        standing.push(
+            at === undefined ? await unheld(context, machine, one) : held(one, at, latest),
+        );
     }
     const listed = new Set(chosen.map((one) => one.name));
     for (const at of records.filter((record) => !listed.has(record.plugin))) {

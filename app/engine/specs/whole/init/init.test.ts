@@ -146,15 +146,16 @@ describe('init', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - named, the machines listed from tart, no marker anywhere, and setup.own no call
+        // Then - named, the machines listed from tart, no marker anywhere, and setup.own a call no brick answers
         expect([
             opening,
             init.startsWith('{"answer":{"name":"ops",'),
             listed.startsWith('{"answer":{"machines":['),
             existsSync(runs),
             existsSync(file),
-            own.includes('"code":"machine.unmarked"') || own.startsWith('{"answer"'),
+            own.includes('"code":"call.unknown"'),
+            own.includes('machine.unmarked'),
             ended,
-        ]).toStrictEqual([true, true, true, true, false, false, 0]);
+        ]).toStrictEqual([true, true, true, true, false, true, false, 0]);
     }, 60_000);
 });

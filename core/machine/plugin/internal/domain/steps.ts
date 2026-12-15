@@ -39,6 +39,7 @@ function rooted(steps: readonly Step[], asRoot: boolean): readonly Step[] {
 export type Confirmed = {
     readonly body: string;
     readonly held: ReadonlyMap<string, string>;
+    readonly program?: string | undefined;
     readonly source: string;
     readonly user?: string | undefined;
 };
@@ -91,7 +92,12 @@ export function installs(
         install === undefined
             ? []
             : method.names.map((pkg) =>
-                  install({ pkg, plugin: name, version: versionOf(pkg, held) }),
+                  install({
+                      pkg,
+                      plugin: name,
+                      program: confirmed.program,
+                      version: versionOf(pkg, held),
+                  }),
               );
     return rooted(steps, root(app, method));
 }

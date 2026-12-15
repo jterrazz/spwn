@@ -67,9 +67,14 @@ export const notOpened = new Mode({
     when: 'System Settings did not open on the place where the permission is given',
 });
 
-// value: what the window of the app read of each permission macOS says only to it, in one of the four words, by the
-// value: name of its flag; a permission left out is one it read nothing of.
+// value: what the window of the app read of each permission macOS says only to it, and what its last ask of Local
+// value: Network found, of which macOS gives no read, each in one of the four words, by the name of its flag; a
+// value: permission left out is one it read nothing of.
 const tellInput = {
+    'local-network': {
+        help: 'what the last ask of the window found of Local Network, in one of the four words',
+        how: 'flag',
+    },
     login: { help: 'what the window read of Open at login, in one of the four words', how: 'flag' },
     notifications: {
         help: 'what the window read of Notifications, in one of the four words',

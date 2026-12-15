@@ -125,6 +125,42 @@ export async function exactly(
     return confirmed;
 }
 
+// invariant: the version a manager holds each of several names at now is read as the user in one read of them all
+// (`newest`, RECONCILED 3.4: one batched read per manager), from the lists given, never refreshed; a read that fails,
+// as one of a name the manager no longer holds fails whole, or a manager with no such read, is asked name by name as a
+// plan asks it (`exactly`). A name it answers no version a manager prints of, or none, is left out: it says nothing.
+export async function newest(
+    context: Context,
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string; readonly lists: Lists },
+    names: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+    const asking = [...new Set(names)].filter((name) => named(of.way, name));
+    const batch = providerOf(of.way)?.newest;
+    if (batch !== undefined && asking.length > 0) {
+        const options = of.way === 'apt' ? await of.lists.options(context, of.plugin) : [];
+        const ran = await machine
+            .run(context, ...batch.asks(asking, options))
+            .catch(() => undefined);
+        if (ran?.exit === 0) {
+            return new Map(
+                [...batch.holds(asking, ran.output)].filter(([, at]) => version.test(at)),
+            );
+        }
+    }
+    const each = new Map<string, string>();
+    for (const name of asking) {
+        const at = await exactly(context, machine, of, [name]).then(
+            (answered) => answered.get(name),
+            () => undefined,
+        );
+        if (at !== undefined) {
+            each.set(name, at);
+        }
+    }
+    return each;
+}
+
 // value: what a manager holds each name at now, read as a plan reads it: apt from an archive of its own (`reading`).
 export async function afresh(
     context: Context,
