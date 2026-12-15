@@ -1,6 +1,5 @@
-import { describe, expect, test } from 'vitest';
-
 import { libraryName } from '@spwn/core';
+import { describe, expect, test } from 'vitest';
 
 import { placing } from '../../../application/command/placed.ts';
 

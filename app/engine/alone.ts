@@ -6,8 +6,8 @@ import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
 import type { realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { socket } from '@spwn/core/kernel/configuration/place';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
@@ -25,6 +25,11 @@ export const unheld: readonly string[] = [
     statusOf.name,
     uninstallOf.name,
 ];
+
+// value: whether the engine's own call of that name is handed back as it is: an unheld call but the status.
+function owned(name: string): boolean {
+    return unheld.includes(name) && name !== statusOf.name;
+}
 
 // value: what a process of the command line is given to answer the calls it answers alone.
 export type Given = {
@@ -117,14 +122,15 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
         log: closedLog(given, made, state),
         process: life,
     });
-    const closed = bind(statusOf, async () =>
-        await Promise.resolve({
-            open: false,
-            pid: 0,
-            since: '',
-            socket: state === '' ? '' : join(state, socket),
-        }),
+    const closed = bind(
+        statusOf,
+        async () =>
+            await Promise.resolve({
+                open: false,
+                pid: 0,
+                since: '',
+                socket: state === '' ? '' : join(state, socket),
+            }),
     );
-    const own = (name: string): boolean => unheld.includes(name) && name !== statusOf.name;
-    return [...core.calls.filter((call) => own(call.meta().name)), closed];
+    return [...core.calls.filter((call) => owned(call.meta().name)), closed];
 }

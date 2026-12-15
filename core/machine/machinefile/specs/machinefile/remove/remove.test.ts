@@ -163,8 +163,7 @@ describe('remove', () => {
             shownDigest(shown),
         );
 
-        // Then - another name is refused naming the one it waited for; This Mac and its name each confirm it, and show
-        // its plan first; the plan then runs
+        // Then - another name is refused naming the awaited one; This Mac and its name confirm, plan shown first
         expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
             [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
             'machinefile.unseen',

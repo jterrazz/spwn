@@ -209,7 +209,9 @@ describe('devices', () => {
         timer.pass(60_000);
 
         // Then - each answer asked the watch again with no time passed, and the breaks they cut never ran
-        expect([afterInstall, afterStop, engine.of('machines.watch').length]).toStrictEqual([2, 3, 3]);
+        expect([afterInstall, afterStop, engine.of('machines.watch').length]).toStrictEqual([
+            2, 3, 3,
+        ]);
     });
 
     test('a fleet document this desktop cannot read is unread, never a guess', () => {

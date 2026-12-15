@@ -32,12 +32,14 @@ export { absent, accepted, declined } from './internal/application/gateway/gatew
 export { store } from './internal/application/device.ts';
 
 // value: what the engine hands the brick: the shelf of its memory, its clock, the families of the calls the program
-// answers, and the doors to this Mac; a door left out is the one of a Mac that reaches none.
+// answers, the name this Mac's first run kept, and the doors to this Mac; a door left out is the one of a Mac that
+// reaches none, and a Mac handed no name shows itself by none.
 export type Given = {
     readonly anchor?: Anchor;
     readonly clock: Clock;
     readonly families?: () => readonly string[];
     readonly key?: Key;
+    readonly named?: (context: Context) => Promise<string>;
     readonly presence?: Presence;
     readonly shelf: Shelf;
 };
@@ -66,6 +68,10 @@ export function keyAsked(): Meta {
     return bind(key, unanswered).meta();
 }
 
+async function unnamed(): Promise<string> {
+    return await Promise.resolve('');
+}
+
 async function unanswered(): Promise<never> {
     return await Promise.reject(new Error('answered by the engine that holds the device key'));
 }
@@ -80,6 +86,7 @@ export function compose(given: Given): Device {
         crypto,
         families: given.families ?? ((): readonly string[] => []),
         key: given.key ?? noKey,
+        named: given.named ?? unnamed,
         presence: given.presence ?? noPresence,
     });
     return {

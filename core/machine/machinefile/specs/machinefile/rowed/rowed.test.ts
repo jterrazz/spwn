@@ -29,6 +29,17 @@ const rows =
 // value: a read of a machine's rows that fails, as a machine gone does.
 const failing: Judges = async () => await Promise.reject(new Error('the machine is gone'));
 
+// value: an overview whose one row is in order.
+const inOrder: Judges = async () =>
+    await Promise.resolve({
+        rows: [{ item: '@spwn/ripgrep', kind: 'item', manager: 'brew', state: 'present' }],
+        verdict: { differ: 0, says: 'In order', unread: 0 },
+    });
+
+// value: the row of a key whose plan would change the machine.
+const key = (item: string): string =>
+    `{"fix":"machinefile apply","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
+
 describe('rowed', () => {
     afterEach(settled);
 
@@ -37,11 +48,6 @@ describe('rowed', () => {
     test('a listing whose plan changes keys no row of the overview names says each key, and does not say in order', async () => {
         // Given - a machine that follows a file whose two keys plan steps, and rows of the overview all in order
         const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [a]\n' });
-        const inOrder: Judges = async () =>
-            await Promise.resolve({
-                rows: [{ item: '@spwn/ripgrep', kind: 'item', manager: 'brew', state: 'present' }],
-                verdict: { differ: 0, says: 'In order', unread: 0 },
-            });
         const dev = machineOf(
             'dev',
             composed({
@@ -57,8 +63,6 @@ describe('rowed', () => {
         const listed = await dev.command('machinefile', 'list', '--on', 'dev');
 
         // Then - the two keys are rows, changed, and the verdict counts them
-        const key = (item: string): string =>
-            `{"fix":"machinefile apply","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
         expect(listed).toStrictEqual([
             0,
             `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +

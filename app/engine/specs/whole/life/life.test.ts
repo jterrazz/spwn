@@ -24,7 +24,6 @@ import {
     listedHere,
     lived,
     madeByTheLife,
-    notOpen,
     ownTart,
     placesTheKey,
     recording,
@@ -102,7 +101,7 @@ describe('life', () => {
         const after = told(place.home, ['status'], adds);
         const log = readFileSync(join(place.state, 'logs', 'engine.log'), 'utf8');
 
-        // Then - refused, still answering, ended with no machine stopped, gone and free, and no tart ran
+        // Then - refused, answering, ended stopping no machine, free, status answering not open (#6), no tart ran
         expect([opening, steps]).toStrictEqual([
             true,
             [
@@ -115,7 +114,13 @@ describe('life', () => {
                 [0, '{"data":{"stopped":[]},"citation":null,"machine":null}\n', ''],
             ],
         ]);
-        expect([ended, free, after.exit, after.stderr]).toStrictEqual([0, true, 3, notOpen]);
+        expect([ended, free, after.exit, after.stderr, after.stdout.includes('"open":false')]).toStrictEqual([
+            0,
+            true,
+            0,
+            '',
+            true,
+        ]);
         expect(
             [
                 `engine\topened, pid ${String(pid)}`,

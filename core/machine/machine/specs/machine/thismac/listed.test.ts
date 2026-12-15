@@ -1,11 +1,11 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
-import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
+import { ask, bind, bindWatch, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { listedFirst } from '../../../composition.ts';
-import { list, logs, read } from '../../../contract/machines.ts';
+import { list, logs, read, watch } from '../../../contract/machines.ts';
 import { noMachine } from '../../../contract/modes.ts';
 
 const context = background();
@@ -180,6 +180,64 @@ describe('listed', () => {
             ['dev'],
             [],
             'machine.no-machine',
+        ]);
+    });
+
+    // invariant: a watch on a Mac tells This Mac first, as machines.list does, and tells the fleet again only when it
+    // changed: a host that ticks with nothing changed tells nothing (E2E-FIX-A #22).
+    test('on a Mac, machines.watch tells This Mac first, and again only when the fleet changed (E2E-FIX-A #22)', async () => {
+        // Given - a fleet whose host ticks four times, its one machine stopped, then started at the third tick
+        let state = 'stopped';
+        const fleet = listedFirst(
+            { mac: true },
+            {
+                calls: [
+                    bind(
+                        list,
+                        async () =>
+                            await Promise.resolve({
+                                machines: [{ id: 'dev', name: 'Dev', state }],
+                            }),
+                    ),
+                    bindWatch(watch, async (_context, _input, each) => {
+                        for (const tick of [0, 1, 2, 3]) {
+                            state = tick < 2 ? 'stopped' : 'running';
+                            each(
+                                await Promise.resolve({
+                                    machines: [{ id: 'dev', name: 'Dev', state }],
+                                }),
+                            );
+                        }
+                    }),
+                ],
+                names: async () => await Promise.resolve(['dev']),
+                place: async () => await Promise.resolve(placed),
+            },
+        );
+        const router = new Router();
+        router.list(...fleet.calls);
+        const told: unknown[] = [];
+
+        // When - the watch is asked
+        const watching = router.handlers.find((one) => one.meta().name === watch.name);
+        await watching?.invoke(context, '{}', (document) => {
+            told.push(document);
+        });
+
+        // Then - twice: This Mac then dev stopped, This Mac then dev running
+        expect(told).toStrictEqual([
+            {
+                machines: [
+                    { id: thisMac, kind: 'this-mac', name: thisMac, state: 'running' },
+                    { id: 'dev', name: 'Dev', state: 'stopped' },
+                ],
+            },
+            {
+                machines: [
+                    { id: thisMac, kind: 'this-mac', name: thisMac, state: 'running' },
+                    { id: 'dev', name: 'Dev', state: 'running' },
+                ],
+            },
         ]);
     });
 });

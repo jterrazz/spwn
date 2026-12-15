@@ -62,10 +62,7 @@ describe('said', () => {
         // Given - a call of an extension, made on nothing named with a yes
 
         // When - it is said done, and said not answered
-        const said = [
-            done(yes('ports.share'), 'Spwn'),
-            unmade(yes('ports.share'), 'no such file'),
-        ];
+        const said = [done(yes('ports.share'), 'Spwn'), unmade(yes('ports.share'), 'no such file')];
 
         // Then - in the window's words, with no "This Mac" spelled as a name
         expect(said).toStrictEqual([
@@ -102,7 +99,7 @@ describe('said', () => {
             on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
 
             // Then - it names the app
-            expect(await saved).toStrictEqual({
+            await expect(saved).resolves.toStrictEqual({
                 says: `This Mac is named qaf-mini in ${app}.`,
                 state: 'done',
             });

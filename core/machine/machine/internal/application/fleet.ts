@@ -21,6 +21,7 @@ import {
 import { thisMacName } from '../../contract/modes.ts';
 import { unshared } from '../domain/machine.ts';
 import { folded } from '../domain/name.ts';
+import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
@@ -189,7 +190,7 @@ function fleetOf(
             bind(restart, async (context, input) => await machines.restart(context, input)),
             bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
             bindWatch(watch, async (context, input, each) => {
-                await machines.watch(context, input, each);
+                await machines.watch(context, input, changedOnly(each));
             }),
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),

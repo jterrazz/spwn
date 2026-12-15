@@ -1,7 +1,7 @@
 import { byBytes } from '../../../../kernel/call/json.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Refusal, Validated } from '../../contract/documents.ts';
-import { badFile, keyRefused, unknownKey } from '../../contract/modes.ts';
+import type { Refusal, Validated, Validation } from '../../contract/documents.ts';
+import { badFile, invalid, keyRefused, unknownKey } from '../../contract/modes.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { errorOf } from './planning.ts';
 import type { Owners } from './planning.ts';
@@ -32,4 +32,48 @@ export async function validated(
         }
     }
     return { file, refused };
+}
+
+// value: the refusal of the key whose owner refuses the plan of a file; none when it plans, or when the plan is refused
+// for something else than a key.
+async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refusal[]> {
+    try {
+        await plan();
+        return [];
+    } catch (error) {
+        const failure = held(error);
+        if (failure?.mode.code !== keyRefused.code) {
+            return [];
+        }
+        const at = failure.message.indexOf(failure.subject) + failure.subject.length;
+        const says = failure.message.slice(at).replace(/^:\s*/u, '');
+        return [{ place: failure.subject, says, write: keyRefused.repair }];
+    }
+}
+
+// invariant: a validation reads each file the words name where its word says, the project or the Library; a file every
+// owner reads is then planned as a plan reads it, and a key its owner refuses there is said too (E2E-FIX-A #10); a plan
+// refused for another reason than a key is no word on the file. Any file refused refuses the validation,
+// `machinefile.invalid`, its refusals said in its subject.
+export async function validation(
+    words: string,
+    owners: Pick<Owners, 'owner'>,
+    asked: {
+        readonly plan: (file: string) => Promise<unknown>;
+        readonly read: (file: string) => Promise<Declared>;
+    },
+): Promise<Validation> {
+    const files: Validated[] = [];
+    for (const file of words.split(/\s+/u).filter((one) => one !== '')) {
+        const one = await validated(file, asked.read, owners);
+        const planning = async (): Promise<unknown> => await asked.plan(file);
+        files.push(one.refused.length === 0 ? { file, refused: await planRefused(planning) } : one);
+    }
+    const said = files.flatMap((one) =>
+        one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),
+    );
+    if (said.length > 0) {
+        throw invalid.of(said.join('; '));
+    }
+    return { valid: true, files };
 }

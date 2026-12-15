@@ -76,6 +76,8 @@ export type Parts = {
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
     readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
+    // value: the name this Mac's first run kept (`readsOf`), '' while none is.
+    readonly called: (context: Context) => Promise<string>;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
 };
 

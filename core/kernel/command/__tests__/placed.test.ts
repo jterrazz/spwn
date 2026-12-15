@@ -65,7 +65,11 @@ describe('placed', () => {
             ['specimen', 'check', 'a', './b', '--on', 'dev'],
             ['specimen', 'check', '/at/a', '/at/./b', '--on', 'dev'],
         ],
-        ['a call with no input declared path', ['specimen', 'greet', 'ada'], ['specimen', 'greet', 'ada']],
+        [
+            'a call with no input declared path',
+            ['specimen', 'greet', 'ada'],
+            ['specimen', 'greet', 'ada'],
+        ],
         ['words that name no call', ['nothing', 'here'], ['nothing', 'here']],
     ])('%s', (_case, typed, sent) => {
         // Given - the words typed

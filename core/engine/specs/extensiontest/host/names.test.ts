@@ -120,8 +120,7 @@ describe('names', () => {
         const unnamed = await said(second.invoke(confirmed(thisMac), '{}'));
         const other = await said(second.invoke(confirmed('studio'), '{}'));
 
-        // Then - its name and This Mac answer, the machine opened is This Mac, and a wrong name is a mismatch that
-        // names the word it waited for
+        // Then - its name and This Mac answer This Mac, and a wrong name is a mismatch naming the awaited word
         expect([right, words, wrong, unnamed, other]).toStrictEqual([
             'answered',
             'answered',

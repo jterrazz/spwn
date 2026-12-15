@@ -158,4 +158,28 @@ describe('init', () => {
             ended,
         ]).toStrictEqual([true, true, true, true, false, true, false, 0]);
     }, 60_000);
+
+    // invariant: the name a first run kept is the name this Mac shows itself by: `devices show` of this Mac reads it from
+    // the memory of the setup, and none before any was kept (E2E-FIX-A #17).
+    test('devices show names this Mac by the name setup init kept, and by none before it', async () => {
+        // Given - an engine in a fresh home
+        const place = placed();
+        const engine = opened(place.home);
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - this Mac is shown, then named by its first run, then shown again
+        const before = await asked(place.socket, '{"call":"devices.show","input":{}}');
+        await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+        const after = await asked(place.socket, '{"call":"devices.show","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - no name before, the kept one after
+        expect([
+            opening,
+            before.startsWith('{"answer":{"name":"","this":true,'),
+            after.startsWith('{"answer":{"name":"ops","this":true,'),
+            ended,
+        ]).toStrictEqual([true, true, true, 0]);
+    }, 60_000);
 });

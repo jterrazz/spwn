@@ -167,15 +167,8 @@ async function namedHere(
     here: Here | undefined,
     typed: string,
 ): Promise<Context> {
-    let name = thisMac;
-    let found = false;
-    if (here !== undefined) {
-        const [given, held] = await here(context);
-        if (held) {
-            name = given;
-            found = true;
-        }
-    }
+    const [given, held] = (await here?.(context)) ?? ['', false];
+    const name = held ? given : thisMac;
     if (typed !== name && typed !== thisMac) {
         throw mismatch.of(`${typed}, where the command acts on ${name}`);
     }

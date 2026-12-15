@@ -103,19 +103,6 @@ export class Plugins {
         };
     }
 
-    // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
-    // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
-    // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
-    // once the rights of an administrator the plan asks were given, never before: a plan refused them wrote none,
-    // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
-    // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
-    // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
-    // it takes from the store: a recorded plugin
-    // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
-    // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
-    // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is settled only once its script ran to its end, and stays begun
-    // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
     // invariant: a plugin no source of the Library holds is named before an install asks anything, its word or its
     // yes (E2E-FIX-A #13): the first such name is `plugins.unknown`. A name whose plugin cannot be read, or a Library
     // that cannot be listed, says nothing here, and the install reads it as it always did.
@@ -133,6 +120,19 @@ export class Plugins {
         }
     }
 
+    // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
+    // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
+    // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
+    // once the rights of an administrator the plan asks were given, never before: a plan refused them wrote none,
+    // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
+    // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
+    // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
+    // it takes from the store: a recorded plugin
+    // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
+    // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
+    // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
+    // record is written. A script's record is settled only once its script ran to its end, and stays begun
+    // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);

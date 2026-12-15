@@ -217,7 +217,11 @@ describe('closed', () => {
             'machines list': 'machines.list',
         };
         const ended: (readonly [number, boolean])[] = [];
-        for (const args of [['engine', 'doctor'], ['engine', 'logs'], ['machines', 'list']]) {
+        for (const args of [
+            ['engine', 'doctor'],
+            ['engine', 'logs'],
+            ['machines', 'list'],
+        ]) {
             const { data, drawn: out } = drawn(said, pipe);
             let answered = false;
             const run = new Run({

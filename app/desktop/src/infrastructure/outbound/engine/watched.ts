@@ -50,9 +50,6 @@ export type Timer = {
     readonly now?: () => Date;
 };
 
-// value: how long a watch waits before it asks again what it answered.
-export const EVERY = 2000;
-
 // value: how long a watch the engine broke on waits before it is opened again: the first time, and on each break
 // value: after it, until the engine answers again.
 export const FIRST_BREAK = 1000;
@@ -115,7 +112,7 @@ function failureOf(failure: unknown): Told {
         : { failure: { code, when }, kind: 'failure' };
 }
 
-function parsed(line: string): Told | undefined {
+export function parsed(line: string): Told | undefined {
     try {
         const value: unknown = JSON.parse(line);
         if (typeof value !== 'object' || value === null) {
@@ -221,71 +218,6 @@ export function heardOnce(
     }
     return () => {
         ended = true;
-        hang();
-    };
-}
-
-/**
- * A call asked again and again while it is watched: each answer, or failure, is told, then the call is asked again
- * after `EVERY`. A call the engine broke on, absent or lost, is told and opened again after `FIRST_BREAK`, and after
- * `NEXT_BREAK` on a break that follows a break with no answer between them; once the engine answered, the next break
- * waits `FIRST_BREAK` again. What it returns stops the watch and hangs up the call in flight.
- */
-export function watched(
-    { timer, transport }: Link,
-    call: string,
-    input: Readonly<Record<string, unknown>>,
-    told: (told: Told) => void,
-): () => void {
-    let stopped = false;
-    let broken = 0;
-    let hang: () => void = nothing;
-    let wait: () => void = nothing;
-    function again(ms: number): void {
-        hang();
-        if (!stopped) {
-            wait = timer.after(ms, open);
-        }
-    }
-    function broke(said: Told): void {
-        broken += 1;
-        told(said);
-        again(broken === 1 ? FIRST_BREAK : NEXT_BREAK);
-    }
-    function open(): void {
-        let ended = false;
-        hang = transport(call, input, (heard) => {
-            if (stopped || ended) {
-                return;
-            }
-            if (heard.kind === 'absent' || heard.kind === 'lost') {
-                ended = true;
-                broke(heard);
-                return;
-            }
-            if (heard.kind === 'ended') {
-                ended = true;
-                broke({ kind: 'lost', said: 'the engine ended the call before it answered' });
-                return;
-            }
-            const line = parsed(heard.line);
-            if (line === undefined) {
-                return;
-            }
-            ended = true;
-            if (line.kind === 'lost') {
-                broke(line);
-                return;
-            }
-            broken = 0;
-            told(line);
-            again(EVERY);
-        });
-    }
-    open();
-    return () => {
-        stopped = true;
-        wait();
         hang();
     };
 }

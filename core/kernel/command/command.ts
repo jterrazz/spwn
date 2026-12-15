@@ -6,9 +6,10 @@ import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { badUsage, unknown } from './modes.ts';
+import { placedWords } from './placed.ts';
 import { help, index, on, usage } from './usage.ts';
 import { worded } from './word.ts';
-import { flagOf, input, last, parse } from './words.ts';
+import { input, last, parse } from './words.ts';
 import type { Flags } from './words.ts';
 
 // value: one answer of a command: the document a call answered, under the name of that call; or the words of the
@@ -159,63 +160,13 @@ export class Program {
         return [handler.meta().inputs.some((one) => one.on), flags.has(on)];
     }
 
-    // invariant: each value the words give an input its call declares `path` is handed to `place`, at the place it was
-    // typed, `--<name>=<value>` included; every other word is sent as it was typed (E2E-FIX-A #1). The words are read
-    // by the grammar an answer reads them by: the words that name the command first, then each argument in its order,
-    // the last that takes the rest taking every word left, and a flag by its name or its letter.
+    // value: the words with each value of an input their call declares `path` handed to `place` (`placedWords`).
     placed(args: readonly string[], place: (word: string) => string): readonly string[] {
         const switches = this.switches();
         const [said] = parse(args, switches);
         const [handler, named] = said.length === 0 ? [undefined, 0] : this.lookup(said);
         const meta = handler?.meta();
-        const paths = new Set(
-            Object.entries(meta?.declared ?? {})
-                .filter(([, one]) => one.path === true)
-                .map(([name]) => name),
-        );
-        if (meta === undefined || paths.size === 0) {
-            return args;
-        }
-        const argued = meta.inputs.filter((one) => one.argument && !one.on);
-        const flags = new Map(
-            meta.inputs
-                .filter((one) => !one.argument && !one.switch)
-                .flatMap((one) => [
-                    [one.name, one.name] as const,
-                    ...(one.short === '' ? [] : [[`-${one.short}`, one.name] as const]),
-                ]),
-        );
-        const sent = [...args];
-        let words = 0;
-        let ended = false;
-        for (let at = 0; at < sent.length; at += 1) {
-            const word = sent[at] ?? '';
-            const flag = ended ? undefined : flagOf(word);
-            if (!ended && word === '--') {
-                ended = true;
-            } else if (flag === undefined) {
-                const index = words - named;
-                words += 1;
-                const one = index < 0 ? undefined : (argued[index] ?? argued.at(-1));
-                const takes = one !== undefined && (argued[index] !== undefined || one.rest);
-                if (takes && paths.has(one.name)) {
-                    sent[at] = place(word);
-                }
-            } else if (!switches.has(flag.split('=')[0] ?? '')) {
-                const equal = flag.indexOf('=');
-                const name = flags.get(equal === -1 ? flag : flag.slice(0, equal));
-                const pathed = name !== undefined && paths.has(name);
-                if (equal !== -1 && pathed) {
-                    sent[at] = `${word.slice(0, word.length - flag.length + equal + 1)}${place(flag.slice(equal + 1))}`;
-                } else if (equal === -1 && at + 1 < sent.length) {
-                    at += 1;
-                    if (pathed) {
-                        sent[at] = place(sent[at] ?? '');
-                    }
-                }
-            }
-        }
-        return sent;
+        return meta === undefined ? args : placedWords(args, meta, { named, place, switches });
     }
 
     // value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes,

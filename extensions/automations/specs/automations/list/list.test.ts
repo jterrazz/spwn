@@ -30,7 +30,14 @@ describe('list', () => {
     // status but 0 is (E2E-FIX-A #9).
     test('a job launchd ended by a signal is not failing, and one that exited otherwise is', () => {
         // Given - a waiting job of no app Spwn knows
-        const job = { app: '', exit: 0, group: '', label: 'com.example.idle', pid: 0, run: 'waiting' };
+        const job = {
+            app: '',
+            exit: 0,
+            group: '',
+            label: 'com.example.idle',
+            pid: 0,
+            run: 'waiting',
+        };
 
         // When - it is judged after each status
         const groups = [-9, -15, 78, 1].map((exit) => judge({ ...job, exit }, false).group);

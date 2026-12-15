@@ -220,6 +220,17 @@ function planning(read: Keyed, record: ReadonlyMap<string, string>): boolean {
     return read.held || read.removes.length > 0 || answered;
 }
 
+// invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
+// document is refused before any key is planned, whatever phase is planned (E2E-FIX-A #10: `update-at: 25:99`).
+function accepted(declared: Declared, owners: Owners): void {
+    for (const [name, wanted] of declared) {
+        const said = owners.owner(name)?.accepts?.(wanted);
+        if (said !== undefined) {
+            throw keyRefused.because(name, said);
+        }
+    }
+}
+
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
 // another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
 // read, the ones the file no longer holds included, each handed what the record of the file keeps for it. The record
@@ -237,14 +248,7 @@ export async function planned(
 ): Promise<readonly Keyed[]> {
     const { declared, owners, part, recorded } = given;
     const names = namesOf(declared, owners, recorded !== undefined);
-    // invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
-    // document is refused before any key is planned, whatever phase is planned (E2E-FIX-A #10: `update-at: 25:99`).
-    for (const [name, wanted] of declared) {
-        const said = owners.owner(name)?.accepts?.(wanted);
-        if (said !== undefined) {
-            throw keyRefused.because(name, said);
-        }
-    }
+    accepted(declared, owners);
     const keeping = names.some((name) => {
         const owner = owners.owner(name);
         return owner !== undefined && inPhase(owner.phase, part) && keptOf(owner) !== undefined;

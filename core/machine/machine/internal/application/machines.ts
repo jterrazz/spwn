@@ -254,7 +254,7 @@ export class Machines {
     }
 
     // invariant: a watch answers the fleet at once, then the whole fleet again at each change, and stops at the first
-    // failure.
+    // failure; what it is handed by the fleet tells only a fleet that changed (`changedOnly`, E2E-FIX-A #22).
     async watch(context: Context, input: FleetInput, each: (fleet: Fleet) => void): Promise<void> {
         each(await this.list(context, input));
         let failed: FailureError | undefined;

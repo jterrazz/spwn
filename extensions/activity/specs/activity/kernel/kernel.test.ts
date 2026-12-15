@@ -1,6 +1,6 @@
-import { Mode } from '@spwn/core/extension';
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { systemOf } from '@spwn/core/engine/extensiontest/systems';
+import { Mode } from '@spwn/core/extension';
 import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
 import { activity } from '../../../extension.ts';
@@ -60,10 +60,11 @@ describe('kernel', () => {
             type: 'failed',
             when: 'the machine did not answer in time',
         });
-        const machine = {
-            ...newMachine('dev', probe),
-            run: async () => await Promise.reject(unreachable.because('dev', new Error('system.interrupted'))),
-        };
+        const failing = async (): Promise<never> =>
+            await Promise.reject(unreachable.because('dev', new Error('system.interrupted')));
+        const machine = new Proxy(newMachine('dev', probe), {
+            get: (target, key): unknown => (key === 'run' ? failing : Reflect.get(target, key)),
+        });
 
         // When - it is read
         const why = await kernel.read(background(), machine).then(

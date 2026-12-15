@@ -27,6 +27,8 @@ export function readsOf(
     settled: () => Settled,
     seen: { readonly stopped: (machine: string) => void },
 ): Pick<Given, 'reads' | 'sized' | 'stopped'> & {
+    // value: the name this Mac's first run kept, as the space keeps it (`Spaces.here`); '' while none is.
+    readonly called: (context: Context) => Promise<string>;
     readonly titled: Given['reads']['titled'];
 } {
     const fleet = (): Fleet => settled().fleet;
@@ -38,6 +40,10 @@ export function readsOf(
     };
     return {
         ...reads,
+        called: async (context) => {
+            const [name] = (await settled().here?.(context)) ?? [''];
+            return name;
+        },
         reads,
         stopped: async (context, machine) => {
             const stopped = await (
