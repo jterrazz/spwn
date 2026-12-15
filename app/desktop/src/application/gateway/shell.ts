@@ -26,21 +26,21 @@ export type Granting = 'denied' | 'granted' | 'not-asked' | 'unavailable' | 'unr
 /** Each permission as the process read it of macOS, for the bundle id of the app: a grant to an earlier build counts. */
 export type Granted = Readonly<Record<Permission, Granting>>;
 
-/**
- * Local Network, of which macOS gives no read, as the last try of the app found it: the connection to a running
- * machine went through, `allowed`; macOS dropped it, `dropped`; no machine runs to try, `no-machine`; no try yet,
- * `untried`; or an answer nothing can be read from, `unread`.
- */
-export type Reached = 'allowed' | 'dropped' | 'no-machine' | 'unread' | 'untried';
+// value: Local Network, of which macOS gives no read, as the last ask of the app found it: its datagram left,
+// value: `allowed`; macOS held the first ask of this launch to its end, whose prompt may still be up, `not-yet`; it
+// value: held a later one, or the datagram failed another way, `refused-or-unreachable`; no ask yet, `untried`; or an
+// value: answer nothing can be read from, `unread`.
+export type Reached = 'allowed' | 'not-yet' | 'refused-or-unreachable' | 'unread' | 'untried';
 
 /** The permissions the Guide and Settings say: each read of macOS, and Local Network as the last try found it. */
 export type Permissions = Granted & { readonly 'local-network': Reached };
 
-/**
- * Local Network as the process reaches it: `reach` tries one connection from the app to the hypervisor's gateway, which
- * has macOS ask the owner the first time, and answers what it found; `open` opens System Settings on its pane.
- */
+// value: Local Network as the process asks it: `reach` sends one datagram from the app to the group of mDNS, which
+// value: has macOS show its prompt the first time, waits for the owner's answer for a bounded time, and answers what it
+// value: found, one ask in flight at a time; `last` is what the last ask of this launch found, `untried` before any;
+// value: `open` opens System Settings on its pane.
 export type Network = {
+    readonly last: () => Reached;
     readonly open: () => void;
     readonly reach: () => Promise<Reached>;
 };
