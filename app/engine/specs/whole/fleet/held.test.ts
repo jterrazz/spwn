@@ -7,7 +7,8 @@ const fleet = join(import.meta.dir, '__fixtures__/v7/studio-fleet');
 const library = join(import.meta.dir, 'target/library');
 
 // value: what owes a setting only root can write: an admin step the owner is asked for, never at night.
-const rootEffect = 'a root effect: an admin step through the root port (ADR-011, repo ADR-035), not built yet';
+const rootEffect =
+    'a root effect: an admin step through the root port (ADR-011, repo ADR-035), not built yet';
 
 // value: the names of the store his repo and the jobs name that this build does not hold yet, each with what owes it:
 // a setting the core does not apply yet, a check no read can take yet, an app of the App Store, or an app no package
