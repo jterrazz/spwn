@@ -77,6 +77,11 @@ function devicesOf(
     ];
 }
 
+// value: how long a watch the engine refused waits before it is asked again, in milliseconds: a refusal, such as an
+// value: account that has not allowed Spwn to run machines of its own, is no failure of the moment, so it is never
+// value: asked again every few seconds, and an allowance given since is still seen within the minute.
+export const REFUSED_BREAK = 60_000;
+
 // value: what a devices follow holds for its whole life: who it tells, what it last told, the fleet and the paired
 // value: devices last read, each machine's detail and the state it was asked at, and how to stop what it asked.
 type Held = {
@@ -142,7 +147,9 @@ function open(held: Held): void {
             held.watching();
             held.broken += 1;
             tell(held, brokenAfter(held.last, read.broke));
-            held.wait = held.link.timer.after(held.broken === 1 ? FIRST_BREAK : NEXT_BREAK, () => {
+            const after =
+                'refused' in read ? REFUSED_BREAK : held.broken === 1 ? FIRST_BREAK : NEXT_BREAK;
+            held.wait = held.link.timer.after(after, () => {
                 open(held);
             });
             return;
@@ -170,7 +177,7 @@ function pair(held: Held): void {
 }
 
 // invariant: the devices follow machines.watch for the window's whole life, reopened after FIRST_BREAK, then
-// NEXT_BREAK while it breaks with no document between; a machine is completed by machines.show once, and again when
+// NEXT_BREAK while it breaks with no document between, and after REFUSED_BREAK once the engine refused it; a machine is completed by machines.show once, and again when
 // its state changes; devices.list is asked once. A watch that breaks after it told keeps its devices, said kept.
 export function devicesFollowed(link: Link): Follow<readonly Device[]> {
     return (heard) => {

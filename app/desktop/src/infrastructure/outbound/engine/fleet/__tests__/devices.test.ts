@@ -120,6 +120,42 @@ describe('devices', () => {
         expect(last(reads)).toStrictEqual({ kind: 'unread', said: 'the host is unplugged' });
     });
 
+    // invariant: a watch the engine refused, as for an account that has not allowed Spwn to run machines of its own, is
+    // not asked again every two seconds: it waits a minute, while a failure of the moment is asked again at once.
+    test('a watch the engine refused is asked again after a minute, never every two seconds', () => {
+        // Given - an engine that refuses the watch for want of the marker, and one whose host failed for a moment
+        const timer = clock();
+        const engine = holding();
+        heard(engineFleet({ timer, transport: engine.transport }).devices);
+        const moment = clock();
+        const failing = holding();
+        heard(engineFleet({ timer: moment, transport: failing.transport }).devices);
+
+        // When - each tells its failure, then ten seconds pass, then a minute
+        engine.of('machines.watch')[0]?.tell(
+            line({
+                failure: {
+                    code: 'extension.machines-failed',
+                    holds: { code: 'machine.unmarked', type: 'refused', when: 'no marker' },
+                    type: 'failed',
+                    when: 'this account has not allowed it',
+                },
+            }),
+        );
+        failing.of('machines.watch')[0]?.tell(
+            line({
+                failure: { code: 'machine.host-failed', type: 'failed', when: 'unplugged' },
+            }),
+        );
+        timer.pass(10_000);
+        moment.pass(10_000);
+        const early = [engine.of('machines.watch').length, failing.of('machines.watch').length];
+        timer.pass(50_000);
+
+        // Then - the refused watch waited the minute; the failing one was asked again within the ten seconds
+        expect([early, engine.of('machines.watch').length]).toStrictEqual([[1, 2], 2]);
+    });
+
     test('a fleet document this desktop cannot read is unread, never a guess', () => {
         // Given - an engine that tells a machine with no id
         const engine = holding();

@@ -95,8 +95,8 @@ describe('marker', () => {
         expect([refused, without, unmarked.when, unmarked.repair, composed, opened]).toStrictEqual([
             `${unmarked.code}: ${markerSaid}`,
             0,
-            'the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed',
-            'make the marker named above in the account whose engine may run machines of its own',
+            'this account has not allowed Spwn to run machines of its own on this Mac, so none is listed or made here: an account allows it once, and Spwn keeps that as the file',
+            'allow it in the account that should run them: choose Set up under Machines in the window, or run `spwn setup own`, which asks you once; only one account of a Mac should',
             'the hypervisor',
             1,
         ]);
