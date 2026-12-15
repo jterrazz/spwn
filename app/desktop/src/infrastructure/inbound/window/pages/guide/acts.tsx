@@ -7,11 +7,19 @@ import { Arrowed } from './drawn.tsx';
 import type { Stepped } from './drawn.tsx';
 import type { Asked } from './guiding.ts';
 
-// invariant: Local Network offers the one press its state calls for: the try before any, System Settings once macOS
-// invariant: refused, and the way on once it let the app through.
+// invariant: Local Network offers the one press its state calls for: the ask before any, which has macOS show its
+// invariant: prompt, and again while that prompt may still be up; System Settings once macOS refused; and the way on
+// invariant: once it let the app through, taken at once when a press of this step is what was let through.
 function Reaching({ drawn, guiding, next }: Stepped): ReactElement {
     const { busy, press, walked } = drawn;
     const { found, waits } = walked.network;
+    const ask = (): void => {
+        press(guiding.reach, (ran) => {
+            if (ran.kind === 'done') {
+                next();
+            }
+        });
+    };
     if (found === 'allowed') {
         return (
             <Button press={next} weight="primary">
@@ -32,14 +40,8 @@ function Reaching({ drawn, guiding, next }: Stepped): ReactElement {
         );
     }
     return (
-        <Button
-            disabled={busy || waits !== undefined}
-            press={() => {
-                press(guiding.reach);
-            }}
-            weight="primary"
-        >
-            Allow Local Network
+        <Button disabled={busy || waits !== undefined} press={ask} weight="primary">
+            {found === 'not-yet' ? 'Try again' : 'Allow Local Network'}
         </Button>
     );
 }

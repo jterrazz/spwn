@@ -2,13 +2,13 @@ import type { Ran } from '../../../../../../application/fleet/gateway.ts';
 import type { Guiding, Walked } from '../guiding.ts';
 
 // value: the Guide as the mock opens it: Apple silicon with 212 GB free, a trusted Tart, named Macbook, Local Network
-// value: not tried, the login item on and Notifications never asked.
+// value: not asked, the login item on and Notifications never asked.
 export const FIRST: Walked = {
     hypervisor: { name: 'Tart', trust: 'trusted' },
     login: { on: true, said: ['ok', 'Granted'], switched: true },
     mac: { chip: 'apple', said: ['ok', 'Apple silicon · 212 GB free'] },
     name: 'Macbook',
-    network: { found: 'untried', said: ['off', 'Not tried'] },
+    network: { found: 'untried', said: ['off', 'Not asked'] },
     notifications: { asked: true, said: ['off', 'Not asked'] },
 };
 
@@ -27,6 +27,7 @@ export const UNOWNED: NonNullable<Walked['machines']> = {
 
 export const ALLOWED: Walked['network'] = { found: 'allowed', said: ['ok', 'Allowed'] };
 export const REFUSED: Walked['network'] = { found: 'refused', said: ['bad', 'Not allowed'] };
+export const NOT_YET: Walked['network'] = { found: 'not-yet', said: ['warn', 'Not allowed yet'] };
 
 export type Staged = {
     readonly calls: string[];

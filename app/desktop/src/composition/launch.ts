@@ -1,4 +1,10 @@
-import type { Granted, Reached, Shell } from '../application/gateway/shell.ts';
+import type {
+    Granted,
+    Network,
+    Permissions,
+    Reached,
+    Shell,
+} from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { framed } from '../infrastructure/outbound/around/framed.ts';
 import type { Permitted } from '../infrastructure/outbound/around/framed.ts';
@@ -119,10 +125,35 @@ export function stepsOn(reached: {
     );
 }
 
+// value: an ask of Local Network macOS held, whatever the prompt it may have raised became.
+const held = (found: Reached): boolean => found === 'not-yet' || found === 'refused-or-unreachable';
+
+// invariant: a read says Local Network as the last ask found it, untried before any, and sends nothing; once an ask was
+// invariant: held it asks again by the same call, which raises no second prompt, and says what changed.
+async function networked(
+    network: Network,
+    said: Granted,
+    heard: (read: Permissions) => void,
+    open: () => boolean,
+): Promise<void> {
+    const before = network.last();
+    if (open()) {
+        heard({ ...said, 'local-network': before });
+    }
+    if (!open() || !held(before)) {
+        return;
+    }
+    const found = await network.reach();
+    if (open() && found !== before) {
+        heard({ ...said, 'local-network': found });
+    }
+}
+
 // invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
 // invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
-// invariant: is said as the last try found it, untried before any, and is never read otherwise. A page closed hears
-// invariant: nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
+// invariant: is said as the last ask found it, untried before any: nothing is sent before the owner's first press of
+// invariant: its Ask, since the first datagram has macOS show its prompt, and once an ask was held each read asks again
+// invariant: by the same call, which raises no second prompt, and says what changed. A page closed hears nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
 // invariant: notifications, every open step reads them again once macOS says the owner answered (`answered.ts`). Each
 // invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)), and the window reads and tells
 // invariant: once at launch and at each focus whatever it draws, so the engine's status and the menu bar never wait
@@ -137,7 +168,6 @@ function permittedBy(
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
-    let reached: Reached = 'untried';
     const reading = async (): Promise<Granted | undefined> => {
         const said = await permissions();
         if (said !== undefined) {
@@ -160,19 +190,16 @@ function permittedBy(
         },
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
-        reach: async () => {
-            reached = await network.reach();
-            return reached;
-        },
+        reach: network.reach,
         read: (heard) => {
             let open = true;
             const once = (): void => {
                 work.begin(async () => {
                     const said = await reading();
-                    if (open) {
-                        heard(
-                            said === undefined ? undefined : { ...said, 'local-network': reached },
-                        );
+                    if (said !== undefined) {
+                        await networked(network, said, heard, () => open);
+                    } else if (open) {
+                        heard(undefined);
                     }
                 });
             };

@@ -46,17 +46,18 @@ function Named({
     );
 }
 
-// value: what the preview says under its picks: checking while a try runs, nothing before any, then what it found.
+// value: what the preview says under its picks: that macOS asks while an ask waits for the owner's answer, nothing
+// value: before any, then what it found.
 function triedAs(drawn: Drawn): Said | undefined {
     const { found, said } = drawn.walked.network;
     if (drawn.busy) {
-        return ['busy', 'Checking'];
+        return ['busy', 'macOS is asking'];
     }
     return found === 'untried' ? undefined : said;
 }
 
 // invariant: the step previews the prompt macOS shows, and never draws one of its own: the pick drawn is the answer
-// invariant: the last try found, Allow before any.
+// invariant: the last ask found, Allow before any and while macOS may still be asking.
 function Preview({ drawn }: { readonly drawn: Drawn }): ReactElement {
     const { app, busy, walked } = drawn;
     const { found } = walked.network;
@@ -80,8 +81,8 @@ function Preview({ drawn }: { readonly drawn: Drawn }): ReactElement {
     );
 }
 
-// value: the way out under the preview: System Settings before any answer, another try once macOS refused, why the
-// value: try is closed while nothing was read, and nothing once it let the app through.
+// value: the way out under the preview: System Settings before any answer and while macOS may still be asking, another
+// value: ask once it refused, why the ask is closed while nothing was read, and nothing once it let the app through.
 function Fallback({
     drawn,
     guiding,
@@ -232,16 +233,16 @@ export function Middle({ drawn, guiding, save, step }: Stepped): ReactNode {
     }
 }
 
-// value: what an act answered, said under its step: a refusal always, and what a try of Local Network found where
-// value: the step itself draws nothing of it.
+// value: what an act answered, said under its step: a refusal, and for Local Network what an ask found only where the
+// value: step itself draws nothing of it, since its preview says every answer macOS gave.
 export function Answered({ drawn, step }: Pick<Stepped, 'drawn' | 'step'>): ReactNode {
     const { ran, walked } = drawn;
     if (ran === undefined) {
         return null;
     }
     const refused = ran.kind === 'refused';
-    const untried = step === 'reach' && walked.network.found === 'untried';
-    return refused || untried ? (
+    const said = step === 'reach' ? walked.network.found === 'untried' : refused;
+    return said ? (
         <p className="gd-fall" {...(refused ? { 'data-tone': 'bad' } : {})} role="status">
             {ran.said}
         </p>

@@ -6,7 +6,6 @@ import { call, opening } from './cells.ts';
 import { checked, hypervised } from './checked.ts';
 import {
     asking,
-    CHECK_WAITS,
     granted,
     granting,
     NETWORK,
@@ -81,7 +80,7 @@ const WALK: readonly Walk[] = [
 
 // value: what each step that asks says of its prompt while its Ask is closed, in place of the reference's detail.
 const CLOSED: Readonly<Record<string, string>> = {
-    'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${CHECK_WAITS}.`,
+    'local-network': `A macOS privacy permission. Without it a machine is created and never answers. ${WAITS}.`,
     notifications: `A macOS permission. Its prompt shows once you press Ask. ${WAITS}.`,
 };
 
@@ -92,17 +91,16 @@ function stepped(id: string): string {
     return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
 }
 
-// invariant: the buttons of a step that asks macOS before any try: Local Network's Check, closed while the permissions
-// invariant: are not read, since it offers no Ask (plan amendment 195 (a)); the Ask of the others, or Next once
-// invariant: macOS shows no prompt for it.
+// invariant: the buttons of a step that asks macOS before any ask: Local Network's Ask, closed while the permissions
+// invariant: are not read; the Ask of the others, or Next once macOS shows no prompt for it.
 function askingAll(walk: Walk, next: string, given: Guided): readonly Action[] {
     const [id, label] = walk;
     const skip = opening('Skip', next);
     if (id === 'local-network' && given.permissions === 'unread') {
         return [
-            call('Check', 'permissions.ask', {
+            call('Ask', 'permissions.ask', {
                 target: NETWORK,
-                waits: CHECK_WAITS,
+                waits: WAITS,
                 weight: 'primary',
             }),
             skip,

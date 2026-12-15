@@ -130,11 +130,11 @@ describe('framed', () => {
         // Given - the step Local Network on the engine path
         const engine = read(framed(asking().engine, BLIND, unknown), 'around/guide/local-network');
 
-        // Then - it reads nothing: a closed Check, never an Ask (195 (a))
+        // Then - it reads nothing: its Ask is closed, saying what it waits for
         expect(badge(engine)).toStrictEqual({ text: 'Not read', tone: 'plain' });
         expect(actions(engine)[0]).toMatchObject({
-            label: 'Check',
-            waits: 'Checking waits until this window reads the permissions',
+            label: 'Ask',
+            waits: 'Asking waits until this window reads the permissions',
         });
     });
 

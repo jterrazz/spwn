@@ -117,8 +117,8 @@ export type Permitting = {
 };
 
 // invariant: a shell as the one of macOS behaves: its read answers what macOS said of the permissions it reads, once
-// invariant: the microtasks queued before it ran, with Local Network as the last try left it, untried before any; a try
-// invariant: answers the next of `tries`, each a word the process says; it counts each Allow, try and opening of the pane.
+// invariant: the microtasks queued before it ran, with Local Network as the last ask left it, untried before any; an ask
+// invariant: answers the next of `tries`, each a word the process says; it counts each Allow, ask and opening of the pane.
 export function permitting(said: Granted | undefined, tries: readonly Reached[] = []): Permitting {
     let count = 0;
     let opened = 0;

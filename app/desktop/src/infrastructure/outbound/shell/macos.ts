@@ -4,6 +4,7 @@ import type {
     Granted,
     Granting,
     Mac,
+    Network,
     Permission,
     Reached,
     Shell,
@@ -145,22 +146,45 @@ async function permitted(): Promise<Granted | undefined> {
     }
 }
 
-/** The words the process says a try of Local Network in (`native/src/reach.rs`), but the one for an answer unread. */
-export const REACHED = ['allowed', 'dropped', 'no-machine'] as const;
+// value: the words the process says an ask of Local Network in (`native/src/reach.rs`).
+export const REACHED = ['allowed', 'not-yet', 'refused-or-unreachable'] as const;
 
-/** A try of Local Network as `window_local_network` answers it: a word the window knows, any other not read. */
+// value: an ask of Local Network as `window_local_network_ask` answers it: a word the window knows, any other not read.
 export function reachedOf(said: unknown): Reached {
     return REACHED.find((known) => known === said) ?? 'unread';
 }
 
-// invariant: each call tries once, from the process of the app, which macOS holds the grant of; outside that process
-// invariant: nothing answers, and nothing was read.
+// invariant: each call asks once, from the process of the app, which macOS holds the grant of, and hands it nothing;
+// invariant: outside that process nothing answers, and nothing was read.
 async function reached(): Promise<Reached> {
     try {
-        return reachedOf(await invoke('window_local_network'));
+        return reachedOf(await invoke('window_local_network_ask'));
     } catch {
         return 'unread';
     }
+}
+
+// invariant: one ask is in flight at a time: a press, a page and a return to the front that ask while one waits for
+// invariant: the owner's answer all hear that one; what it found is kept as the last, untried before any.
+export function networkOf(ask: () => Promise<Reached>, open: () => void): Network {
+    let last: Reached = 'untried';
+    let flying: Promise<Reached> | undefined;
+    const landed = async (): Promise<Reached> => {
+        try {
+            last = await ask();
+        } finally {
+            flying = undefined;
+        }
+        return last;
+    };
+    return {
+        last: () => last,
+        open,
+        reach: async () => {
+            flying ??= landed();
+            return await flying;
+        },
+    };
 }
 
 // invariant: outside the process of the desktop nothing opens System Settings.
@@ -237,12 +261,9 @@ export function macosShell(work: Work, at: Placed, store: Store = webview): Shel
         },
         kept: () => kept(store, key),
         login: async (on) => await login(on, app),
-        network: {
-            open: () => {
-                work.begin(paned);
-            },
-            reach: reached,
-        },
+        network: networkOf(reached, () => {
+            work.begin(paned);
+        }),
         permissions: permitted,
         ...quitIn(work),
         refused,

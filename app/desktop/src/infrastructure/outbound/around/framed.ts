@@ -8,7 +8,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Mac, Permissions, Reached, Switched } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import { NETWORK, NO_MACHINE, NOT_ALLOWED, PANE } from './granted.ts';
+import { NETWORK, NOT_ALLOWED, NOT_YET, PANE } from './granted.ts';
 import type { Guided } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
 import { LOGIN, namedOutcome, switching } from './login.ts';
@@ -34,15 +34,12 @@ export type Permitted = {
 const ASKED = 'permissions.ask';
 const ASKING = 'macOS asks you now whether Spwn may post notifications';
 
-// value: what a press of Local Network's Ask became, by what the try found.
+// value: what a press of Local Network's Ask became, by what the ask found: done only where macOS let it through.
 const TRIED: Readonly<Record<Exclude<Reached, 'untried'>, Outcome>> = {
-    allowed: {
-        says: 'Local Network is allowed: Spwn reached a machine that runs on this Mac.',
-        state: 'done',
-    },
-    dropped: { state: 'refused', why: `${NOT_ALLOWED}.` },
-    'no-machine': { says: NO_MACHINE, state: 'done' },
-    unread: { state: 'refused', why: 'Not read: the check answered nothing Spwn can read.' },
+    allowed: { says: 'Local Network is allowed: macOS lets Spwn through.', state: 'done' },
+    'not-yet': { state: 'refused', why: `${NOT_YET}.` },
+    'refused-or-unreachable': { state: 'refused', why: `${NOT_ALLOWED}.` },
+    unread: { state: 'refused', why: 'Not read: the ask answered nothing Spwn can read.' },
 };
 
 // value: what a press of the button to the pane of Local Network says.
@@ -52,7 +49,7 @@ const PANED: Outcome = {
 };
 
 // invariant: on the engine path the window answers the permissions' buttons itself, through the shell: Allow for the
-// invariant: notifications, Local Network's Ask, which tries it once, its button to System Settings, and the switch
+// invariant: notifications, Local Network's Ask, which asks it once, its button to System Settings, and the switch
 // invariant: Open at login; any other call is the engine's. Once a try answered, or once the owner answered the prompt
 // invariant: of the notifications, every open page that says the permissions reads them again (plan amendment 193 (1)).
 async function permitting(
