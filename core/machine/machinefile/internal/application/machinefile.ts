@@ -106,10 +106,6 @@ export class Machinefiles {
         return await this.#acting.held(context, machine, 'an update', async () => {
             const file = await followedOnly(context, machine, input.machinefile);
             const { keys, pins } = await this.#moving(context, machine, file);
-            if (input.seen === null && flat(keys).length === 0) {
-                const named = digest({ machine: machine.name(), file }, [], 'update', pins);
-                return { machine: machine.name(), file, steps: [], digest: named };
-            }
             const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
             return await carry(context, {
                 ...read,
