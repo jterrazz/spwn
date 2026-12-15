@@ -54,9 +54,13 @@ export const targets: Readonly<Record<'fleet' | 'library', Target>> = {
 export const folders = ['machinefiles', 'packs', 'plugins'];
 
 // value: the Library name of every file of a target, by its folder: a file `<name>.yaml`, or a plugin's own folder
-// that holds its `plugin.yaml` (ADR-028).
+// that holds its `plugin.yaml` (ADR-028); none for a folder the target does not hold, as the Library's jobs hold no
+// pack since theirs moved to the store.
 export function namesIn(target: Target, folder: string): readonly string[] {
     const at = join(target.folder, folder);
+    if (!existsSync(at)) {
+        return [];
+    }
     return readdirSync(at)
         .filter((file) => file.endsWith('.yaml') || existsSync(join(at, file, 'plugin.yaml')))
         .map((file) => `@${target.source}/${file.replace(/\.yaml$/u, '')}`);
@@ -120,7 +124,7 @@ export function served(target: Target, clone: string): void {
             namesIn(target, folder).map((name) => name.slice('@library/'.length)),
         ),
     );
-    for (const folder of folders) {
+    for (const folder of folders.filter((one) => existsSync(join(clone, one)))) {
         for (const file of readdirSync(join(clone, folder)).filter((one) =>
             one.endsWith('.yaml'),
         )) {
