@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Bitwarden, the password manager; it brings itself up to date.'
+app:
+    bundle: Bitwarden
+    updates: self
+    install:
+        cask: bitwarden

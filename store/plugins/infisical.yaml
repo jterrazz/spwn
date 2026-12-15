@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'Infisical, the command line of the secrets manager: by Homebrew, or by mise.'
+provides:
+    - infisical
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: infisical
+        mise: infisical

@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'ast-grep, which searches and rewrites code by its syntax tree: by Homebrew, or by mise.'
+provides:
+    - ast-grep
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: ast-grep
+        mise: ast-grep

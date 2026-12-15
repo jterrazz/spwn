@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'difftastic, the diff that compares code by its syntax: by Homebrew, or by mise.'
+provides:
+    - difft
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: difftastic
+        mise: difftastic

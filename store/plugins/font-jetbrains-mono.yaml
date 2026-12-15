@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'JetBrains Mono, the typeface of a terminal and an editor.'
+app:
+    install:
+        cask: font-jetbrains-mono
+        apt: fonts-jetbrains-mono

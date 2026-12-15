@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'k3d, which runs a k3s cluster in Docker: by Homebrew, or by mise.'
+provides:
+    - k3d
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: k3d
+        mise: k3d

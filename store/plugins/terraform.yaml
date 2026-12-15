@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Terraform, which provisions infrastructure from code: by mise, since Homebrew carries it no more.'
+provides:
+    - terraform
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        mise: terraform

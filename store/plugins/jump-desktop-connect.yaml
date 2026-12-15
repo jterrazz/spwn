@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Jump Desktop Connect, which shows the screen of a Mac with no one at it; it brings itself up to date.'
+app:
+    bundle: Jump Desktop Connect
+    updates: self
+    install:
+        cask: jump-desktop-connect
