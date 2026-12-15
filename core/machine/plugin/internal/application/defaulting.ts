@@ -103,9 +103,18 @@ function fits(given: Default, held: Held, text: string): boolean {
     }
 }
 
-// value: the step that restarts a process once a default is written, which runs only by day.
+// value: the step that restarts a process once a default is written or given back, which runs only by day.
 function restarted(named: Restart): Given {
     return { daytime: `it restarts ${named}`, step: restarts(named) };
+}
+
+// value: the processes the restart a mark of a default records names, as its second line says it.
+const recorded: readonly Restart[] = ['ControlCenter', 'Dock', 'Finder', 'SystemUIServer'];
+
+// value: the process a mark of a default says its default restarts, none when it says `restarts -` or nothing.
+function restartIn(mark: Mark): Restart | undefined {
+    const [line = ''] = (mark.more ?? '').split('\n');
+    return recorded.find((one) => line === `restarts ${one}`);
 }
 
 // value: whose a key is: its mark's plugin, else the one before in the plan that writes it, else the one asking.
@@ -214,17 +223,20 @@ export function defaultSteps(
         steps.push(...written);
     }
     const kept = new Set(listed.map(defaultAt));
-    for (const step of defaultTakings(
-        plugin,
-        mine.filter((one) => !kept.has(one.rel)),
-    )) {
+    const gone = mine.filter((one) => !kept.has(one.rel));
+    for (const step of givenBack(plugin, gone)) {
         steps.push({ changed: owner.sum, step });
+    }
+    for (const named of gone.map(restartIn)) {
+        if (named !== undefined) {
+            restarting.add(named);
+        }
     }
     return [...steps, ...[...restarting].map(restarted)];
 }
 
 // value: the steps that give back each default the marks given say Spwn wrote.
-export function defaultTakings(plugin: string, marks: readonly Mark[]): readonly Step[] {
+function givenBack(plugin: string, marks: readonly Mark[]): readonly Step[] {
     return marks
         .filter((one) => one.kind === 'default' && one.plugin === plugin)
         .map((one) => {
@@ -235,4 +247,21 @@ export function defaultTakings(plugin: string, marks: readonly Mark[]): readonly
                 mark: markAt('default', '', one.rel),
             });
         });
+}
+
+// invariant: a plugin taken back gives back each default the marks say Spwn wrote for it, then restarts, once each, the
+// processes those marks record, as the write restarted them: a step run by day alone, read from the mark so that a
+// plugin the Library no longer gives restarts them too.
+export function defaultTakings(plugin: string, marks: readonly Mark[]): readonly Given[] {
+    const mine = marks.filter((one) => one.kind === 'default' && one.plugin === plugin);
+    const restarting = new Set<Restart>();
+    for (const named of mine.map(restartIn)) {
+        if (named !== undefined) {
+            restarting.add(named);
+        }
+    }
+    return [
+        ...givenBack(plugin, mine).map((step) => ({ step })),
+        ...[...restarting].map(restarted),
+    ];
 }

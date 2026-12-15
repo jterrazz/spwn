@@ -186,14 +186,12 @@ export async function agentTakings(
         ...takingPaths(),
     ]);
     const taken = read.map((one) =>
-        acted(
-            one.name,
-            [
-                ...agentRemovals(one.name, { agents, home }),
-                ...fileRemovals(one.name, home),
-                ...defaultTakings(one.name, marksOf(home)),
-            ].map((step) => ({ step })),
-        ),
+        acted(one.name, [
+            ...[...agentRemovals(one.name, { agents, home }), ...fileRemovals(one.name, home)].map(
+                (step) => ({ step }),
+            ),
+            ...defaultTakings(one.name, marksOf(home)),
+        ]),
     );
     return {
         acts: taken.flatMap((one) => one.acts),
