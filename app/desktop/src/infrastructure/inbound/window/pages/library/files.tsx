@@ -1,10 +1,18 @@
 import { Section } from '@spwn/components/graphite';
 import type { ReactElement, ReactNode } from 'react';
 
+import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Galleried } from './galleried.ts';
 import { followersOf } from './placed.ts';
 import { filterOf, matching, sectorOf } from './shelved.ts';
+
+// value: who a Machinefile is for: its name, or its sentence where the source names it by its file alone.
+export function forOf(entry: LibraryEntry): string {
+    return entry.name === entry.id || entry.name === servedOf(entry.file)
+        ? entry.sentence
+        : entry.name;
+}
 
 export function Files({
     every,
@@ -45,9 +53,15 @@ export function Files({
                                             </span>
                                         </button>
                                     </td>
-                                    <td className="t2">{entry.name}</td>
+                                    <td className="t2">{forOf(entry)}</td>
                                     <td className="t3">{sectorOf(entry) ?? '—'}</td>
-                                    <td className="num">{followed > 0 ? followed : '—'}</td>
+                                    <td className="num">
+                                        {followed > 0 ? (
+                                            followed
+                                        ) : (
+                                            <span className="nil t3">—</span>
+                                        )}
+                                    </td>
                                 </tr>
                             );
                         })}

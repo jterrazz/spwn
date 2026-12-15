@@ -32,3 +32,14 @@ export function pageOf(pages: readonly PageModule[], route: Route): PageModule |
 export function tabsOf(tabs: readonly TabModule[], machine: Tabbed): readonly string[] {
     return ['overview', ...tabs.filter((each) => each.applies(machine)).map((each) => each.id)];
 }
+
+// value: the tab an engine extension is drawn under, where the window names it otherwise: the engine's activity is the
+// value: Usage tab and its ports are the Network tab. The extension keeps the engine's name on every call it makes.
+const TABS_OF_EXTENSIONS: Readonly<Record<string, string>> = {
+    activity: 'usage',
+    ports: 'network',
+};
+
+export function tabOf(extension: string): string {
+    return TABS_OF_EXTENSIONS[extension] ?? extension;
+}

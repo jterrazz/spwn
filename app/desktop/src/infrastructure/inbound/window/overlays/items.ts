@@ -33,6 +33,16 @@ const history = (id: string): MenuItem => ({
     label: 'Its history',
 });
 
+function unlinkOf(device: Device): MenuItem {
+    return {
+        danger: true,
+        doing: acting('devices.forget', { device: device.id }),
+        icon: 'trash',
+        label: 'Unlink this device…',
+        parted: true,
+    };
+}
+
 function deviceItems(device: Device): readonly MenuItem[] {
     const away = servedOf(device.reach) === 'away';
     return [
@@ -46,13 +56,7 @@ function deviceItems(device: Device): readonly MenuItem[] {
               ]
             : []),
         history(device.id),
-        {
-            danger: true,
-            doing: acting('devices.forget', { device: device.id }),
-            icon: 'trash',
-            label: 'Unlink this device…',
-            parted: true,
-        },
+        ...(device.local ? [] : [unlinkOf(device)]),
     ];
 }
 

@@ -353,3 +353,19 @@
 .xtab {
     display: contents;
 }
+.bones {
+    min-height: 120px;
+    border-radius: var(--r-card);
+    background: var(--s2);
+    opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .bones {
+        animation: bones 1.2s ease-in-out infinite alternate;
+    }
+}
+@keyframes bones {
+    to {
+        opacity: 0.3;
+    }
+}

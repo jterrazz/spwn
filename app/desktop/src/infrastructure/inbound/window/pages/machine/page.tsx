@@ -15,7 +15,8 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
-import type { PageModule } from '../../shell/modules.ts';
+import type { PageModule, TabModule } from '../../shell/modules.ts';
+import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { differOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
@@ -25,8 +26,9 @@ import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
 import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
-import { failingOf, idOf, runningOn, seatOf, stateOf, tabItemsOf } from './machine.ts';
+import { failingOf, idOf, runningOn, seatOf, stateOf } from './machine.ts';
 import type { Seat } from './machine.ts';
+import { tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
 
@@ -159,6 +161,24 @@ function useAround(devices: readonly Device[], machine: string) {
     return { acting, extensions, health, library, needs, now, operations };
 }
 
+// value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
+function Shown({
+    drawn,
+    generic,
+    machine,
+    tab,
+}: {
+    readonly drawn: TabModule | undefined;
+    readonly generic: boolean;
+    readonly machine: string;
+    readonly tab: string;
+}): null | ReactElement {
+    if (drawn !== undefined) {
+        return <drawn.Tab machine={machine} />;
+    }
+    return generic ? <ExtensionTab id={tab} machine={machine} /> : null;
+}
+
 function Placed({
     devices,
     machine,
@@ -179,9 +199,10 @@ function Placed({
         return <Gone />;
     }
     const operation = runningOn(operations, machine);
-    const state = stateOf(seat, operation);
     const items = tabItemsOf(tabs, seat, extensions, failingOf(health, machine));
-    const drawn = tabs.find((one) => one.id === tab && items.some((item) => item.id === tab));
+    const item = items.find((one) => one.id === tab);
+    const listed = item !== undefined && item.id !== 'overview';
+    const drawn = listed ? tabs.find((one) => one.id === tab) : undefined;
     return (
         <>
             <div className="headwrap">
@@ -191,18 +212,16 @@ function Placed({
                     library={library}
                     operation={operation}
                     seat={seat}
-                    state={state}
+                    state={stateOf(seat, operation)}
                 />
-                <Bar
-                    items={items}
-                    machine={machine}
-                    open={drawn === undefined ? 'overview' : tab}
-                />
+                <Bar items={items} machine={machine} open={listed ? tab : 'overview'} />
             </div>
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />
             )}
-            {drawn === undefined ? (
+            {listed ? (
+                <Shown drawn={drawn} generic={item.extension} machine={machine} tab={tab} />
+            ) : (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -212,8 +231,6 @@ function Placed({
                     operations={operations}
                     seat={seat}
                 />
-            ) : (
-                <drawn.Tab machine={machine} />
             )}
         </>
     );

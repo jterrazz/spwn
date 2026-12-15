@@ -10,7 +10,7 @@ import { launched } from './launch.ts';
  * for every work begun.
  */
 export async function desktop(fixture: Fixture | undefined): Promise<() => Promise<void>> {
-    const { app, dev, home, unplaced, words } = await asked();
+    const { app, dev, home, unplaced, version, words } = await asked();
     // invariant: the window says the name of the app its process names, Tauri's product name, which every channel's
     // invariant: build gives it; a process that names none opens no window, and no name stands in for it.
     if (app === undefined) {
@@ -24,8 +24,12 @@ export async function desktop(fixture: Fixture | undefined): Promise<() => Promi
         app,
         ...(home === undefined ? {} : { home }),
         ...(mac === undefined ? {} : { mac }),
+        ...(version === undefined ? {} : { version }),
     });
     const launch = launched(dev ? 'dev' : 'release', words);
+    // invariant: the page drawn in the native window fills it edge to edge: the window is macOS's own, so the page
+    // invariant: draws no frame, no edge and no lights of its own; a page shown in a browser keeps the demo's frame.
+    globalThis.document.documentElement.classList.add('window-native');
     const close = desktopOn(shell, work, launch, {
         ...(fixture === undefined ? {} : { fixture }),
         ...(unplaced === undefined ? {} : { unplaced }),

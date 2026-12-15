@@ -14,7 +14,7 @@ import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
 import { Filters } from './filters.tsx';
 import { useActing, useFleetwide } from './reads.ts';
-import { rowsOf } from './rows.ts';
+import { countOf, rowsOf } from './rows.ts';
 import type { Row, Seen } from './rows.ts';
 import { FleetTable } from './table.tsx';
 import type { Acts, Selecting } from './table.tsx';
@@ -181,7 +181,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
                     Spawn a computer
                 </Button>
             }
-            sub={`${String(count)} machines`}
+            sub={countOf(count)}
             title="Machines"
         />
     );

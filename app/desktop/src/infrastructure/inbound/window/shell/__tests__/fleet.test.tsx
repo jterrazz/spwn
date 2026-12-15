@@ -275,7 +275,7 @@ describe('fleet', () => {
             expect(result.html.text).toContain('ghost breath');
             expect(result.html.text).not.toContain('ghost sleep');
             expect(result.html.text).toMatch(
-                /<span aria-label="Needs not read yet" class="nb">—<\/span>/u,
+                /<span aria-label="Needs not read yet" class="nb unread">—<\/span>/u,
             );
             expect(result.html.text).not.toMatch(/needs? you/u);
         },

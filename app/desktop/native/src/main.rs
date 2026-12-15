@@ -60,8 +60,10 @@ fn child(app: &AppHandle) {
 
 #[cfg(target_os = "macos")]
 fn on_window(window: &tauri::Window, event: &WindowEvent) {
-    if let WindowEvent::CloseRequested { api, .. } = event {
-        window::closing(window, api);
+    match event {
+        WindowEvent::CloseRequested { api, .. } => window::closing(window, api),
+        WindowEvent::Resized(_) => window::resized(window),
+        _ => {}
     }
 }
 

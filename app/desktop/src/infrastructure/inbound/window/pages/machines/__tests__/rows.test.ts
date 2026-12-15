@@ -8,7 +8,7 @@ import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { cardsOf, matches } from '../cards.ts';
 import type { Load } from '../load.ts';
-import { rowsOf } from '../rows.ts';
+import { countOf, rowsOf } from '../rows.ts';
 import type { Seen } from '../rows.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
@@ -179,5 +179,13 @@ describe('rows', () => {
         ).toStrictEqual([]);
         expect(unread.map((row) => row.id)).toContain('studio-infrastructure');
         expect(unread.filter((row) => row.checks.kind !== 'unread')).toStrictEqual([]);
+    });
+
+    test('the Machines head counts one machine in the singular, two in the plural', () => {
+        // Given - one row, then two
+        const counts = [1, 2];
+
+        // Then - the head's sub for each
+        expect(counts.map((count) => countOf(count))).toStrictEqual(['1 machine', '2 machines']);
     });
 });
