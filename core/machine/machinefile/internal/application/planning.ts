@@ -26,7 +26,7 @@ export type Keyed = {
 };
 
 // value: what a key's plan says with no step, kept as the core's own copy; nothing when it says nothing.
-function noticed(plan: Prepared): Pick<Keyed, 'notices'> {
+export function noticed(plan: Prepared): Pick<Keyed, 'notices'> {
     const notices = plan.notices ?? [];
     return notices.length === 0 ? {} : { notices: [...notices] };
 }
@@ -260,37 +260,6 @@ export async function planned(
         const read = await keyedOf({ context, declared, machine, owner, record }, k, kept);
         if (planning(read, record)) {
             keys.push(read);
-        }
-    }
-    return keys;
-}
-
-// invariant: an update reads the file as a plan does, whole and in the same order, and asks only the owners of the
-// apply part that move their items, for the document the file gives them; a key whose owner moves nothing, or moves
-// nothing now, is left out.
-export async function moves(
-    context: Context,
-    machine: Machine,
-    declared: Declared,
-    owners: Owners,
-): Promise<readonly Keyed[]> {
-    const names = waiting(ordered([...declared.keys()], owners.owned), owners.waits);
-    const keys: Keyed[] = [];
-    for (const name of names) {
-        const owner = owners.owner(name);
-        const update = owner?.update;
-        if (update === undefined || !inPhase(owner?.phase, 'apply')) {
-            continue;
-        }
-        const wanted = declared.get(name) ?? '';
-        let steps: readonly Step[];
-        try {
-            steps = await update(context, machine, wanted);
-        } catch (error) {
-            throw keyRefused.because(name, error);
-        }
-        if (steps.length > 0) {
-            keys.push({ held: true, key: name, removes: [], steps: [...steps], wanted });
         }
     }
     return keys;

@@ -1,10 +1,10 @@
-import { historyOf, remember } from '../../../../extension/bind.ts';
+import { remember } from '../../../../extension/bind.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import { follows, night as nightDocument, nights } from '../../contract/documents.ts';
+import { follows } from '../../contract/documents.ts';
 import type {
     Applied,
     Diff,
@@ -24,14 +24,7 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import {
-    badFile,
-    badNightly,
-    keyRefused,
-    nightRefused,
-    noKey,
-    unknownKey,
-} from '../../contract/modes.ts';
+import { badFile, badNightly, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { carry } from './carry.ts';
@@ -39,8 +32,10 @@ import { chainOf, declaredOf, pinned } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
-import { due, hourOf, rfc3339 } from './night.ts';
-import { errorOf, flat, moves, noticesOf, ownersOf, planned, shown } from './planning.ts';
+import { moves, nightDigest } from './moving.ts';
+import { hourOf, hourRead, updateAt } from './night.ts';
+import { night } from './nightly.ts';
+import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
 
@@ -52,10 +47,11 @@ export class Machinefiles {
     readonly #owners: Owners;
     readonly #root: Root | undefined;
 
-    // invariant: a key is found by its name among the keys the program was given; no name is written in this brick.
+    // invariant: a key is found by its name among the keys the program was given, and the brick's own `update-at`, which
+    // the night reads, beside them; no other name is written in this brick.
     constructor(files: Files, keys: readonly Key[], root: Root | undefined) {
         this.#files = files;
-        this.#owners = ownersOf(keys);
+        this.#owners = ownersOf([...keys, ...updateAt(keys)]);
         this.#root = root;
     }
 
@@ -106,10 +102,8 @@ export class Machinefiles {
     // update leaves it as it was.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
         const file = await followedOnly(context, machine, input.machinefile);
-        const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
-        const keys = await moves(context, machine, declared, this.#owners);
-        const read = seenOf(machine, { file, keys, pins: pinned(pins) }, input.seen, 'update');
+        const { keys, pins } = await this.#moving(context, machine, file);
+        const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
         return await carry(context, {
             ...read,
             keep: undefined,
@@ -150,37 +144,27 @@ export class Machinefiles {
         return { machine: machine.name(), file: input.machinefile, was: last.file, ...hour };
     }
 
-    // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
-    // wakes for it. A machine that follows a file with an hour takes each night once (`due`), the night written before
-    // anything runs, so a night that fails is not run again. It runs the plan of the followed file, as a plan answers
-    // it then, with no word whatever its beat was given (the job withholds it), and takes nothing back; a plan with an
-    // admin step runs nothing at night, since nobody is there to give the rights.
+    // value: the night of a machine (`nightly.ts`), handed the hour, the update, the plan and the apply of its file.
     async nightly(context: Context, machine: Machine, at: Date): Promise<void> {
-        const last = await lastFollowed(context, machine);
-        const hour = last.nightly ?? '';
-        if (last.file === '' || hour === '') {
-            return;
-        }
-        const kept = await historyOf(nightDocument, context, machine, nights);
-        const { night, seen, taken } = due(hour, kept.at(-1), at);
-        if (seen) {
-            await remember(context, machine, nights, { hour, at: rfc3339(night) });
-        }
-        if (!taken) {
-            return;
-        }
-        const plan = await this.plan(context, machine, { machinefile: '', phase: '' });
-        if (plan.steps.length === 0) {
-            return;
-        }
-        if (plan.steps.some((step) => step.root === true)) {
-            throw nightRefused.of(`${plan.file} on ${machine.name()}`);
-        }
-        await this.apply(context, machine, {
-            machinefile: '',
-            phase: '',
-            remove: '',
-            seen: plan.digest,
+        await night(context, machine, at, {
+            apply: async (seen) => {
+                await this.apply(context, machine, {
+                    machinefile: '',
+                    phase: '',
+                    remove: '',
+                    seen,
+                });
+            },
+            hour: async (last) =>
+                await hourRead(async () => await this.#read(context, last.file), last.nightly),
+            plan: async () => await this.plan(context, machine, { machinefile: '', phase: '' }),
+            update: async (file) => {
+                const { keys, pins } = await this.#moving(context, machine, file);
+                const seen = nightDigest({ file, keys, machine: machine.name(), pins });
+                if (seen !== '') {
+                    await this.update(context, machine, { machinefile: '', seen });
+                }
+            },
         });
     }
 
@@ -220,7 +204,10 @@ export class Machinefiles {
         if (last.file === '') {
             return { machine: machine.name(), files: [] };
         }
-        const nightly = last.nightly ?? '';
+        const nightly = await hourRead(
+            async () => await this.#read(context, last.file),
+            last.nightly,
+        );
         const source = sourceOf(last.file);
         const head = { file: last.file, source, ...(nightly === '' ? {} : { nightly }) };
         try {
@@ -296,5 +283,17 @@ export class Machinefiles {
 
     async #read(context: Context, file: string): Promise<Declared> {
         return await declaredOf(this.#files, context, file, this.#owners);
+    }
+
+    // value: the keys of an update of a file with the steps that move its items, and the commits its chain read.
+    async #moving(
+        context: Context,
+        machine: Machine,
+        file: string,
+    ): Promise<{ readonly keys: readonly Keyed[]; readonly pins: ReturnType<typeof pinned> }> {
+        const pins = new Map<string, string>();
+        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
+        const keys = await moves(context, machine, declared, this.#owners);
+        return { keys, pins: pinned(pins) };
     }
 }

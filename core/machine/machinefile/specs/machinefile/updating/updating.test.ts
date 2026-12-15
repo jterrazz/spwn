@@ -1,0 +1,187 @@
+import { settled } from '@spwn/test/double';
+
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import { moving } from '../../../../../extension/filed.ts';
+import { defineKey } from '../../../../../extension/key.ts';
+import type { Prepared } from '../../../../../extension/key.ts';
+import { isWithheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
+import { compose } from '../../../composition.ts';
+import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
+import { Held } from '../__setup__/root.adapter.ts';
+
+// value: a key of the proof that carries out its own update, as the key `plugins` does: by day it moves a tool as the
+// user and a package as root; at night, with the word withheld, the package is left and said, unless told to keep it
+// (`stubborn`), which a key that breaks the night's rule would do.
+function updating(stubborn = false): ReturnType<typeof defineKey> {
+    const key = defineKey({
+        name: 'apps',
+        wanted: wire.text(),
+        items: (wanted: string) => [wanted],
+        prepare: async () => await Promise.resolve({ removes: [], steps: [] }),
+    });
+    return moving(key, async (context: Context, machine): Promise<Prepared> => {
+        const night = isWithheld(context) && !stubborn;
+        const steps = [
+            writes('move the tool', ['move', 'tool']),
+            ...(night ? [] : [writes('move the package', ['move', 'package']).asRoot()]),
+        ];
+        return await Promise.resolve({
+            carry: async (carrying) => {
+                const done = [];
+                for (const step of steps) {
+                    const ran = await machine.run(carrying, ...step.run());
+                    done.push({ does: step.does(), output: ran.output });
+                }
+                return [done, undefined];
+            },
+            removes: [],
+            steps,
+            ...(night ? { notices: ['the package is behind, and needs you by day'] } : {}),
+        });
+    });
+}
+
+function at(local: string): Date {
+    return new Date(local);
+}
+
+// value: the beat of the job `nightly` at a time: what ran on the machine, and what the job threw, if anything.
+async function beat(
+    part: Extension,
+    machine: Machine,
+    when: Date,
+): Promise<readonly [readonly string[], string]> {
+    const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
+    const before = machine.ran.length;
+    try {
+        await nightly?.run(background(), machine, when);
+        return [machine.ran.slice(before), ''];
+    } catch (error) {
+        return [machine.ran.slice(before), fails(error)];
+    }
+}
+
+// value: a machine that follows a file of the text given, at the hour given, none for no `--nightly`, and the brick.
+async function following(
+    text: string,
+    hour: string | undefined,
+    stubborn = false,
+): Promise<{ readonly part: Extension; readonly dev: Machine }> {
+    const project = await projectOf({ Machinefile: text });
+    const part = compose(project.files, [words, updating(stubborn)], new Held().port);
+    const dev = machineOf('dev', part);
+    const flags = hour === undefined ? [] : ['--nightly', hour];
+    refusedOf(await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', ...flags));
+    return { dev, part };
+}
+
+describe('updating', () => {
+    afterEach(settled);
+
+    // invariant: `machinefile update` hands a key that carries out its own update the one plan it answers: its steps are
+    // shown with their digest, and its act runs them once that digest is given back, admin steps included by day.
+    test('an update by day shows the steps a key carries out itself, then runs them under their digest', async () => {
+        // Given - a machine that follows a file holding the key
+        const { dev } = await following('apps: all\n', undefined);
+
+        // When - the update is asked with no digest, then with the digest it showed
+        const shown = refusedOf(await dev.command('machinefile', 'update', '--on', 'dev', '--yes'));
+        const ran = refusedOf(
+            await dev.command(
+                'machinefile',
+                'update',
+                '--on',
+                'dev',
+                '--seen',
+                shownDigest(shown),
+                '--yes',
+            ),
+        );
+
+        // Then - shown first, then both steps ran
+        expect(shown).toContain('machinefile.unseen');
+        expect(ran).toBe('');
+        expect(dev.ran.filter((line) => line.startsWith('move'))).toStrictEqual([
+            'move tool',
+            'move package',
+        ]);
+    });
+
+    // invariant: the night first updates what the key may move alone, then runs the plan of the file; what the key leaves
+    // runs nothing, and no right is asked.
+    test('the night runs the update of the user scope, then the plan of the file', async () => {
+        // Given - a machine that follows a file holding the key and a word, at 03:00
+        const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');
+        await beat(part, dev, at('2026-12-01T12:00'));
+
+        // When - the night comes
+        const night = await beat(part, dev, at('2026-12-02T03:00'));
+
+        // Then - the tool moved, the package was left, then the word was said
+        expect(night).toStrictEqual([['move tool', 'say hello'], '']);
+    });
+
+    // invariant: an update that still holds an admin step at night runs nothing, `machinefile.night-refused`.
+    test('a night whose update still holds an admin step runs nothing, and is refused', async () => {
+        // Given - a key that keeps its admin step at night, followed at 03:00
+        const { dev, part } = await following('apps: all\n', '03:00', true);
+        await beat(part, dev, at('2026-12-01T12:00'));
+
+        // When - the night comes
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
+
+        // Then - nothing ran, and the night was refused
+        expect(ran).toStrictEqual([]);
+        expect(refused).toContain('machinefile.night-refused');
+    });
+
+    // invariant: the hour of the night is read in one place: the file's `update-at` wins over `--nightly`, `never` turns
+    // the night off, and with neither there is none.
+    test.each([
+        ["update-at: '03:00' with no --nightly", "update-at: '03:00'\n", undefined, ['say hello']],
+        ["update-at: '05:00' over --nightly 03:00", "update-at: '05:00'\n", '03:00', []],
+        ['update-at: never over --nightly 03:00', 'update-at: never\n', '03:00', []],
+        ['--nightly 03:00 alone', '', '03:00', ['say hello']],
+        ['neither', '', undefined, []],
+    ] as const)('%s', async (_does, said, hour, ran) => {
+        // Given - a machine that follows a file holding a word and what is given of its hour
+        const { dev, part } = await following(`words: [hello]\n${said}`, hour);
+        await beat(part, dev, at('2026-12-01T12:00'));
+
+        // When - 03:00 comes
+        const [night] = await beat(part, dev, at('2026-12-02T03:00'));
+
+        // Then - the plan ran only when the hour read is 03:00
+        expect(night).toStrictEqual(ran);
+    });
+
+    // invariant: `update-at` is a time of day as HH:MM or `never`; anything else refuses the file when it is read.
+    test.each([
+        ['a time with no minutes', "update-at: '3'\n"],
+        ['a word other than never', 'update-at: always\n'],
+        ['a number', 'update-at: 300\n'],
+    ] as const)('update-at refuses %s', async (_does, said) => {
+        // Given - a project holding a file with that hour
+        const project = await projectOf({ Machinefile: `words: [hello]\n${said}` });
+        const part = compose(project.files, [words], undefined);
+        const dev = machineOf('dev', part);
+
+        // When - the file is validated
+        const [, answered] = await dev.command(
+            'machinefile',
+            'validate',
+            '--on',
+            'dev',
+            'Machinefile',
+        );
+
+        // Then - refused under its key
+        expect(answered).toContain('"valid":false');
+        expect(answered).toContain('update-at');
+    });
+});

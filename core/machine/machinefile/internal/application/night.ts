@@ -1,3 +1,5 @@
+import { Key } from '../../../../extension/key.ts';
+import { refusal } from '../../../../extension/strict.ts';
 import type { Night } from '../../contract/documents.ts';
 import { badNightly } from '../../contract/modes.ts';
 
@@ -8,6 +10,75 @@ export function hourOf(said: string): void {
     if (!hour.test(said)) {
         throw badNightly.of(said);
     }
+}
+
+// value: the key of a Machinefile that says when Spwn updates what it installed (K8): a time of day, or `never`.
+export const updateAtKey = 'update-at';
+
+// value: the word of `update-at` that turns the night off for every machine of the file.
+export const never = 'never';
+
+// invariant: `update-at` is a time of day as HH:MM, or `never`, written as a text: anything else refuses the file, by
+// the words a nightly hour is refused with. None written answers none.
+export function updateAtOf(raw: string | undefined): string | undefined {
+    const written: unknown =
+        raw === undefined || raw === '' || raw === 'null' ? undefined : JSON.parse(raw);
+    if (written === undefined) {
+        return undefined;
+    }
+    if (typeof written !== 'string') {
+        throw badNightly.of(JSON.stringify(written));
+    }
+    if (written !== never) {
+        hourOf(written);
+    }
+    return written;
+}
+
+// invariant: a Machinefile's `update-at` is the brick's own key (K8), beside the keys the program was given unless one
+// of them is that key: it plans nothing, since the night reads it, and a document that is neither a time of day as
+// HH:MM nor `never` is refused when the file is read.
+export function updateAt(given: readonly Key[]): readonly Key[] {
+    if (given.some((key) => key.name === updateAtKey)) {
+        return [];
+    }
+    return [
+        new Key({
+            accepts: (raw) => refusal(() => updateAtOf(raw)),
+            name: updateAtKey,
+            plan: async () => await Promise.resolve([]),
+        }),
+    ];
+}
+
+// invariant: the one place the hour of a machine's night is read: the file's own `update-at`, `never` turning the night
+// off, wins over the hour the machine was made to follow the file at (`--nightly`), and with neither there is no night.
+// The fleet's default hour, once the engine keeps one, is read here too, under both.
+export function nightHour(said: {
+    readonly file: string | undefined;
+    readonly followed: string | undefined;
+}): string {
+    const { file, followed } = said;
+    if (file !== undefined) {
+        return file === never ? '' : file;
+    }
+    return followed ?? '';
+}
+
+// value: the hour of a machine's night, read where `nightHour` says, from the keys its file declares: a file that
+// cannot be read, or whose `update-at` is refused, is read as saying none, and its plan says why.
+export async function hourRead(
+    read: () => Promise<ReadonlyMap<string, string>>,
+    followed: string | undefined,
+): Promise<string> {
+    let file: string | undefined;
+    try {
+        const declared = await read();
+        file = updateAtOf(declared.get(updateAtKey));
+    } catch {
+        file = undefined;
+    }
+    return nightHour({ file, followed });
 }
 
 // value: the last time the hour came, at or before `at`, in the time zone of this computer, as the engine's clock
