@@ -11,8 +11,8 @@ const keyRow = 'key';
 // invariant: a listing of a machine that follows a file carries the rows of the machine and their verdict, as the
 // overview judges them, read whether the file's plan is refused or not; the read runs reads alone. A file the machine
 // does not match is never said in order (E2E-FIX-A #14): when no row the overview reads differs, each key whose plan
-// would change the machine, a setting among them, is a row of its own, changed, and the verdict counts it. With no
-// reader handed, or rows that could not be read at all, the listing is answered as it was: never a refusal of it.
+// would change the machine, a setting among them, is a row of its own, changed, and the verdict counts it; and a file
+// whose rows differ never matches, though its plan changes nothing. With no reader handed, or rows that could not be read at all, the listing is answered as it was: never a refusal of it.
 export async function rowed(
     judges: Judges | undefined,
     context: Context,
@@ -41,6 +41,11 @@ export async function rowed(
     const verdict = keyed.length === 0 ? judged.verdict : verdictOf(rows);
     return {
         ...listing,
-        files: listing.files.map((file) => ({ ...file, rows, verdict })),
+        files: listing.files.map((file) => ({
+            ...file,
+            matches: file.matches && verdict.differ === 0,
+            rows,
+            verdict,
+        })),
     };
 }

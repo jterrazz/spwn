@@ -2,6 +2,8 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { bind } from '../../../../../kernel/call/call.ts';
+import { importOf } from '../../../contract/plugins.ts';
 import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
 import {
@@ -302,5 +304,21 @@ describe('imported', () => {
                 '',
             ].join('\n'),
         );
+    });
+
+    // invariant: the folder of an import is a path of the Mac that answers, so the command line names it from the
+    // folder it is typed in: `.`, `./imp` and `~/imp` alike reach the call whole (E2E-FIX-A #2, the guest pass).
+    test('the folder of an import is a path, placed from the folder it is typed in', () => {
+        // Given - the declaration of plugins import
+        const meta = bind(importOf, async () => {
+            await Promise.resolve();
+            throw new Error('never asked');
+        }).meta();
+
+        // When - its folder is read
+        const folder = meta.declared.folder;
+
+        // Then - it is a path, so a face places `.` and `./x` from where it is typed (E2E-FIX-A #2), and the call says so
+        expect([folder?.path, meta.here !== undefined]).toStrictEqual([true, true]);
     });
 });

@@ -74,6 +74,33 @@ describe('rowed', () => {
 
     // invariant: `machinefile list` carries the verdict (the setup architecture, 3.5): the rows and the count are the
     // overview's, read through this brick's handle, and the listing never judges one itself.
+    // invariant: a file the overview says the machine differs from is never said to match it, even when a plan of it
+    // changes nothing, as after a key Spwn installed was left out of the file (E2E-FIX-A #14, the guest pass).
+    test('a listing whose overview counts a row that differs does not match, though its plan changes nothing', async () => {
+        // Given - a machine that follows a file that declares nothing, and an overview that counts one row that differs
+        const project = await projectOf({ Machinefile: '' });
+        const dev = machineOf(
+            'dev',
+            composed({
+                judges: async () => await Promise.resolve(judged),
+                keys: [greeting, words],
+                project: project.files,
+                root: undefined,
+            }),
+        );
+        await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+
+        // When - its files are listed
+        const listed = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - it does not match, and carries the overview's rows and count
+        expect(listed).toStrictEqual([
+            0,
+            `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,${rows}}]}\n`,
+            '',
+        ]);
+    });
+
     test('testAListingCarriesTheRowsOfTheMachineAndTheirVerdict: the file a machine follows lists them as the overview judged them', async () => {
         // Given - a machine that follows a file, and the read of its rows handed to the brick
         const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [a]\n' });

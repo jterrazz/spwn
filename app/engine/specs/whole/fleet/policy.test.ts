@@ -95,8 +95,8 @@ function policyFleet(): string {
 const bunTool = 'install tool (1.0.0) with bun for @fleet/tool';
 const bunKit = 'install kit (1.0.0) with bun for @fleet/kit';
 
-// value: what one Machinefile of the fleet came to on the machine: whether `machinefile validate` read it whole, and
-// the steps its plan said, or the cause its plan was refused with.
+// value: what one Machinefile of the fleet came to on the machine: whether `machinefile validate` read it whole, its plan
+// included (E2E-FIX-A #10), and the steps its plan said, or the cause its plan was refused with.
 type Judged = { readonly valid: boolean; readonly plan: readonly string[] | string };
 
 function causeOf(stdout: string): string {
@@ -155,7 +155,7 @@ describe('policy', () => {
             },
             versioned: {
                 plan: 'plugins.no-manager: @fleet/kit on linux: apt: the file pins bun; bun: it cannot install version 1.0.0',
-                valid: true,
+                valid: false,
             },
             wary: {
                 plan: [
@@ -182,7 +182,7 @@ describe('policy', () => {
             own: { plan: ['install the formula tool (1.0) for @fleet/tool'], valid: true },
             versioned: {
                 plan: 'plugins.no-manager: @fleet/kit on macos: brew: the file pins bun; bun: it cannot install version 1.0.0',
-                valid: true,
+                valid: false,
             },
             wary: {
                 plan: ['install the formula tool (1.0) for @fleet/tool', bunKit],

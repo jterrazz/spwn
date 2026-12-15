@@ -15,7 +15,7 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import { opener, showing } from './machine/hypervisor/composition.ts';
+import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
@@ -275,7 +275,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         creation: creationOf(reach.shelf),
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
-        names: fleet.names,
+        names: async (context) => await fleet.names(context).catch(noneUnplaced),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (context, name, command) => {

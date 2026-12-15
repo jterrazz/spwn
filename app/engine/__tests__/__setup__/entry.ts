@@ -16,13 +16,18 @@ export function told(
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
+// value: a status told of an engine that answers, never of a home where none is open.
+function open(one: { exit: number; stdout: string }): boolean {
+    return one.exit === 0 && field(dataOf(one.stdout), 'open') === true;
+}
+
 // value: the status the command line tells as data once an engine answers in this home, asked again for up to five
 // seconds.
 export async function answered(
     home: string,
 ): Promise<{ exit: number; stderr: string; stdout: string }> {
     let said = told(home, ['status', '--json']);
-    for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
+    for (let tries = 0; tries < 100 && !open(said); tries += 1) {
         await Bun.sleep(50);
         said = told(home, ['status', '--json']);
     }

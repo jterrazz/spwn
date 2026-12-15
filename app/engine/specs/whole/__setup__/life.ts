@@ -122,9 +122,6 @@ export function listedHere(...machines: readonly string[]): string {
 // value: the line `machines list` prints first for This Mac on a Mac, and nothing on any other system.
 export const thisMacRow = process.platform === 'darwin' ? 'This Mac\trunning\n' : '';
 
-// value: what the command line says when Spwn is not open.
-export const notOpen = 'Spwn Next is not open\n  repair: open it: spwn-next open\n';
-
 // value: a `tart` that writes down every run of it, word by word, in the file given, and answers nothing.
 export function recording(runs: string): string {
     return `#!/bin/sh\necho "$*" >> '${runs}'\n`;

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { apart, as, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
+import { openIn } from './status.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../engine.bin.ts', import.meta.url));
@@ -247,7 +248,10 @@ export async function answers(path: string): Promise<boolean> {
 
 // invariant: an engine that answered a call is past its start; a bound socket is not.
 export async function served(home: string): Promise<boolean> {
-    return await soon(() => told(home, ['status']).exit === 0);
+    return await soon(() => {
+        const said = told(home, ['status', '--json']);
+        return said.exit === 0 && openIn(said.stdout);
+    });
 }
 
 // value: whether the condition holds within ten seconds, asked again every 50 milliseconds.

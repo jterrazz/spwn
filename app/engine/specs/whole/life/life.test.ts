@@ -114,13 +114,13 @@ describe('life', () => {
                 [0, '{"data":{"stopped":[]},"citation":null,"machine":null}\n', ''],
             ],
         ]);
-        expect([ended, free, after.exit, after.stderr, after.stdout.includes('"open":false')]).toStrictEqual([
-            0,
-            true,
-            0,
-            '',
-            true,
-        ]);
+        expect([
+            ended,
+            free,
+            after.exit,
+            after.stderr,
+            after.stdout,
+        ]).toStrictEqual([0, true, 0, '', `{"data":{"open":false,"pid":0,"since":"","socket":"${place.socket}"},"citation":null,"machine":null}\n`]);
         expect(
             [
                 `engine\topened, pid ${String(pid)}`,
