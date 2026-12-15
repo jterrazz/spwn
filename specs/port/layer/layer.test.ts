@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { reported } from '../../../packages/test/route/names.ts';
-import { oracleFile } from '../../__setup__/oracle.ts';
+import { oracleFile } from '../__setup__/oracle.ts';
 import { compares, facts, judged, withBound, withMac } from '../__setup__/layer.ts';
 import type { Facts } from '../__setup__/layer.ts';
 import { passed, passedElsewhere } from '../__setup__/report.ts';

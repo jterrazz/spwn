@@ -45,7 +45,6 @@ import {
     root,
     stale,
     started,
-    sumFile,
 } from './__setup__/engines.ts';
 
 const fixture = join(import.meta.dir, '__fixtures__/oracle.json');

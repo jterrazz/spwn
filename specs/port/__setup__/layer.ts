@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { divergences, untranslated } from '../../__setup__/ledger.ts';
 import type { Named, Untranslated } from '../../__setup__/ledger.ts';
-import { oracle, oracleFiles, oracleText } from '../../__setup__/oracle.ts';
+import { oracle, oracleFiles, oracleText } from './oracle.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
 import { callBy } from './owing.ts';

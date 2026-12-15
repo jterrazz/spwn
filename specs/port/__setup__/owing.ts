@@ -1,5 +1,5 @@
 import type { Named, Untranslated } from '../../__setup__/ledger.ts';
-import { oracleText } from '../../__setup__/oracle.ts';
+import { oracleText } from './oracle.ts';
 
 function holds(root: string, path: string): string | undefined {
     return oracleText(root, path);

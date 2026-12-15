@@ -19,7 +19,7 @@ export const program = join(root, '.artifacts/port/engine');
 export const compared = join(port, 'compared.txt');
 
 // value: what the kept sums say of this run: the fixture the oracle's answers were frozen into.
-export const sumFile = join(port, 'oracle.sum');
+const sumFile = join(port, 'oracle.sum');
 export const kept = sums(sumFile);
 
 // value: the lines every engine is asked whatever it declares: a call no engine has, a line that is no JSON, a line

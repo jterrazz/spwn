@@ -107,13 +107,14 @@ function differences(written: string): string[] {
 }
 
 // value: the documents the oracle judged into a frozen file, as it wrote them.
-function judged(name: string): string {
-    return new TextDecoder().decode(Bun.gunzipSync(readFileSync(join(frozen, `${name}.jsonl.gz`))));
+function unzipped(name: string): string {
+    const zipped = readFileSync(join(frozen, `${name}.jsonl.gz`));
+    return new TextDecoder().decode(Bun.gunzipSync(zipped));
 }
 
 // value: the documents of a frozen file, counted, and each the port reads otherwise than the oracle did.
 function replayed(name: string): readonly [number, string[]] {
-    const written = judged(name);
+    const written = unzipped(name);
     return [written.split('\n').filter((line) => line !== '').length, differences(written)];
 }
 
@@ -140,7 +141,7 @@ describe('composer', () => {
         // Given - the documents a reader that is not go-yaml reads otherwise, judged by the oracle
         const asked = [...attacks, ...byteAttacks].map((one) => Buffer.from(one).toString('base64'));
         const [count, found] = replayed('attacks');
-        const raws = judged('attacks')
+        const raws = unzipped('attacks')
             .split('\n')
             .filter((line) => line !== '')
             .map((line) => parsed(line).raw);

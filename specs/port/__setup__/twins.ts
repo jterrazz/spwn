@@ -1,4 +1,4 @@
-import { brickOf } from '../../__setup__/oracle.ts';
+import { brickOf } from './oracle.ts';
 import type { Facts } from './layer.ts';
 
 // value: the title a Go test is given as a TypeScript test: its name with `test` for `Test`.

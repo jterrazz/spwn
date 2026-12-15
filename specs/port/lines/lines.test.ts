@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-import { oracleFile } from '../../__setup__/oracle.ts';
+import { oracleFile } from '../__setup__/oracle.ts';
 import { built } from '../__setup__/built.ts';
 import {
     askedUnanswered,
