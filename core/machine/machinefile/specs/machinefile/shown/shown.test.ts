@@ -1,16 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import {
-    apply,
-    diffOf,
-    explain,
-    follow,
-    list,
-    planOf,
-    unfollow,
-    update,
-    validate,
-} from '../../../contract/machinefile.ts';
+import * as declarations from '../../../contract/machinefile.ts';
 import { groundOf } from '../__setup__/outcomes.ts';
 import { named } from '../__setup__/proofs.ts';
 
@@ -18,17 +8,7 @@ import { named } from '../__setup__/proofs.ts';
 // would run.
 function showing(): readonly string[] {
     const unseen = { machinefile: 'Machinefile', phase: null, remove: 'false', seen: null };
-    const calls: readonly unknown[] = [
-        apply,
-        diffOf,
-        explain,
-        follow,
-        list,
-        planOf,
-        unfollow,
-        update,
-        validate,
-    ];
+    const calls: readonly unknown[] = Object.values(declarations);
     return calls.flatMap((one) => {
         if (typeof one !== 'object' || one === null) {
             return [];
@@ -39,7 +19,7 @@ function showing(): readonly string[] {
         const shows: unknown =
             typeof action === 'object' && action !== null ? Reflect.get(action, 'shows') : false;
         return shows === true ? [String(Reflect.get(one, 'name'))] : [];
-    });
+    }).toSorted();
 }
 
 describe('shown', () => {
