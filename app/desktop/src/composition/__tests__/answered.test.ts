@@ -25,7 +25,11 @@ function answeringAt(answeredAt: number): {
             drawn: () => undefined,
             keep: () => undefined,
             kept: () => undefined,
-            network: { open: () => undefined, reach: async () => await Promise.resolve('allowed') },
+            network: {
+                last: () => 'untried',
+                open: () => undefined,
+                reach: async () => await Promise.resolve('allowed'),
+            },
             permissions: async () => {
                 reads += 1;
                 return await Promise.resolve({

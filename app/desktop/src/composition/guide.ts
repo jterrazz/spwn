@@ -69,13 +69,14 @@ function waiting(action: Action | undefined): { readonly waits?: string } {
     return action?.kind === 'call' && action.waits !== undefined ? { waits: action.waits } : {};
 }
 
-// value: what the last try of Local Network found, by the tone its step is left in.
+// value: what the last ask of Local Network found, by the tone its step says it in.
 const FOUND: Readonly<Partial<Record<Said[0], Walked['network']['found']>>> = {
     bad: 'refused',
     ok: 'allowed',
+    warn: 'not-yet',
 };
 
-// invariant: Local Network is what the last try found; the login item is on once granted, and turned by a press
+// invariant: Local Network is what the last ask found; the login item is on once granted, and turned by a press
 // invariant: where it is granted or where its step offers to turn it on; Notifications ask while their step offers it.
 function permitted(
     login: On,
@@ -240,6 +241,6 @@ export function guiding(
         notify: async () => await made(engine, asks(held.read.notifications, NOTIFICATIONS)),
         own: async (answer) => await made(engine, remedyOf(held.read.machines?.actions), answer),
         pane: async () => await made(engine, paning('primary')),
-        reach: async () => await made(engine, trying('Check', 'primary')),
+        reach: async () => await made(engine, trying('Ask', 'primary')),
     };
 }

@@ -1,156 +1,97 @@
-use std::ffi::OsString;
-use std::fs;
 use std::io;
-use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
-use std::os::fd::AsRawFd;
-use std::path::{Path, PathBuf};
+use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-// value: the words a try of Local Network is said in, as the window reads them (`shell/macos.ts`, `reachedOf`): the
-// value: connection to a running machine went through, macOS dropped it, no machine of the engine runs to try, or the
-// value: kernel said something else, which tells nothing.
-pub const SAID: [&str; 4] = ["allowed", "dropped", "no-machine", "unread"];
+// value: the words an ask of Local Network is answered in, as the window reads them (`shell/macos.ts`, `reachedOf`):
+// value: the datagram left, so macOS lets the app through; macOS held every one of the first ask this process made,
+// value: whose prompt may still be on screen; or it held them on a later ask, or the datagram failed another way, which
+// value: is a refusal or a Mac on no network, and nothing here tells them apart.
+pub const SAID: [&str; 3] = ["allowed", "not-yet", "refused-or-unreachable"];
 
-// value: the port a try knocks on, ssh's, the one the engine's own connections to a machine take.
-pub const PORT: u16 = 22;
+// value: where the one datagram goes: the group of mDNS, which every local network has and no router passes on, at the
+// value: discard port, where no service reads.
+pub const GROUP: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::new(224, 0, 0, 251), 9);
 
-// value: how long a try waits for the machine: it runs on this Mac, so it answers at once, unless macOS holds the try.
-pub const PATIENCE: Duration = Duration::from_secs(2);
+// value: the datagram: one byte, zero.
+pub const DATAGRAM: [u8; 1] = [0];
 
-// value: the lease list of this Mac's DHCP server, which the hypervisor's machines take their addresses from: the
-// value: list `tart ip` reads, the engine's way to the address of a machine.
-pub const LEASES: &str = "/var/db/dhcpd_leases";
+// value: how far the datagram goes: the link it is sent on, and no router beyond.
+pub const HOPS: u32 = 1;
 
-// value: where the engine's `tart` keeps its guests under the home: TART_HOME, the folder `vms` of the engine's data
-// value: (`core/machine/hypervisor/internal/infrastructure/tart/home.ts`), then `tart`'s own folder `vms`.
-const GUESTS: &str = concat!(".local/share/", env!("SPWN_LEAF"), "/vms/vms");
+// value: how many times one ask sends, and how long it waits between two: the prompt macOS shows at the first lets the
+// value: next one through about a second and a half after the owner's Allow, so an ask waits 19 s for it and no longer.
+pub const TRIES: usize = 20;
+pub const EVERY: Duration = Duration::from_secs(1);
 
-// value: a hardware address, as a guest's configuration and the lease list each write it.
-pub type Hardware = [u8; 6];
+// value: whether this process asked once already: a first ask may have raised the prompt, a later one never does.
+static ASKED: AtomicBool = AtomicBool::new(false);
 
-// invariant: a hardware address is six bytes of one or two hex digits each, joined by colons: `tart` writes each byte
-// invariant: in two, the lease list drops a byte's leading zero; anything else names no machine.
-pub fn hardware(text: &str) -> Option<Hardware> {
-    let mut read = [0u8; 6];
-    let mut bytes = text.split(':');
-    for byte in &mut read {
-        let digits = bytes.next()?;
-        if digits.is_empty() || digits.len() > 2 {
-            return None;
+// invariant: one socket of this process, bound to no address and no port of its choosing, sends the datagram once to
+// invariant: the address it is handed, and is closed; nothing is read from it.
+pub fn sent(to: SocketAddrV4) -> io::Result<usize> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    socket.set_multicast_ttl_v4(HOPS)?;
+    socket.send_to(&DATAGRAM, to)
+}
+
+// invariant: macOS holds the datagram of an app Local Network is not granted to, asked or refused, by saying no route
+// invariant: to the host, at once; any other failure is none of its hold.
+pub fn held(tried: &io::Result<usize>) -> bool {
+    matches!(tried, Err(error) if error.raw_os_error() == Some(libc::EHOSTUNREACH))
+}
+
+// invariant: an ask sends until one datagram leaves, at most `tries` times, waiting between two and never after the
+// invariant: last: allowed at the first that leaves; not yet only where this is the first ask of the process and macOS
+// invariant: held every one; refused or unreachable otherwise, never guessed allowed.
+pub fn answered(
+    first: bool,
+    tries: usize,
+    send: &dyn Fn() -> io::Result<usize>,
+    wait: &dyn Fn(),
+) -> &'static str {
+    let mut holding = true;
+    for tried in 0..tries {
+        if tried > 0 {
+            wait();
         }
-        *byte = u8::from_str_radix(digits, 16).ok()?;
-    }
-    bytes.next().is_none().then_some(read)
-}
-
-// invariant: a machine's address is the one its latest lease gives its hardware address, as `tart ip` reads the
-// invariant: list: an entry between braces, its `ip_address`, its `hw_address` after the `1,` of Ethernet, and its
-// invariant: `lease`, the hex time it ends; an entry missing one of them gives nothing.
-pub fn address_of(machine: Hardware, leases: &str) -> Option<Ipv4Addr> {
-    leases
-        .split('}')
-        .filter_map(|entry| {
-            let field = |name: &str| {
-                entry.lines().find_map(|line| {
-                    line.trim()
-                        .strip_prefix(name)
-                        .and_then(|rest| rest.strip_prefix('='))
-                })
-            };
-            let address = field("ip_address")?.parse::<Ipv4Addr>().ok()?;
-            let leased = hardware(field("hw_address")?.strip_prefix("1,")?)?;
-            let ends = u64::from_str_radix(field("lease")?.strip_prefix("0x")?, 16).ok()?;
-            (leased == machine).then_some((ends, address))
-        })
-        .max_by_key(|(ends, _)| *ends)
-        .map(|(_, address)| address)
-}
-
-// invariant: the engine's guests are found under the home alone, written absolute and clean, as the engine places
-// invariant: its folder of data (`core/kernel/configuration/place.ts`); a home missing or not clean finds none.
-pub fn guests(home: Option<OsString>) -> Option<PathBuf> {
-    let home = home?.into_string().ok()?;
-    let clean = home == "/"
-        || (home.starts_with('/')
-            && home
-                .split('/')
-                .skip(1)
-                .all(|step| !step.is_empty() && step != "." && step != ".."));
-    clean.then(|| Path::new(&home).join(GUESTS))
-}
-
-// invariant: a guest runs while its run holds the lock `tart run` takes on its configuration, read as `tart` reads it,
-// invariant: by asking the kernel who holds it; a running guest is said by the hardware address its configuration
-// invariant: gives, and one whose configuration cannot be read, or gives none, is no machine to try.
-pub fn running(config: &Path) -> Option<Hardware> {
-    let file = fs::File::open(config).ok()?;
-    let mut lock: libc::flock = unsafe { std::mem::zeroed() };
-    lock.l_type = libc::F_RDLCK as _;
-    lock.l_whence = libc::SEEK_SET as _;
-    if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETLK, &mut lock) } != 0
-        || i32::from(lock.l_type) == i32::from(libc::F_UNLCK)
-    {
-        return None;
-    }
-    let read: serde_json::Value = serde_json::from_reader(file).ok()?;
-    hardware(read.get("macAddress")?.as_str()?)
-}
-
-// invariant: a try is allowed where it went through, connected or refused, since either came back; dropped where the
-// invariant: kernel held it, as macOS does to an app Local Network is not granted to: no route to the host or the
-// invariant: network, or no answer in time; anything else is unread, never guessed.
-pub fn said(tried: &io::Result<TcpStream>) -> &'static str {
-    match tried {
-        Ok(_) => SAID[0],
-        Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => SAID[0],
-        Err(error)
-            if error.kind() == io::ErrorKind::TimedOut
-                || matches!(
-                    error.raw_os_error(),
-                    Some(libc::EHOSTUNREACH | libc::ENETUNREACH | libc::ETIMEDOUT)
-                ) =>
-        {
-            SAID[1]
+        let left = send();
+        if left.is_ok() {
+            return SAID[0];
         }
-        Err(_) => SAID[3],
+        holding = holding && held(&left);
+    }
+    if first && holding && tries > 0 {
+        SAID[1]
+    } else {
+        SAID[2]
     }
 }
 
-// invariant: one connection, which sends nothing and is closed as soon as it is said.
-pub fn tried(address: SocketAddr, patience: Duration) -> &'static str {
-    said(&TcpStream::connect_timeout(&address, patience))
+// invariant: an ask is the first only once per process: `once` is turned at each, whatever it then finds, so a held
+// invariant: ask is said not yet one time and refused or unreachable at every later one.
+pub fn asked(
+    once: &AtomicBool,
+    tries: usize,
+    send: &dyn Fn() -> io::Result<usize>,
+    wait: &dyn Fn(),
+) -> &'static str {
+    let first = !once.swap(true, Ordering::SeqCst);
+    answered(first, tries, send, wait)
 }
 
-// invariant: the machine tried is the first running guest, by name, that the lease list gives an address; with none,
-// invariant: nothing is tried, and the step is never said allowed.
-pub fn reached(folder: &Path, leases: &str, port: u16, patience: Duration) -> &'static str {
-    let mut names: Vec<PathBuf> = fs::read_dir(folder)
-        .map(|listed| listed.filter_map(|one| one.ok().map(|one| one.path())).collect())
-        .unwrap_or_default();
-    names.sort();
-    names
-        .iter()
-        .filter_map(|guest| running(&guest.join("config.json")))
-        .find_map(|machine| address_of(machine, leases))
-        .map_or(SAID[2], |address| {
-            tried(SocketAddr::V4(SocketAddrV4::new(address, port)), patience)
-        })
-}
-
-// invariant: one try, from this process, which macOS holds the grant of, to a running machine of the engine at the
-// invariant: address the lease list gives it: the very way the engine's connections take, never an address the
+// invariant: the ask of this process, which macOS holds the grant of: the datagram to the group, and nothing the
 // invariant: window or the wire hands.
-pub fn reach() -> &'static str {
-    guests(std::env::var_os("HOME")).map_or(SAID[2], |folder| {
-        let leases = fs::read_to_string(LEASES).unwrap_or_default();
-        reached(&folder, &leases, PORT, PATIENCE)
-    })
+pub fn ask() -> &'static str {
+    asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))
 }
 
-// invariant: the window's Ask on Local Network tries it once, off the main thread, since a try may wait its patience.
+// invariant: the window's Ask on Local Network takes nothing from the window and asks once, off the main thread and off
+// invariant: the threads the other commands answer on, since an ask may wait for the owner; an ask that could not run
+// invariant: is never said allowed.
 #[tauri::command]
-pub async fn window_local_network() -> &'static str {
-    reach()
+pub async fn window_local_network_ask() -> &'static str {
+    tauri::async_runtime::spawn_blocking(ask).await.unwrap_or(SAID[2])
 }
 
 #[cfg(target_os = "macos")]

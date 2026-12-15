@@ -10,7 +10,7 @@ import type {
 } from '../../../application/gateway/shell.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import { badge, call, opening, plain, pressed, quiet } from './cells.ts';
-import { checking, NETWORK, NOT_ALLOWED, paning, pressedFor, triedAs } from './granted.ts';
+import { NETWORK, NOT_ALLOWED, paning, pressedFor, rowing, triedAs } from './granted.ts';
 
 // value: the hypervisor in use and the programs its copy is placed with, as the hypervisor brick's `tart/place.ts`
 // value: runs them; a face reaches no brick of a space (rules I-04 and I-15): the name is the one `hypervisor.show`
@@ -217,9 +217,9 @@ const SAID: Readonly<Record<Granting, readonly [tone: Tone, text: string]>> = {
     unread: ['plain', 'Not read'],
 };
 
-// invariant: Local Network's row says what the last try found, as its step does, with a Check wherever a try can tell
-// invariant: more and never an Ask (plan amendment 195 (a)), the pane of System Settings where macOS dropped it, and
-// invariant: nothing once it went through.
+// invariant: Local Network's row says what the last ask found, as its step does, with an Ask wherever one can tell
+// invariant: more, Try again where the first was held, the pane of System Settings where a later one was, and nothing
+// invariant: once it went through.
 function networkRow(lets: string, found: Reached): Cell[] {
     const [tone, text] = triedAs(found);
     return [
@@ -227,9 +227,7 @@ function networkRow(lets: string, found: Reached): Cell[] {
         quiet(lets),
         quiet('Required'),
         badge(tone, text),
-        found === 'allowed'
-            ? quiet('')
-            : pressed(found === 'dropped' ? paning('primary') : checking(found, 'primary')),
+        found === 'allowed' ? quiet('') : pressed(rowing(found)),
     ];
 }
 
@@ -237,7 +235,7 @@ function networkRow(lets: string, found: Reached): Cell[] {
 // invariant: Allow for Notifications never asked, the switch Open at login (`pressedFor`), and Local Network's.
 function readPage(permissions: Permissions, app: string): PageDocument {
     const found = permissions['local-network'];
-    const missing = found === 'dropped';
+    const missing = found === 'refused-or-unreachable';
     return {
         actions: [opening('Open the Guide', AROUND.guide)],
         blocks: [
