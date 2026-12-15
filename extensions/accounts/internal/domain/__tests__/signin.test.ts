@@ -1,4 +1,4 @@
-import { expired, read, signedIn, signedOut, unread } from '../signin.ts';
+import { expired, read, signedIn, signedOut, unread, unreadWhy } from '../signin.ts';
 import type { Mark } from '../signin.ts';
 
 const out: Mark = { exit: 1, says: 'ENEEDAUTH' };
@@ -51,5 +51,20 @@ describe('signin', () => {
 
         // Then - each is signed in, and its account withheld whole
         expect(states).toStrictEqual(printed.map(() => [signedIn, '']));
+    });
+
+    // invariant: E2E-FIX-B #24: a sign-in left unread says why, from the program and its exit, never what it printed.
+    test('testAnUnreadSignInSaysWhy: the program missing, or the exit its entry marks as no state', () => {
+        // Given - a program the machine lacks, and one that answered an exit its entry does not mark
+        const command = ['gh', 'auth', 'status'];
+
+        // When - each is said
+        const said = [unreadWhy(command, 127), unreadWhy(command, 4)];
+
+        // Then - the first names the program missing, the second the command and its exit
+        expect(said).toStrictEqual([
+            '`gh` is not on this machine, so nobody can be read as signed in',
+            '`gh auth status` answered exit 4, which its entry reads as neither signed in nor out',
+        ]);
     });
 });

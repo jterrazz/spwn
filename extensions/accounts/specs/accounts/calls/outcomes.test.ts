@@ -167,6 +167,24 @@ describe('outcomes', () => {
         expect(declared(on.dev).filter((one) => !proven.has(one))).toStrictEqual([]);
     });
 
+    // invariant: E2E-FIX-B #24: a sign-in its program leaves unread says why, and one that reads says no why.
+    test('testAnUnreadSignInSaysWhy: a provider whose program is missing is unread, and the list says why', async () => {
+        // Given - a machine signed in to GitHub, with no npm
+        const bare = newMachine('bare', accounts())
+            .answer('ada\n', 0, 'gh', 'api', 'user', '--jq', '.login')
+            .answer('', 127, 'npm', 'whoami', '--logs-max=0');
+
+        // When - its sign-ins are listed
+        const told = await bare.command('accounts', 'list', '--on', 'bare');
+
+        // Then - npm is unread, with why; GitHub reads, with none
+        expect(told).toStrictEqual([
+            0,
+            '{"machine":"bare","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"ada"},{"provider":"npm","label":"npm","state":"unread","who":"","why":"`npm` is not on this machine, so nobody can be read as signed in"}]}\n',
+            '',
+        ]);
+    });
+
     test('testTheKeyPlansTheSignInsThatAreMissing: the key plans one step per provider not signed in, runs none, and refuses one nothing offers', async () => {
         // Given - a machine signed in to GitHub alone
         const dev = newMachine('dev', accounts()).answer(
