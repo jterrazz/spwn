@@ -111,7 +111,7 @@ describe('remove', () => {
             yesAlone[0],
             yesAlone[2].startsWith('command.bad-usage'),
             noWord[0],
-            noWord[2].startsWith('confirmation.name-needed: nothing yet'),
+            noWord[2].startsWith('machinefile.unseen: '),
             surface.startsWith('confirmation.name-needed'),
             ranUnconfirmed,
         ]).toStrictEqual([0, 2, true, 2, true, true, []]);
