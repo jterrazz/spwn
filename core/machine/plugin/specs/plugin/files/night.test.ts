@@ -75,11 +75,12 @@ async function keyed(
 const night = `plugins.source-changed: ${name}: it changed since its install, and its new steps run only on the word given to the day's apply of the plan that shows it, which the night never gives`;
 
 describe('night', () => {
-    afterEach(() => {
+    afterEach(settled);
+
+    afterAll(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
         }
-        settled();
     });
 
     // invariant: a plugin of files alone keeps no install record: its marks are its record. A file it loads at his
