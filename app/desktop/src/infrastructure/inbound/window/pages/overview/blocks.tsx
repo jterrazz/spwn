@@ -13,7 +13,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { onEnter } from './linked.ts';
-import { checksTile, jobsOf, roomOf, rulesTile } from './post.ts';
+import { checksTile, jobsOf, machinesLabel, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
 import { SummaryTile } from './tiles.tsx';
 
@@ -40,11 +40,11 @@ function RoomCard({
                 <b title={room.vitals}>{room.name}</b>
                 {room.stale ? <Dot tone="off" /> : null}
                 <span className="sp" />
-                <span className={`${room.free === '—' ? 'nil' : 'mono'}${room.stale ? ' t3' : ''}`}>
+                <span className={`${room.measured ? 'mono' : 't3'}${room.stale ? ' t3' : ''}`}>
                     {room.free}
                 </span>
             </div>
-            <ShareBar kept={room.kept} parts={room.segments} size="xl" />
+            {room.measured ? <ShareBar kept={room.kept} parts={room.segments} size="xl" /> : null}
         </div>
     );
 }
@@ -129,7 +129,7 @@ export function Rooms({
                     }}
                     small
                 >
-                    {all > 1 ? `All ${String(all)} machines` : 'Machines'}
+                    {machinesLabel(all)}
                 </Button>
             }
             bare
