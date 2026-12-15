@@ -53,9 +53,34 @@ function applied(security: Security): string {
     return [...policy].map(([name, sources]) => `${name} ${sources}`).join('; ');
 }
 
-const CONFIGURATION = JSON.parse(
-    readFileSync(new URL('../../../native/tauri.conf.json', import.meta.url), 'utf8'),
-) as { readonly app: { readonly security: Security } };
+function isSecurity(value: unknown): value is Security {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+    const csp: unknown = Reflect.get(value, 'csp');
+    const kept: unknown = Reflect.get(value, 'dangerousDisableAssetCspModification');
+    return (
+        (typeof csp === 'string' || (typeof csp === 'object' && csp !== null)) &&
+        (kept === undefined || typeof kept === 'boolean' || Array.isArray(kept))
+    );
+}
+
+function securityOf(configuration: unknown): Security {
+    const app: unknown =
+        typeof configuration === 'object' && configuration !== null
+            ? Reflect.get(configuration, 'app')
+            : undefined;
+    const security: unknown =
+        typeof app === 'object' && app !== null ? Reflect.get(app, 'security') : undefined;
+    if (!isSecurity(security)) {
+        throw new Error('tauri.conf.json holds no app.security with a csp');
+    }
+    return security;
+}
+
+const SECURITY = securityOf(
+    JSON.parse(readFileSync(new URL('../../../native/tauri.conf.json', import.meta.url), 'utf8')),
+);
 
 const STATE = STATES.find((state) => state.lot === 'shell' && state.id === 'overview');
 
@@ -69,7 +94,7 @@ describe('policy', () => {
             if (STATE === undefined) {
                 throw new Error('the shell has no overview state');
             }
-            const policy = applied(CONFIGURATION.app.security);
+            const policy = applied(SECURITY);
             const { errors, page } = await opened(await browserOf(engine), 1440);
             await page.route('**/*', async (route) => {
                 const response = await route.fetch();
