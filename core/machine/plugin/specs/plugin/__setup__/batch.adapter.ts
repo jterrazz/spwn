@@ -1,0 +1,37 @@
+import type { Ran } from '../../../../../extension/machine.ts';
+
+// value: what apt and Homebrew answer of several names asked in one read: the one package of each very name, apt at
+// the version its archive holds (1.0 unless `archive` says otherwise), Homebrew at 1.0; a name `unknown` names fails
+// the read whole, as both managers fail it.
+export function batchAnswers(
+    state: { readonly archive: ReadonlyMap<string, string>; readonly unknown: ReadonlySet<string> },
+    argv: readonly string[],
+): Ran | undefined {
+    const line = argv.join(' ');
+    const apt =
+        /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<names>\S+(?: \S+)+)$/u.exec(line);
+    const brew = /^brew info --(?<kind>cask|formula) --json=v2 (?<names>\S+(?: \S+)+)$/u.exec(line);
+    const names = (apt ?? brew)?.groups?.names?.split(' ');
+    if (names === undefined) {
+        return undefined;
+    }
+    if (names.some((name) => state.unknown.has(name))) {
+        return { exit: 100, output: '' };
+    }
+    if (apt !== null) {
+        return {
+            exit: 0,
+            output: names
+                .map((name) => `Package: ${name}\nVersion: ${state.archive.get(name) ?? '1.0'}\n`)
+                .join('\n'),
+        };
+    }
+    const listed = names.map((name) =>
+        brew?.groups?.kind === 'cask'
+            ? `{"token":"${name}","full_token":"${name}","version":"2.0"}`
+            : `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`,
+    );
+    return brew?.groups?.kind === 'cask'
+        ? { exit: 0, output: `{"formulae":[],"casks":[${listed.join(',')}]}\n` }
+        : { exit: 0, output: `{"formulae":[${listed.join(',')}],"casks":[]}\n` };
+}

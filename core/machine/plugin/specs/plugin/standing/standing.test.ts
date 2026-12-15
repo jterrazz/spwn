@@ -156,6 +156,63 @@ describe('standing', () => {
         expect(dev.ran.some((line) => line.includes('update'))).toBe(false);
     });
 
+    // invariant: the newest versions of the recorded apps are read in one read per manager, never one per app; a read
+    // that fails whole, as one of a name apt no longer holds does, is asked again name by name, so every other app
+    // still says how far behind it is.
+    test('the apps a manager holds are read in one read of them all, and name by name once that read fails', async () => {
+        // Given - an Ubuntu whose file names the tool and Node, both recorded by apt at 0.9, apt naming 1.0 and 1.1
+        const reads: (readonly string[])[] = [];
+        const listed: (readonly (string | undefined)[])[][] = [];
+        for (const gone of [false, true]) {
+            const { dev, read, shelf } = world({ plugins: '["@fleet/tool","@fleet/node"]' });
+            dev.held.add('apt:tool');
+            dev.held.add('apt:nodejs');
+            dev.archive.set('nodejs', '1.1');
+            if (gone) {
+                dev.unknown.add('tool');
+                dev.fails.add('apt-cache show --no-all-versions tool');
+            }
+            shelf.lay(
+                '@fleet/tool on dev',
+                record('apt', tool, { versions: [{ name: 'tool', version: '0.9' }] }),
+            );
+            shelf.lay(
+                '@fleet/node on dev',
+                record('apt', node, {
+                    added: ['nodejs'],
+                    names: ['nodejs'],
+                    plugin: '@fleet/node',
+                    versions: [{ name: 'nodejs', version: '0.9' }],
+                }),
+            );
+
+            // When - its apps are read
+            const apps = await read();
+            listed.push(apps.map((one) => [one.plugin, one.latest]));
+            reads.push(dev.ran.filter((line) => line.startsWith('apt-cache')));
+        }
+
+        // Then - one read of both names; once it fails, each name alone, and Node still says 1.1
+        expect(listed).toStrictEqual([
+            [
+                ['@fleet/tool', '1.0'],
+                ['@fleet/node', '1.1'],
+            ],
+            [
+                ['@fleet/tool', undefined],
+                ['@fleet/node', '1.1'],
+            ],
+        ]);
+        expect(reads).toStrictEqual([
+            ['apt-cache show --no-all-versions nodejs tool'],
+            [
+                'apt-cache show --no-all-versions nodejs tool',
+                'apt-cache show --no-all-versions nodejs',
+                'apt-cache show --no-all-versions tool',
+            ],
+        ]);
+    });
+
     test('testAnAppNoRecordHoldsIsSeenOrPicked: a script whose file is there is seen, an app not there names the manager the file picks, and a plugin with no app has no standing', async () => {
         // Given - an Ubuntu whose file names the tool, the made tool, whose file is there, and a check alone
         const { dev, read } = world({
