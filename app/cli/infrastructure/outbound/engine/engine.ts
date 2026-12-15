@@ -115,9 +115,7 @@ export class Socket implements Engine {
             remote(handler.meta(), async () => await this.guarded(this.path)),
         );
         const listed =
-            words.length === 0 || words[0] === helpWord || asksHelp(words)
-                ? this.listing
-                : [];
+            words.length === 0 || words[0] === helpWord || asksHelp(words) ? this.listing : [];
         const program = new Program({
             alone: this.program.alone,
             calls: [...asked, ...listed],

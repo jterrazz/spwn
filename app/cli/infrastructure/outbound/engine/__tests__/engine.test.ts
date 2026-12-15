@@ -183,7 +183,7 @@ describe('engine', () => {
         expect([answer, before, await shut.promise]).toStrictEqual([false, 0, 1]);
     });
 
-    test('a --help asks the help only among the command's own words, never after --', () => {
+    test('a --help asks the help only among the words of the command, never after --', () => {
         // Given - a help asked of a command, and a command handed on after `--` that asks its own
 
         // Then - the first asks the help, the second and a command with none do not

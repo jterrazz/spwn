@@ -34,8 +34,7 @@ export function channelOf(word: string | undefined): Channel {
 // a run from the sources has none, and says nothing of it.
 declare const SPWN_BUILD: string | undefined;
 
-// invariant: the build a program says is the words baked in without the blanks around them: a tree with no git bakes
-// blanks alone, and says nothing of its build, as a run from the sources does.
+// invariant: a tree with no git bakes blanks alone, which say no build.
 export function buildOf(word: string | undefined): string {
     return word === undefined ? '' : word.trim();
 }
