@@ -15,15 +15,17 @@ function refusal(ran: Said): string {
 
 let refused = 0;
 
-// invariant: a run that ended other than 0 is printed with what it said, and counted; one that passed is printed
-// with `ok`, so the list read is every run asked.
-function told(system: string, words: readonly string[], ran: Said): void {
+// invariant: a run that ended other than 0 is printed with what it said, and counted unless asked not to; one that
+// passed is printed with `ok`, so the list read is every run asked.
+function told(system: string, words: readonly string[], ran: Said, counted = true): void {
     const line = `${system}\t${words.join(' ')}`;
     if (ran.exit === 0) {
         process.stdout.write(`${line}\tok\n`);
         return;
     }
-    refused += 1;
+    if (counted) {
+        refused += 1;
+    }
     process.stdout.write(`${line}\texit ${String(ran.exit)}\n        ${refusal(ran)}\n`);
 }
 
@@ -185,6 +187,22 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     told(system, update, said(place, update));
 }
 
+// invariant: validate plans the file it reads, so a file it refuses is refused again by the first follow or plan of
+// it, and that refusal is counted once, by the follow or the plan; a validate refusal the first follow and plan do not
+// restate is counted on its own.
+function restated(system: string, file: string, ran: Said): void {
+    if (ran.exit === 0) {
+        refused += 1;
+        process.stdout.write(
+            `${system}\tvalidate refused ${file}, which its plan accepts: counted\n`,
+        );
+        return;
+    }
+    process.stdout.write(
+        `${system}\tvalidate refused ${file} as its follow or plan does: counted once\n`,
+    );
+}
+
 async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> {
     const { engine, place } = await openedOver(system);
     const made = await started(place);
@@ -213,11 +231,16 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
     }
     for (const name of target.planned[system]) {
         const file = `@${target.source}/${name}`;
-        ask(['machinefile', 'validate', file, '--on', 'dev']);
+        const validating = ['machinefile', 'validate', file, '--on', 'dev'];
+        const checked = said(place, validating);
+        told(system, validating, checked, false);
         for (let round = 0; round < 40; round += 1) {
             const followed = ask(['machinefile', 'follow', file, '--on', 'dev']);
             const ran =
                 followed.exit === 0 ? ask(['machinefile', 'plan', '--on', 'dev']) : followed;
+            if (round === 0 && checked.exit !== 0) {
+                restated(system, file, ran);
+            }
             const peel = ran.exit === 0 ? undefined : refusedWord(ran);
             if (peel === undefined) {
                 break;
