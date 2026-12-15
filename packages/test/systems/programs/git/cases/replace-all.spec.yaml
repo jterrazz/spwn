@@ -13,5 +13,5 @@ runs:
     - command: config --global --list
       exit: 0
       stdout: |
-          includeif.gitdir:/.path=~/.config/git/spwn-identity
           includeif.gitdir:/.path=~/other
+          includeif.gitdir:/.path=~/.config/git/spwn-identity
