@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Discord, voice and text chat; it brings itself up to date.'
+app:
+    bundle: Discord
+    updates: self
+    install:
+        cask: discord

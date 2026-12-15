@@ -1,0 +1,9 @@
+kind: plugin
+summary: "qmd, the search over Markdown notes by meaning: its makers' package @tobilu/qmd, by Bun."
+provides:
+    - qmd
+requires:
+    - '@spwn/bun'
+app:
+    install:
+        bun: '@tobilu/qmd'

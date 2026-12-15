@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'kubeconform, which checks Kubernetes manifests against their schemas: by Homebrew, or by mise.'
+provides:
+    - kubeconform
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: kubeconform
+        mise: kubeconform

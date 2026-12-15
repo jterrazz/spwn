@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'Helm, the package manager of Kubernetes: by Homebrew, or by mise.'
+provides:
+    - helm
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: helm
+        mise: helm

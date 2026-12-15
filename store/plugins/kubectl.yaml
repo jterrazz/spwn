@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'kubectl, the command line of a Kubernetes cluster: by Homebrew, or by mise.'
+provides:
+    - kubectl
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: kubernetes-cli
+        mise: kubectl

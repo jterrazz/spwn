@@ -1,0 +1,7 @@
+kind: plugin
+summary: "Claude, Anthropic's desktop app; it brings itself up to date."
+app:
+    bundle: Claude
+    updates: self
+    install:
+        cask: claude

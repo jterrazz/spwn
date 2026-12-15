@@ -1,9 +1,0 @@
-kind: plugin
-summary: 'A check of how full the disk of the home is, so a job never fills its machine.'
-checks:
-    - name: disk-used
-      summary: 'Whether the disk of the home is under 80 % full.'
-      values: [under-80, over-80]
-      read:
-          run: 'df -P "$HOME" | awk "NR == 2 { print ((\$5 + 0) < 80) ? \"under-80\" : \"over-80\" }"'
-      fix: "Free space in the job's output folders, or give the machine a larger disk."

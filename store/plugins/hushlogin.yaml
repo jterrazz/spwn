@@ -1,0 +1,5 @@
+kind: plugin
+summary: 'A quiet login: the empty ~/.hushlogin, which tells login to print no message of the day.'
+files:
+    - from: hushlogin
+      to: ~/.hushlogin

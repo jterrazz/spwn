@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Watchman, which watches files and tells a build what changed.'
+provides:
+    - watchman
+app:
+    install:
+        brew: watchman
+        apt: watchman

@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'ShellCheck, which finds the bugs of a shell script.'
+provides:
+    - shellcheck
+app:
+    install:
+        brew: shellcheck
+        apt: shellcheck

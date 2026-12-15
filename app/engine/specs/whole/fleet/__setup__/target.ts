@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
@@ -152,8 +152,8 @@ type Judging = {
 // backlog, never a repair of the target, whose fixture keeps every word.
 function peeled({ clone, place, system, target }: Judging, given: Peel): void {
     const emptied: string[] = [];
-    if (given.kind === 'names') {
-        const packs = join(clone, 'packs');
+    const packs = join(clone, 'packs');
+    if (given.kind === 'names' && existsSync(packs)) {
         for (const file of readdirSync(packs).filter((one) => one.endsWith('.yaml'))) {
             const path = join(packs, file);
             const text = without(readFileSync(path, 'utf8'), given);

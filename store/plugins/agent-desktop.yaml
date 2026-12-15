@@ -1,0 +1,9 @@
+kind: plugin
+summary: "agent-desktop, the command an agent drives a Mac's desktop with, through its accessibility."
+provides:
+    - agent-desktop
+permissions:
+    - accessibility
+app:
+    install:
+        brew: agent-desktop

@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'ansible-lint, which finds what is wrong in a playbook.'
+provides:
+    - ansible-lint
+app:
+    install:
+        brew: ansible-lint
+        apt: ansible-lint

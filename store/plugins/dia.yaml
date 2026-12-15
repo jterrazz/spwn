@@ -1,0 +1,7 @@
+kind: plugin
+summary: "Dia, The Browser Company's browser; it brings itself up to date."
+app:
+    bundle: Dia
+    updates: self
+    install:
+        cask: thebrowsercompany-dia

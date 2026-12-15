@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'JupyterLab, the notebooks an analysis is run and kept in, with its Python kernel.'
+provides:
+    - jupyter
+    - jupyter-lab
+requires:
+    - '@spwn/uv'
+app:
+    install:
+        uv: jupyterlab
+        brew: jupyterlab

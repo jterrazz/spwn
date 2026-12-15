@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Notion, the workspace of notes and docs; it brings itself up to date.'
+app:
+    bundle: Notion
+    updates: self
+    install:
+        cask: notion
