@@ -14,7 +14,7 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 // value: the calls the window may read of the engine of this tree, each one some code of the window asks: the engine's
-// line and its verdict on the extension API it speaks, the tree the Guide learns this account's setup from, the
+// line and its verdict on the mark of its build, the tree the Guide learns this account's setup from, the
 // hypervisor and the images, the fleet reads the window draws its pages from (the machines followed and each one shown,
 // the needs, the devices and this one, the Library, a machine's Machinefile and the plan an apply's confirmation shows
 // before the owner's word, the extensions and the permissions), and the seven reads its extension tabs draw what an

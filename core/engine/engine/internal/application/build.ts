@@ -1,4 +1,3 @@
-import { api } from '../../../../extension/extension.ts';
 import type { Extension } from '../../../../extension/extension.ts';
 import { nowhere } from '../../../host/calls.ts';
 import { status } from '../../../host/host.ts';
@@ -67,9 +66,9 @@ function listedOf(given: Extension): ListedExtension {
     };
 }
 
-// value: the extensions of this build, as the program listed them, and the extension API it speaks.
+// value: the extensions of this build, as the program listed them.
 export function build(extensions: readonly Extension[]): Build {
-    return { api, extensions: extensions.map(listedOf) };
+    return { extensions: extensions.map(listedOf) };
 }
 
 // invariant: one extension is shown as the listing shows it, found by the name it gives itself.

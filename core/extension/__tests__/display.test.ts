@@ -1,4 +1,4 @@
-import { api, definePage, escaped, isDocument } from '../display.ts';
+import { definePage, escaped, isDocument } from '../display.ts';
 import type { Block, CallLine, PageDocument } from '../display.ts';
 
 interface Note {
@@ -56,7 +56,6 @@ describe('display', () => {
         const asked: CallLine = { arguments: {}, call: 'example.free', target: 'dev' };
 
         // Then - its blocks say their kind, and its button names the call a typed action makes
-        expect(api).toBe(39);
         expect(kinds).toStrictEqual(['tiles']);
         expect(document.actions?.[0]).toMatchObject({ call: asked.call, target: asked.target });
     });

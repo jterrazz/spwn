@@ -124,7 +124,6 @@ face core/extension/index.ts
     adapted  core/extension/adapter.ts
     addressGrammar  core/extension/command.ts
     amount  core/kernel/page/cells.ts
-    api  core/extension/display.ts
     applies  core/extension/adapter.ts
     arrowsIcon  core/extension/page.ts
     asArgument  core/extension/command.ts
@@ -324,10 +323,10 @@ face core/extension/display.ts
     Twig  core/extension/blocks.ts
     Unit  core/extension/values.ts
     Written  core/extension/blocks.ts
-    api  core/extension/display.ts
     definePage  core/extension/display.ts
     escaped  core/extension/display.ts
     isDocument  core/extension/display.ts
+    mark  core/extension/mark.generated.ts
 
 file core/extension/adapter.ts
 export declare function adapted<Port>(name: string, by: readonly Adapter<Port>[], options?: {
@@ -709,8 +708,6 @@ export type Kind = {
 };
 
 file core/extension/display.ts
-export declare const api = 39;
-    = 39
 export declare function definePage<Document>(code: string, is: (document: unknown) => document is Document, draw: (document: Document) => string): CodedPage;
 export declare function escaped(text: string): string;
 export declare function isDocument(value: unknown): value is object;
@@ -958,6 +955,9 @@ export type Traits = {
     readonly version: string;
     readonly arch: string;
 };
+
+file core/extension/mark.generated.ts
+export declare const mark: string;
 
 file core/extension/navigation.ts
 export type Asked = {

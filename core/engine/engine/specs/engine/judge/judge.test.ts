@@ -1,38 +1,37 @@
-import { api } from '../../../../../extension/display.ts';
+import { mark } from '../../../../../extension/display.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 
+const twoBuilds =
+    '{"compatible":false,"says":"The engine and this app are of two builds. Nothing is read until they match."}\n';
+
 describe('judge', () => {
-    test('testTheEngineJudgesAFaceByTheExtensionAPIItSpeaks', async () => {
-        // Given - the engine over no space, asked as a face asks it
+    test('testTheEngineJudgesAFaceByTheMarkOfTheSurfaceItIsBuiltAgainst', async () => {
+        // Given - the engine over no space, asked as a face asks it, and the mark of a surface one letter away
         const core = over({ started: { pid: 0, since: '', socket: '' } }, {});
         const program = new Program({ calls: core.calls, name: 'spwn' });
-        const judged = async (speaks: string): Promise<readonly [number, string, string]> =>
-            await program.told(background(), ['engine', 'judge', '--api', speaks]);
+        const judged = async (built: string): Promise<readonly [number, string, string]> =>
+            await program.told(background(), ['engine', 'judge', '--mark', built]);
+        const other = `${mark.slice(0, -1)}${mark.endsWith('0') ? '1' : '0'}`;
 
-        // When - a face speaks its API, an older one, a newer one, and a number that is none
+        // When - a face hands the mark of this build, another build's, the mark in capitals, a number and no word
         const told = [
-            await judged(String(api)),
-            await judged(String(api - 1)),
-            await judged(String(api + 1)),
-            await judged('nineteen'),
+            await judged(mark),
+            await judged(other),
+            await judged(mark.toUpperCase()),
+            await judged('39'),
+            await judged(''),
         ];
 
-        // Then - the same is compatible, another is told which side to update, and no number is refused
+        // Then - this build's alone is read; every other is of two builds, none older, none refused as no mark
+        expect(/^sha256:[0-9a-f]{64}$/u.test(mark)).toBe(true);
         expect(told).toStrictEqual([
             [0, '{"compatible":true}\n', ''],
-            [
-                0,
-                `{"compatible":false,"says":"This app speaks extension API ${String(api - 1)}, older than the ${String(api)} the engine speaks. Nothing is read until they match: update the app."}\n`,
-                '',
-            ],
-            [
-                0,
-                `{"compatible":false,"says":"The engine speaks extension API ${String(api)}, older than the ${String(api + 1)} this app speaks. Nothing is read until they match: update Spwn."}\n`,
-                '',
-            ],
-            [2, '', 'engine.bad-api: nineteen'],
+            [0, twoBuilds, ''],
+            [0, twoBuilds, ''],
+            [0, twoBuilds, ''],
+            [0, twoBuilds, ''],
         ]);
     });
 });

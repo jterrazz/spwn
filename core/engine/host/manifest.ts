@@ -1,6 +1,5 @@
 import { selectorOf } from '../../extension/adapter.ts';
 import type { Command, Input } from '../../extension/command.ts';
-import { api } from '../../extension/extension.ts';
 import type { Extension } from '../../extension/extension.ts';
 import type { Step } from '../../extension/vocabulary.ts';
 import { commandsOf, nowhere } from './calls.ts';
@@ -223,7 +222,7 @@ function adapters(e: Extension): string {
 // never by hand. An absent list is an absent contribution.
 export function manifest(e: Extension): string {
     const head = [
-        `extension: ${e.name}\nsummary: ${single(e.summary)}\napi: ${String(api)}\nstatus: ${status(e)}\n`,
+        `extension: ${e.name}\nsummary: ${single(e.summary)}\nstatus: ${status(e)}\n`,
         e.space === undefined ? '' : `space: ${e.space}\n`,
         e.opt === true ? 'opt: true\n' : '',
         adapters(e),
