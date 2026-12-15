@@ -1,18 +1,28 @@
 import type { Carried, Prepared, Removal } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Block } from '../../../../plugin/block.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import { restartOf } from '../../../../plugin/restart.ts';
 import { badValue, notApplied } from '../../contract/errors.ts';
 import { accept } from '../domain/setting.ts';
 import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
+// value: the restarts among the steps of a value, each shown beside its setting.
+function restartsOf(given: Effect | undefined, value: string): readonly Step[] {
+    return given?.set === undefined
+        ? []
+        : stepsOf(given, value).filter((step) => restartOf(step) !== undefined);
+}
+
 // value: one setting a plan of the key changes: the value it is set to, or none when it is taken back.
 type Pending = {
     readonly does: string;
+    readonly restarts: readonly Step[];
     readonly name: string;
     readonly set: boolean;
     readonly value: string;
@@ -95,8 +105,26 @@ function shown(
 }
 
 // value: the names a document of the key lists: the settings it sets.
-export function named(wanted: Readonly<Record<string, string>>): readonly string[] {
+export function named(wanted: Readonly<Record<string, unknown>>): readonly string[] {
     return Object.keys(wanted).toSorted();
+}
+
+// value: a text as it is, and a list or a map, which only an effect reads, as its JSON with its keys sorted.
+function valueOf(value: unknown): readonly [text: string, structured: boolean] {
+    return typeof value === 'string' ? [value, false] : [sortedJson(value), true];
+}
+
+function sortedJson(value: unknown): string {
+    if (Array.isArray(value)) {
+        return `[${value.map(sortedJson).join(',')}]`;
+    }
+    if (typeof value === 'object' && value !== null) {
+        return `{${Object.entries(value)
+            .toSorted(([one], [other]) => (one < other ? -1 : 1))
+            .map(([key, held]) => `${JSON.stringify(key)}:${sortedJson(held)}`)
+            .join(',')}}`;
+    }
+    return JSON.stringify(value) ?? 'null';
 }
 
 function failure(error: unknown): Error {
@@ -112,14 +140,27 @@ function failure(error: unknown): Error {
 export async function prepare(
     settings: Settings,
     machine: Machine,
-    wanted: Readonly<Record<string, string>> | undefined,
+    wanted: Readonly<Record<string, unknown>> | undefined,
     gone: readonly string[],
 ): Promise<Prepared> {
     const [steps, setting] = await setsOf(settings, machine, wanted ?? {});
     const [removes, taking] = await removalsOf(settings, machine, gone);
     const changes = [...setting, ...taking];
     return {
-        carry: async (context) => await carried(settings, { context, machine }, changes),
+        carry: async (context) => {
+            const restart = [...steps, ...removes.flatMap((one) => one.steps)].find(
+                (step) => restartOf(step) !== undefined,
+            );
+            if (restart !== undefined && !isGiven(context)) {
+                return [
+                    [],
+                    notApplied.of(
+                        `${restart.does()}: a restart runs only on the word given to the day's apply of the plan that shows it, which the night never gives`,
+                    ),
+                ];
+            }
+            return await carried(settings, { context, machine }, changes);
+        },
         removes,
         steps,
     };
@@ -128,13 +169,18 @@ export async function prepare(
 async function setsOf(
     settings: Settings,
     machine: Machine,
-    wanted: Readonly<Record<string, string>>,
+    wanted: Readonly<Record<string, unknown>>,
 ): Promise<readonly [readonly Step[], readonly Pending[]]> {
     const steps: Step[] = [];
     const changes: Pending[] = [];
     for (const name of named(wanted)) {
-        const value = wanted[name] ?? '';
+        const [value, structured] = valueOf(wanted[name] ?? '');
         const [given, declared] = await settings.find(name);
+        if (structured && given === undefined) {
+            throw badValue.of(
+                `${name}: it holds a list or a map, and only a setting given by code reads one; this one takes a text`,
+            );
+        }
         here(machine, given);
         const [last, held] = await settings.kept(machine.name(), name);
         if (held && last === value) {
@@ -143,8 +189,14 @@ async function setsOf(
         const files = writing(given, value, () => {
             accept(declared, value);
         });
-        const change: Pending = { does: `set ${name} to ${value}`, name, set: true, value };
-        steps.push(shown(change.does, ['settings', 'set', name, value], files));
+        const change: Pending = {
+            does: `set ${name} to ${value}`,
+            name,
+            restarts: restartsOf(given, value),
+            set: true,
+            value,
+        };
+        steps.push(shown(change.does, ['settings', 'set', name, value], files), ...change.restarts);
         changes.push(change);
     }
     return [steps, changes];
@@ -164,10 +216,22 @@ async function removalsOf(
             continue;
         }
         here(machine, given);
-        const change: Pending = { does: `take back ${name}`, name, set: false, value: '' };
+        const change: Pending = {
+            does: `take back ${name}`,
+            name,
+            restarts:
+                given?.blocks === undefined
+                    ? (given?.undo ?? []).filter((step) => restartOf(step) !== undefined)
+                    : [],
+            set: false,
+            value: '',
+        };
         removes.push({
             item: name,
-            steps: [shown(change.does, ['settings', 'unset', name], undoes(given, last))],
+            steps: [
+                shown(change.does, ['settings', 'unset', name], undoes(given, last)),
+                ...change.restarts,
+            ],
         });
         changes.push(change);
     }
@@ -201,7 +265,10 @@ async function carried(
     const done: Carried[] = [];
     for (const change of changes) {
         try {
-            done.push({ does: change.does, output: await carriedOne(settings, on, change) });
+            done.push(
+                { does: change.does, output: await carriedOne(settings, on, change) },
+                ...change.restarts.map((step) => ({ does: step.does(), output: '' })),
+            );
         } catch (error) {
             return [done, failure(error)];
         }

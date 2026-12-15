@@ -54,7 +54,8 @@ Adding either leaves this brick untouched.
 ## Still false
 
 - No door reaches the home of a machine of the fleet yet, so a setting that keeps blocks, as `authorized-key`, is refused everywhere outside its proofs (`settings.no-home`). A guest's home opens with its own program (S4-04); this Mac's with the swap.
-- The merge and the diff of `internal/domain` hold no call yet: neither the key `settings` nor a call merges a fragment (a hook of an agent's configuration), and `settings.diff` is owed.
+- The merge and the diff of `internal/domain` hold no call yet: a plugin's JSON file is merged by the plugin brick (ADR-037), and `settings.diff` is owed.
+- The key `settings` takes a list or a map for a setting given by code alone (the Dock's `apps:`), handed to it as its JSON with keys sorted; a restart among a value's steps is shown beside its setting and refused at night (`settings.not-applied`).
 - A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since plans nothing while the value stays, and a new value over it is planned as a step and refused only when the apply runs it.
 - A key held for another user of the machine, and which users may sign in, wait for `Users` in the state of a machine (S4-09's G3).
 - A block taken back leaves its file, empty or not, and the folder it made: no record says Spwn made them.

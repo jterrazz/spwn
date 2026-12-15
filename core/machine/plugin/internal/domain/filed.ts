@@ -26,22 +26,41 @@ export function textOf(bytes: Uint8Array): string | undefined {
 }
 
 // value: what a mark says Spwn wrote: a whole file, or a block in a file of the owner's, one whose file had no line
-// end at its end when the block was written after it (`block+nl`: the line end Spwn added goes back with the block).
-export type Kind = 'block' | 'block+nl' | 'file';
+// end at its end when the block was written after it (`block+nl`: the line end Spwn added goes back with the block);
+// the entries merged into a JSON file of his (`merge`); or a default of macOS (`default`, its path the domain then the
+// key).
+export type Kind = 'block' | 'block+nl' | 'default' | 'file' | 'merge';
 
 // value: one mark of Spwn's, read: the plugin and the sum of that plugin's file it was written from, the sha256 of
-// what was written (a file's bytes, a block's lines between its markers), what it is, and the path from `$HOME`.
+// what was written (a file's bytes, a block's lines between its markers), what it is, the path from `$HOME`, and the
+// lines that follow its first (`more`): for a merge the entries Spwn added, for a default the value it replaced.
 export type Mark = {
     readonly plugin: string;
     readonly sum: string;
     readonly holds: string;
     readonly kind: Kind;
     readonly rel: string;
+    readonly more?: string;
 };
 
 // value: the words a mark's name is the sha256 of: a file by its path, a block by its plugin and its path.
+// A default by its domain and key alone, since one key has one value; a merge by its plugin and its path, since two
+// plugins may each add their entries to one file.
 export function markWords(kind: Kind, plugin: string, rel: string): string {
-    return kind === 'file' ? `file ${rel}` : `block ${plugin} ${rel}`;
+    switch (kind) {
+        case 'file': {
+            return `file ${rel}`;
+        }
+        case 'default': {
+            return `default ${rel}`;
+        }
+        case 'merge': {
+            return `merge ${plugin} ${rel}`;
+        }
+        default: {
+            return `block ${plugin} ${rel}`;
+        }
+    }
 }
 
 // value: the very line a step writes in a mark.
@@ -50,16 +69,19 @@ export function markLine(mark: Mark): string {
 }
 
 const sha = /^[0-9a-f]{64}$/u;
-const kinds: readonly Kind[] = ['file', 'block', 'block+nl'];
+const kinds: readonly Kind[] = ['file', 'block', 'block+nl', 'merge', 'default'];
 
 // value: a mark read from its line, none for a line that is no mark of Spwn's.
 export function markRead(text: string): Mark | undefined {
-    const [line = ''] = text.split('\n');
+    const [line = '', ...after] = text.split('\n');
     const [plugin = '', sum = '', holds = '', said = '', ...rest] = line.split(' ');
     const rel = rest.join(' ');
     const kind = kinds.find((one) => one === said);
     const whole = [plugin, sum, rel].every((one) => one !== '') && sha.test(holds);
-    return whole && kind !== undefined ? { holds, kind, plugin, rel, sum } : undefined;
+    const more = after.join('\n');
+    return whole && kind !== undefined
+        ? { holds, kind, plugin, rel, sum, ...(more === '' ? {} : { more }) }
+        : undefined;
 }
 
 // invariant: a plugin is named, in a path Spwn builds, by lowercase letters, digits and dashes, with at most one

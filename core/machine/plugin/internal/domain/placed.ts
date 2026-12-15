@@ -9,7 +9,7 @@ const sh = '/bin/sh';
 // invariant: every script of a file runs as the user, bytes read as bytes (`LC_ALL=C`), what it makes closed to
 // others (`umask 077`). `into` walks the folders of a path from `$HOME` one by one, makes each that is missing and
 // refuses one that is a link, so nothing is written through a link to anywhere else. A sum is a sha256.
-const prelude = [
+export const prelude = [
     'set -eu',
     'LC_ALL=C; export LC_ALL',
     'umask 077',

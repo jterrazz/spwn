@@ -26,6 +26,7 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                                                                                                        |
 | `checks`      | list of a check                                                                   | optional                      | States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.                                                                                                                 |
 | `files`       | list of a file                                                                    | optional                      | Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.                                                       |
+| `defaults`    | list of a default                                                                 | optional                      | Defaults of macOS it writes in the user's own domains, each value its own, each taken back to what was there before.                                                                                         |
 | `skills`      | list of a skill                                                                   | optional                      | Files read to use what the plugin installs.                                                                                                                                                                  |
 | `mcp`         | MCP servers                                                                       | optional                      | The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration. |
 | `service`     | a service                                                                         | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                                                                    |
@@ -139,6 +140,18 @@ One file of the plugin's folder, and where it lands in the home of the machine's
 | `mode`       | text, a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755` | optional       | The mode a file that lands whole takes; `0644` when it says none.                                                                                                    |
 
 It lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`: exactly one of `to`, `include-in`, `merge-into`.
+
+### A default
+
+One default of macOS, written by `defaults write` in the user's own domain, its value the plugin's.
+
+| Key        | Holds                                                                                       | Presence | What it is                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`   | text, a domain of the user, in reverse-DNS form as `com.apple.dock`, or `NSGlobalDomain`    | required | The domain, a name of the user's in reverse-DNS form, or `NSGlobalDomain`: never a path, `-currentHost`, `com.apple.loginwindow`, `com.apple.security…` or `com.apple.TCC…`. |
+| `key`      | text, a key of the domain in letters, digits, `_`, `.` and `-`, opening with no dot or dash | required | The key of the domain.                                                                                                                                                       |
+| `type`     | one of `bool`, `int`, `float`, `string`                                                     | required | The kind it is written as: `bool`, `int`, `float` or `string`.                                                                                                               |
+| `value`    | text                                                                                        | required | The value, as text: `true` or `false` for a `bool`, a number for an `int` or a `float`, one line for a `string`.                                                             |
+| `restarts` | one of `Dock`, `Finder`, `SystemUIServer`, `ControlCenter`                                  | optional | The process restarted once it is written, a step the plan shows and the night never runs: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.                             |
 
 ### A skill
 

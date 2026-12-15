@@ -315,6 +315,49 @@
             "type": "array",
             "x-spwn-role": "effect"
         },
+        "defaults": {
+            "description": "Defaults of macOS it writes in the user's own domains, each value its own, each taken back to what was there before.",
+            "items": {
+                "additionalProperties": false,
+                "description": "One default of macOS, written by `defaults write` in the user's own domain, its value the plugin's.",
+                "properties": {
+                    "domain": {
+                        "description": "The domain, a name of the user's in reverse-DNS form, or `NSGlobalDomain`: never a path, `-currentHost`, `com.apple.loginwindow`, `com.apple.security…` or `com.apple.TCC…`.",
+                        "pattern": "^[A-Za-z][A-Za-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9-]*)+$|^NSGlobalDomain$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "key": {
+                        "description": "The key of the domain.",
+                        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "restarts": {
+                        "description": "The process restarted once it is written, a step the plan shows and the night never runs: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.",
+                        "enum": ["Dock", "Finder", "SystemUIServer", "ControlCenter"],
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "type": {
+                        "description": "The kind it is written as: `bool`, `int`, `float` or `string`.",
+                        "enum": ["bool", "int", "float", "string"],
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "value": {
+                        "description": "The value, as text: `true` or `false` for a `bool`, a number for an `int` or a `float`, one line for a `string`.",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["domain", "key", "type", "value"],
+                "type": "object",
+                "x-spwn-rules": ["denied-domain", "value-of-its-type"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
         "files": {
             "description": "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
             "items": {
@@ -603,5 +646,11 @@
     "required": ["kind", "summary"],
     "title": "plugin",
     "type": "object",
-    "x-spwn-rules": ["holds-something", "skills-once", "checks-once", "service-provides"]
+    "x-spwn-rules": [
+        "holds-something",
+        "skills-once",
+        "defaults-once",
+        "checks-once",
+        "service-provides"
+    ]
 }

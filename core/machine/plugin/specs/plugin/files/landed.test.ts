@@ -92,9 +92,14 @@ describe('landed', () => {
             `its file "~/.local/bin/run" lands where the machine runs or trusts what it finds: ${trusted}`,
         ],
         [
-            'a file merged into a JSON file, which nothing merges yet',
-            '    - from: keys\n      merge-into: ~/.claude/settings.json\n',
-            'its file is merged into "~/.claude/settings.json", and Spwn merges a file into no file yet: a file lands whole at `to` or is loaded by `include-in`',
+            'a file merged into a JSON file outside the closed list, one that runs code beyond an agent',
+            '    - from: keys\n      merge-into: ~/.vscode/settings.json\n',
+            'its file is merged into "~/.vscode/settings.json", which is none of the files Spwn merges into: `~/.claude/settings.json`, written exactly so, and no other',
+        ],
+        [
+            'a file merged into a spelling of the one file, in another case',
+            '    - from: keys\n      merge-into: ~/.Claude/settings.json\n',
+            'its file is merged into "~/.Claude/settings.json", which is none of the files Spwn merges into: `~/.claude/settings.json`, written exactly so, and no other',
         ],
         [
             'a whole file one part of whose path ends with a space',

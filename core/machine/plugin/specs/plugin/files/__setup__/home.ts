@@ -5,12 +5,17 @@ import { join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../../internal/application/agentry.ts';
-import { filePaths, fileRemovals, fileSteps } from '../../../../internal/application/filing.ts';
+import {
+    filePaths,
+    fileRemovals,
+    fileSteps,
+    takingPaths,
+} from '../../../../internal/application/filing.ts';
 import { acted } from '../../../../internal/application/giving.ts';
 import { asUser } from '../../../../internal/application/guarding.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { isSaid } from '../../../../internal/domain/agented.ts';
-import { loadedAt, markersOf, marks } from '../../../../internal/domain/filed.ts';
+import { loadedAt, markersOf } from '../../../../internal/domain/filed.ts';
 import { escalates } from '../../__setup__/guard.ts';
 import { shell } from '../../__setup__/shell.ts';
 
@@ -56,6 +61,21 @@ export async function planned(
     return fileSteps(as, manifest, read);
 }
 
+// value: one plan of several plugins' files on the home, as the engine makes it: the home read once, then each
+// plugin's steps in turn, a merge reading the file as the merges before it leave it.
+export async function plannedTogether(
+    at: string,
+    given: readonly (readonly [typeof owner, Pick<Manifest, 'contents' | 'files'>])[],
+): Promise<readonly Given[]> {
+    const read = await homeOf(
+        background(),
+        shell(at, path),
+        filePaths(given.map(([as, manifest]) => ({ manifest, name: as.plugin }))),
+    );
+    const merges = new Map();
+    return given.flatMap(([as, manifest]) => fileSteps(as, manifest, read, merges));
+}
+
 // value: the words of each step of a plan of the zsh plugin's files on the home.
 export async function runsOf(at: string, as = owner): Promise<readonly (readonly string[])[]> {
     const steps = await planned(at, zsh, as);
@@ -85,7 +105,7 @@ export async function applied(
 }
 
 export async function removed(at: string, name = plugin): Promise<readonly number[]> {
-    const read = await homeOf(background(), shell(at, path), [`${marks}/*`]);
+    const read = await homeOf(background(), shell(at, path), takingPaths());
     return fileRemovals(name, read).map((step) => run(at, step.run()));
 }
 

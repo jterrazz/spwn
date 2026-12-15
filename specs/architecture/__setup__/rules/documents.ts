@@ -2,6 +2,7 @@ import type { Node, Property, Refusals } from '../../../../core/kernel/schema/sc
 import { bites, exercises } from '../../../../core/kernel/schema/schema.ts';
 import { checkedRun } from '../../../../core/machine/overview/specs/overview/__setup__/checked.ts';
 import { packDocument } from '../../../../core/machine/plugin/internal/domain/pack.ts';
+import { defaultedRun } from '../../../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts';
 import { pluginRun } from '../../../../core/machine/plugin/specs/plugin/__setup__/pinned.ts';
 import { document as manifest } from '../../../../core/plugin/manifest.ts';
 import { run as effectRun } from '../../../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts';
@@ -37,7 +38,7 @@ const ownRun = effectRun(effects);
 const documents: readonly Described[] = [
     {
         document: manifest,
-        effects: checkedRun(pluginRun((text) => ownRun(text)?.message ?? '')),
+        effects: checkedRun(defaultedRun(pluginRun((text) => ownRun(text)?.message ?? ''))),
         folder: 'core/plugin',
         name: 'manifest',
     },

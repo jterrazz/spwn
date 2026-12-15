@@ -123,28 +123,37 @@ function isKeyed(value: Written): value is Keyed {
     return typeof value === 'object' && !isList(value);
 }
 
+// value: the width of a line the formatter keeps whole.
+const width = 100;
+
 function writtenObject(value: Keyed, indent: string): string {
     const keys = Object.keys(value).toSorted(byBytes);
     if (keys.length === 0) {
         return '{}';
     }
-    const lines = keys.map(
-        (key) => `${indent}    ${quote(key, false)}: ${written(value[key] ?? '', `${indent}    `)}`,
-    );
+    const lines = keys.map((key, at) => {
+        const head = `${indent}    ${quote(key, false)}: `;
+        const item = value[key] ?? '';
+        const line = `${head}${written(item, `${indent}    `)}`;
+        const comma = at === keys.length - 1 ? 0 : 1;
+        return isList(item) && line.length + comma > width
+            ? `${head}${writtenList(item, `${indent}    `, true)}`
+            : line;
+    });
     return `{\n${lines.join(',\n')}\n${indent}}`;
 }
 
-function writtenList(value: readonly Written[], indent: string): string {
+function writtenList(value: readonly Written[], indent: string, broken = false): string {
     const plain = !value.some((item) => isKeyed(item));
     const items = value.map((item) => written(item, `${indent}    `));
-    if (plain) {
+    if (plain && !broken) {
         return `[${items.join(', ')}]`;
     }
     return `[\n${items.map((item) => `${indent}    ${item}`).join(',\n')}\n${indent}]`;
 }
 
 // invariant: the text is the one a formatter leaves: keys in the order of the alphabet, an object one key a line, a
-// list of plain values on one line and a list of objects one a line.
+// list of plain values on one line unless that line passes the width, and a list of objects one a line.
 function written(value: Written, indent: string): string {
     if (isList(value)) {
         return writtenList(value, indent);
