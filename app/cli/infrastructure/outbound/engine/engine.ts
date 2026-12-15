@@ -112,6 +112,7 @@ export class Socket implements Engine {
                 ? this.listing
                 : [];
         const program = new Program({
+            alone: this.program.alone,
             calls: [...asked, ...listed],
             excepted: this.program.excepted,
             hidden: this.program.hidden,

@@ -261,4 +261,30 @@ describe('usage', () => {
         // Then - each is told as a person types it
         expect(told).toStrictEqual(wanted(helping));
     });
+
+    test('a call the exceptions name by its own noun is typed by that word alone', async () => {
+        // Given - a program whose exceptions type the call of the well by the noun alone, as `overview` is
+        const program = new Program({
+            alone: new Set(['well']),
+            calls: [draw],
+            excepted: { well: 'well.draw' },
+            name: 'demo',
+        });
+
+        const typedAlone: readonly Case[] = [
+            [
+                'the list names it by the noun alone',
+                [],
+                0,
+                'demo <brick> <verb> <inputs> [--json] [--help]\n\n  well: Draw from the well.\n',
+                '',
+            ],
+        ];
+
+        // When - the list is asked
+        const told = await tell(program, typedAlone);
+
+        // Then - the call is listed by the noun alone
+        expect(told).toStrictEqual(wanted(typedAlone));
+    });
 });

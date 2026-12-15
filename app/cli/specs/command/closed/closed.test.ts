@@ -23,10 +23,11 @@ import { drawn, refusing, sayings } from '../__setup__/run.ts';
 
 function declared(): readonly [Readonly<Record<string, string>>, readonly string[]] {
     const { commands: list } = listed();
-    return commands(
+    const [excepted, closedOnes] = commands(
         list,
         bare([accounts(), activity(), automations(), awake(), ports(), servers(), storage()]),
     );
+    return [excepted, closedOnes];
 }
 
 function named(name: string): Handler {

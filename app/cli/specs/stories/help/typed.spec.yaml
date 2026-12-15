@@ -58,7 +58,7 @@ runs:
             sources add: Follow a shared repository under a name; its files are then @<name>/... The address is checked first.
             sources remove: Stop following a shared source; nothing is deleted, and every file of yours that names it is said.
             sources update: Take what changed in a shared source since your copy, and say it file by file; no machine is touched.
-            overview read: Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.
+            overview: Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.
             settings set: Set a setting on a machine, and say what it did.
             settings show: Read the value a setting has on a machine.
             settings unset: Take a setting back from a machine, and say what was undone.

@@ -59,17 +59,22 @@ export class Program {
     readonly calls: readonly Handler[];
     readonly excepted: Readonly<Record<string, string>>;
     readonly hidden: ReadonlySet<string>;
+    // value: the words of `excepted` a call is typed by alone even where the word is its own noun, `overview`; a noun
+    // that only defaults to one of its verbs is not one, so its help still lists its verbs.
+    readonly alone: ReadonlySet<string>;
     readonly name: string;
 
     constructor(program: {
         readonly calls: readonly Handler[];
         readonly excepted?: Readonly<Record<string, string>>;
         readonly hidden?: ReadonlySet<string>;
+        readonly alone?: ReadonlySet<string>;
         readonly name: string;
     }) {
         this.calls = program.calls;
         this.excepted = program.excepted ?? {};
         this.hidden = program.hidden ?? new Set();
+        this.alone = program.alone ?? new Set();
         this.name = program.name;
     }
 
@@ -211,14 +216,18 @@ export class Program {
     }
 
     // value: the words a person types a call by: a call of the engine by its verb alone, a call one word of the
-    // exceptions names, that is not its own noun, by that word; any other by its noun and its verb.
+    // exceptions names, that is not its own noun or is typed alone (`overview`), by that word; any other by its noun
+    // and its verb.
     typed(meta: Meta): string {
         if (brick(meta) === own) {
             return verb(meta);
         }
         const noun = brick(meta);
         const word = Object.keys(this.excepted).find(
-            (said) => this.excepted[said] === meta.name && !said.includes(' ') && said !== noun,
+            (said) =>
+                this.excepted[said] === meta.name &&
+                !said.includes(' ') &&
+                (said !== noun || this.alone.has(said)),
         );
         return word ?? typedOf(meta);
     }

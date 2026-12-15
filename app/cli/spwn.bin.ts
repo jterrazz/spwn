@@ -133,15 +133,27 @@ function once<Made>(make: () => Made): () => Made {
 const composedOnce = once(() => {
     const lists = listed();
     const declared = composed(kernel);
-    const [excepted, closedCommands] = commands(lists.commands, bare(extensions));
+    const [excepted, closedCommands, typedAlone] = commands(lists.commands, bare(extensions));
     const hidden = hiddenOf(lists.commands);
     return {
         closedCommands,
         declared,
-        engineProgram: new Program({ calls: declared, excepted, hidden, name: named }),
+        engineProgram: new Program({
+            alone: typedAlone,
+            calls: declared,
+            excepted,
+            hidden,
+            name: named,
+        }),
         excepted,
         lists,
-        program: new Program({ calls: [...declared, ...bindings], excepted, hidden, name: named }),
+        program: new Program({
+            alone: typedAlone,
+            calls: [...declared, ...bindings],
+            excepted,
+            hidden,
+            name: named,
+        }),
         reached: reaches(),
         said: messages(lists.messages, channelled),
     };
