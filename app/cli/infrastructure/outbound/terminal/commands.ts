@@ -104,3 +104,8 @@ export function typed(
         return { flags: [...flags, '--json', '--help'], words: said };
     });
 }
+
+// value: the calls `hidden` in `commands.yaml`, which a program asks and no list shows.
+export function hiddenOf(declared: unknown): ReadonlySet<string> {
+    return new Set(entries(declared, 'hidden').map((one) => text(one, 'call')));
+}

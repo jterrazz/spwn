@@ -1,4 +1,4 @@
-import { worded as asksItsWord, planning } from '../call/call.ts';
+import { worded as asksItsWord, brick, planning, verb } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
 import type { Context } from '../confirmation/context.ts';
@@ -6,7 +6,7 @@ import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { badUsage, unknown } from './modes.ts';
-import { help, index, on, usage } from './usage.ts';
+import { help, index, on, typedOf, usage } from './usage.ts';
 import { worded } from './word.ts';
 import { input, last, parse } from './words.ts';
 import type { Flags } from './words.ts';
@@ -43,6 +43,10 @@ function machinery(flags: Flags): Machinery {
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = 'engine';
 
+// value: the word that asks the help of what follows it, or the list of every command alone, when no call of the
+// engine takes it.
+export const helpWord = 'help';
+
 function words(answer: string): Answer {
     return { call: '', document: undefined, words: answer };
 }
@@ -54,15 +58,18 @@ function words(answer: string): Answer {
 export class Program {
     readonly calls: readonly Handler[];
     readonly excepted: Readonly<Record<string, string>>;
+    readonly hidden: ReadonlySet<string>;
     readonly name: string;
 
     constructor(program: {
         readonly calls: readonly Handler[];
         readonly excepted?: Readonly<Record<string, string>>;
+        readonly hidden?: ReadonlySet<string>;
         readonly name: string;
     }) {
         this.calls = program.calls;
         this.excepted = program.excepted ?? {};
+        this.hidden = program.hidden ?? new Set();
         this.name = program.name;
     }
 
@@ -79,20 +86,21 @@ export class Program {
             throw badUsage.of(args.join(' '));
         }
         const asked = machinery(flags);
-        if (said.length === 0) {
-            each(words(index(this.name, this.calls)));
+        const helped =
+            said[0] === helpWord &&
+            !this.calls.some((one) => one.meta().name === `${own}.${helpWord}`);
+        const typed = helped ? said.slice(1) : said;
+        const told = this.helping(typed, asked.help || helped);
+        if (told !== undefined) {
+            each(words(told));
             return;
         }
-        const [handler, reached] = this.lookup(said);
+        const [handler, reached] = this.lookup(typed);
         if (handler === undefined) {
             throw unknown.of(said.join(' '));
         }
         const meta = handler.meta();
-        if (asked.help) {
-            each(words(help(this.name, meta)));
-            return;
-        }
-        const [raw, document] = input(this.name, meta, said.slice(reached), flags);
+        const [raw, document] = input(this.name, meta, typed.slice(reached), flags);
         const asking = this.asking(context, meta, raw, {
             ...asked,
             erasing: document.get(meta.erases),
@@ -116,7 +124,7 @@ export class Program {
         const erases = meta.erases !== '' && asked.erasing === 'true';
         const naming = meta.names !== '' || asksItsWord(meta, raw) || erases;
         if ((asked.plan && !meta.plans) || (asked.yes && naming) || (asked.named && !naming)) {
-            throw badUsage.of(usage(this.name, meta));
+            throw badUsage.of(usage(this.name, meta, this.typed(meta)));
         }
         const confirmed = worded(context, meta, raw, asked);
         return asked.plan ? planning(confirmed) : confirmed;
@@ -174,6 +182,56 @@ export class Program {
             }
         }
         return switches;
+    }
+
+    // value: the words of the machinery that answer instead of a call: the list of every command for no words, the
+    // list of a noun's commands or the help of one command when the help is asked; none when a call is asked.
+    private helping(typed: readonly string[], asked: boolean): string | undefined {
+        const named = (meta: Meta): string => this.typed(meta);
+        if (typed.length === 0) {
+            return index(this.name, this.shown(), named);
+        }
+        if (!asked) {
+            return undefined;
+        }
+        const nouned = this.nouned(typed);
+        if (nouned.length > 1) {
+            return index(this.name, nouned, named, `${typed[0] ?? ''} <verb>`);
+        }
+        const [handler] = this.lookup(typed);
+        if (handler === undefined) {
+            throw unknown.of(typed.join(' '));
+        }
+        return help(this.name, handler.meta(), this.typed(handler.meta()));
+    }
+
+    // value: the words a person types a call by: a call of the engine by its verb alone, a call one word of the
+    // exceptions names, that is not its own noun, by that word; any other by its noun and its verb.
+    typed(meta: Meta): string {
+        if (brick(meta) === own) {
+            return verb(meta);
+        }
+        const noun = brick(meta);
+        const word = Object.keys(this.excepted).find(
+            (said) => this.excepted[said] === meta.name && !said.includes(' ') && said !== noun,
+        );
+        return word ?? typedOf(meta);
+    }
+
+    // value: the calls the list of every command shows, the hidden ones left out.
+    private shown(): readonly Handler[] {
+        return this.calls.filter((handler) => !this.hidden.has(handler.meta().name));
+    }
+
+    // value: the calls shown under the noun the words are, when they are one word that is no command of its own; none
+    // otherwise.
+    private nouned(said: readonly string[]): readonly Handler[] {
+        const [word = ''] = said;
+        const metas = this.calls.map((handler) => handler.meta());
+        if (said.length !== 1 || metas.some((meta) => this.typed(meta) === word)) {
+            return [];
+        }
+        return this.shown().filter((handler) => brick(handler.meta()) === word);
     }
 
     private find(name: string): Handler | undefined {
