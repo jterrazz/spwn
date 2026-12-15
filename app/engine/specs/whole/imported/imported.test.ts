@@ -26,14 +26,18 @@ const kernel = realKernel((code) => {
 const bundle = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'bundle', 'dump', '--file=-'];
 
 // value: what a Mac of the proof answers of each read an import asks: it is a Mac, its Homebrew lists two formulae
-// and one cask, and says which it was asked for, one of them a plugin of the store the engine carries; every other
-// program is one no folder holds.
+// and one cask, and says which it was asked for, one of them a plugin of the store the engine carries, which it
+// describes when a plan of the draft asks; every other program is one no folder holds.
 const answered: ReadonlyMap<string, string> = new Map([
     [recorded(['uname', '-s']), 'Darwin\n'],
     [recorded(['brew', 'list', '--formula']), 'pcre2\nripgrep\n'],
     [recorded(['brew', 'list', '--cask']), 'vlc\n'],
     [recorded([...bundle, '--formula']), 'brew "ripgrep"\nbrew "htop"\n'],
     [recorded([...bundle, '--cask']), 'cask "vlc"\n'],
+    [
+        recorded(['brew', 'info', '--formula', '--json=v2', 'ripgrep']),
+        '{"formulae":[{"name":"ripgrep","full_name":"ripgrep","tap":"homebrew/core","versions":{"stable":"14.1.1","head":"HEAD","bottle":true},"revision":0,"dependencies":["pcre2"]}],"casks":[]}\n',
+    ],
 ]);
 
 // value: the reads an import may ask of a Mac beside those answered: whether it holds mas, Bun, uv and mise.
@@ -70,8 +74,9 @@ describe('imported', () => {
     // invariant: the import, asked of the shipped composition of the engine built as a Mac by the words the owner
     // types, runs reads alone on This Mac, each one a manager's `detect` or `dump`, and writes its two files in the
     // folder named through the real door: every path of the home that was there keeps its bytes and its time of
-    // change, and every new path is one of the two files, their folder, or the program's own four folders. Typed
-    // again into the same folder, it is refused and the draft keeps its bytes.
+    // change, and every new path is one of the two files, their folder, or the program's own four folders. The draft
+    // it wrote is validated and planned, by its path, as it is written (E2E-FIX-A #2). Typed again into the same
+    // folder, it is refused and the draft keeps its bytes.
     test('plugins import, typed for This Mac, runs reads alone and writes its two files in the folder named and nothing else of the home', async () => {
         // Given - a seeded home, and the engine composed as a Mac in it, its memory open, a recorder standing in for its door
         const home = homed();
@@ -109,11 +114,25 @@ describe('imported', () => {
         const [exit, said, refused] = await program.told(background(), typed);
         const imported = runs.splice(0);
         const draft = readFileSync(join(home, 'spwn-import', 'machinefile.yaml'), 'utf8');
+        const drafted = join(home, 'spwn-import', 'machinefile.yaml');
+        const validated = await program.told(background(), ['machinefile', 'validate', drafted]);
+        const planned = await program.told(background(), [
+            'machinefile',
+            'plan',
+            drafted,
+            '--on',
+            'This Mac',
+        ]);
+        runs.splice(0);
         const [again, , refusedAgain] = await program.told(background(), typed);
         await forget();
 
         // Then - it answered what it read, ran reads alone, wrote its two files, and the second run changed nothing
-        expect([exit, refused]).toStrictEqual([0, '']);
+        expect({
+            imported: [exit, refused],
+            planned: [planned[0], planned[2], planned[1].includes(`"file":"${drafted}"`)],
+            validated: [validated[0], validated[1].includes('"valid":true'), validated[2]],
+        }).toStrictEqual({ imported: [0, ''], planned: [0, '', true], validated: [0, true, ''] });
         expect(JSON.parse(said)).toMatchObject({
             absent: ['mas', 'bun', 'uv', 'mise'],
             files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
@@ -130,7 +149,8 @@ describe('imported', () => {
         expect({
             dumps: imported.filter((line) => line.includes('[bundle]')).length,
             draft: draft.slice(draft.indexOf('plugins:')),
-            headed: draft.startsWith('kind: machinefile\nsummary: '),
+            headed:
+                draft.startsWith('# ') && !draft.includes('kind:') && !draft.includes('summary:'),
             toSort: readFileSync(join(home, 'spwn-import', 'to-sort.yaml'), 'utf8'),
             unpinned: imported.filter((line) => !answered.has(line) && !detects.has(line)),
         }).toStrictEqual({
