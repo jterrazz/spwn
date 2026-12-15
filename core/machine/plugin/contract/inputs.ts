@@ -39,9 +39,19 @@ export const moveInput = {
     },
 } as const;
 
+// invariant: the folder of an import is a path of the Mac that answers, so a paired Mac is never answered it.
+export const importInput = {
+    folder: {
+        help: 'a folder below your home that holds no draft yet, made when it is not there: the draft Machinefile and the list to sort are written in it, and nothing anywhere else',
+        how: 'argument',
+        path: true,
+    },
+} as const;
+
 export type ListInput = InputOf<typeof listInput>;
 export type ShowInput = InputOf<typeof showInput>;
 export type PluginsInput = InputOf<typeof pluginsInput>;
 export type InstallInput = InputOf<typeof installInput>;
 export type UpdateInput = InputOf<typeof updateInput>;
 export type MoveInput = InputOf<typeof moveInput>;
+export type ImportInput = InputOf<typeof importInput>;

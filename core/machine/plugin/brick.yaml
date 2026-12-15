@@ -15,6 +15,7 @@ handed:
     - confine
     - declared
     - escalates
+    - home
     - root
     - shelf
     - wait
@@ -27,6 +28,9 @@ publishes:
         - plugins.update
         - plugins.remove
         - plugins.move
+        - plugins.import
+    here:
+        - plugins.import
     plans:
         - plugins.install
         - plugins.update
@@ -59,6 +63,8 @@ publishes:
             - { name: to, as: option, takes: text, grammar: name, required: true }
         plugins.remove:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
+        plugins.import:
+            - { name: folder, as: argument, takes: text, grammar: free, required: true }
     refuses:
         plugins.list:
             [plugins.record-unreadable, extension.no-machine, extension.machine-unreachable]
@@ -222,6 +228,17 @@ publishes:
                 plugins.source-changed,
                 plugins.script-too-large,
                 plugins.no-such-package,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        plugins.import:
+            [
+                plugins.draft-outside,
+                plugins.draft-there,
+                plugins.draft-unwritten,
+                plugins.dump-unread,
+                plugins.no-system,
+                plugins.silent,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

@@ -74,6 +74,7 @@ pages.list
 pages.read
 permissions.ask
 permissions.list
+plugins.import
 plugins.install
 plugins.list
 plugins.move

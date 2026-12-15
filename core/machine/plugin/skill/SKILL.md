@@ -220,3 +220,27 @@ When it fails:
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 - `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
+
+## plugins import
+
+Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+
+```sh
+spwn-next plugins import ~/spwn-import
+```
+
+Usage: `spwn-next plugins import <folder> [--on <machine>] [--json]`
+
+- `--on`: the machine it reads; This Mac, or the one spwn use chose, when it is left out
+- `<folder>`: a folder below your home that holds no draft yet, made when it is not there: the draft Machinefile and the list to sort are written in it, and nothing anywhere else
+
+When it fails:
+
+- `plugins.draft-outside` (refused, exit 2): the folder of the draft is no clean path below the home of this account, so nothing was read and nothing written. Repair: name a folder below your home, like `~/spwn-import`.
+- `plugins.draft-there` (refused, exit 2): the folder already holds a draft, which may be one you edited, so nothing was written. Repair: name another folder, or move the draft it holds away first.
+- `plugins.draft-unwritten` (failed, exit 1): the draft could not be written in the folder named; nothing of the machine was changed. Repair: read why below, set the folder right or name another, then import again.
+- `plugins.dump-unread` (failed, exit 1): a manager the machine holds did not say what it holds, so no draft was written: a draft from a part of the machine would lose the rest. Repair: run the command named above on the machine yourself, repair what it says, then import again.
+- `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
+- `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
