@@ -66,12 +66,12 @@ describe('said', () => {
         // When - it is said to a pipe
         const told = said('machinefile.plan', planned);
 
-        // Then - no command of a manager is said, and the last line applies the plan by its digest
+        // Then - no command of a manager is said, and the last line applies the plan by its digest on This Mac, named
         expect(told).toBe(
             'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n' +
                 'plugins\tinstall the formula age (1.4.0) for @spwn/age\n' +
                 'settings\trestart Dock, so it reads the defaults written\n' +
-                'apply it: `spwn machinefile apply proj/Machinefile --seen b33908733b282f04 --yes`\n',
+                "apply it: `spwn machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes`\n",
         );
     });
 
@@ -91,6 +91,21 @@ describe('said', () => {
             "apply it: `spwn machinefile apply 'my file.yaml' --on 'Dev Linux' --seen b33908733b282f04 --yes`",
             'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\nnothing to do: the machine is as the file says\n',
         ]);
+    });
+
+    // invariant: the line that applies a plan of a part of the machine's life names that part, so the apply plans what
+    // was shown and its digest holds.
+    test('a plan of a phase is applied by the line that names its phase', () => {
+        // Given - the plan of the boot phase of a file on dev
+        const boot = { ...planned, machine: 'dev', phase: 'boot' };
+
+        // When - it is said to a pipe
+        const told = said('machinefile.plan', boot).split('\n').at(-2);
+
+        // Then - the line names the machine and the phase
+        expect(told).toBe(
+            'apply it: `spwn machinefile apply proj/Machinefile --on dev --phase boot --seen b33908733b282f04 --yes`',
+        );
     });
 
     // invariant: E2E-FIX-B #15: an apply says one line per step, the last line its manager wrote, never all of it.

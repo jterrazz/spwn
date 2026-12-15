@@ -192,11 +192,11 @@ describe('remove', () => {
     });
 
     test.each([
-        ['', [{ key: 'words', does: 'say hi', run: 'say hi' }]],
-        ['apply', [{ key: 'words', does: 'say hi', run: 'say hi' }]],
-        ['image', [{ key: 'baked', does: 'bake crust', run: 'say crust' }]],
-        ['boot', []],
-    ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want) => {
+        ['', [{ key: 'words', does: 'say hi', run: 'say hi' }], undefined],
+        ['apply', [{ key: 'words', does: 'say hi', run: 'say hi' }], undefined],
+        ['image', [{ key: 'baked', does: 'bake crust', run: 'say crust' }], 'image'],
+        ['boot', [], 'boot'],
+    ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want, named) => {
         // Given - a file with a key baked in an image and a key of apply
         const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
         const dev = machineOf('dev', compose(project.files, [imaged, words], undefined));
@@ -211,8 +211,12 @@ describe('remove', () => {
             ...(phase === '' ? [] : ['--phase', phase]),
         );
 
-        // Then - it holds the keys of that phase alone
-        expect([exit, strict(answered, plan).steps]).toStrictEqual([0, want]);
+        // Then - it holds the keys of that phase alone, and names the phase when it is not apply, as its apply must
+        expect([exit, strict(answered, plan).steps, strict(answered, plan).phase]).toStrictEqual([
+            0,
+            want,
+            named,
+        ]);
     });
 
     test('an image build carries out the image phase of a file at once: its plan read and run, nothing of another phase', async () => {

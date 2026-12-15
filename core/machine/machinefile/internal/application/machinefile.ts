@@ -66,6 +66,7 @@ export class Machinefiles {
             file,
             steps: shown(flat(keys)),
             digest: digest({ machine: machine.name(), file }, flat(keys), 'plan', pins),
+            ...(phaseOf(input.phase) === 'apply' ? {} : { phase: phaseOf(input.phase) }),
             ...noticesOf(keys),
         };
     }

@@ -1,9 +1,6 @@
 import { cell, plain } from '../ui/view.ts';
 import type { Block, Fields, View } from '../ui/view.ts';
-import { list, text } from './read.ts';
-
-// value: the machine a command acts on when `--on` names none.
-const here = 'This Mac';
+import { held, list, text } from './read.ts';
 
 function where(document: unknown): Fields {
     return {
@@ -21,10 +18,13 @@ function quoted(word: string): string {
     return /^[\w@./:+-]+$/u.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`;
 }
 
-// value: the words of a command that acts on the machine of a document, `--on` given for any machine but This Mac.
+// value: the words of a command that acts on the machine and the part of its life a document names: `--on` for its
+// machine, This Mac too, so it acts there whatever machine the terminal uses; `--phase` for a plan of another part
+// than apply, so the apply plans what was shown.
 function on(document: unknown): string {
     const machine = text(document, 'machine');
-    return machine === '' || machine === here ? '' : ` --on ${quoted(machine)}`;
+    const phase = text(document, 'phase');
+    return `${machine === '' ? '' : ` --on ${quoted(machine)}`}${phase === '' ? '' : ` --phase ${quoted(phase)}`}`;
 }
 
 // invariant: a plan is said as a person reads it: each step by what it does under its key, never the command a
