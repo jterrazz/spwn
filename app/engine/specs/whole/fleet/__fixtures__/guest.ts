@@ -361,6 +361,36 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
     return line.includes('--argjson') || line.includes('awk -v b=') ? { exit: 0, output: '' } : undefined;
 }
 
+// value: the guest's home with what it held at a path replaced by the text given, or forgotten when none is.
+function homeSet(held: string[], path: string, text?: string): void {
+    const at = held.findIndex((one) => one.startsWith(`${homeKept}${path}\n`));
+    if (at !== -1) {
+        held.splice(at, 1);
+    }
+    if (text !== undefined) {
+        held.push(`${homeKept}${path}\n${text}`);
+    }
+}
+
+// invariant: the guest's home keeps a whole file a plugin placed, with its mark, and forgets both once taken back; a
+// block answers as done and keeps nothing, as a server written does.
+function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , ...args] = argv;
+    if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c' || !line.startsWith('act=file-')) {
+        return undefined;
+    }
+    const [rel = '', mark = ''] = args;
+    if (line.startsWith('act=file-place\n')) {
+        homeSet(held, rel, args[5] ?? '');
+        homeSet(held, mark, `${args[4] ?? ''}\n`);
+    }
+    if (line.startsWith('act=file-unplace\n')) {
+        homeSet(held, rel);
+        homeSet(held, mark);
+    }
+    return { exit: 0, output: '' };
+}
+
 
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
@@ -372,6 +402,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         apt(state, argv) ??
         mkdir(where, argv) ??
         git(where, argv) ??
+        fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
         created(argv);
     if (told !== undefined) {

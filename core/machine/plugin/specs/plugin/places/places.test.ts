@@ -8,11 +8,11 @@ const context = background();
 const app = 'app:\n    install:\n        apt: [plain]\n';
 
 function settingTo(to: string): string {
-    return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: keys\n            to: ${to}\n${app}`;
+    return `files:\n    - from: keys\n      to: ${to}\n${app}`;
 }
 
 function settingFrom(from: string): string {
-    return `settings:\n    - name: keys\n      summary: 'Keys.'\n      files:\n          - from: ${from}\n            to: ~/.config/tool/keys\n${app}`;
+    return `files:\n    - from: ${from}\n      to: ~/.config/tool/keys\n${app}`;
 }
 
 // value: the escape of a letter by its code, as YAML reads it in double quotes and a sentence quotes it.

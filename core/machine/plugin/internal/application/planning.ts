@@ -26,7 +26,8 @@ import type { Beside } from './whole.ts';
 // value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
 // address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
 // and the version the plan named it at; the step that refreshes a manager's lists says so, and a step of a plugin a
-// Machinefile's key plans again since its file changed carries the plugin's sum now (`changed`).
+// Machinefile's key plans again since its file changed carries the plugin's sum now (`changed`). A step that places a
+// file carries its text as its last word (`data`), which the guard does not read as words either.
 export type Act = {
     readonly plugin: string;
     readonly step: Step;
@@ -35,6 +36,7 @@ export type Act = {
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
+    readonly data?: true;
 };
 
 // value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and

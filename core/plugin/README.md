@@ -8,7 +8,8 @@ A plugin is a document, described once, by `plugin.Document`, with the schema of
 | ------------------ | ------------------------------------------------------------------------- | --------------------------------- |
 | `app`              | the one app it installs, named once per manager under `from`; `present`   | the brick that owns apps          |
 | `manager`          | the manager it brings: the keys of `from` the machine then answers to     | the brick that owns apps          |
-| `settings`         | named values of a machine: the values each takes, the files it puts there | the brick that owns settings      |
+| `settings`         | named values of a machine, and the values each takes                      | the brick that owns settings      |
+| `files`            | files of its folder put in the home: whole, loaded by a block, or merged  | the brick that owns apps          |
 | `settings.effect`  | that a setting needs a procedure: the `effect.go` of its folder           | the brick that owns settings      |
 | `skills`           | files read to use what the plugin installs                                | the brick that owns skills        |
 | `service`          | one service of the host shown as a command on a machine: what starts it   | the extension that relays it      |
@@ -22,7 +23,7 @@ Every key, with what it holds, is [the manifest of a plugin](../../docs/referenc
 
 ## Read it in five minutes
 
-1. `manifest.ts`: the value a manifest is read as, and `document`, its one description: every key, the two rules across keys, and the words of the refusals it keeps. Its parts are `words.ts` (the closed lists of words), `app.ts` (the app: `from`, `present`, the scripts, and `manager`) and `contents.ts` (settings, skills and the service).
+1. `manifest.ts`: the value a manifest is read as, and `document`, its one description: every key, the two rules across keys, and the words of the refusals it keeps. Its parts are `words.ts` (the closed lists of words), `app.ts` (the app: `from`, `present`, the scripts, and `manager`) and `contents.ts` (settings, files, skills and the service).
 2. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
 3. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
 4. `plugin.ts` and `block.ts`, the port of `plugin.go` (T1-EXTENSION): what an effect is written with: `Effect`, `Step` and `writes`, or `Block` for a setting that is lines of a file, which the core writes between markers of its own through the door of the files. `quote.ts` writes a text as Go's `%q` does, for the sentences that name one. Each step of an effect says the files it may change; `specs/effecttest/` runs a manifest's effects on the held systems of `@spwn/test/double` and refuses one that changes any other, one that cannot say them, and a set that, stopped after any step, the next set does not finish.

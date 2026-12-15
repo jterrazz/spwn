@@ -237,8 +237,8 @@ export function blocksServer(plugin: string, agent: Agent, name: string, body: s
 }
 
 // value: one step given to an agent and, for one that writes again otherwise what Spwn placed before, what it writes
-// now, which only the day's word consents to.
-export type Given = { readonly step: Step; readonly changed?: string };
+// now, which only the day's word consents to; a step whose last word is the text of a file it places says so (`data`).
+export type Given = { readonly step: Step; readonly changed?: string; readonly data?: true };
 
 // value: a step given to an agent that changes nothing Spwn placed.
 export function plain(step: Step): Given {

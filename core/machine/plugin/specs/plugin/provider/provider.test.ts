@@ -4,7 +4,7 @@ import { inWorld, planOf } from '../__setup__/store.ts';
 
 // value: a plugin beside the store that the Library cannot read: it takes a file the store does not keep.
 const broken =
-    "kind: plugin\nsummary: 'Broken.'\nsettings:\n    - name: theme\n      summary: 'Theme.'\n      files:\n          - from: gone.json\n            to: ~/.config/broken/gone.json\n";
+    "kind: plugin\nsummary: 'Broken.'\nfiles:\n    - from: gone.json\n      to: ~/.config/broken/gone.json\n";
 
 // value: a plugin whose app installs by Bun, which no plugin of its Library brings to a Linux machine.
 const bunned = "kind: plugin\nsummary: 'By bun.'\napp:\n    install:\n        bun: tool\n";
