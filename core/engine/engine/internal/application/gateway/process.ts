@@ -4,6 +4,7 @@
 export type Process = {
     // value: whether an engine answers on the socket at the engine's place.
     readonly answers: () => boolean;
+    readonly bundled?: () => string;
     // invariant: asked by the call that ends the engine: the engine ends once that call answered and every call it took
     // has, then starts again in the same process when `again`. It answers whether the end was kept: an end asked of no
     // engine held open, or behind another end, is not.

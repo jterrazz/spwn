@@ -34,11 +34,14 @@ async function installed(path: string, running: Process): Promise<readonly Findi
         path: '',
     };
     if (first === '') {
+        const bundled = running.bundled?.() ?? '';
+        const source = bundled === '' ? '"$PWD/Contents/Resources/bin/spwn"' : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
+        const select = bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
         return [
             {
                 check: 'install',
                 says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
-                repair: `link ${program} into a folder on PATH, as \`ln -s "/Applications/${app}.app/Contents/Resources/bin/spwn" ~/.local/bin/${program}\` with ~/.local/bin on PATH, then run doctor again`,
+                repair: `${select}link ${program} into a folder on PATH with \`ln -s ${source} ~/.local/bin/${program}\`, then run doctor again`,
             },
         ];
     }

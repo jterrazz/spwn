@@ -373,6 +373,15 @@ describe('life', () => {
         expect(fields(answered, 'check')).toStrictEqual(['path', 'socket', 'open']);
     });
 
+    test('the doctor links the command from the running copy of the app', async () => {
+        const path = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn';
+        const process: Process = { answers: () => false, bundled: () => path };
+        const [, answered] = await told({ process }, {}, 'engine', 'doctor', '--path', '/nowhere');
+        expect(fields(answered, 'repair')[0]).toBe(
+            "link spwn-next into a folder on PATH with `ln -s '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn' ~/.local/bin/spwn-next`, then run doctor again",
+        );
+    });
+
     test('a doctor sent no PATH judges none: it never says that no program of Spwn is on it, and searches nothing', async () => {
         // Given - a process that holds no engine, and would find no program on any PATH it searched
         const searched: (readonly string[])[] = [];
