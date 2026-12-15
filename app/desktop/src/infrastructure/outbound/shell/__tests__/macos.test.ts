@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import { launchOf, macOf, macosShell, permissionsOf, REACHED, reachedOf } from '../macos.ts';
+import {
+    launchOf,
+    macOf,
+    macosShell,
+    networkOf,
+    permissionsOf,
+    REACHED,
+    reachedOf,
+} from '../macos.ts';
 
 describe('macos', () => {
     test('the permissions are read as window_permissions names them, and any other word is not read', () => {
@@ -22,8 +30,8 @@ describe('macos', () => {
         expect(permissionsOf('granted')).toBeUndefined();
     });
 
-    test('the try of Local Network is read in the words reach.rs says it in, and any other is not read', () => {
-        // Given - the words the process says a try in, as `native/src/reach.rs` declares them
+    test('the ask of Local Network is read in the words reach.rs says it in, and any other is not read', () => {
+        // Given - the words the process says an ask in, as `native/src/reach.rs` declares them
         const native = readFileSync(
             new URL('../../../../../native/src/reach.rs', import.meta.url),
             'utf8',
@@ -37,10 +45,41 @@ describe('macos', () => {
         );
 
         // Then - the window reads each as it is, and "unread" for any other answer
-        expect(declared).toStrictEqual([...REACHED, 'unread']);
+        expect(declared).toStrictEqual([...REACHED]);
         expect([...declared, 'granted', 7, undefined].map((said) => reachedOf(said))).toStrictEqual(
-            ['allowed', 'dropped', 'no-machine', 'unread', 'unread', 'unread', 'unread'],
+            ['allowed', 'not-yet', 'refused-or-unreachable', 'unread', 'unread', 'unread'],
         );
+    });
+
+    test('one ask of Local Network is in flight at a time, and what it found is kept as the last', async () => {
+        // Given - a process whose ask waits for the owner's answer, and counts each one it is asked
+        const waiting: ((found: 'allowed' | 'not-yet') => void)[] = [];
+        let opened = 0;
+        const network = networkOf(
+            async () =>
+                await new Promise((resolve) => {
+                    waiting.push(resolve);
+                }),
+            () => {
+                opened += 1;
+            },
+        );
+        const before = network.last();
+
+        // When - a press and a page ask while the first waits, the owner answers, then one more asks, and the pane opens
+        const [press, page] = [network.reach(), network.reach()];
+        waiting[0]?.('not-yet');
+        const first = [await press, await page, network.last()];
+        const again = network.reach();
+        waiting[1]?.('allowed');
+        const second = [await again, network.last()];
+        network.open();
+
+        // Then - untried before any; both heard the one ask; a later one asks anew; the pane opened once
+        expect(before).toBe('untried');
+        expect(first).toStrictEqual(['not-yet', 'not-yet', 'not-yet']);
+        expect(second).toStrictEqual(['allowed', 'allowed']);
+        expect([waiting.length, opened]).toStrictEqual([2, 1]);
     });
 
     test('a launch is read as window_asked names it, why its bundle starts no engine among it', () => {
