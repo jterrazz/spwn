@@ -20,7 +20,10 @@
                 "backgroundColor": "#131417"
             }
         ],
-        "security": { "csp": "default-src 'self'" }
+        "security": {
+            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'",
+            "dangerousDisableAssetCspModification": ["style-src"]
+        }
     },
     "bundle": {
         "active": true,
