@@ -9,6 +9,7 @@ import { blocksFile, placesFile, unblocksFile, unplacesFile } from '../domain/pl
 import { climbs } from '../domain/written.ts';
 import type { Home, Seen } from './agentry.ts';
 import { mergeSteps, unmerges } from './joining.ts';
+import type { Merges } from './joining.ts';
 import { markAt, sha } from './marking.ts';
 import { wantedOf } from './wanting.ts';
 import type { Wanted } from './wanting.ts';
@@ -210,6 +211,7 @@ export function fileSteps(
     owner: Owner,
     manifest: Pick<Manifest, 'contents' | 'files'>,
     home: Home,
+    merges: Merges = new Map(),
 ): readonly Given[] {
     const { plugin } = owner;
     const found = marksOf(home);
@@ -226,7 +228,7 @@ export function fileSteps(
     for (const one of wanted) {
         if (one.way === 'merge') {
             kept.add(`merge ${one.rel}`);
-            steps.push(...mergeSteps(owner, one, home, found));
+            steps.push(...mergeSteps(owner, one, { found, home, merges }));
             continue;
         }
         kept.add(`file ${one.whole.rel}`);

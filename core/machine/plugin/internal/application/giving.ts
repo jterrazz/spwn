@@ -10,6 +10,7 @@ import { defaultKeys, defaultsOf, defaultSteps, defaultTakings } from './default
 import { filePaths, fileRemovals, fileSteps, marksOf, takingPaths } from './filing.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
+import type { Merges } from './joining.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 
@@ -126,9 +127,12 @@ export async function agentActs(
         git: home.git || provided.has('git'),
         jq: home.jq || provided.has('jq'),
     };
+    const merges: Merges = new Map();
     const gave = given.read.map((one) =>
         acted(one.name, [
-            ...(filed ? fileSteps({ plugin: one.name, sum: one.source }, one.manifest, home) : []),
+            ...(filed
+                ? fileSteps({ plugin: one.name, sum: one.source }, one.manifest, home, merges)
+                : []),
             ...(filed
                 ? defaultSteps(
                       { plugin: one.name, sum: one.source },

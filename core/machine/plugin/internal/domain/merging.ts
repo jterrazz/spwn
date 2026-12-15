@@ -133,3 +133,27 @@ export function without(file: Json, gone: readonly Added[]): Json {
     }
     return copy;
 }
+
+// value: the file a merge leaves, as its step writes it: the entries given taken out (`without`), then each added at
+// its path, a key set whole and an entry at the end of its array, the objects on the way made where they lack.
+export function merged(file: Json, gone: readonly Added[], added: readonly Added[]): Json {
+    const copy: Record<string, unknown> = { ...without(file, gone) };
+    for (const one of added) {
+        let parent = copy;
+        for (const key of one.path.slice(0, -1)) {
+            const next = parent[key];
+            const object: Record<string, unknown> = isObject(next) ? { ...next } : {};
+            parent[key] = object;
+            parent = object;
+        }
+        const key = one.path.at(-1) ?? '';
+        if ('item' in one) {
+            const held = parent[key];
+            const list: readonly unknown[] = Array.isArray(held) ? held : [];
+            parent[key] = [...list, cloned(one.item)];
+        } else {
+            parent[key] = cloned(one.value);
+        }
+    }
+    return copy;
+}

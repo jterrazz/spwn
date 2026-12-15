@@ -8,6 +8,7 @@ import {
     manifestOf,
     owner,
     planned,
+    plannedTogether,
     plugin,
     removed,
     roots,
@@ -48,6 +49,17 @@ function seeded(text: string): string {
 
 function read(at: string): unknown {
     return JSON.parse(readFileSync(join(at, settings), 'utf8'));
+}
+
+// value: each mark of a merge on the home, by the plugin it names: the entries it says Spwn added.
+function addedBy(at: string): Readonly<Record<string, unknown>> {
+    return Object.fromEntries(
+        readdirSync(join(at, marks)).map((one): [string, unknown] => {
+            const [line = '', listed = ''] = readFileSync(join(at, marks, one), 'utf8').split('\n');
+            const entries: unknown = JSON.parse(listed);
+            return [line.split(' ')[0] ?? '', entries];
+        }),
+    );
 }
 
 function markOf(at: string): readonly string[] {
@@ -151,13 +163,13 @@ describe('merged', () => {
         ]);
     });
 
-    // invariant: the step writes only over the bytes the plan read, never through a link, and a file that is no JSON
-    // object is his and left.
+    // invariant: the step writes only where its own entries are as the plan read them, never through a link, and a
+    // file that is no JSON object is his and left.
     test('a file that changed since the plan was read, a link and a file that is no JSON object are left', async () => {
-        // Given - his settings, a plan of the merge, then a byte of his changed
+        // Given - his settings, a plan of the merge, then a key the plan read absent given by him
         const at = seeded('{"model":"sonnet"}\n');
         const [step] = await planned(at, merging(ours));
-        writeFileSync(join(at, settings), '{"model":"sonnet" }\n');
+        writeFileSync(join(at, settings), '{"model":"sonnet","hooks":{}}\n');
         const late = run(at, step?.step.run() ?? []);
         const broken = seeded('{"model": \n');
         const said = await applied(broken, merging(ours));
@@ -167,12 +179,137 @@ describe('merged', () => {
             late,
             readFileSync(join(at, settings), 'utf8'),
             readdirSync(join(at, marks)),
-        ]).toStrictEqual([1, '{"model":"sonnet" }\n', []]);
+        ]).toStrictEqual([1, '{"model":"sonnet","hooks":{}}\n', []]);
         expect(said).toStrictEqual({
             exits: [],
             said: [
                 `${owner.plugin}: ~/${settings} is no JSON object Spwn can read: it is left, and nothing is merged into it`,
             ],
         });
+    });
+
+    // invariant: an entry a step takes out is taken out only while it is still as Spwn added it when the step runs: one
+    // he edited between the plan and the step stops it with nothing written.
+    test('an entry he edits between the plan and its step stops the step', async () => {
+        // Given - his settings merged with a key he lacked, a plan that takes it out, then his edit of it
+        const at = seeded('{"model":"sonnet"}\n');
+        await applied(at, merging({ theme: 'dark' }));
+        const [step] = await planned(at, merging({}), {
+            plugin,
+            sum: `sha256:${'e'.repeat(64)}`,
+        });
+        writeFileSync(join(at, settings), '{"model":"sonnet","theme":"light"}\n');
+
+        // When - the step runs
+        const late = run(at, step?.step.run() ?? []);
+
+        // Then - it stops, and his edit stays
+        expect([late, read(at)]).toStrictEqual([1, { model: 'sonnet', theme: 'light' }]);
+    });
+
+    // invariant: several plugins of one plan merge into one file each in turn, each step held to its own entries, so
+    // one apply runs through; each mark says only its plugin's entries, and taking either back leaves the other's and his.
+    test('two plugins merge into one file in one plan: one apply, a mark each, and either taken back leaves the other', async () => {
+        // Given - a second plugin that gives a hook of its own, a key he lacks, and a key a first plugin adds too
+        const second = { plugin: '@fleet/agent-hooks', sum: `sha256:${'c'.repeat(64)}` };
+        const theirs = {
+            hooks: { PreToolUse: [{ matcher: 'Read' }], Stop: [{ hooks: [{ command: 'bell' }] }] },
+            theme: 'dark',
+        };
+        const both = [
+            [owner, merging(ours)],
+            [second, merging(theirs)],
+        ] as const;
+        const ends: unknown[] = [];
+
+        for (const first of [owner.plugin, second.plugin]) {
+            // When - both are merged in one plan, planned again, then one taken back, then the other
+            const at = seeded(`${JSON.stringify(his)}\n`);
+            const plan = await plannedTogether(at, both);
+            const exits = plan.map((one) => run(at, one.step.run()));
+            const named = addedBy(at);
+            const again = await plannedTogether(at, both);
+            const taken = await removed(at, first);
+            const middle = read(at);
+            const rest = await removed(at, first === owner.plugin ? second.plugin : owner.plugin);
+            ends.push({ again, end: read(at), exits, marked: named, middle, rest, taken });
+        }
+
+        // Then - each mark names its plugin's entries alone, and each taking back leaves the other's and his
+        const hooks = {
+            PreToolUse: [...his.hooks.PreToolUse, ...ours.hooks.PreToolUse, { matcher: 'Read' }],
+            Stop: [...his.hooks.Stop, ...theirs.hooks.Stop],
+        };
+        const marked = {
+            [owner.plugin]: [{ item: ours.hooks.PreToolUse[0], path: ['hooks', 'PreToolUse'] }],
+            [second.plugin]: [
+                { item: { matcher: 'Read' }, path: ['hooks', 'PreToolUse'] },
+                { item: theirs.hooks.Stop[0], path: ['hooks', 'Stop'] },
+                { path: ['theme'], value: 'dark' },
+            ],
+        };
+        expect(ends).toStrictEqual([
+            {
+                again: [],
+                end: his,
+                exits: [0, 0],
+                marked,
+                middle: {
+                    ...his,
+                    hooks: {
+                        PreToolUse: [...his.hooks.PreToolUse, { matcher: 'Read' }],
+                        Stop: hooks.Stop,
+                    },
+                    theme: 'dark',
+                },
+                rest: [0],
+                taken: [0],
+            },
+            {
+                again: [],
+                end: his,
+                exits: [0, 0],
+                marked,
+                middle: {
+                    ...his,
+                    hooks: {
+                        PreToolUse: [...his.hooks.PreToolUse, ...ours.hooks.PreToolUse],
+                        Stop: his.hooks.Stop,
+                    },
+                },
+                rest: [0],
+                taken: [0],
+            },
+        ]);
+    });
+
+    // invariant: a key two plugins of one plan add to a file that lacks it is added by the first, whole; the second
+    // appends to what the first added, and its mark names that entry alone.
+    test('two plugins of one plan that each add a key his file lacks merge in turn', async () => {
+        // Given - a home with no settings, and two plugins that each give a hook under keys it lacks
+        const second = { plugin: '@fleet/agent-hooks', sum: `sha256:${'c'.repeat(64)}` };
+        const at = home();
+
+        // When - both are merged in one plan, then the second taken back, then the first
+        const plan = await plannedTogether(at, [
+            [owner, merging({ hooks: { PreToolUse: [{ matcher: 'Bash' }] } })],
+            [second, merging({ hooks: { PreToolUse: [{ matcher: 'Read' }] } })],
+        ]);
+        const exits = plan.map((one) => run(at, one.step.run()));
+        const merged = read(at);
+        const marked = addedBy(at);
+        const taken = [...(await removed(at, second.plugin)), ...(await removed(at))];
+
+        // Then - one apply, each mark its own, and the file empty of Spwn's entries at the end
+        expect([exits, merged, marked, taken, read(at)]).toStrictEqual([
+            [0, 0],
+            { hooks: { PreToolUse: [{ matcher: 'Bash' }, { matcher: 'Read' }] } },
+            {
+                [owner.plugin]: [{ path: ['hooks'], value: { PreToolUse: [{ matcher: 'Bash' }] } }],
+                [second.plugin]: [{ item: { matcher: 'Read' }, path: ['hooks', 'PreToolUse'] }],
+            },
+            [0, 0],
+            {},
+        ]);
     });
 });

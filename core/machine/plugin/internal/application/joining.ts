@@ -3,7 +3,7 @@ import { plain, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import type { Mark } from '../domain/filed.ts';
 import { mergesFile, unmergesFile } from '../domain/joined.ts';
-import { addedText, additions, holds, objectOf, without } from '../domain/merging.ts';
+import { addedText, additions, holds, merged, objectOf, without } from '../domain/merging.ts';
 import type { Added } from '../domain/merging.ts';
 import type { Home, Seen } from './agentry.ts';
 import { markAt, sha } from './marking.ts';
@@ -66,19 +66,24 @@ function mergeRecord(owner: Owner, rel: string, added: readonly Added[]): string
     return `${owner.plugin} ${owner.sum} ${sha(listed)} merge ${rel}\n${listed}`;
 }
 
+// value: the files of the owner's that merges earlier in the plan leave, by path from `$HOME`, as their steps write them.
+export type Merges = Map<string, Seen>;
+
 // invariant: a plugin's JSON file is merged into the owner's by entries (`additions`): what his file lacks is added,
-// and nothing of his is changed. Entries Spwn added before and the plugin still gives stay where they are; those it no
+// and nothing of his is changed. Several plugins of one plan merge into one file in turn: each reads it as the merges
+// before it in the plan leave it (`merges`), so the entries another plugin adds are that plugin's, never in this one's
+// mark, and each step holds the file only to its own entries. Entries Spwn added before and the plugin still gives stay where they are; those it no
 // longer gives are taken out, each only while it is as Spwn added it. An entry Spwn added that he took out since is
 // his choice: never added back while the mark remembers it. A file of his that is no JSON object, or a folder, is left,
 // and the plan says so; so is a file of the plugin that is no JSON object, and a machine with no `jq`.
 export function mergeSteps(
     owner: Owner,
     wanted: Merged,
-    home: Home,
-    found: readonly Mark[],
+    plan: { readonly home: Home; readonly found: readonly Mark[]; readonly merges: Merges },
 ): Given[] {
     const { plugin } = owner;
-    const read = readOf(wanted, home);
+    const { found, home, merges } = plan;
+    const read = readOf(wanted, merges.get(wanted.rel) ?? home.at.get(wanted.rel) ?? none);
     if (typeof read === 'string') {
         return [plain(says(plugin, read))];
     }
@@ -110,34 +115,34 @@ export function mergeSteps(
         mark: wanted.mark,
         rel: wanted.rel,
         record: mergeRecord(owner, wanted.rel, counted.record),
-        was: read.was,
+    });
+    merges.set(wanted.rel, {
+        kind: 'file',
+        text: JSON.stringify(merged(read.his, counted.gone, counted.added)),
     });
     return mark === undefined
         ? [{ step }]
         : [{ changed: sha(JSON.stringify(counted.record)), step }];
 }
 
-// value: the two objects a merge reads, and the sha256 of his bytes as the plan read them; or the sentence that says
-// why nothing is merged.
+// value: the two objects a merge reads; or the sentence that says why nothing is merged.
 type Read = {
     readonly ours: Readonly<Record<string, unknown>>;
     readonly his: Readonly<Record<string, unknown>>;
-    readonly was: string;
 };
 
-function readOf(wanted: Merged, home: Home): Read | string {
+function readOf(wanted: Merged, seen: Seen): Read | string {
     const ours = objectOf(wanted.text);
     if (ours === undefined) {
         return `its file merged into ~/${wanted.rel} is no JSON object: nothing is merged`;
     }
-    const seen = home.at.get(wanted.rel) ?? none;
     if (seen.kind === 'dir') {
         return `~/${wanted.rel} is a folder: nothing is merged into it`;
     }
     const his = objectOf(seen.kind === 'file' ? seen.text : '');
     return his === undefined
         ? `~/${wanted.rel} is no JSON object Spwn can read: it is left, and nothing is merged into it`
-        : { his, ours, was: seen.kind === 'file' ? sha(seen.text) : '' };
+        : { his, ours };
 }
 
 // value: what a merge takes out and adds, what its mark says after it, and whether that is what the mark says now.
@@ -164,7 +169,7 @@ function countedOf(
     };
 }
 
-// value: the steps that take back what marks of merges given say Spwn added, each against the file the plan read.
+// value: the steps that take back what marks of merges given say Spwn added, each held to those entries alone.
 export function unmerges(plugin: string, gone: readonly Mark[], home: Home): readonly Step[] {
     return gone.map((mark) => {
         const seen = home.at.get(mark.rel) ?? none;
@@ -173,7 +178,6 @@ export function unmerges(plugin: string, gone: readonly Mark[], home: Home): rea
             gone: his === undefined ? [] : recorded(mark).filter((one) => holds(his, one)),
             mark: markAt('merge', plugin, mark.rel),
             rel: mark.rel,
-            was: seen.kind === 'file' ? sha(seen.text) : '',
         });
     });
 }

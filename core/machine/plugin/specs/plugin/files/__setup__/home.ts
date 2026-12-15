@@ -61,6 +61,21 @@ export async function planned(
     return fileSteps(as, manifest, read);
 }
 
+// value: one plan of several plugins' files on the home, as the engine makes it: the home read once, then each
+// plugin's steps in turn, a merge reading the file as the merges before it leave it.
+export async function plannedTogether(
+    at: string,
+    given: readonly (readonly [typeof owner, Pick<Manifest, 'contents' | 'files'>])[],
+): Promise<readonly Given[]> {
+    const read = await homeOf(
+        background(),
+        shell(at, path),
+        filePaths(given.map(([as, manifest]) => ({ manifest, name: as.plugin }))),
+    );
+    const merges = new Map();
+    return given.flatMap(([as, manifest]) => fileSteps(as, manifest, read, merges));
+}
+
 // value: the words of each step of a plan of the zsh plugin's files on the home.
 export async function runsOf(at: string, as = owner): Promise<readonly (readonly string[])[]> {
     const steps = await planned(at, zsh, as);
