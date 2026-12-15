@@ -209,7 +209,6 @@ export const importOf: Acts<typeof importInput, Imported> = {
     answers: imported,
     errors: [draftOutside, draftThere, draftUnwritten, dumpUnread, libraryUnread, noSystem, silent],
     example: 'plugins import ~/spwn-import',
-    here: () => true,
     inputs: importInput,
     mark: 'acts',
     name: 'plugins.import',

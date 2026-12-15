@@ -39,12 +39,11 @@ export const moveInput = {
     },
 } as const;
 
-// invariant: the folder of an import is a path of the Mac that answers, so a paired Mac is never answered it.
+// value: the folder of an import, a path of the Mac that answers: the call is not far, so no paired Mac asks it.
 export const importInput = {
     folder: {
         help: 'a folder below your home that holds no draft yet, made when it is not there: the draft Machinefile and the list to sort are written in it, and nothing anywhere else',
         how: 'argument',
-        path: true,
     },
 } as const;
 

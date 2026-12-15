@@ -29,8 +29,6 @@ publishes:
         - plugins.remove
         - plugins.move
         - plugins.import
-    here:
-        - plugins.import
     plans:
         - plugins.install
         - plugins.update

@@ -167,8 +167,6 @@ command plugins move
 option plugins move --plan
 option plugins move --to
 refusal plugins move not-open
-command plugins import
-refusal plugins import not-open
 command settings list
 option settings list --all-machines
 option settings list --all
