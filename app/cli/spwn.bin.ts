@@ -34,6 +34,7 @@ import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
 import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import { versioned } from './infrastructure/outbound/terminal/version.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
@@ -254,20 +255,10 @@ async function runOf(): Promise<Run> {
     });
 }
 
-// invariant: asked `--version` alone, the program prints the version it was built as, then the commit and its day a
-// build baked in, and nothing else, before any
-// engine is asked and before anything is composed: it is the hello a machine's engine asks the program it keeps in the
-// machine (Go `main.go:36`), so it costs no declaration (plan amendment 173, M3).
+// invariant: `--version` is answered before any engine is asked and before anything is composed (plan amendment 173,
+// M3, Go `main.go:36`), so it costs no declaration.
 const words = Bun.argv.slice(2);
-const built = build === '' ? version : `${version} ${build}`;
-if (words.length === 1 && words[0] === '--version') {
-    out.write(`${built}\n`);
-} else if (words.length === 2 && words.includes('--version') && words.includes('--json')) {
-    const [commit = '', day = ''] = build.split(' ');
-    out.write(
-        `${JSON.stringify({ data: { version, commit, day }, citation: null, machine: null })}\n`,
-    );
-} else {
+if (!versioned(words, { build, version }, out, data)) {
     const run = await runOf();
     const [context, cancel] = withCancel(background());
     process.once('SIGINT', cancel);
