@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { conformances } from '../../../../../engine/specs/extensiontest/__setup__/conforms.ts';
 import { compose } from '../../../composition.ts';
+import * as declared from '../../../contract/machinefile.ts';
 import {
     asked,
     badFile,
@@ -224,8 +225,59 @@ function updates(): readonly Outcome[] {
     ];
 }
 
+// value: the calls of the brick whose word, asked of a file with no digest, only shows what they would run: each
+// declaration's own `confirm`, read for the input an apply with no `--seen` hands it.
+function showing(): readonly string[] {
+    const asked = { machinefile: 'Machinefile', phase: null, remove: 'false', seen: null };
+    return Object.values(declared).flatMap((one: unknown) => {
+        if (typeof one !== 'object' || one === null) {
+            return [];
+        }
+        const confirm: unknown = Reflect.get(one, 'confirm');
+        const action: unknown =
+            typeof confirm === 'function' ? Reflect.apply(confirm, one, [asked]) : undefined;
+        const shows = typeof action === 'object' && action !== null && Reflect.get(action, 'shows');
+        return shows === true ? [String(Reflect.get(one, 'name'))] : [];
+    });
+}
+
 describe('outcomes', () => {
     afterEach(settled);
+
+    // invariant: every call that declares `shows` runs no step and answers `machinefile.unseen` when asked with no
+    // digest, with a yes and without: what it would run is shown, never run.
+    test('every call that shows what it would run runs no step and answers unseen when asked with no digest', async () => {
+        // Given - the machines of the outcome tables, and the calls whose declaration shows
+        const ground = await groundOf();
+        const calls = showing();
+
+        // When - each is asked of dev's Machinefile with no digest, without a yes then with one
+        const told: (readonly [string, number, string])[] = [];
+        for (const call of calls) {
+            const verb = call.slice('machinefile.'.length);
+            for (const yes of [[], ['--yes']]) {
+                const [exit, , refused] = await named(ground.machines, 'dev').command(
+                    'machinefile',
+                    verb,
+                    '--on',
+                    'dev',
+                    'Machinefile',
+                    ...yes,
+                );
+                told.push([call, exit, refused.split(':')[0] ?? '']);
+            }
+        }
+
+        // Then - some call shows, each answered unseen, and no step ran on dev
+        expect(calls.length).toBeGreaterThan(0);
+        expect(told).toStrictEqual(
+            calls.flatMap((call) => [
+                [call, 2, 'machinefile.unseen'],
+                [call, 2, 'machinefile.unseen'],
+            ]),
+        );
+        expect(named(ground.machines, 'dev').ran).toStrictEqual([]);
+    });
 
     test('testEveryDeclaredOutcomeOfMachinefile: every declared outcome of the calls that change a machine, once, through the command derived from their declaration', async () => {
         // Given - the machines of the outcome tables: `dev`, `lab` following Machinefile, and `moss` whose guard is killed
