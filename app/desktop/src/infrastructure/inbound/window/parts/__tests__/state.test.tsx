@@ -12,7 +12,7 @@ describe('state', () => {
         expect(result.html.text).toBe(
             '<span aria-label="Running" class="st" role="img" title="Running"><i aria-hidden="true" class="dot" data-tone="ok"></i><span class="vh-only">Running</span></span>',
         );
-        await expect(result.tree).toMatch('- text: Running');
+        await expect(result.tree).toMatch('- img "Running"');
     });
 
     test('a state that is not normal is a dot and its word', async () => {

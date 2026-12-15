@@ -23,8 +23,7 @@ const CORE_TABS: Readonly<Record<string, string>> = {
     overview: 'Overview',
 };
 
-// invariant: the last crumb names the tab shown: its extension's name when the fleet said it, else its own id written
-// invariant: as a word, never another tab's name.
+// invariant: the last crumb names the tab shown, never another tab's name.
 function tabWord(tab: string): string {
     return `${tab.charAt(0).toUpperCase()}${tab.slice(1)}`;
 }

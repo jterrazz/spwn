@@ -178,8 +178,7 @@ describe('machine', () => {
     });
 
     test('lists no tab the fleet does not serve, and a tab for each served extension with a page', () => {
-        // Given - the engine's extensions: Activity and Ports under the window's names, Automations with no tab of its
-        // own, and no Backups, Passwords nor Virtual
+        // Given - the engine's extensions, Activity and Ports under the window's names, Automations with no own tab
         const served = ['accounts', 'usage', 'awake', 'automations', 'network', 'servers', 'storage'];
         const engine = served.map((id) => ({
             deviceOnly: UNSERVED,

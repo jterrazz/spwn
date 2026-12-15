@@ -43,14 +43,14 @@
     box-shadow: 0 0 0 1px var(--edge);
     overflow: hidden;
 }
-[data-window='native'] .stage {
+.window-native .stage {
     padding: 0;
 }
-[data-window='native'] .win {
+.window-native .win {
     border-radius: 0;
     box-shadow: none;
 }
-[data-window='native'] .nav .lights .lt {
+.window-native .nav .lights .lt {
     visibility: hidden;
 }
 .nav {
