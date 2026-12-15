@@ -75,3 +75,40 @@ export function applied(document: unknown): View {
             : [where(document), { columns: ['key', 'done', 'said'], kind: 'table', rows }];
     return { blocks };
 }
+
+// invariant: a validation says whether every file is valid, then one row per thing a file refuses, as one sentence: the
+// key, or the file when none is named, what is wrong, then the repair; a file that refuses nothing says so on its row.
+export function validated(document: unknown): View {
+    const rows = list(document, 'files').flatMap((file) => {
+        const named = cell(text(file, 'file'), 'strong');
+        const refused = list(file, 'refused');
+        return refused.length === 0
+            ? [[named, cell('nothing refused', 'muted', 'fine')]]
+            : refused.map((one) => {
+                  const place = text(one, 'place');
+                  return [
+                      named,
+                      plain(
+                          `${place === '' ? 'the file' : place}: ${text(one, 'says')}; repair: ${text(one, 'write')}`,
+                      ),
+                  ];
+              });
+    });
+    const valid = held(document, 'valid') === true;
+    return {
+        blocks: [
+            {
+                fields: [
+                    {
+                        label: 'valid',
+                        value: cell(valid ? 'yes' : 'no', '', valid ? 'fine' : 'broken'),
+                    },
+                ],
+                kind: 'fields',
+            },
+            ...(rows.length === 0
+                ? []
+                : [{ columns: ['file', 'refused'], kind: 'table' as const, rows }]),
+        ],
+    };
+}

@@ -179,12 +179,46 @@ describe('said', () => {
             said('storage.free', { free: 445_011, machine: 'This Mac' }),
         ];
 
-        // Then - every size carries its unit
+        // Then - every size carries its unit, and why a folder was not sized is said in words, never its code
         expect(told).toStrictEqual([
             'machine\tThis Mac\nused\t458.2 GB\nfree\t433.7 GB\nimages\t0 GB\n' +
-                'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo-slow\n',
+                'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo slow to size\n',
             'machine\tThis Mac\nfree\t434.6 GB\n',
         ]);
+    });
+
+    // invariant: a validation says one sentence per thing a file refuses, the key, what is wrong and the repair, and a
+    // file that refuses nothing says so.
+    test('a validation says each refusal as one sentence on its row', () => {
+        // Given - one file that refuses an unknown key and the whole of another, and a file that refuses nothing
+        const validation = {
+            files: [
+                {
+                    file: 'near.yaml',
+                    refused: [
+                        {
+                            place: 'greting',
+                            says: 'nothing owns that key',
+                            write: 'remove the key',
+                        },
+                        { place: '', says: 'the file is no YAML', write: 'write it again' },
+                    ],
+                },
+                { file: 'good.yaml', refused: [] },
+            ],
+            valid: false,
+        };
+
+        // When - it is said to a pipe
+        const told = said('machinefile.validate', validation);
+
+        // Then - one row per refusal, each a sentence with its repair, and the valid file said valid
+        expect(told).toBe(
+            'valid\tno\n' +
+                'near.yaml\tgreting: nothing owns that key; repair: remove the key\n' +
+                'near.yaml\tthe file: the file is no YAML; repair: write it again\n' +
+                'good.yaml\tnothing refused\n',
+        );
     });
 
     // invariant: E2E-FIX-B #23: an empty journal says so, and the memory is the sorted text its call promises.

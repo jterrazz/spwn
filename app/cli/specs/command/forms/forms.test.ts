@@ -47,6 +47,17 @@ const documents: Readonly<Record<string, unknown>> = {
         machine: 'dev',
         steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
     },
+    'machinefile.validate': {
+        files: [
+            {
+                file: 'Machinefile',
+                refused: [
+                    { place: 'greting', says: 'nothing owns that key', write: 'remove the key' },
+                ],
+            },
+        ],
+        valid: false,
+    },
     'machinefile.update': {
         digest: '',
         file: 'Machinefile',

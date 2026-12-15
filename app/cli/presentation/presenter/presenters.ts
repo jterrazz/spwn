@@ -3,7 +3,7 @@ import { blocks, isPage } from './blocks.ts';
 import { keyed } from './devices.ts';
 import { drawn } from './document.ts';
 import { shown } from './journal.ts';
-import { applied, plan } from './machinefile.ts';
+import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
 import { dumped } from './memory.ts';
 import { noticed } from './notices.ts';
@@ -20,6 +20,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machinefile.apply': applied,
     'machinefile.plan': plan,
     'machinefile.update': applied,
+    'machinefile.validate': validated,
     'machines.create': machine,
     'machines.edit': machine,
     'machines.list': fleet,
@@ -35,13 +36,14 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 
 // value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
-// gigabytes to a tenth, as the Storage page says it. `--json` carries each whole.
+// gigabytes to a tenth, as the Storage page says it; why a folder was not sized in words, never its code. `--json`
+// carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.apply': ['output'],
     'machinefile.plan': ['run'],
     'machinefile.update': ['output'],
     'storage.free': ['free'],
-    'storage.show': ['free', 'images', 'size', 'used'],
+    'storage.show': ['free', 'images', 'size', 'used', 'why'],
 };
 
 // value: the calls a presenter of this table draws, in no order.

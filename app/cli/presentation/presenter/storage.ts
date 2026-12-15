@@ -9,6 +9,17 @@ function gigabytes(document: unknown, key: string): string {
     return `${String(Math.round((counted / 1024) * 10) / 10)} GB`;
 }
 
+// value: why a folder was not sized, in the words the Storage page says it in, by the word of the document; a word of
+// none of them is said with its dashes as spaces.
+const whys: Readonly<Record<string, string>> = {
+    'too-slow': 'too slow to size',
+    unreadable: 'not read',
+};
+
+function why(word: string): string {
+    return whys[word] ?? word.replaceAll('-', ' ');
+}
+
 // invariant: what a machine keeps is said with its unit: its disk used and free, the images the host keeps, then each
 // folder its tools rebuild with its size, and each folder not sized with why.
 export function stored(document: unknown): View {
@@ -19,7 +30,7 @@ export function stored(document: unknown): View {
     ]);
     const unread = list(document, 'unread').map((one) => [
         cell(text(one, 'folder'), 'strong'),
-        cell(text(one, 'why'), 'muted'),
+        cell(why(text(one, 'why')), 'muted'),
     ]);
     const blocks: Block[] = [
         {
