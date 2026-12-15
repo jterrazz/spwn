@@ -9,6 +9,7 @@ import { dumped } from './memory.ts';
 import { noticed } from './notices.ts';
 import { imported } from './plugins.ts';
 import { isDocument } from './read.ts';
+import { freed, stored } from './storage.ts';
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
 // name of the call; a page is drawn by `blocks.ts`, and any other document by `document.ts`.
@@ -28,14 +29,19 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.watch': fleet,
     'memory.dump': dumped,
     'plugins.import': imported,
+    'storage.free': freed,
+    'storage.show': stored,
 };
 
 // value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
-// machinery of a step, which a person reads by what the step does and its last line; `--json` carries it whole.
+// machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
+// gigabytes to a tenth, as the Storage page says it. `--json` carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.apply': ['output'],
     'machinefile.plan': ['run'],
     'machinefile.update': ['output'],
+    'storage.free': ['free'],
+    'storage.show': ['free', 'images', 'size', 'used'],
 };
 
 // value: the calls a presenter of this table draws, in no order.

@@ -83,6 +83,15 @@ const documents: Readonly<Record<string, unknown>> = {
             { manager: 'mise', package: 'python', version: '3.13.1' },
         ],
     },
+    'storage.free': { free: 445_011, machine: 'dev' },
+    'storage.show': {
+        free: 444_104,
+        images: 2048,
+        machine: 'dev',
+        rebuilt: [{ goes: 'npm cache', plugin: 'npm', size: 907 }],
+        unread: [{ folder: '.cache/go-build', why: 'too-slow' }],
+        used: 469_217,
+    },
 };
 
 // value: a page of blocks, which the generic presenter draws whoever answers it.

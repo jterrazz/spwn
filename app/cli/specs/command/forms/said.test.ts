@@ -146,6 +146,32 @@ describe('said', () => {
         ]);
     });
 
+    // invariant: E2E-FIX-B #24: what a disk holds is said with its unit, in gigabytes to a tenth as the page says it.
+    test('what a disk holds and frees is said in gigabytes', () => {
+        // Given - the storage of This Mac, a cache sized and a folder not sized, then what a free leaves
+        const usage = {
+            free: 444_104,
+            images: 0,
+            machine: 'This Mac',
+            rebuilt: [{ goes: 'npm cache', plugin: 'npm', size: 907 }],
+            unread: [{ folder: '.cache/go-build', why: 'too-slow' }],
+            used: 469_217,
+        };
+
+        // When - each is said to a pipe
+        const told = [
+            said('storage.show', usage),
+            said('storage.free', { free: 445_011, machine: 'This Mac' }),
+        ];
+
+        // Then - every size carries its unit
+        expect(told).toStrictEqual([
+            'machine\tThis Mac\nused\t458.2 GB\nfree\t433.7 GB\nimages\t0 GB\n' +
+                'npm\tnpm cache\t0.9 GB\n.cache/go-build\ttoo-slow\n',
+            'machine\tThis Mac\nfree\t434.6 GB\n',
+        ]);
+    });
+
     // invariant: E2E-FIX-B #23: an empty journal says so, and the memory is the sorted text its call promises.
     test('an empty journal says so, and the memory is printed as text', () => {
         // Given - a journal with no line, and a memory of two documents
