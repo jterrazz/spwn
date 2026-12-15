@@ -192,6 +192,7 @@ describe('spaced', () => {
         const [undo] = effect().undo;
         const kept = mac();
         const changed = mac();
+        writeFileSync(join(changed, '.fake-dock'), dockOf(changed).replace('autohide:1\n', ''));
         const before = dockOf(kept);
         const writes = [kept, changed].map((at) => run(at, write?.run() ?? []));
         const added = run(changed, [
@@ -221,12 +222,13 @@ describe('spaced', () => {
     // invariant: `autohide` is written as yes or no beside the apps, keeping what it held before; a value that drops it
     // gives it back while it is as Spwn wrote it, and the undo gives back both parts; one he changed since is his.
     test('autohide is written beside the apps, given back when the value drops it, and left once he changed it', () => {
-        // Given - two fake Macs whose Dock hides itself by his word, and Spwn writes their Dock always shown
+        // Given - a Dock hidden by his word, a Dock that never said, and Spwn writes both always shown
         const both = effect().set?.(JSON.stringify({ apps: ['Zed'], autohide: false })) ?? [];
         const apps = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
         const [undo] = effect().undo;
         const kept = mac();
         const changed = mac();
+        writeFileSync(join(changed, '.fake-dock'), dockOf(changed).replace('autohide:1\n', ''));
         const before = dockOf(kept);
         const writes = [kept, changed].map((at) => run(at, both[0]?.run() ?? []));
         const shown = [dockOf(kept), dockOf(changed)].map((dock) =>
