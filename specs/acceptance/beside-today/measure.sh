@@ -1,15 +1,12 @@
 #!/bin/zsh -l
 # value: the measured run of the story beside it, in a throwaway macOS guest where sudo asks nothing, never on a Mac
 # a person uses: `zsh -l specs/acceptance/beside-today/measure.sh`, from a clone of the tree whose pnpm install ran.
-# PROGRAM says which program is measured: `typescript` (the default), the engine and the command line `make darwin`
-# builds, or `oracle`, the frozen Go program, which is its own engine. IDLE, LOOKING and PAGES set three phases in
+# The program measured is the engine and the command line `make darwin` builds. IDLE, LOOKING and PAGES set three phases in
 # seconds (1800, 300 and 300); OUT the folder the run writes (~/beside-today); its summary is `summary.txt` there,
 # written by `count.py`.
 # invariant: the programs a read of This Mac may run by a bare name are stood in for by recorders that answer as a
 # person signed in to nothing would and write their words down: `gh` and `npm` (the accounts read, the owner's ruling
-# on `gh api user` and `npm whoami`), each in the fake home's `.local/bin`, the one folder of it a PATH may name, and
-# `station` for the oracle alone, whose roster the port no longer reads (plan amendment 71); the port refuses to open
-# in a home where `station` stands.
+# on `gh api user` and `npm whoami`), each in the fake home's `.local/bin`, the one folder of it a PATH may name.
 set -u
 [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 ] || { echo "measure.sh runs in a virtual Mac alone" >&2; exit 2; }
 sudo -n true 2>/dev/null || { echo "measure.sh needs a sudo that asks nothing, for dtrace" >&2; exit 2; }
@@ -34,9 +31,7 @@ mark() { print -r -- "$(date +%s) $*" >> $R/phases.txt }
 case $PROGRAM in
 typescript)
   (cd $TREE && make -s darwin && cp .artifacts/bun/darwin-arm64/engine "$BIN" && cp .artifacts/bun/darwin-arm64/spwn-supervise "${BIN:h}/spwn-supervise" && cp .artifacts/bun/darwin-arm64/spwn "$CLI") > $R/build.log 2>&1 || { echo "the program does not build: $R/build.log" >&2; exit 1 };;
-oracle)
-  (cd $TREE && make -s oracle-shared && cd __legacy__/go && GOWORK=off go build -o "$BIN" ./app/cli && cp "$BIN" "$CLI") > $R/build.log 2>&1 || { echo "the program does not build: $R/build.log" >&2; exit 1 };;
-*) echo "PROGRAM is typescript or oracle, not $PROGRAM" >&2; exit 2;;
+*) echo "PROGRAM is typescript, not $PROGRAM" >&2; exit 2;;
 esac
 git -C $TREE log -1 --format=%H > $R/commit.txt
 shasum -a 256 "$BIN" "$CLI" > $R/binary.sha
@@ -51,7 +46,6 @@ standin() {
 }
 standin gh "echo 'You are not logged into any GitHub hosts. To log in, run: gh auth login' >&2; exit 4"
 standin npm "echo 'npm error code ENEEDAUTH' >&2; exit 1"
-[ $PROGRAM = oracle ] && standin station "printf '%s\\n' '{\"macs\":[{\"name\":\"this\",\"this_mac\":true,\"vms\":[{\"name\":\"dev\",\"state\":\"stopped\"}]}]}'"
 : > $RUNS
 print -r -- 'Host dev' > $H/.ssh/config
 print -r -- '# >>> spwn >>>' > $H/.zshrc

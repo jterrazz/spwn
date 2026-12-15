@@ -25,8 +25,8 @@ packages/test/double/
   ../systems/                     its data, beside it: the cases, the attested rows and the ledgers
   ../specs/__setup__/             the generator of its reference, and what its tests share
   ../specs/emulator/              its tests in memory and on a PATH; extension/ holds a fixture extension, bells
-  ../specs/oracle/                its tests against the Go: fuzz/, the system fuzz against the Go kit, and engine/,
-                               the Go oracle built as it ships on a bin, which `make oracle-world` alone runs
+  ../specs/oracle/                attest/, the fake systems attested on a real one, and engine/__setup__/, the
+                               engine's own tart a bin stands in, which the differential builds
 ```
 
 Its data lives beside it, and the Go oracle reads a copy of it: the cases, the attested rows and the ledgers of the package's programs are [`packages/test/systems/`](../systems/README.md), which says what each program answers. The package names no file of the repository: it reads the files at a path its caller names, and nothing it exports seals a value handed in. Its one loader of that data, `packageData()` of `packages/test/case/own.ts`, has the package read that folder (`readPackageData`) and a proof hands the value in, a frozen `Folder` (its path and its files) the package knows. A machine, a bin and each face take that folder alone and refuse a copy, a spread, an assigned copy, a literal or an extension's folder; `defineExtension` takes alone a folder `readExtensionFolder(path, label)` read, and refuses a literal or the package's data. A forged folder must then be written on disk, where a diff shows it, and a proof names neither `readPackageData` nor the function the package's own tests write data in memory with (I-28, the second line). The package also refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
