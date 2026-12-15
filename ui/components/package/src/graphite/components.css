@@ -864,8 +864,6 @@ button.chip:hover {
     align-self: flex-start;
 }
 .disc {
-    margin: -2px -6px;
-    padding: 2px 6px;
     color: var(--t3);
     text-decoration: underline;
     text-decoration-color: var(--edge);
@@ -875,6 +873,10 @@ button.chip:hover {
 }
 .disc:hover {
     color: var(--t1);
+}
+/* invariant: a link of running text keeps its ring clear of its first and last letters, its box left as it is. */
+.disc:focus-visible {
+    outline-offset: 5px;
 }
 pre.code {
     margin: 0;
