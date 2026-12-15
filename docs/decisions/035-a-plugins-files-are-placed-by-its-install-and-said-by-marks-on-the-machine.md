@@ -1,4 +1,4 @@
-# ADR-034: A plugin's files are placed by its install, and said by marks on the machine
+# ADR-035: A plugin's files are placed by its install, and said by marks on the machine
 
 **Status:** Proposed
 **Date:** 2026-12-15
