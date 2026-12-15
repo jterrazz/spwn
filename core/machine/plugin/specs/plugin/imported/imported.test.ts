@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
 import {
     asks,
@@ -242,5 +243,34 @@ describe('imported', () => {
         expect(exit).not.toBe(0);
         expect(refused).toContain('plugins.draft-there');
         expect(tree(at)).toStrictEqual(before);
+    });
+
+    // invariant: a name a parser of YAML reads bare as a number, a boolean or null is written quoted in the list to
+    // sort, so a line the owner keeps names the package and not a value; every other plain name stays bare.
+    test('a name that reads as a number, a boolean or null is written quoted in the list to sort', () => {
+        // Given - packages named as numbers, booleans and null, beside plain names
+        const names = ['2048', '1.5', '1e5', 'yes', 'No', 'y', 'true', 'off', 'null', 'htop', 'node@24', 'yes-no'];
+
+        // When - they are written as the list to sort
+        const written = toSortOf(names.map((name) => ({ manager: 'brew', name })));
+
+        // Then - the typed ones are quoted, the plain ones bare
+        expect(written).toBe(
+            [
+                '- { brew: "2048" }',
+                '- { brew: "1.5" }',
+                '- { brew: "1e5" }',
+                '- { brew: "yes" }',
+                '- { brew: "No" }',
+                '- { brew: "y" }',
+                '- { brew: "true" }',
+                '- { brew: "off" }',
+                '- { brew: "null" }',
+                '- { brew: htop }',
+                '- { brew: node@24 }',
+                '- { brew: yes-no }',
+                '',
+            ].join('\n'),
+        );
     });
 });

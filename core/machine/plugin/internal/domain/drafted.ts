@@ -116,20 +116,25 @@ export function draftOf(known: readonly Known[]): string {
 // value: a name a line of YAML may hold bare inside braces; any other is written as JSON writes a text.
 const bare = /^[\dA-Za-z][\w.+@/-]*$/u;
 
+// value: a name a parser of YAML would read bare as a number, a boolean or null rather than a text.
+const typed = /^(?:[\d.+_-]+(?:e[+-]?\d+)?|0x[\da-f]+|0o[0-7]+|[yn]|yes|no|true|false|on|off|null)$/iu;
+
 // value: a version a comment may end a line with: what a manager prints of one, and never a line of its own.
 const versioned = /^[\w.+:~, -]+$/u;
 
 // invariant: the list to sort is one line per package the Library lacks, written as an entry of `plugins:` names an
-// item by its manager (`{ cask: ghostty }`, N1), so a line the owner keeps moves into a Machinefile as it is; the
-// version its manager holds it at follows as a comment, which no reader of the file reads. Nothing to sort is the
-// empty list.
+// item by its manager (`{ cask: ghostty }`, N1), so a line the owner keeps moves into a Machinefile as it is, but a
+// formula of a tap (`user/tap/name`), which an item refuses (`places.ts`); a name a parser would read as a number, a
+// boolean or null is quoted. The version its manager holds it at follows as a comment, which no reader of the file
+// reads. Nothing to sort is the empty list.
 export function toSortOf(unsorted: readonly Held[]): string {
     if (unsorted.length === 0) {
         return '[]\n';
     }
     return unsorted
         .map((one) => {
-            const name = bare.test(one.name) ? one.name : JSON.stringify(one.name);
+            const name =
+                bare.test(one.name) && !typed.test(one.name) ? one.name : JSON.stringify(one.name);
             const at =
                 one.version !== undefined && versioned.test(one.version) ? ` # ${one.version}` : '';
             return `- { ${one.manager}: ${name} }${at}\n`;
