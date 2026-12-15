@@ -5,7 +5,7 @@ const accounts = 'extensions/accounts/extension.yaml';
 
 const signins = 'extensions/accounts/display/signins.ts';
 
-const body = "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n";
+const body = "import { mark } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\n";
 
 const page = 'id: sign-ins, title: Sign-ins, icon: key, order: 1, pattern: table, call: accounts.list, code: signins';
 
