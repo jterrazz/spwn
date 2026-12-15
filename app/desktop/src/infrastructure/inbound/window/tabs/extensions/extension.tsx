@@ -217,7 +217,7 @@ function Undrawn({ here }: { readonly here: Here }): ReactElement {
 // invariant: read; then what it exposes here, then its Setting; an extension that applies and is not set here says
 // invariant: where it is set and offers to set it; one whose levels are not served draws its Setting as a dash. An
 // invariant: extension the fleet does not serve, or a place not found, says so in words: a tab is never blank.
-function ExtensionTab({
+export function ExtensionTab({
     id,
     machine,
 }: {
@@ -273,16 +273,6 @@ function ExtensionTab({
             {editing.sheet}
         </div>
     );
-}
-
-// value: the tab of an extension the fleet serves with no tab of its own, one per extension, made once so its tab keeps
-// value: its state across draws.
-const GENERIC = new Map<string, TabModule>();
-
-export function genericTab(id: string): TabModule {
-    const made = GENERIC.get(id) ?? extensionTab(id, false);
-    GENERIC.set(id, made);
-    return made;
 }
 
 // value: one extension's tab: it applies to every place, or to devices alone.

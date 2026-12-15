@@ -16,7 +16,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { genericTab } from '../../tabs/extensions/extension.tsx';
+import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { differOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
@@ -182,9 +182,9 @@ function Placed({
     const operation = runningOn(operations, machine);
     const state = stateOf(seat, operation);
     const items = tabItemsOf(tabs, seat, extensions, failingOf(health, machine));
-    const drawn = items.some((item) => item.id === tab)
-        ? (tabs.find((one) => one.id === tab) ?? genericTab(tab))
-        : undefined;
+    const item = items.find((one) => one.id === tab);
+    const listed = item !== undefined && item.id !== 'overview';
+    const drawn = listed ? tabs.find((one) => one.id === tab) : undefined;
     return (
         <>
             <div className="headwrap">
@@ -199,13 +199,16 @@ function Placed({
                 <Bar
                     items={items}
                     machine={machine}
-                    open={drawn === undefined ? 'overview' : tab}
+                    open={listed ? tab : 'overview'}
                 />
             </div>
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />
             )}
-            {drawn === undefined ? (
+            {listed && drawn === undefined && item.extension ? (
+                <ExtensionTab id={tab} machine={machine} />
+            ) : null}
+            {listed ? null : (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -215,9 +218,8 @@ function Placed({
                     operations={operations}
                     seat={seat}
                 />
-            ) : (
-                <drawn.Tab machine={machine} />
             )}
+            {drawn === undefined ? null : <drawn.Tab machine={machine} />}
         </>
     );
 }

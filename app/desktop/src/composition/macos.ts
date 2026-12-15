@@ -28,7 +28,7 @@ export async function desktop(fixture: Fixture | undefined): Promise<() => Promi
     const launch = launched(dev ? 'dev' : 'release', words);
     // invariant: the page drawn in the native window fills it edge to edge: the window is macOS's own, so the page
     // invariant: draws no frame, no edge and no lights of its own; a page shown in a browser keeps the demo's frame.
-    globalThis.document.documentElement.dataset['window'] = 'native';
+    globalThis.document.documentElement.setAttribute('data-window', 'native');
     const close = desktopOn(shell, work, launch, {
         ...(fixture === undefined ? {} : { fixture }),
         ...(unplaced === undefined ? {} : { unplaced }),
