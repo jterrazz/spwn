@@ -3,7 +3,6 @@ import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import { follows } from '../../contract/documents.ts';
 import type {
     Applied,
@@ -24,7 +23,7 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import { badFile, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
+import { noKey, unknownKey } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { carry } from './carry.ts';
@@ -37,7 +36,7 @@ import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.t
 import { night, nightOf } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
-import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
+import { digest, rowOf, seenOf, unaccepted, unread, valuesOf } from './shown.ts';
 
 // value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
 type Asked = { readonly phase: string; readonly remove: boolean };
@@ -99,10 +98,14 @@ export class Machinefiles {
     // it now, and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly
     // as an apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of
     // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
-    // update leaves it as it was.
+    // update leaves it as it was. An update with nothing to move asks no word and answers that nothing moved.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
         const file = await followedOnly(context, machine, input.machinefile);
         const { keys, pins } = await this.#moving(context, machine, file);
+        if (input.seen === null && flat(keys).length === 0) {
+            const named = digest({ machine: machine.name(), file }, [], 'update', pins);
+            return { machine: machine.name(), file, steps: [], digest: named };
+        }
         const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
         return await carry(context, {
             ...read,
@@ -179,9 +182,7 @@ export class Machinefiles {
             try {
                 declared = await this.#read(context, file);
             } catch (error) {
-                const failure = held(error);
-                const says = errorOf(failure ?? error).message;
-                refused.push({ place: '', says, write: failure?.mode.repair ?? badFile.repair });
+                refused.push(unread(error));
             }
             for (const key of [...declared.keys()].toSorted(byBytes)) {
                 const owner = this.#owners.owner(key);
@@ -189,7 +190,7 @@ export class Machinefiles {
                 if (owner === undefined) {
                     refused.push({ place: key, says: unknownKey.when, write: unknownKey.repair });
                 } else if (said !== undefined) {
-                    refused.push({ place: key, says: said.message, write: keyRefused.repair });
+                    refused.push(unaccepted(key, said));
                 }
             }
             files.push({ file, refused });
