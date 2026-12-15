@@ -14,13 +14,13 @@ import {
     chores,
     fails,
     greeting,
-    leftOf,
     machineOf,
     projectOf,
     refusedOf,
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
+import { leftOf } from '../__setup__/listed.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries its one step itself, as the key `plugins` carries a plugin changed since its
