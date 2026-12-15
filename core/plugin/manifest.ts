@@ -15,13 +15,14 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
-import { mcp, service, setting, skill } from './contents.ts';
-import type { Mcp, Server, Service, Setting, Skill } from './contents.ts';
+import { check, mcp, service, setting, skill } from './contents.ts';
+import type { Check, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
 export type { App, Install, InstalledIf, Manager, Pkg, Script, Scripted } from './app.ts';
 export type {
+    Check,
     Cookies,
     File,
     Mcp,
@@ -71,6 +72,7 @@ export type Manifest = {
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
+    readonly checks?: readonly Check[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     // value: the servers the file `mcp.from` names gives, read by the Library beside the manifest (`serversOf`); no
@@ -82,6 +84,7 @@ export type Manifest = {
 };
 
 const settings: Type<readonly Setting[]> = list(setting);
+const checks: Type<readonly Check[]> = list(check);
 const skills: Type<readonly Skill[]> = list(skill);
 
 const plugin: Type<Manifest> = object(
@@ -121,6 +124,11 @@ const plugin: Type<Manifest> = object(
             'Named values of a machine, which the core sets, reads and takes back.',
             effect,
         ),
+        checks: optional(
+            checks,
+            'States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.',
+            effect,
+        ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
         mcp: optional(
             maybe(mcp),
@@ -136,10 +144,11 @@ const plugin: Type<Manifest> = object(
     rule('holds-something', '', (given) =>
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
+        (given.checks ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
         given.mcp === undefined &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, checks, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('skills-once', 'skills', (given) => {
@@ -148,6 +157,13 @@ const plugin: Type<Manifest> = object(
         return twice === undefined
             ? ''
             : `it names the skill ${twice} twice: a plugin gives a skill once`;
+    }),
+    rule('checks-once', 'checks', (given) => {
+        const named = (given.checks ?? []).map((one) => one.name);
+        const twice = named.find((one, at) => named.indexOf(one) !== at);
+        return twice === undefined
+            ? ''
+            : `it names the check ${twice} twice: a plugin gives a check once`;
     }),
     rule('service-provides', 'service', (given) =>
         given.service !== undefined && (given.provides ?? []).length === 0

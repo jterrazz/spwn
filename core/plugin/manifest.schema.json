@@ -254,6 +254,61 @@
             "x-spwn-role": "effect",
             "x-spwn-rules": ["installs-or-is-seen", "package-is-seen"]
         },
+        "checks": {
+            "description": "States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.",
+            "items": {
+                "additionalProperties": false,
+                "description": "A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.",
+                "properties": {
+                    "fix": {
+                        "description": "One sentence, which says how a person brings it back.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "name": {
+                        "description": "The name a Machinefile expects it by.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "read": {
+                        "description": "The words the machine runs to read it, as the user: a program and its arguments, never a line of a shell. None for a check this build reads by its name.",
+                        "items": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "x-spwn-role": "effect"
+                    },
+                    "summary": {
+                        "description": "One sentence, which says what is read.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "values": {
+                        "additionalProperties": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "description": "Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.",
+                        "propertyNames": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "type": "object",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["name", "summary", "fix"],
+                "type": "object",
+                "x-spwn-rules": ["read-with-values"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
         "internal": {
             "default": false,
             "description": "Plumbing: a plugin the others require, which nobody picks from the store.",
@@ -508,5 +563,5 @@
     "required": ["kind", "summary"],
     "title": "plugin",
     "type": "object",
-    "x-spwn-rules": ["holds-something", "skills-once", "service-provides"]
+    "x-spwn-rules": ["holds-something", "skills-once", "checks-once", "service-provides"]
 }

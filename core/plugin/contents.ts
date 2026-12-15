@@ -17,6 +17,18 @@ import {
 import type { Type } from '../kernel/schema/schema.ts';
 import { distinct, filled, name, some, texts } from './words.ts';
 
+// value: a state of a machine a plugin reads and never sets: the name a Machinefile expects it by under `checks:`, the
+// words the machine runs to read it, never a line of a shell, each value it answers with the text the read prints
+// when it holds, and the sentence that says how a person brings it back. One that names no read is read by the read
+// this build holds under its name.
+export type Check = {
+    readonly name: string;
+    readonly summary: string;
+    readonly read?: readonly string[];
+    readonly values?: Readonly<Record<string, string>>;
+    readonly fix: string;
+};
+
 // value: where a skill is taken from: a folder of a repository, as `owner/name`, at one commit, by its full id.
 export type Source = {
     readonly repo: string;
@@ -174,6 +186,31 @@ export const setting: Type<Setting> = object(
             effect,
         ),
     },
+);
+
+export const check: Type<Check> = object(
+    'a check',
+    'A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.',
+    {
+        name: required(name, 'The name a Machinefile expects it by.', label),
+        summary: required(filled, 'One sentence, which says what is read.', label),
+        read: optional(
+            some,
+            'The words the machine runs to read it, as the user: a program and its arguments, never a line of a shell. None for a check this build reads by its name.',
+            effect,
+        ),
+        values: optional(
+            map(filled, filled),
+            'Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.',
+            effect,
+        ),
+        fix: required(filled, 'One sentence, which says how a person brings it back.', label),
+    },
+    rule('read-with-values', 'read', (given) =>
+        (given.read === undefined) === (given.values === undefined)
+            ? ''
+            : 'a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
+    ),
 );
 
 const cookies: Type<Cookies> = object(

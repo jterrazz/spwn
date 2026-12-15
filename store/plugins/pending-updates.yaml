@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that no update of macOS waits to be installed.'
+checks:
+    - name: pending-updates
+      summary: "How many updates macOS's own check last listed: `none`, or their count."
+      fix: 'Install them in System Settings, General, Software Update.'

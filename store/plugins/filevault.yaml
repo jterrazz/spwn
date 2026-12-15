@@ -1,0 +1,10 @@
+kind: plugin
+summary: "A check that the Mac's disk is encrypted by FileVault."
+checks:
+    - name: filevault
+      summary: 'Whether FileVault encrypts the disk.'
+      read: [fdesetup, status]
+      values:
+          'on': 'FileVault is On'
+          'off': 'FileVault is Off'
+      fix: 'Turn FileVault on in System Settings, Privacy & Security.'

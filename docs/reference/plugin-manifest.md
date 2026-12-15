@@ -24,6 +24,7 @@ The document of a plugin, its `<name>.yaml`: everything a plugin may hold and de
 | `app`         | an app                                                                            | optional                      | The one app it installs, named once per manager that can install it.                                                                                                                                         |
 | `manager`     | a manager                                                                         | optional                      | The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.                                                                                |
 | `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                                                                                                        |
+| `checks`      | list of a check                                                                   | optional                      | States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.                                                                                                                 |
 | `skills`      | list of a skill                                                                   | optional                      | Files read to use what the plugin installs.                                                                                                                                                                  |
 | `mcp`         | MCP servers                                                                       | optional                      | The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration. |
 | `service`     | a service                                                                         | optional                      | One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.                                                                                                    |
@@ -120,6 +121,18 @@ One file a setting puts on a machine.
 | ------ | ----------------- | -------- | --------------------------------------------------- |
 | `from` | text, never empty | required | The file, from the folder of files the store keeps. |
 | `to`   | text, never empty | required | Where it lands on the machine.                      |
+
+### A check
+
+A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.
+
+| Key       | Holds                                      | Presence | What it is                                                                                                                                               |
+| --------- | ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`    | text, lowercase letters, digits and dashes | required | The name a Machinefile expects it by.                                                                                                                    |
+| `summary` | text, never empty                          | required | One sentence, which says what is read.                                                                                                                   |
+| `read`    | list of text, at least 1, never empty      | optional | The words the machine runs to read it, as the user: a program and its arguments, never a line of a shell. None for a check this build reads by its name. |
+| `values`  | map of text, never empty                   | optional | Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.                   |
+| `fix`     | text, never empty                          | required | One sentence, which says how a person brings it back.                                                                                                    |
 
 ### A skill
 

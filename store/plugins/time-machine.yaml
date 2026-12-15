@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that Time Machine made a backup lately.'
+checks:
+    - name: time-machine
+      summary: 'When Time Machine last finished a backup, or `never`.'
+      fix: 'Connect the backup disk, or choose one in System Settings, General, Time Machine, then run Back Up Now.'

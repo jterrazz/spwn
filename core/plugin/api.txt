@@ -6,6 +6,7 @@ face core/plugin/plugin.ts
     writes  core/kernel/step/step.ts
 face core/plugin/manifest.ts
     App  core/plugin/app.ts
+    Check  core/plugin/contents.ts
     Cookies  core/plugin/contents.ts
     File  core/plugin/contents.ts
     Install  core/plugin/app.ts
@@ -313,6 +314,13 @@ export declare class Block {
 }
 
 file core/plugin/contents.ts
+export type Check = {
+    readonly name: string;
+    readonly summary: string;
+    readonly read?: readonly string[];
+    readonly values?: Readonly<Record<string, string>>;
+    readonly fix: string;
+};
 export type Cookies = {
     readonly names?: readonly string[];
     readonly domains: readonly string[];
@@ -370,6 +378,7 @@ export type Manifest = {
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
+    readonly checks?: readonly Check[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     readonly servers?: readonly Server[];
