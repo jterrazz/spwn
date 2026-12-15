@@ -141,7 +141,7 @@ const writer = '.github/workflows/real.yaml';
 const reader = `${sandboxSource}/src/linux/marker.regex`;
 const readerTests = `${sandboxSource}/src/__tests__`;
 const kept = /(?:\.[cm]?tsx?|\.sh|\.ya?ml|\.regex|^Makefile|\/Makefile)$/u;
-const unread: ReadonlySet<string> = new Set(['__legacy__', 'docs']);
+const unread: ReadonlySet<string> = new Set(['docs']);
 
 // invariant: the words that mark a CI runner as a throwaway guest, which let a box open on it, are written by the
 // workflow of tier R alone and read by the marker's predicate: no other script, configuration or test says them, so
