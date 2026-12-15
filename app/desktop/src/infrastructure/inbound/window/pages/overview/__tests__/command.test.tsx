@@ -2,6 +2,7 @@ import { button, component, content, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { inOrder } from '../command.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
 
 describe('command', () => {
@@ -156,5 +157,17 @@ describe('command', () => {
         expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
         expect(text).toContain('Other…');
         expect(result.html.text).not.toContain('class="hi"');
+    });
+
+    test('the calm verdict counts in words: nothing yet, one machine, then all of them', () => {
+        // Given - a fleet of none, of one and of three
+        const counts = [0, 1, 3];
+
+        // Then - each reads as a sentence, never "all 1"
+        expect(counts.map((all) => inOrder(all))).toStrictEqual([
+            'Nothing to check yet',
+            'Your machine is in order',
+            'All 3 in order',
+        ]);
     });
 });
