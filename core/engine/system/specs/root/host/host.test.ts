@@ -1,3 +1,4 @@
+import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { createRoot, realKernel } from '../../../composition.ts';
@@ -111,6 +112,29 @@ describe('host', () => {
         expect(refused?.subject).toBe(
             'no face of Spwn on this Mac draws the question of the rights of an administrator, so none was asked, for this plan: install git (apt-get install git)',
         );
+    });
+
+    test("a plan of a run nobody watches, as the night's, is refused before any child starts and the owner is never asked, whatever program a face names", async () => {
+        // Given - a host whose face names a program to ask through, and a plan of one admin step
+        const { mac, start } = host(0, 0);
+        let started = false;
+        const named = roots().hostOf(async () => {
+            started = true;
+            return await start();
+        }, '/opt/spwn/ask');
+        const steps = [admin('install git', 'apt-get', 'install', 'git')];
+
+        // When - it is asked for the plan in a context whose word is withheld, as the night's is
+        const refused = held(
+            await thrown(async () => await named.authorize(withheld(context), steps)),
+        );
+
+        // Then - refused saying nobody is there, naming the step; no child started, sudo never ran
+        expect(refused?.mode.code).toBe(rootRefused.code);
+        expect(refused?.subject).toBe(
+            'nobody watches this run, so nobody is there to give the rights of an administrator and none was asked, for this plan: install git (apt-get install git)',
+        );
+        expect([started, mac.asked().length]).toStrictEqual([false, 0]);
     });
 
     test('testAnAuthorizationThatCannotBeGivenBackSaysSo', async () => {

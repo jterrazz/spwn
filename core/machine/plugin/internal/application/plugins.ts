@@ -27,6 +27,11 @@ import { movedTo, put, reversioned, settled } from './settling.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
+// value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
+async function nothing(): Promise<void> {
+    await Promise.resolve();
+}
+
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
 }
@@ -101,6 +106,7 @@ export class Plugins {
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
     // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
+    // once the rights of an administrator the plan asks were given, never before: a plan refused them wrote none,
     // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
     // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
     // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
@@ -125,9 +131,11 @@ export class Plugins {
         asked(context, plan.acts);
         const carried = await run(context, this.#handed, machine, {
             acts,
+            begun: async () => {
+                await put(context, this.#handed, plan.records);
+            },
             ready: async () => {
                 await still(context, machine, plan.acts);
-                await put(context, this.#handed, plan.records);
             },
         });
         return await settled(context, this.#handed, machine, {
@@ -159,6 +167,7 @@ export class Plugins {
         const acts = await updatedAll(context, this.#handed, machine, chosen);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
+            begun: nothing,
             ready: async () => {
                 await still(context, machine, acts);
             },
@@ -195,9 +204,8 @@ export class Plugins {
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         const carried = await run(context, this.#handed, machine, {
             acts: plan.acts,
-            ready: async () => {
-                await Promise.resolve();
-            },
+            begun: nothing,
+            ready: nothing,
         });
         return await settled(context, this.#handed, machine, {
             acts: plan.acts,
@@ -257,10 +265,12 @@ export class Plugins {
         const moving = { names: names(to), plugin: input.plugin, source, way: by };
         const carried = await run(context, this.#handed, machine, {
             acts: carrying,
-            ready: async () => {
-                await still(context, machine, acts);
+            begun: async () => {
                 started.push(await movedTo(context, machine, moving));
                 await put(context, this.#handed, started);
+            },
+            ready: async () => {
+                await still(context, machine, acts);
             },
         });
         const changed = await settled(context, this.#handed, machine, {

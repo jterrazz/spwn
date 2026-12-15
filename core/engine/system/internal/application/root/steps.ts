@@ -171,6 +171,23 @@ export function unasked(steps: readonly Admin[]): string {
     return `no face of Spwn on this Mac draws the question of the rights of an administrator, so none was asked, for this plan: ${said.join('; ')}`;
 }
 
+// value: what a plan is refused with in a run nobody watches, as the night's: that nobody is there to give the rights,
+// then every admin step of the plan, its words and its exact command; the owner is never asked.
+export function unwatched(steps: readonly Admin[]): string {
+    const said = steps.map((step) => `${step.does} (${shown(step.command)})`);
+    return `nobody watches this run, so nobody is there to give the rights of an administrator and none was asked, for this plan: ${said.join('; ')}`;
+}
+
+// value: the words every question of the rights opens with, and the ones it ends with, as sudo hands it to the program
+// that asks the owner.
+const opening = 'Spwn asks the rights of an administrator for this plan alone, to run ';
+const closing = ' Password: ';
+
+// invariant: the program that asks the owner draws a word only when it opens and ends as every question does.
+export function asks(word: string): boolean {
+    return word.startsWith(opening) && word.endsWith(closing) && !word.includes('\0');
+}
+
 // value: the question the owner answers: every admin step of the plan, its words and its exact command, then, asked by
 // the child that runs them, the guard each runs under, by its absolute path, once; with sudo's own escapes taken as
 // words.
@@ -180,8 +197,5 @@ export function question(steps: readonly Admin[], guard?: string): string {
         guard === undefined
             ? ''
             : ` Each step runs under Spwn's guard ${plain.test(guard) ? guard : quote(guard)}, which ends the processes a step started and left, at its end or when the plan is interrupted; a service handed to the system is not ended.`;
-    return `Spwn asks the rights of an administrator for this plan alone, to run ${said.join('; ')}.${guarded} Password: `.replaceAll(
-        '%',
-        '%%',
-    );
+    return `${opening}${said.join('; ')}.${guarded}${closing}`.replaceAll('%', '%%');
 }
