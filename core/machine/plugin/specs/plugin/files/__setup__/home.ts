@@ -5,12 +5,17 @@ import { join } from 'node:path';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../../internal/application/agentry.ts';
-import { filePaths, fileRemovals, fileSteps } from '../../../../internal/application/filing.ts';
+import {
+    filePaths,
+    fileRemovals,
+    fileSteps,
+    takingPaths,
+} from '../../../../internal/application/filing.ts';
 import { acted } from '../../../../internal/application/giving.ts';
 import { asUser } from '../../../../internal/application/guarding.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { isSaid } from '../../../../internal/domain/agented.ts';
-import { loadedAt, markersOf, marks } from '../../../../internal/domain/filed.ts';
+import { loadedAt, markersOf } from '../../../../internal/domain/filed.ts';
 import { escalates } from '../../__setup__/guard.ts';
 import { shell } from '../../__setup__/shell.ts';
 
@@ -85,7 +90,7 @@ export async function applied(
 }
 
 export async function removed(at: string, name = plugin): Promise<readonly number[]> {
-    const read = await homeOf(background(), shell(at, path), [`${marks}/*`]);
+    const read = await homeOf(background(), shell(at, path), takingPaths());
     return fileRemovals(name, read).map((step) => run(at, step.run()));
 }
 

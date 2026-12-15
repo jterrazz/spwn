@@ -37,6 +37,7 @@ export type Act = {
     readonly refreshes?: true;
     readonly changed?: string;
     readonly data?: true;
+    readonly daytime?: string;
 };
 
 // value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and

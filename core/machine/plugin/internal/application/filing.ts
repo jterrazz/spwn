@@ -1,76 +1,23 @@
-import { createHash } from 'node:crypto';
-
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import { isSaid, plain, replacing, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
-import {
-    blockable,
-    blockIn,
-    loadedAt,
-    loads,
-    markRead,
-    marks,
-    markWords,
-    pluginNamed,
-    textOf,
-} from '../domain/filed.ts';
-import type { Kind, Mark, Whole } from '../domain/filed.ts';
+import { blockable, blockIn, markRead, marks, pluginNamed } from '../domain/filed.ts';
+import type { Mark, Whole } from '../domain/filed.ts';
+import { merged as mergedInto } from '../domain/landed.ts';
 import { blocksFile, placesFile, unblocksFile, unplacesFile } from '../domain/placed.ts';
 import { climbs } from '../domain/written.ts';
 import type { Home, Seen } from './agentry.ts';
+import { mergeSteps, unmerges } from './joining.ts';
+import { markAt, sha } from './marking.ts';
+import { wantedOf } from './wanting.ts';
+import type { Wanted } from './wanting.ts';
 
-function sha(text: string | Uint8Array): string {
-    return createHash('sha256').update(text).digest('hex');
-}
-
-// value: the path of a mark from `$HOME`, named by the sha256 of what it marks, never by a path.
-export function markAt(kind: Kind, plugin: string, rel: string): string {
-    return `${marks}/${sha(markWords(kind, plugin, rel)).slice(0, 32)}`;
-}
+export { markAt } from './marking.ts';
 
 // value: the sha256 of a block's lines as the machine sums them: each line with its line end.
 function bodySum(body: readonly string[]): string {
     return sha(`${body.join('\n')}\n`);
-}
-
-// value: one file of a plugin as a plan places it: the file, its text, and the paths it reads and writes.
-type Wanted =
-    | {
-          readonly way: 'block';
-          readonly whole: Whole;
-          readonly into: string;
-          readonly body: readonly string[];
-          readonly mark: string;
-      }
-    | { readonly way: 'whole'; readonly whole: Whole };
-
-function wholeOf(rel: string, mode: string, text: string): Whole {
-    return { holds: sha(text), mark: markAt('file', '', rel), mode, rel, text };
-}
-
-function wantedOf(plugin: string, manifest: Pick<Manifest, 'contents' | 'files'>): Wanted[] {
-    const wanted: Wanted[] = [];
-    for (const [at, file] of (manifest.files ?? []).entries()) {
-        const text = textOf(manifest.contents?.[at] ?? new Uint8Array());
-        const into = file['include-in'];
-        if (text !== undefined && file.to !== undefined) {
-            wanted.push({
-                way: 'whole',
-                whole: wholeOf(file.to.slice(2), file.mode ?? '0644', text),
-            });
-        } else if (text !== undefined && into !== undefined && blockable(into)) {
-            const rel = loadedAt(plugin, file.from);
-            wanted.push({
-                body: loads(into, rel),
-                into,
-                mark: markAt('block', plugin, into.slice(2)),
-                way: 'block',
-                whole: wholeOf(rel, '0600', text),
-            });
-        }
-    }
-    return wanted;
 }
 
 // value: every path of the home a plan of these plugins reads for their files: each place a file lands or is loaded
@@ -83,17 +30,32 @@ export function filePaths(
     }[],
 ): readonly string[] {
     const paths = plugins.flatMap((one) =>
-        wantedOf(one.name, one.manifest).flatMap((wanted) =>
-            wanted.way === 'whole' ? [wanted.whole.rel] : [wanted.whole.rel, wanted.into.slice(2)],
-        ),
+        wantedOf(one.name, one.manifest).flatMap((wanted) => {
+            switch (wanted.way) {
+                case 'whole': {
+                    return [wanted.whole.rel];
+                }
+                case 'merge': {
+                    return [wanted.rel];
+                }
+                default: {
+                    return [wanted.whole.rel, wanted.into.slice(2)];
+                }
+            }
+        }),
     );
-    return [...paths, `${marks}/*`];
+    return [...paths, ...takingPaths()];
+}
+
+// value: every mark of Spwn's, and each JSON file Spwn merges into, which a taking back reads.
+export function takingPaths(): readonly string[] {
+    return [`${marks}/*`, ...mergedInto.map((one) => one.slice(2))];
 }
 
 // invariant: a mark counts only where the home holds it under the very name its words give, for a path from the home
 // that climbs nowhere: a file put in the folder of the marks under any other name is nobody's, and nothing is written
 // or removed by it.
-function marksOf(home: Home): readonly Mark[] {
+export function marksOf(home: Home): readonly Mark[] {
     const found: Mark[] = [];
     for (const [path, seen] of home.at) {
         const mark =
@@ -111,7 +73,12 @@ function marksOf(home: Home): readonly Mark[] {
 }
 
 function isBlock(mark: Mark): boolean {
-    return mark.kind !== 'file';
+    return mark.kind === 'block' || mark.kind === 'block+nl';
+}
+
+// value: whether a mark says a whole file or a block.
+function placed(mark: Mark): boolean {
+    return mark.kind === 'file' || isBlock(mark);
 }
 
 const none: Seen = { kind: 'none', text: '' };
@@ -246,7 +213,7 @@ export function fileSteps(
 ): readonly Given[] {
     const { plugin } = owner;
     const found = marksOf(home);
-    const mine = found.filter((one) => one.plugin === plugin);
+    const mine = found.filter((one) => one.plugin === plugin && one.kind !== 'default');
     if ((manifest.files ?? []).length === 0 && mine.length === 0) {
         return [];
     }
@@ -257,6 +224,11 @@ export function fileSteps(
     const kept = new Set<string>();
     const steps: Given[] = [];
     for (const one of wanted) {
+        if (one.way === 'merge') {
+            kept.add(`merge ${one.rel}`);
+            steps.push(...mergeSteps(owner, one, home, found));
+            continue;
+        }
         kept.add(`file ${one.whole.rel}`);
         steps.push(...wholeSteps(owner, one.whole, home, found));
         if (one.way === 'block') {
@@ -264,9 +236,17 @@ export function fileSteps(
             steps.push(...blockSteps(owner, one, home, found));
         }
     }
-    const gone = mine.filter((one) => !kept.has(`${isBlock(one) ? 'block' : 'file'} ${one.rel}`));
-    steps.push(...takes(plugin, gone).map((step): Given => ({ changed: owner.sum, step })));
-    const moved = mine.some((one) => one.sum !== owner.sum);
+    const gone = mine.filter(
+        (one) => placed(one) && !kept.has(`${isBlock(one) ? 'block' : 'file'} ${one.rel}`),
+    );
+    const unmerged = mine.filter((one) => one.kind === 'merge' && !kept.has(`merge ${one.rel}`));
+    steps.push(
+        ...[...takes(plugin, gone), ...unmerges(plugin, unmerged, home)].map((step): Given => ({
+            changed: owner.sum,
+            step,
+        })),
+    );
+    const moved = mine.some((one) => one.kind !== 'default' && one.sum !== owner.sum);
     return moved
         ? steps.map((one) =>
               one.changed === undefined && !isSaid(one.step) ? { ...one, changed: owner.sum } : one,
@@ -278,8 +258,13 @@ export function fileSteps(
 // and nothing else; each step checks again, when it runs, that the mark names the plugin and that the bytes are still
 // Spwn's.
 export function fileRemovals(plugin: string, home: Home): readonly Step[] {
-    return takes(
-        plugin,
-        marksOf(home).filter((one) => one.plugin === plugin),
-    );
+    const mine = marksOf(home).filter((one) => one.plugin === plugin);
+    return [
+        ...takes(plugin, mine.filter(placed)),
+        ...unmerges(
+            plugin,
+            mine.filter((one) => one.kind === 'merge'),
+            home,
+        ),
+    ];
 }

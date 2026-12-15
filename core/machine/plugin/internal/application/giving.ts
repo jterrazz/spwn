@@ -5,9 +5,9 @@ import type { Install } from '../../contract/documents.ts';
 import { isSaid } from '../domain/agented.ts';
 import type { Given } from '../domain/agented.ts';
 import { agents, agentsOf, unservedOf } from '../domain/agents.ts';
-import { marks } from '../domain/filed.ts';
 import { agentRemovals, agentSteps, homeOf, pathsOf } from './agentry.ts';
-import { filePaths, fileRemovals, fileSteps } from './filing.ts';
+import { defaultKeys, defaultsOf, defaultSteps, defaultTakings } from './defaulting.ts';
+import { filePaths, fileRemovals, fileSteps, marksOf, takingPaths } from './filing.ts';
 import type { Library } from './gateway/gateway.ts';
 import { heldOf } from './holders.ts';
 import type { Act, Notice } from './planning.ts';
@@ -40,8 +40,8 @@ export function carries(manifest: Pick<Manifest, 'servers' | 'skills'>): boolean
     return (manifest.skills ?? []).length + (manifest.servers ?? []).length > 0;
 }
 
-function files(manifest: Pick<Manifest, 'files'>): boolean {
-    return (manifest.files ?? []).length > 0;
+function files(manifest: Pick<Manifest, 'defaults' | 'files'>): boolean {
+    return (manifest.files ?? []).length + (manifest.defaults ?? []).length > 0;
 }
 
 // value: the commands the plugins given provide, with those of every plugin a record of the machine holds.
@@ -69,12 +69,13 @@ export function acted(plugin: string, steps: readonly Given[]): Gave {
     return {
         acts: steps
             .filter(({ step }) => !isSaid(step))
-            .map(({ changed, data, step }) => ({
+            .map(({ changed, data, daytime, step }) => ({
                 fetched: false,
                 plugin,
                 step,
                 ...(changed === undefined ? {} : { changed }),
                 ...(data === undefined ? {} : { data }),
+                ...(daytime === undefined ? {} : { daytime }),
             })),
         notices: steps
             .filter(({ step }) => isSaid(step))
@@ -116,6 +117,8 @@ export async function agentActs(
         ...pathsOf(manifests, found),
         ...(filed ? filePaths(given.read) : []),
     ]);
+    const marked = filed ? marksOf(home) : [];
+    const defaults = await defaultsOf(context, machine, defaultKeys(given.read, marked));
     const accounts = new Set(given.accounts);
     const held = heldOf(given.whole);
     const seen = {
@@ -126,6 +129,14 @@ export async function agentActs(
     const gave = given.read.map((one) =>
         acted(one.name, [
             ...(filed ? fileSteps({ plugin: one.name, sum: one.source }, one.manifest, home) : []),
+            ...(filed
+                ? defaultSteps(
+                      { plugin: one.name, sum: one.source },
+                      one.manifest,
+                      defaults,
+                      marked,
+                  )
+                : []),
             ...agentSteps({ plugin: one.name, sum: one.source }, one.manifest, {
                 accounts,
                 agents: found,
@@ -168,14 +179,16 @@ export async function agentTakings(
             read.map((one) => one.manifest),
             agents,
         ),
-        `${marks}/*`,
+        ...takingPaths(),
     ]);
     const taken = read.map((one) =>
         acted(
             one.name,
-            [...agentRemovals(one.name, { agents, home }), ...fileRemovals(one.name, home)].map(
-                (step) => ({ step }),
-            ),
+            [
+                ...agentRemovals(one.name, { agents, home }),
+                ...fileRemovals(one.name, home),
+                ...defaultTakings(one.name, marksOf(home)),
+            ].map((step) => ({ step })),
         ),
     );
     return {
