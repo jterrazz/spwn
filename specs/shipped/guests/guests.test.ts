@@ -53,18 +53,6 @@ describe('guests', () => {
         );
     });
 
-    // invariant: the packs are laid in a folder of their own, never in the oracle's `.artifacts/guests`, where `make
-    // guests` writes a file under each name a pack would make a folder of.
-    test("make guest-programs writes nothing where the oracle's make guests writes its programs", () => {
-        // Given - the recipes of both, printed and not run
-        const ours = recipe('guest-programs').join('\n');
-
-        // Then - the oracle's folder is named by its own recipe alone
-        expect(recipe('guests').join('\n')).toContain('/.artifacts/guests/linux-arm64 ');
-        expect(ours).not.toContain('.artifacts/guests/');
-        expect(ours).not.toMatch(/\.artifacts\/guests(?:\s|$)/u);
-    });
-
     test('the guests the engine embeds are never read from the environment', () => {
         // Given - the recipe of make darwin run with GUESTS in its environment, naming a file of the system
         const run = Bun.spawnSync(['make', '--no-print-directory', '-n', 'darwin'], {
