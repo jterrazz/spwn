@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../extension/extension.ts';
+import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
@@ -119,5 +120,59 @@ describe('acting', () => {
             'machinefile.applying: dev: an apply runs on it now',
         ]);
         expect([night, during, firstExit, later, slow.runs()]).toStrictEqual(['', 1, 0, '', 2]);
+    });
+
+    // invariant: what the night runs itself, its update then the apply of its plan, runs under the hold the night took,
+    // in the context it took it in, and is never refused as another act; an apply of the day asked meanwhile is.
+    test("the night's own update and apply run under its hold, and an apply of the day meanwhile is refused", async () => {
+        // Given - a machine that follows a file whose key moves a tool by its update and whose one step waits once it runs
+        const slow = waiting();
+        const key = moving(slow.key, async (_context, machine) => {
+            const step = writes('move the tool', ['move', 'tool']);
+            return await Promise.resolve({
+                carry: async (carrying) => {
+                    const ran = await machine.run(carrying, ...step.run());
+                    return [[{ does: step.does(), output: ran.output }], undefined];
+                },
+                removes: [],
+                steps: [step],
+            });
+        });
+        const project = await projectOf({ Machinefile: 'slow: hello\n' });
+        const part = compose(project.files, [key], undefined);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--nightly',
+            '03:00',
+        );
+        await beat(part, dev, new Date('2026-12-01T12:00'));
+        const before = dev.ran.length;
+
+        // When - the night comes and waits in the step of its apply while the day asks an apply; then the step ends
+        const night = beat(part, dev, new Date('2026-12-02T03:00'));
+        await slow.started;
+        const day = await dev.command(
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--yes',
+        );
+        slow.end();
+        const thrown = await night;
+
+        // Then - the night moved the tool and ran its plan, refused nothing of its own, and the day's apply was refused
+        expect(refusedOf(day)).toBe('machinefile.applying: dev: the night runs on it now');
+        expect([thrown, dev.ran.slice(before), slow.runs()]).toStrictEqual([
+            '',
+            ['move tool', 'say hello'],
+            1,
+        ]);
     });
 });
