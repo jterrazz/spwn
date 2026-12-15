@@ -1,18 +1,20 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { badName, thisMacName, unnamed } from '../../contract/setup.ts';
+import { badName, nameTaken, thisMacName, unnamed } from '../../contract/setup.ts';
 import type { Setup as Done, Init } from '../../contract/setup.ts';
-import type { Folders, Judge, Name } from './gateway/gateway.ts';
+import type { Folders, Judge, Name, Taken } from './gateway/gateway.ts';
 
 export class Setup {
     readonly #name: Name;
     readonly #folders: Folders;
     readonly #judge: Judge;
+    readonly #taken: Taken;
 
-    constructor(name: Name, folders: Folders, judge: Judge) {
+    constructor(name: Name, folders: Folders, judge: Judge, taken: Taken) {
         this.#name = name;
         this.#folders = folders;
         this.#judge = judge;
+        this.#taken = taken;
     }
 
     // invariant: the name is judged before anything is written. The folders of the program's data are made, then the
@@ -40,13 +42,18 @@ export class Setup {
         };
     }
 
+    // invariant: a name given is refused when a machine of the fleet holds it, since `machines show` and `machines logs`
+    // by that name would answer This Mac and hide that machine (E2E-FIX-A #4).
     async #named(context: Context, input: Init): Promise<string> {
         if (input.name !== '') {
             const judged = this.#judge(input.name);
-            if ('name' in judged) {
-                return judged.name;
+            if (!('name' in judged)) {
+                throw (judged.refused === 'this-mac' ? thisMacName : badName).of(input.name);
             }
-            throw (judged.refused === 'this-mac' ? thisMacName : badName).of(input.name);
+            if (await this.#taken(context, judged.name)) {
+                throw nameTaken.of(judged.name);
+            }
+            return judged.name;
         }
         const [kept, found] = await this.#name.get(context);
         if (!found) {

@@ -176,6 +176,7 @@ function spaced(grounds: Grounds): Spaces {
                 judge: computerNamed,
                 open: grounds.folder,
                 shelf: given.shelf,
+                taken: async (context, name) => await given.made(context, name).catch(() => false),
             }),
             ...(besides(given).calls ?? []),
         ],

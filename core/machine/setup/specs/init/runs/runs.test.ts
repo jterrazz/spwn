@@ -20,6 +20,11 @@ function judge(raw: string): Judged {
     return name === 'This Mac' ? { refused: 'this-mac' } : { name };
 }
 
+// value: the fleet of the proofs, which holds one machine, `dev`.
+async function taken(_context: unknown, name: string): Promise<boolean> {
+    return await Promise.resolve(name === 'dev');
+}
+
 function folder(): string {
     const made = mkdtempSync(join(tmpdir(), 'setup-'));
     process.once('exit', () => {
@@ -31,7 +36,7 @@ function folder(): string {
 type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 
 function runOf(shelf: Shelf, home: string, data: string): Run {
-    const calls = compose({ data, home, judge, open: filesAt, shelf });
+    const calls = compose({ data, home, judge, open: filesAt, shelf, taken });
     return async (...args) => {
         const [exit, answered, refused] = await new Program({
             calls,
@@ -154,6 +159,26 @@ describe('runs', () => {
 
         // Then - nothing is kept and the home holds what it held
         expect(received).toStrictEqual([[2, '', refused], [], ['. folder']]);
+    });
+
+    // invariant: a name a machine of the fleet holds is refused, since show and logs by it would answer This Mac and
+    // hide that machine (E2E-FIX-A #4).
+    test('a name a machine of the fleet holds is refused setup.name-taken, before anything is written', async () => {
+        // Given - a fresh home, an empty memory, and a fleet that holds dev
+        const shelf = inProcess();
+        const [home, run] = program(shelf);
+
+        // When - this Mac is named dev, then the plan of it is asked
+        const answer = await run('init', '--name', 'dev');
+        const planned = await run('init', '--name', 'dev', '--plan');
+
+        // Then - both refused, nothing kept, and the home holds what it held
+        expect([answer, planned, await rows(shelf), listed(home)]).toStrictEqual([
+            [2, '', 'setup.name-taken: dev'],
+            [2, '', 'setup.name-taken: dev'],
+            [],
+            ['. folder'],
+        ]);
     });
 
     test('testThePlanOfInitKeepsAndMakesNothing: the plan says the name and the folders, and keeps and makes nothing', async () => {

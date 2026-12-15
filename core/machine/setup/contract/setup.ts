@@ -63,6 +63,13 @@ export const thisMacName = new Mode({
     when: 'This Mac is the word every Mac is called by on its own, so no Mac takes it as its name',
 });
 
+export const nameTaken = new Mode({
+    code: 'setup.name-taken',
+    repair: 'give this Mac a name no machine of yours holds, like "MacBook" or "Mac Mini", with --name',
+    type: refused,
+    when: 'a machine of yours already holds that name, and a call by it would reach This Mac instead',
+});
+
 export const noHome = new Mode({
     code: 'setup.no-home',
     repair: 'run it from an account whose HOME is an absolute path',
@@ -72,7 +79,7 @@ export const noHome = new Mode({
 
 export const initOf: Plans<typeof initInput, Setup> = {
     answers: setup,
-    errors: [unnamed, badName, thisMacName, noHome],
+    errors: [unnamed, badName, thisMacName, nameTaken, noHome],
     example: 'init --name macbook',
     inputs: initInput,
     mark: 'plans',

@@ -12,6 +12,9 @@ export type Name = {
 export type Judged = { readonly name: string } | { readonly refused: 'form' | 'this-mac' };
 export type Judge = (raw: string) => Judged;
 
+// value: whether a machine of the owner's fleet holds a name, which This Mac then may not take.
+export type Taken = (context: Context, name: string) => Promise<boolean>;
+
 // value: the folders of the program's data, made below the home through the one door, each with every folder on its
 // way, none followed through a link; it answers each folder from `~/`.
 export type Folders = {
