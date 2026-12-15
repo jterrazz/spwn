@@ -32,11 +32,12 @@ const library = {
     store: true,
 };
 
-// value: a machine of the world named dev that follows a file naming the plugins given, and the update the key
-// `plugins` carries out itself, asked in the context given.
+// value: a machine of the world named dev that follows a file naming the plugins given, with the other keys given,
+// and the update the key `plugins` carries out itself, asked in the context given.
 function world(
     os: System,
     plugins: readonly string[],
+    keys: Readonly<Record<string, string>> = {},
 ): {
     readonly dev: World;
     readonly shelf: Shelf;
@@ -45,7 +46,7 @@ function world(
     const shelf = new Shelf();
     const { part } = composed({
         confine,
-        declared: following({ plugins: JSON.stringify(plugins) }),
+        declared: following({ ...keys, plugins: JSON.stringify(plugins) }),
         escalates,
         ...readers(library),
         pack: async () => await Promise.resolve([new Uint8Array(), false] as const),
@@ -58,14 +59,21 @@ function world(
     return { dev, shelf, update: async (context) => await moves?.(context, dev) };
 }
 
-// value: the record of an install of a plugin on dev, by the way given, of the names given at the version given.
+// value: the record of an install of a plugin on dev, by the way given, of the names given at the version given, and
+// still begun when said.
 function record(
     plugin: string,
     text: string,
-    held: { readonly way: string; readonly names: readonly string[]; readonly version?: string },
+    held: {
+        readonly way: string;
+        readonly names: readonly string[];
+        readonly version?: string;
+        readonly begun?: boolean;
+    },
 ): string {
     return JSON.stringify({
         added: held.names,
+        ...(held.begun === true ? { begun: true } : {}),
         kind: 'install',
         machine: 'dev',
         names: held.names,
@@ -270,5 +278,79 @@ describe('moving', () => {
             steps: [],
         });
         expect(dev.ran.filter((line) => line.startsWith('curl'))).toStrictEqual([]);
+    });
+
+    // invariant: an update touches only what Spwn recorded of the plugins the file the machine follows names: a record
+    // of a plugin the file no longer names is never asked of its manager, and is left as it is.
+    test('a recorded plugin the followed file no longer names is never moved, nor asked of its manager', async () => {
+        // Given - a Mac following a file naming only jq: jq at 0.9 by Homebrew, the tool at 1.0 by apt, both behind
+        const { dev, shelf, update } = world('bare macos', ['@fleet/jq']);
+        dev.held.add('brew');
+        dev.held.add('formula:jq');
+        dev.held.add('apt:tool');
+        dev.archive.set('tool', '1.1');
+        const kept = record('@fleet/tool', tool, { names: ['tool'], version: '1.0', way: 'apt' });
+        shelf.lay(
+            '@fleet/jq on dev',
+            record('@fleet/jq', jq, { names: ['jq'], version: '0.9', way: 'brew' }),
+        );
+        shelf.lay('@fleet/tool on dev', kept);
+
+        // When - the update is planned
+        const plan = await update(given(background()));
+
+        // Then - only jq's step; apt never asked of the tool, and its record unchanged
+        expect(said(plan)).toStrictEqual({
+            notices: [],
+            steps: [['update the formula jq (1.0) for @fleet/jq', false]],
+        });
+        expect(dev.ran.filter((line) => line.includes('tool'))).toStrictEqual([]);
+        const rows = await shelf.rows(background());
+        expect(rows.get('@fleet/tool on dev')).toBe(kept);
+    });
+
+    // invariant: a record still begun is an install that did not reach its end: the apply finishes it, and the update
+    // neither moves it nor says it.
+    test('a record still begun is left for the apply, with no step and no notice', async () => {
+        // Given - a Mac following a file that names jq, its record begun at 0.9, Homebrew at 1.0
+        const { dev, shelf, update } = world('bare macos', ['@fleet/jq']);
+        dev.held.add('brew');
+        dev.held.add('formula:jq');
+        shelf.lay(
+            '@fleet/jq on dev',
+            record('@fleet/jq', jq, { begun: true, names: ['jq'], version: '0.9', way: 'brew' }),
+        );
+
+        // When - the update is planned
+        const plan = await update(given(background()));
+
+        // Then - nothing to move, nothing to say
+        expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
+    });
+
+    // invariant: an update never runs the upgrade of a manager the followed file forbids for the record's plugin: the
+    // record is left, said held, and moves only once removed and applied (ADR-022).
+    test('a record whose manager the followed file denies is left, said held until removed', async () => {
+        // Given - a Mac following a file that names jq and denies Homebrew, jq recorded at 0.9 by it, Homebrew at 1.0
+        const { dev, shelf, update } = world('bare macos', ['@fleet/jq'], {
+            managers: '{"deny":["brew"]}',
+        });
+        dev.held.add('brew');
+        dev.held.add('formula:jq');
+        shelf.lay(
+            '@fleet/jq on dev',
+            record('@fleet/jq', jq, { names: ['jq'], version: '0.9', way: 'brew' }),
+        );
+
+        // When - the update is planned
+        const plan = await update(given(background()));
+
+        // Then - no step, and the notice that it is held
+        expect(said(plan)).toStrictEqual({
+            notices: [
+                '@fleet/jq: held by brew; the file denies brew, and an update never runs it: remove it, then apply',
+            ],
+            steps: [],
+        });
     });
 });
