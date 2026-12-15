@@ -1,4 +1,4 @@
-- does: 'a whole plugin: an app, a setting with its files, a skill taken from a repository'
+- does: 'a whole plugin: an app, a setting, a file, a skill taken from a repository'
   proves:
       - 'summary accepted'
       - 'internal accepted'
@@ -30,10 +30,13 @@
       - 'settings.summary accepted'
       - 'settings.values accepted'
       - 'settings.values one'
-      - 'settings.files accepted'
-      - 'settings.files one'
-      - 'settings.files.from accepted'
-      - 'settings.files.to accepted'
+      - 'files accepted'
+      - 'files one'
+      - 'files.from accepted'
+      - 'files.to accepted'
+      - 'files.include-in absent'
+      - 'files.merge-into absent'
+      - 'files.mode absent'
       - 'settings.effect default'
       - 'skills accepted'
       - 'skills one'
@@ -61,9 +64,9 @@
           - name: editor-theme
             summary: 'Its theme.'
             values: [dark]
-            files:
-                - from: editor/theme.json
-                  to: ~/.config/editor/theme.json
+      files:
+          - from: editor/theme.json
+            to: ~/.config/editor/theme.json
       skills:
           - name: editor
             summary: 'Use the editor.'
@@ -134,7 +137,7 @@
       summary: 'The clock.'
   says:
       [
-          '1:1: it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them',
+          '1:1: it holds nothing: a plugin is an app, settings, files, skills, MCP servers, a service, or a mix of them',
       ]
 - does: 'a service shown as no command'
   proves: ['. rule.service-provides']
@@ -1096,3 +1099,111 @@
           - {name: a, summary: 'A.'}
           - {name: a, summary: 'A again.'}
   says: ['3:1: it names the skill a twice: a plugin gives a skill once']
+- does: 'a file loaded from a file of the owner, one merged into a JSON file of his, and a whole one with its mode'
+  proves:
+      - 'files.include-in accepted'
+      - 'files.merge-into accepted'
+      - 'files.mode accepted'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: zshrc.zsh, include-in: ~/.zshrc}
+          - {from: settings.json, merge-into: ~/.claude/settings.json}
+          - {from: bin/run, to: ~/.config/tool/run, mode: '0755'}
+- does: 'a plugin with no file'
+  proves: ['files absent']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'a file that lands at no `to`'
+  proves: ['files.to absent']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: aliases.gitconfig, include-in: ~/.gitconfig}
+- does: 'a list of files that is empty'
+  proves: ['files empty']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files: []
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'files written as a map'
+  proves: ['files wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files: {from: a, to: ~/a}
+  says: ['3:8: `files` is a map of keys, where a list is expected']
+- does: 'a file with a key it does not have, that names no file and lands nowhere'
+  proves: ['files unknown-key', 'files.from missing', 'files none.lands']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {source: a}
+  says:
+      [
+          '4:7: `files[0]` has no `from`',
+          '4:7: `files[0]` lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`, and it has none',
+          '4:8: `files[0].source` is no key of a file',
+      ]
+- does: 'a file that lands two ways at once, and a mode on a file that lands at no `to`'
+  proves: ['files two.lands', 'files rule.mode-of-a-whole-file']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: a, to: ~/a, include-in: ~/.zshrc}
+          - {from: b, include-in: ~/.zshrc, mode: '0644'}
+  says:
+      [
+          '4:26: `files[0]` lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`, and it has `to` and `include-in`',
+          '5:39: it says a `mode` and lands at no `to`: only a file that lands whole takes a mode',
+      ]
+- does: 'a file whose words are lists'
+  proves:
+      - 'files.from wrong-type'
+      - 'files.to wrong-type'
+      - 'files.mode wrong-type'
+      - 'files.include-in wrong-type'
+      - 'files.merge-into wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: [a], to: [b], mode: [c]}
+          - {from: a, include-in: [b]}
+          - {from: a, merge-into: [b]}
+  says:
+      - '4:14: `files[0].from` is a list, where text is expected'
+      - '4:23: `files[0].to` is a list, where text is expected'
+      - '4:34: `files[0].mode` is a list, where text is expected'
+      - '5:29: `files[1].include-in` is a list, where text is expected'
+      - '6:29: `files[2].merge-into` is a list, where text is expected'
+- does: 'a file whose words are empty, and a mode others may write by'
+  proves:
+      - 'files.from empty-text'
+      - 'files.to empty-text'
+      - 'files.include-in empty-text'
+      - 'files.merge-into empty-text'
+      - 'files.mode does-not-fit'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: '', to: ''}
+          - {from: a, include-in: ''}
+          - {from: a, merge-into: ''}
+          - {from: a, to: ~/a, mode: '0777'}
+  says:
+      - '4:14: `files[0].from` is empty'
+      - '4:22: `files[0].to` is empty'
+      - '5:29: `files[1].include-in` is empty'
+      - '6:29: `files[2].merge-into` is empty'
+      - '7:32: `files[3].mode` is not a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`'

@@ -7,11 +7,8 @@ app:
     updates: self
     install:
         cask: zed
-settings:
-    - name: zed-dotfiles
-      summary: 'The settings of Zed, and of its formatter.'
-      files:
-          - from: settings.json
-            to: ~/.config/zed/settings.json
-          - from: oxfmtrc.json
-            to: ~/.config/zed/.oxfmtrc.json
+files:
+    - from: settings.json
+      to: ~/.config/zed/settings.json
+    - from: oxfmtrc.json
+      to: ~/.config/zed/.oxfmtrc.json

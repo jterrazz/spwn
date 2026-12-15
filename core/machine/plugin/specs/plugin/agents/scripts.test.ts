@@ -36,7 +36,7 @@ import {
     text,
     twin,
     world,
-} from './__setup__/shell.ts';
+} from '../__setup__/shell.ts';
 
 describe('scripts', () => {
     afterEach(() => {

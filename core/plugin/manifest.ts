@@ -15,8 +15,8 @@ import {
 import type { Fault, Type } from '../kernel/schema/schema.ts';
 import { app, manager } from './app.ts';
 import type { App, Manager } from './app.ts';
-import { mcp, service, setting, skill } from './contents.ts';
-import type { Mcp, Server, Service, Setting, Skill } from './contents.ts';
+import { files, mcp, service, setting, skill } from './contents.ts';
+import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
@@ -71,6 +71,10 @@ export type Manifest = {
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
+    readonly files?: readonly File[];
+    // value: the bytes of each file `files` names, in their order, read by the Library beside the manifest; no
+    // document writes it.
+    readonly contents?: readonly Uint8Array[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     // value: the servers the file `mcp.from` names gives, read by the Library beside the manifest (`serversOf`); no
@@ -121,6 +125,11 @@ const plugin: Type<Manifest> = object(
             'Named values of a machine, which the core sets, reads and takes back.',
             effect,
         ),
+        files: optional(
+            files,
+            "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
+            effect,
+        ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
         mcp: optional(
             maybe(mcp),
@@ -136,10 +145,11 @@ const plugin: Type<Manifest> = object(
     rule('holds-something', '', (given) =>
         given.app === undefined &&
         (given.settings ?? []).length === 0 &&
+        (given.files ?? []).length === 0 &&
         (given.skills ?? []).length === 0 &&
         given.mcp === undefined &&
         given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, skills, MCP servers, a service, or a mix of them'
+            ? 'it holds nothing: a plugin is an app, settings, files, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('skills-once', 'skills', (given) => {

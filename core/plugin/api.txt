@@ -319,7 +319,10 @@ export type Cookies = {
 };
 export type File = {
     readonly from: string;
-    readonly to: string;
+    readonly to?: string;
+    readonly 'include-in'?: string;
+    readonly 'merge-into'?: string;
+    readonly mode?: string;
 };
 export type Mcp = {
     readonly from: string;
@@ -343,7 +346,6 @@ export type Service = {
 };
 export type Setting = {
     readonly values?: readonly string[];
-    readonly files?: readonly File[];
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
@@ -370,6 +372,8 @@ export type Manifest = {
     readonly app?: App;
     readonly manager?: Manager;
     readonly settings?: readonly Setting[];
+    readonly files?: readonly File[];
+    readonly contents?: readonly Uint8Array[];
     readonly skills?: readonly Skill[];
     readonly mcp?: Mcp;
     readonly servers?: readonly Server[];

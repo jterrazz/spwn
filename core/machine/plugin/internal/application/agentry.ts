@@ -43,7 +43,8 @@ const tools = ['jq', 'git'] as const;
 
 // invariant: the home is read once per plan, as the user and reading only, by the shell named from the root: each
 // path from `$HOME` answered as a file with its text, a folder, or nothing, a path with a `*` as every file it names,
-// and whether `jq` and `git` are on the PATH; on macOS `/usr/bin/git` counts only once the developer tools are there,
+// and whether `jq` and `git` are on the PATH; each answer opens with its path then its kind, the kind its last word,
+// so a path that holds a space is read whole; on macOS `/usr/bin/git` counts only once the developer tools are there,
 // since without them it is the stub that asks to install them, and it is never run to find out. What it reads stays in
 // the engine: no step and no sentence of the plan carries a byte of the owner's files.
 const reading = [
@@ -77,7 +78,10 @@ export async function homeOf(
     const found = new Set<string>();
     for (const part of ran.output.split(record).slice(1)) {
         const line = part.indexOf('\n');
-        const [path = '', kind = 'none'] = part.slice(0, line === -1 ? undefined : line).split(' ');
+        const head = part.slice(0, line === -1 ? undefined : line);
+        const last = head.lastIndexOf(' ');
+        const [path, kind] =
+            last === -1 ? [head, 'none'] : [head.slice(0, last), head.slice(last + 1)];
         const text = line === -1 ? '' : part.slice(line + 1);
         if (tools.some((tool) => tool === path) && !paths.includes(path)) {
             found.add(path);
