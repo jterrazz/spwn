@@ -2,6 +2,7 @@ import { value, withValue } from '../kernel/confirmation/context.ts';
 import type { Context } from '../kernel/confirmation/context.ts';
 import { Key } from './key.ts';
 import type { Prepared } from './key.ts';
+import type { Machine } from './machine.ts';
 
 // value: what a brick of the core hands a key that prepares its own plan beside the API, and what that key answers
 // back, kept off the face (plan amendment 188): no extension prepares a plan, so none reads or writes any of it.
@@ -87,6 +88,34 @@ export function recording(prepared: Prepared, recorded: string): Prepared {
 export function recordedOf(prepared: Prepared): string | undefined {
     const recorded: unknown = Reflect.get(prepared, recordedKey);
     return typeof recorded === 'string' ? recorded : undefined;
+}
+
+// value: the name a key that carries out its own update is marked under, off its declared fields.
+const updatesKey = Symbol('the update a key carries out itself');
+
+// value: what a key that carries out its own steps answers for an update: one plan, its steps shown, digested and
+// authorized as an apply's, its notices said, its act carrying them out.
+type Updates = (context: Context, machine: Machine) => Promise<Prepared>;
+
+function isUpdates(held: unknown): held is Updates {
+    return typeof held === 'function';
+}
+
+// invariant: a key that moves what it installed through its own act is a key that prepares its own plan: `machinefile
+// update` asks it for one plan (`updatesOf`) in place of `Key.update`, whose steps the core would run one by one, and
+// hands that plan's act the one authorization of the update. The key answered is a copy of the one given, which is
+// left as it was.
+export function moving(key: Key, updates: Updates): Key {
+    if (key.prepare === undefined) {
+        throw new TypeError(`moving: the key ${key.name} does not prepare its own plan`);
+    }
+    return Object.assign(new Key(key), { [updatesKey]: updates });
+}
+
+// value: the update a key carries out itself; none for a key that moves nothing, or moves by `Key.update`.
+export function updatesOf(key: Key): undefined | Updates {
+    const held: unknown = Reflect.get(key, updatesKey);
+    return isUpdates(held) ? held : undefined;
 }
 
 // value: the name a key read leaf by leaf over the chain of a file is marked under, off its declared fields.

@@ -1,7 +1,7 @@
 import { defineCall } from '../../extension/bind.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
-import { byLeaf, keeps } from '../../extension/filed.ts';
+import { byLeaf, keeps, moving } from '../../extension/filed.ts';
 import { defineKey, Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
@@ -15,6 +15,7 @@ import { importOf, installOf, list, move, plan, remove, show, update } from './c
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
+import { prepareUpdate } from './internal/application/moving.ts';
 import {
     none,
     packsKey,
@@ -110,7 +111,8 @@ function policyKey(): Key {
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
 // `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
 // core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
-// `plugins` is accepted only once each entry reads as a name or a pin.
+// `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
+// record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
 function keysOf(handed: Handed): readonly Key[] {
     const plugins = defineKey({
         name: pluginsKey,
@@ -123,13 +125,16 @@ function keysOf(handed: Handed): readonly Key[] {
         items: namesOf,
     });
     return [
-        new Key(plugins, {
-            accepts: (raw) =>
-                plugins.accepts?.(raw) ??
-                refusal(() =>
-                    raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
-                ),
-        }),
+        moving(
+            new Key(plugins, {
+                accepts: (raw) =>
+                    plugins.accepts?.(raw) ??
+                    refusal(() =>
+                        raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
+                    ),
+            }),
+            async (context, machine) => await prepareUpdate(context, handed, machine),
+        ),
         policyKey(),
         keeps(
             defineKey({
