@@ -1,5 +1,4 @@
 .github/ISSUE_TEMPLATE/feature.yml SWITCH-NAME
-.github/workflows/check.yaml SWITCH-NAME
 .github/workflows/publish.yaml SWITCH-NAME
 app/cli/specs/stories/bare/configuration.spec.yaml GO-DELETE
 app/cli/specs/stories/projects/plan-then-apply.spec.yaml GO-DELETE
