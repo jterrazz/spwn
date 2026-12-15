@@ -5,7 +5,6 @@ import { unknown as unknownCall } from '../../kernel/call/call.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import { defineCall } from '../bind.ts';
 import { onMachine } from '../command.ts';
-import { api } from '../extension.ts';
 import type { Extension } from '../extension.ts';
 import { thisMac } from '../machine.ts';
 import { writes, writesUnknown } from '../vocabulary.ts';
@@ -20,14 +19,22 @@ const files = readdirSync(zone)
 
 // value: the files that are no port of the Go's `core/extension`: the face that gives the others again, and the display
 // face with its three files, the TypeScript package the Go held beside it (PLAN-TS 2.5).
-const beside = new Set(['blocks.ts', 'display.ts', 'index.ts', 'navigation.ts', 'values.ts']);
+const beside = new Set([
+    'blocks.ts',
+    'display.ts',
+    'index.ts',
+    'mark.generated.ts',
+    'navigation.ts',
+    'values.ts',
+]);
 
-// value: the names of api.txt that left the API with the Agent and OS spaces (divergences.md, "The two APIs", dropped by
-// beta 1.0), and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
+// value: the names of api.txt that left the API: the four of the Agent and OS spaces (divergences.md, "The two APIs",
+// dropped by beta 1.0) and `API`, its number, since a build is told from another by the mark of its surface and
+// nothing carries a number; and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
 // document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
 // which Go wrote as a struct literal (design/API.md section 3).
-const dropped = new Set(['AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
+const dropped = new Set(['API', 'AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
 const beyond = new Set([
     'amount',
     'ask',
@@ -96,19 +103,12 @@ const beyond = new Set([
     'strict',
     'defineExtension',
 ]);
-// value: the fields a type of the port gives beyond its Go struct, each raising the API's number by one:
-// `Page.emptyWhen`, the refusals of its call a page reads as its empty state (divergences.md, "The two APIs", plan
-// amendment 143 (a)) in the rise to 32; and in the one rise to 34 (divergences.md, "The two APIs", plan amendment 159,
-// `design/EXTENSION-ADAPTERS.md`), which took back the rise to 33's `Extension.runsOn`: `Extension.adapters`, the parts
+// value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
+// reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, and
-// `Machine.facts`, what a machine says it is; and in the rise to 35 (plan amendments 159 and 170), `Machine.address`, where
-// This Mac's hypervisor runs a machine of its fleet. The rise to 36 is the field `remedy` of an unread read and of an
-// unread group, display types no Go list holds (plan amendments 163 and 169). The rise to 37 is the wire's alone: every
-// answer of `machines.*` carries the machine's id beside its name (divergences.md, "The machines", plan amendments 157,
-// 160, 170 and 174), and no type of this face moves. The rise to 38 is the wire's alone too: the `operation` line an act
-// that lasts tells, and the four calls `operations.*` (divergences.md, "The calls the port adds", plan amendments 160,
-// 170 and 174). The rise to 39 is the field `notices` of a key's plan, `Prepared` (the setup-architecture college's
-// answers, SETUP-L2).
+// `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
+// where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); and `Prepared.notices`, what a
+// key's plan says with no step (the setup-architecture college's answers, SETUP-L2).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
@@ -116,10 +116,9 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Machine', ['address', 'facts']],
     ['Prepared', ['notices']],
 ]);
-// value: the types the port gives beyond the Go's, in the same rise to 34 (plan amendment 159): what a machine says it
+// value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it
 // is and its role, and an adapted part, its adapters and where each is placed.
 const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
-const raisedApi = 39;
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));
@@ -170,14 +169,13 @@ const kernel = [
 ];
 
 describe('extension', () => {
-    test('the port says the number of the API its api.txt says, and loads every file of the zone', () => {
-        // Given - the number api.txt is written with
+    test('the port carries no number of the API, and loads every file of the zone', async () => {
+        // Given - the number the Go's api.txt is written with, and every value the port exports
         const number = go.find((one) => one.name === 'API');
+        const given = await values();
 
-        // Then - the port says the one after it, raised by the field beyond the Go's; the files loaded are the zone's
-        expect([number?.kind === 'value' ? number.literal : undefined, api]).toStrictEqual([
-            31, 39,
-        ]);
+        // Then - the Go's number is among the names that left, no value of the port is it, and the files are the zone's
+        expect([number, 'api' in given, 'API' in given]).toStrictEqual([undefined, false, false]);
         expect(files).toStrictEqual([
             'adapter.ts',
             'bind.ts',
@@ -191,6 +189,7 @@ describe('extension', () => {
             'index.ts',
             'key.ts',
             'machine.ts',
+            'mark.generated.ts',
             'navigation.ts',
             'page.ts',
             'scoped.ts',
@@ -212,11 +211,7 @@ describe('extension', () => {
         ).toStrictEqual(wanted.map((one) => [one.name, true]));
         expect(
             wanted.flatMap((one) => (one.literal === undefined ? [] : [given[portName(one.name)]])),
-        ).toStrictEqual(
-            wanted.flatMap((one) =>
-                one.literal === undefined ? [] : [one.name === 'API' ? raisedApi : one.literal],
-            ),
-        );
+        ).toStrictEqual(wanted.flatMap((one) => (one.literal === undefined ? [] : [one.literal])));
 
         // Then - the port exports no other value, the classes of api.txt and the values given beyond the Go's aside
         const listed = new Set(wanted.map((one) => portName(one.name)));

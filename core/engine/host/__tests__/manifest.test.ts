@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 import { defineCall } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
-import { api, homeFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
+import { homeFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { manifest, status, validate } from '../host.ts';
@@ -94,7 +94,6 @@ describe('manifest', () => {
             [
                 'extension: later',
                 "summary: 'It''s to come.'",
-                `api: ${String(api)}`,
                 'status: outline',
                 'space: machine',
                 'grants:',
@@ -138,7 +137,7 @@ describe('manifest', () => {
         };
 
         // Then - its grants, each plan with the words and the run of each step, its folders and the far command are said
-        expect(manifest(e).split('\n').slice(5, 24)).toStrictEqual([
+        expect(manifest(e).split('\n').slice(4, 23)).toStrictEqual([
             'grants:',
             '    - run-on-machine',
             '    - run-as-root',

@@ -83,7 +83,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Word::default();
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     assert_eq!(refusal("navigation.read", &json!({}), &none), None);
-    assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
+    assert_eq!(refusal("engine.judge", &json!({ "mark": "sha256:9f2c" }), &none), None);
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in WINDOW_ACTS {

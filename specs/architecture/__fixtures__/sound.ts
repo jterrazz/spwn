@@ -159,7 +159,7 @@ const apis = {
     'core/extension/zone.yaml': zone('core/extension', 'imports: [core/kernel]\n', 'api: true\n'),
     'core/extension/extension.ts': "import type { Call } from '../kernel/call/call.ts';\n",
     'core/extension/index.ts': "export type { Call } from './extension.ts';\n",
-    'core/extension/display.ts': 'export const api = 0;\n',
+    'core/extension/display.ts': "export const mark = '';\n",
     'core/extension/strict.ts': 'export const strict = 0;\n',
     'core/plugin/zone.yaml': zone(
         'core/plugin',
@@ -301,7 +301,7 @@ const app = {
         "program: spwn\npurpose: 'It is app.'\nstatus: living\nlanguage: typescript\nfaces: [cli, desktop, engine]\nneeds: [core/kernel/command, core/engine/engine, core/machine/machine, primitives/board]\nimports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives, extensions, ui, store]\n",
     'app/cli/face.yaml': face('cli', 'living'),
     'app/desktop/face.yaml': face('desktop', 'living'),
-    'app/desktop/src/window.ts': "import { api } from '@spwn/core/extension/display';\n",
+    'app/desktop/src/window.ts': "import { mark } from '@spwn/core/extension/display';\n",
     'app/engine/face.yaml': face('engine', 'living'),
     'app/engine/package.json': member('@spwn/engine'),
     'app/engine/engine.bin.ts':

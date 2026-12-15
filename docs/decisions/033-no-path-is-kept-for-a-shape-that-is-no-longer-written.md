@@ -17,7 +17,7 @@ Lot NO-COMPAT-1 deletes them, and nothing takes their place.
 - A surface, `api.txt`, opens with its faces and carries no number line. `raised.txt`, the two API lines of `ceilings.txt`, the rule "rises by one with a ruling" and the generator's refusal of a change under an unchanged number are gone. A changed surface still fails `specs/architecture/surface` until `make generate` writes it again, and shows in the diff.
 - The ledger of the memory is one release, `{ release: '0.1', stamp: 458718312 }`, with no step. The mechanism of ADR-030 stays as it is (a step, one transaction, the copy before): it is how a second release will move.
 
-Left where they are, each for a named later lot: the constant `api` of `core/extension` with the `api:` line of every `extension.yaml` and `engine.judge` (NO-COMPAT-2, the judge by mark), the constant `api` of `core/plugin` (the Go's `API`, which the port's ledgers hold a twin of until ORACLE-OUT), `__legacy__/` and `specs/port/` (ORACLE-OUT).
+Left where they are, each for a named later lot: the constant `api` of `core/extension` with the `api:` line of every `extension.yaml` and `engine.judge` (NO-COMPAT-2, the judge by mark: [ADR-034](034-two-builds-are-told-apart-by-the-mark-of-the-extension-surface.md), proposed), the constant `api` of `core/plugin` (the Go's `API`, which the port's ledgers hold a twin of until ORACLE-OUT), `__legacy__/` and `specs/port/` (ORACLE-OUT).
 
 ## Consequences
 

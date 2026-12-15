@@ -31,7 +31,7 @@ export type ListedExtension = {
     readonly summary: string;
 };
 
-export type Build = { readonly api: number; readonly extensions: readonly ListedExtension[] };
+export type Build = { readonly extensions: readonly ListedExtension[] };
 
 const page = wire.document('Page', {
     id: wire.text(),
@@ -65,7 +65,7 @@ export const noExtension = new Mode({
 });
 
 export const extensionsOf: Reads<Readonly<Record<never, never>>, Build> = {
-    answers: wire.document('Build', { api: wire.integer(), extensions: wire.list(extension) }),
+    answers: wire.document('Build', { extensions: wire.list(extension) }),
     errors: [],
     example: 'extensions list',
     inputs: {},

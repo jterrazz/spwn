@@ -21,19 +21,15 @@ Usage: `spwn-next engine status [--json]`
 
 ## engine judge
 
-Judge whether a face that speaks an extension API can read this engine, and say what to do when it cannot.
+Judge whether a face is of the build of this engine, by the mark of the extension surface each is built against.
 
 ```sh
-spwn-next engine judge --api 19
+spwn-next engine judge --mark sha256:9f2c
 ```
 
-Usage: `spwn-next engine judge [--api <api>] [--json]`
+Usage: `spwn-next engine judge [--mark <mark>] [--json]`
 
-- `--api`: the extension API the face speaks, a whole number
-
-When it fails:
-
-- `engine.bad-api` (refused, exit 2): the extension API given is not a whole number. Repair: give the number of the extension API the face speaks, as `extensions list` says it under api.
+- `--mark`: the mark of the extension surface the face is built against
 
 ## extensions list
 
