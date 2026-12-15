@@ -77,14 +77,14 @@ describe('shown', () => {
         // When - each is planned
         const [a] = await planned(at, manifestOf(files, ['alias l=ls\n']));
         const [b] = await planned(at, manifestOf(files, ['alias l=lz\n']));
-        const [c] = await planned(at, manifestOf(files, ['a\u001B[2Jb\r\n']));
+        const [c] = await planned(at, manifestOf(files, ['a\u001B[2Jb\u202E c\r\n']));
 
         // Then - the words differ, so the digests do; the control letters are drawn by their codes
         expect([
             digest(a?.step.does() ?? '') === digest(b?.step.does() ?? ''),
             a?.step.does().includes(sum('alias l=ls\n')),
             c?.step.does().split('\n').slice(1),
-        ]).toStrictEqual([false, true, [String.raw`+a\x1b[2Jb\x0d`]]);
+        ]).toStrictEqual([false, true, [String.raw`+a\x1b[2Jb\x202e c\x0d`]]);
     });
 
     // invariant: the text of a file is data, which the guard of a user step does not read as words: a file that names

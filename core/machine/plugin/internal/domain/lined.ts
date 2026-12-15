@@ -12,16 +12,22 @@ function cut(text: string): readonly string[] {
 }
 
 // value: whether a letter is one a terminal obeys or a reader takes for a line end: a control letter of either set,
-// the tab left out, or a line or paragraph separator.
+// the tab left out, a line or paragraph separator, or a control that turns the order a line's letters are drawn in.
 function obeyed(code: number): boolean {
     return (
         code !== 9 &&
-        (code < 32 || (code >= 127 && code < 160) || code === 0x20_28 || code === 0x20_29)
+        (code < 32 ||
+            (code >= 127 && code < 160) ||
+            code === 0x20_28 ||
+            code === 0x20_29 ||
+            (code >= 0x20_2a && code <= 0x20_2e) ||
+            (code >= 0x20_66 && code <= 0x20_69))
     );
 }
 
 // invariant: a line is drawn as a person reads it and never as a terminal obeys it: a control letter other than a
-// tab is drawn by its code, and a line with no line end says so.
+// tab, a line or paragraph separator and a control of the order of letters (U+202A-202E, U+2066-2069) is drawn by
+// its code, and a line with no line end says so.
 function drawn(sign: string, line: string): string {
     const text = line.endsWith('\n') ? line.slice(0, -1) : `${line} \\ no line end`;
     let said = sign;

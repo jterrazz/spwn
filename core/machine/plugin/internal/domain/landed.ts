@@ -99,6 +99,11 @@ function landSaid(to: string): readonly string[] {
             `its file ${quoted(to)} lands where the machine runs or trusts what it finds: ${trustedSaid}`,
         ];
     }
+    if (/[*?[]/u.test(to)) {
+        return [
+            `its file ${quoted(to)} lands at a path that holds \`*\`, \`?\` or \`[\`: a shell reads such a path as a pattern of other files`,
+        ];
+    }
     if (edged(to)) {
         return [
             `its file ${quoted(to)} lands at a path one part of which starts or ends with a space: a mark of Spwn's names a path by its words, and such a part is not read back as it was written`,

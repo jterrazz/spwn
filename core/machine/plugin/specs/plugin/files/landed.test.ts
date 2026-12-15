@@ -102,6 +102,11 @@ describe('landed', () => {
             'its file "~/.config/tool /x" lands at a path one part of which starts or ends with a space: a mark of Spwn\'s names a path by its words, and such a part is not read back as it was written',
         ],
         [
+            'a whole file whose path holds a pattern',
+            '    - from: keys\n      to: "~/.config/tool/* x"\n',
+            'its file "~/.config/tool/* x" lands at a path that holds `*`, `?` or `[`: a shell reads such a path as a pattern of other files',
+        ],
+        [
             'two files that land at one place, read as a Mac reads it',
             '    - from: keys\n      to: ~/.config/tool/a\n    - from: keys\n      to: ~/.config/Tool/A\n',
             'two of its files land at "~/.config/Tool/A": a plugin puts one file at one place',
