@@ -44,14 +44,14 @@ function ImageRow({
     return (
         <tr>
             <td className="mono">{image.name}</td>
-            <td>{image.system}</td>
+            <td>{image.system === '' ? <span className="t3">Known once built</span> : image.system}</td>
             <td>
                 <span className="st">
                     <Dot tone={tone} />
                     {word}
                 </span>
             </td>
-            <td className="num">{size === undefined ? '—' : gb(size)}</td>
+            <td className="num">{size === undefined ? <span className="nil t3">—</span> : gb(size)}</td>
             <td>{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
             <td className="n1">
                 {image.state === 'older' ? (

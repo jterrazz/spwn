@@ -57,6 +57,10 @@ describe('crumbs', () => {
             { label: 'Library', to: { page: 'library', query: {} } },
             { label: "Software developer's computer" },
         ]);
+        expect(at('#/library/macos-xcode')).toStrictEqual([
+            { label: 'Library', to: { page: 'library', query: {} } },
+            { label: 'macos-xcode' },
+        ]);
         expect(
             ['#/overview', '#/machines', '#/journal', '#/settings'].map((each) => at(each)),
         ).toStrictEqual([

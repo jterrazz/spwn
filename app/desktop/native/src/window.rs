@@ -105,7 +105,8 @@ const DEV: bool = cfg!(feature = "dev");
 // value: was started with.
 // value: and, when its bundle starts no engine for a reason the owner can mend, that reason in the window's words;
 // value: and the HOME the process runs with, which what the window keeps is kept under; and the name of the app,
-// value: Tauri's product name, which the build of its channel gives it, so the window says the app it is drawn in.
+// value: Tauri's product name, which the build of its channel gives it, so the window says the app it is drawn in;
+// value: and the version of the app, its package's, which Settings says.
 #[derive(serde::Serialize)]
 pub struct Launch {
     dev: bool,
@@ -115,6 +116,7 @@ pub struct Launch {
     #[serde(skip_serializing_if = "Option::is_none")]
     home: Option<String>,
     app: String,
+    version: String,
 }
 
 impl Launch {
@@ -124,6 +126,7 @@ impl Launch {
         unplaced: Option<&'static str>,
         home: Option<String>,
         app: &str,
+        version: &str,
     ) -> Self {
         Launch {
             dev,
@@ -131,6 +134,7 @@ impl Launch {
             unplaced,
             home,
             app: app.to_owned(),
+            version: version.to_owned(),
         }
     }
 }
@@ -155,6 +159,7 @@ pub fn window_asked(app: AppHandle) -> Launch {
         crate::engine_child::unplaced(app.path().resource_dir().ok()),
         std::env::var("HOME").ok(),
         &app.package_info().name,
+        &app.package_info().version.to_string(),
     )
 }
 

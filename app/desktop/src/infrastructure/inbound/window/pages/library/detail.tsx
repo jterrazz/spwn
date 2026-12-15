@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
-import { Dash } from './about.tsx';
+import { Unsaid } from './about.tsx';
 import type { Kind } from './declared.ts';
 import type { Opened } from './opened.ts';
 import { followersOf } from './placed.ts';
@@ -120,7 +120,7 @@ export function Detail({
                     }
                     title={file === undefined ? every.entry.id : fileName(file)}
                 >
-                    {yaml === undefined ? <Dash /> : <Code editing={editing} yaml={yaml} />}
+                    {yaml === undefined ? <Unsaid said="Spwn does not read this file's text yet." /> : <Code editing={editing} yaml={yaml} />}
                 </Section>
             ) : null}
         </>

@@ -99,9 +99,10 @@ function Line({
     );
 }
 
-export const Dash = (): ReactElement => (
+// invariant: a section with nothing read says what is missing in words, never a lone dash.
+export const Unsaid = ({ said }: { readonly said: string }): ReactElement => (
     <div className="row">
-        <span className="t3">—</span>
+        <span className="t3">{said}</span>
     </div>
 );
 
@@ -143,8 +144,8 @@ export function What({
         ) : null,
     ].filter((line) => line !== null);
     return (
-        <Section description={specOf(entry, kind) ?? '—'} title="What the agent gets">
-            {lines.length > 0 ? lines : <Dash />}
+        <Section description={specOf(entry, kind)} title="What the agent gets">
+            {lines.length > 0 ? lines : <Unsaid said="Spwn does not read what this Machinefile installs yet." />}
         </Section>
     );
 }
@@ -161,11 +162,11 @@ export function Plan({ every, kind }: { readonly every: Opened; readonly kind: K
             ? `Fits on ${fit.on.name}`
             : fit.kind === 'needs'
               ? 'No device has room for it now'
-              : '—';
+              : undefined;
     return (
         <Section description={said} title="The plan">
             {lines === undefined ? (
-                <Dash />
+                <Unsaid said="No device answers, so there is no plan to show." />
             ) : (
                 <div className="plan">
                     {lines.map((line) => (
@@ -200,7 +201,7 @@ export function Checks({
     return (
         <Section title="What it checks">
             {declared === undefined ? (
-                <Dash />
+                <Unsaid said="Spwn does not read what this Machinefile checks yet." />
             ) : (
                 areasOf(declared).map(([area, names]) => (
                     <div className="row" key={area}>

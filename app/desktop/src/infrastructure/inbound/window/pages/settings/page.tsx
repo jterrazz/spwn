@@ -11,6 +11,7 @@ import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
 import { FOUND, LABELS, LOCAL_NETWORK, PRESSES, useNetwork } from './network.ts';
 import type { Asking } from './network.ts';
+import { useNoSensor } from './sensor.ts';
 import { SWITCHES, useSwitches } from './switches.ts';
 
 import sheet from './settings.css?inline';
@@ -37,6 +38,14 @@ function seenOf(permission: Permission): Seen {
         }
     }
 }
+
+// value: Touch ID on a Mac macOS says has no sensor: nothing to ask, said as such rather than as a missing grant.
+const TOUCH_ID = 'Touch ID';
+const NO_SENSOR: Seen = {
+    does: 'This Mac has no Touch ID sensor, so there is nothing to allow.',
+    tone: 'off',
+    word: 'No sensor',
+};
 
 function Switch({
     at,
@@ -115,6 +124,7 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
     const { begin, fleet, shell } = usePage();
     const permissions = useRead(fleet.permissions);
     const network = useNetwork(shell?.network, begin);
+    const noSensor = useNoSensor(shell, begin);
     if (permissions.kind === 'waiting') {
         return null;
     }
@@ -128,7 +138,11 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
                         ? network
                         : undefined;
                 const seen =
-                    asking === undefined ? seenOf(permission) : askedAs(permission, asking);
+                    noSensor && permission.name === TOUCH_ID && permission.state !== 'granted'
+                        ? NO_SENSOR
+                        : asking === undefined
+                          ? seenOf(permission)
+                          : askedAs(permission, asking);
                 return (
                     <div className="setrow" key={permission.name}>
                         <div className="tx">
@@ -147,10 +161,10 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
     );
 }
 
-// invariant: the version is the engine's own, with its own word; whether it is up to date is no read of the engine, so
-// invariant: the row never claims it.
+// invariant: the version is the app's own, as its process says it, then the engine's with its own word; whether either
+// invariant: is up to date is no read, so the row never claims it.
 function Version({ app }: { readonly app: string }): ReactElement {
-    const { fleet } = usePage();
+    const { fleet, shell } = usePage();
     const engine = useRead(fleet.engine);
     const line = engine.kind === 'read' ? engine.value : undefined;
     const version = line?.state === 'running' ? line.version : undefined;
@@ -162,7 +176,7 @@ function Version({ app }: { readonly app: string }): ReactElement {
         <Section title="Version">
             <div className="setrow">
                 <div className="tx">
-                    <b>{app}</b>
+                    <b>{shell?.version === undefined ? app : `${app} ${shell.version}`}</b>
                     {word === undefined ? null : <span>{word}</span>}
                 </div>
                 {version === undefined ? null : <span className="mono t2">{version}</span>}

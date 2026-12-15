@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import { asking, flat, windowAt } from './drawn.tsx';
 
-describe('command post', () => {
+describe('command', () => {
     test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {

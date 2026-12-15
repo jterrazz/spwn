@@ -40,7 +40,9 @@ function RoomCard({
                 <b title={room.vitals}>{room.name}</b>
                 {room.stale ? <Dot tone="off" /> : null}
                 <span className="sp" />
-                <span className={room.stale ? 'mono t3' : 'mono'}>{room.free}</span>
+                <span className={`${room.free === '—' ? 'nil' : 'mono'}${room.stale ? ' t3' : ''}`}>
+                    {room.free}
+                </span>
             </div>
             <ShareBar kept={room.kept} parts={room.segments} size="xl" />
         </div>

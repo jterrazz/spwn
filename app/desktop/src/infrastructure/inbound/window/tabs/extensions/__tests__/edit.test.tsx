@@ -1,4 +1,4 @@
-import { button, component, dialog } from '@jterrazz/test';
+import { button, component, content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
@@ -21,7 +21,7 @@ function engineNamed(): Fleet {
     };
 }
 
-describe('an extension the window draws under its own name', () => {
+describe('edit', () => {
     test('the Network tab sends settings.unset by the engine name ports', async () => {
         // Given - Network on web-server, changed there, its extension named ports by the engine
         const got = heard();
@@ -49,7 +49,7 @@ describe('an extension the window draws under its own name', () => {
             drawn(<Tab machine="mac-mini" />, engineNamed(), got),
             async (visitor) => {
                 await visitor.click(button('Change for this machine…'));
-                await visitor.see(dialog('Usage for mac-mini only'));
+                await visitor.see(content('spwn settings set activity', { exact: false }));
             },
         );
 

@@ -56,10 +56,9 @@ export function crumbs(route: Route, view: ShellView): readonly Crumb[] {
             return ofMachine(view, route.machine, route.tab);
         }
         case 'machinefile': {
-            const name = view.machinefiles[route.id];
-            return name === undefined
-                ? [{ label: 'Library' }]
-                : [{ label: 'Library', to: { page: 'library', query: {} } }, { label: name }];
+            // invariant: a Machinefile's page always names it in its last crumb, by its id while the Library is not read.
+            const name = view.machinefiles[route.id] ?? route.id;
+            return [{ label: 'Library', to: { page: 'library', query: {} } }, { label: name }];
         }
         default: {
             const label = PAGES[route.page];

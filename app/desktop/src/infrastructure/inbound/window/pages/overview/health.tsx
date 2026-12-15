@@ -175,7 +175,7 @@ const LEGEND = (
 );
 
 // invariant: Health says the fleet's checks by the counting rule the Checks tile shares; while no source serves them
-// it draws a dash, never the fixture's figures.
+// it says so in words, never the fixture's figures.
 export function Health(): ReactElement {
     const { clock, fleet, open } = usePage();
     const health = served(useRead(fleet.health));
@@ -186,7 +186,7 @@ export function Health(): ReactElement {
                 <PageHead title="Health" />
                 <Section title="By check">
                     <div className="row">
-                        <span className="t3">—</span>
+                        <span className="t3">The checks are not read yet, so there is nothing to count.</span>
                     </div>
                 </Section>
             </>

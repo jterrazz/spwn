@@ -67,7 +67,7 @@ export function History({
         <Section action={action} title="Its history">
             {groups === undefined ? (
                 <div className="hl">
-                    <span className="t3">—</span>
+                    <span className="t3">The history of this place is not read yet.</span>
                 </div>
             ) : groups.length === 0 ? (
                 <div className="empty">Nothing yet.</div>

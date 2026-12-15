@@ -6,7 +6,7 @@ import { CPU_HIGH, pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
-const DASH = <span className="none">—</span>;
+const DASH = <span className="none nil">—</span>;
 
 const width = (share: number): string => `${String(Math.min(1, share) * 100)}%`;
 

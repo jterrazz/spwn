@@ -34,18 +34,20 @@ const focusedTab = (): null | string =>
 
 describe('page', () => {
     test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
-        // Given - development-linux, no other lot's tab registered
+        // Given - development-linux, no other lot's tab registered: a served extension with a page has the generic tab
         at('#/machine/development-linux/overview');
         const result = await component.render(machine(), async (visitor) => {
             await visitor.see(heading('development-linux'));
             await visitor.see(content('Signed out of GitHub'));
         });
 
-        // Then - its facts, its verbs, its one tab, its widgets in the demo's order, its last lines
+        // Then - its facts, Overview and a tab per served extension with a page, its widgets, its last lines
         expect(result.content.text).toMatch(
             /Software developer's computer[\s\S]*on Mac mini[\s\S]*used by you and 3 agents/u,
         );
-        expect(result.html.text.match(/role="tab"/gu)).toHaveLength(1);
+        expect(
+            [...result.html.text.matchAll(/data-tab="([^"]+)"/gu)].map((one) => one[1]).toSorted(),
+        ).toStrictEqual(['backups', 'network', 'overview', 'servers', 'storage', 'usage']);
         expect(
             result.html.text.match(/aria-label="(?:CPU|Memory|Disk|Accounts|Last backup)"/gu),
         ).toStrictEqual([

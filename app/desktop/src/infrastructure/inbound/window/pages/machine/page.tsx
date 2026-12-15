@@ -199,7 +199,6 @@ function Placed({
         return <Gone />;
     }
     const operation = runningOn(operations, machine);
-    const state = stateOf(seat, operation);
     const items = tabItemsOf(tabs, seat, extensions, failingOf(health, machine));
     const item = items.find((one) => one.id === tab);
     const listed = item !== undefined && item.id !== 'overview';
@@ -213,7 +212,7 @@ function Placed({
                     library={library}
                     operation={operation}
                     seat={seat}
-                    state={state}
+                    state={stateOf(seat, operation)}
                 />
                 <Bar
                     items={items}

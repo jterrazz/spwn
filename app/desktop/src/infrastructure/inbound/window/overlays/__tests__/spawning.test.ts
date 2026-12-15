@@ -118,8 +118,6 @@ describe('spawning', () => {
 
     test('a spawn with nothing to spawn from says why in words', () => {
         // Given - a view with no Library read, then one whose devices do not answer
-        const { view } = aroundIn(fleetOf());
-
         // Then - each says its reason
         expect(nothingOf({ ...view, library: [] })).toContain('The Library is not read yet');
         expect(nothingOf({ ...view, devices: [] })).toBe(
