@@ -104,6 +104,11 @@ function validations(): readonly Outcome[] {
                 '{"file":"absent.yaml","refused":[{"place":"","says":"the project holds no file of that name: absent.yaml","write":"write the file, or name another"}]}]}',
         ),
         done(
+            'done, an unknown key near a key it owns',
+            'validate --on fen near.yaml',
+            '{"valid":false,"files":[{"file":"near.yaml","refused":[{"place":"greting","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `greeting`","write":"a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner"}]}]}',
+        ),
+        done(
             'done, every file valid',
             'validate --on fen Machinefile admin.yaml',
             '{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}',
