@@ -119,3 +119,48 @@ describe('policy', () => {
         },
     );
 });
+
+describe('native title bar', () => {
+    test('the main window allows dragging and double-click zoom', () => {
+        const capability: unknown = JSON.parse(
+            readFileSync(
+                new URL('../../../native/capabilities/default.json', import.meta.url),
+                'utf8',
+            ),
+        );
+        expect(capability).toMatchObject({
+            permissions: expect.arrayContaining([
+                'core:window:allow-start-dragging',
+                'core:window:allow-internal-toggle-maximize',
+            ]),
+            windows: ['main'],
+        });
+    });
+
+    test.each(['cr', 'wk'] as const)(
+        'the toolbar and sidebar strip offer native drag targets around the controls in %s',
+        async (engine) => {
+            if (STATE === undefined) {
+                throw new Error('the shell has no overview state');
+            }
+            const { page } = await opened(await browserOf(engine), 1440);
+            await builtAt(page, await originOf(website), STATE);
+            const strips = page.locator('.top, .nav .lights');
+            const controls = page.locator('.top button, .nav button');
+            const regions = await strips.evaluateAll((elements) =>
+                elements.map((element) => element.getAttribute('data-tauri-drag-region')),
+            );
+            const draggable = await controls.evaluateAll(
+                (buttons) =>
+                    buttons.filter(
+                        (button) =>
+                            button.hasAttribute('data-tauri-drag-region') ||
+                            button.querySelector('[data-tauri-drag-region]') !== null,
+                    ).length,
+            );
+            await page.context().close();
+            expect(regions).toStrictEqual(['deep', 'deep']);
+            expect(draggable).toBe(0);
+        },
+    );
+});

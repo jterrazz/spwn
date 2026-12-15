@@ -119,7 +119,7 @@ export function Top({
     readonly view: ShellView;
 }): ReactElement {
     return (
-        <header className="top">
+        <header className="top" data-tauri-drag-region="deep">
             <Moves address={address} drawer={drawer} />
             <Crumbs open={open} route={address.route} view={view} />
             <span className="sp" />
