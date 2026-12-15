@@ -36,6 +36,8 @@ type World = Parameters<typeof composeEngine>[0];
 // value: what the shipped composition is given by the process it runs in: the real kernel, the home of the account,
 // the folder it was started from, the file of the program it runs, and whether it runs on a Mac.
 export type Shipping = {
+    // value: the program that asks the owner the rights of an administrator, as `askpassOf` names it; none names none.
+    readonly askpass?: string;
     readonly cwd: string;
     readonly executable: string;
     readonly home: string;
@@ -281,6 +283,7 @@ function groundsOf(
     });
     made.kept(composed.keep, composed.operations);
     return grounded(local, {
+        ...(given.askpass === undefined ? {} : { askpass: given.askpass }),
         beside: composed.beside,
         data: place.data,
         guests: run.guests,

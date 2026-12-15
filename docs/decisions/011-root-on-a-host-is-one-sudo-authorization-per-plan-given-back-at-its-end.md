@@ -22,7 +22,7 @@ On a host, the one port `RootPort` of `core/engine/system` asks `sudo -A -v` onc
 - The question names every admin step of the plan and its exact command, word by word. The child builds it from the steps it will run, and runs those alone, word for word.
 - Each admin step runs behind `sudo -n --`, which never asks and reads the program as a program whatever it says. A program that opens with `-` is no name by ADR-003's rule, and refuses the plan.
 - The child runs `sudo -k` on every way out: its end, a refusal, a failure, and a signal.
-- The engine runs `sudo -k` once when it starts, for a ticket a killed child may have left, and only once a plan with an admin step can run on This Mac (`core.RootOnThisMac`): while no face draws the question, no child ever took a ticket, and the engine runs no `sudo` at all.
+- The engine runs `sudo -k` once when it starts, for a ticket a killed child may have left, and only once a plan with an admin step can run on This Mac (`core.RootOnThisMac`): where no face names the program that asks, no child ever took a ticket, and the engine runs no `sudo` at all.
 - One plan holds root at a time; another waits for it to end.
 - A refusal gives back whatever was given, and the plan refuses before its first step.
 
@@ -38,5 +38,5 @@ The rule W-01 holds the port to being the only way: sudo is spelled to run it on
 
 - The ticket lives as long as the child, and no longer than sudo's timeout. An admin step past the ticket's life fails behind `sudo -n` rather than asking a second time.
 - Touch ID is not offered unless the owner enabled it for sudo himself. If he wants it everywhere, `osascript` is the way, and a plan then runs its admin steps as one batch. That is a question for the owner, not taken here.
-- No face draws the question yet and no askpass is named, so every admin step on a host is refused. No brick keeps the record that Spwn made a guest, so every admin step in a guest is refused too. No brick plans a plugin's app by its methods yet, so no admin step reaches the port at run time.
+- The askpass is named by the desktop app alone, its own engine, which draws the question by a dialog of macOS ([ADR-033](033-on-this-mac-the-apps-own-engine-asks-the-owner-for-root-by-a-dialog-of-macos.md)); an engine run from no app names none, so every admin step on such a host is refused. No brick keeps the record that Spwn made a guest, so every admin step in a guest is refused too. No brick plans a plugin's app by its methods yet, so no admin step reaches the port at run time.
 - HYPOTHESIS (2026-11-30): on macOS, sudo without a terminal keys its ticket to the parent process, so a ticket the child takes serves neither the engine nor any other process, and `sudo -k` run by the engine at its start invalidates a ticket keyed to a child that was killed. The one read that settles both is the pending acceptance case "One plan with two admin steps asks the owner once" (`specs/acceptance/README.md`), run by hand on a real host in a throwaway macOS guest. Nothing runs sudo on the owner's Mac before it.
