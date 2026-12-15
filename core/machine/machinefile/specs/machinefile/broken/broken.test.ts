@@ -1,0 +1,89 @@
+import { settled } from '@spwn/test/double';
+
+import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Extension } from '../../../../../extension/extension.ts';
+import { moving } from '../../../../../extension/filed.ts';
+import { defineKey } from '../../../../../extension/key.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
+import { compose } from '../../../composition.ts';
+import { leftOf } from '../__setup__/listed.ts';
+import { fails, machineOf, projectOf } from '../__setup__/proofs.ts';
+
+// value: a time with no offset is this computer's own, as the hour of a nightly update is.
+function at(local: string): Date {
+    return new Date(local);
+}
+
+// value: the beat of the job `nightly` at a time: what ran on the machine, and what the job threw, if anything.
+async function beat(
+    part: Extension,
+    machine: Machine,
+    when: Date,
+): Promise<readonly [readonly string[], string]> {
+    const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
+    const before = machine.ran.length;
+    try {
+        await nightly?.run(background(), machine, when);
+        return [machine.ran.slice(before), ''];
+    } catch (error) {
+        return [machine.ran.slice(before), fails(error)];
+    }
+}
+
+describe('broken', () => {
+    afterEach(settled);
+
+    // invariant: an update the night cannot read leaves its failure for the morning, and the plan of the file still
+    // runs: one key's update that fails never keeps the machine from its file.
+    test("a night whose update fails still runs the file's plan, and says the failure the next morning", async () => {
+        // Given - a machine that follows a file whose key plans one step, and whose update cannot be read, with an hour
+        const broken = moving(
+            defineKey({
+                name: 'broken',
+                wanted: wire.text(),
+                items: (wanted: string) => [wanted],
+                prepare: async (_context, machine, wanted) =>
+                    await Promise.resolve({
+                        carry: async (context) => {
+                            const ran = await machine.run(context, 'say', wanted ?? '');
+                            return [
+                                [{ does: `say ${wanted ?? ''}`, output: ran.output }],
+                                undefined,
+                            ];
+                        },
+                        removes: [],
+                        steps: [writes(`say ${wanted ?? ''}`, ['say', wanted ?? ''])],
+                    }),
+            }),
+            async () => await Promise.reject(new Error('the archive could not be read')),
+        );
+        const project = await projectOf({ Machinefile: 'broken: hello\n' });
+        const part = compose(project.files, [broken], undefined);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--nightly',
+            '03:00',
+        );
+
+        // When - the night comes, then the machine is listed in the morning
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [ran, thrown] = await beat(part, dev, at('2026-12-02T03:00'));
+        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - the plan ran, nothing was thrown, and the failure is said the next morning
+        expect([ran, thrown]).toStrictEqual([['say hello'], '']);
+        expect(leftOf(morning)).toStrictEqual([
+            {
+                key: '',
+                says: "the night's update failed, and the night still ran the plan of the file: machinefile.key-refused: broken: the archive could not be read; run `spwn machinefile update` by day to see it again",
+            },
+        ]);
+    });
+});

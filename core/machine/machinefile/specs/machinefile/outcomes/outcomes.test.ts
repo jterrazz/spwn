@@ -39,6 +39,13 @@ const rootRefused = 'machinefile.root-refused: dev: system.root-refused: the own
 const rootKept = 'machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo';
 const unsupervised = 'machinefile.root-unsupervised: moss: system.root-unsupervised: apt-get';
 
+// value: the outcomes only two acts at once reach, which one command at a time cannot ask: `acting.test.ts` proves
+// them.
+const concurrent = [
+    'machinefile.apply machinefile.applying',
+    'machinefile.update machinefile.applying',
+];
+
 function withYes(outcome: Outcome): Outcome {
     const [call, proved, args, exit, answered, refused] = outcome;
     return [call, proved, [...args, '--yes'], exit, answered, refused];
@@ -219,7 +226,10 @@ describe('outcomes', () => {
 
         // Then - each answered exactly, every declared outcome is proven, and only the steps of the plans shown ran
         const calls = ['machinefile.apply', 'machinefile.update'];
-        expect([wrong, unprovenOf(ground, proven, calls)]).toStrictEqual([[], []]);
+        expect([
+            wrong,
+            unprovenOf(ground, new Set([...proven, ...concurrent]), calls),
+        ]).toStrictEqual([[], []]);
         expect(named(ground.machines, 'dev').ran).toStrictEqual([
             'say hello',
             'say shout',

@@ -1,9 +1,7 @@
 import { remember } from '../../../../extension/bind.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { byBytes } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import { follows } from '../../contract/documents.ts';
 import type {
     Applied,
@@ -12,7 +10,6 @@ import type {
     Following,
     Listing,
     Plan,
-    Refusal,
     Validation,
 } from '../../contract/documents.ts';
 import type {
@@ -24,9 +21,10 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import { badFile, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
+import { noKey } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
+import { Acting } from './acting.ts';
 import { carry } from './carry.ts';
 import { chainOf, declaredOf, pinned } from './chain.ts';
 import type { Files } from './gateway/files.ts';
@@ -34,10 +32,11 @@ import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { moves, nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
-import { night, nightOf } from './nightly.ts';
+import { night, nightOf, updateFailed } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
+import { validated } from './validating.ts';
 
 // value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
 type Asked = { readonly phase: string; readonly remove: boolean };
@@ -46,6 +45,7 @@ export class Machinefiles {
     readonly #files: Files;
     readonly #owners: Owners;
     readonly #root: Root | undefined;
+    readonly #acting = new Acting();
 
     // invariant: a key is found by its name among the keys the program was given, and the brick's own `update-at`, which
     // the night reads, beside them; no other name is written in this brick.
@@ -79,18 +79,20 @@ export class Machinefiles {
     // all and asks for the rights once, before its first step: refused, no step runs. Its admin steps run through the
     // one port of root, and the rights are given back when it ends, however it ends.
     async apply(context: Context, machine: Machine, input: ApplyInput): Promise<Applied> {
-        const file = await followedOnly(context, machine, input.machinefile);
-        const asked = { phase: input.phase, remove: input.remove === 'true' };
-        const [keys, pins] = await this.#plan(context, machine, file, asked);
-        const read = seenOf(machine, { file, keys, pins }, input.seen, 'plan');
-        return await carry(context, {
-            ...read,
-            keep: async (stopped) => {
-                await keep(context, machine, { file, keys, stopped });
-            },
-            machine,
-            root: this.#root,
-            waits: (key) => this.#owners.waits.get(key) ?? [],
+        return await this.#acting.held(context, machine, 'an apply', async () => {
+            const file = await followedOnly(context, machine, input.machinefile);
+            const asked = { phase: input.phase, remove: input.remove === 'true' };
+            const [keys, pins] = await this.#plan(context, machine, file, asked);
+            const read = seenOf(machine, { file, keys, pins }, input.seen, 'plan');
+            return await carry(context, {
+                ...read,
+                keep: async (stopped) => {
+                    await keep(context, machine, { file, keys, stopped });
+                },
+                machine,
+                root: this.#root,
+                waits: (key) => this.#owners.waits.get(key) ?? [],
+            });
         });
     }
 
@@ -101,15 +103,17 @@ export class Machinefiles {
     // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
     // update leaves it as it was.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
-        const file = await followedOnly(context, machine, input.machinefile);
-        const { keys, pins } = await this.#moving(context, machine, file);
-        const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
-        return await carry(context, {
-            ...read,
-            keep: undefined,
-            machine,
-            root: this.#root,
-            waits: (key) => this.#owners.waits.get(key) ?? [],
+        return await this.#acting.held(context, machine, 'an update', async () => {
+            const file = await followedOnly(context, machine, input.machinefile);
+            const { keys, pins } = await this.#moving(context, machine, file);
+            const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
+            return await carry(context, {
+                ...read,
+                keep: undefined,
+                machine,
+                root: this.#root,
+                waits: (key) => this.#owners.waits.get(key) ?? [],
+            });
         });
     }
 
@@ -154,11 +158,23 @@ export class Machinefiles {
                     seen,
                 });
             },
+            hold: async (act) => await this.#acting.taken(context, machine, 'the night', act),
             hour: async (last) =>
                 await hourRead(async () => await this.#read(context, last.file), last.nightly),
             plan: async () => await this.plan(context, machine, { machinefile: '', phase: '' }),
             update: async (file, leave) => {
-                const { keys, pins } = await this.#moving(context, machine, file);
+                const moving = await this.#moving(context, machine, file).catch(
+                    (error: unknown) => {
+                        if (context.signal.aborted) {
+                            throw error;
+                        }
+                        leave([updateFailed(error)]);
+                    },
+                );
+                if (moving === undefined) {
+                    return;
+                }
+                const { keys, pins } = moving;
                 leave(noticesOf(keys).notices ?? []);
                 const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                 if (seen !== '') {
@@ -174,25 +190,9 @@ export class Machinefiles {
     async validate(context: Context, _machine: Machine, input: ValidateInput): Promise<Validation> {
         const files = [];
         for (const file of input.machinefile.split(/\s+/u).filter((one) => one !== '')) {
-            const refused: Refusal[] = [];
-            let declared: Declared = new Map();
-            try {
-                declared = await this.#read(context, file);
-            } catch (error) {
-                const failure = held(error);
-                const says = errorOf(failure ?? error).message;
-                refused.push({ place: '', says, write: failure?.mode.repair ?? badFile.repair });
-            }
-            for (const key of [...declared.keys()].toSorted(byBytes)) {
-                const owner = this.#owners.owner(key);
-                const said = owner?.accepts?.(declared.get(key) ?? '');
-                if (owner === undefined) {
-                    refused.push({ place: key, says: unknownKey.when, write: unknownKey.repair });
-                } else if (said !== undefined) {
-                    refused.push({ place: key, says: said.message, write: keyRefused.repair });
-                }
-            }
-            files.push({ file, refused });
+            files.push(
+                await validated(file, async (one) => await this.#read(context, one), this.#owners),
+            );
         }
         return { valid: files.every((one) => one.refused.length === 0), files };
     }

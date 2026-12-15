@@ -7,10 +7,12 @@ import { nightRefused } from '../../contract/modes.ts';
 import { lastFollowed } from './history.ts';
 import { due, rfc3339 } from './night.ts';
 
-// value: what a night is handed by the brick: the hour of the machine's night, read in one place from the file it
+// value: what a night is handed by the brick: the hold of its machine, which answers false while an apply or an
+// update of the day acts on it; the hour of the machine's night, read in one place from the file it
 // follows; the update of that file, user scope alone, which leaves what it leaves for a person before it moves
 // anything; its plan; and the apply of the plan of a digest.
 export type Nights = {
+    readonly hold: (act: () => Promise<void>) => Promise<boolean>;
     readonly hour: (last: { readonly file: string; readonly nightly?: string }) => Promise<string>;
     readonly update: (file: string, leave: (notices: readonly Notice[]) => void) => Promise<void>;
     readonly plan: () => Promise<Plan>;
@@ -25,15 +27,27 @@ function adminLeft(step: Plan['steps'][number]): Notice {
     };
 }
 
+// value: the sentence the night leaves for an update whose read failed, under the key of no owner: why, and that the
+// night still ran the plan of the file.
+export function updateFailed(error: unknown): Notice {
+    const why = error instanceof Error ? error.message : String(error);
+    return {
+        key: '',
+        says: `the night's update failed, and the night still ran the plan of the file: ${why}; run \`spwn machinefile update\` by day to see it again`,
+    };
+}
+
 // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
 // wakes for it. A machine that follows a file with an hour takes each night once (`due`): the night is written begun
 // before anything runs, and ended once it ran to its end, a failure or a refusal included; a night cut before its end
 // (its context aborted, the beat told it) stays begun, and is taken again once, at the next beat of the same night,
 // never twice. It first updates what Spwn installed, user scope alone (ADR-027), then runs the plan of the followed
 // file, as a plan answers it then, with no word whatever its beat was given (the job withholds it), and takes nothing
-// back; a plan or an update with an admin step runs nothing at night, since nobody is there to give the rights. What
-// the night leaves for a person, the notices of the update and each admin step of a plan it refused, is written on the
-// night as it ends, for the morning's listing to say.
+// back; a night due while an apply or an update of the day holds the machine is not taken, and waits for a later beat,
+// since one apply runs at a time per machine. A plan or an update with an admin step runs nothing at night, since nobody is there to give the rights. What
+// the night leaves for a person, the notices of the update, the failure of an update it could not read, after which
+// the plan still runs, and each admin step of a plan it refused, is written on the night as it ends, for the morning's
+// listing to say.
 export async function night(
     context: Context,
     machine: Machine,
@@ -54,10 +68,22 @@ export async function night(
         }
         return;
     }
-    await remember(context, machine, nights, { ...written, begun: tries });
+    await nightsOf.hold(async () => {
+        await remember(context, machine, nights, { ...written, begun: tries });
+        await carried(context, machine, { last: last.file, nightsOf, written });
+    });
+}
+
+// value: one night taken, from its update to its end, written as it ends unless it was cut.
+async function carried(
+    context: Context,
+    machine: Machine,
+    given: { readonly last: string; readonly nightsOf: Nights; readonly written: Night },
+): Promise<void> {
+    const { nightsOf, written } = given;
     const left: Notice[] = [];
     try {
-        await nightsOf.update(last.file, (notices) => {
+        await nightsOf.update(given.last, (notices) => {
             left.push(...notices);
         });
         const plan = await nightsOf.plan();
