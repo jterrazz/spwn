@@ -15,7 +15,7 @@ describe('judge', () => {
             await program.told(background(), ['engine', 'judge', '--mark', built]);
         const other = `${mark.slice(0, -1)}${mark.endsWith('0') ? '1' : '0'}`;
 
-        // When - a face hands the mark of this build, another build's, the mark in capitals, a number and no word
+        // When - a face hands the mark of this build, another build's, the mark in capitals, a number and an empty word
         const told = [
             await judged(mark),
             await judged(other),
@@ -24,14 +24,14 @@ describe('judge', () => {
             await judged(''),
         ];
 
-        // Then - this build's alone is read; every other is of two builds, none older, none refused as no mark
+        // Then - this build's alone is read; any other is of two builds, none older; no mark is refused
         expect(/^sha256:[0-9a-f]{64}$/u.test(mark)).toBe(true);
         expect(told).toStrictEqual([
             [0, '{"compatible":true}\n', ''],
             [0, twoBuilds, ''],
             [0, twoBuilds, ''],
             [0, twoBuilds, ''],
-            [0, twoBuilds, ''],
+            [2, '', 'engine.no-mark'],
         ]);
     });
 });

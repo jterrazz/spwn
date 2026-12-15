@@ -8,7 +8,7 @@ const hour = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 // invariant: the hour of a nightly update is a time of day as HH:MM, from 00:00 to 23:59, and nothing else.
 export function hourOf(said: string): void {
     if (!hour.test(said)) {
-        throw badNightly.of(said);
+        throw badNightly.of(`${said} is no time of day as HH:MM`);
     }
 }
 
@@ -27,7 +27,7 @@ export function updateAtOf(raw: string | undefined): string | undefined {
         return undefined;
     }
     if (typeof written !== 'string') {
-        throw badNightly.of(JSON.stringify(written));
+        throw badNightly.of(`${JSON.stringify(written)} is no time of day as HH:MM`);
     }
     if (written !== never) {
         hourOf(written);
@@ -55,7 +55,7 @@ export function updateAt(given: readonly Key[]): readonly Key[] {
 // time of day, are refused. The flag is answered as given, none when neither was.
 export function flagOf(nightly: null | string, off: boolean): string | undefined {
     if (nightly !== null && off) {
-        throw badNightly.of(`--nightly ${nightly} --no-nightly`);
+        throw badNightly.of(`--nightly ${nightly} and --no-nightly were both given`);
     }
     if (nightly !== null) {
         hourOf(nightly);
@@ -82,7 +82,9 @@ export function hourFollowed(said: {
 }): { readonly kept: Hour; readonly answered: Hour } {
     const file = updateAtOf(said.declared);
     if (file !== undefined && said.flag !== undefined) {
-        throw badNightly.of(`${said.flag}, while ${updateAtKey} of the file says ${file}`);
+        throw badNightly.of(
+            `${said.flag} was given, while ${updateAtKey} of the file sets the hour to ${file}`,
+        );
     }
     const kept = hourAt(said.flag === undefined ? said.last : (said.nightly ?? undefined));
     return { answered: hourAt(nightHour({ file, followed: kept.nightly })), kept };

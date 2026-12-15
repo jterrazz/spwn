@@ -38,7 +38,7 @@ async function installed(path: string, running: Process): Promise<readonly Findi
             {
                 check: 'install',
                 says: `no program named ${program} is on PATH, so a terminal cannot run ${app}`,
-                repair: `put the folder of ${app}'s command on PATH, then run doctor again`,
+                repair: `link ${program} into a folder on PATH, as \`ln -s "/Applications/${app}.app/Contents/Resources/bin/spwn" ~/.local/bin/${program}\` with ~/.local/bin on PATH, then run doctor again`,
             },
         ];
     }

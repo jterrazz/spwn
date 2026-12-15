@@ -36,15 +36,24 @@ function sentence(refusal: Refusal): string {
     return said;
 }
 
+// value: a text with each command it names typed by the name this program answers to: a core writes `spwn <noun>`, and
+// the program of another channel is the one a person runs.
+export function renamed(text: string, program: string): string {
+    return program === '' || program === 'spwn'
+        ? text
+        : text.replaceAll(/(?<=^|[\s`"'(])spwn (?=[a-z])/gu, `${program} `);
+}
+
 // value: the output drawn for whoever reads each stream: answers on one, refusals on the other. A document is drawn by
-// the presenter its call has; one with none yet is written as the data it is, and no drawing is invented for it. The
-// words the command line says by itself are the sentences of `messages.yaml`, by their id.
+// the presenter its call has, and an answer that is no document is written as the data it is. Every text names its
+// commands by the program this is (`renamed`). The words the command line says by itself are the sentences of `messages.yaml`, by their id.
 export class Drawn implements Output {
     readonly answers: Reader;
     readonly data: Output;
     readonly err: Writer;
     readonly out: Writer;
     readonly present: Present;
+    readonly program: string;
     readonly refusals: Reader;
     readonly said: Readonly<Record<string, Message>>;
     private seen = 0;
@@ -55,6 +64,7 @@ export class Drawn implements Output {
         readonly err: Writer;
         readonly out: Writer;
         readonly present: Present;
+        readonly program?: string;
         readonly refusals: Reader;
         readonly said: Readonly<Record<string, Message>>;
     }) {
@@ -63,6 +73,7 @@ export class Drawn implements Output {
         this.err = drawn.err;
         this.out = drawn.out;
         this.present = drawn.present;
+        this.program = drawn.program ?? '';
         this.refusals = drawn.refusals;
         this.said = drawn.said;
     }
@@ -70,7 +81,7 @@ export class Drawn implements Output {
     // invariant: a watch draws its whole document again at each change, a blank line between two.
     answer(answer: Answer): void {
         if (answer.call === '') {
-            this.out.write(answer.words);
+            this.out.write(renamed(answer.words, this.program));
             return;
         }
         this.seen += 1;
@@ -82,17 +93,19 @@ export class Drawn implements Output {
             this.data.answer(answer);
             return;
         }
-        this.out.write(write(this.answers, view));
+        this.out.write(renamed(write(this.answers, view), this.program));
     }
 
     // invariant: a refusal is told by its sentence, then what it is about, then why, then its repair, led by the word
     // of the list: a person reads it in the tone of an error and never reads a code, which `--json` alone carries.
     refuse(refusal: Refusal): void {
-        const says = sentence(refusal);
+        const says = renamed(sentence(refusal), this.program);
         const head = this.refusals === person ? `${error}${says}${reset}` : says;
         const leads = this.said.repair?.says ?? 'repair';
         this.err.write(
-            refusal.repair === '' ? `${head}\n` : `${head}\n  ${leads}: ${refusal.repair}\n`,
+            refusal.repair === ''
+                ? `${head}\n`
+                : `${head}\n  ${leads}: ${renamed(refusal.repair, this.program)}\n`,
         );
     }
 }
