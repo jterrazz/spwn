@@ -36,6 +36,7 @@ const scenarios = [
     'git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- <address> <into>',
     'git config --file <path> <key> <value>',
     'git config --global --add <key> <value>',
+    'git config --global --fixed-value --replace-all <key> <value> <pattern>',
     'git config --global --fixed-value --unset-all <key> <value>',
     'git config --global --get <key>',
     'git config --global --includes --list',

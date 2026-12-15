@@ -1,0 +1,17 @@
+description: setting the same identity collapses duplicate paths and keeps the user's other include
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/other
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          includeif.gitdir:/.path=~/.config/git/spwn-identity
+          includeif.gitdir:/.path=~/other
