@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'Jump Desktop, the viewer that shows the screen of another computer.'
+app:
+    bundle: Jump Desktop
+    install:
+        cask: jump-desktop

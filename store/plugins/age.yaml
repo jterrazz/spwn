@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'age, which encrypts a file to a key.'
+provides:
+    - age
+    - age-keygen
+app:
+    install:
+        brew: age
+        apt: age

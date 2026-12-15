@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'git-filter-repo, which rewrites the history of a repository.'
+provides:
+    - git-filter-repo
+app:
+    install:
+        brew: git-filter-repo
+        apt: git-filter-repo

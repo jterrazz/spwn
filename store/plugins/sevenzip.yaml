@@ -1,0 +1,6 @@
+kind: plugin
+summary: '7-Zip, which packs and unpacks archives: its command 7zz.'
+app:
+    install:
+        brew: sevenzip
+        apt: 7zip

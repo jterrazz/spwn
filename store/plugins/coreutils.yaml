@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'The GNU core utilities: on a Mac beside its own, each named with a g in front.'
+app:
+    install:
+        brew: coreutils
+        apt: coreutils

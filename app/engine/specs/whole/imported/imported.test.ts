@@ -31,9 +31,9 @@ const bundle = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'brew', 'bundle', 'dump', '-
 const answered: ReadonlyMap<string, string> = new Map([
     [recorded(['uname', '-s']), 'Darwin\n'],
     [recorded(['brew', 'list', '--formula']), 'pcre2\nripgrep\n'],
-    [recorded(['brew', 'list', '--cask']), 'ghostty\n'],
-    [recorded([...bundle, '--formula']), 'brew "ripgrep"\nbrew "ffmpeg"\n'],
-    [recorded([...bundle, '--cask']), 'cask "ghostty"\n'],
+    [recorded(['brew', 'list', '--cask']), 'vlc\n'],
+    [recorded([...bundle, '--formula']), 'brew "ripgrep"\nbrew "htop"\n'],
+    [recorded([...bundle, '--cask']), 'cask "vlc"\n'],
 ]);
 
 // value: the reads an import may ask of a Mac beside those answered: whether it holds Bun, uv and mise.
@@ -122,8 +122,8 @@ describe('imported', () => {
                 { brought: false, manager: 'brew', packages: ['ripgrep'], plugin: '@spwn/ripgrep' },
             ],
             unsorted: [
-                { manager: 'brew', package: 'ffmpeg' },
-                { manager: 'cask', package: 'ghostty' },
+                { manager: 'brew', package: 'htop' },
+                { manager: 'cask', package: 'vlc' },
             ],
         });
         expect({
@@ -136,7 +136,7 @@ describe('imported', () => {
             dumps: 2,
             draft: "plugins:\n    - '@spwn/ripgrep'\n",
             headed: true,
-            toSort: '- { brew: ffmpeg }\n- { cask: ghostty }\n',
+            toSort: '- { brew: htop }\n- { cask: vlc }\n',
             unpinned: [],
         });
         expect([

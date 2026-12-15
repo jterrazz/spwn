@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Ansible, which sets machines up over ssh from playbooks.'
+provides:
+    - ansible
+    - ansible-playbook
+app:
+    install:
+        brew: ansible
+        apt: ansible

@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'hcloud, the command line of Hetzner Cloud.'
+provides:
+    - hcloud
+app:
+    install:
+        brew: hcloud
+        apt: hcloud-cli

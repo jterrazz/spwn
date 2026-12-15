@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'gotestsum, which runs Go tests and reads their results aloud.'
+provides:
+    - gotestsum
+app:
+    install:
+        brew: gotestsum
+        apt: gotestsum

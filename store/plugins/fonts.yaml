@@ -10,9 +10,8 @@ app:
             - fonts-noto-color-emoji
 checks:
     - name: fonts
-      summary: 'fontconfig lists at least one font, without which Chrome draws no text at all.'
-      values: [present, absent]
-      read:
-          family: linux
-          run: 'fc-list 2>/dev/null | grep -q . && echo present || echo absent'
+      summary: 'Whether fontconfig lists a font, without which Chrome draws no text at all; a Mac has no `fc-list`, so there it cannot be read.'
+      read: [fc-list, --format=present]
+      values:
+          present: present
       fix: 'Apply the Machinefile again: it installs the font packages.'

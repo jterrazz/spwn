@@ -1,8 +1,9 @@
 import { document } from '../../../../../plugin/manifest.ts';
 import { askedOf } from '../../../internal/application/check.ts';
 
-// value: what the tools of a Mac print, by the words they are run with, one print per state the tool can be in, as
-// macOS 26 prints them: the fake Macs a check that names its read is run on.
+// value: what the tools of a machine print, by the words they are run with, one print per state the tool can be in:
+// the fake machines a check that names its read is run on. A Mac's as macOS 26 prints them, gh's as gh 2 does, and
+// Linux's as Ubuntu 24.04 does, `ffmpeg -version` and `fc-list --format=present` read there (2026-12-15).
 const prints: ReadonlyMap<string, readonly string[]> = new Map([
     [
         'csrutil status',
@@ -11,17 +12,30 @@ const prints: ReadonlyMap<string, readonly string[]> = new Map([
             'System Integrity Protection status: disabled.',
         ],
     ],
+    ['fc-list --format=present', ['presentpresentpresent']],
     ['fdesetup status', ['FileVault is On.', 'FileVault is Off.']],
+    [
+        'ffmpeg -version',
+        ['ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers'],
+    ],
+    [
+        'gh auth status',
+        [
+            'github.com\n  ✓ Logged in to github.com account octocat (keyring)',
+            'You are not logged into any GitHub hosts. To log in, run: gh auth login',
+        ],
+    ],
     ['spctl --status', ['assessments enabled', 'assessments disabled']],
+    ['timedatectl show --property=NTPSynchronized --value', ['yes\n', 'no\n']],
 ]);
 
-// value: why one check is not read on the fake Macs, empty when it is: its read is a tool a fake Mac holds, and each
-// state of that tool is read as one of its values, each state another.
-function unread(given: NonNullable<ReturnType<typeof askedOf>>, name: string): string {
+// value: why one check is not read on the fake machines, empty when it is: its read is a tool a fake machine holds,
+// and each state of that tool is read as one of its values, each state another.
+export function unread(given: NonNullable<ReturnType<typeof askedOf>>, name: string): string {
     const [words = []] = given.asks;
     const states = prints.get(words.join(' '));
     if (states === undefined) {
-        return `${name}: no fake Mac holds \`${words.join(' ')}\``;
+        return `${name}: no fake machine holds \`${words.join(' ')}\``;
     }
     const read = states.map((output) => given.value([{ exit: 0, output }], new Date(0)));
     if (read.includes(undefined)) {
@@ -32,8 +46,8 @@ function unread(given: NonNullable<ReturnType<typeof askedOf>>, name: string): s
         : `${name}: two states of \`${words.join(' ')}\` are read as one value`;
 }
 
-// invariant: a plugin's checks, run once on the fake Macs: a document that gives checks is green only when each names
-// a read, a tool a fake Mac holds, and every state of that tool is read as a value of its own by the text the check
+// invariant: a plugin's checks, run once on the fake machines: a document that gives checks is green only when each
+// names a read, a tool a fake machine holds, and every state of that tool is read as a value of its own by the text the check
 // names for it; so a read whose words change, a value whose text changes, and a check with no read are each red. A
 // document with no check is run by the run it is handed.
 export function checkedRun(next: (text: string) => string): (text: string) => string {

@@ -1,8 +1,0 @@
-kind: plugin
-summary: 'psql and the Postgres client tools, to query a warehouse with a read-only role.'
-provides:
-    - psql
-    - pg_dump
-app:
-    install:
-        apt: postgresql-client
