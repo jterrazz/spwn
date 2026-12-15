@@ -6,10 +6,7 @@ export type * from './blocks.ts';
 export type * from './navigation.ts';
 export type * from './values.ts';
 
-/**
- * The number every manifest carries, for both faces of the API, and the one `engine.judge` compares a face's with.
- */
-export const api = 39;
+export { mark } from './mark.generated.ts';
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one

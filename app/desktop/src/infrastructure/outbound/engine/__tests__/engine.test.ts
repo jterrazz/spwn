@@ -1,4 +1,4 @@
-import { api } from '@spwn/core/extension/display';
+import { mark } from '@spwn/core/extension/display';
 import type { PageRead } from '@spwn/core/extension/display';
 import { describe, expect, test } from 'vitest';
 
@@ -105,12 +105,14 @@ describe('nextEngine', () => {
         ]);
     });
 
-    test('the engine is told first the extension API the desktop speaks, and its verdict is drawn as it gave it', () => {
-        // Given - three engines that run: one judges it incompatible, one refuses, one answers no verdict it knows
+    test('the engine is handed first the mark of the build of the desktop, and an engine of another build is not read', () => {
+        // Given - three engines that run: one of another build, one that refuses, one that answers no verdict it knows
+        const twoBuilds =
+            'The engine and this app are of two builds. Nothing is read until they match.';
         const verdicts = [
-            { answer: { compatible: false, says: 'The engine speaks an older API: update Spwn.' } },
-            { failure: { code: 'engine.bad-api', repair: '', type: 'refused', when: 'no number' } },
-            { answer: { api } },
+            { answer: { compatible: false, says: twoBuilds } },
+            { failure: { code: 'call.bad-input', repair: '', type: 'refused', when: 'no input' } },
+            { answer: { mark } },
         ];
         const followed = verdicts.map((verdict) => {
             const on = bench();
@@ -129,13 +131,15 @@ describe('nextEngine', () => {
             return { first, line: heard.at(-1) };
         });
 
-        // Then - each asked the verdict first, under the API it speaks, and says the engine's words, nothing judged
+        // Then - each asked the verdict first, under the mark of its build alone, and says the engine's words: none
+        // Then - is running, so nothing of it is read, and the desktop judged nothing
+        expect(/^sha256:[0-9a-f]{64}$/u.test(mark)).toBe(true);
         expect(followed.map(({ first }) => [first?.call, first?.input])).toStrictEqual(
-            verdicts.map(() => ['engine.judge', { api: String(api) }]),
+            verdicts.map(() => ['engine.judge', { mark }]),
         );
         expect(followed.map((each) => each.line)).toStrictEqual([
-            { said: 'The engine speaks an older API: update Spwn.', state: 'incompatible' },
-            { said: 'no number', state: 'unread' },
+            { said: twoBuilds, state: 'incompatible' },
+            { said: 'no input', state: 'unread' },
             { said: 'the engine answered a verdict this desktop cannot read', state: 'unread' },
         ]);
     });
