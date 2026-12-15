@@ -211,7 +211,7 @@ describe('remove', () => {
             ...(phase === '' ? [] : ['--phase', phase]),
         );
 
-        // Then - it holds the keys of that phase alone, and names the phase when it is not apply, as its apply must
+        // Then - it holds the keys of that phase alone
         expect([exit, strict(answered, plan).steps, strict(answered, plan).phase]).toStrictEqual([
             0,
             want,

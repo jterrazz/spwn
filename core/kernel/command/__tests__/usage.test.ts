@@ -231,6 +231,38 @@ const helping: readonly Case[] = [
     ['help of no command is refused', ['help', 'nowhere'], 2, '', 'command.unknown: nowhere'],
 ];
 
+// invariant: the help speaks as a person types: the list leaves the hidden calls out and names each call as it is
+// typed, `help` asks the list or the help of what follows, a noun asked its help lists its verbs, one or many, a
+// heading with nothing under it is left out, and the errors of the shared reach are not listed under each command.
+async function typedHelp(): Promise<void> {
+    const told = await tell(typing(), helping);
+
+    expect(told).toStrictEqual(wanted(helping));
+}
+
+async function singleWord(): Promise<void> {
+    const program = new Program({
+        alone: new Set(['well']),
+        calls: [draw],
+        excepted: { well: 'well.draw' },
+        name: 'demo',
+    });
+
+    const typedAlone: readonly Case[] = [
+        [
+            'the list names it by the noun alone',
+            [],
+            0,
+            'demo <brick> <verb> <inputs> [--json] [--help]\n\n  well: Draw from the well.\n',
+            '',
+        ],
+    ];
+
+    const told = await tell(program, typedAlone);
+
+    expect(told).toStrictEqual(wanted(typedAlone));
+}
+
 describe('usage', () => {
     test('a call confirmed by a name it may leave out asks that name typed again, or the machine name when none is named', async () => {
         // Given - a call that refreshes one thing named, or everything on the machine, asked with each word
@@ -251,40 +283,7 @@ describe('usage', () => {
         );
     });
 
-    // invariant: the help speaks as a person types: the list leaves the hidden calls out and names each call as it is
-    // typed, `help` asks the list or the help of what follows, a noun asked its help lists its verbs, one or many, a
-    // heading with nothing under it is left out, and the errors of the shared reach are not listed under each command.
-    test('testTheHelpNamesEachCommandAsItIsTyped', async () => {
-        // Given - a program of a call of the engine, an excepted call, a call typed whole and a hidden call
-        const told = await tell(typing(), helping);
+    test('testTheHelpNamesEachCommandAsItIsTyped', typedHelp);
 
-        // Then - each is told as a person types it
-        expect(told).toStrictEqual(wanted(helping));
-    });
-
-    test('a call the exceptions name by its own noun is typed by that word alone', async () => {
-        // Given - a program whose exceptions type the call of the well by the noun alone, as `overview` is
-        const program = new Program({
-            alone: new Set(['well']),
-            calls: [draw],
-            excepted: { well: 'well.draw' },
-            name: 'demo',
-        });
-
-        const typedAlone: readonly Case[] = [
-            [
-                'the list names it by the noun alone',
-                [],
-                0,
-                'demo <brick> <verb> <inputs> [--json] [--help]\n\n  well: Draw from the well.\n',
-                '',
-            ],
-        ];
-
-        // When - the list is asked
-        const told = await tell(program, typedAlone);
-
-        // Then - the call is listed by the noun alone
-        expect(told).toStrictEqual(wanted(typedAlone));
-    });
+    test('a call the exceptions name by its own noun is typed by that word alone', singleWord);
 });

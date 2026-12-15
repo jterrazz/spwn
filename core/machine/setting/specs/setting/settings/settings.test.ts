@@ -97,6 +97,35 @@ async function machinesOf(): Promise<readonly [Extension, ReadonlyMap<string, Ma
     ];
 }
 
+// invariant: the example of set and show is typed as their usage reads it, and runs as it is written; the repairs
+// of an unknown setting and of a store that failed name what a person runs, never a folder of the sources.
+async function settingsExample(): Promise<void> {
+    const [, machines] = await machinesOf();
+    const dev = machines.get('dev');
+
+    const helps: string[] = [];
+    for (const verb of ['set', 'show']) {
+        const [, help = ''] = (await dev?.command('settings', verb, '--help')) ?? [];
+        helps.push(help);
+    }
+    const examples = helps.map((help) => help.split('Example\n  ')[1]?.split('\n')[0] ?? '');
+    const ran = [];
+    for (const example of examples) {
+        const [exit] = (await dev?.command(...example.split(' ').slice(1))) ?? [];
+        ran.push(exit);
+    }
+
+    expect(examples).toStrictEqual([
+        'spwn settings set timezone utc --on dev',
+        'spwn settings show timezone --on dev',
+    ]);
+    expect(ran).toStrictEqual([0, 0]);
+    expect([unknownSetting.repair, failedStore.repair]).toStrictEqual([
+        'check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds',
+        "run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again",
+    ]);
+}
+
 describe('settings', () => {
     afterEach(settled);
 
@@ -181,35 +210,5 @@ describe('settings', () => {
         expect(said).toStrictEqual([]);
     });
 
-    // invariant: the example of set and show is typed as their usage reads it, and runs as it is written; the repairs
-    // of an unknown setting and of a store that failed name what a person runs, never a folder of the sources.
-    test('testTheExampleOfSettingsRunsAndItsRepairsNameWhatAPersonRuns', async () => {
-        // Given - the machines of the outcomes
-        const [, machines] = await machinesOf();
-        const dev = machines.get('dev');
-
-        // When - the help of set and show is read, and the words of each example after the program asked
-        const helps: string[] = [];
-        for (const verb of ['set', 'show']) {
-            const [, help = ''] = (await dev?.command('settings', verb, '--help')) ?? [];
-            helps.push(help);
-        }
-        const examples = helps.map((help) => help.split('Example\n  ')[1]?.split('\n')[0] ?? '');
-        const ran = [];
-        for (const example of examples) {
-            const [exit] = (await dev?.command(...example.split(' ').slice(1))) ?? [];
-            ran.push(exit);
-        }
-
-        // Then - each example is the usage's order, and runs; the repairs say commands and doctor
-        expect(examples).toStrictEqual([
-            'spwn settings set timezone utc --on dev',
-            'spwn settings show timezone --on dev',
-        ]);
-        expect(ran).toStrictEqual([0, 0]);
-        expect([unknownSetting.repair, failedStore.repair]).toStrictEqual([
-            'check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds',
-            "run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again",
-        ]);
-    });
+    test('testTheExampleOfSettingsRunsAndItsRepairsNameWhatAPersonRuns', settingsExample);
 });

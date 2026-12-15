@@ -44,7 +44,8 @@ export function plan(document: unknown, program: string): View {
         cell(text(notice, 'key'), 'strong'),
         plain(text(notice, 'says')),
     ]);
-    const empty = notices.length === 0 ? 'nothing to do: the machine is as the file says' : 'no steps to run';
+    const empty =
+        notices.length === 0 ? 'nothing to do: the machine is as the file says' : 'no steps to run';
     const next =
         steps.length === 0
             ? empty
@@ -52,7 +53,9 @@ export function plan(document: unknown, program: string): View {
     const blocks: Block[] = [
         where(document),
         ...(rows.length === 0 ? [] : [{ columns: ['key', 'does'], kind: 'table' as const, rows }]),
-        ...(notices.length === 0 ? [] : [{ columns: ['key', 'notice'], kind: 'table' as const, rows: notices }]),
+        ...(notices.length === 0
+            ? []
+            : [{ columns: ['key', 'notice'], kind: 'table' as const, rows: notices }]),
         { kind: 'lines', lines: [cell(next, 'accent')] },
     ];
     return { blocks };

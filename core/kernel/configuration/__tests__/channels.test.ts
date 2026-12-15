@@ -9,6 +9,14 @@ function refused(word: string): string {
     }
 }
 
+function buildWords(): void {
+    expect([buildOf('cb9e6ef91a 2026-12-15'), buildOf(' '), buildOf(undefined)]).toStrictEqual([
+        'cb9e6ef91a 2026-12-15',
+        '',
+        '',
+    ]);
+}
+
 describe('channels', () => {
     test('a program runs as the channel its build baked in, and a run from the sources as next', () => {
         // Given - the words a build may bake in, and none
@@ -22,16 +30,10 @@ describe('channels', () => {
         ]).toStrictEqual(['release', 'next', 'next', 'next']);
     });
 
-    test('a build says the words baked in without blanks, and a tree with no git says none', () => {
-        // Given - the words a build of a commit bakes in, those of a tree with no git, and none
-
-        // Then - the first is kept, the blanks of the second leave nothing, as no word does
-        expect([buildOf('cb9e6ef91a 2026-12-15'), buildOf(' '), buildOf(undefined)]).toStrictEqual([
-            'cb9e6ef91a 2026-12-15',
-            '',
-            '',
-        ]);
-    });
+    test(
+        'a build says the words baked in without blanks, and a tree with no git says none',
+        buildWords,
+    );
 
     test('a word that names no channel is refused before anything runs', () => {
         // Given - builds that baked a word of no channel
