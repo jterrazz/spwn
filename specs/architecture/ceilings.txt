@@ -1,4 +1,3 @@
-app/cli/presentation/presenter/pending.txt ceiling 123
 app/cli/specs/stories/pending.txt ceiling 455
 compared floor 111
 core/plugin/specs/schema/pending.txt ceiling 105

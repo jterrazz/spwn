@@ -1,15 +1,17 @@
 import type { View } from '../ui/view.ts';
 import { blocks, isPage } from './blocks.ts';
 import { keyed } from './devices.ts';
+import { drawn } from './document.ts';
 import { shown } from './journal.ts';
 import { applied, plan } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
+import { dumped } from './memory.ts';
 import { noticed } from './notices.ts';
 import { imported } from './plugins.ts';
 import { isDocument } from './read.ts';
 
-// value: the presenter of each call of the core whose document is no page, by the name of the call. A call of the core
-// that is in neither this table nor `pending.txt` is refused by the rules; a page is drawn by `blocks.ts`.
+// value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
+// name of the call; a page is drawn by `blocks.ts`, and any other document by `document.ts`.
 const presenters: Readonly<Record<string, (document: unknown) => View>> = {
     'devices.key': keyed,
     'engine.notices': noticed,
@@ -22,7 +24,16 @@ const presenters: Readonly<Record<string, (document: unknown) => View>> = {
     'machines.restart': machine,
     'machines.start': machine,
     'machines.stop': machine,
+    'machines.watch': fleet,
+    'memory.dump': dumped,
     'plugins.import': imported,
+};
+
+// value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
+// machinery of a step, which a person reads by what the step does and its last line; `--json` carries it whole.
+const summarised: Readonly<Record<string, readonly string[]>> = {
+    'machinefile.apply': ['output'],
+    'machinefile.plan': ['run'],
 };
 
 // value: the calls a presenter of this table draws, in no order.
@@ -30,13 +41,20 @@ export function calls(): readonly string[] {
     return Object.keys(presenters);
 }
 
+// value: the keys of a call's document its text says in short, none for a call that says every one.
+export function shortened(call: string): readonly string[] {
+    return summarised[call] ?? [];
+}
+
 // invariant: a document of blocks is drawn by the one generic presenter, whoever answered it, a brick or an extension;
-// any other document is drawn by the presenter of its call, and one with none, or no document at all, is not drawn
-// here.
+// a document of a call of the table by its presenter; any other document as it is, key by key, so the text of a
+// command never prints the JSON of `--json`. No document at all is not drawn here.
 export function present(call: string, document: unknown): undefined | View {
     if (isPage(document)) {
         return blocks(document);
     }
-    const presenter = presenters[call];
-    return presenter === undefined || !isDocument(document) ? undefined : presenter(document);
+    if (!isDocument(document)) {
+        return undefined;
+    }
+    return (presenters[call] ?? drawn)(document);
 }

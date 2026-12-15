@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { Json } from '../../../infrastructure/outbound/data/json.ts';
 import { person, pipe, write } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import { calls, present } from '../../../presentation/presenter/presenters.ts';
+import { calls, present, shortened } from '../../../presentation/presenter/presenters.ts';
 import type { View } from '../../../presentation/ui/view.ts';
 import { Written } from '../__setup__/run.ts';
 
@@ -58,6 +58,10 @@ const documents: Readonly<Record<string, unknown>> = {
     'machines.restart': { name: 'dev', state: 'running' },
     'machines.start': { name: 'dev', state: 'running' },
     'machines.stop': { name: 'dev', state: 'stopped' },
+    'machines.watch': { machines: [{ name: 'dev', state: 'running' }] },
+    'memory.dump': {
+        rows: [{ document: '{"name":"dev"}', key: 'dev', store: 'machine.machines' }],
+    },
     'plugins.import': {
         absent: ['uv'],
         files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
@@ -85,6 +89,15 @@ const blocks = {
         },
     ],
     says: 'ready',
+};
+
+// value: a document no presenter of the table draws, which is drawn as it is, key by key.
+const drawnAsItIs = {
+    findings: [{ check: 'install', repair: 'put the folder on PATH', says: 'no program on PATH' }],
+    open: true,
+    pid: 40_910,
+    since: '2026-12-15T15:38:24Z',
+    socket: '/home/ada/.local/state/spwn-next/engine.sock',
 };
 
 // value: a person's form with its escapes taken out, to read its words: the escape character, then what it led.
@@ -116,13 +129,15 @@ function cells(view: View): readonly string[] {
 }
 
 // value: every scalar of a document as JSON writes it, but the kind of a block or a cell and a yes or no, which say how
-// it is drawn.
-function scalars(of: unknown): readonly string[] {
+// it is drawn, and the keys its call's text says in short.
+function scalars(of: unknown, short: readonly string[] = []): readonly string[] {
     if (Array.isArray(of)) {
-        return of.flatMap(scalars);
+        return of.flatMap((one) => scalars(one, short));
     }
     if (typeof of === 'object' && of !== null) {
-        return Object.entries(of).flatMap(([key, inner]) => (key === 'kind' ? [] : scalars(inner)));
+        return Object.entries(of).flatMap(([key, inner]) =>
+            key === 'kind' || short.includes(key) ? [] : scalars(inner, short),
+        );
     }
     return typeof of === 'string' || typeof of === 'number' ? [String(of)] : [];
 }
@@ -156,7 +171,7 @@ function leftOut(call: string, document: unknown): readonly string[] {
     const forms = { human: unescaped(write(person, view)), plain: write(pipe, view) };
     return Object.entries(forms).flatMap(([form, said]) => {
         const missed = missedInOrder(said, cells(view));
-        const unsaid = scalars(data).filter((scalar) => !said.includes(scalar));
+        const unsaid = scalars(data, shortened(call)).filter((scalar) => !said.includes(scalar));
         return [
             ...(missed === ''
                 ? []
@@ -175,6 +190,7 @@ describe('forms', () => {
         const unproved = calls().filter((call) => !Object.hasOwn(documents, call));
         const every: (readonly [string, unknown])[] = [
             ['example.read', blocks],
+            ['example.status', drawnAsItIs],
             ...calls().map((call) => [call, documents[call]] as const),
         ];
 

@@ -1,0 +1,141 @@
+import { describe, expect, test } from 'vitest';
+
+import { pipe, write } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { present } from '../../../presentation/presenter/presenters.ts';
+
+// value: what a pipe reads of one document of a call, or that nothing drew it.
+function said(call: string, document: unknown): string {
+    const view = present(call, document);
+    return view === undefined ? 'undrawn' : write(pipe, view);
+}
+
+// value: a plan of two steps on This Mac, with the commands its managers run.
+const planned = {
+    digest: 'b33908733b282f04',
+    file: 'proj/Machinefile',
+    machine: 'This Mac',
+    steps: [
+        {
+            does: 'install the formula age (1.4.0) for @spwn/age',
+            key: 'plugins',
+            run: 'env HOMEBREW_NO_AUTO_UPDATE=1 brew install --formula age',
+        },
+        {
+            does: 'restart Dock, so it reads the defaults written',
+            key: 'settings',
+            run: '/bin/sh -c killall "$1" 2>/dev/null || : sh Dock',
+        },
+    ],
+};
+
+describe('said', () => {
+    // invariant: E2E-FIX-B #3: a document no presenter of its own draws is never printed as the JSON of `--json`.
+    test('a document with no presenter of its own is drawn key by key, never as JSON', () => {
+        // Given - the answer of the doctor and the status of the engine
+        const doctor = {
+            findings: [{ check: 'install', repair: 'put the folder on PATH', says: 'no program' }],
+        };
+        const status = { open: true, pid: 40_910, since: '2026-12-15T15:38:24Z', socket: '' };
+
+        // When - each is said to a pipe
+        const told = [said('engine.doctor', doctor), said('engine.status', status)];
+
+        // Then - each is fields and tables, a yes said yes, an empty text left out
+        expect(told).toStrictEqual([
+            'findings\ninstall\tput the folder on PATH\tno program\n',
+            'open\tyes\npid\t40910\nsince\t2026-12-15T15:38:24Z\n',
+        ]);
+    });
+
+    test('an empty list is said empty under its key', () => {
+        // Given - a machine with no plugin
+        const document = { machine: 'This Mac', plugins: [] };
+
+        // When - it is said to a pipe
+        const told = said('plugins.list', document);
+
+        // Then - the list is said empty
+        expect(told).toBe('machine\tThis Mac\nplugins\nnone\n');
+    });
+
+    // invariant: E2E-FIX-B #15: a plan says what each step does, never the command its manager runs, and ends with the
+    // one line that applies it; a plan with nothing to do says so.
+    test('a plan says each step by what it does, then the line that applies it', () => {
+        // Given - a plan of two steps on This Mac
+
+        // When - it is said to a pipe
+        const told = said('machinefile.plan', planned);
+
+        // Then - no command of a manager is said, and the last line applies the plan by its digest
+        expect(told).toBe(
+            'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n' +
+                'plugins\tinstall the formula age (1.4.0) for @spwn/age\n' +
+                'settings\trestart Dock, so it reads the defaults written\n' +
+                'apply it: `spwn machinefile apply proj/Machinefile --seen b33908733b282f04 --yes`\n',
+        );
+    });
+
+    test('a plan on another machine names it, and a plan with no step says nothing is to do', () => {
+        // Given - the plan of a file whose name holds a space on Dev Linux, and a plan with no step
+        const far = { ...planned, file: 'my file.yaml', machine: 'Dev Linux' };
+        const none = { ...planned, steps: [] };
+
+        // When - each is said to a pipe
+        const told = [
+            said('machinefile.plan', far).split('\n').at(-2),
+            said('machinefile.plan', none),
+        ];
+
+        // Then - the line names the machine, each word quoted as a shell reads it back; nothing is to do for the other
+        expect(told).toStrictEqual([
+            "apply it: `spwn machinefile apply 'my file.yaml' --on 'Dev Linux' --seen b33908733b282f04 --yes`",
+            'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\nnothing to do: the machine is as the file says\n',
+        ]);
+    });
+
+    // invariant: E2E-FIX-B #15: an apply says one line per step, the last line its manager wrote, never all of it.
+    test('an apply says the last line each manager wrote', () => {
+        // Given - an apply whose first step's manager wrote three lines, and whose second wrote none
+        const applied = {
+            ...planned,
+            steps: [
+                {
+                    does: 'install the cask font-jetbrains-mono',
+                    key: 'plugins',
+                    output: "==> Installing Cask\n==> Moving Font 'A.ttf'\n🍺  installed!\n",
+                },
+                { does: 'restart Dock', key: 'settings', output: '' },
+            ],
+        };
+
+        // When - it is said to a pipe
+        const told = said('machinefile.apply', applied);
+
+        // Then - each step is one line
+        expect(told).toBe(
+            'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n' +
+                'plugins\tinstall the cask font-jetbrains-mono\t🍺  installed!\n' +
+                'settings\trestart Dock\tdone\n',
+        );
+    });
+
+    // invariant: E2E-FIX-B #23: an empty journal says so, and the memory is the sorted text its call promises.
+    test('an empty journal says so, and the memory is printed as text', () => {
+        // Given - a journal with no line, and a memory of two documents
+        const dump = {
+            rows: [
+                { document: '{"name":"dev"}', key: 'dev', store: 'machine.machines' },
+                { document: '{"on":true}', key: 'ports', store: 'machine.extensions' },
+            ],
+        };
+
+        // When - each is said to a pipe
+        const told = [said('journal.show', { damaged: [], lines: [] }), said('memory.dump', dump)];
+
+        // Then - the journal says it is empty; each document is a line, never escaped again
+        expect(told).toStrictEqual([
+            'the journal holds no line yet\n',
+            'machine.machines\tdev\t{"name":"dev"}\nmachine.extensions\tports\t{"on":true}\n',
+        ]);
+    });
+});

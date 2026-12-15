@@ -1,6 +1,9 @@
 import { cell, plain } from '../ui/view.ts';
-import type { Fields, View } from '../ui/view.ts';
+import type { Block, Fields, View } from '../ui/view.ts';
 import { list, text } from './read.ts';
+
+// value: the machine a command acts on when `--on` names none.
+const here = 'This Mac';
 
 function where(document: unknown): Fields {
     return {
@@ -13,20 +16,62 @@ function where(document: unknown): Fields {
     };
 }
 
-export function plan(document: unknown): View {
-    const rows = list(document, 'steps').map((step) => [
-        cell(text(step, 'key'), 'strong'),
-        plain(text(step, 'does')),
-        cell(text(step, 'run'), 'muted'),
-    ]);
-    return { blocks: [where(document), { columns: ['key', 'does', 'runs'], kind: 'table', rows }] };
+// value: a word as a shell reads it back whole: as it is when it holds nothing a shell splits or reads, quoted otherwise.
+function quoted(word: string): string {
+    return /^[\w@./:+-]+$/u.test(word) ? word : `'${word.replaceAll("'", String.raw`'\''`)}'`;
 }
 
+// value: the words of a command that acts on the machine of a document, `--on` given for any machine but This Mac.
+function on(document: unknown): string {
+    const machine = text(document, 'machine');
+    return machine === '' || machine === here ? '' : ` --on ${quoted(machine)}`;
+}
+
+// invariant: a plan is said as a person reads it: each step by what it does under its key, never the command a
+// manager runs, which `--json` carries; then the one line that applies it, by its digest, or that there is nothing to
+// do when it holds no step.
+export function plan(document: unknown): View {
+    const steps = list(document, 'steps');
+    const rows = steps.map((step) => [
+        cell(text(step, 'key'), 'strong'),
+        plain(text(step, 'does')),
+    ]);
+    const next =
+        steps.length === 0
+            ? 'nothing to do: the machine is as the file says'
+            : `apply it: \`spwn machinefile apply ${quoted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
+    const blocks: Block[] = [
+        where(document),
+        ...(rows.length === 0 ? [] : [{ columns: ['key', 'does'], kind: 'table' as const, rows }]),
+        { kind: 'lines', lines: [cell(next, 'accent')] },
+    ];
+    return { blocks };
+}
+
+// value: what a step's manager said, in one line: its last line that says anything, or that it said nothing.
+function summed(output: string): string {
+    const lines = output
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+    return lines.at(-1) ?? 'done';
+}
+
+// invariant: an apply says one line per step, what it did and the last line its manager wrote; the whole of what each
+// manager wrote is in `--json`. An apply that ran no step says so.
 export function applied(document: unknown): View {
-    const rows = list(document, 'steps').map((step) => [
+    const steps = list(document, 'steps');
+    const rows = steps.map((step) => [
         cell(text(step, 'key'), 'strong', 'fine'),
         plain(text(step, 'does')),
-        cell(text(step, 'output'), 'muted'),
+        cell(summed(text(step, 'output')), 'muted'),
     ]);
-    return { blocks: [where(document), { columns: ['key', 'done', 'said'], kind: 'table', rows }] };
+    const blocks: Block[] =
+        rows.length === 0
+            ? [
+                  where(document),
+                  { kind: 'lines', lines: [cell('nothing to do: no step ran', 'muted')] },
+              ]
+            : [where(document), { columns: ['key', 'done', 'said'], kind: 'table', rows }];
+    return { blocks };
 }
