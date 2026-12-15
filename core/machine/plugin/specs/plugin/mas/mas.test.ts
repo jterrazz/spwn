@@ -54,7 +54,7 @@ function doesOf(answered: string): readonly string[] {
 function installs(dev: World): readonly string[] {
     return dev.ran.flatMap((line) => {
         const read =
-            /^\/bin\/sh -c PATH=\S+; export PATH; exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(
+            /^\/bin\/sh -c (?:PATH=\S+; export PATH; exec mas "\$@" 2>&1 mas|exec "\$0" "\$@" 2>&1 \/opt\/homebrew\/bin\/mas) install (?<id>\d+)$/u.exec(
                 line,
             )?.groups;
         return read?.id === undefined ? [] : [read.id];
@@ -117,12 +117,16 @@ describe('mas', () => {
         // Then - one step of the App Store, as root, and the app is on the Mac at 11.1
         expect([planExit, doesOf(plan)]).toStrictEqual([
             0,
-            ['install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
+            [
+                'install the app 424389933 (11.1) of the App Store for @fleet/fcp, by /opt/homebrew/bin/mas',
+            ],
         ]);
         expect([exit, refused, doesOf(answered)]).toStrictEqual([
             0,
             '',
-            ['install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
+            [
+                'install the app 424389933 (11.1) of the App Store for @fleet/fcp, by /opt/homebrew/bin/mas',
+            ],
         ]);
         expect(installs(dev)).toStrictEqual(['424389933']);
         expect(dev.held.has('mas-app:424389933@11.1')).toBe(true);
@@ -153,9 +157,47 @@ describe('mas', () => {
         expect(plan).toContain('"root":true');
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(authorized).toStrictEqual([
-            ['@fleet/fcp: install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
+            [
+                '@fleet/fcp: install the app 424389933 (11.1) of the App Store for @fleet/fcp, by /opt/homebrew/bin/mas',
+            ],
         ]);
         expect(installs(dev)).toStrictEqual(['424389933']);
+    });
+
+    // invariant: root runs the very mas the plan names: its absolute path, read as the user in the folders root looks
+    // in, is in the plan and its digest, and root runs that path and never looks for mas; a mas not found as an
+    // absolute path refuses the plan before anything runs.
+    test('an install of the App Store names mas by the absolute path root runs, and a mas found as no path refuses', async () => {
+        // Given - Macs signed in whose root finds mas on Apple silicon, on Intel, and as a word that is no path
+        const dev = world('macos', ['mas', 'mas-account']);
+        const intel = world('macos', ['mas', 'mas-account', 'mas-intel']);
+        const unplaced = world('macos', ['mas', 'mas-account', 'mas-unplaced']);
+
+        // When - Final Cut Pro is planned on each, then installed on the first
+        const [, plan] = await planOf(dev, '@fleet/fcp');
+        const [, onIntel] = await planOf(intel, '@fleet/fcp');
+        const [exit] = await installed(dev, '@fleet/fcp');
+        const [unplacedExit, , unplacedRefused] = await planOf(unplaced, '@fleet/fcp');
+
+        // Then - each plan names its mas, and so do their digests; root ran that path; the other refused, and ran nothing
+        expect([doesOf(plan), doesOf(onIntel)]).toStrictEqual([
+            [
+                'install the app 424389933 (11.1) of the App Store for @fleet/fcp, by /opt/homebrew/bin/mas',
+            ],
+            [
+                'install the app 424389933 (11.1) of the App Store for @fleet/fcp, by /usr/local/bin/mas',
+            ],
+        ]);
+        expect(digestOf(plan)).not.toBe(digestOf(onIntel));
+        expect([
+            exit,
+            dev.ran.includes(
+                '/bin/sh -c exec "$0" "$@" 2>&1 /opt/homebrew/bin/mas install 424389933',
+            ),
+            unplacedExit,
+            unplacedRefused.split(':')[0],
+            installs(unplaced),
+        ]).toStrictEqual([0, true, 1, 'plugins.no-program', []]);
     });
 
     // invariant: the night takes no admin step (ADR-027): the key `plugins` plans an app of the App Store as one, and

@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
-import { noUser } from '../../contract/modes.ts';
+import { noProgram, noUser } from '../../contract/modes.ts';
 import type { Globals, Pinned } from '../../contract/provider.ts';
 import { marked } from '../domain/marked.ts';
 import { way } from '../domain/method.ts';
@@ -65,6 +65,30 @@ export async function accountOf(
         throw noUser.of(user);
     }
     return user;
+}
+
+// value: an absolute path a plan may name and a shell hands as one word: `/`, then letters, digits and `._+/-` alone.
+const absolute = /^\/[\w.+/-]+$/u;
+
+// invariant: the program an admin step of a manager runs as root (`found`, mas) is the one root finds, read as the
+// user while the plan is read, in the folders root looks in, so the plan and its digest name that very program by its
+// absolute path, and root runs it and never looks for it. A manager whose admin steps name no program plans nothing
+// here; one whose program is not found as an absolute path refuses the plan.
+export async function programOf(
+    context: Context,
+    machine: Machine,
+    method: Method,
+): Promise<string | undefined> {
+    const provider = providerOf(way(method));
+    if (provider?.found === undefined) {
+        return undefined;
+    }
+    const ran = await machine.run(context, ...provider.found).catch(() => undefined);
+    const path = ran?.exit === 0 ? ran.output.trim() : '';
+    if (!absolute.test(path)) {
+        throw noProgram.of(provider.says);
+    }
+    return path;
 }
 
 // value: a plugin of a plan with an app: its name, its app, the method chosen for the machine, and the digest of what
@@ -156,9 +180,11 @@ export async function actsOf(
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);
     const { body } = against;
     const user = await accountOf(context, machine, one.method);
+    const program = await programOf(context, machine, one.method);
     const steps = installing(one.name, one.app, one.method, {
         body,
         held,
+        program,
         source: one.source,
         user,
     });

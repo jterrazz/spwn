@@ -39,14 +39,15 @@ const told = (...words: readonly string[]): readonly string[] => [
 // Apple silicon then on Intel, then the system's own.
 const rootFolders = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 
-// value: mas told words as root, through the same shell, mas found in Homebrew's folders.
-const toldAsRoot = (...words: readonly string[]): readonly string[] => [
-    '/bin/sh',
-    '-c',
-    `PATH=${rootFolders}; export PATH; exec mas "$@" 2>&1`,
-    'mas',
-    ...words,
-];
+// value: mas told words as root, through the same shell: the program at the absolute path the plan read it at, handed
+// as the shell's own name; with none, as a step checked once mas is installed, found in Homebrew's folders then.
+const toldAsRoot = (program: string | undefined, ...words: readonly string[]): readonly string[] =>
+    program === undefined
+        ? ['/bin/sh', '-c', `PATH=${rootFolders}; export PATH; exec mas "$@" 2>&1`, 'mas', ...words]
+        : ['/bin/sh', '-c', 'exec "$0" "$@" 2>&1', program, ...words];
+
+// value: the words that print, as the user, the absolute path of the mas root finds in those folders.
+const foundAsRoot = ['/bin/sh', '-c', `PATH=${rootFolders}; command -v mas`];
 
 // value: `mas account` saying no account is signed in, not that it cannot say (macOS 12 on, mas-cli issue #417).
 const signedOut = (output: string): boolean =>
@@ -60,7 +61,8 @@ const refusedSignedOut = (output: string): boolean =>
 // alone: asked as the user it starts `/usr/bin/sudo mas install --force <ids>` itself, with the sudo credentials it
 // finds or a password it asks, and leaves those credentials valid once it ends. So Spwn runs it as root itself, named
 // in the plan and given by the plan's one authorization (ADR-027), never as the user: mas, seeing root, starts no sudo,
-// and acts for the user sudo names (`SUDO_UID`). The night, which takes no admin step, leaves it, needing a person.
+// and acts for the user sudo names (`SUDO_UID`). Root runs the very mas the plan names by its absolute path, read as the
+// user in the folders root looks in (`found`); a step checked once mas is installed finds it in those folders then. The night, which takes no admin step, leaves it, needing a person.
 // invariant: an app of the App Store follows the App Store's own updates (the orchestrator's ruling B2 for SETUP-L6,
 // 2026-12-15): Spwn never moves one, so mas says no app behind (`can.behind` false) and has no update step.
 // value: mas, the App Store of a Mac on the command line: an app named by its id, installed into `/Applications` at
@@ -79,17 +81,18 @@ export const mas: Provider = {
     detect: ['mas', 'version'],
     dump: { asks: ['mas', 'list'], holds: listed },
     exact: { asks: (name) => ['mas', 'info', name], holds },
-    install: ({ pkg, plugin, version }) =>
+    found: foundAsRoot,
+    install: ({ pkg, plugin, program, version }) =>
         writes(
-            `install the app ${exactly(pkg, version)} of the App Store for ${plugin}`,
-            toldAsRoot('install', pkg),
+            `install the app ${exactly(pkg, version)} of the App Store for ${plugin}${program === undefined ? '' : `, by ${program}`}`,
+            toldAsRoot(program, 'install', pkg),
             ...written,
         ),
     key: 'mas',
     later: (pkg, plugin, checked) =>
         writes(
             `install the app ${pkg} of the App Store for ${plugin}${checked}`,
-            toldAsRoot('install', pkg),
+            toldAsRoot(undefined, 'install', pkg),
             ...written,
         ),
     one: 'app',
