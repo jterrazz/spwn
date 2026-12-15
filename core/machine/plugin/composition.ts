@@ -3,11 +3,14 @@ import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { byLeaf, keeps } from '../../extension/filed.ts';
 import { defineKey, Key } from '../../extension/key.ts';
+import type { Machine } from '../../extension/machine.ts';
 import { listing, plugIcon } from '../../extension/page.ts';
 import { refusal, strict } from '../../extension/strict.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
 import { declare, kept, open } from '../../kernel/record/record.ts';
 import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
+import type { Standing } from './contract/documents.ts';
 import { installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
@@ -27,6 +30,7 @@ import {
 } from './internal/application/pins.ts';
 import { Plugins } from './internal/application/plugins.ts';
 import type { Handed } from './internal/application/reading.ts';
+import { standings } from './internal/application/standing.ts';
 import { files } from './internal/infrastructure/library/library.ts';
 import type { Kept, Names, Read } from './internal/infrastructure/library/library.ts';
 import {
@@ -135,12 +139,8 @@ function keysOf(handed: Handed): readonly Key[] {
     ];
 }
 
-// invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
-// handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
-// plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
-// files, so is a plugin that takes one.
-export function compose(given: Given): Extension {
-    const handed: Handed = {
+function handedOf(given: Given): Handed {
+    return {
         confine: given.confine,
         escalates: given.escalates,
         library: files(given.plugin, given.plugins, given.file, given.pack),
@@ -149,8 +149,20 @@ export function compose(given: Given): Extension {
         wait: given.wait,
         declared: given.declared,
     };
+}
+
+// value: what is known of the apps of a machine, read through the handle of whoever asks and never changed: what the
+// overview judges into the rows of a machine.
+export type Standings = (context: Context, machine: Machine) => Promise<readonly Standing[]>;
+
+// invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
+// handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
+// plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
+// files, so is a plugin that takes one.
+export function composed(given: Given): { readonly part: Extension; readonly standing: Standings } {
+    const handed = handedOf(given);
     const plugins = new Plugins(handed);
-    return {
+    const part: Extension = {
         name: 'plugins',
         summary:
             'What a plugin brings to a machine: installed in order, each app by its method, and taken back only as far as it added.',
@@ -191,4 +203,13 @@ export function compose(given: Given): Extension {
         pages: [page],
         keys: keysOf(handed),
     };
+    return {
+        part,
+        standing: async (context, machine) => await standings(context, handed, machine),
+    };
+}
+
+// value: the brick alone, as an extension.
+export function compose(given: Given): Extension {
+    return composed(given).part;
 }
