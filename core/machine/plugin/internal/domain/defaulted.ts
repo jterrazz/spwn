@@ -32,17 +32,12 @@ export const reading = [
 // value: the line each key the defaults are read for opens with, in the output of that one read.
 export const record = '\n==spwn-default== ';
 
-// value: the line of a mark where what the key held before starts, as `b`: the third, or the second in a mark written
-// before the restart line had its place.
-const before = `case $(sed -n 2p "$m") in "restarts "*) b=3 ;; *) b=2 ;; esac`;
-
 // invariant: a default is written only over what the plan read (`was`: its kind, and the sha256 of what `defaults read`
 // printed of it), so a value he set since stops the step with nothing written. The first time Spwn writes a key, the
 // mark keeps what the key held before, its kind then its text, or `none`; a key Spwn wrote before keeps the value its
 // mark already says it replaced. After the write the mark says the sha256 of what `defaults read` prints now, which is
 // what the next plan, and the taking back, hold the key to, and on its second line the process the default restarts,
-// `restarts -` for none, so a taking back with no manifest left restarts it too. A mark written before that line had
-// its place (L4b's layout: the header, then what the key held) is read from its second line, since no kind is `restarts`.
+// `restarts -` for none, so a taking back with no manifest left restarts it too.
 const writing = [
     'act=default-write',
     ...prelude,
@@ -53,7 +48,7 @@ const writing = [
     'now=$(kind "$d" "$k") cur=',
     'case $now in none|other) ;; *) cur=$(defaults read "$d" "$k" | sum) ;; esac',
     '[ "$now:$cur" = "$was" ] || fail "the default $d $k is no longer what the plan read"',
-    `if [ -f "$m" ]; then ${before}; prev=$(tail -n +"$b" "$m")`,
+    'if [ -f "$m" ]; then prev=$(tail -n +3 "$m")',
     'elif [ "$now" = none ]; then prev=none',
     `else prev=$(printf '%s\\n' "$now"; defaults read "$d" "$k"); fi`,
     'defaults write "$d" "$k" "-$ty" "$v"',
@@ -73,18 +68,16 @@ const unwriting = [
     '[ -f "$m" ] || exit 0',
     'read -r o _s c w r < "$m" || :',
     '{ [ "$o" = "$p" ] && [ "$w" = default ] && [ "$r" = "$d/$k" ]; } || exit 0',
-    before,
-    'n=$((b + 1))',
     'if command -v defaults >/dev/null 2>&1; then',
     '  now=$(kind "$d" "$k")',
     '  case $now in none|other) ;; *)',
     '    if [ "$(defaults read "$d" "$k" | sum)" = "$c" ]; then',
-    '      case $(sed -n "$b"p "$m") in',
+    '      case $(sed -n 3p "$m") in',
     '        none) defaults delete "$d" "$k" ;;',
-    '        bool) if [ "$(sed -n "$n"p "$m")" = 1 ]; then defaults write "$d" "$k" -bool true; else defaults write "$d" "$k" -bool false; fi ;;',
-    '        int) defaults write "$d" "$k" -int "$(sed -n "$n"p "$m")" ;;',
-    '        float) defaults write "$d" "$k" -float "$(sed -n "$n"p "$m")" ;;',
-    '        string) defaults write "$d" "$k" -string "$(tail -n +"$n" "$m")" ;;',
+    '        bool) if [ "$(sed -n 4p "$m")" = 1 ]; then defaults write "$d" "$k" -bool true; else defaults write "$d" "$k" -bool false; fi ;;',
+    '        int) defaults write "$d" "$k" -int "$(sed -n 4p "$m")" ;;',
+    '        float) defaults write "$d" "$k" -float "$(sed -n 4p "$m")" ;;',
+    '        string) defaults write "$d" "$k" -string "$(tail -n +4 "$m")" ;;',
     '      esac',
     '    fi ;;',
     '  esac',
