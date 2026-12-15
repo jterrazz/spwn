@@ -4,8 +4,8 @@ import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
 import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
-import { tabItemsOf } from '../tabs.ts';
 import type { Seat } from '../machine.ts';
+import { tabItemsOf } from '../tabs.ts';
 import { fleetOf, once, STAND_INS } from './fixture.tsx';
 
 const FLEET = fleetOf();
@@ -172,15 +172,20 @@ describe('machine', () => {
         expect(tabs('studio-infrastructure').slice(-2)).toStrictEqual(['servers', 'backups-']);
         expect(
             tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
-        ).toStrictEqual([
-            'overview',
-            ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id),
-        ]);
+        ).toStrictEqual(['overview', ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id)]);
     });
 
     test('lists no tab the fleet does not serve, and a tab for each served extension with a page', () => {
         // Given - the engine's extensions by the engine's names, Activity and Ports drawn under Usage and Network
-        const served = ['accounts', 'activity', 'awake', 'automations', 'ports', 'servers', 'storage'];
+        const served = [
+            'accounts',
+            'activity',
+            'awake',
+            'automations',
+            'ports',
+            'servers',
+            'storage',
+        ];
         const engine = served.map((id) => ({
             deviceOnly: UNSERVED,
             icon: 'cube',
@@ -193,9 +198,20 @@ describe('machine', () => {
         const tabs = tabItemsOf(STAND_INS, seat('mac-mini'), engine, 0);
 
         // Then - the served ones alone, Automations included, and never an unserved tab
-        expect(tabs.filter((item) => item.extension).map((item) => item.id).toSorted()).toStrictEqual(
-            ['accounts', 'automations', 'awake', 'network', 'servers', 'storage', 'usage'],
-        );
+        expect(
+            tabs
+                .filter((item) => item.extension)
+                .map((item) => item.id)
+                .toSorted(),
+        ).toStrictEqual([
+            'accounts',
+            'automations',
+            'awake',
+            'network',
+            'servers',
+            'storage',
+            'usage',
+        ]);
         expect(tabs.map((item) => item.id)).not.toContain('backups');
         expect(tabs.find((item) => item.id === 'usage')?.label).toBe('Activity');
         expect(tabs.find((item) => item.id === 'network')?.label).toBe('Ports');

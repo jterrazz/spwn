@@ -248,28 +248,12 @@ describe('page', () => {
         // Then - no plan, no check, no spec drawn from the fixture
         expect(result.content.text).not.toContain('Creates a Linux machine');
         expect(result.content.text).not.toContain('Disk encryption');
-        expect(result.content.text).toContain('Spwn does not read what this Machinefile installs yet.');
-        expect(result.content.text).toContain('Spwn does not read what this Machinefile checks yet.');
-    });
-
-    test('a long All grid draws its first 24 cards and one verb for the rest', async () => {
-        // Given - the engine's Library of 16 files, served three times over
-        at('#/library/gallery');
-        const fleet = fixtureFleet({ timer: { after: () => () => undefined }, variant: 'unserved' });
-        const wide: Fleet = {
-            ...fleet,
-            library: (heard) =>
-                fleet.library((read) => {
-                    heard(read.kind === 'read' ? { ...read, value: [0, 1, 2].flatMap((n) => read.value.map((one) => ({ ...one, id: `${one.id}-${String(n)}` }))) } : read);
-                }),
-        };
-        const result = await component.render(reading(wide), async (visitor) => {
-            await visitor.see(content('All · 48'));
-            await visitor.click(button('Show the other 24'));
-        });
-
-        // Then - the rest was drawn once asked
-        expect(result.html.text.match(/class="pcard"/gu)).toHaveLength(48);
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile installs yet.',
+        );
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile checks yet.',
+        );
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {

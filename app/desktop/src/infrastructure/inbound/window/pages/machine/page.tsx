@@ -214,11 +214,7 @@ function Placed({
                     seat={seat}
                     state={stateOf(seat, operation)}
                 />
-                <Bar
-                    items={items}
-                    machine={machine}
-                    open={listed ? tab : 'overview'}
-                />
+                <Bar items={items} machine={machine} open={listed ? tab : 'overview'} />
             </div>
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />

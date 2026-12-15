@@ -186,10 +186,12 @@ describe('page', () => {
         );
 
         // Then - the app is named with its version
-        expect(flat(result.content.text)).toContain('Spwn Next 1.0.0-beta.6 Engine ready 1.0.0-beta.5');
+        expect(flat(result.content.text)).toContain(
+            'Spwn Next 1.0.0-beta.6 Engine ready 1.0.0-beta.5',
+        );
     });
 
-    test('Touch ID on a Mac with no sensor says so, never that a grant is missing', async () => {
+    test('a Mac with no Touch ID sensor says No sensor, never that a grant is missing', async () => {
         // Given - the engine saying Touch ID is missing, on a Mac macOS says has no sensor
         const fleet: Fleet = {
             ...fixture('drawn'),
@@ -211,7 +213,12 @@ describe('page', () => {
             },
         };
         const result = await component.render(
-            hosted(module, '#/settings', { fleet, shell: shellOf(async () => await Promise.resolve({ login: 'granted', state: 'switched' })) }),
+            hosted(module, '#/settings', {
+                fleet,
+                shell: shellOf(
+                    async () => await Promise.resolve({ login: 'granted', state: 'switched' }),
+                ),
+            }),
             async (visitor) => {
                 await visitor.see(content('No sensor'));
             },

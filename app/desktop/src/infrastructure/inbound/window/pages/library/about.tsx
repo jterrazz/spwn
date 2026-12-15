@@ -145,7 +145,11 @@ export function What({
     ].filter((line) => line !== null);
     return (
         <Section description={specOf(entry, kind)} title="What the agent gets">
-            {lines.length > 0 ? lines : <Unsaid said="Spwn does not read what this Machinefile installs yet." />}
+            {lines.length > 0 ? (
+                lines
+            ) : (
+                <Unsaid said="Spwn does not read what this Machinefile installs yet." />
+            )}
         </Section>
     );
 }

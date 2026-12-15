@@ -186,7 +186,9 @@ export function Health(): ReactElement {
                 <PageHead title="Health" />
                 <Section title="By check">
                     <div className="row">
-                        <span className="t3">The checks are not read yet, so there is nothing to count.</span>
+                        <span className="t3">
+                            The checks are not read yet, so there is nothing to count.
+                        </span>
                     </div>
                 </Section>
             </>

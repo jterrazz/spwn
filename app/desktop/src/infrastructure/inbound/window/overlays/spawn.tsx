@@ -9,8 +9,8 @@ import type { View } from '../../../../application/fleet/viewed.ts';
 import { Icon } from '../parts/icons.tsx';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
-import { iconOf, Listed, Plan } from './listing.tsx';
 import { spawnOf } from './held.ts';
+import { iconOf, Listed, Plan } from './listing.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
 import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
@@ -233,10 +233,7 @@ function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | n
         (button ?? root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]'))?.focus();
     }, []);
     useEffect(() => {
-        if (
-            spawn.machinefile !== sheet.spawn.machinefile ||
-            spawn.device !== sheet.spawn.device
-        ) {
+        if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
             change(spawn);
         }
     }, [spawn, sheet.spawn, change]);

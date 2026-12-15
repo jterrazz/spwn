@@ -46,7 +46,9 @@ describe('page', () => {
             /Software developer's computer[\s\S]*on Mac mini[\s\S]*used by you and 3 agents/u,
         );
         expect(
-            [...result.html.text.matchAll(/data-tab="([^"]+)"/gu)].map((one) => one[1]).toSorted(),
+            [...result.html.text.matchAll(/data-tab="(?<id>[^"]+)"/gu)]
+                .map((one) => String(one.groups?.id))
+                .toSorted((a, b) => a.localeCompare(b)),
         ).toStrictEqual(['backups', 'network', 'overview', 'servers', 'storage', 'usage']);
         expect(
             result.html.text.match(/aria-label="(?:CPU|Memory|Disk|Accounts|Last backup)"/gu),

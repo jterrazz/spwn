@@ -81,7 +81,9 @@ describe('found', () => {
         expect(labels(local?.id ?? '')).not.toContain('Unlink this device…');
         const found = foundIn(aroundIn(fleetOf()).view, [], local?.name ?? '');
         expect(found.map((one) => one.label)).not.toContain(`Unlink ${local?.name ?? ''}…`);
-        expect(found.some((one) => one.group === 'Machines' && one.label === local?.name)).toBe(true);
+        expect(found.some((one) => one.group === 'Machines' && one.label === local?.name)).toBe(
+            true,
+        );
     });
 
     test('during an operation Rebuild is closed and Delete becomes Stop and delete', async () => {

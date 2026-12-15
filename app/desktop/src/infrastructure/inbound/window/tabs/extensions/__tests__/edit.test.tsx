@@ -11,7 +11,10 @@ import { drawn, heard } from './drawn.tsx';
 function engineNamed(): Fleet {
     const fleet = fixture();
     const named: Readonly<Record<string, string>> = { network: 'ports', usage: 'activity' };
-    const extensions = once(fleet.extensions).map((one) => ({ ...one, id: named[one.id] ?? one.id }));
+    const extensions = once(fleet.extensions).map((one) => ({
+        ...one,
+        id: named[one.id] ?? one.id,
+    }));
     return {
         ...fleet,
         extensions: (told) => {
@@ -28,9 +31,12 @@ describe('edit', () => {
         const { Tab } = network;
 
         // When - its own value is dropped for All machines'
-        await component.render(drawn(<Tab machine="web-server" />, engineNamed(), got), async (visitor) => {
-            await visitor.click(button("Use All machines' value"));
-        });
+        await component.render(
+            drawn(<Tab machine="web-server" />, engineNamed(), got),
+            async (visitor) => {
+                await visitor.click(button("Use All machines' value"));
+            },
+        );
 
         // Then - the call names the engine's extension, never the tab
         expect(got.asked.map((one) => JSON.stringify(one))).toStrictEqual([

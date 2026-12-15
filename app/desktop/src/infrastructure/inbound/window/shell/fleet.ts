@@ -169,7 +169,9 @@ export function shellOf(heard: Heard, now: number): ShellView {
             pose: poseOf(operations, heard.needs),
             said: engineName(line, 0),
         },
-        extensions: namesOf((valueOf(heard.extensions) ?? []).map((one) => ({ ...one, id: tabOf(one.id) }))),
+        extensions: namesOf(
+            (valueOf(heard.extensions) ?? []).map((one) => ({ ...one, id: tabOf(one.id) })),
+        ),
         machinefiles: namesOf(valueOf(heard.library) ?? []),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
         now: heard.needs.kind === 'read' ? needs.filter((one) => one.band === 'now').length : null,

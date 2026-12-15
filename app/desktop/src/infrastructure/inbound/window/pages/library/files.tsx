@@ -9,7 +9,9 @@ import { filterOf, matching, sectorOf } from './shelved.ts';
 
 // value: who a Machinefile is for: its name, or its sentence where the source names it by its file alone.
 function forOf(entry: LibraryEntry): string {
-    return entry.name === entry.id || entry.name === servedOf(entry.file) ? entry.sentence : entry.name;
+    return entry.name === entry.id || entry.name === servedOf(entry.file)
+        ? entry.sentence
+        : entry.name;
 }
 
 export function Files({
@@ -54,7 +56,11 @@ export function Files({
                                     <td className="t2">{forOf(entry)}</td>
                                     <td className="t3">{sectorOf(entry) ?? '—'}</td>
                                     <td className="num">
-                                        {followed > 0 ? followed : <span className="nil t3">—</span>}
+                                        {followed > 0 ? (
+                                            followed
+                                        ) : (
+                                            <span className="nil t3">—</span>
+                                        )}
                                     </td>
                                 </tr>
                             );

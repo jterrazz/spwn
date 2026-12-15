@@ -30,9 +30,11 @@ describe('crumbs', () => {
         const unread = { ...SHOWN, extensions: {} };
 
         // Then - the last crumb names Automations, never Overview
-        expect(crumbs(parsed('#/machine/mac-mini/automations').route, unread).at(-1)).toStrictEqual({
-            label: 'Automations',
-        });
+        expect(crumbs(parsed('#/machine/mac-mini/automations').route, unread).at(-1)).toStrictEqual(
+            {
+                label: 'Automations',
+            },
+        );
     });
 
     test('names a device alone before its tab, and a sub-page under the Command post', () => {

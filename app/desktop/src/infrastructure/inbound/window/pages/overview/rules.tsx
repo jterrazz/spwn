@@ -81,7 +81,9 @@ export function Rules(): ReactElement {
             <>
                 <PageHead title="Rules" />
                 <div className="row">
-                    <span className="t3">The rules are not read yet, so none can be switched here.</span>
+                    <span className="t3">
+                        The rules are not read yet, so none can be switched here.
+                    </span>
                 </div>
             </>
         );

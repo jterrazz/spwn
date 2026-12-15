@@ -29,7 +29,10 @@ export type Launched = {
 };
 
 /** Where the shell of a launch stands: the name of its app, the HOME it runs with, and this Mac as it was read. */
-export type Placed = Pick<Launched, 'home' | 'version'> & { readonly app: string; readonly mac?: Mac };
+export type Placed = Pick<Launched, 'home' | 'version'> & {
+    readonly app: string;
+    readonly mac?: Mac;
+};
 
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.

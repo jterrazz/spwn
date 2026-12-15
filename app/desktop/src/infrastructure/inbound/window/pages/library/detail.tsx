@@ -120,7 +120,11 @@ export function Detail({
                     }
                     title={file === undefined ? every.entry.id : fileName(file)}
                 >
-                    {yaml === undefined ? <Unsaid said="Spwn does not read this file's text yet." /> : <Code editing={editing} yaml={yaml} />}
+                    {yaml === undefined ? (
+                        <Unsaid said="Spwn does not read this file's text yet." />
+                    ) : (
+                        <Code editing={editing} yaml={yaml} />
+                    )}
                 </Section>
             ) : null}
         </>

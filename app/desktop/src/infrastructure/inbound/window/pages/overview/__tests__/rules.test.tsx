@@ -37,12 +37,12 @@ describe('rules', () => {
         expect(seen).toStrictEqual(['upkeep']);
     });
 
-    test('unserved: draws a dash, never the fixture rules', async () => {
+    test('unserved: says the rules are not read, never the fixture rules', async () => {
         // Given - Rules on a source that serves none
         const result = await component.render(
             windowAt('#/overview/rules', 'unserved'),
             async (visitor) => {
-                await visitor.see(content('—'));
+                await visitor.see(content('The rules are not read yet, so none can be switched here.'));
             },
         );
 

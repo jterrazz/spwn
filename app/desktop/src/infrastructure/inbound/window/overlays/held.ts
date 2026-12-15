@@ -144,7 +144,11 @@ function entryOf(view: Around['view'], asked: string | undefined): LibraryEntry 
     );
 }
 
-function deviceOf(view: Around['view'], entry: LibraryEntry | undefined, asked: string | undefined): string {
+function deviceOf(
+    view: Around['view'],
+    entry: LibraryEntry | undefined,
+    asked: string | undefined,
+): string {
     const fit = entry === undefined ? undefined : fitOf(view, entry);
     const devices = reachable(view);
     return (
