@@ -10,7 +10,6 @@ const library = join(import.meta.dir, 'target/library');
 // a setting the core does not apply yet, a check, an app of the App Store, or an app no package manager carries and
 // whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
 const owed: ReadonlyMap<string, string> = new Map([
-    ['agent-base', 'L5: the pack names the check disk-used'],
     ['clock-synced', 'L5: a check'],
     ['compressor', 'L6: an app of the App Store'],
     ['disk-encrypted', 'L5: a check'],

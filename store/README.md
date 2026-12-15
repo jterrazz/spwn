@@ -8,7 +8,7 @@ It is one source of the Library, the one that ships with the program. An entry i
 | -------- | ------------ | ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
 | image    | `images/`    | what a machine starts from: a system, and what is cooked in it    | nothing                 | `ubuntu-24.04`, `macos`                                                        |
 | plugin   | `plugins/`   | ONE installable thing: an app, settings, skills, or a mix of them | the plugins it requires | `git`, `zed`, `agent-browser`, `git-signing`, `system`, `bun`, `homebrew`, `x` |
-| pack     | `packs/`     | a plugin pack: a set of plugins grouped by what they are for      | plugins                 | `agent-ready`                                                                  |
+| pack     | `packs/`     | a plugin pack: a set of plugins grouped by what they are for      | plugins                 | `agent-base`, `agent-ready`                                                    |
 | template | `templates/` | a whole machine to start from                                     | one image, and packs    | `agent-workspace`                                                              |
 
 Two more kinds belong to the Agent space, and are outlines: `agents/` and `teams/`.
