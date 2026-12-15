@@ -25,9 +25,7 @@ export const rooted: Rule = {
     check: (tree) => [
         ...tree.files
             .list('')
-            .filter(
-                (entry) => entry.name !== drafts && !artefact(entry.name),
-            )
+            .filter((entry) => entry.name !== drafts && !artefact(entry.name))
             .flatMap((entry) => {
                 if (entry.folder) {
                     return walk(tree, entry.name, isGo);

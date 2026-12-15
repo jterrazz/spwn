@@ -82,5 +82,4 @@ describe('compiled.guest', () => {
         expect(failing(told.said)).toStrictEqual([]);
         expect(told.exit).toBe(0);
     }, 240_000);
-
 });

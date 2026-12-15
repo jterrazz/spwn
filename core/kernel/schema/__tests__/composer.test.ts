@@ -139,7 +139,9 @@ describe('composer', () => {
 
     test('the port reads the documents that were read wrong, or refused, before it', () => {
         // Given - the documents a reader that is not go-yaml reads otherwise, judged by the oracle
-        const asked = [...attacks, ...byteAttacks].map((one) => Buffer.from(one).toString('base64'));
+        const asked = [...attacks, ...byteAttacks].map((one) =>
+            Buffer.from(one).toString('base64'),
+        );
         const [count, found] = replayed('attacks');
         const raws = unzipped('attacks')
             .split('\n')

@@ -156,16 +156,15 @@ function textOf(value: unknown, key: string): string {
 
 // value: each document the oracle was given, and what it answered for each, by `Entries` laid over its host.
 function oracleOf(): readonly [readonly Case[], readonly Answer[]] {
-    const cases = lines('given.jsonl').map(
-        (one): Case => ({
-            bytes: Uint8Array.from(Buffer.from(textOf(one, 'base64'), 'base64')),
-            kind: textOf(one, 'kind'),
-            name: textOf(one, 'name'),
-        }),
-    );
-    const answers = lines('answered.jsonl').map(
-        (one): Answer => ({ error: textOf(one, 'error'), written: textOf(one, 'written') }),
-    );
+    const cases = lines('given.jsonl').map((one): Case => ({
+        bytes: Uint8Array.from(Buffer.from(textOf(one, 'base64'), 'base64')),
+        kind: textOf(one, 'kind'),
+        name: textOf(one, 'name'),
+    }));
+    const answers = lines('answered.jsonl').map((one): Answer => ({
+        error: textOf(one, 'error'),
+        written: textOf(one, 'written'),
+    }));
     return [cases, answers];
 }
 
@@ -302,14 +301,18 @@ describe('entries', () => {
     test('the port reads every entry of the stores, and each document of the proof, as go-yaml and Go read them', async () => {
         // Given - the stores' entries and the documents of the proof, each as the oracle's `Entries` read it
         const [cases, answers] = oracleOf();
-        const given = new Set(cases.map((one) => `${one.name} ${Buffer.from(one.bytes).toString('base64')}`));
+        const given = new Set(
+            cases.map((one) => `${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
+        );
 
         // When - the port reads each
         const ported = await Promise.all(cases.map(async (one) => await portOf(one)));
 
         // Then - the oracle read every document of the proof, and each is read alike
         expect(
-            documents.filter((one) => !given.has(`${one.name} ${Buffer.from(one.bytes).toString('base64')}`)),
+            documents.filter(
+                (one) => !given.has(`${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
+            ),
         ).toStrictEqual([]);
         expect(answers).toHaveLength(cases.length);
         const none = { error: 'none', written: '' };
