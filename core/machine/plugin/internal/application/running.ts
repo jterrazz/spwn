@@ -183,7 +183,9 @@ export async function carry(
         if (done.exit !== 0) {
             return answer(
                 signedOutStep(given.machine, act, done.output) ??
-                    stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`),
+                    stepFailed.of(
+                        `${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`,
+                    ),
             );
         }
         steps.push(doneOf(act));

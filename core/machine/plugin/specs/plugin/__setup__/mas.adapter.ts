@@ -42,7 +42,29 @@ const unsupported =
 // value: what an install or an upgrade prints on a Mac signed out: mas 2.x wraps the App Store's refusal as
 // `Download request failed: <its words>` (MASError.purchaseFailed); the App Store's own words here are unmeasured,
 // owed to a throwaway macOS guest.
-const refusedSignedOut = 'Error: Download request failed: Sign in to the App Store to download this app.\n';
+const refusedSignedOut =
+    'Error: Download request failed: Sign in to the App Store to download this app.\n';
+
+// value: an install or an upgrade, which puts the app at the version the App Store holds now, or fails signed out
+// (no `mas-account`) or over the network (`mas-offline`).
+function installed(held: Set<string>, id: string): Ran {
+    if (!held.has('mas-account')) {
+        return { exit: 1, output: refusedSignedOut };
+    }
+    if (held.has('mas-offline')) {
+        return {
+            exit: 1,
+            output: 'Error: Download request failed: The network connection was lost.\n',
+        };
+    }
+    for (const one of held) {
+        if (one.startsWith(`mas-app:${id}@`)) {
+            held.delete(one);
+        }
+    }
+    held.add(`mas-app:${id}@${newest(held, id)}`);
+    return { exit: 0, output: '' };
+}
 
 // value: the words mas is told, bare or through the shell that hands its errors to its output.
 function told(argv: readonly string[]): readonly string[] | undefined {
@@ -89,22 +111,7 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
         }
         case 'install':
         case 'upgrade': {
-            if (!held.has('mas-account')) {
-                return { exit: 1, output: refusedSignedOut };
-            }
-            if (held.has('mas-offline')) {
-                return {
-                    exit: 1,
-                    output: 'Error: Download request failed: The network connection was lost.\n',
-                };
-            }
-            for (const one of held) {
-                if (one.startsWith(`mas-app:${id}@`)) {
-                    held.delete(one);
-                }
-            }
-            held.add(`mas-app:${id}@${newest(held, id)}`);
-            return { exit: 0, output: '' };
+            return installed(held, id);
         }
         default: {
             return undefined;

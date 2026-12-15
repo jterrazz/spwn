@@ -50,7 +50,9 @@ function doesOf(answered: string): readonly string[] {
 // value: the ids mas was told to install, in order, through the shell that hands its errors to its output.
 function installs(dev: World): readonly string[] {
     return dev.ran.flatMap((line) => {
-        const read = /^\/bin\/sh -c exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(line)?.groups;
+        const read = /^\/bin\/sh -c exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(
+            line,
+        )?.groups;
         return read?.id === undefined ? [] : [read.id];
     });
 }
@@ -131,13 +133,14 @@ describe('mas', () => {
         const [exit, , refused] = await installed(dev, '@fleet/after');
 
         // Then - planned whole, then refused at Final Cut Pro as signed out, and Logic Pro never asked of mas
-        expect([planExit, doesOf(plan).length]).toStrictEqual([0, 2]);
-        expect(exit).not.toBe(0);
+        expect([planExit, doesOf(plan).length, exit === 0]).toStrictEqual([0, 2, false]);
         expect(refused).toContain('plugins.signed-out');
         expect(refused).toContain('no account is signed in to the App Store on dev');
         expect(refused).not.toContain('plugins.step-failed');
-        expect(installs(dev)).toStrictEqual(['424389933']);
-        expect([...dev.held].filter((one) => one.startsWith('mas-app:'))).toStrictEqual([]);
+        expect([
+            installs(dev),
+            [...dev.held].filter((one) => one.startsWith('mas-app:')),
+        ]).toStrictEqual([['424389933'], []]);
     });
 
     // invariant: an install mas fails for another reason than the account stays the step's own failure.
