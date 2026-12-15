@@ -364,17 +364,26 @@ describe('check', () => {
         // When - the programs they run are listed
         const listed = [...new Set(programs)].toSorted((a, b) => (a ?? '').localeCompare(b ?? ''));
 
-        // Then - each is a reader of the system, and the shell runs only a test and a listing
+        // Then - each is a reader of the system, and the shell, named from the root and never the one the PATH finds first, runs only a test and a listing
         expect(listed).toStrictEqual([
+            '/bin/sh',
             'launchctl',
             'plutil',
-            'sh',
             'sysadminctl',
             'systemsetup',
             'tmutil',
         ]);
         expect(askedOf(named('ssh-key'))?.asks).toStrictEqual([
-            ['sh', '-c', 'test -f "$HOME/.ssh/id_ed25519" && echo present || echo absent'],
+            [
+                '/bin/sh',
+                '-c',
+                'test -f "$HOME/$1" && echo present || echo absent',
+                'sh',
+                '.ssh/id_ed25519',
+            ],
+        ]);
+        expect(askedOf(named('disk-used'))?.asks).toStrictEqual([
+            ['/bin/sh', '-c', 'df -P "$HOME"'],
         ]);
     });
 });

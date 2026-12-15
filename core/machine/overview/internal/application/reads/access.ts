@@ -66,10 +66,20 @@ export const remoteLogin: Reading = {
     },
 };
 
-// invariant: the key is looked for by its name alone; no byte of it is read.
+// invariant: the key is looked for by its name alone; no byte of it is read. Its path is handed to the shell named from
+// the root as an argument, as a path is probed (`pathProbe`, plan amendment 204): a read runs before any consent, so
+// it never takes a `sh` the PATH finds first.
 export const sshKey: Reading = {
     accepts: oneOf('present', 'absent'),
-    asks: [['sh', '-c', 'test -f "$HOME/.ssh/id_ed25519" && echo present || echo absent']],
+    asks: [
+        [
+            '/bin/sh',
+            '-c',
+            'test -f "$HOME/$1" && echo present || echo absent',
+            'sh',
+            '.ssh/id_ed25519',
+        ],
+    ],
     meets: same,
     value: ([key]) => {
         const printed = (key?.output ?? '').trim();

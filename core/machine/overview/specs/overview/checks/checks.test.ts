@@ -31,7 +31,13 @@ function extract(key: string): readonly string[] {
     return ['plutil', '-extract', key, 'raw', '-o', '-', plist];
 }
 
-const key = ['sh', '-c', 'test -f "$HOME/.ssh/id_ed25519" && echo present || echo absent'];
+const key = [
+    '/bin/sh',
+    '-c',
+    'test -f "$HOME/$1" && echo present || echo absent',
+    'sh',
+    '.ssh/id_ed25519',
+];
 
 // value: a Mac in order but for two things: its screen locks after fifteen minutes, and it answers ssh.
 function aMac(dev: Machine): Machine {

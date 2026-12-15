@@ -55,9 +55,11 @@ export const timeMachine: Reading = {
 const under = /^under-(?<percent>[1-9]\d?)$/u;
 
 // outside: `df -P` prints one line per disk after its head, whose fifth field is the share used, as `63%`.
+// invariant: the home is named by the shell named from the root, never a `sh` the PATH finds first: a read runs before
+// any consent (plan amendment 204).
 export const diskUsed: Reading = {
     accepts: shaped(under, 'a share of the disk, as `under-80`'),
-    asks: [['sh', '-c', 'df -P "$HOME"']],
+    asks: [['/bin/sh', '-c', 'df -P "$HOME"']],
     meets: (have, want) =>
         Number.parseInt(have, 10) < Number.parseInt(under.exec(want)?.groups?.percent ?? '', 10),
     value: ([disk]) => {
