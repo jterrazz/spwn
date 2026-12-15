@@ -16,6 +16,7 @@ import { engineName, ghostPose, machineState } from '../../../../application/fle
 import type { Pose } from '../../../../application/fleet/rules.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import type { IconName } from '../parts/icons.tsx';
+import { tabOf } from './modules.ts';
 import type { ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
 
 export type Heard = {
@@ -168,7 +169,7 @@ export function shellOf(heard: Heard, now: number): ShellView {
             pose: poseOf(operations, heard.needs),
             said: engineName(line, 0),
         },
-        extensions: namesOf(valueOf(heard.extensions) ?? []),
+        extensions: namesOf((valueOf(heard.extensions) ?? []).map((one) => ({ ...one, id: tabOf(one.id) }))),
         machinefiles: namesOf(valueOf(heard.library) ?? []),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.
         now: heard.needs.kind === 'read' ? needs.filter((one) => one.band === 'now').length : null,

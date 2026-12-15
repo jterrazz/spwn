@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
-import { factsOf, failingOf, primaryOf, seatOf, stateOf, tabItemsOf } from '../machine.ts';
+import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
+import { tabItemsOf } from '../tabs.ts';
 import type { Seat } from '../machine.ts';
 import { fleetOf, once, STAND_INS } from './fixture.tsx';
 
@@ -178,14 +179,14 @@ describe('machine', () => {
     });
 
     test('lists no tab the fleet does not serve, and a tab for each served extension with a page', () => {
-        // Given - the engine's extensions, Activity and Ports under the window's names, Automations with no own tab
-        const served = ['accounts', 'usage', 'awake', 'automations', 'network', 'servers', 'storage'];
+        // Given - the engine's extensions by the engine's names, Activity and Ports drawn under Usage and Network
+        const served = ['accounts', 'activity', 'awake', 'automations', 'ports', 'servers', 'storage'];
         const engine = served.map((id) => ({
             deviceOnly: UNSERVED,
             icon: 'cube',
             id,
             levels: UNSERVED,
-            name: id === 'usage' ? 'Activity' : id === 'network' ? 'Ports' : id,
+            name: `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
             summary: `What ${id} shows.`,
             tab: true,
         }));
@@ -193,9 +194,10 @@ describe('machine', () => {
 
         // Then - the served ones alone, Automations included, and never an unserved tab
         expect(tabs.filter((item) => item.extension).map((item) => item.id).toSorted()).toStrictEqual(
-            served.toSorted(),
+            ['accounts', 'automations', 'awake', 'network', 'servers', 'storage', 'usage'],
         );
         expect(tabs.map((item) => item.id)).not.toContain('backups');
         expect(tabs.find((item) => item.id === 'usage')?.label).toBe('Activity');
+        expect(tabs.find((item) => item.id === 'network')?.label).toBe('Ports');
     });
 });

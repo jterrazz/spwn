@@ -224,9 +224,9 @@ function Nothing({
 
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
-export function SpawnSheet(sheet: Spawning): ReactNode {
-    const { built, change, close, copy, view } = sheet;
-    const spawn = pickedOf(view, sheet.spawn);
+// value: the sheet's root, focused on its first verb once drawn, and the sheet kept on what it re-picked once read.
+function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
+    const { change } = sheet;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
@@ -240,6 +240,13 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
             change(spawn);
         }
     }, [spawn, sheet.spawn, change]);
+    return root;
+}
+
+export function SpawnSheet(sheet: Spawning): ReactNode {
+    const { built, change, close, copy, view } = sheet;
+    const spawn = pickedOf(view, sheet.spawn);
+    const root = useSettled(sheet, spawn);
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
     if (entry === undefined || device === undefined) {

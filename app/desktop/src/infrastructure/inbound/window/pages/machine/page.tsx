@@ -15,7 +15,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
-import type { PageModule } from '../../shell/modules.ts';
+import type { PageModule, TabModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { differOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
@@ -26,8 +26,9 @@ import { useActing, valueOf } from './acting.ts';
 import { Bar } from './bar.tsx';
 import { OperationCard } from './card.tsx';
 import { Head } from './head.tsx';
-import { failingOf, idOf, runningOn, seatOf, stateOf, tabItemsOf } from './machine.ts';
+import { failingOf, idOf, runningOn, seatOf, stateOf } from './machine.ts';
 import type { Seat } from './machine.ts';
+import { tabItemsOf } from './tabs.ts';
 
 import sheet from './machine.css?inline';
 
@@ -160,6 +161,24 @@ function useAround(devices: readonly Device[], machine: string) {
     return { acting, extensions, health, library, needs, now, operations };
 }
 
+// value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
+function Shown({
+    drawn,
+    generic,
+    machine,
+    tab,
+}: {
+    readonly drawn: TabModule | undefined;
+    readonly generic: boolean;
+    readonly machine: string;
+    readonly tab: string;
+}): null | ReactElement {
+    if (drawn !== undefined) {
+        return <drawn.Tab machine={machine} />;
+    }
+    return generic ? <ExtensionTab id={tab} machine={machine} /> : null;
+}
+
 function Placed({
     devices,
     machine,
@@ -205,10 +224,9 @@ function Placed({
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />
             )}
-            {listed && drawn === undefined && item.extension ? (
-                <ExtensionTab id={tab} machine={machine} />
-            ) : null}
-            {listed ? null : (
+            {listed ? (
+                <Shown drawn={drawn} generic={item.extension} machine={machine} tab={tab} />
+            ) : (
                 <OverviewOf
                     acting={acting}
                     extensions={extensions}
@@ -219,7 +237,6 @@ function Placed({
                     seat={seat}
                 />
             )}
-            {drawn === undefined ? null : <drawn.Tab machine={machine} />}
         </>
     );
 }

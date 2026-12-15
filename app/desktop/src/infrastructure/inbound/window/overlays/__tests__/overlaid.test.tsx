@@ -22,7 +22,6 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
-import { nothingOf } from '../spawn.tsx';
 import { aroundIn, fleetOf, NOW } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
@@ -314,17 +313,6 @@ describe('Overlaid', () => {
 
         // Then - the Library was asked again, and the sheet opened on it
         expect(asked).toBe(2);
-    });
-
-    test('a spawn with nothing to spawn from says why in words', () => {
-        // Given - a view with no Library read, then one whose devices do not answer
-        const view = aroundIn(fleetOf()).view;
-
-        // Then - each says its reason
-        expect(nothingOf({ ...view, library: [] })).toContain('The Library is not read yet');
-        expect(nothingOf({ ...view, devices: [] })).toBe(
-            'No device answers, so there is nowhere to spawn a machine.',
-        );
     });
 
     test('find opens it, a query finds the act, and Enter asks it', async () => {

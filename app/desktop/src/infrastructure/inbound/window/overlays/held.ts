@@ -4,7 +4,7 @@ import type { RefObject } from 'react';
 import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import { actOf } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call } from '../../../../application/fleet/model.ts';
+import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
@@ -135,22 +135,32 @@ export function useActing(
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one
 // value: it fits on; a Machinefile or a device left empty while nothing can be spawned or no device answers, which the
 // value: sheet says in words.
-export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
-    const { view } = around;
+function entryOf(view: Around['view'], asked: string | undefined): LibraryEntry | undefined {
     const files = spawnable(view);
-    const entry =
-        files.find((one) => one.id === from?.machinefile) ??
+    return (
+        files.find((one) => one.id === asked) ??
         files.find((one) => fitOf(view, one)?.fits === true) ??
-        files[0];
+        files[0]
+    );
+}
+
+function deviceOf(view: Around['view'], entry: LibraryEntry | undefined, asked: string | undefined): string {
     const fit = entry === undefined ? undefined : fitOf(view, entry);
     const devices = reachable(view);
-    const device =
-        devices.find((one) => one.id === from?.on)?.id ??
+    return (
+        devices.find((one) => one.id === asked)?.id ??
         (fit?.fits === true ? fit.device : undefined) ??
-        devices[0]?.id;
+        devices[0]?.id ??
+        ''
+    );
+}
+
+export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
+    const { view } = around;
+    const entry = entryOf(view, from?.machinefile);
     return {
         count: 1,
-        device: device ?? '',
+        device: deviceOf(view, entry, from?.on),
         going: false,
         machinefile: entry?.id ?? '',
         name: '',

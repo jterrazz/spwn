@@ -16,7 +16,6 @@ import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { gb, NB, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import type { IconName } from '../../parts/icons.tsx';
-import type { TabModule } from '../../shell/modules.ts';
 import { applyCallOf } from '../../tabs/machinefile/picked.ts';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
 
@@ -209,95 +208,4 @@ export function resolvedOn(extension: Extension | undefined, seat: Seat): Resolv
         { device: seat.device.id, id: idOf(seat), isDevice: seat.kind === 'device' },
         servedOf(extension.deviceOnly) ?? false,
     );
-}
-
-export type TabItem = {
-    readonly count?: number;
-    readonly extension: boolean;
-    readonly icon?: IconName;
-    readonly id: string;
-    readonly label: string;
-    readonly unset: boolean;
-};
-
-// value: the names of Spwn's own tabs, in their order after Overview.
-const CORE: readonly (readonly [id: string, label: string])[] = [
-    ['machinefile', 'Machinefile'],
-    ['machines', 'Machines'],
-];
-
-// value: the icons an extension may name on its tab; one the parts do not draw shows no icon.
-const EXTENSION_ICONS: readonly IconName[] = [
-    'cube',
-    'disk',
-    'key',
-    'lock',
-    'moon',
-    'net',
-    'pulse',
-    'save',
-    'server',
-];
-
-const iconOf = (name: string | undefined): IconName | undefined =>
-    EXTENSION_ICONS.find((one) => one === name);
-
-const rankOf = (order: readonly string[], id: string): number => {
-    const at = order.indexOf(id);
-    return at === -1 ? order.length : at;
-};
-
-// invariant: the tabs come from the registry and the fleet: Overview, then Spwn's own tabs that apply, then one per
-// invariant: extension the fleet serves that applies, those set here first and those unset last, each group in the
-// invariant: fleet's order of its extensions. A tab no served extension backs is never listed, so none is drawn blank;
-// invariant: a served extension with a page and no tab of its own is listed, its tab drawn by the generic one.
-export function tabItemsOf(
-    modules: readonly TabModule[],
-    seat: Seat,
-    extensions: readonly Extension[],
-    failing: number,
-): readonly TabItem[] {
-    const tabbed = { device: seat.kind === 'device', id: idOf(seat) };
-    const applying = modules.filter((one) => one.applies(tabbed));
-    const coreOrder = CORE.map(([id]) => id);
-    const core = applying
-        .filter((one) => one.kind === 'core' && one.id !== 'overview')
-        .toSorted(
-            (a, b) => rankOf(coreOrder, a.id) - rankOf(coreOrder, b.id) || a.id.localeCompare(b.id),
-        )
-        .map((one): TabItem => {
-            const label = CORE.find(([id]) => id === one.id)?.[1] ?? capital(one.id);
-            const count = one.id === 'machinefile' && failing > 0 ? { count: failing } : {};
-            return { ...count, extension: false, id: one.id, label, unset: false };
-        });
-    const order = extensions.map((one) => one.id);
-    const served = new Set(extensions.map((one) => one.id));
-    const own = new Set(modules.map((one) => one.id));
-    const generic = extensions
-        .filter((one) => one.tab && !own.has(one.id))
-        .map((one) => ({ id: one.id }));
-    const added = [
-        ...applying.filter((one) => one.kind === 'extension' && served.has(one.id)),
-        ...generic,
-    ]
-        .map((one): TabItem => {
-            const extension = extensions.find((each) => each.id === one.id);
-            const icon = iconOf(extension?.icon);
-            return {
-                extension: true,
-                ...(icon === undefined ? {} : { icon }),
-                id: one.id,
-                label: extension?.name ?? capital(one.id),
-                unset: resolvedOn(extension, seat) === undefined,
-            };
-        })
-        .toSorted(
-            (a, b) =>
-                Number(a.unset) - Number(b.unset) || rankOf(order, a.id) - rankOf(order, b.id),
-        );
-    return [
-        { extension: false, id: 'overview', label: 'Overview', unset: false },
-        ...core,
-        ...added,
-    ];
 }

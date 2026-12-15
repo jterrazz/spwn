@@ -7,6 +7,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { tabOf } from '../../shell/modules.ts';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { BODIES } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
@@ -227,7 +228,7 @@ export function ExtensionTab({
     useSheet();
     const held = useHeld();
     const editing = useEditing(held);
-    const extension = held.extensions?.find((one) => one.id === id);
+    const extension = held.extensions?.find((one) => tabOf(one.id) === id);
     const spot = held.devices === undefined ? undefined : spotOf(held.devices, machine);
     let drawn: ReactNode =
         held.standing.kind === 'waiting' ? (
