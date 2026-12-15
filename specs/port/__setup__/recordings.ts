@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { oracleFile } from '../../__setup__/oracle.ts';
+import { oracleFile, oracleText } from '../../__setup__/oracle.ts';
 import { document, field } from './differential.ts';
 
 // value: the file the desktop replays the engine from, which the oracle's `app/specs/recorded_test.go` writes and pins:
@@ -95,12 +95,11 @@ export function recordings(root: string): {
     readonly lines: readonly Recorded[];
     readonly refused: readonly string[];
 } {
-    const test = join(root, recorder);
+    const source = oracleText(root, recorder);
     const file = join(root, recording);
-    if (!existsSync(test) || !existsSync(file)) {
+    if (source === undefined || !existsSync(file)) {
         return { lines: [], refused: [`${recorder} or ${recording} is not in the tree`] };
     }
-    const source = readFileSync(test, 'utf8');
     const lines = parts(compact(readFileSync(file, 'utf8')), 1).flatMap((entry) => {
         const read = document(entry);
         const call = field(read, 'call');
