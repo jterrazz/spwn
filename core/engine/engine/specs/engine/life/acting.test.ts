@@ -89,4 +89,49 @@ describe('acting', () => {
         // Then - it ran on within its bound, and was cut at it
         expect([within, told]).toStrictEqual([[], ['night on dev was cut at its bound of 120 s']]);
     });
+
+    test('the jobs that read run before those that act, in one beat, so a long act cuts no reading of the beat', async () => {
+        // Given - a job that acts listed before a job that reads, each writing down when it ran and how it ended
+        const ran: string[] = [];
+        const released: { release?: () => void } = {};
+        const told: string[] = [];
+        const beats = new Beats({
+            jobs: [
+                {
+                    acts: { bound: 3600 },
+                    name: 'night',
+                    run: async () => {
+                        ran.push('night');
+                        await new Promise<void>((resolve) => {
+                            released.release = resolve;
+                        });
+                    },
+                },
+                {
+                    name: 'sample',
+                    run: async () => {
+                        ran.push('sample');
+                        await Promise.resolve();
+                    },
+                },
+            ],
+            lane: { busy: () => false },
+            names: async () => await Promise.resolve(['dev']),
+            stopped: async () => await Promise.resolve(false),
+        });
+        const tell = (said: string): void => {
+            told.push(said);
+        };
+
+        // When - dev is beaten at 1 min, the act runs on past the next tick, then ends
+        await beats.tick(background(), 0, tell);
+        const first = beats.tick(background(), idleEvery, tell);
+        await settledTurns();
+        await beats.tick(background(), idleEvery + 60_000, tell);
+        released.release?.();
+        await first;
+
+        // Then - the reading ran first, and nothing was cut
+        expect([ran, told]).toStrictEqual([['sample', 'night'], []]);
+    });
 });

@@ -196,15 +196,20 @@ export class Beats {
     }
 
     // invariant: one beat of a machine runs, in the order the parts were listed, each job active there whose `every`
-    // passed since it last ran on that machine, one after the other, each told the moment of the tick. A job that
-    // fails, or is cut at its bound, stops no other and is tried again when it is next due.
+    // passed since it last ran on that machine, one after the other, each told the moment of the tick: the jobs that
+    // read first, then those that act, so a long act leaves no reading of the beat past its bound. A job that fails, or
+    // is cut at its bound, stops no other and is tried again when it is next due.
     async #beaten(context: Context, machine: string, when: Tick): Promise<void> {
         this.#running.add(machine);
         try {
             if (this.#given.lane.busy(machine) || (await this.#given.stopped(context, machine))) {
                 return;
             }
-            for (const job of this.#given.jobs) {
+            const { jobs } = this.#given;
+            for (const job of [
+                ...jobs.filter((one) => one.acts === undefined),
+                ...jobs.filter((one) => one.acts !== undefined),
+            ]) {
                 await this.#due(context, machine, job, when);
             }
         } catch (error) {
