@@ -1376,6 +1376,23 @@
       - '5:29: `files[1].include-in` is empty'
       - '6:29: `files[2].merge-into` is empty'
       - '7:32: `files[3].mode` is not a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`'
+- does: 'a default of the Dock, planned on a fresh fake Mac, written with its kind and value and read once the Dock restarts'
+  proves:
+      - 'defaults effect'
+      - 'defaults.domain effect'
+      - 'defaults.key effect'
+      - 'defaults.type effect'
+      - 'defaults.value effect'
+      - 'defaults.restarts effect'
+  given: |
+      kind: plugin
+      summary: 'The Dock hides itself.'
+      defaults:
+          - domain: com.apple.dock
+            key: autohide
+            type: bool
+            value: 'true'
+            restarts: Dock
 - does: 'a plugin of defaults alone: each kind, and a restart of each process'
   proves:
       - 'defaults accepted'

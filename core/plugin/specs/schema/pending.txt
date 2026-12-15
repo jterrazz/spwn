@@ -103,9 +103,3 @@ plugin files.to effect
 plugin files.include-in effect
 plugin files.merge-into effect
 plugin files.mode effect
-plugin defaults effect
-plugin defaults.domain effect
-plugin defaults.key effect
-plugin defaults.type effect
-plugin defaults.value effect
-plugin defaults.restarts effect
