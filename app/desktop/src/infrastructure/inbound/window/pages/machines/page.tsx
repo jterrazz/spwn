@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
+import { plural } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
@@ -181,7 +182,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
                     Spawn a computer
                 </Button>
             }
-            sub={`${String(count)} machines`}
+            sub={plural(count, 'machine')}
             title="Machines"
         />
     );

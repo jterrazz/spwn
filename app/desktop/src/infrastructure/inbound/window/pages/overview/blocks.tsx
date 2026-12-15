@@ -127,7 +127,7 @@ export function Rooms({
                     }}
                     small
                 >
-                    {`All ${String(all)} machines`}
+                    {all > 1 ? `All ${String(all)} machines` : 'Machines'}
                 </Button>
             }
             bare

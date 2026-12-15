@@ -69,7 +69,7 @@ function Needs({
             <section aria-label="Needs you" className="sx calm">
                 <div className="calmart">
                     <Ghost pose="sleep" size={120} />
-                    <p className="verdict">{`All ${String(all)} in order`}</p>
+                    <p className="verdict">{inOrder(all)}</p>
                     <span className="t3">{`Last check ${checked}`}</span>
                 </div>
                 {needs.value.some((one) => one.band !== 'now') ? (
@@ -92,6 +92,14 @@ function Needs({
             <Later around={around} needs={needs.value} />
         </Section>
     );
+}
+
+// value: the verdict of a fleet in order, counted in words: one machine is not "all 1".
+export function inOrder(all: number): string {
+    if (all === 0) {
+        return 'Nothing to check yet';
+    }
+    return all === 1 ? 'Your machine is in order' : `All ${String(all)} in order`;
 }
 
 export function CommandPost(): ReactElement {
