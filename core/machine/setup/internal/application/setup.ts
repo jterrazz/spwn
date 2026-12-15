@@ -1,19 +1,17 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badName, thisMacName, unnamed } from '../../contract/setup.ts';
-import type { Setup as Done, Init, Own } from '../../contract/setup.ts';
-import type { Folders, Judge, Marker, Name } from './gateway/gateway.ts';
+import type { Setup as Done, Init } from '../../contract/setup.ts';
+import type { Folders, Judge, Name } from './gateway/gateway.ts';
 
 export class Setup {
     readonly #name: Name;
     readonly #folders: Folders;
-    readonly #marker: Marker;
     readonly #judge: Judge;
 
-    constructor(name: Name, folders: Folders, marker: Marker, judge: Judge) {
+    constructor(name: Name, folders: Folders, judge: Judge) {
         this.#name = name;
         this.#folders = folders;
-        this.#marker = marker;
         this.#judge = judge;
     }
 
@@ -28,33 +26,17 @@ export class Setup {
     }
 
     // invariant: the plan of a first run is the run said in its order, judged as the run judges it, with the folders it
-    // would make; nothing is kept or made to say it.
+    // would make; nothing is kept or made to say it. With no name given and none kept, the plan still answers, saying
+    // the name is the one the run is given (E2E-FIX-A #17); the run itself refuses `setup.unnamed` there.
     async plan(context: Context, input: Init): Promise<Plan> {
-        const named = await this.#named(context, input);
+        const [, kept] = input.name === '' ? await this.#name.get(context) : ['', true];
+        const named = kept ? await this.#named(context, input) : 'given with --name';
         return {
             steps: [
                 "make each folder of the program's data that is not there, and keep the ones that are",
                 `keep the name ${named} in the memory of the engine`,
             ],
             writes: this.#folders.planned(),
-        };
-    }
-
-    // invariant: the marker of the account whose engine runs machines of its own is made here alone, once the call layer
-    // let the owner's yes through: one there is kept as it is (QA-FIX-8 ruling).
-    async own(context: Context): Promise<Own> {
-        const made = await this.#marker.make(context);
-        return { marker: this.#marker.planned(), made };
-    }
-
-    // invariant: the plan of the marker says its one step and its one write, and makes nothing.
-    ownPlan(): Plan {
-        const marker = this.#marker.planned();
-        return {
-            steps: [
-                `make the file ${marker}, so the engine of this account runs machines of its own, and keep it when it is there`,
-            ],
-            writes: [marker],
         };
     }
 

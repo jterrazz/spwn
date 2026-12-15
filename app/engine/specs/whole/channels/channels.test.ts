@@ -15,7 +15,7 @@ import {
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { inventory, moved } from '../__setup__/kept.ts';
-import { call, guests, marked, ownTart, thisMacRow } from '../__setup__/life.ts';
+import { call, guests, ownTart, thisMacRow } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -49,10 +49,9 @@ function under(name: string, folders: readonly string[]): boolean {
     return folders.some((folder) => name === folder || name.startsWith(`${folder}/`));
 }
 
-// value: a channel's place in the home, marked, its own tart holding the image `base`.
+// value: a channel's place in the home, its own tart holding the image `base`.
 function laid(home: string, channel: 'next' | 'release'): Place {
     const place = placed(home, channel);
-    marked(home, channel);
     const runs = join(homed(), 'tart-runs');
     ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');

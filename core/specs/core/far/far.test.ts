@@ -70,7 +70,6 @@ const hereAlone = [
     'plugins.import',
     'overview.brief',
     'setup.init',
-    'setup.own',
 ];
 
 // value: the families of the Machine space that hold no far call, so a Mac that asks honestly sends none of theirs.
@@ -333,7 +332,6 @@ describe('far', () => {
             'plugins.move',
             'plugins.import',
             'setup.init',
-            'setup.own',
         ]);
         expect(said.map((one) => one.startsWith(`${local}: `))).toStrictEqual(
             silenced.map(() => true),

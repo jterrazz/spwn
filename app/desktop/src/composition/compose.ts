@@ -1,10 +1,8 @@
-import type { Question } from '@spwn/core/extension/display';
 import { createElement, useEffect } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import type { Fleet } from '../application/fleet/gateway.ts';
-import { named } from '../application/gateway/shell.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import type { Work } from '../application/gateway/work.ts';
 import { Overlaid } from '../infrastructure/inbound/window/overlays/overlaid.tsx';
@@ -19,7 +17,6 @@ import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
 import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
 import type { Launch } from './launch.ts';
-import { questions } from './questions.generated.ts';
 import { refusedOn } from './refused.ts';
 
 /** The desktop app, composed: the system it runs on, and its window opened in a page. */
@@ -33,23 +30,6 @@ export type Desktop = {
  * launch asks for. A release is handed none, so its bundle holds none.
  */
 export type Fixture = (variant: Variant) => Fleet;
-
-/**
- * The question each call that asks says before it runs, as its declaration writes it, in the name of the `app` the
- * window is drawn in (plan amendment 191); none for a call that asks none.
- */
-export function questionsOf(app: string): (call: string) => Question | undefined {
-    return (call) => {
-        const question = questions[call];
-        return question === undefined
-            ? undefined
-            : {
-                  detail: named(question.detail, app),
-                  loses: named(question.loses, app),
-                  title: named(question.title, app),
-              };
-    };
-}
 
 /** A work that failed is reported to the webview, as an error no code caught, in the one log the desktop has. */
 export function failed(error: unknown): void {
@@ -185,6 +165,6 @@ export function desktopOn(
         ...(unplaced === undefined ? {} : { unplaced }),
         work,
     });
-    const guide = guiding(stepsOn({ shell, work }), shell, fleet, questionsOf(shell.app));
+    const guide = guiding(stepsOn({ shell, work }), shell, fleet);
     return compose({ fleet, guide, launch, shell, work });
 }

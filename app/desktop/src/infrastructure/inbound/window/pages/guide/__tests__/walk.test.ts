@@ -4,16 +4,12 @@ import { factsOf, headOf, poseOf, stepsOf, summed } from '../walk.ts';
 import { ALLOWED, FIRST, NOT_YET, REFUSED } from './walked.ts';
 
 describe('walk', () => {
-    test('the Guide has four steps, and a fifth before Ready only where the account is to be set up for machines', () => {
-        // Given - a Guide whose engine asks for no setup, and one whose engine does
-        const asked = {
-            ...FIRST,
-            machines: { made: false, said: ['warn', 'Not set up'] },
-        } as const;
+    test('the Guide has four steps, the same for every account (DECISIONS 2026-12-15, "no marker")', () => {
+        // Given - the Guide as it opens
+        const walked = FIRST;
 
-        // Then - four steps, then five with Machines before Ready
-        expect(stepsOf(FIRST)).toStrictEqual(['name', 'reach', 'close', 'ready']);
-        expect(stepsOf(asked)).toStrictEqual(['name', 'reach', 'close', 'machines', 'ready']);
+        // Then - the name, Local Network, the two tiles, then Ready
+        expect(stepsOf(walked)).toStrictEqual(['name', 'reach', 'close', 'ready']);
     });
 
     test('the name step says what was checked of this device, one fact per thing read', () => {
@@ -50,8 +46,8 @@ describe('walk', () => {
 
         // Then - asleep until Ready, awake there, and looking on where something is missing
         expect(
-            (['name', 'reach', 'close', 'machines'] as const).map((step) => poseOf(step, allowed)),
-        ).toStrictEqual(['sleep', 'sleep', 'sleep', 'sleep']);
+            (['name', 'reach', 'close'] as const).map((step) => poseOf(step, allowed)),
+        ).toStrictEqual(['sleep', 'sleep', 'sleep']);
         expect(poseOf('ready', allowed)).toBe('breath');
         expect(poseOf('ready', FIRST)).toBe('look');
         expect(poseOf('ready', other)).toBe('look');

@@ -18,8 +18,7 @@ import { Program } from '../../../kernel/command/command.ts';
 import { leaf } from '../../../kernel/configuration/place.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Row, Shelf } from '../../../kernel/record/record.ts';
-import { marker } from '../../../machine/machine/composition.ts';
-import { guestsOf, lay, placed, plant } from './laid.ts';
+import { guestsOf, placed, plant } from './laid.ts';
 import type { Laid } from './laid.ts';
 import { moving, tartOf } from './tart.ts';
 import type { Guests, Seen } from './tart.ts';
@@ -67,10 +66,9 @@ export type Spied = {
 };
 
 // value: a core of the proofs over machines that answer: composed as the shipped engine composes it, its own `tart` the
-// emulator's double on a Mac of its systems, behind the owner's marker unless the proof says the home holds none, its
-// memory open and the doors of its devices a Mac's; the command line that asks it, the shelf of its memory, the
-// folders it runs in, what it reached of this Mac, the key of its device, every run of `tart` and each one the double
-// did not answer.
+// emulator's double on a Mac of its systems, its memory open and the doors of its devices a Mac's; the command line
+// that asks it, the shelf of its memory, the folders it runs in, what it reached of this Mac, the key of its device,
+// every run of `tart` and each one the double did not answer.
 export type Fleet = {
     readonly asked: readonly (readonly string[])[];
     readonly calls: readonly Handler[];
@@ -122,8 +120,8 @@ function watched(kernel: Kernel, seen: string[], moved: Kernel['clock']): Kernel
 }
 
 // value: what a proof lays beside its machines: parts, rows planted, fields of the world, the guests the double cannot
-// stand, what the program composes beside the core over the files of the project and what the engine gives it, a home
-// that holds no marker, whether this computer is a Mac, and a span in milliseconds: once a guest holds a command, the
+// stand, what the program composes beside the core over the files of the project and what the engine gives it, whether
+// this computer is a Mac, and a span in milliseconds: once a guest holds a command, the
 // proof moves the kernel's clock past every wait longer than it.
 export type Options = {
     readonly besides?: (project: Grounds['project']['files'], given: Given) => Besides;
@@ -132,7 +130,6 @@ export type Options = {
     readonly mac?: boolean;
     readonly passes?: number;
     readonly planted?: readonly Row[];
-    readonly unmarked?: boolean;
     readonly world?: Partial<World>;
 };
 
@@ -211,14 +208,10 @@ function seeing(): { readonly holding: Promise<boolean>; readonly seen: Seen } {
 }
 
 // invariant: the core is composed over the real kernel, its own `tart` the emulator's double on a Mac holding a guest
-// for each machine laid, the running ones held by a run of `tart`, in a home of the proof's own that holds the owner's
-// marker unless the proof says none; the memory holds the record of each machine laid as Spwn's, and the rows a proof
+// for each machine laid, the running ones held by a run of `tart`, in a home of the proof's own; the memory holds the record of each machine laid as Spwn's, and the rows a proof
 // plants before any call.
 export async function fleet(laid: readonly Laid[], options: Options = {}): Promise<Fleet> {
     const home = scratch('fleet');
-    if (options.unmarked !== true) {
-        lay(join(home, marker), '');
-    }
     const data = join(home, leaf);
     const found = placed(data);
     const double = guestsOf(data, laid);

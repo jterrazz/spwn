@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, guests, marked, ownTart } from '../__setup__/life.ts';
+import { call, guests, ownTart } from '../__setup__/life.ts';
 import { codeOf } from './__setup__/pulled.ts';
 
 afterAll(async () => {
@@ -37,7 +37,7 @@ function holding(runs: string, release: string): string {
     );
 }
 
-// value: an engine of a marked home that holds no image, whose own `tart` fetches a base at once, or holds its fetch
+// value: an engine of a home that holds no image, whose own `tart` fetches a base at once, or holds its fetch
 // until `release` is written when the proof asks it held.
 async function bare(held = false): Promise<{
     readonly engine: ReturnType<typeof opened>;
@@ -49,7 +49,6 @@ async function bare(held = false): Promise<{
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const release = join(place.machines, 'release');
-    marked(place.home);
     ownTart(place, held ? holding(runs, release) : fetching(runs));
     mkdirSync(join(place.machines, 'vms'), { mode: 0o700, recursive: true });
     const engine = opened(place.home, { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' });
@@ -92,7 +91,7 @@ async function operated(place: ReturnType<typeof placed>): Promise<readonly stri
 // the images.update operation the make follows; a make never reads a skipped fetch as a done one.
 describe('absent', () => {
     test('testAMakeOfAnAbsentPinnedImageFetchesItFirst: a make of macos, absent, follows an images.update operation, then is made', async () => {
-        // Given - a marked home whose engine holds no image
+        // Given - a home whose engine holds no image
         const { engine, opening, place, runs } = await bare();
 
         // When - New machine asks dev from macos, as the window asks it
@@ -118,7 +117,7 @@ describe('absent', () => {
     }, 60_000);
 
     test('testAMakeOfAnAbsentLibraryImageBuildsItFirst: a make of ubuntu-24.04, an image of the Library not held, follows an images.update operation, then is made', async () => {
-        // Given - a marked home whose engine holds no image
+        // Given - a home whose engine holds no image
         const { engine, opening, place, runs } = await bare();
 
         // When - New machine asks dev from ubuntu-24.04, as the window asks it
@@ -206,7 +205,7 @@ describe('absent', () => {
     }, 60_000);
 
     test('a make of an image no call knows begins no fetch and is refused as no image, once', async () => {
-        // Given - a marked home whose engine holds no image
+        // Given - a home whose engine holds no image
         const { engine, opening, place, runs } = await bare();
 
         // When - New machine asks dev from an image of no name the engine knows

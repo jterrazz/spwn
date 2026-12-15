@@ -1,5 +1,3 @@
-import type { Channel } from '@spwn/core/kernel/configuration/channels';
-import { placeOf } from '@spwn/core/kernel/configuration/place';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -7,14 +5,6 @@ import { asked } from '../../../__tests__/__setup__/ground.ts';
 import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from './homes.ts';
 import type { Place } from './homes.ts';
 import { ownPath } from './kept.ts';
-
-// value: the marker the owner makes in the one account whose engine may run machines of its own, laid in a home of the
-// proofs.
-export function marked(home: string, channel: Channel = 'next'): void {
-    const folder = join(home, '.config', placeOf(channel).leaf);
-    mkdirSync(folder, { mode: 0o700, recursive: true });
-    writeFileSync(join(folder, 'own-machines'), '', { mode: 0o600 });
-}
 
 // invariant: the engine's own `tart` of a proof is a program of the system the proof runs on, built by the Bun that
 // runs it from the source handed, laid where the engine finds its own copy, closed to others, with the sum its place

@@ -296,7 +296,6 @@ describe('commands', () => {
             'operations.list',
             'operations.watch',
             'setup.init',
-            'setup.own',
         ]);
     });
 

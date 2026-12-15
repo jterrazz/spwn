@@ -1,8 +1,7 @@
-import type { Action, Question } from '@spwn/core/extension/display';
+import type { Action } from '@spwn/core/extension/display';
 
 import type { Answer, Ran } from '../application/fleet/gateway.ts';
 import type { Acted, Confirmed, Engine } from '../application/gateway/engine.ts';
-import type { Asked } from '../infrastructure/inbound/window/pages/guide/guiding.ts';
 
 /** The engine as the Guide is handed it, framed by the desktop's own pages (`launch.ts`, `chosen`). */
 export type Framed = Pick<Engine, 'act' | 'navigate' | 'read'>;
@@ -14,23 +13,6 @@ const CLOSED = 'This step offers that no more: it reads macOS again.';
 
 // value: what a press says where the act asks the owner's word and was given none it takes.
 const UNCONFIRMED = 'Nothing was done: this asks your word first.';
-
-/** The engine's remedy among the `actions` of the step that sets this account up for machines, while it hands one. */
-export function remedyOf(actions: readonly Action[] | undefined): Calling | undefined {
-    return actions?.find((action): action is Calling => action.kind === 'call');
-}
-
-/** The word the `remedy` asks before it runs, in the `question` its declaration writes; none where it asks none. */
-export function askedOf(
-    remedy: Calling | undefined,
-    question: (call: string) => Question | undefined,
-): Asked | undefined {
-    if (remedy === undefined || remedy.asks.kind === 'none') {
-        return undefined;
-    }
-    const words = question(remedy.call) ?? { detail: '', loses: '', title: `${remedy.label}?` };
-    return { ...words, kind: remedy.asks.kind, verb: remedy.label };
-}
 
 function ranOf(acted: Acted): Ran {
     return acted.state === 'done'

@@ -6,7 +6,7 @@ import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../infrastructure/outbound/fixture/fleet.ts';
-import { compose, fleetOf, questionsOf, windowOf } from '../compose.ts';
+import { compose, fleetOf, windowOf } from '../compose.ts';
 import type { Fixture, Reached } from '../compose.ts';
 import { guiding } from '../guide.ts';
 import { keeping, keptOf, launched, stepsOn, walking } from '../launch.ts';
@@ -66,7 +66,6 @@ function drawnOn(on: Stood, launch: Launch) {
         stepsOn({ shell: on.shell, transport: () => () => undefined, work }),
         on.shell,
         fleet,
-        questionsOf('Spwn'),
     );
     return windowOf({ fleet, guide, launch, shell: on.shell, work });
 }

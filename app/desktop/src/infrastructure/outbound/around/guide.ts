@@ -17,7 +17,6 @@ import {
 } from './granted.ts';
 import type { Guided, State, Walk } from './granted.ts';
 import { proposedAtEnd, proposedFirst } from './login.ts';
-import { walkOf } from './marked.ts';
 
 // value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
 // value: left in once behind, its state as the reference draws it, and what is needed of it.
@@ -122,9 +121,7 @@ function askingAll(walk: Walk, next: string, given: Guided): readonly Action[] {
 // invariant: the buttons of what its last try found (`granted.ts`). The name is saved on either path, the process
 // invariant: letting `setup.init` through, and on the engine path its field starts with the name macOS says of this
 // invariant: Mac, empty where it says none, never "This Mac", which the engine refuses (amendments 140 (a), 193 (3)). Once the engine kept a name, the step goes on by Next
-// invariant: and still offers to save another (QA-FINAL's R9). The setup step of a home with no marker offers first
-// invariant: the engine's own button as it handed it, `setup.own`, which asks the owner's yes, and once a tree is read
-// invariant: without it goes on by Next (QA-FIX-8 ruling).
+// invariant: and still offers to save another (QA-FINAL's R9).
 function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
     const [id] = walk;
     const skip = opening('Skip', next);
@@ -139,11 +136,6 @@ function leading(walk: Walk, next: string, given: Guided): readonly Action[] {
         return given.named === undefined
             ? [call('Save the name', NAMING, { weight: 'primary' }), skip]
             : [opening('Next', next, 'primary'), call('Save the name', NAMING)];
-    }
-    if (id === 'machines' && given.machines !== undefined) {
-        return given.machines === 'made'
-            ? [opening('Next', next, 'primary'), skip]
-            : [given.machines.remedy, skip];
     }
     if (id === 'ready') {
         return [
@@ -232,8 +224,7 @@ function walked(walk: Walk, given: Guided): Walk {
  */
 export function guided(page: string, given: Guided): PageDocument | undefined {
     const { app } = given;
-    const all = walkOf(WALK, given.machines);
-    const walk = all.map((one) => walked(one, given));
+    const walk = WALK.map((one) => walked(one, given));
     const at = walk.findIndex(([id]) => stepped(id) === page);
     const on = walk[at];
     if (on === undefined) {
@@ -247,14 +238,14 @@ export function guided(page: string, given: Guided): PageDocument | undefined {
     const [tone, stated] = on[5];
     const text = named(stated, app);
     const needed = on[6];
-    const counted = `Step ${String(at + 1)} of ${String(all.length)}`;
+    const counted = `Step ${String(at + 1)} of ${String(WALK.length)}`;
     return {
         blocks: [
             {
                 foot: named('Nothing here is forced: skip any step and Spwn still runs.', app),
                 kind: 'steps',
                 on: {
-                    actions: leading(on, stepped(all[at + 1]?.[0] ?? id), given),
+                    actions: leading(on, stepped(WALK[at + 1]?.[0] ?? id), given),
                     detail,
                     label,
                     needed: needed === '' ? counted : `${counted} · ${needed}`,

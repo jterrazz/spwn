@@ -51,10 +51,9 @@ pub const ASKED: [&str; 22] = [
 pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
 // value: the acts of the desktop's own, which no part's page declares: an image fetched again, from the Library's
-// System images, this Mac named, from the Guide (plan amendment 140 (a)), and this account made the one whose engine
-// runs machines of its own, the remedy the engine hands (QA-FIX-8 ruling). The engine judges each one, and asks of each
-// the word its command line asks.
-pub const OWN: [&str; 3] = ["images.update", "setup.init", "setup.own"];
+// System images, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges each one, and asks of
+// each the word its command line asks.
+pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 
 // value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
 // and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window

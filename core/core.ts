@@ -20,17 +20,13 @@ import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
 import {
-    behindTheMarker,
     computerNamed,
     creationOf,
     keys as defaultKeys,
     homeOf,
-    isUnmarked,
     listedFirst,
     macCalls,
     store as machines,
-    markedAlone,
-    marker,
     own,
     pairedMacs,
     shipped,
@@ -49,7 +45,7 @@ import { judging, compose as overview } from './machine/overview/composition.ts'
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
-import { here, owning, compose as setup, store as setups } from './machine/setup/composition.ts';
+import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 // value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for; and
@@ -176,7 +172,6 @@ function spaced(grounds: Grounds): Spaces {
                 data: grounds.data,
                 home: grounds.home.path,
                 judge: computerNamed,
-                marker,
                 open: grounds.folder,
                 shelf: given.shelf,
             }),
@@ -227,14 +222,13 @@ function spaced(grounds: Grounds): Spaces {
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
-// invariant: the machines are the engine's own, run by its own `tart`, opened only behind the owner's marker, and a
-// refusal of them for want of that marker, known by its mode, has the remedy `setup.own`, no other refusal one
-// (QA-FIX-8 ruling); This Mac is listed by the name its first run gave it (F3). The images are built on a guest the
-// same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac alone: a paired device
-// reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
+// invariant: the machines are the engine's own, run by its own `tart`, in every account, with nothing to make first
+// (DECISIONS 2026-12-15, "no marker"); This Mac is listed by the name its first run gave it (F3). The images are built
+// on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac alone: a paired
+// device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const home = homeOf(grounds.home);
-    const open = behindTheMarker(home, opener(tartOf(grounds)));
+    const open = opener(tartOf(grounds));
     const owned = own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
@@ -266,10 +260,12 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         recipes: fleeted.builds.recipes,
         shelf: reach.shelf,
     });
-    const marked = markedAlone(home, { find: fleet.find, names: fleet.names, spell: owned.spell });
-    const { find: located, run: ranOn } = thisMacBeside(grounds, { ...marked, run: fleet.run });
+    const { find: located, run: ranOn } = thisMacBeside(grounds, {
+        find: fleet.find,
+        run: fleet.run,
+    });
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
-    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, home, {
+    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, {
         address: async (context, name) => await leaseOf(open, context, name),
         building: async (context, name) =>
             name !== thisMac && (await fleet.building(context, name)),
@@ -277,15 +273,14 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         creation: creationOf(reach.shelf),
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
-        names: marked.names,
+        names: fleet.names,
         pinned: owned.pinnedKey,
-        remedy: (error) => (isUnmarked(error) ? owning : undefined),
         ...shownBy(fleet.calls),
         run: async (context, name, command) => {
             const ran = await said(name, ranOn(context, name, command));
             return { exit: ran.exit, output: ran.output };
         },
-        spell: marked.spell,
+        spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),
         unled: owned.unled,

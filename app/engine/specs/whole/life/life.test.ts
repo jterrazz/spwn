@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -24,7 +24,6 @@ import {
     listedHere,
     lived,
     madeByTheLife,
-    marked,
     notOpen,
     ownTart,
     placesTheKey,
@@ -132,10 +131,9 @@ describe('life', () => {
     // which is the same process, answering again on its socket under the same lock, and which still ends cleanly at the
     // end of its stdin.
     test('testRestartLosesNoCallItTook: a list taken before the restart answers whole, and the engine comes back as the same process', async () => {
-        // Given - a marked home whose engine's own `tart` writes its run down and takes a second and a half to list
+        // Given - a home whose engine's own `tart` writes its run down and takes a second and a half to list
         const place = placed();
         const runs = join(homed(), 'tart-runs');
-        marked(place.home);
         ownTart(
             place,
             `import { appendFileSync } from 'node:fs';\nappendFileSync(${JSON.stringify(runs)}, process.argv.slice(2).join(' ') + '\\n');\nawait Bun.sleep(1500);\nprocess.stdout.write('[]\\n');\n`,
@@ -180,10 +178,9 @@ describe('life', () => {
     // was, nothing new written outside the engine's four folders but the owner's ssh folder, its file of logins and the
     // root of state; the device key is placed in the guest by exactly its four runs on a Mac, and by none elsewhere.
     test("testAMachinesWholeLifeLeavesTheReleasedTreeAsItWas: made, started, listed, stopped and deleted on the engine's own tart, and another program's tree is left as it was", async () => {
-        // Given - a marked home holding another program's tree, the engine's own `tart` and an image of this Mac
+        // Given - a home holding another program's tree, the engine's own `tart` and an image of this Mac
         const place = placed();
         const runs = join(homed(), 'tart-runs');
-        marked(place.home);
         ownTart(place, guests(runs));
         const base = join(place.machines, 'vms', 'base');
         mkdirSync(base, { mode: 0o700, recursive: true });
@@ -256,11 +253,10 @@ describe('life', () => {
     // holds, the images, a page and the engine's status are each read, never refused busy, the clone still held at
     // each answer, and the machine is made once let go (plan amendment 160, JUDGEMENT-2026-12-05 section 1.6, L1a).
     test('testAReadAnswersWhileAMachineIsMade: the images, a page and the status each answer while a held tart clone makes a machine', async () => {
-        // Given - a marked home whose engine's own `tart` holds each clone until the proof lets it go, and an image
+        // Given - a home whose engine's own `tart` holds each clone until the proof lets it go, and an image
         const place = placed();
         const runs = join(homed(), 'tart-runs');
         const release = join(place.machines, 'release');
-        marked(place.home);
         ownTart(
             place,
             guests(runs).replace(
@@ -317,57 +313,13 @@ describe('life', () => {
         ]);
     }, 120_000);
 
-    // invariant: an engine in a home that holds no marker of its owner composes nothing of its own hypervisor: each
-    // call on its machines is refused with its sentence, what it names and its repair, and nothing of the hypervisor is
-    // placed, no guest made in its folder of machines and nothing written in the owner's ssh files.
-    test("testTheEnginesOwnHypervisorIsRefusedWithoutTheMarker: a home with no marker refuses the machines' calls naming the marker, and nothing of the hypervisor is placed", async () => {
-        // Given - an engine configured for its own `tart` in a home with no marker
+    // invariant: on a Mac the tree names This Mac first in any home, and no group of it carries a remedy to set the
+    // account up, since there is no marker to make (DECISIONS 2026-12-15, "no marker"); off a Mac the tree names no
+    // This Mac (plan amendment 144, GUI-A (2)).
+    test('the tree of a fresh home names This Mac first on a Mac, and never names a marker nor setup.own', async () => {
+        // Given - an engine in a fresh home
         const place = placed();
-        const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
-        const opening = await soon(async () => await answers(place.socket));
-
-        // When - its machines are listed, and one is made
-        const refusals = [
-            await call(place, '{"call":"machines.list","input":{}}'),
-            await call(
-                place,
-                '{"call":"machines.create","input":{"name":"dev","image":"base"},"yes":true}',
-            ),
-        ];
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - each refused naming the marker and its repair, and no tart, no guest and no ssh file was made
-        const refused = [
-            '{"failure":{',
-            '"holds":{"code":"machine.unmarked","type":"refused","when":"the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed","repair":"make the marker named above in the account whose engine may run machines of its own","subject":"~/.config/spwn-next/own-machines","said":"system.no-folder: .config/spwn-next/own-machines"',
-        ];
-        expect([
-            opening,
-            refusals.map((said) => refused.map((part) => said.includes(part))),
-            ended,
-        ]).toStrictEqual([
-            true,
-            [
-                [true, true],
-                [true, true],
-            ],
-            0,
-        ]);
-        expect([
-            existsSync(join(place.data, 'tart')),
-            existsSync(place.machines) ? readdirSync(place.machines) : [],
-            existsSync(join(place.home, '.ssh')),
-        ]).toStrictEqual([false, [], false]);
-    }, 60_000);
-
-    // invariant: on a Mac the tree names This Mac first whether the home holds the marker or not, and the refusal of
-    // the marker is a group beside it, carrying the remedy setup.own (QA-FIX-8 ruling); off a Mac the tree lists no
-    // machine, as every reader of the names meets none there (plan amendment 144, GUI-A (2)).
-    test('the tree of a home with no marker names This Mac first on a Mac, the refusal of the marker beside it, and no machine elsewhere', async () => {
-        // Given - an engine configured for its own `tart` in a home with no marker
-        const place = placed();
-        const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
+        const engine = opened(place.home);
         const opening = await soon(async () => await answers(place.socket));
 
         // When - the tree is read
@@ -375,22 +327,15 @@ describe('life', () => {
         await engine.stdin.end();
         const ended = await endedWithin(engine);
 
-        // Then - after the pages that open the tree, This Mac then the refusal on a Mac; an empty group of machines
-        // Then - elsewhere
+        // Then - This Mac first on a Mac, and nothing of a marker anywhere
         const mac = process.platform === 'darwin';
-        const why =
-            '"why":"the engine runs machines of its own, on its own tart, only in an account';
-        const remedy =
-            '"unread":{"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"},';
-        const said = mac
-            ? `{"entries":[{"label":"This Mac","mark":"mac","nested":false`
-            : '{"entries":[],"title":"Machines"}';
         expect([
             opening,
-            tree.includes(said),
-            tree.includes(why),
-            tree.includes(remedy),
+            tree.includes('{"entries":[{"label":"This Mac","mark":"mac","nested":false'),
+            tree.includes('setup.own'),
+            tree.includes('machine.unmarked'),
+            tree.includes('own-machines'),
             ended,
-        ]).toStrictEqual([true, true, mac, mac, 0]);
+        ]).toStrictEqual([true, mac, false, false, false, 0]);
     }, 60_000);
 });

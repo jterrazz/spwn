@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, homed, opened, placed, soon } from '../../__setup__/homes.ts';
-import { guests, marked, ownTart } from '../../__setup__/life.ts';
+import { guests, ownTart } from '../../__setup__/life.ts';
 
 // value: what a call still unanswered once the proof stopped waiting for it says.
 export async function heldPast(ms: number): Promise<string> {
@@ -32,7 +32,7 @@ export function codeOf(line: string): string {
     return /^\{"failure":\{"code":"(?<code>[^"]+)"/u.exec(line)?.groups?.code ?? line;
 }
 
-// value: an engine of a marked home, a machine image base held, whose own `tart` holds its pull of macos until the
+// value: an engine of a home, a machine image base held, whose own `tart` holds its pull of macos until the
 // proof writes `release`, and writes each of its runs to `runs`.
 export async function pullHeld(): Promise<{
     readonly engine: ReturnType<typeof opened>;
@@ -44,7 +44,6 @@ export async function pullHeld(): Promise<{
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const release = join(place.machines, 'release');
-    marked(place.home);
     ownTart(place, pulling(runs, release));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });

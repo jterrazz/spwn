@@ -8,7 +8,7 @@ import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import type { Page } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
-import { badMount, noMachine } from './contract/modes.ts';
+import { badMount } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
@@ -24,7 +24,6 @@ import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
-import { allowed } from './internal/infrastructure/own/marker.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -100,17 +99,6 @@ export type { Home } from './internal/infrastructure/own/host.ts';
 export type { Shell } from './internal/application/gateway/guest.ts';
 export type { SSH } from './internal/infrastructure/own/host.ts';
 
-// value: the marker of the one account whose engine may run machines of its own, as a home holds it and as a refusal
-// names it, the check that a home holds it, and the hypervisor opened behind it; `isUnmarked` knows a refusal for want
-// of it by its mode.
-export {
-    allowed,
-    behindTheMarker,
-    marker,
-    markerSaid,
-} from './internal/infrastructure/own/marker.ts';
-export { isUnmarked } from './internal/application/unmarked.ts';
-
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
 export {
     foldersOf,
@@ -137,16 +125,13 @@ export function homeOf(home: {
     };
 }
 
-// value: the machines as a face lists them: This Mac first on a Mac, by its title, and the refusal of a home unmarked.
-export function listedFirst<Held extends Omit<Lists, 'marked'>>(
+// value: the machines as a face lists them: This Mac first on a Mac, by its title, and found by every call that names
+// one.
+export function listedFirst<Held extends Lists>(
     here: { readonly mac?: boolean; readonly named?: Named },
-    home: ((context: Context) => Promise<Home>) | undefined,
     owned: Held,
 ): Held & Listed {
-    const marked = async (context: Context): Promise<void> => {
-        await allowed(context, home);
-    };
-    return listedHere(here, marked, owned);
+    return listedHere(here, owned);
 }
 
 // value: what a fleet of the engine's own is composed with beside its host, and the fleet as the engine holds it.
@@ -155,37 +140,6 @@ export type { Fleet, Given } from './internal/application/fleet.ts';
 // value: the machines over a host, a start keeping the program this build ships.
 export function over(host: Host, pages: readonly Page[], given: Given = {}): Fleet {
     return fleetOver(host, pages, given);
-}
-
-// invariant: in a home that holds no marker the engine has no machine of its own: it names none, so nothing of a machine
-// needs the owner there, and it spells no ssh file, as the oracle on a Mac whose machines are not its own. A machine
-// looked up by its name there is none, `machine.no-machine` as the oracle answers, and the hypervisor is never asked;
-// a call that would open the hypervisor, a list, a create or an image, still answers `machine.unmarked`, in the
-// sentence that says what to do.
-export function markedAlone(
-    home: ((context: Context) => Promise<Home>) | undefined,
-    fleet: Pick<Fleet, 'find' | 'names'> & Pick<OwnFleet, 'spell'>,
-): Pick<Fleet, 'find' | 'names'> & Pick<OwnFleet, 'spell'> {
-    const marked = async (context: Context): Promise<boolean> =>
-        await allowed(context, home).then(
-            () => true,
-            () => false,
-        );
-    return {
-        find: async (context, name) => {
-            if (!(await marked(context))) {
-                throw noMachine.of(name);
-            }
-            const { find: located } = fleet;
-            return await located(context, name);
-        },
-        names: async (context) => ((await marked(context)) ? await fleet.names(context) : []),
-        spell: async (context) => {
-            if (await marked(context)) {
-                await fleet.spell(context);
-            }
-        },
-    };
 }
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.

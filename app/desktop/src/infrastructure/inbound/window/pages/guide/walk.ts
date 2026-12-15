@@ -2,12 +2,11 @@ import { named } from '../../../../../application/gateway/shell.ts';
 import type { Pose } from '../../parts/ghost.tsx';
 import type { Said, Walked } from './guiding.ts';
 
-export type Step = 'close' | 'machines' | 'name' | 'reach' | 'ready';
+export type Step = 'close' | 'name' | 'reach' | 'ready';
 
 // value: what each step is called by its dot.
 export const LABEL: Readonly<Record<Step, string>> = {
     close: 'Keep Spwn close',
-    machines: 'Run machines here',
     name: 'Name this Mac',
     reach: 'Reach your machines',
     ready: 'Ready',
@@ -20,15 +19,9 @@ export const PROMPT = '“Spwn” would like to find and connect to devices on y
 
 const SILICON = 'Apple silicon';
 
-// invariant: four steps, and a fifth before Ready only where the engine asks this account to be set up for machines.
-export function stepsOf(walked: Walked): readonly Step[] {
-    return [
-        'name',
-        'reach',
-        'close',
-        ...(walked.machines === undefined ? [] : ['machines' as const]),
-        'ready',
-    ];
+// invariant: four steps, the same for every account.
+export function stepsOf(_walked: Walked): readonly Step[] {
+    return ['name', 'reach', 'close', 'ready'];
 }
 
 // value: the check of this device as facts, one per thing read: its chip, said even beside a disk that is short, and
@@ -106,11 +99,6 @@ const HEADS: Readonly<Record<Exclude<Step, 'ready'>, (walked: Walked) => Head>> 
         need: 'Optional',
         said: 'Both can change later, in Settings.',
         title: 'Keep Spwn close',
-    }),
-    machines: () => ({
-        need: 'Needed to run machines',
-        said: 'Your account becomes the one whose engine runs machines here. Only one account of a Mac should.',
-        title: 'Run machines on this Mac?',
     }),
     name: () => ({ said: 'Its name in your fleet.', title: 'What do you call this Mac?' }),
     reach: (walked) => ({

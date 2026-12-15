@@ -148,13 +148,6 @@ export const unreached = new Mode({
     when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
 });
 
-export const unmarked = new Mode({
-    code: 'machine.unmarked',
-    repair: 'make the marker named above in the account whose engine may run machines of its own',
-    type: refused,
-    when: 'the engine runs machines of its own, on its own tart, only in an account whose owner made its marker, the file own-machines in the folder of its settings, and this home holds none, so nothing of the hypervisor was composed',
-});
-
 export const notMade = new Mode({
     code: 'machine.not-made',
     repair: 'nothing to do here: a machine made by hand keeps the program it has',
