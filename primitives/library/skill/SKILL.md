@@ -20,12 +20,14 @@ spwn-next library list --source spwn --kind pack
 Usage: `spwn-next library list [--source <source>] [--kind <kind>] [--json]`
 
 - `--source`: one source only: yours, spwn or a shared source's name
-- `--kind`: one kind only: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project
+- `--kind`: one kind only: image, plugin, pack, template, machinefile
 
 When it fails:
 
-- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project. Repair: give one of the kinds; a kit is a plugin pack now, `pack`.
+- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile. Repair: give one of the kinds.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
 ## library show
@@ -45,6 +47,8 @@ When it fails:
 - `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
 - `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
 ## library new
@@ -62,7 +66,7 @@ Usage: `spwn-next library new <kind> <name> [--json]`
 
 When it fails:
 
-- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project. Repair: give one of the kinds; a kit is a plugin pack now, `pack`.
+- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile. Repair: give one of the kinds.
 - `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
 - `library.exists` (refused, exit 2): a file of yours already holds that name, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
@@ -85,6 +89,8 @@ When it fails:
 - `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
 - `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.exists` (refused, exit 2): a file of yours already holds that name, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
@@ -123,6 +129,8 @@ When it fails:
 - `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
 - `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
 - `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
+- `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
 - `library.invalid` (refused, exit 2): a file breaks the layout of the Library or names a file no source holds, as each line above says. Repair: change each file by hand as its line says: the Library never rewrites a file of yours.
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 
@@ -135,8 +143,6 @@ spwn-next sources list
 ```
 
 Usage: `spwn-next sources list [--json]`
-
-The files you edit in a clone are never read and never counted: its line says `dirty: not counted`. A clone that cannot be read is listed with the code of its failure, `library.clone-foreign` or `library.unreadable`, beside the others.
 
 When it fails:
 
@@ -156,8 +162,6 @@ Usage: `spwn-next sources add <name> [<url>] [--folder <folder>] [--clone <clone
 - `<url>`: its git address, over https or ssh; with --clone, the address its origin must have
 - `--folder`: the folder of the repository the Library is under; its root when absent
 - `--clone`: the absolute path of a clone of yours, read at its commit and never fetched nor written
-
-A clone of yours is read through git's objects alone, at the commit its HEAD named when it was added: the files you are editing in it are never read, and nothing is fetched, checked out or written in it. After a `git pull` in it, run `sources update <name>`: until then every read of it is `library.clone-moved`.
 
 When it fails:
 
@@ -183,7 +187,7 @@ spwn-next sources remove studio --yes
 Usage: `spwn-next sources remove <name> [--yes] [--json]`
 
 - `<name>`: the shared source's name
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 

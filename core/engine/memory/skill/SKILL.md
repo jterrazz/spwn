@@ -34,10 +34,12 @@ Empty what the program can fill again by itself, and nothing only the owner can 
 spwn-next reset --confirm reset
 ```
 
-Usage: `spwn-next memory reset [--confirm reset] [--json]`
+Usage: `spwn-next memory reset [--fresh] [--confirm reset] [--json]`
 
-- `--confirm`: type `reset` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--fresh`: start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay
+- `--confirm`: type `reset` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `memory.closed` (failed, exit 1): the memory is not open: only the engine opens it, once it holds its folder. Repair: open Spwn, then ask again.
+- `memory.keychain-kept` (failed, exit 1): the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied. Repair: unlock this Mac's keychain, or remove the items under the service named above in Keychain Access, then start fresh again.

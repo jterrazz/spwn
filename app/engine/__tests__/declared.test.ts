@@ -6,6 +6,7 @@ import { declared, declaredActs } from '../declared.ts';
 import { anew, composing } from '../shipped.ts';
 import { actsFile, emitActs } from './__setup__/acts.ts';
 import { entry } from './__setup__/entry.ts';
+import { emitSkill, skillPages, skillText } from './__setup__/skills.ts';
 import {
     contributionsFile,
     emitContributions,
@@ -143,6 +144,18 @@ describe('declared', () => {
                 '',
             ].join('\n'),
         );
+    });
+
+    test('the page each brick gives an agent says its calls as the program declares them, as generated', () => {
+        // Given - the calls the program declares, and every page of a brick
+        const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
+        const pages = skillPages();
+
+        // Then - each page is what its calls generate: a word of a declaration changed and not generated again is red
+        expect(
+            pages.filter((page) => skillText(page) !== emitSkill(skillText(page), metas)),
+        ).toStrictEqual([]);
+        expect(pages.length).toBeGreaterThan(0);
     });
 
     test('the questions the window says are the ones the program declares, as generated', () => {
