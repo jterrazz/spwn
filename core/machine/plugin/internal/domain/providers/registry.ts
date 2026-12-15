@@ -2,6 +2,7 @@ import type { Globals, Provider } from '../../../contract/provider.ts';
 import { apt } from './apt.ts';
 import { bun } from './bun.ts';
 import { brew, cask } from './homebrew.ts';
+import { mas } from './mas.ts';
 import { mise } from './mise.ts';
 import { pkg } from './pkg.ts';
 import { script } from './script.ts';
@@ -10,7 +11,7 @@ import { uv } from './uv.ts';
 // invariant: the one registry of the managers this build compiles, each by the key `install:` names it by: a key of
 // `install:` no provider here owns is refused by the plugin API, which lists the same keys.
 export const providers: ReadonlyMap<string, Provider> = new Map(
-    [apt, brew, cask, bun, uv, mise, pkg, script].map((one) => [one.key, one]),
+    [apt, brew, cask, mas, bun, uv, mise, pkg, script].map((one) => [one.key, one]),
 );
 
 // value: the provider of a key, none for a key this build compiles no provider for.

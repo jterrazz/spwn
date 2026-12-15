@@ -21,6 +21,7 @@
       - 'app.install.bun absent'
       - 'app.install.uv absent'
       - 'app.install.mise absent'
+      - 'app.install.mas absent'
       - 'app.install.pkg absent'
       - 'app.install.script absent'
       - 'manager absent'
@@ -789,7 +790,7 @@
       manager: {keys: [snap]}
   says:
       [
-          '5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `bun`, `uv`, `mise`',
+          '5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `mas`, `bun`, `uv`, `mise`',
       ]
 - does: 'a manager with no key'
   proves: ['manager.keys too-few']
@@ -872,6 +873,43 @@
       [
           '4:5: its app is installed by an installer package and says no `installed-if`, how it is seen once installed',
       ]
+- does: 'an app of the App Store named by its id, and a plugin that brings mas'
+  proves:
+      - 'app.install.mas accepted'
+      - 'manager.keys word.mas'
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install:
+              mas: '424389933'
+      manager:
+          keys: [mas]
+- does: 'an app of the App Store whose id is written as a list'
+  proves: ['app.install.mas wrong-type']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install: {mas: ['424389933']}
+  says: ['4:20: `app.install.mas` is a list, where text is expected']
+- does: 'an app of the App Store with an empty id'
+  proves: ['app.install.mas empty-text']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install: {mas: ''}
+  says: ['4:20: `app.install.mas` is empty']
+- does: 'an app whose bundle is written empty'
+  proves: ['app.bundle empty-text']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          bundle: ''
+          install: {apt: [tool]}
+  says: ['4:13: `app.bundle` is empty']
 - does: 'a mise tool written as a list'
   proves: ['app.install.mise wrong-type']
   given: |

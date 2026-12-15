@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { climbsOnHost, noSuchPackage } from '../../contract/modes.ts';
+import { climbsOnHost, noSuchPackage, storeSignedOut } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
@@ -43,6 +43,27 @@ function unclimbed(
     }
 }
 
+// invariant: a manager that installs only what an account owns (`account`), the App Store, is asked as the user
+// whether an account is signed in before any name it confirmed is planned or carried: one that says it is signed out
+// refuses the plan, `plugins.signed-out`, since Spwn signs into nothing; any other answer leaves the step to say what
+// the manager answers. A manager asked for no name is asked nothing.
+async function signedIn(
+    context: Context,
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string; readonly names: readonly string[] },
+): Promise<void> {
+    const account = providerOf(of.way)?.account;
+    if (account === undefined || of.names.length === 0) {
+        return;
+    }
+    const ran = await machine.run(context, ...account.asks).catch(() => undefined);
+    if (ran !== undefined && account.out(ran.output)) {
+        throw storeSignedOut.of(
+            `${of.plugin}: no account is signed in to ${managerOf(of.way)} on ${machine.name()}, and it installs only an app that account already owns`,
+        );
+    }
+}
+
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
@@ -78,6 +99,7 @@ export async function exactly(
         unclimbed(machine, manager, { name, output: ran?.output ?? '', plugin: of.plugin });
         confirmed.set(name, at);
     }
+    await signedIn(context, machine, { names: [...confirmed.keys()], ...of });
     return confirmed;
 }
 

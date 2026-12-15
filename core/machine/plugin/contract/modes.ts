@@ -127,6 +127,13 @@ export const noSuchPackage = new Mode({
     when: 'a step would ask a manager for a name it does not hold as exactly one package of that name, which it could read as a pattern, another package or a removal, so nothing ran',
 });
 
+export const storeSignedOut = new Mode({
+    code: 'plugins.signed-out',
+    repair: 'open the App Store on the machine and sign in with the account that owns the app, then plan again: Spwn signs into nothing',
+    type: refused,
+    when: 'a step would install an app of the App Store while no account is signed in there, and mas installs only an app the signed-in account already owns, so nothing ran',
+});
+
 export const planChanged = new Mode({
     code: 'plugins.plan-changed',
     repair: 'read the plan again with `spwn plugins plan`, then install with the digest it answers',

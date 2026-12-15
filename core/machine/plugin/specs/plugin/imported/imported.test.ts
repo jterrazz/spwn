@@ -46,7 +46,7 @@ describe('imported', () => {
         // Then - the answer names what was read, the draft lists the plugins known once and no plumbing, the rest is to sort
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(answered).toStrictEqual({
-            absent: ['uv', 'mise'],
+            absent: ['mas', 'uv', 'mise'],
             files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
             folder: '~/spwn-import',
             machine: 'dev',
@@ -77,6 +77,7 @@ describe('imported', () => {
             asks.brew,
             'brew list --cask',
             asks.cask,
+            'mas version',
             'bun --version',
             asks.bun,
             'uv --version',

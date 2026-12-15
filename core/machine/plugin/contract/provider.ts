@@ -59,6 +59,13 @@ export type Dump = {
     readonly holds: (output: string) => readonly Dumped[];
 };
 
+// value: how a manager that installs only what an account owns says that no account is signed in, asked as the user:
+// the words it runs, and whether its answer says it is signed out (`out`). It signs into nothing itself.
+export type Account = {
+    readonly asks: readonly string[];
+    readonly out: (output: string) => boolean;
+};
+
 // value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
 export type Exact = {
     readonly pkg: string;
@@ -70,7 +77,7 @@ export type Exact = {
 // itself (`key`, the key of `install:`), says how a sentence names it and one of its packages, where it runs, its rank
 // among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
 // naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
-// holds itself, and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
+// holds itself, whether an account must be signed in for it to install (`account`), and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
 // a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
 // system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
 // never brought. Its reads are words
@@ -92,6 +99,7 @@ export type Provider = {
     readonly exact?: Asking | undefined;
     readonly globals?: Globals | undefined;
     readonly dump?: Dump | undefined;
+    readonly account?: Account | undefined;
     readonly install?: ((asked: Exact) => Step) | undefined;
     readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
     readonly update?: ((asked: Exact) => Step) | undefined;

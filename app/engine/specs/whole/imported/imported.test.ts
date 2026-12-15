@@ -36,8 +36,9 @@ const answered: ReadonlyMap<string, string> = new Map([
     [recorded([...bundle, '--cask']), 'cask "vlc"\n'],
 ]);
 
-// value: the reads an import may ask of a Mac beside those answered: whether it holds Bun, uv and mise.
+// value: the reads an import may ask of a Mac beside those answered: whether it holds mas, Bun, uv and mise.
 const detects: ReadonlySet<string> = new Set([
+    recorded(['mas', 'version']),
     recorded(['bun', '--version']),
     recorded(['uv', '--version']),
     recorded(['mise', '--version']),
@@ -114,7 +115,7 @@ describe('imported', () => {
         // Then - it answered what it read, ran reads alone, wrote its two files, and the second run changed nothing
         expect([exit, refused]).toStrictEqual([0, '']);
         expect(JSON.parse(said)).toMatchObject({
-            absent: ['bun', 'uv', 'mise'],
+            absent: ['mas', 'bun', 'uv', 'mise'],
             files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
             machine: 'This Mac',
             managers: ['brew', 'cask'],

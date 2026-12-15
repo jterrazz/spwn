@@ -267,6 +267,7 @@ export type Install = {
     readonly apt?: readonly string[];
     readonly brew?: string;
     readonly cask?: string;
+    readonly mas?: string;
     readonly bun?: string;
     readonly uv?: string;
     readonly mise?: string;
@@ -278,7 +279,7 @@ export type InstalledIf = {
     readonly path?: string;
     readonly script?: string;
 };
-export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mise' | 'uv';
+export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 export type Manager = {
     readonly keys: readonly Managed[];
 };
