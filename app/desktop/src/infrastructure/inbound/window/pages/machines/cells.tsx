@@ -15,7 +15,7 @@ export function StateCell({ row }: { readonly row: Row }): ReactElement {
     const word = row.state.key === 'away' ? 'Unreachable' : row.state.label;
     if (row.spawned) {
         return (
-            <span className="st" title={word}>
+            <span aria-label={word} className="st" role="img" title={word}>
                 <i aria-hidden="true" className="dot ripple" data-tone="ok" />
                 <span className="vh-only">{word}</span>
             </span>

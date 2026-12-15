@@ -14,7 +14,7 @@ export function StateWord({
 }): ReactElement {
     if (normal) {
         return (
-            <span className="st" title={word}>
+            <span aria-label={word} className="st" role="img" title={word}>
                 <Dot tone={tone} />
                 <span className="vh-only">{word}</span>
             </span>
