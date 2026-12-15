@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 import { onBase } from '../../__setup__/branch.ts';
-import { apis, emit, root } from './__setup__/emit.ts';
+import { apis, emit, marked, root } from './__setup__/emit.ts';
 import { isAlias } from './__setup__/literals.ts';
+import { markModule } from './__setup__/mark.ts';
 
 const emitted = apis.map((api) => emit(api));
 const twinsFile = 'specs/architecture/surface/twins.txt';
@@ -66,6 +67,19 @@ describe('surface', () => {
             'face core/plugin/plugin.ts',
         ]);
         expect(emitted.map((surface) => /^api: /mu.test(surface))).toStrictEqual([false, false]);
+    });
+
+    test('the mark of the extension API is the hash of its api.txt, and its surface does not carry it', () => {
+        // Given - the surface emitted for the extension API, and the module of its mark as it is committed
+        const surface = emitted[apis.findIndex((api) => api.folder === marked.folder)] ?? '';
+        const committed = readFileSync(join(root, marked.file), 'utf8');
+
+        // Then - the module is the one written from that surface, which declares the mark a text and no literal
+        expect(committed).toBe(markModule(surface));
+        expect([
+            surface.includes('export declare const mark: string;'),
+            /sha256:[0-9a-f]{64}/u.test(surface),
+        ]).toStrictEqual([true, false]);
     });
 
     test('a name both faces of the extension API export is one declaration, or a twin twins.txt lists', () => {

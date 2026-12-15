@@ -11,7 +11,7 @@ const holdsNoRule =
 
 const window = 'app/desktop/src/window.ts';
 
-const windowSays = "import { api } from '@spwn/core/extension/display';\n";
+const windowSays = "import { mark } from '@spwn/core/extension/display';\n";
 
 // value: the oracle's fixtures of D-02 (`d02_emptiness_test.go`), under their names, a file of Go one of TypeScript, then
 // the port's own; the oracle's outline units (`unit.yaml`) have no twin, since the port's tree knows no unit.
@@ -91,7 +91,7 @@ export const fixturesD04: readonly Fixture[] = [
         breaks: 'a display that calls the engine',
         patch: {
             'extensions/accounts/display/signins.ts':
-                "import { api } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\nawait fetch('/accounts');\n",
+                "import { mark } from '@spwn/core/extension/display';\nimport type { SignIns } from './contract.ts';\nawait fetch('/accounts');\n",
         },
         says: [
             'extensions/accounts/display/signins.ts: says fetch: a display never fetches; it draws the document it is given, and a face does the asking',
@@ -113,7 +113,7 @@ export const fixturesD04: readonly Fixture[] = [
         breaks: 'a display that imports a library',
         patch: {
             'extensions/accounts/display/signins.ts':
-                "import { api } from '@spwn/core/extension/display';\nimport { z } from 'zod';\n",
+                "import { mark } from '@spwn/core/extension/display';\nimport { z } from 'zod';\n",
         },
         says: [`extensions/accounts/display/signins.ts: imports zod: ${ownsDisplay}`],
     },

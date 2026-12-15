@@ -1,15 +1,12 @@
 import type { Reads } from '../../../kernel/call/call.ts';
-import { refused } from '../../../kernel/failure/failure.ts';
-import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
-// value: the extension API a face speaks, as the number `extensions list` answers under `api`.
-const speaks = {
-    api: { help: 'the extension API the face speaks, a whole number', how: 'flag' },
+// value: the mark of the extension surface a face is built against, as its build carries it.
+const built = {
+    mark: { help: 'the mark of the extension surface the face is built against', how: 'flag' },
 } as const;
 
-// value: whether a face that speaks an extension API can read this engine; when it cannot, the engine's own sentence
-// says which side is older and what to do.
+// value: whether a face can read this engine; when it cannot, the engine's own sentence says so.
 export type Verdict = { readonly compatible: boolean; readonly says?: string };
 
 const verdict = wire.document('Verdict', {
@@ -17,20 +14,13 @@ const verdict = wire.document('Verdict', {
     says: wire.sometimes(wire.text()),
 });
 
-export const badAPI = new Mode({
-    code: 'engine.bad-api',
-    repair: 'give the number of the extension API the face speaks, as `extensions list` says it under api',
-    type: refused,
-    when: 'the extension API given is not a whole number',
-});
-
-export const judgeOf: Reads<typeof speaks, Verdict> = {
+export const judgeOf: Reads<typeof built, Verdict> = {
     answers: verdict,
-    errors: [badAPI],
-    example: 'engine judge --api 19',
-    inputs: speaks,
+    errors: [],
+    example: 'engine judge --mark sha256:9f2c',
+    inputs: built,
     mark: 'reads',
     name: 'engine.judge',
     summary:
-        'Judge whether a face that speaks an extension API can read this engine, and say what to do when it cannot.',
+        'Judge whether a face is of the build of this engine, by the mark of the extension surface each is built against.',
 };

@@ -18,9 +18,6 @@ import type { AdminPlan, Machine } from './machine.ts';
 import type { Icon, Page } from './page.ts';
 import type { Section } from './vocabulary.ts';
 
-// value: the number every manifest carries, said once for both faces, in `display.ts`, which imports nothing.
-export { api } from './display.ts';
-
 // value: the space an extension adds a capability to. Beta 1.0 is the Machine space alone; the two others return to
 // the API with their spaces.
 export type Space = 'machine';
