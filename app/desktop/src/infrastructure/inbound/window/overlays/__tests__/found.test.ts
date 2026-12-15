@@ -73,6 +73,17 @@ describe('found', () => {
         expect(labels('studio-infrastructure')).toStrictEqual(['Its history']);
     });
 
+    test('the Mac the app runs on offers no Unlink, in its menu or in Find', () => {
+        // Given - the fleet of the demo, whose local device is the MacBook Pro
+        const local = aroundIn(fleetOf()).view.devices.find((one) => one.local);
+
+        // Then - neither its menu nor a query for it holds Unlink, and Find lists it as a place to go
+        expect(labels(local?.id ?? '')).not.toContain('Unlink this device…');
+        const found = foundIn(aroundIn(fleetOf()).view, [], local?.name ?? '');
+        expect(found.map((one) => one.label)).not.toContain(`Unlink ${local?.name ?? ''}…`);
+        expect(found.some((one) => one.group === 'Machines' && one.label === local?.name)).toBe(true);
+    });
+
     test('during an operation Rebuild is closed and Delete becomes Stop and delete', async () => {
         // Given - a stop running on development-linux
         const busy = fleetOf();

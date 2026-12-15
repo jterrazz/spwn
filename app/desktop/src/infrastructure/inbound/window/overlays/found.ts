@@ -42,10 +42,10 @@ function deviceActs(view: View, id: string): readonly Row[] {
     if (device === undefined || servedOf(device.reach) === 'away') {
         return [];
     }
-    return [
-        { doing: { kind: 'spawn', on: id }, label: `Spawn here on ${device.name}…` },
-        { doing: acting('devices.forget', { device: id }), label: `Unlink ${device.name}…` },
-    ];
+    const spawn: Row = { doing: { kind: 'spawn', on: id }, label: `Spawn here on ${device.name}…` };
+    return device.local
+        ? [spawn]
+        : [spawn, { doing: acting('devices.forget', { device: id }), label: `Unlink ${device.name}…` }];
 }
 
 function poweredActs(key: string, id: string): readonly Row[] {
@@ -156,14 +156,24 @@ function hereRows(view: View, here: string | undefined): readonly Found[] {
         : machineActs(view, here).map((one) => ({ ...one, group: name }));
 }
 
+// invariant: a query finds each device as a place to go, beside its machines.
 function machineRows(view: View): readonly Found[] {
-    return machinesOf(view).map(({ device, machine }) => ({
-        doing: { kind: 'go', route: `machine/${machine.id}/overview` },
+    const devices = view.devices.map(
+        (device): Found => ({
+            doing: { kind: 'go', route: `machine/${device.id}/overview` },
+            group: 'Machines',
+            label: device.name,
+            said: device.local ? 'Local' : 'Device',
+        }),
+    );
+    const machines = machinesOf(view).map(({ device, machine }) => ({
+        doing: { kind: 'go', route: `machine/${machine.id}/overview` } as const,
         group: 'Machines',
         label: machine.name,
         machine: machine.id,
         said: machineState(machine, device, runningOn(view, machine.id)).label,
     }));
+    return [...devices, ...machines];
 }
 
 function actRows(view: View): readonly Found[] {

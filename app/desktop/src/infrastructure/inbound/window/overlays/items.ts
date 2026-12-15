@@ -46,13 +46,17 @@ function deviceItems(device: Device): readonly MenuItem[] {
               ]
             : []),
         history(device.id),
-        {
-            danger: true,
-            doing: acting('devices.forget', { device: device.id }),
-            icon: 'trash',
-            label: 'Unlink this device…',
-            parted: true,
-        },
+        ...(device.local
+            ? []
+            : [
+                  {
+                      danger: true,
+                      doing: acting('devices.forget', { device: device.id }),
+                      icon: 'trash' as const,
+                      label: 'Unlink this device…',
+                      parted: true,
+                  },
+              ]),
     ];
 }
 
