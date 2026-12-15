@@ -1,92 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { background } from '../../../../../kernel/confirmation/context.ts';
-import { composed } from '../../../composition.ts';
-import type { Given } from '../../../composition.ts';
-import { source } from '../../../internal/application/source.ts';
-import { confine, escalates } from '../__setup__/bench.ts';
 import { plannedByKey } from '../__setup__/keyed.ts';
-import { Shelf } from '../__setup__/shelf.adapter.ts';
-import { following, readers } from '../__setup__/store.ts';
-import { rootOf } from '../__setup__/sudo.adapter.ts';
-import { World } from '../__setup__/world.adapter.ts';
 import type { System } from '../__setup__/world.adapter.ts';
-
-const context = background();
-const encoder = new TextEncoder();
-
-// value: a tool apt, Homebrew and uv can each install.
-const tool =
-    "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        uv: tool\n";
-
-// value: a tool Bun can install too.
-const global =
-    "kind: plugin\nsummary: 'A global tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n";
-
-// value: Node, which apt and mise install.
-const node =
-    "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        apt: [nodejs]\n        mise: node\n";
-
-// value: a tool a script installs, seen by the file it makes.
-const made =
-    "kind: plugin\nsummary: 'A made tool.'\napp:\n    install:\n        script:\n            - run: 'make-it'\n              installed-if: { path: ~/.made }\n";
-
-// value: a plugin that installs nothing: a check alone.
-const watched =
-    "kind: plugin\nsummary: 'A watch.'\nchecks:\n    - name: watched\n      summary: 'Whether it is watched.'\n      fix: 'Watch it.'\n";
-
-const library = {
-    beside: new Map([
-        ['@fleet/tool', tool],
-        ['@fleet/global', global],
-        ['@fleet/node', node],
-        ['@fleet/made', made],
-        ['@fleet/watched', watched],
-    ]),
-    store: true,
-};
-
-// value: a machine of the world named dev, an Ubuntu unless said, that follows a file with the documents given, and
-// the read of its apps.
-function world(
-    documents: Readonly<Record<string, string>> | undefined,
-    os: System = 'linux',
-): {
-    readonly dev: World & {
-        readonly part: ReturnType<typeof composed>['part'];
-        readonly shelf: Shelf;
-    };
-    readonly shelf: Shelf;
-    readonly read: () => ReturnType<ReturnType<typeof composed>['standing']>;
-} {
-    const shelf = new Shelf();
-    const given: Given = {
-        confine,
-        declared: following(documents),
-        escalates,
-        ...readers(library),
-        pack: async () => await Promise.resolve([new Uint8Array(), false] as const),
-        root: rootOf,
-        shelf,
-    };
-    const { part, standing } = composed(given);
-    const dev = Object.assign(new World('dev', part, os), { part, shelf });
-    return { dev, read: async () => await standing(context, dev), shelf };
-}
-
-// value: the record of an install of the tool on dev, by the way given, from the plugin as the text given says it.
-function record(way: string, text: string, more: Readonly<Record<string, unknown>> = {}): string {
-    return JSON.stringify({
-        added: ['tool'],
-        kind: 'install',
-        machine: 'dev',
-        names: ['tool'],
-        plugin: '@fleet/tool',
-        source: source(encoder.encode(text), []),
-        way,
-        ...more,
-    });
-}
+import { context, record, tool, world } from './__setup__/standing.ts';
 
 describe('standing', () => {
     afterEach(settled);
@@ -126,34 +42,6 @@ describe('standing', () => {
             [{ kept, named: true, plugin: '@fleet/tool', rewritten: true }],
             [{ kept, moves: 'uv', named: true, plugin: '@fleet/tool' }],
         ]);
-    });
-
-    // invariant: an app recorded at a version its manager no longer names is behind: the standing carries the version
-    // the manager names now (`latest`), read from the lists the machine already holds, never refreshed, and the
-    // overview says it outdated.
-    test('an app recorded at an older version than its manager names now is behind, read from the lists already there', async () => {
-        // Given - an Ubuntu whose file names the tool, recorded by apt at 0.9, apt naming 1.0
-        const { dev, read, shelf } = world({ plugins: '["@fleet/tool"]' });
-        dev.held.add('uv');
-        dev.held.add('apt:tool');
-        shelf.lay(
-            '@fleet/tool on dev',
-            record('apt', tool, { versions: [{ name: 'tool', version: '0.9' }] }),
-        );
-
-        // When - its apps are read
-        const standings = await read();
-
-        // Then - kept at 0.9, latest 1.0, and apt's lists never refreshed
-        expect(standings).toStrictEqual([
-            {
-                kept: { manager: 'apt', pkg: 'tool', version: '0.9' },
-                latest: '1.0',
-                named: true,
-                plugin: '@fleet/tool',
-            },
-        ]);
-        expect(dev.ran.some((line) => line.includes('update'))).toBe(false);
     });
 
     test('testAnAppNoRecordHoldsIsSeenOrPicked: a script whose file is there is seen, an app not there names the manager the file picks, and a plugin with no app has no standing', async () => {

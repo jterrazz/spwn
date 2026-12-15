@@ -16,7 +16,7 @@ import { refusedOf } from './refused.ts';
 import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { unreadTree } from './unread.ts';
 import { heardOnce, once, watched } from './watched.ts';
-import type { Link, Timer, Told, Transport, Word } from './watched.ts';
+import type { Acts, Link, Timer, Told, Transport, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -201,10 +201,14 @@ async function acked(
  * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
  * call would carry is asked once, as a read.
  */
-export function nextEngine(transport: Transport, timer: Timer, app: string): Engine {
+export function nextEngine(transport: Transport, timer: Timer, app: string, acts?: Acts): Engine {
     const link = { timer, transport };
     return {
-        act: async (call, begun) => outcomeOf(call, await acked(transport, call, begun), app),
+        act: async (call, begun) => {
+            const told = await acked(transport, call, begun);
+            acts?.answered();
+            return outcomeOf(call, told, app);
+        },
         follow: (heard) => following(link, heard),
         operations: (heard) => fedOf(link, heard),
         list: () => nothing,

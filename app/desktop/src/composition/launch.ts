@@ -12,7 +12,7 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
-import type { Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { answering } from './answered.ts';
 import type { Framed } from './confirmed.ts';
@@ -107,9 +107,10 @@ export function guidedAt(launch: Launch, held: string | undefined): boolean {
  * The steps the Guide reads: the engine of this tree, asked through the process, framed by the desktop's own pages,
  * which it draws from what the shell and the engine read. The process is reached by the `transport` handed, the
  * window's own over `work` when none is. The window's own timer waits between two reads of macOS, unless a proof
- * hands `after`.
+ * hands `after`. Each act it runs, answered, is told the window's `acts`, when it hands them.
  */
 export function stepsOn(reached: {
+    readonly acts?: Acts;
     readonly after?: Timer['after'];
     readonly shell: Shell;
     readonly transport?: Transport;
@@ -118,7 +119,7 @@ export function stepsOn(reached: {
     const { shell } = reached;
     const transport = reached.transport ?? tauriTransport(reached.work);
     return framed(
-        nextEngine(transport, windowTimer, shell.app),
+        nextEngine(transport, windowTimer, shell.app, reached.acts),
         shell,
         hypervisorOf(transport),
         permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
@@ -162,7 +163,7 @@ function permittedBy(
     shell: Shell,
     work: Work,
     waited: Timer['after'],
-    tell: (read: Granted) => void,
+    tell: (read: Permissions) => void,
 ): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
@@ -171,7 +172,7 @@ function permittedBy(
     const reading = async (): Promise<Granted | undefined> => {
         const said = await permissions();
         if (said !== undefined) {
-            tell(said);
+            tell({ ...said, 'local-network': network.last() });
         }
         return said;
     };

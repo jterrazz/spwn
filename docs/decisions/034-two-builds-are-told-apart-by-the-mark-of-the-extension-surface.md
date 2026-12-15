@@ -17,7 +17,7 @@ The product version does not tell two builds apart either: every development bui
 
 A build carries the mark of the extension surface it is written against: the sha256 of `core/extension/api.txt`, written `sha256:<64 hex>` as the link's channels write theirs. `make generate` writes it into `core/extension/mark.generated.ts` right after the surface, and `specs/architecture/surface` fails while the committed mark is not the hash of the surface emitted. The surface declares the mark a text and never writes its literal, so it does not carry its own hash.
 
-The window hands its mark to `engine.judge` in its first call. The engine compares the two words: the same, to the letter, is compatible; any other is answered `{"compatible":false,"says":"The engine and this app are of two builds. Nothing is read until they match."}`. No mark is older or newer than another, and no word is refused as "no mark": a number, an empty word, a mark in capitals are each another build's. The window draws the sentence as given and judges nothing, as before.
+The window hands its mark to `engine.judge` in its first call. The engine compares the two words: the same, to the letter, is compatible; any other is answered `{"compatible":false,"says":"The engine and this app are of two builds. Nothing is read until they match: quit Spwn and open it again."}`. No mark is older or newer than another, and no word is refused as "no mark": a number, an empty word, a mark in capitals are each another build's. The window draws the sentence as given and judges nothing, as before.
 
 Nothing else carries a version of the extension API: the constant `api`, the `api:` line of every `extension.yaml`, the field `api` of `extensions list` and the failure `engine.bad-api` are deleted.
 
@@ -25,7 +25,7 @@ Nothing else carries a version of the extension API: the constant `api`, the `ap
 
 - A change of the surface changes the mark with no hand in it: the engine and the window of two surfaces never read each other, and nobody raises anything.
 - Two builds of one surface and two behaviours are judged compatible. The mark is of what an extension and a face are written against, not of the whole program; the link's own marks guard the documents its channels carry.
-- The sentence no longer says which side to update, since neither is the elder. Spwn is one program that holds its engine: the two meet when the app was replaced while an engine of the build before still answers, and what repairs it is to quit and open Spwn. The sentence does not say so yet; the plan of the lot proposed ": restart Spwn" as its last words and the order of the lot left them out.
+- The sentence no longer says which side to update, since neither is the elder. Spwn is one program that holds its engine: the two meet when the app was replaced while an engine of the build before still answers, and what repairs it is to quit and open Spwn. The sentence says so in its last words, ": quit Spwn and open it again" (lot MINORS-1).
 - An `extension.yaml` says nothing of the API it was written for. A store that one day lists extensions of other builds will need a word for it, and that word would be the mark.
 - The plugin API keeps its constant `api` (`core/plugin/plugin.ts`) until ORACLE-OUT, as ADR-033 says.
 - The oracle's recording (`app/desktop/specs/pages/engine.json`) still asks `engine.judge` with `api`, as the Go wrote it: the port refuses those two lines as an input it does not read, by two rows of `specs/port/divergences.md`, until the recording goes with the oracle.

@@ -75,6 +75,14 @@ const raisedItsOwnSudo =
 const asRoot =
     'PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; export PATH; exec mas "$@" 2>&1';
 
+// value: where mas is on the machine, as root finds it in Homebrew's folders: on Apple silicon, or on Intel
+// (`mas-intel`).
+const masAt = '/opt/homebrew/bin/mas';
+const masOnIntel = '/usr/local/bin/mas';
+
+// value: the shell mas is told through as root once a plan named it by its absolute path, handed as its own name.
+const asRootAt = 'exec "$0" "$@" 2>&1';
+
 // value: the words mas is told, bare or through the shell that hands its errors to its output, and whether as root.
 function told(
     argv: readonly string[],
@@ -88,20 +96,50 @@ function told(
     if (argv[2] === 'exec mas "$@" 2>&1' || argv[2] === asRoot) {
         return { root: argv[2] === asRoot, words: argv.slice(4) };
     }
+    if (argv[2] === asRootAt && (argv[3] === masAt || argv[3] === masOnIntel)) {
+        return { root: true, words: argv.slice(4) };
+    }
     return undefined;
 }
 
-// value: what mas answers once on the machine, put there as a program or as Homebrew's formula: its version, whether
+// value: whether mas is on the machine, put there as a program or as Homebrew's formula.
+function there(held: Set<string>): boolean {
+    return held.has('mas') || held.has('formula:mas');
+}
+
+// value: whether the words ask where root finds mas.
+function asksWhere(argv: readonly string[]): boolean {
+    return (
+        argv[0] === '/bin/sh' && argv[1] === '-c' && argv[2]?.endsWith('; command -v mas') === true
+    );
+}
+
+// value: where root finds mas: none without it, a word that is no path (`mas-unplaced`), or its path.
+function found(held: Set<string>): Ran {
+    if (held.has('mas-unplaced')) {
+        return { exit: 0, output: 'mas\n' };
+    }
+    if (!there(held)) {
+        return { exit: 1, output: '' };
+    }
+    return { exit: 0, output: `${held.has('mas-intel') ? masOnIntel : masAt}\n` };
+}
+
+// value: what mas answers once on the machine, put there as a program or as Homebrew's formula: where root finds it,
+// or a word that is no path (`mas-unplaced`), its version, whether
 // an account is signed in (`mas-account`), an app's info, what it holds, and an install, which puts the
 // app at the version the App Store holds now, or fails signed out, and, asked as the user, raises its own sudo, which
 // asks a password nobody types; with no mas, the shell finds no program.
 export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
+    if (asksWhere(argv)) {
+        return found(held);
+    }
     const asked = told(argv);
     if (asked === undefined) {
         return undefined;
     }
     const [verb = '', id = ''] = asked.words;
-    if (!held.has('mas') && !held.has('formula:mas')) {
+    if (!there(held)) {
         return { exit: 127, output: 'mas: command not found\n' };
     }
     const holding = apps(held);

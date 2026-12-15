@@ -163,7 +163,7 @@ describe('servers', () => {
 
         // Then - it is refused, still no server, and nothing ran
         expect([got, after, machine.ran]).toStrictEqual([
-            [2, '', 'servers.bad-check: -e:80'],
+            [2, '', 'servers.bad-check: web'],
             none,
             [],
         ]);

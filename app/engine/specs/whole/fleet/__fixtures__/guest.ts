@@ -67,18 +67,18 @@ function installedBy(body: string): string | undefined {
 
 const done: Ran = { exit: 0, output: '' };
 
-// value: what a manager answers of a name it is asked for: the one package of that very name, at a version, as
-// Homebrew prints it.
-const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
+// value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
+// name, at a version, as Homebrew prints them.
+const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
     [
-        /^brew info --cask --json=v2 (?<name>\S+)$/u,
-        (name) =>
-            `{"formulae":[],"casks":[{"token":"${name}","full_token":"${name}","tap":"homebrew/cask","version":"2.0"}]}\n`,
+        /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
+        (names) =>
+            `{"formulae":[],"casks":[${names.map((name) => `{"token":"${name}","full_token":"${name}","tap":"homebrew/cask","version":"2.0"}`).join(',')}]}\n`,
     ],
     [
-        /^brew info --formula --json=v2 (?<name>\S+)$/u,
-        (name) =>
-            `{"formulae":[{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}],"casks":[]}\n`,
+        /^brew info --formula --json=v2 (?<names>\S+(?: \S+)*)$/u,
+        (names) =>
+            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`).join(',')}],"casks":[]}\n`,
     ],
 ];
 
@@ -265,9 +265,16 @@ function aptSet(state: State, mark: string, name: string, version: string): void
 function apt(state: State, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     const line = argv.join(' ');
-    const shown = /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<name>\S+)$/u.exec(line)?.groups?.name;
+    const shown = /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<names>\S+(?: \S+)*)$/u
+        .exec(line)
+        ?.groups?.names?.split(' ');
     if (shown !== undefined) {
-        return { exit: 0, output: `Package: ${shown}\nVersion: ${aptAt(state, 'apt-archive', shown)}\n` };
+        return {
+            exit: 0,
+            output: shown
+                .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n`)
+                .join('\n'),
+        };
     }
     if (program === 'apt-get' && args[0] === 'install') {
         for (const one of args.slice(1).filter((word) => !word.startsWith('-'))) {
@@ -438,9 +445,9 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         return ran;
     }
     for (const [asked, answer] of managed) {
-        const name = asked.exec(line)?.groups?.name;
-        if (name !== undefined) {
-            return { exit: 0, output: answer(name) };
+        const names = asked.exec(line)?.groups?.names?.split(' ');
+        if (names !== undefined) {
+            return { exit: 0, output: answer(names) };
         }
     }
     return undefined;

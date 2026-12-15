@@ -2,13 +2,12 @@ import { createHash } from 'node:crypto';
 
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import { changed, present } from '../../contract/documents.ts';
-import type { Given, Refusal, Row, Step as Shown, Value } from '../../contract/documents.ts';
-import { badFile, keyRefused, planChanged, unseen } from '../../contract/modes.ts';
+import type { Given, Row, Step as Shown, Value } from '../../contract/documents.ts';
+import { planChanged, unseen } from '../../contract/modes.ts';
 import { digested, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
-import { errorOf, flat, shown, summed } from './planning.ts';
+import { flat, shown, summed } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
@@ -103,28 +102,4 @@ export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): rea
         }
     }
     return values;
-}
-// value: a failure as a person reads it in a validation: its sentence, then what it is about, never its code; an error
-// that is no failure by its own words.
-function worded(error: unknown): string {
-    const failure = held(error);
-    if (failure === undefined) {
-        return errorOf(error).message;
-    }
-    return failure.subject === '' ? failure.mode.when : `${failure.mode.when}: ${failure.subject}`;
-}
-
-// invariant: a file a validation cannot read is one refusal of the whole file, said with the repair of its failure.
-export function unread(error: unknown): Refusal {
-    return { place: '', says: worded(error), write: held(error)?.mode.repair ?? badFile.repair };
-}
-
-// invariant: a document an owner does not read is refused at its key, said with the repair of the owner's failure
-// when it has one, and the repair of a refused key otherwise.
-export function unaccepted(key: string, error: unknown): Refusal {
-    return {
-        place: key,
-        says: worded(error),
-        write: held(error)?.mode.repair ?? keyRefused.repair,
-    };
 }

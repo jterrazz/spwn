@@ -14,7 +14,8 @@ import { registered } from '../infrastructure/inbound/window/shell/modules.ts';
 import type { PageModule, TabModule } from '../infrastructure/inbound/window/shell/modules.ts';
 import { engineFleet } from '../infrastructure/outbound/engine/fleet/fleet.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
-import type { Transport } from '../infrastructure/outbound/engine/watched.ts';
+import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Transport } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
 import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
@@ -86,9 +87,11 @@ function Drawn({
 
 /**
  * What the engine of this tree is reached by: the shell that reads why its start was refused, the work, why the
- * process started none, `unplaced`, when it says so, and the `transport` of its calls, the window's own when none is.
+ * process started none, `unplaced`, when it says so, the `transport` of its calls, the window's own when none is, and
+ * the `acts` the window runs, which its fleet hears.
  */
 export type Reached = {
+    readonly acts?: Acts;
     readonly shell: Shell;
     readonly transport?: Transport;
     readonly unplaced?: string;
@@ -102,14 +105,17 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: R
     if (launch.source === 'fixture' && fixture !== undefined) {
         return fixture(launch.variant);
     }
-    const { shell, unplaced, work } = reached;
+    const { acts, shell, unplaced, work } = reached;
     const transport = reached.transport ?? tauriTransport(work);
-    return refusedOn(engineFleet({ timer: windowTimer, transport }), {
-        later: windowTimer.after,
-        shell,
-        ...(unplaced === undefined ? {} : { unplaced }),
-        work,
-    });
+    return refusedOn(
+        engineFleet({ ...(acts === undefined ? {} : { acts }), timer: windowTimer, transport }),
+        {
+            later: windowTimer.after,
+            shell,
+            ...(unplaced === undefined ? {} : { unplaced }),
+            work,
+        },
+    );
 }
 
 /** What the window is composed of: the fleet a launch reads, the Guide's steps, the shell and the work it holds. */
@@ -180,11 +186,13 @@ export function desktopOn(
     handed: { readonly fixture?: Fixture; readonly unplaced?: string } = {},
 ): Desktop {
     const { fixture, unplaced } = handed;
+    const acts = actsOf();
     const fleet = fleetOf(launch, fixture, {
+        acts,
         shell,
         ...(unplaced === undefined ? {} : { unplaced }),
         work,
     });
-    const guide = guiding(stepsOn({ shell, work }), shell, fleet, questionsOf(shell.app));
+    const guide = guiding(stepsOn({ acts, shell, work }), shell, fleet, questionsOf(shell.app));
     return compose({ fleet, guide, launch, shell, work });
 }

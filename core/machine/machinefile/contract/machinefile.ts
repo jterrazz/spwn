@@ -21,6 +21,7 @@ import {
     validateInput,
 } from './inputs.ts';
 import {
+    applying,
     badExtends,
     badFile,
     badNightly,
@@ -120,6 +121,7 @@ export const apply: Confirms<typeof applyInput, Applied> = {
         rootRefused,
         rootKept,
         rootUnsupervised,
+        applying,
         badPhase,
         waitsOnItself,
         badExtends,
@@ -159,6 +161,7 @@ export const update: Confirms<typeof updateInput, Applied> = {
         rootRefused,
         rootKept,
         rootUnsupervised,
+        applying,
         waitsOnItself,
         badExtends,
     ],

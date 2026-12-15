@@ -203,6 +203,28 @@ describe('given-back', () => {
         ]);
     });
 
+    // invariant: a set of never-sleeps whose state before cannot be read stops with nothing kept and nothing set, as the
+    // firewall's and the restart's do: a `pmset` whose answer names no source with its minutes keeps no empty file
+    // that its taking back would read as nothing to give back.
+    test('never-sleeps whose wait before cannot be read is set nowhere, and keeps nothing', () => {
+        // Given - a Mac whose `pmset` answers its settings in a shape that names no power source, its wait on power 10
+        const at = mac({ '.pm/AC': '10' });
+        writeFileSync(
+            join(at, 'usr/bin/pmset'),
+            `#!/bin/sh\ncase $1 in -g) echo 'System-wide power settings:' ;; -a) echo "$3" > '${at}/.pm/AC' ;; *) exit 1 ;; esac\n`,
+        );
+
+        // When - it is set on
+        const exit = run(neverSleeps(at).set?.('on')[0]?.run() ?? []);
+
+        // Then - the set failed, the wait is as it was, and nothing is kept
+        expect([exit, read(at, '.pm/AC'), keeps(at, 'never-sleeps')]).toStrictEqual([
+            1,
+            '10',
+            false,
+        ]);
+    });
+
     // invariant: taking restart-after-power-cut back leaves on a Mac that restarted before Spwn, turns off one Spwn
     // turned on, and leaves off one he turned off since; a Mac that cannot stops the set with nothing kept, and its
     // taking back changes nothing.
