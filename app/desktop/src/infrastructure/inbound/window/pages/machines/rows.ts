@@ -14,6 +14,7 @@ import { deviceState, freeMemory, machineState } from '../../../../../applicatio
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import type { Step } from '../../parts/operation.tsx';
+import { plural } from '../../../../../application/fleet/said.ts';
 import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
 import type { Load } from './load.ts';
 
@@ -241,6 +242,11 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         state,
         ...(verb === undefined ? {} : { verb }),
     };
+}
+
+// value: the Machines head's count: one machine, or many, in words.
+export function countOf(count: number): string {
+    return plural(count, 'machine');
 }
 
 // value: every device as its card's head, then its machines, in the order the fleet reads them.

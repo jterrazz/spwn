@@ -4,7 +4,6 @@ import type { ReactElement } from 'react';
 
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { plural } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
@@ -15,7 +14,7 @@ import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
 import { Filters } from './filters.tsx';
 import { useActing, useFleetwide } from './reads.ts';
-import { rowsOf } from './rows.ts';
+import { countOf, rowsOf } from './rows.ts';
 import type { Row, Seen } from './rows.ts';
 import { FleetTable } from './table.tsx';
 import type { Acts, Selecting } from './table.tsx';
@@ -182,7 +181,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
                     Spawn a computer
                 </Button>
             }
-            sub={plural(count, 'machine')}
+            sub={countOf(count)}
             title="Machines"
         />
     );

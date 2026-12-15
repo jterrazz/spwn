@@ -8,7 +8,7 @@ import { followersOf } from './placed.ts';
 import { filterOf, matching, sectorOf } from './shelved.ts';
 
 // value: who a Machinefile is for: its name, or its sentence where the source names it by its file alone.
-function forOf(entry: LibraryEntry): string {
+export function forOf(entry: LibraryEntry): string {
     return entry.name === entry.id || entry.name === servedOf(entry.file)
         ? entry.sentence
         : entry.name;
