@@ -69,7 +69,12 @@ describe('rowed', () => {
         const given = { keys: [greeting], project: project.files, root: undefined };
         const blind = machineOf('dev', composed({ ...given, judges: failing }));
         const bare = machineOf('dev', composed(given));
-        const idle = machineOf('lab', composed({ ...given, judges: failing }));
+        let asked = 0;
+        const counting: Judges = async () => {
+            asked += 1;
+            return await Promise.resolve(judged);
+        };
+        const idle = machineOf('lab', composed({ ...given, judges: counting }));
         await blind.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
         await bare.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
 
@@ -80,7 +85,7 @@ describe('rowed', () => {
             await idle.command('machinefile', 'list', '--on', 'lab'),
         ];
 
-        // Then - the listing is never refused, and says only what its plan says
+        // Then - the listing is never refused, says only what its plan says, and a machine with no file is never read
         const plain =
             '{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false}]}\n';
         expect(listed).toStrictEqual([
@@ -88,5 +93,6 @@ describe('rowed', () => {
             [0, plain, ''],
             [0, '{"machine":"lab","files":[]}\n', ''],
         ]);
+        expect(asked).toBe(0);
     });
 });

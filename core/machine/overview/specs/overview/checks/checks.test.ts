@@ -186,7 +186,12 @@ describe('checks', () => {
         // Given - a machine unplugged; one that lacks every tool; and a reader of the apps that refuses
         const given = checked({
             declared: expecting({ filevault: 'on', 'screen-lock': '5m' }),
-            items: async () => await Promise.reject(new Error('the records of dev cannot be read')),
+            items: async () =>
+                await Promise.reject(
+                    new Error(
+                        'the records of dev cannot be read: Authorization: Bearer abcdef0123456789abcdef0123456789',
+                    ),
+                ),
         });
         const part = compose(undefined, [], undefined, { checked: given });
         const unplugged = newMachine('dev', part).unplug();
@@ -198,7 +203,7 @@ describe('checks', () => {
             await judging(given)(context, bare),
         ];
 
-        // Then - every row says why it was not read, and the verdict says how many were not
+        // Then - every row says why it was not read, with no secret a tool wrote, and the verdict says how many were not
         expect(read.map((one) => one.verdict)).toStrictEqual([
             { differ: 0, says: '3 not read', unread: 3 },
             { differ: 0, says: '3 not read', unread: 3 },
@@ -208,7 +213,7 @@ describe('checks', () => {
                 item: 'plugins',
                 kind: 'item',
                 state: 'unknown',
-                why: 'the records of dev cannot be read',
+                why: 'the records of dev cannot be read: Authorization: Bearer withheld',
             },
             {
                 item: 'filevault',
