@@ -31,10 +31,6 @@ Usage: `spwn-next engine judge [--mark <mark>] [--json]`
 
 - `--mark`: the mark of the extension surface the face is built against
 
-When it fails:
-
-- `engine.no-mark` (refused, exit 2): a face is judged by the mark of its build, and none was given. Repair: give --mark the mark of the extension surface the face is built against, as `engine judge --mark sha256:9f2c`.
-
 ## extensions list
 
 List the extensions this build holds, and what each one adds.

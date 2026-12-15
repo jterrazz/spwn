@@ -92,7 +92,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
-        engine.judge: [engine.no-mark]
+        engine.judge: []
         engine.quit:
             [
                 engine.machines-unread,
