@@ -316,7 +316,7 @@ describe('imported', () => {
         }).meta();
 
         // When - its folder is read
-        const folder = meta.declared.folder;
+        const { folder } = meta.declared;
 
         // Then - it is a path, so a face places `.` and `./x` from where it is typed (E2E-FIX-A #2), and the call says so
         expect([folder?.path, meta.here !== undefined]).toStrictEqual([true, true]);
