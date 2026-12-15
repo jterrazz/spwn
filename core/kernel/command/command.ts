@@ -200,7 +200,7 @@ export class Program {
             return undefined;
         }
         const nouned = this.nouned(typed);
-        if (nouned.length > 1) {
+        if (nouned.length > 0) {
             return index(this.name, nouned, named, `${typed[0] ?? ''} <verb>`);
         }
         const [handler] = this.lookup(typed);

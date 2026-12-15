@@ -107,7 +107,10 @@ export class Socket implements Engine {
         const asked = this.program.calls.map((handler) =>
             remote(handler.meta(), async () => await this.guarded(this.path)),
         );
-        const listed = words.length === 0 || words[0] === helpWord ? this.listing : [];
+        const listed =
+            words.length === 0 || words[0] === helpWord || words.includes('--help')
+                ? this.listing
+                : [];
         const program = new Program({
             calls: [...asked, ...listed],
             excepted: this.program.excepted,

@@ -1,4 +1,4 @@
-description: help lists each command as a person types it, and a noun asked its help lists every verb it has
+description: help lists each command as a person types it, and a noun asked its help lists every verb
 
 fixture: ../__fixtures__/open/
 
@@ -135,4 +135,19 @@ runs:
             machinefile validate: Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
             machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
             machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+      stderr: ''
+    - command: hypervisor --help
+      exit: 0
+      stdout: |
+          spwn-next hypervisor <verb> <inputs> [--json] [--help]
+
+            hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
+      stderr: ''
+    - command: preferences --help
+      exit: 0
+      stdout: |
+          spwn-next preferences <verb> <inputs> [--json] [--help]
+
+            preferences show: Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.
+            preferences edit: Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).
       stderr: ''

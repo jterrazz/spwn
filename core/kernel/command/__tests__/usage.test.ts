@@ -119,11 +119,25 @@ const reach = bind(
     async (): Promise<Greeting> => await Promise.resolve({ text: 'reached', heard: null }),
 );
 
+// value: the one verb its noun shows.
+const draw = bind(
+    {
+        answers: greeting,
+        errors: [],
+        example: 'well draw',
+        inputs: {},
+        mark: 'reads',
+        name: 'well.draw',
+        summary: 'Draw from the well.',
+    },
+    async (): Promise<Greeting> => await Promise.resolve({ text: 'drawn', heard: null }),
+);
+
 // value: a program of a call of the engine, a call one word of the exceptions names, a call typed by its noun and its
-// verb, and a hidden call.
+// verb, a noun of one verb, and a hidden call.
 function typing(): Program {
     return new Program({
-        calls: [greet, drink, status, reach],
+        calls: [greet, drink, status, reach, draw],
         excepted: { hello: 'specimen.greet' },
         hidden: new Set(['specimen.drink']),
         name: 'demo',
@@ -134,7 +148,8 @@ const list =
     'demo <brick> <verb> <inputs> [--json] [--help]\n\n' +
     '  hello: Greet someone.\n' +
     '  status: Say the state.\n' +
-    '  specimen reach: Reach the well.\n';
+    '  specimen reach: Reach the well.\n' +
+    '  well draw: Draw from the well.\n';
 
 const statusHelp = 'demo status [--json]\n\nSay the state.\n\nExample\n  demo status\n';
 
@@ -178,6 +193,13 @@ const helping: readonly Case[] = [
     ['a call of the engine is typed by its verb alone', ['status', '--help'], 0, statusHelp, ''],
     ['a call the exceptions name is typed by that word', ['hello', '--help'], 0, helloHelp, ''],
     ['a noun asked its help lists every verb it shows', ['specimen', '--help'], 0, nounList, ''],
+    [
+        'a noun of one verb asked its help lists that verb',
+        ['well', '--help'],
+        0,
+        'demo well <verb> <inputs> [--json] [--help]\n\n  well draw: Draw from the well.\n',
+        '',
+    ],
     [
         'the errors of the shared reach are left out',
         ['specimen', 'reach', '--help'],
@@ -230,8 +252,8 @@ describe('usage', () => {
     });
 
     // invariant: the help speaks as a person types: the list leaves the hidden calls out and names each call as it is
-    // typed, `help` asks the list or the help of what follows, a noun asked its help lists its verbs, a heading with
-    // nothing under it is left out, and the errors of the shared reach are not listed under each command.
+    // typed, `help` asks the list or the help of what follows, a noun asked its help lists its verbs, one or many, a
+    // heading with nothing under it is left out, and the errors of the shared reach are not listed under each command.
     test('testTheHelpNamesEachCommandAsItIsTyped', async () => {
         // Given - a program of a call of the engine, an excepted call, a call typed whole and a hidden call
         const told = await tell(typing(), helping);
