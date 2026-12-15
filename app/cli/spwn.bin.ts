@@ -8,6 +8,7 @@ import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
+import { build } from '@spwn/core/kernel/configuration/channels';
 import {
     here as channelled,
     program as named,
@@ -27,7 +28,7 @@ import { Json } from './infrastructure/outbound/data/json.ts';
 import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
-import { bare, commands, typed } from './infrastructure/outbound/terminal/commands.ts';
+import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
@@ -132,13 +133,14 @@ const composedOnce = once(() => {
     const lists = listed();
     const declared = composed(kernel);
     const [excepted, closedCommands] = commands(lists.commands, bare(extensions));
+    const hidden = hiddenOf(lists.commands);
     return {
         closedCommands,
         declared,
-        engineProgram: new Program({ calls: declared, excepted, name: named }),
+        engineProgram: new Program({ calls: declared, excepted, hidden, name: named }),
         excepted,
         lists,
-        program: new Program({ calls: [...declared, ...bindings], excepted, name: named }),
+        program: new Program({ calls: [...declared, ...bindings], excepted, hidden, name: named }),
         reached: reaches(),
         said: messages(lists.messages, channelled),
     };
@@ -183,6 +185,20 @@ const opener = new Opener({
     runner: createSystem(kernel).programs,
 });
 
+// value: what a person reads, drawn for a pipe until who reads is detected, its commands named by this program.
+function drawnWith(said: ReturnType<typeof messages>): Drawn {
+    return new Drawn({
+        answers: pipe,
+        data,
+        err,
+        out,
+        present,
+        program: named,
+        refusals: pipe,
+        said,
+    });
+}
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -200,7 +216,7 @@ async function runOf(): Promise<Run> {
         },
         closed: closedCommands,
         data,
-        drawn: new Drawn({ answers: pipe, data, err, out, present, refusals: pipe, said }),
+        drawn: drawnWith(said),
         desktop: opener,
         engine: new Socket({
             bound,
@@ -208,6 +224,7 @@ async function runOf(): Promise<Run> {
                 const looked = await kernel.boot.lstat(path);
                 return 'value' in looked ? looked.value : undefined;
             },
+            listing: bindings,
             path: place === '' ? '' : join(place, socket),
             program: engineProgram,
             uid: kernel.self.uid,
@@ -237,12 +254,19 @@ async function runOf(): Promise<Run> {
     });
 }
 
-// invariant: asked `--version` alone, the program prints the version it was built as and nothing else, before any
+// invariant: asked `--version` alone, the program prints the version it was built as, then the commit and its day a
+// build baked in, and nothing else, before any
 // engine is asked and before anything is composed: it is the hello a machine's engine asks the program it keeps in the
 // machine (Go `main.go:36`), so it costs no declaration (plan amendment 173, M3).
 const words = Bun.argv.slice(2);
+const built = build === '' ? version : `${version} ${build}`;
 if (words.length === 1 && words[0] === '--version') {
-    out.write(`${version}\n`);
+    out.write(`${built}\n`);
+} else if (words.length === 2 && words.includes('--version') && words.includes('--json')) {
+    const [commit = '', day = ''] = build.split(' ');
+    out.write(
+        `${JSON.stringify({ data: { version, commit, day }, citation: null, machine: null })}\n`,
+    );
 } else {
     const run = await runOf();
     const [context, cancel] = withCancel(background());

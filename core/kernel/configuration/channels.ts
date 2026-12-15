@@ -30,6 +30,11 @@ export function channelOf(word: string | undefined): Channel {
     );
 }
 
+// value: the commit a build was made from and the day of that commit, `bun build --define SPWN_BUILD:'"<sha> <day>"'`;
+// a run from the sources has none, and says nothing of it.
+declare const SPWN_BUILD: string | undefined;
+export const build: string = typeof SPWN_BUILD === 'string' ? SPWN_BUILD : '';
+
 export const baked: Channel = channelOf(
     typeof SPWN_CHANNEL === 'string' ? SPWN_CHANNEL : undefined,
 );
