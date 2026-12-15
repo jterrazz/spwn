@@ -1,8 +1,9 @@
 kind: plugin
-summary: 'HyperFrames told, on purpose, to send nothing and change nothing by itself: its usage telemetry off in its own config, and on every login shell its documented opt-out HYPERFRAMES_NO_TELEMETRY=1, no update check that would move the pinned version, and no skills of its own on `init`, since the machine gives them pinned.'
+summary: 'HyperFrames told, on purpose, to send nothing and change nothing by itself: its usage telemetry off in its own config, and, in every login shell of zsh, which it requires, its documented opt-out HYPERFRAMES_NO_TELEMETRY=1, no update check that would move the pinned version, and no skills of its own on `init`, since the machine gives them pinned. A login shell of bash reads none of the three: `~/.zprofile` is the one login file Spwn writes in.'
 requires:
     - '@spwn/hyperframes'
     - '@spwn/jq'
+    - '@spwn/zsh'
 app:
     install:
         script:
