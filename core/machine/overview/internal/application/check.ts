@@ -1,6 +1,7 @@
 import type { Check } from '../../../../plugin/manifest.ts';
 import { asExpected, check, needsALook, unknown } from '../../contract/rows.ts';
 import type { Row } from '../../contract/rows.ts';
+import type { Giver } from './gateway/checks.ts';
 import type { Answered, Reading } from './reads/reading.ts';
 import { readings } from './reads/registry.ts';
 
@@ -22,13 +23,52 @@ function declared(read: readonly string[], values: Readonly<Record<string, strin
     };
 }
 
-// value: how a check a plugin declares is asked: by its own read, or by the read this build holds under its name;
-// none for a check that names no read and that this build holds none for.
+// invariant: a read this build holds under a check's name is the one that check is read by, whatever its plugin
+// declares: no file replaces a read compiled here. Otherwise a check is asked by the read it names, and one that
+// names none is not read.
 export function askedOf(given: Check): Asked | undefined {
+    const held = readings.get(given.name);
+    if (held !== undefined) {
+        return held;
+    }
     const { read, values } = given;
-    return read === undefined || values === undefined
-        ? readings.get(given.name)
-        : declared(read, values);
+    return read === undefined || values === undefined ? undefined : declared(read, values);
+}
+
+// value: the source that ships with the program, as a Library name says it: the only one whose plugins name the words
+// a machine runs to read a check.
+const carried = '@spwn/';
+
+// invariant: a check is given by one plugin of the Library, and nothing shadows another: a name two plugins give is
+// refused with both named, never settled by an order between them, so no source answers for a check of the store. The
+// words a machine runs to read a check, run with no plan and no consent at every read, are only ever those of this
+// build or of a plugin of the store the program carries: a plugin of any other source that names a `read` is refused,
+// not run, and so is one that names a `read` under a name this build reads itself.
+export function givenBy(name: string, givers: readonly Giver[]): Check | undefined {
+    const [first, second] = givers;
+    if (first === undefined) {
+        return undefined;
+    }
+    if (second !== undefined) {
+        throw new TypeError(
+            `the check ${name} is given by ${givers.map((one) => one.plugin).join(' and ')}: one plugin of the Library gives a check, and none answers for another's`,
+        );
+    }
+    const { check: given, plugin } = first;
+    if (given.read === undefined) {
+        return given;
+    }
+    if (readings.has(name)) {
+        throw new TypeError(
+            `the check ${name} of ${plugin} names its own read, and this build holds the read of that name: no file replaces it`,
+        );
+    }
+    if (!plugin.startsWith(carried)) {
+        throw new TypeError(
+            `the check ${name} of ${plugin} names its own read: only a plugin of the store Spwn carries (\`@spwn/<name>\`) names the words a machine runs to read a check`,
+        );
+    }
+    return given;
 }
 
 // value: why a file may not expect a value of a check, empty when it may.

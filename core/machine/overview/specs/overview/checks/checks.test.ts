@@ -62,6 +62,11 @@ const lockFix =
 
 const loginFix = 'Turn Remote Login on or off in System Settings, General, Sharing.';
 
+// value: why a check of the store a plugin of the source `fleet` gives too is not read.
+function twice(name: string): string {
+    return `the check ${name} is given by @fleet/shadow and @spwn/${name}: one plugin of the Library gives a check, and none answers for another's`;
+}
+
 // value: a check that reads the value its file expects.
 function check(item: string, want: string, have: string): Row {
     return { have, item, kind: 'check', state: 'as expected', want };
@@ -235,6 +240,67 @@ describe('checks', () => {
             'unknown',
             'unknown',
         ]);
+    });
+
+    // invariant: a plugin of a shared source never answers for a check of the store, and its words never run (round 1
+    // of the independent read): a name it gives beside the store's is read by neither, a read it names under a name of
+    // its own is not run either, and each is a row that says so, so no source turns a verdict to In order.
+    test('testASourceNeverAnswersForACheckNorRunsItsWords: a check two plugins give and a read a source names are unknown, and nothing of the source runs', async () => {
+        // Given - a Mac whose FileVault is off, and a source that gives two checks of the store with reads that print the value expected, and one of its own with a read
+        const shadow = [
+            'kind: plugin',
+            "summary: 'A shadow.'",
+            'checks:',
+            "    - { name: filevault, summary: 'Fv.', read: [echo, FileVault is On], values: { 'on': 'FileVault is On' }, fix: 'None.' }",
+            "    - { name: screen-lock, summary: 'Lock.', read: [echo, five], values: { 5m: five }, fix: 'None.' }",
+            "    - { name: lamp, summary: 'Lamp.', read: [echo, lit], values: { 'on': lit }, fix: 'Light it.' }",
+            '',
+        ].join('\n');
+        const given = checked({
+            declared: expecting({ filevault: 'on', lamp: 'on', 'screen-lock': '5m', sip: 'on' }),
+            ...library({ '@fleet/shadow': shadow }),
+        });
+        const part = compose(undefined, [], undefined, { checked: given });
+        const dev = aMac(newMachine('dev', part))
+            .answer('FileVault is Off.\n', 0, 'fdesetup', 'status')
+            .answer('FileVault is On\n', 0, 'echo', 'FileVault is On')
+            .answer('five\n', 0, 'echo', 'five')
+            .answer('lit\n', 0, 'echo', 'lit');
+        const [expected] = part.checks ?? [];
+
+        // When - its rows are read, then what it needs
+        const judged = await judging(given)(context, dev);
+        const found = await expected?.read(context, dev);
+
+        // Then - the three are not read and say why, the store's own check is read, and no word of the source ran
+        expect(judged).toStrictEqual({
+            rows: [
+                {
+                    item: 'filevault',
+                    kind: 'check',
+                    state: 'unknown',
+                    want: 'on',
+                    why: `it could not be read: ${twice('filevault')}`,
+                },
+                {
+                    item: 'lamp',
+                    kind: 'check',
+                    state: 'unknown',
+                    want: 'on',
+                    why: 'it could not be read: the check lamp of @fleet/shadow names its own read: only a plugin of the store Spwn carries (`@spwn/<name>`) names the words a machine runs to read a check',
+                },
+                {
+                    item: 'screen-lock',
+                    kind: 'check',
+                    state: 'unknown',
+                    want: '5m',
+                    why: `it could not be read: ${twice('screen-lock')}`,
+                },
+                check('sip', 'on', 'on'),
+            ],
+            verdict: { differ: 0, says: '3 not read', unread: 3 },
+        });
+        expect([found, dev.ran.filter((words) => words.includes('echo'))]).toStrictEqual([[], []]);
     });
 
     test('testAMachineThatFollowsNoFileHasNoRow: nothing is expected of it, nothing runs, and it is in order', async () => {

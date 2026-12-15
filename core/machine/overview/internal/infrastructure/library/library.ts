@@ -1,9 +1,8 @@
+import { byBytes } from '../../../../../kernel/call/json.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { holder } from '../../../../../plugin/held.ts';
 import { document } from '../../../../../plugin/manifest.ts';
-import type { Check, Manifest } from '../../../../../plugin/manifest.ts';
-import type { Shelf } from '../../application/gateway/checks.ts';
+import type { Giver, Shelf } from '../../application/gateway/checks.ts';
 
 // value: the plugins of the Library as the program hands them: every name, and a plugin's file by its name, its bytes
 // and whether a source holds it.
@@ -25,12 +24,13 @@ export class Library implements Shelf {
         this.#plugins = plugins;
     }
 
-    // invariant: of the plugins whose file declares the name, the one `holder` picks gives the check, as it picks the
-    // plugin that holds a setting; a file that does not fit the plugin API gives none and is passed over, and when no
-    // plugin gives the name, the first such file refuses the reading, since the check may be the one it declares.
-    readonly check = async (name: string): Promise<Check | undefined> => {
+    // invariant: every plugin whose file declares the name is answered, by name, and none is picked here: a name two
+    // plugins give is the reader's to refuse. A file that does not fit the plugin API gives none and is passed over,
+    // and when no plugin gives the name, the first such file refuses the reading, since the check may be the one it
+    // declares.
+    readonly givers = async (name: string): Promise<readonly Giver[]> => {
         const context = background();
-        const read = new Map<string, Manifest>();
+        const givers: Giver[] = [];
         const unfit: string[] = [];
         for (const plugin of await this.#plugins.plugins(context)) {
             const [raw, found] = await this.#plugins.plugin(context, plugin);
@@ -42,17 +42,15 @@ export class Library implements Shelf {
                 unfit.push(`${plugin}: ${refusals.sentences().join('; ')}`);
                 continue;
             }
-            read.set(plugin, manifest);
+            const check = (manifest.checks ?? []).find((one) => one.name === name);
+            if (check !== undefined) {
+                givers.push({ check, plugin });
+            }
         }
-        const declaring = (manifest: Manifest): Check | undefined =>
-            (manifest.checks ?? []).find((one) => one.name === name);
-        const held = holder(read, (manifest) => declaring(manifest) !== undefined);
-        const given = held === undefined ? undefined : read.get(held);
-        const found = given === undefined ? undefined : declaring(given);
         const [first] = unfit;
-        if (found === undefined && first !== undefined) {
+        if (givers.length === 0 && first !== undefined) {
             throw new TypeError(`a plugin of the Library does not fit the plugin API: ${first}`);
         }
-        return found;
+        return givers.toSorted((one, other) => byBytes(one.plugin, other.plugin));
     };
 }

@@ -10,7 +10,7 @@ import { check, item, needsALook, unknown } from '../../contract/rows.ts';
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { verdictOf } from '../domain/verdict.ts';
-import { askedOf, judge, refusalOf } from './check.ts';
+import { askedOf, givenBy, judge, refusalOf } from './check.ts';
 import type { Declared, Items, Shelf } from './gateway/checks.ts';
 import type { Answered } from './reads/reading.ts';
 
@@ -54,8 +54,9 @@ export class Judging {
         this.#given = given;
     }
 
-    // invariant: a file expects only what can be read: a check no plugin of the Library gives, one nothing reads, and
-    // a value its check never answers each refuse the key before any plan is shown. With no reader of the Library
+    // invariant: a file expects only what can be read: a check no plugin of the Library gives, one two plugins give,
+    // one whose read is not this build's or the carried store's (`givenBy`), one nothing reads, and a value its check
+    // never answers each refuse the key before any plan is shown. With no reader of the Library
     // nothing is refused here, and each such check reads `unknown`.
     async expected(wanted: Readonly<Record<string, string>>): Promise<void> {
         const { shelf } = this.#given;
@@ -63,7 +64,8 @@ export class Judging {
             return;
         }
         for (const name of Object.keys(wanted).toSorted(byBytes)) {
-            const refused = refusalOf(name, wanted[name] ?? '', await shelf.check(name));
+            const given = givenBy(name, await shelf.givers(name));
+            const refused = refusalOf(name, wanted[name] ?? '', given);
             if (refused !== '') {
                 throw new TypeError(refused);
             }
@@ -73,7 +75,7 @@ export class Judging {
     async #check(context: Context, machine: Machine, name: string, want: string): Promise<Row> {
         const head = { item: name, kind: check, state: unknown, want };
         try {
-            const given = await this.#given.shelf?.check(name);
+            const given = givenBy(name, (await this.#given.shelf?.givers(name)) ?? []);
             const refused = refusalOf(name, want, given);
             if (given === undefined || refused !== '') {
                 return { ...head, why: refused };
