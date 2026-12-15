@@ -170,7 +170,13 @@ export function Plan({ every, kind }: { readonly every: Opened; readonly kind: K
     return (
         <Section description={said} title="The plan">
             {lines === undefined ? (
-                <Unsaid said="No device answers, so there is no plan to show." />
+                <Unsaid
+                    said={
+                        on === undefined
+                            ? 'No device answers, so there is no plan to show.'
+                            : 'Spwn does not read what this Machinefile asks of a machine yet.'
+                    }
+                />
             ) : (
                 <div className="plan">
                     {lines.map((line) => (

@@ -254,6 +254,9 @@ describe('page', () => {
         expect(result.content.text).toContain(
             'Spwn does not read what this Machinefile checks yet.',
         );
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile asks of a machine yet.',
+        );
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {
