@@ -4,8 +4,7 @@
 # (`core/kernel/configuration/channels.ts`, held equal by `specs/architecture/channels`): its app in `~/Applications`,
 # held to the sum its release page names before anything of it runs, and one link, `~/.local/bin/<its command>`, to
 # the command line inside it. A name already taken at either place is refused before anything is fetched, so nothing
-# of another channel or another program, the old Spwn's `station` and `tart` among them, is ever replaced. A run that
-# fails leaves nothing of its own behind.
+# of another channel or another program is ever replaced. A run that fails leaves nothing of its own behind.
 set -eu
 
 said() {

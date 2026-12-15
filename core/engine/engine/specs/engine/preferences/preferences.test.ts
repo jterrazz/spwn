@@ -104,22 +104,21 @@ describe('preferences', () => {
     });
 
     test('testALineTheProgramDoesNotReadIsSaidAndStopsNothing', async () => {
-        // Given - a file of the released program's keys and one no program reads
-        const says = 'vm_user: you\noff_here: [dock]\ncolour: blue\nname: studio\n';
+        // Given - a file of lines no program reads
+        const says = 'tint: you\nshape: [dock]\ncolour: blue\n';
         const { home, run } = preferred(says);
         const before = tree(home);
 
         // When - the preferences are read
         const [exit, answered, refused] = await run('preferences', 'show');
 
-        // Then - each line is said with what to write instead, and the file is left byte for byte
+        // Then - each line is said as a name no preference has, and the file is left byte for byte
         expect([exit, answered, refused]).toStrictEqual([
             0,
             `{${file},"found":true,"unread":[` +
                 '{"key":"colour","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"},' +
-                '{"key":"name","instead":"nothing: spwn init names this Mac, and Spwn keeps the name"},' +
-                '{"key":"off_here","instead":"the extensions key of a Machinefile, or spwn extensions off"},' +
-                '{"key":"vm_user","instead":"nothing: a machine\'s user is the one its image makes"}]}',
+                '{"key":"shape","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"},' +
+                '{"key":"tint","instead":"nothing: no preference has this name, and spwn preferences show lists the ones Spwn reads"}]}',
             '',
         ]);
         expect(tree(home)).toStrictEqual(before);

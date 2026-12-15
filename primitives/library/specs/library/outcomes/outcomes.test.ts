@@ -15,7 +15,7 @@ import { joined } from '../../../internal/domain/filesystem.ts';
 import { Clones } from '../__setup__/clones.adapter.ts';
 import { Copies } from '../__setup__/copies.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
-import { kits, reachable, shipped, tools } from '../__setup__/sources.ts';
+import { gadgets, reachable, shipped, tools } from '../__setup__/sources.ts';
 
 // value: the failure a broken fake answers with.
 const errOnFire = new Error('the disk is on fire');
@@ -132,7 +132,7 @@ function clonedWorld(...held: readonly (readonly [string, string, string])[]): r
 // record holds a clone: one whose HEAD moved, one another user's, one that is not there, and one whose record holds a
 // clone that reads beside one that is not there.
 function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
-    const broken = new Map([['./broken', new Mapped({ 'kits/old.yaml': 'kind: kit\n' })]]);
+    const broken = new Map([['./broken', new Mapped({ 'gadgets/old.yaml': 'kind: gadget\n' })]]);
     const burnt = yoursOf(new Mapped(), new Map(), true);
     const ghost = { address: tools, commit: 'c0', folder: '', name: 'ghost' };
     return {
@@ -155,7 +155,7 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
 // the words typed, the exit, the answer and the refusal.
 const lines = [
     'library.list | done | world | library list --source spwn | 0 | {"sources":[{"source":"spwn","kinds":[{"kind":"plugin","files":[{"name":"@spwn/git","summary":"Git."}]},{"kind":"pack","files":[{"name":"@spwn/agent-ready","summary":"Ready."}]}]}]} | ',
-    'library.list | library.bad-kind | world | library list --kind kit | 2 |  | library.bad-kind: kit: a kit is a plugin pack now: write `kind: pack`, in `packs/`',
+    'library.list | library.bad-kind | world | library list --kind gadget | 2 |  | library.bad-kind: gadget',
     'library.list | library.no-source | world | library list --source nope | 2 |  | library.no-source: nope',
     'library.list | library.unreadable | ghost | library list | 1 |  | library.unreadable: ghost: file does not exist',
     String.raw`library.show | done | world | library show @spwn/git | 0 | {"name":"@spwn/git","source":"spwn","kind":"plugin","path":"@spwn/plugins/git.yaml","summary":"Git.","names":[],"usedBy":["web","@spwn/agent-ready"],"text":"kind: plugin\nsummary: Git.\n"} | `,
@@ -182,7 +182,7 @@ const lines = [
     'library.validate | library.bad-name | world | library validate Web | 2 |  | library.bad-name: Web',
     'library.validate | library.no-file | world | library validate @spwn/zed | 2 |  | library.no-file: @spwn/zed',
     'library.validate | library.no-source | world | library validate @nope/zed | 2 |  | library.no-source: nope',
-    'library.validate | library.invalid | world | library validate ./broken | 2 |  | library.invalid: ./broken\nkits/: is no kind now: a kit is a plugin pack now: its folder is `packs/`',
+    'library.validate | library.invalid | world | library validate ./broken | 2 |  | library.invalid: ./broken\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles',
     'library.validate | library.unreadable | world | library validate ./absent | 1 |  | library.unreadable: ./absent: file does not exist',
     'sources.list | done | world | sources list | 0 | {"sources":[]} | ',
     'sources.list | library.unkept | onFire | sources list | 1 |  | library.unkept: the disk is on fire',
@@ -191,9 +191,9 @@ const lines = [
     `sources.add | library.reserved | world | sources add spwn ${tools} | 2 |  | library.reserved: spwn`,
     'sources.add | library.bad-address | world | sources add local file:///srv/tools | 2 |  | library.bad-address: file:///srv/tools',
     'sources.add | library.signed-address | world | sources add acme https://me:secret@github.com/acme/tools.git | 2 |  | library.signed-address: https://…@github.com/acme/tools.git',
-    `sources.add | library.taken | world | sources add acme ${kits} | 2 |  | library.taken: acme`,
+    `sources.add | library.taken | world | sources add acme ${gadgets} | 2 |  | library.taken: acme`,
     'sources.add | library.unreachable | world | sources add gone https://github.com/acme/gone.git | 1 |  | library.unreachable: gone: the repository could not be reached or signed in to',
-    `sources.add | library.invalid | world | sources add old ${kits} | 2 |  | library.invalid: old\nkits/: is no kind now: a kit is a plugin pack now: its folder is \`packs/\``,
+    `sources.add | library.invalid | world | sources add old ${gadgets} | 2 |  | library.invalid: old\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles`,
     `sources.add | library.unkept | onFire | sources add acme ${tools} | 1 |  | library.unkept: acme: the disk is on fire`,
     'library.list | done, a shared source | world | library list --source acme | 0 | {"sources":[{"source":"acme","kinds":[{"kind":"plugin","files":[{"name":"@acme/lint","summary":"Lint."}]}]}]} | ',
     `sources.list | done, one followed | world | sources list | 0 | {"sources":[{"name":"acme","url":"${tools}","folder":"","commit":"c1"}]} | `,

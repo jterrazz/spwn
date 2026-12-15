@@ -30,9 +30,9 @@ describe('manifest', () => {
     });
 
     // invariant: a refusal names its file, its line, its column and the nearest key or word, below the root as at it; a
-    // `format:` line is no key anywhere; and nothing under the retired `manifest` is read, whatever it holds.
+    // `format:` line is no key anywhere.
     test('testARefusalSaysItsFileItsPlaceAndTheNearestName', () => {
-        // Given - a manifest that is wrong at the root, in its app, in its `install:`, in its permissions and in a retired key
+        // Given - a manifest that is wrong at the root, in its app, in its `install:` and in its permissions
         const given =
             'format: 2\n' +
             'kind: plugin\n' +
@@ -41,8 +41,7 @@ describe('manifest', () => {
             '    format: 2\n' +
             '    install:\n' +
             '        cak: editor\n' +
-            'permissions: [screen-recordin]\n' +
-            'manifest: {format: 2, kind: [plugin]}\n';
+            'permissions: [screen-recordin]\n';
 
         const refusals = document.parse('zed.yaml', given)[2];
 
@@ -54,7 +53,6 @@ describe('manifest', () => {
                 'zed.yaml:5:5: `app.format` is no key of an app\n' +
                 'zed.yaml:7:9: `app.install.cak` is no key of a way; the nearest is `cask`\n' +
                 'zed.yaml:8:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`\n' +
-                'zed.yaml:9:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line\n' +
                 'every key it reads: docs/reference/plugin-manifest.md',
         );
         expect(refusals.list.map((refusal) => refusal.nearest)).toStrictEqual([
@@ -64,7 +62,6 @@ describe('manifest', () => {
             '',
             'cask',
             'screen-recording',
-            '',
         ]);
     });
 

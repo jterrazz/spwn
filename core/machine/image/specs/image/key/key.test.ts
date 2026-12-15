@@ -107,24 +107,25 @@ describe('key', () => {
     });
 
     test.each([
-        ['"resources":{"cpus":4}', 'machines create --cpus'],
-        ['"lifetime":"ephemeral"', 'machines create --ephemeral'],
-        ['"network":"nat"', 'machines create --network'],
-        ['"disk":"20G"', 'unknown field'],
+        ['"resources":{"cpus":4}', 'unknown field "resources"'],
+        ['"disk":"20G"', 'unknown field "disk"'],
         ['"image":{"run":["x"]},"z":1', 'unknown field'],
-    ] as const)('testTheRetiredWordsOfVMAreRefusedWithWhatToWriteInstead: %s', (word, instead) => {
-        // Given - the key vm, and a document that says the word
-        const vm = keyOf(new Key({ name: 'plugins' }));
-        const document = word.startsWith('"image"')
-            ? `{${word}}`
-            : `{"image":{"from":"${base}"},${word}}`;
+    ] as const)(
+        'a word of vm this build does not read is refused, never skipped: %s',
+        (word, instead) => {
+            // Given - the key vm, and a document that says the word
+            const vm = keyOf(new Key({ name: 'plugins' }));
+            const document = word.startsWith('"image"')
+                ? `{${word}}`
+                : `{"image":{"from":"${base}"},${word}}`;
 
-        // When - the document is accepted
-        const refused = vm.accepts?.(document);
+            // When - the document is accepted
+            const refused = vm.accepts?.(document);
 
-        // Then - it is refused, saying what to write instead
-        expect(refused?.message.includes(instead)).toBe(true);
-    });
+            // Then - it is refused, naming the word
+            expect(refused?.message.includes(instead)).toBe(true);
+        },
+    );
 
     test('testTheXcodeImageIsFetchedByItsDigestAndLockedDownAsMacOSIs', async () => {
         // Given - what the machines read of an image, over an empty memory, and a Machinefile that would build macos-xcode

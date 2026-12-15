@@ -12,7 +12,6 @@ import {
     object,
     optional,
     required,
-    retired,
     string,
 } from '../../schema/schema.ts';
 import { keys, table } from '../generator.ts';
@@ -32,7 +31,6 @@ const lamp = object('a lamp', 'What lights a room.', {
 const lamps = new Document({
     address: 'docs/lamps.md',
     kind: 'lamp',
-    retired: [retired('flame', 'a lamp says its `oil` or its `wick`')],
     root: lamp,
 });
 
@@ -46,13 +44,13 @@ describe('keys', () => {
     });
 
     test('testTheKeysOfADocumentAreWrittenFromItsDescription', () => {
-        // Given - a lamp, with a group, a list of a nested object and a retired key
+        // Given - a lamp, with a group, and a list of a nested object
         const described = lamps;
 
         // When - the keys of the lamp are written
         const page = keys(described);
 
-        // Then - each object once, its group, a nested object under its own title, and the retired key as gone
+        // Then - each object once, its group, and a nested object under its own title
         expect(page).toBe(
             [
                 'A file opens with `kind: lamp`, and carries no number: one shape is read, and a file that does not fit is refused with its line, its column and what to change.',
@@ -78,12 +76,6 @@ describe('keys', () => {
                 '| Key    | Holds          | Presence | What it is |',
                 '| ------ | -------------- | -------- | ---------- |',
                 '| `tint` | one of `smoke` | required | Its tint.  |',
-                '',
-                '### The keys that are gone',
-                '',
-                'Each is refused with these words, and nothing under it is read.',
-                '',
-                '- `flame`: a lamp says its `oil` or its `wick`.',
                 '',
             ].join('\n'),
         );

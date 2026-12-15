@@ -60,7 +60,7 @@ export const divergenceRows = [
     '',
 ].join('\n');
 
-// value: a tree with a count of each kind: lists, a baseline, the API number, the port's two lists, stories that
+// value: a tree with a count of each kind: lists, a baseline, the port's two lists, stories that
 // answer only "Spwn is not open", one that tells, and a fixture that is never a debt.
 export function tree(
     more: Readonly<Record<string, string>> = {},
@@ -73,8 +73,6 @@ export function tree(
         ),
         'app/cli/specs/stories/pending.txt': 'refusal reset needs-confirmation\n',
         'app/cli/specs/stories/reset/not-open.spec.yaml': closed,
-        'core/extension/api.txt': 'api: 31\n',
-        'core/plugin/api.txt': 'api: 7\n',
         'docs/reference/commands.md': page,
         'extensions/ports/specs/stories/not-open.spec.yaml': portsClosed,
         'extensions/ports/specs/stories/open.spec.yaml': portsOpen,
@@ -98,11 +96,9 @@ export function without(...paths: readonly string[]): Readonly<Record<string, st
 
 // value: the file of counts the tree stands at.
 export const written = [
-    'api ceiling 31',
     'app/cli/specs/stories/pending.txt ceiling 3',
     'compared floor 1',
     'extensions/ports/specs/stories/pending.txt ceiling 4',
-    'plugin-api ceiling 7',
     'specs/architecture/baseline.txt ceiling 6',
     'specs/port/stories-passing.txt floor 1',
     'specs/port/divergences.md:go-tests ceiling 1',

@@ -119,18 +119,6 @@
           - {name: zone, summary: 'The zone.'}
       colour: blue
   says: ['5:1: `colour` is no key of a plugin']
-- does: 'the number a manifest carried once'
-  proves: ['. retired.manifest']
-  given: |
-      manifest: 2
-      kind: plugin
-      summary: 'The clock.'
-      settings:
-          - {name: zone, summary: 'The zone.'}
-  says:
-      [
-          '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line',
-      ]
 - does: 'an empty summary'
   proves: ['summary empty-text']
   given: |
@@ -205,18 +193,6 @@
             summary: 'Whether the machine signs its commits.'
             values: ['on', 'off']
             effect: true
-- does: 'a name, which its file says'
-  proves: ['. retired.name']
-  given: |
-      kind: plugin
-      name: clock
-      summary: 'The clock.'
-      settings:
-          - {name: zone, summary: 'The zone.'}
-  says:
-      [
-          '2:1: `name` is no key of a plugin now: a plugin is named by its file, `<name>.yaml`, so remove the line',
-      ]
 - does: 'an app named by apt, Homebrew, Bun, uv and a script of its own for Linux'
   proves:
       - 'app.install.apt accepted'
@@ -772,71 +748,6 @@
           install: {cask: tool}
           colour: blue
   says: ['5:5: `app.colour` is no key of an app']
-- does: 'an app written with the retired methods'
-  proves: ['. retired.app.methods']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          methods:
-              - {os: macos, cask: tool}
-  says:
-      [
-          '4:5: `app.methods` is no key of an app now: an app names itself once per manager under `install:`, `install: { brew: ripgrep, apt: [ripgrep] }`, and how it is seen under `installed-if: { path: ... }`',
-      ]
-- does: 'an app that says the managers it gives the retired way'
-  proves: ['. retired.app.installs']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          install: {cask: tool}
-          installs: [cask]
-  says:
-      [
-          '5:5: `app.installs` is no key of an app now: a plugin that brings a manager says so as `manager: { keys: [...] }`',
-      ]
-- does: 'an app written with the keys ADR-030 retired'
-  proves: ['. retired.app.from', '. retired.app.present', '. retired.app.needs']
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          needs: [sudo]
-          present: {command: tool}
-          from: {brew: tool}
-  says:
-      [
-          '4:5: `app.needs` is no key of an app now: an app installed as an administrator says `sudo: true` (ADR-030)',
-          '5:5: `app.present` is no key of an app now: how an app is seen is said once, under `installed-if:`: `{ command: brew }` or `{ path: /opt/homebrew/bin/brew }` (ADR-030)',
-          '6:5: `app.from` is no key of an app now: the managers that install an app are named under `install:`, `install: { brew: ripgrep, apt: [ripgrep] }` (ADR-030)',
-      ]
-- does: 'a script and a package written with the keys ADR-030 retired'
-  proves:
-      - '. retired.app.install.script.creates'
-      - '. retired.app.install.script.check'
-      - '. retired.app.install.script.needs'
-      - '. retired.app.install.pkg.user'
-  given: |
-      kind: plugin
-      summary: 'A tool.'
-      app:
-          installed-if: { path: /Applications/Tool.app }
-          install:
-              script:
-                  - {run: make, creates: /usr/local/bin/tool}
-                  - {run: make, check: tool --version}
-                  - {run: make, needs: [sudo], installed-if: { path: /a }}
-              pkg: {url: 'https://get.example/tool.pkg', user: true}
-  says:
-      [
-          '7:15: `app.install.script[0]` has no `installed-if`',
-          '7:27: `app.install.script[0].creates` is no key of a script now: the path a script leaves is said as `installed-if: { path: ... }` (ADR-030)',
-          '8:15: `app.install.script[1]` has no `installed-if`',
-          '8:27: `app.install.script[1].check` is no key of a script now: what tells a script ran is said as `installed-if: { script: ... }` (ADR-030)',
-          '9:27: `app.install.script[2].needs` is no key of a script now: a script run as an administrator says `sudo: true` (ADR-030)',
-          "10:52: `app.install.pkg.user` is no key of an installer package now: Homebrew's own package says `homebrew: true`: the account it installs for is the plan's (ADR-030)",
-      ]
 - does: 'a manager written as text'
   proves: ['manager wrong-type']
   given: |

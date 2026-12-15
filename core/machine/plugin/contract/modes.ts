@@ -64,13 +64,6 @@ export const managerForbidden = new Mode({
     when: 'the manager a move names is one the Machinefile the machine follows denies, or the file pins the plugin to another',
 });
 
-export const retiredKey = new Mode({
-    code: 'plugins.retired-key',
-    repair: 'write the policy of the Machinefile the machine follows under `managers:`, `managers: { prefer: [...], deny: [...] }`, then run it again',
-    type: refused,
-    when: 'the Machinefile the machine follows still writes `prefer` or `deny`, keys ADR-030 moved under `managers`, so nothing of its policy was read',
-});
-
 export const heldForbidden = new Mode({
     code: 'plugins.held-forbidden',
     repair: 'remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks',

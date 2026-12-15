@@ -9,12 +9,11 @@ import {
     object,
     orOne,
     required,
-    retired,
     string,
 } from '../schema.ts';
 import type { Refusals } from '../schema.ts';
 import type { Bound } from '../types.ts';
-import { noted, recipes } from './__setup__/recipes.ts';
+import { recipes } from './__setup__/recipes.ts';
 
 // value: a pot, which holds a list of names, or one name written alone.
 const names = list(string(nonEmpty()), atLeast(1), orOne());
@@ -51,7 +50,7 @@ describe('schema', () => {
         // Then - every refusal is answered at once, in the order of the file, as one error too
         expect(refusals.sentences()).toStrictEqual([
             '1:1: it has no `name`',
-            '2:1: `title` is no key of a recipe now: it is `name` now',
+            '2:1: `title` is no key of a recipe',
             '3:1: `nam` is no key of a recipe; the nearest is `name`',
             '4:9: `serves` is a number, where `true` or `false` is expected',
             '7:7: `steps[0]` is cooked one way, by `boil` or by `fry`, and it has `boil` and `fry`',
@@ -190,40 +189,29 @@ describe('schema', () => {
     });
 
     test.each(['Soup', '[a, list]', '{deep: {deeper: 1}}', 'true'])(
-        'testARetiredKeyIsWordsAndABindingIsWhole: whatever is held under a retired key, %s',
+        'a key no description names is refused by its name alone, whatever it holds: %s',
         (held) => {
-            // Given - a recipe that writes a retired key, holding anything
+            // Given - a recipe that writes a key a recipe does not have, holding anything, and one below the root
             const refusals = refusalsOf(
-                `kind: recipe\ntitle: ${held}\nname: soup\nsteps:\n    - boil: water\n`,
+                `kind: recipe\ntitle: ${held}\nname: soup\nsteps:\n    - boil: water\n      roast: ${held}\n`,
             );
 
-            // Then - it is refused in the words of the hint alone
-            expect(refusals.sentences()).toStrictEqual([
-                '2:1: `title` is no key of a recipe now: it is `name` now',
+            // Then - each is refused as a key the object does not have, under the one rule, and nothing under it is read
+            expect([refusals.sentences(), refusals.list.map((one) => one.rule)]).toStrictEqual([
+                ['2:1: `title` is no key of a recipe', '6:7: `steps[0].roast` is no key of a step'],
+                ['unknown-key', 'unknown-key'],
             ]);
         },
     );
 
-    test('testARetiredKeyIsWordsAndABindingIsWhole', () => {
-        // Given - a retired key below the root, and a description that binds a key it retires
-        const below = refusalsOf(
-            'kind: recipe\nname: soup\nsteps:\n    - fry: onions\n      roast: [any, thing]\n',
-        );
-        const bound = new Document({
-            kind: 'note',
-            retired: [retired('says', 'it is gone')],
-            root: noted,
-        });
+    test('a key that is a number is refused when its object is described', () => {
+        // Given - a key that is a number
+        const key = 1;
 
-        // Then - the retired key is refused by its own rule, and the binding is refused when it is described
-        expect([below.sentences(), below.list[0]?.rule]).toStrictEqual([
-            ['5:7: `steps[0].roast` is no key of a step now: it is `fry` now'],
-            'retired.steps.roast',
-        ]);
-        expect(() => bound.properties()).toThrow(
-            'schema: note: the key `says` is retired and bound: a retired key is the words of a refusal alone',
-        );
-        expect(() => object('a lot', 'A lot.', { 1: required(string(), 'One.', label) })).toThrow(
+        // Then - the description is refused, since an object does not keep such a key in its place
+        expect(() =>
+            object('a lot', 'A lot.', { [key]: required(string(), 'One.', label) }),
+        ).toThrow(
             'schema: a lot: the key `1` is a number, which an object does not keep in its place',
         );
     });

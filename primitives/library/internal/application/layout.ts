@@ -2,7 +2,7 @@ import { byBytes } from '@spwn/core/kernel/call/json';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Filesystem, Listed } from '../../contract/ports.ts';
-import { kindOf, kinds, retired } from '../domain/kind.ts';
+import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind } from '../domain/kind.ts';
 import { besideManifest, fileOf, foldered, judged, manifestOf } from '../domain/layout.ts';
 import type { Entry, Fault } from '../domain/layout.ts';
@@ -21,11 +21,7 @@ async function listed(
     return names.toSorted((one, other) => byBytes(one.name, other.name));
 }
 
-function folderFault(folder: string): string {
-    const said = retired.get(folder);
-    if (said !== undefined) {
-        return `is no kind now: ${said}`;
-    }
+function folderFault(): string {
     return `is no kind of the Library; its folders are ${kinds.map((kind) => kind.folder).join(', ')}`;
 }
 
@@ -192,7 +188,7 @@ export async function read(
         try {
             kind = kindOf(root.name);
         } catch {
-            found.faults.push({ file: `${root.name}/`, says: folderFault(root.name) });
+            found.faults.push({ file: `${root.name}/`, says: folderFault() });
             continue;
         }
         await readKind(context, tree, kind, found);

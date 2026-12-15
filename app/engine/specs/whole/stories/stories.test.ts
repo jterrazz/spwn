@@ -19,6 +19,7 @@ import {
 } from '../__setup__/homes.ts';
 import type { Place } from '../__setup__/homes.ts';
 import { identityOf, inventory, left, listening, moved } from '../__setup__/kept.ts';
+import { holding } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -199,7 +200,7 @@ describe('stories', () => {
         // Given - an engine answering in a home, and its socket's file
         const place = placed();
         const first = opened(place.home);
-        await soon(async () => await answers(place.socket));
+        await soon(async () => await holding(place, first));
         const before = identityOf(place.socket);
 
         // When - a second engine is started on the same place
@@ -302,7 +303,7 @@ describe('stories', () => {
         });
 
         // When - the engine opens
-        const answering = await soon(async () => await answers(place.socket));
+        const answering = await soon(async () => await holding(place, engine));
         const pid = pidOf(place);
         await engine.stdin.end();
 

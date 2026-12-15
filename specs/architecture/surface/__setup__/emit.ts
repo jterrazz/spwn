@@ -7,24 +7,20 @@ const up = '../../../..';
 
 export const root: string = resolve(import.meta.dir, up);
 
-// value: one API of the core: the faces a package export names, its folder, where its `api.txt` is written, and the
-// face that says its number.
+// value: one API of the core: the faces a package export names, and its folder, where its `api.txt` is written.
 export type Api = {
     readonly folder: string;
     readonly faces: readonly string[];
-    readonly numbered: string;
 };
 
 export const apis: readonly Api[] = [
     {
         faces: ['core/extension/index.ts', 'core/extension/display.ts'],
         folder: 'core/extension',
-        numbered: 'core/extension/display.ts',
     },
     {
         faces: ['core/plugin/plugin.ts', 'core/plugin/manifest.ts'],
         folder: 'core/plugin',
-        numbered: 'core/plugin/plugin.ts',
     },
 ];
 
@@ -219,41 +215,9 @@ function rolledUp(read: Read, api: Api): ReadonlyMap<string, readonly string[]> 
 // added an addition.
 export function emit(api: Api, overlay: Overlay = {}): string {
     const read = readOf(api, overlay);
-    const numbered = read.program.getSourceFile(join(root, api.numbered));
-    const said = numbered === undefined ? undefined : literalOf(initializerOf(numbered, 'api'));
-    if (said === undefined) {
-        throw new Error(`${api.numbered} says no \`api\` as a number`);
-    }
     const faces = api.faces.flatMap((face) => faceLines(read, face));
     const body = [...rolledUp(read, api).entries()]
         .toSorted(([a], [b]) => a.localeCompare(b))
         .map(([file, declarations]) => [`file ${file}`, ...declarations.toSorted()].join('\n'));
-    return `api: ${said}\n\n${faces.join('\n')}\n\n${body.join('\n\n')}\n`;
-}
-
-// value: the number an emitted surface opens with.
-export function numberOf(surface: string): number | undefined {
-    const number = /^api: (?<number>\d+)\n/u.exec(surface)?.groups?.number;
-    return number === undefined ? undefined : Number(number);
-}
-
-// value: whether a surface lists its faces, as the port's does and the Go's never did.
-function emittedSurface(surface: string): boolean {
-    return /^face /mu.test(surface);
-}
-
-// invariant: a surface that changed keeps no number it had: Go's `Raised` (`surface.go:97`), said before anything is
-// written. The Go's surface is replaced once by the port's at its number, the baseline.
-export function refused(
-    committed: string | undefined,
-    emitted: string,
-    file: string,
-): string | undefined {
-    if (committed === undefined || committed === emitted || !emittedSurface(committed)) {
-        return undefined;
-    }
-    const before = numberOf(committed);
-    return before !== undefined && before === numberOf(emitted)
-        ? `${file}: the surface changed and its number is still ${String(before)}: raise \`api\` with the change`
-        : undefined;
+    return `${faces.join('\n')}\n\n${body.join('\n\n')}\n`;
 }

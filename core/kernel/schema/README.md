@@ -35,9 +35,8 @@ every key it reads: docs/reference/plugin-manifest.md
 - A refusal: its file, its line, its column, its path, its sentence, the nearest name and the page of the document; and every refusal of a file answered at once.
 - The list of properties of a document, each with the proofs it owes.
 - The bite of a proof on a system: a run that stays green once the property is taken out, or once its word is swapped, proves nothing.
-- What comes free from a description: generated documents that are read whole, a print that reads back the same, and a mutation for each refusal a property owes, refused at that property under that rule. A rule across keys, a retired key and a proof on a system are written by a person.
+- What comes free from a description: generated documents that are read whole, a print that reads back the same, and a mutation for each refusal a property owes, refused at that property under that rule. A rule across keys and a proof on a system are written by a person.
 - The difference of two descriptions: what a document can write that changed, never a sentence, a noun or an order, each change said for a document written before and one written after, and the change report that lists them.
-- `Retired`: the words a key that is gone is refused with.
 - `Sentences`: a document's own words for a refusal, asked of a `Fault`, where it keeps the sentences it had before it was described.
 
 ## Never
@@ -45,8 +44,7 @@ every key it reads: docs/reference/plugin-manifest.md
 - A number of format: a file says its `kind`, and one shape per kind is read.
 - A rewrite of a file: what no longer fits is refused in a sentence that says what to change by hand.
 - A second name for a key: a field bound by two keys panics when it is described.
-- A value read under a retired key: `Retired` takes no field and no type, and a document that binds a key it retires panics.
-- A retired key among the live ones: the hints of a document are one list in a `retired.go` beside its description, and a rule refuses `schema.Retired` anywhere else.
+- A hint for a key a document once had: a key that is not described is refused as any other, by its name and the nearest one.
 - A file opened: it reads bytes it is handed, and whoever holds the file names it.
 - A combinator no document uses: a number, a map and a tagged union arrive with the first document that needs one.
 - A rule about one document: each stays with the unit that owns the document, written with `Rule`.

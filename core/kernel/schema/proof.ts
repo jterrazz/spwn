@@ -67,7 +67,7 @@ function cut(node: Node, keys: readonly string[], other: Swap | undefined): numb
 // with a swap, every value written there swapped; and how many places held it. It is read by the reading every
 // document is read by, and printed again.
 function mutated(document: string, path: string, other?: Swap): readonly [string, number] {
-    const root = treeKept(document, new Reading({ file: '', head: '', retired: [], see: '' }));
+    const root = treeKept(document, new Reading({ file: '', head: '', see: '' }));
     if (root === null) {
         return ['', 0];
     }

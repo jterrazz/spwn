@@ -1,4 +1,3 @@
-import { sound } from '../../__fixtures__/sound.ts';
 import type { Fixture } from '../../__setup__/bites.ts';
 
 const owner = 'core/engine/engine/internal/infrastructure/process/environment.ts';
@@ -105,49 +104,5 @@ export const fixturesS13Reached: readonly Fixture[] = [
         breaks: 'a document described through the schema in brackets',
         patch: { [described]: `${schema}export const document = new (Document)<object>({ kind: 'machinefile' });\n` },
         says: [unheld(described)],
-    },
-];
-
-const plugin = sound()['core/plugin/plugin.ts'] ?? '';
-const retiredSaid =
-    'core/plugin/plugin.ts: names a retired key: the keys a document no longer has are one list, in the `retired.ts` beside its description';
-const loadsMore = (imported: string): string =>
-    `core/plugin/retired.ts: imports [${imported}]: the list of retired keys imports the schema alone, and reads nothing`;
-const saidRetired = "import { retired as said } from '../kernel/schema/schema.ts';\n";
-
-// value: the forms the T5-RULES-2F read found S-14 let pass: a list of retired keys that loads a module by a loader
-// K-01 knows, and a retired key taken out of the schema's namespace or reached by its written key.
-export const fixturesS14Reached: readonly Fixture[] = [
-    {
-        rule: 'S-14',
-        breaks: 'a list of retired keys that loads more than the schema through the require of Bun',
-        patch: {
-            'core/plugin/retired.ts': `${saidRetired}const fs = import.meta.require('node:fs');\nexport const retired = [said('colour', String(fs))];\n`,
-        },
-        says: [loadsMore('../kernel/schema/schema.ts ')],
-    },
-    {
-        rule: 'S-14',
-        breaks: 'a list of retired keys that calls require out of a list of expressions',
-        patch: {
-            'core/plugin/retired.ts': `${saidRetired}const fs = (0, require)('node:fs');\nexport const retired = [said('colour', String(fs))];\n`,
-        },
-        says: [loadsMore('../kernel/schema/schema.ts ')],
-    },
-    {
-        rule: 'S-14',
-        breaks: 'a retired key taken out of the namespace of the schema',
-        patch: {
-            'core/plugin/plugin.ts': `${plugin}import * as schema from '../kernel/schema/schema.ts';\nconst { retired } = schema;\nexport const gone = retired('colour', 'it is gone');\n`,
-        },
-        says: [retiredSaid],
-    },
-    {
-        rule: 'S-14',
-        breaks: 'a retired key reached by its written key on the namespace of the schema',
-        patch: {
-            'core/plugin/plugin.ts': `${plugin}import * as schema from '../kernel/schema/schema.ts';\nexport const gone = schema['retired']('colour', 'it is gone');\n`,
-        },
-        says: [retiredSaid],
     },
 ];
