@@ -102,7 +102,7 @@ function mac(at: string | undefined): Machine {
         .answer('ffmpeg\nmise\nopenssl@3\nripgrep\n', 0, 'brew', 'list', '--formula')
         .answer('brave-browser\nghostty\n', 0, 'brew', 'list', '--cask')
         .answer(
-            'tap "homebrew/core"\nbrew "ffmpeg"\nbrew "mise"\nbrew "ripgrep", link: false\n',
+            'tap "homebrew/core"\n# Play, record, convert audio and video\nbrew "ffmpeg"\nbrew "mise"\n# Search tool like grep\nbrew "ripgrep", link: false\n',
             0,
             ...asks.brew.split(' '),
         )
