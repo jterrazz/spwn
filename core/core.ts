@@ -42,11 +42,11 @@ import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
     forFleet,
-    compose as machinefile,
+    composed as machinefile,
     resolved,
 } from './machine/machinefile/composition.ts';
-import { compose as overview } from './machine/overview/composition.ts';
-import { store as installs, compose as plugin } from './machine/plugin/composition.ts';
+import { judging, compose as overview } from './machine/overview/composition.ts';
+import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
 import { here, owning, compose as setup, store as setups } from './machine/setup/composition.ts';
@@ -188,15 +188,18 @@ function spaced(grounds: Grounds): Spaces {
             const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
-            const plugins = plugin({
+            const declared = followed(project, given.open, library);
+            const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
-                declared: followed(project, given.open, library),
+                declared,
                 escalates,
                 root: ported,
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
+            const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
+            const read = overview(given.needs, given.briefs, given.stopped, reads);
             // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
             const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
@@ -204,16 +207,13 @@ function spaced(grounds: Grounds): Spaces {
                 ...defaultKeys(),
                 ...(plugins.keys ?? []),
                 ...(settings.keys ?? []),
+                ...(read.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
-            const files = machinefile(project, keys, ported, library);
+            const judges = judging(reads.checked);
+            const files = machinefile({ judges, keys, library, project, root: ported });
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
-            return [
-                overview(given.needs, given.briefs, given.stopped, given.reads),
-                settings,
-                files,
-                plugins,
-            ];
+            return [read, settings, files, plugins];
         },
         root: port,
         stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],

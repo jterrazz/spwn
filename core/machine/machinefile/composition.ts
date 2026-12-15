@@ -23,16 +23,19 @@ import {
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
 import { followable } from './internal/application/followable.ts';
+import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ownersOf } from './internal/application/planning.ts';
+import { rowed } from './internal/application/rowed.ts';
 import { imaging, projectOf, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
 export type { Library } from './internal/infrastructure/files/files.ts';
 export type { Root } from './internal/application/gateway/root.ts';
+export type { Judges } from './internal/application/gateway/judges.ts';
 
 // value: the machine of a name, through the handle of this brick there.
 type Open = (context: Context, machine: string) => Promise<Machine>;
@@ -58,7 +61,7 @@ const histories: readonly History[] = [
     },
 ];
 
-function callsOf(machinefiles: Machinefiles): readonly Call[] {
+function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readonly Call[] {
     return [
         defineCall({
             declaration: planOf,
@@ -101,27 +104,35 @@ function callsOf(machinefiles: Machinefiles): readonly Call[] {
         }),
         defineCall({
             declaration: list,
-            run: async (context, machine) => await machinefiles.list(context, machine),
+            run: async (context, machine) =>
+                await rowed(judges, context, machine, await machinefiles.list(context, machine)),
         }),
     ];
 }
 
-// invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
-// was given, the files of the project, through the door below its folder, the port of root of each machine and the
-// Library's read of a Machinefile; it reaches for none of them. With no port, a plan with an admin step is refused; a
-// file is named as `sourced` reads it, so with no Library a Library name is no file.
-export function compose(
-    project: Door,
-    keys: readonly Key[],
-    root: Root | undefined,
-    library?: Library,
-): Extension {
+// value: what the brick is composed with: the files of the project, through the door below its folder, every key
+// the program was given, the port of root of each machine, the Library's read of a Machinefile, and the read of a
+// machine's rows, the overview's.
+export type Composed = {
+    readonly project: Door;
+    readonly keys: readonly Key[];
+    readonly root: Root | undefined;
+    readonly library?: Library | undefined;
+    readonly judges?: Judges | undefined;
+};
+
+// invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
+// handed. With no port, a plan with an admin step is refused; a file is named as `sourced` reads it, so with no
+// Library a Library name is no file. Handed the read of a machine's rows, `machinefile list` carries them and their
+// verdict; with none it carries neither.
+export function composed(given: Composed): Extension {
+    const { judges, keys, library, project, root } = given;
     const machinefiles = new Machinefiles(sourced(projectOf(project), library), keys, root);
     return {
         name: 'machinefile',
         summary: 'The file that declares a machine, read key by key, planned and applied.',
         grants: [runOnMachine],
-        calls: callsOf(machinefiles),
+        calls: callsOf(machinefiles, judges),
         pages: [
             {
                 id: 'machinefile',
@@ -145,6 +156,16 @@ export function compose(
         ],
         histories,
     };
+}
+
+// value: the brick composed from what it is handed one by one, its listing carrying no row.
+export function compose(
+    project: Door,
+    keys: readonly Key[],
+    root: Root | undefined,
+    library?: Library,
+): Extension {
+    return composed({ keys, library, project, root });
 }
 
 // value: each key a file declares, its chain resolved, read with no machine in mind: what a brick that reads a key of

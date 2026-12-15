@@ -10,11 +10,12 @@ needs:
     - core/kernel/page
     - core/kernel/schema
     - core/kernel/step
+    - core/machine/overview
 handed:
+    - judges
     - keys
     - library
     - open
-    - ported
     - project
     - root
 publishes:
