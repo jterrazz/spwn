@@ -63,7 +63,7 @@ export function over(
         keys: [
             defineKey({
                 name: 'settings',
-                wanted: wire.map(wire.text()),
+                wanted: wire.map(wire.any()),
                 prepare: async (_context, machine, wanted, gone) =>
                     await prepare(settings, machine, wanted, gone),
                 items: named,
