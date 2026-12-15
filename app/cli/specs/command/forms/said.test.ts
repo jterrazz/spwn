@@ -93,6 +93,24 @@ describe('said', () => {
         ]);
     });
 
+    test('a mise pin overridden by the owner is explained with and without another step', () => {
+        const says =
+            "@fleet/node: /home/admin/.config/mise/config.toml pins node at 24.22.2: his file wins; Spwn's pin node@22 has no effect, so nothing is installed for it";
+        const notices = [{ key: 'plugins', says }];
+        const header = 'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n';
+        expect(said('machinefile.plan', { ...planned, notices, steps: [] })).toBe(
+            header + `plugins\t${says}\nno steps to run\n`,
+        );
+        expect(
+            said('machinefile.plan', { ...planned, notices, steps: planned.steps.slice(1) }),
+        ).toBe(
+            header +
+                'settings\trestart Dock, so it reads the defaults written\n' +
+                `plugins\t${says}\n` +
+                "apply it: `spwn machinefile apply proj/Machinefile --on 'This Mac' --seen b33908733b282f04 --yes`\n",
+        );
+    });
+
     // invariant: a person approves a plan knowing which step runs as root and which takes back what Spwn installed.
     test('a plan marks a step that runs as root and a step that takes back', () => {
         // Given - a plan whose first step runs as root and whose second takes back what a key installed

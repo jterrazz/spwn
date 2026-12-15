@@ -40,13 +40,19 @@ function does(step: unknown): string {
 export function plan(document: unknown, program: string): View {
     const steps = list(document, 'steps');
     const rows = steps.map((step) => [cell(text(step, 'key'), 'strong'), plain(does(step))]);
+    const notices = list(document, 'notices').map((notice) => [
+        cell(text(notice, 'key'), 'strong'),
+        plain(text(notice, 'says')),
+    ]);
+    const empty = notices.length === 0 ? 'nothing to do: the machine is as the file says' : 'no steps to run';
     const next =
         steps.length === 0
-            ? 'nothing to do: the machine is as the file says'
+            ? empty
             : `apply it: \`${program} machinefile apply ${quoted(text(document, 'file'))}${on(document)} --seen ${text(document, 'digest')} --yes\``;
     const blocks: Block[] = [
         where(document),
         ...(rows.length === 0 ? [] : [{ columns: ['key', 'does'], kind: 'table' as const, rows }]),
+        ...(notices.length === 0 ? [] : [{ columns: ['key', 'notice'], kind: 'table' as const, rows: notices }]),
         { kind: 'lines', lines: [cell(next, 'accent')] },
     ];
     return { blocks };

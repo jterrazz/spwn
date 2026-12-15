@@ -42,6 +42,7 @@ const documents: Readonly<Record<string, unknown>> = {
         steps: [{ does: 'greets', key: 'greeting', output: 'hello' }],
     },
     'machinefile.plan': {
+        notices: [{ key: 'plugins', says: 'the owner pinned node' }, { key: 'tools', says: 'already supplied' }],
         digest: '',
         file: 'Machinefile',
         machine: 'dev',
