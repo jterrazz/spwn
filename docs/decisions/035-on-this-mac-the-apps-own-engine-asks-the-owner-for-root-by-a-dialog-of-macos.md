@@ -1,4 +1,4 @@
-# ADR-034: On This Mac the app's own engine asks the owner for root, by a dialog of macOS
+# ADR-035: On This Mac the app's own engine asks the owner for root, by a dialog of macOS
 
 **Status:** Proposed
 **Date:** 2026-12-15

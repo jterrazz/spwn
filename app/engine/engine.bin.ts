@@ -35,7 +35,7 @@ import type { Shipping } from './shipped.ts';
 const kernel = realKernel((code) => process.exit(code));
 
 // invariant: started by sudo with the question of the rights of a plan as its one word, this program asks the owner
-// and ends (`asking`, ADR-034): it composes no engine, opens nothing of the home, and keeps nothing.
+// and ends (`asking`, ADR-035): it composes no engine, opens nothing of the home, and keeps nothing.
 const asked = await asking(process.argv.slice(2), {
     ask: async (question) => await rootAsked(kernel, background(), question),
     out: (text) => {
