@@ -7,4 +7,4 @@ runs:
       exit: 2
       stderr: |
           no file was named, and the machine follows none: dev
-            repair: make it follow one with `spwn machinefile follow <file>`, or name the file
+            repair: make it follow one with `spwn-next machinefile follow <file>`, or name the file
