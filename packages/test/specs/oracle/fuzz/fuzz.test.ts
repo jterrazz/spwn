@@ -10,7 +10,7 @@ import { grounds, macOS, ubuntu } from '../../../double/src/systems.ts';
 // value: what the Go driver of the fuzz wrote, frozen when the Go was deleted (tag `legacy-go`, at
 // `__legacy__/go/specs/port/kit-fuzz/driver`, run `-seed 1 -n 2000` on the systems' data of the same commit): 2,000
 // seeded sequences, hostile words among their words, and the Go kit's answers to each step, gzipped.
-const frozen = join(import.meta.dir, '__fixtures__', 'sequences.jsonl.gz');
+const frozen = join(import.meta.dir, '__fixtures__/sequences.jsonl.gz');
 
 interface Step {
     readonly argv?: string[];
@@ -104,7 +104,7 @@ function excusedBy(
 // at the end, are the Go's, byte for byte, but for the steps a row of divergences.md names, which are counted by row.
 // A difference is said with its seed and its step.
 
-function replay(written: string): {
+function replay(text: string): {
     readonly differences: string[];
     readonly divergences: Record<string, number>;
     readonly sequences: number;
@@ -112,7 +112,7 @@ function replay(written: string): {
     const all = grounds(packageData());
     const differences: string[] = [];
     const divergences: Record<string, number> = {};
-    const read = written
+    const read = text
         .split('\n')
         .filter((each) => each !== '')
         .map(parsed);
