@@ -100,7 +100,12 @@ export class Program {
             throw unknown.of(said.join(' '));
         }
         const meta = handler.meta();
-        const [raw, document] = input(this.name, meta, typed.slice(reached), flags);
+        const [raw, document] = input(
+            { program: this.name, typed: this.typed(meta) },
+            meta,
+            typed.slice(reached),
+            flags,
+        );
         const asking = this.asking(context, meta, raw, {
             ...asked,
             erasing: document.get(meta.erases),
