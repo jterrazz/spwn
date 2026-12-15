@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,6 +35,15 @@ export async function answered(
     return said;
 }
 
+// invariant: the socket can answer before the fleet has written its own configuration. Shutdown proofs that
+// check the exact state folder let the engine open the fleet first, even on a first run.
+export async function fleetOpened(home: string): Promise<void> {
+    const folder = join(stateOf(home), 'ssh');
+    for (let tries = 0; tries < 100 && !existsSync(folder); tries += 1) {
+        await Bun.sleep(50);
+    }
+}
+
 export function field(of: unknown, key: string): unknown {
     return typeof of === 'object' && of !== null ? Reflect.get(of, key) : undefined;
 }
@@ -42,6 +52,12 @@ export function field(of: unknown, key: string): unknown {
 export function dataOf(stdout: string): unknown {
     const read: unknown = stdout === '' ? undefined : JSON.parse(stdout);
     return field(read, 'data');
+}
+
+// value: the four fields of a status, whether the engine is open or closed.
+export function fields(stdout: string): readonly unknown[] {
+    const data = dataOf(stdout);
+    return ['open', 'pid', 'since', 'socket'].map((name) => field(data, name));
 }
 
 function listOf(of: unknown): readonly unknown[] {

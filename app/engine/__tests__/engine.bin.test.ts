@@ -14,7 +14,16 @@ import {
 import { dirname, join } from 'node:path';
 
 import { inventory, moved } from '../specs/whole/__setup__/kept.ts';
-import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
+import {
+    answered,
+    endedWithin,
+    entry,
+    fields,
+    fleetOpened,
+    startedIn,
+    stateOf,
+    told,
+} from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
 const homes: string[] = [];
@@ -77,16 +86,6 @@ function ranIn(home: string): Bun.SyncSubprocess<'pipe', 'pipe'> {
         stdin: 'ignore',
         timeout: 10_000,
     });
-}
-
-// value: the fields of the status in the data the command line prints under `--json`.
-function fields(line: string): readonly unknown[] {
-    const read: unknown = JSON.parse(line);
-    const data: unknown =
-        typeof read === 'object' && read !== null ? Reflect.get(read, 'data') : undefined;
-    return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
-        typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined,
-    );
 }
 
 describe('engine.bin', () => {
@@ -273,16 +272,19 @@ describe('engine.bin', () => {
         mkdirSync(blind, { mode: 0o700 });
         const opened = startedIn(home, blind);
         const said = await answered(home);
+        await fleetOpened(home);
         chmodSync(blind, 0o300);
         await opened.stdin.end();
         const ended = await endedWithin(opened);
 
         // Then - it ended well, its socket gone, and its place free: no engine answers there
-        expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
+        const closed = told(home, ['status', '--json']);
+        expect([said.exit, ended, listed(home), closed.exit, fields(closed.stdout)]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'logs', 'memory.db'],
-            3,
+            ['door', 'engine.lock', 'logs', 'memory.db', 'ssh'],
+            0,
+            [false, 0, '', join(stateOf(home), 'engine.sock')],
         ]);
     }, 20_000);
 
