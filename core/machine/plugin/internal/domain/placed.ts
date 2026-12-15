@@ -72,7 +72,8 @@ const paired =
 // is built beside the file from his bytes, cut by whole lines with `head` and `tail`, never read through a program
 // that rewrites a line; then, before it replaces his file, the block is cut out of it again and what is left is
 // compared, byte for byte, with what he had: one byte of his changed and nothing is written. A file with no line end
-// at its end gets one before the block, which the mark remembers (`block+nl`) and the taking back removes.
+// at its end gets one before the block, which the mark remembers (`block+nl`) with, on its second line, the sha256 of
+// every byte then before the block, his and that line end: the taking back removes the line end only under that sum.
 const blocking = [
     'act=file-block',
     ...prelude,
@@ -85,14 +86,14 @@ const blocking = [
     `trap 'rm -f "$t" "$r"' EXIT`,
     'if [ -e "$f" ]; then cp -p "$f" "$t"; fi',
     `block() { printf '%s\\n%s\\n%s\\n' "$b" "$body" "$e"; }`,
-    'kind=block',
+    'kind=block pre=',
     ...found,
     'if [ -z "$nb" ] && [ -z "$ne" ]; then',
     '  [ -z "$was" ] || fail "the block of $p is gone from ~/$1 since the plan was read"',
     '  if [ "$at" = top ]; then',
     '    cat "$src" > "$r"; { block; cat "$src"; } > "$t"',
     '  else',
-    `    if [ -s "$src" ] && [ "$(tail -c 1 "$src" | wc -l)" -eq 0 ]; then kind=block+nl; { cat "$src"; printf '\\n'; } > "$r"; else cat "$src" > "$r"; fi`,
+    `    if [ -s "$src" ] && [ "$(tail -c 1 "$src" | wc -l)" -eq 0 ]; then kind=block+nl; { cat "$src"; printf '\\n'; } > "$r"; pre=$(sum < "$r"); else cat "$src" > "$r"; fi`,
     '    { cat "$r"; block; } > "$t"',
     '  fi',
     'else',
@@ -102,21 +103,23 @@ const blocking = [
     '  before() { if [ "$nb" -gt 1 ]; then head -n "$((nb - 1))" "$src"; fi; }',
     '  { before; tail -n "+$((ne + 1))" "$src"; } > "$r"',
     '  { before; block; tail -n "+$((ne + 1))" "$src"; } > "$t"',
-    '  if [ -f "$m" ]; then read -r _o _s _c k _r < "$m" || :; [ "$k" != block+nl ] || kind=block+nl; fi',
+    '  if [ -f "$m" ]; then read -r _o _s _c k _r < "$m" || :; [ "$k" != block+nl ] || { kind=block+nl; pre=$(sed -n 2p "$m"); }; fi',
     'fi',
     'src=$t',
     ...found,
     `${paired} || fail "the bytes outside the markers would change in ~/$1: nothing is written"`,
     '{ if [ "$nb" -gt 1 ]; then head -n "$((nb - 1))" "$t"; fi; tail -n "+$((ne + 1))" "$t"; } | cmp -s - "$r" || fail "the bytes outside the markers would change in ~/$1: nothing is written"',
     'mv -f "$t" "$f"',
-    `printf '%s %s %s %s %s\\n' "$p" "$s" "$(printf '%s\\n' "$body" | sum)" "$kind" "$1" > "$m"`,
+    `{ printf '%s %s %s %s %s\\n' "$p" "$s" "$(printf '%s\\n' "$body" | sum)" "$kind" "$1"; if [ -n "$pre" ]; then printf '%s\\n' "$pre"; fi; } > "$m"`,
 ].join('\n');
 
 // invariant: a block is taken back only while its mark, read when the step runs, names the plugin it is taken back
 // for and this very file, and only while its lines are still the ones Spwn wrote: it is cut whole, from its start
-// marker to its end marker, every other byte kept, and the line end Spwn added before it goes with it when the block
-// still closes the file. A block the owner edited is his and stays; one he took out is gone already. The mark is
-// forgotten either way; markers that do not pair stop the step, the file and the mark as they were.
+// marker to its end marker, every other byte kept. The line end Spwn added before it goes with it only while it is
+// still Spwn's to take: nothing follows the block, and every byte before the block still sums to what the mark's
+// second line says was there when Spwn added it; one byte of his changed before the block, or a mark with no such
+// line, and the block alone is cut. A block the owner edited is his and stays; one he took out is gone already. The
+// mark is forgotten either way; markers that do not pair stop the step, the file and the mark as they were.
 const unblocking = [
     'act=file-unblock',
     ...prelude,
@@ -135,7 +138,8 @@ const unblocking = [
     `      trap 'rm -f "$t" "$r"' EXIT`,
     '      cp -p "$f" "$t"',
     '      { if [ "$nb" -gt 1 ]; then head -n "$((nb - 1))" "$f"; fi; tail -n "+$((ne + 1))" "$f"; } > "$r"',
-    '      if [ "$k" = block+nl ] && [ "$nb" -gt 1 ] && [ "$ne" -eq "$(wc -l < "$f")" ]; then',
+    '      pre=$(sed -n 2p "$m")',
+    '      if [ "$k" = block+nl ] && [ -n "$pre" ] && [ "$nb" -gt 1 ] && [ "$(tail -n "+$((ne + 1))" "$f" | wc -c)" -eq 0 ] && [ "$(head -n "$((nb - 1))" "$f" | sum)" = "$pre" ]; then',
     '        head -c "$(($(wc -c < "$r") - 1))" "$r" > "$t"',
     '      else',
     '        cat "$r" > "$t"',

@@ -108,6 +108,96 @@ describe('border', () => {
         ]);
     });
 
+    // invariant: the line end Spwn added before its block is taken back only while it is still Spwn's to take: every
+    // byte before the block as it was when Spwn added it, and nothing after the block. A byte of his written since
+    // on either side, and the block alone is cut: what is left is, byte for byte, what he has outside the markers.
+    test.each([
+        ['nothing', (text: string): string => text, 'foo'],
+        [
+            'a line of his before the block',
+            (text: string): string => text.replace(`foo\n${begin}`, `foo\nbar\n${begin}`),
+            'foo\nbar\n',
+        ],
+        ['another first line', (text: string): string => text.replace('foo\n', 'fou\n'), 'fou\n'],
+        ['a line of his after the block', (text: string): string => `${text}baz\n`, 'foo\nbaz\n'],
+        [
+            'the line end after the end marker removed',
+            (text: string): string => text.slice(0, -1),
+            'foo',
+        ],
+        [
+            'a line of his before the block and the line end after the end marker removed',
+            (text: string): string =>
+                text.replace(`foo\n${begin}`, `foo\nbar\n${begin}`).slice(0, -1),
+            'foo\nbar\n',
+        ],
+    ])(
+        'a block written after a file with no line end, then %s changed by him, is taken back with every byte of his kept',
+        async (_what, edit, left) => {
+            // Given - a .zshrc with no line end at its end, the block written after it, then his edit
+            const at = home();
+            writeFileSync(join(at, '.zshrc'), 'foo');
+            const written = await applied(at, zsh);
+            const blocked = readFileSync(join(at, '.zshrc'), 'utf8');
+            const his = edit(blocked);
+            writeFileSync(join(at, '.zshrc'), his);
+
+            // When - the plugin's files are taken back
+            const taken = await removed(at);
+            const after = readFileSync(join(at, '.zshrc'));
+
+            // Then - the block is gone, and what is left is his bytes outside the markers, less only Spwn's own line end
+            const [body = ''] = blocked.slice(4).split(end);
+            expect([
+                written.exits,
+                blocked.startsWith(`foo\n${begin}\n`),
+                taken,
+                after.toString('utf8'),
+                outside(Buffer.from(his)).toString('utf8').startsWith(left),
+                after.includes(begin) || after.includes(end) || body === '',
+            ]).toStrictEqual([[0, 0], true, [0, 0], left, true, false]);
+        },
+    );
+
+    // invariant: the sum of the bytes before the block rides with the mark through a block written again, and a mark
+    // that holds no such sum takes no line end back.
+    test('the added line end goes back after a block written again, and stays under a mark with no sum of the bytes before', async () => {
+        // Given - two homes whose .zshrc had no line end; one block written again, one mark cut to its first line
+        const [again, bare] = [home(), home()];
+        writeFileSync(join(again, '.zshrc'), 'foo');
+        writeFileSync(join(bare, '.zshrc'), 'foo');
+        await applied(again, zsh);
+        const rewritten = await applied(again, zsh, { plugin, sum: `sha256:${'b'.repeat(64)}` });
+        await applied(bare, zsh);
+        const lines = readdirSync(join(bare, marks)).map((name) => {
+            const mark = readFileSync(join(bare, marks, name), 'utf8');
+            const [first = ''] = mark.split('\n');
+            writeFileSync(join(bare, marks, name), `${first}\n`);
+            return mark.split('\n').length - 1;
+        });
+
+        // When - both are taken back
+        const taken = [await removed(again), await removed(bare)];
+
+        // Then - the first is his file again, the second keeps the line end no sum vouches for
+        expect([
+            rewritten.exits,
+            lines.toSorted((one, other) => one - other),
+            taken,
+            readFileSync(join(again, '.zshrc'), 'utf8'),
+            readFileSync(join(bare, '.zshrc'), 'utf8'),
+        ]).toStrictEqual([
+            [0, 0],
+            [1, 2],
+            [
+                [0, 0],
+                [0, 0],
+            ],
+            'foo',
+            'foo\n',
+        ]);
+    });
+
     // invariant: each of the four files takes its own line, and ssh's block opens its file.
     test('each of the four files gets the line its reader reads, ssh before the first host', async () => {
         // Given - a home with an ssh configuration and a gitconfig of the owner's
