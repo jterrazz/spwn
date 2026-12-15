@@ -189,19 +189,14 @@ function checked(
 }
 
 // invariant: a Machinefile that could not be read is said in the window's words with its repair, never as the engine's
-// invariant: sentence alone: a device, which the engine reads no Machinefile for, says where its Machinefiles are; a
-// invariant: machine says it could not be read, why, and that Check now asks again.
+// invariant: sentence alone: the same words for a device and a machine, with the engine's reason kept, and Check now
+// invariant: as the repair; a device follows its own Machinefile, so a failed read never says it has none.
 export function refusedOf(said: string, device: boolean): Line {
-    if (device) {
-        return {
-            kind: 'refused',
-            said: 'Spwn reads no Machinefile for this device yet. Each machine it runs has its own, on its Machinefile tab.',
-        };
-    }
     const why = said.trim().replace(/\.$/u, '');
+    const whose = device ? "This device's" : 'Its';
     return {
         kind: 'refused',
-        said: `Its Machinefile could not be read${why === '' ? '' : ` (${why})`}. Check now asks again.`,
+        said: `${whose} Machinefile could not be read${why === '' ? '' : ` (${why})`}. Check now asks again.`,
     };
 }
 

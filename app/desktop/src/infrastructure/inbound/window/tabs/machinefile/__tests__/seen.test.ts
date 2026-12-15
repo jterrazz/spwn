@@ -128,14 +128,14 @@ describe('seen', () => {
         const machine = seenOf({ ...joinedOf('web-server'), machinefile: refused });
         const device = seenOf({ ...joinedOf('mac-mini'), machinefile: refused });
 
-        // Then - the machine says it could not be read, why, and the repair; the device says where its Machinefiles are
+        // Then - both say it could not be read, the engine's reason, and the repair; the device is named as such
         expect(machine.line).toStrictEqual({
             kind: 'refused',
             said: 'Its Machinefile could not be read (this host has no machine of that name). Check now asks again.',
         });
         expect(device.line).toStrictEqual({
             kind: 'refused',
-            said: 'Spwn reads no Machinefile for this device yet. Each machine it runs has its own, on its Machinefile tab.',
+            said: "This device's Machinefile could not be read (this host has no machine of that name). Check now asks again.",
         });
     });
 });
