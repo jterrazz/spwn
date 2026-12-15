@@ -7,7 +7,7 @@ import { builtAt, opened } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 type Security = {
-    readonly csp: Readonly<Record<string, string | readonly string[]>> | string;
+    readonly csp: Readonly<Record<string, readonly string[] | string>> | string;
     readonly dangerousDisableAssetCspModification?: boolean | readonly string[];
 };
 
@@ -78,9 +78,8 @@ function securityOf(configuration: unknown): Security {
     return security;
 }
 
-const SECURITY = securityOf(
-    JSON.parse(readFileSync(new URL('../../../native/tauri.conf.json', import.meta.url), 'utf8')),
-);
+const CONFIGURED = readFileSync(new URL('../../../native/tauri.conf.json', import.meta.url), 'utf8');
+const SECURITY = securityOf(JSON.parse(CONFIGURED));
 
 const STATE = STATES.find((state) => state.lot === 'shell' && state.id === 'overview');
 
