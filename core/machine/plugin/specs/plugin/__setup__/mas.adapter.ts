@@ -39,13 +39,13 @@ function info(held: ReadonlySet<string>, id: string): Ran {
 const unsupported =
     'Error: This command is not supported on this macOS version due to changes in macOS.\nSee: https://github.com/mas-cli/mas#known-issues\n';
 
-// value: what an install or an upgrade prints on a Mac signed out: mas 2.x wraps the App Store's refusal as
+// value: what an install prints on a Mac signed out: mas 2.x wraps the App Store's refusal as
 // `Download request failed: <its words>` (MASError.purchaseFailed); the App Store's own words here are unmeasured,
 // owed to a throwaway macOS guest.
 const refusedSignedOut =
     'Error: Download request failed: Sign in to the App Store to download this app.\n';
 
-// value: an install or an upgrade, which puts the app at the version the App Store holds now, or fails signed out
+// value: an install, which puts the app at the version the App Store holds now, or fails signed out
 // (no `mas-account`) or over the network (`mas-offline`).
 function installed(held: Set<string>, id: string): Ran {
     if (!held.has('mas-account')) {
@@ -66,7 +66,7 @@ function installed(held: Set<string>, id: string): Ran {
     return { exit: 0, output: '' };
 }
 
-// value: what mas 7 prints when it is asked to install or upgrade as the user, with no terminal: it starts
+// value: what mas 7 prints when it is asked to install as the user, with no terminal: it starts
 // `/usr/bin/sudo mas <verb> --force <ids>` itself (`AppStoreAction.apps`), and sudo asks a password nobody types.
 const raisedItsOwnSudo =
     'sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper\nsudo: a password is required\n';
@@ -92,7 +92,7 @@ function told(
 }
 
 // value: what mas answers once on the machine, put there as a program or as Homebrew's formula: its version, whether
-// an account is signed in (`mas-account`), an app's info, what it holds, and an install or an upgrade, which puts the
+// an account is signed in (`mas-account`), an app's info, what it holds, and an install, which puts the
 // app at the version the App Store holds now, or fails signed out, and, asked as the user, raises its own sudo, which
 // asks a password nobody types; with no mas, the shell finds no program.
 export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
@@ -126,8 +126,7 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
             );
             return { exit: 0, output: lines.join('\n') };
         }
-        case 'install':
-        case 'upgrade': {
+        case 'install': {
             return asked.root ? installed(held, id) : { exit: 1, output: raisedItsOwnSudo };
         }
         default: {

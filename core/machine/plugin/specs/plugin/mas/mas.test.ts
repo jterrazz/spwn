@@ -1,9 +1,10 @@
 import { settled } from '@spwn/test/double';
 
-import { withDocuments } from '../../../../../extension/filed.ts';
+import { updatesOf, withDocuments } from '../../../../../extension/filed.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { composed } from '../../../composition.ts';
+import { mas } from '../../../internal/domain/providers/mas.ts';
 import { confine, escalates } from '../__setup__/bench.ts';
 import { Shelf } from '../__setup__/shelf.adapter.ts';
 import { following, inWorld, planOf, readers } from '../__setup__/store.ts';
@@ -307,5 +308,35 @@ describe('mas', () => {
                 seen: true,
             },
         ]);
+    });
+
+    // invariant: an app of the App Store follows the App Store's own updates (the orchestrator's ruling B2 for SETUP-L6,
+    // 2026-12-15): mas says no app behind and has no update step, so the update of the key `plugins` moves none, by day
+    // as at night, whatever version the App Store holds now.
+    test('an app of the App Store follows the App Store’s own updates: mas says none behind, and the update moves none', async () => {
+        // Given - a Mac signed in, Final Cut Pro installed, then the App Store holding a newer version of it
+        const { part } = composed({
+            confine,
+            declared: following({ plugins: '["@fleet/fcp"]' }),
+            escalates,
+            ...readers(library),
+            pack: async () => await Promise.resolve([new Uint8Array(), false] as const),
+            root: rootOf,
+            shelf: new Shelf(),
+        });
+        const dev = new World('dev', part, 'macos');
+        dev.held.add('mas');
+        dev.held.add('mas-account');
+        const [exit] = await installed(dev, '@fleet/fcp');
+        dev.held.add('mas-store:424389933@11.2');
+
+        // When - the update the key `plugins` carries out is planned
+        const key = (part.keys ?? []).find((one) => one.name === 'plugins');
+        const moves = key === undefined ? undefined : updatesOf(key);
+        const plan = await moves?.(context, dev);
+
+        // Then - mas can say nothing behind and names no update, and the update moves nothing of the App Store
+        expect([exit, mas.can.behind, mas.update]).toStrictEqual([0, false, undefined]);
+        expect(plan?.steps ?? []).toStrictEqual([]);
     });
 });
