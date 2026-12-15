@@ -36,7 +36,7 @@ if [ "$(uname -s)" = Linux ]; then
 	name="t0-ssh-sshd-$$"
 	cat >"$scratch/Dockerfile" <<'EOF'
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-server >/dev/null \
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-server git >/dev/null \
 	&& rm -rf /var/lib/apt/lists/* && mkdir -p /run/sshd && useradd -m -s /bin/sh guest && rm -f /etc/ssh/ssh_host_*
 COPY host /etc/ssh/ssh_host_ed25519_key
 COPY ts.pem.pub /home/guest/.ssh/authorized_keys
@@ -49,6 +49,8 @@ EOF
 	docker run -d --name "$name" -p "127.0.0.1:$sshd_port:22" "$name" >/dev/null || exit 4
 	for _ in $(seq 1 50); do docker logs "$name" 2>&1 | grep -q "Server listening" && break; sleep 0.1; done
 	user=guest
+	printf '[127.0.0.1]:%s %s\n' "$sshd_port" "$host_line" >"$scratch/known_hosts"
+	export SPWN_TEST_SSH="$scratch" SPWN_TEST_PORT="$sshd_port"
 else
 	user="$(id -un)"
 	cat >"$scratch/sshd_config" <<EOF
