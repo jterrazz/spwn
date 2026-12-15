@@ -19,6 +19,28 @@ describe('item', () => {
             { state: 'present', why: 'it was on the machine before Spwn' },
         ],
         [
+            'found on the machine with no record, held by another manager than the file picks',
+            { moves: 'bun', named: true, picks: { manager: 'brew', pkg: 'ripgrep' }, seen: true },
+            {
+                fix: 'remove it, then apply: an item moves only once removed',
+                manager: 'brew',
+                package: 'ripgrep',
+                state: 'changed',
+                why: 'the file now picks bun, and brew holds it, installed before Spwn',
+            },
+        ],
+        [
+            'found on the machine with no record, held by a manager the file picks none in place of',
+            { moves: '', named: true, picks: { manager: 'bun', pkg: 'ripgrep' }, seen: true },
+            {
+                fix: 'remove it, then apply: an item moves only once removed',
+                manager: 'bun',
+                package: 'ripgrep',
+                state: 'changed',
+                why: 'the file now picks no manager, and bun holds it, installed before Spwn',
+            },
+        ],
+        [
             'named and not on the machine',
             { named: true, picks: { manager: 'apt', pkg: 'ripgrep' } },
             {

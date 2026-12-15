@@ -2,8 +2,12 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install, Standing } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
+import type { Method } from '../domain/method.ts';
+import { providerOf } from '../domain/providers/registry.ts';
+import { managed } from '../domain/steps.ts';
 import { followedPolicies } from './followed.ts';
-import { created, seenBy } from './held.ts';
+import { created, heldOf, seenBy } from './held.ts';
+import { globallyKept } from './later.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
 
@@ -25,20 +29,50 @@ function held(one: Chosen, at: Install): Standing {
     };
 }
 
-// value: an app no record holds: whether the machine shows it all the same, as its script or its app says it is
-// seen, and the manager the file picks for it.
+// invariant: an app no record holds is on the machine when the manager its method names holds every name it asks,
+// read as the plan reads it, as the user: a manager that keeps no record by its globals and by the owner's own pin
+// (`globallyKept`), one that keeps records by its own list (`heldOf`). A list that cannot be read holds nothing.
+async function managerHolds(context: Context, machine: Machine, method: Method): Promise<boolean> {
+    const by = way(method);
+    const asking = managed(method);
+    const provider = providerOf(by);
+    if (asking.length === 0 || provider === undefined) {
+        return false;
+    }
+    if (provider.globals !== undefined) {
+        const { holds } = await globallyKept(context, machine, provider.globals, asking);
+        return holds;
+    }
+    if (!provider.records) {
+        return false;
+    }
+    try {
+        return asking.every(await heldOf(context, machine, by, asking));
+    } catch {
+        return false;
+    }
+}
+
+// invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's
+// `installed-if`, or by the manager its method names, the one that keeps it, which holds every name it asks. One kept
+// by another manager than the file now picks says which the file picks (`moves`), as a recorded one does (decided
+// question 8); only an app nothing holds names the manager the file would install it by alone.
 async function unheld(context: Context, machine: Machine, one: Chosen): Promise<Standing> {
     const { method } = one;
-    const made =
-        method !== undefined && (await created(context, machine, { method, name: one.name }));
-    const seen = made || (await seenBy(context, one.manifest.app?.['installed-if'], machine));
-    const [pkg = ''] = method?.names ?? [];
-    return {
-        named: true,
-        plugin: one.name,
-        ...(method === undefined ? {} : { picks: { manager: way(method), pkg } }),
-        ...(seen ? { seen } : {}),
-    };
+    const head = { named: true, plugin: one.name };
+    const shown = await seenBy(context, one.manifest.app?.['installed-if'], machine);
+    if (method === undefined) {
+        return shown ? { ...head, seen: true } : head;
+    }
+    const [pkg = ''] = method.names;
+    const picked = { ...head, picks: { manager: way(method), pkg } };
+    if (shown || (await created(context, machine, { method, name: one.name }))) {
+        return { ...picked, seen: true };
+    }
+    if (!(await managerHolds(context, machine, method))) {
+        return picked;
+    }
+    return { ...picked, seen: true, ...(one.moves === undefined ? {} : { moves: one.moves }) };
 }
 
 // invariant: what is known of the apps of a machine is read and nothing more: the records, each manager as the user,

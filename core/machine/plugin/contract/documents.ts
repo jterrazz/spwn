@@ -95,8 +95,9 @@ export const installDocument = new Document({
 // value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
 // file the machine follows names it; the manager Spwn's record holds it by, the name it holds it by and the version
 // read after its install, none for an app Spwn did not install; whether it is seen on the machine with no record; the
-// manager the file picks for an app not held, and the name it would ask it; for an app kept by another manager than
-// the file now picks, that manager (`moves`); whether its plugin changed since its install; and whether its install
+// manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
+// for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
+// or not, the one it picks (`moves`); whether its plugin changed since its install; and whether its install
 // is still begun.
 export type Standing = {
     readonly plugin: string;
