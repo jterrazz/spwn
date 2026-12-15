@@ -437,7 +437,11 @@ fn the_app_leaves_the_dock_with_its_window_and_returns_with_it() {
     assert!(body(window, "pub fn launched_at_login(", "").contains("crate::login::at_login()"));
     assert!(body(window, "pub fn reopened(", "").contains("reveal(&window);"));
     assert!(body(window, "pub fn window_ready(", "").contains("reveal(&window);"));
-    assert!(main.contains("window::closing(window, api);"));
+    assert!(main.contains(
+        "WindowEvent::CloseRequested { api, .. } => window::closing(window, api),"
+    ));
+    assert!(main.contains("WindowEvent::Resized(_) => window::resized(window),"));
+    assert!(body(window, "fn reveal(", "").contains("lights(window);"));
     assert!(main.contains("window::reopened(app);"));
     assert!(main.contains("window::launched_at_login(app.handle());"));
 }
