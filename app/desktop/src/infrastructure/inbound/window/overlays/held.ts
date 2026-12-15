@@ -133,8 +133,9 @@ export function useActing(
 }
 
 // value: the spawn sheet as it opens: on the Machinefile asked or the first that fits, on the device asked or the one
-// value: it fits on; none when nothing can be spawned or no device answers.
-export function spawnOf(around: Around, from?: Opening): Spawn | undefined {
+// value: it fits on; a Machinefile or a device left empty while nothing can be spawned or no device answers, which the
+// value: sheet says in words.
+export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
     const { view } = around;
     const files = spawnable(view);
     const entry =
@@ -147,10 +148,14 @@ export function spawnOf(around: Around, from?: Opening): Spawn | undefined {
         devices.find((one) => one.id === from?.on)?.id ??
         (fit?.fits === true ? fit.device : undefined) ??
         devices[0]?.id;
-    if (entry === undefined || device === undefined) {
-        return undefined;
-    }
-    return { count: 1, device, going: false, machinefile: entry.id, name: '', who: 'you' };
+    return {
+        count: 1,
+        device: device ?? '',
+        going: false,
+        machinefile: entry?.id ?? '',
+        name: '',
+        who: 'you',
+    };
 }
 
 export type Opener = { readonly doing: (what: Doing) => void; readonly overlays: Overlays };
@@ -159,7 +164,11 @@ export function useOpener(
     around: RefObject<Around>,
     layering: Layering,
     acting: Acting,
-    loose: { readonly palette: () => void; readonly toast: (said: string) => void },
+    loose: {
+        readonly again: () => void;
+        readonly palette: () => void;
+        readonly toast: (said: string) => void;
+    },
 ): Opener {
     const { remember, setMenued, shown } = layering;
     const overlays = useMemo<Overlays>(
@@ -179,11 +188,11 @@ export function useOpener(
             },
             palette: loose.palette,
             spawn: (from, trigger) => {
-                const spawn = spawnOf(around.current, from);
-                if (spawn !== undefined) {
-                    remember(trigger);
-                    shown({ kind: 'spawn', spawn });
+                if (around.current.view.library.length === 0) {
+                    loose.again();
                 }
+                remember(trigger);
+                shown({ kind: 'spawn', spawn: spawnOf(around.current, from) });
             },
             toast: loose.toast,
             upkeep: (trigger) => {
@@ -192,7 +201,7 @@ export function useOpener(
                 shown({ kind: 'upkeep', upkeep: now === undefined ? {} : { at: now, now } });
             },
         }),
-        [remember, shown, setMenued, around, loose.palette, loose.toast],
+        [remember, shown, setMenued, around, loose.again, loose.palette, loose.toast],
     );
     const doing = useCallback(
         (what: Doing): void => {

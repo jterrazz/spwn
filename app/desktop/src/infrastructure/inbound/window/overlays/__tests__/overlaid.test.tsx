@@ -22,6 +22,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
+import { nothingOf } from '../spawn.tsx';
 import { aroundIn, fleetOf, NOW } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
@@ -279,6 +280,51 @@ describe('Overlaid', () => {
         // Then - it holds
         expect(globalThis.location.hash).toBe('#/machines');
         expect(result.html.text).not.toContain('Spawn a computer?');
+    });
+
+    test('a spawn opened before the Library is read opens its sheet and asks the Library again', async () => {
+        // Given - a fleet whose Library is not read the first time it is asked
+        const fleet = fleetOf();
+        let asked = 0;
+        const late: Fleet = {
+            ...fleet,
+            library: (heard) => {
+                asked += 1;
+                if (asked === 1) {
+                    heard({ kind: 'unread', said: 'no engine answers' });
+                    return () => undefined;
+                }
+                return fleet.library(heard);
+            },
+        };
+        globalThis.history.replaceState(null, '', '#/machines');
+        await component.render(
+            <Overlaid
+                clock={() => NOW}
+                fleet={late}
+                pages={[pageOf(late, aroundIn(fleet).view)]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.click(button('Spawn a computer'));
+                await visitor.see(heading('Spawn a computer'));
+                await visitor.see(enabled(button('Spawn it', { exact: false })));
+            },
+        );
+
+        // Then - the Library was asked again, and the sheet opened on it
+        expect(asked).toBe(2);
+    });
+
+    test('a spawn with nothing to spawn from says why in words', () => {
+        // Given - a view with no Library read, then one whose devices do not answer
+        const view = aroundIn(fleetOf()).view;
+
+        // Then - each says its reason
+        expect(nothingOf({ ...view, library: [] })).toContain('The Library is not read yet');
+        expect(nothingOf({ ...view, devices: [] })).toBe(
+            'No device answers, so there is nowhere to spawn a machine.',
+        );
     });
 
     test('find opens it, a query finds the act, and Enter asks it', async () => {

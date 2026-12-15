@@ -4,6 +4,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useReducer,
     useRef,
     useState,
 } from 'react';
@@ -208,14 +209,15 @@ type Drawn = {
 // invariant: and its scrim, `.over.high` for the palette, shares no class with the top bar's `.top`, so it covers the
 // invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
 export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn): ReactElement {
-    const around = useAround(fleet, clock, useHere());
+    const [asked, again] = useReducer((count: number) => count + 1, 0);
+    const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
     const layering = useLayering();
     const [toasts, toast] = useToasts();
     const voice = useVoice();
     const acting = useActing(fleet, latest, layering, voice.announce);
     const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
-    const loose = useMemo(() => ({ palette, toast }), [palette, toast]);
+    const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
     const openers = useOpeners(overlays, voice.announce);
     const ovl = useGrown(layering);

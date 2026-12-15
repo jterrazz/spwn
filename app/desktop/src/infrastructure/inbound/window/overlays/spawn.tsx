@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Command } from '../../../../application/fleet/commands.ts';
 import { commandOf } from '../../../../application/fleet/commands.ts';
@@ -10,6 +10,7 @@ import { Icon } from '../parts/icons.tsx';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { iconOf, Listed, Plan } from './listing.tsx';
+import { spawnOf } from './held.ts';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
 import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
@@ -152,19 +153,97 @@ function Detail({
     );
 }
 
+// value: the spawn the sheet draws: the one opened, its Machinefile and its device picked again when the Library or
+// value: the devices were not read as it opened.
+function pickedOf(view: View, spawn: Spawn): Spawn {
+    const known =
+        spawnable(view).some((one) => one.id === spawn.machinefile) &&
+        view.devices.some((one) => one.id === spawn.device);
+    if (known) {
+        return spawn;
+    }
+    const opened = spawnOf(
+        { view },
+        {
+            ...(spawn.machinefile === '' ? {} : { machinefile: spawn.machinefile }),
+            ...(spawn.device === '' ? {} : { on: spawn.device }),
+        },
+    );
+    return opened.machinefile === spawn.machinefile && opened.device === spawn.device
+        ? spawn
+        : { ...spawn, device: opened.device, machinefile: opened.machinefile };
+}
+
+// value: why nothing can be spawned yet, in words: the Library not read, every Machinefile followed, no device that
+// value: answers.
+export function nothingOf(view: View): string {
+    if (view.library.length === 0) {
+        return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
+    }
+    if (spawnable(view).length === 0) {
+        return 'Every Machinefile of the Library is followed by a device, so none is left to spawn from.';
+    }
+    return 'No device answers, so there is nowhere to spawn a machine.';
+}
+
+// invariant: a spawn opened while nothing can be spawned still opens its sheet, and says why in words; it never
+// invariant: opens nothing.
+function Nothing({
+    close,
+    root,
+    view,
+}: {
+    readonly close: () => void;
+    readonly root: RefObject<HTMLDivElement | null>;
+    readonly view: View;
+}): ReactElement {
+    return (
+        <Over close={close}>
+            <div
+                aria-labelledby="sh-t"
+                aria-modal="true"
+                className="sheet enter"
+                ref={root}
+                role="dialog"
+            >
+                <div className="sheader">
+                    <h2 id="sh-t">Spawn a computer</h2>
+                </div>
+                <div className="sbody">
+                    <p>{nothingOf(view)}</p>
+                </div>
+                <div className="ft bar">
+                    <button className="btn" onClick={close} type="button">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </Over>
+    );
+}
+
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
 export function SpawnSheet(sheet: Spawning): ReactNode {
-    const { built, change, close, copy, spawn, view } = sheet;
+    const { built, change, close, copy, view } = sheet;
+    const spawn = pickedOf(view, sheet.spawn);
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
         (button ?? root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]'))?.focus();
     }, []);
+    useEffect(() => {
+        if (
+            spawn.machinefile !== sheet.spawn.machinefile ||
+            spawn.device !== sheet.spawn.device
+        ) {
+            change(spawn);
+        }
+    }, [spawn, sheet.spawn, change]);
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
     if (entry === undefined || device === undefined) {
-        return null;
+        return <Nothing close={close} root={root} view={view} />;
     }
     const command = commandOf(spawnCall(view, entry, spawn), built);
     const closed = weighed(view, entry, spawn).bad || spawn.going || 'waits' in command;

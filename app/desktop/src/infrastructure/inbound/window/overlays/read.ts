@@ -25,9 +25,9 @@ export type Around = {
     readonly view: View;
 };
 
-function useFollowed<T>(follow: Follow<T>): Read<T> {
+function useFollowed<T>(follow: Follow<T>, asked = 0): Read<T> {
     const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
-    useEffect(() => follow(setRead), [follow]);
+    useEffect(() => follow(setRead), [follow, asked]);
     return read;
 }
 
@@ -90,7 +90,14 @@ export function aroundOf(heard: Heard, now: number, usual: View['usual']): Aroun
 // value: a read that never answers, for when no machine is open.
 const UNREAD: Follow<MachineMachinefile> = () => () => undefined;
 
-export function useAround(fleet: Fleet, clock: () => number, open?: string): Around {
+// invariant: the Library is asked again each time `asked` grows: a spawn opened while it is not read asks for it, so
+// invariant: a read that failed before the engine answered is not the sheet's last word.
+export function useAround(
+    fleet: Fleet,
+    clock: () => number,
+    open?: string,
+    asked = 0,
+): Around {
     const opened = useMemo(
         () => (open === undefined ? UNREAD : fleet.machinefile(open)),
         [fleet, open],
@@ -100,7 +107,7 @@ export function useAround(fleet: Fleet, clock: () => number, open?: string): Aro
     const extensions = useFollowed(fleet.extensions);
     const images = useFollowed(fleet.images);
     const leftovers = useFollowed(fleet.leftovers);
-    const library = useFollowed(fleet.library);
+    const library = useFollowed(fleet.library, asked);
     const needs = useFollowed(fleet.needs);
     const operations = useFollowed(fleet.operations);
     const rules = useFollowed(fleet.rules);
