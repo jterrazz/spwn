@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -8,7 +7,7 @@ import { builtAt, opened } from './__setup__/measure.ts';
 import { STATES } from './__setup__/states.ts';
 
 type Security = {
-    readonly csp: string | Readonly<Record<string, string | readonly string[]>>;
+    readonly csp: Readonly<Record<string, string | readonly string[]>> | string;
     readonly dangerousDisableAssetCspModification?: boolean | readonly string[];
 };
 
@@ -46,7 +45,10 @@ function applied(security: Security): string {
         if (kept === true || (kept !== false && kept.includes(name))) {
             continue;
         }
-        policy.set(name, `${policy.get(name) ?? policy.get('default-src') ?? ''} 'nonce-rewritten'`.trim());
+        policy.set(
+            name,
+            `${policy.get(name) ?? policy.get('default-src') ?? ''} 'nonce-rewritten'`.trim(),
+        );
     }
     return [...policy].map(([name, sources]) => `${name} ${sources}`).join('; ');
 }
