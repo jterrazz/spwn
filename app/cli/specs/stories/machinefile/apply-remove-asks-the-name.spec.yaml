@@ -11,14 +11,14 @@ runs:
     - command: machinefile apply --on dev absent.yaml --remove
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: nothing yet: the plan of absent.yaml, what Spwn installed for it that it no longer lists taken back, is shown first, with its digest, and only that plan runs, given back with --seen
+          the call destroys what is named above, and its name was not typed again to confirm it: nothing yet: the plan of $PROJECT/absent.yaml, what Spwn installed for it that it no longer lists taken back, is shown first, with its digest, and only that plan runs, given back with --seen on dev
             repair: read what is lost, then run it again with --confirm and that name
     - command: machinefile apply --on dev absent.yaml --remove --confirm lab
       exit: 2
       stderr: |
-          the name typed after --confirm is not the one the command acts on, so nothing ran: lab
+          the name typed after --confirm is not the one the command acts on, so nothing ran: lab, where the command acts on dev
             repair: type after --confirm the very name the command acts on
     - command: machinefile apply --on dev absent.yaml --remove --confirm dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another"}}
+          {"error":{"code":"machinefile.no-file","type":"not-found","subject":"$PROJECT/absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another"}}

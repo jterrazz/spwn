@@ -1,4 +1,4 @@
-description: planning a file named by a path that leaves the project is refused, in words and as data
+description: the plan of a missing file in the parent folder is refused, in words and as data
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
@@ -6,9 +6,9 @@ runs:
     - command: machinefile plan --on dev ../Machinefile
       exit: 2
       stderr: |
-          the folder of the project does not give the file: the name leaves its folder: it is empty, absolute, climbs with `..`, or is not a clean path: ../Machinefile
-            repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`
+          the project holds no file of that name: $PARENT/Machinefile
+            repair: write the file, or name another
     - command: machinefile plan --on dev ../Machinefile --json
       exit: 2
       stdout: |
-          {"error":{"code":"machinefile.unreadable","type":"refused","subject":"","when":"the folder of the project does not give the file","repair":"name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`","cause":"system.outside: ../Machinefile"}}
+          {"error":{"code":"machinefile.no-file","type":"not-found","subject":"$PARENT/Machinefile","when":"the project holds no file of that name","repair":"write the file, or name another"}}

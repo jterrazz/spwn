@@ -6,11 +6,11 @@ runs:
     - command: machinefile follow --on dev first.yaml
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"first.yaml","was":""},"citation":null,"machine":"dev"}
+          {"data":{"machine":"dev","file":"$PROJECT/first.yaml","was":""},"citation":null,"machine":"dev"}
     - command: machinefile follow --on dev second.yaml
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"second.yaml","was":"first.yaml"},"citation":null,"machine":"dev"}
+          {"data":{"machine":"dev","file":"$PROJECT/second.yaml","was":"$PROJECT/first.yaml"},"citation":null,"machine":"dev"}
     - command: machinefile apply --on dev --seen 56f8546ff48a3ae7 --yes
       exit: 2
       stderr: |

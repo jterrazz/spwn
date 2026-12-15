@@ -38,6 +38,8 @@ fi
 // that made it, and the run makes what it makes under the mask of a Mac's account, 022, so a folder a ground lays in
 // the home is closed to others too: an engine, and a reader with none, refuse a folder of its state under a home
 // others may write in.
+// invariant: a placed file prints its absolute path. Only the two random roots of the story are named in the
+// transcript, with a slash boundary so the paths below them and the choice of root are checked exactly.
 function homed(program: string, node: string, opening: Opening): string {
     return `#!/bin/sh
 program='${program}'
@@ -47,7 +49,7 @@ if [ -d called ]; then
     called="$(pwd -P)/called:$called"
 fi
 runner="$HOME"
-named='let kept = ""; const [, from, to, fifo] = process.argv; const read = require("node:fs").createReadStream(fifo, { encoding: "utf8" }); read.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); read.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'
+named='const cwd = process.cwd(); const parent = require("node:path").dirname(cwd); const show = (line) => line.replaceAll(cwd + "/", "$PROJECT/").replaceAll(parent + "/", "$PARENT/").replaceAll(from, to); let kept = ""; const [, from, to, fifo] = process.argv; const read = require("node:fs").createReadStream(fifo, { encoding: "utf8" }); read.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(show(kept.slice(0, whole))); kept = kept.slice(whole); }); read.on("end", () => process.stdout.write(show(kept)))'
 told() {
     mkfifo "$short/stdout" "$short/stderr"
     exec 4>&2 2> /dev/null
@@ -141,7 +143,7 @@ fi
 // story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
 // sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
 // `<name> stopped`, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
-// run. The owner's marker is the ground's own file.
+// run.
 function ownTart(tart: string, sum: string): string {
     return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
     data="$HOME/.local/share/spwn-next"
@@ -225,7 +227,7 @@ ${engine} < "$held/stdin" > /dev/null 2>&1 &
 engine=$!
 exec 3> "$held/stdin"
 tries=0
-until "$program" status > /dev/null 2>&1; do
+until "$program" status --json 2>/dev/null | '${node}' -e 'try { process.exit(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.open === true ? 0 : 1); } catch { process.exit(1); }'; do
     tries=$((tries + 1))
     [ "$tries" -gt 200 ] && break
     sleep 0.05
