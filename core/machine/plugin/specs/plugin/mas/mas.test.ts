@@ -67,8 +67,8 @@ function counted(): {
     readonly authorized: (readonly string[])[];
 } {
     const authorized: (readonly string[])[] = [];
-    const root: typeof rootOf = async (context, machine) => {
-        const port = await rootOf(context, machine);
+    const root: typeof rootOf = async (reaching, machine) => {
+        const port = await rootOf(reaching, machine);
         return {
             authorize: async (asked, admin) => {
                 authorized.push(admin.map((step) => step.does));

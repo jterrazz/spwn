@@ -14,6 +14,7 @@ import {
     chores,
     fails,
     greeting,
+    leftOf,
     machineOf,
     projectOf,
     refusedOf,
@@ -350,7 +351,7 @@ describe('nightly', () => {
             true,
             [],
         ]);
-        expect((JSON.parse(morning) as { files: { left?: unknown }[] }).files[0]?.left).toStrictEqual([
+        expect(leftOf(morning)).toStrictEqual([
             {
                 key: 'rooted',
                 says: 'install git: an admin step, which the night never takes; it is behind, and needs you by day',

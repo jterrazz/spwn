@@ -11,7 +11,15 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
-import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
+import {
+    fails,
+    leftOf,
+    machineOf,
+    projectOf,
+    refusedOf,
+    shownDigest,
+    words,
+} from '../__setup__/proofs.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries out its own update, as the key `plugins` does: by day it moves a tool as the
@@ -139,9 +147,7 @@ describe('updating', () => {
         const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
 
         // Then - nothing was left before; in the morning, the package the night left, by its key
-        const leftIn = (listed: string): unknown =>
-            (JSON.parse(listed) as { files: { left?: unknown }[] }).files[0]?.left;
-        expect([leftIn(before), leftIn(morning)]).toStrictEqual([
+        expect([leftOf(before), leftOf(morning)]).toStrictEqual([
             undefined,
             [{ key: 'apps', says: 'the package is behind, and needs you by day' }],
         ]);

@@ -34,7 +34,7 @@ import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { moves, nightDigest } from './moving.ts';
 import { hourOf, hourRead, updateAt } from './night.ts';
-import { lastLeft, night } from './nightly.ts';
+import { night, nightOf } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
@@ -199,8 +199,7 @@ export class Machinefiles {
     }
 
     // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
-    // say whether the machine matches it; a plan refused is said, never a refusal of the listing. What the last night
-    // left for a person is said beside it, by its key.
+    // say whether the machine matches it, and what its last night left; a plan refused is said, never a refusal.
     async list(context: Context, machine: Machine): Promise<Listing> {
         const last = await lastFollowed(context, machine);
         if (last.file === '') {
@@ -211,13 +210,7 @@ export class Machinefiles {
             last.nightly,
         );
         const source = sourceOf(last.file);
-        const left = await lastLeft(context, machine);
-        const head = {
-            file: last.file,
-            source,
-            ...(nightly === '' ? {} : { nightly }),
-            ...(left.length === 0 ? {} : { left: [...left] }),
-        };
+        const head = { file: last.file, source, ...(await nightOf(context, machine, nightly)) };
         try {
             const [keys] = await this.#plan(context, machine, last.file, {
                 phase: '',

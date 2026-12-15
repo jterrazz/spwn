@@ -70,8 +70,17 @@ export async function night(
     await nightsOf.apply(plan.digest);
 }
 
-// value: what the last night left for a person, by its key, none when it left nothing or no night was taken.
-export async function lastLeft(context: Context, machine: Machine): Promise<readonly Notice[]> {
+// value: what a listing says of a machine's night: its hour, none when it has none, and what the last night left for a
+// person, by its key, none when it left nothing or no night was taken.
+export async function nightOf(
+    context: Context,
+    machine: Machine,
+    nightly: string,
+): Promise<{ readonly nightly?: string; readonly left?: Notice[] }> {
     const kept = await historyOf(nightDocument, context, machine, nights);
-    return kept.at(-1)?.left ?? [];
+    const left = kept.at(-1)?.left ?? [];
+    return {
+        ...(nightly === '' ? {} : { nightly }),
+        ...(left.length === 0 ? {} : { left: [...left] }),
+    };
 }

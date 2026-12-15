@@ -78,7 +78,7 @@ const asRoot =
 // value: the words mas is told, bare or through the shell that hands its errors to its output, and whether as root.
 function told(
     argv: readonly string[],
-): { readonly words: readonly string[]; readonly root: boolean } | undefined {
+): undefined | { readonly words: readonly string[]; readonly root: boolean } {
     if (argv[0] === 'mas') {
         return { root: false, words: argv.slice(1) };
     }
