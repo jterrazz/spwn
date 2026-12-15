@@ -3,7 +3,7 @@ import { asksRoot } from '@spwn/core/engine/system';
 import { installedAt } from './shipped.ts';
 
 // invariant: the desktop app alone names the program that asks the owner the rights of an administrator: its own
-// engine, on a Mac, by the file it runs with every link followed; an engine run from no app names none (ADR-033).
+// engine, on a Mac, by the file it runs with every link followed; an engine run from no app names none (ADR-034).
 export function askpassOf(given: {
     readonly mac: boolean;
     readonly resolved: string | undefined;
