@@ -1,4 +1,4 @@
-import type { Carried, Prepared, Removal } from '../../../../extension/key.ts';
+import type { AsRoot, Carried, Prepared, Removal } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -12,15 +12,18 @@ import { accept } from '../domain/setting.ts';
 import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
-// value: the restarts among the steps of a value, each shown beside its setting.
-function restartsOf(given: Effect | undefined, value: string): readonly Step[] {
-    return given?.set === undefined
-        ? []
-        : stepsOf(given, value).filter((step) => restartOf(step) !== undefined);
+// value: the admin steps and the restarts among steps, each shown beside its setting, an admin step with its exact
+// command, so the plan names it before the one authorization (ADR-027).
+function besideOf(steps: readonly Step[]): readonly [admin: Step[], restarts: Step[]] {
+    return [
+        steps.filter((step) => step.root()),
+        steps.filter((step) => restartOf(step) !== undefined),
+    ];
 }
 
 // value: one setting a plan of the key changes: the value it is set to, or none when it is taken back.
 type Pending = {
+    readonly admin: readonly Step[];
     readonly does: string;
     readonly restarts: readonly Step[];
     readonly name: string;
@@ -147,19 +150,23 @@ export async function prepare(
     const [removes, taking] = await removalsOf(settings, machine, gone);
     const changes = [...setting, ...taking];
     return {
-        carry: async (context) => {
-            const restart = [...steps, ...removes.flatMap((one) => one.steps)].find(
-                (step) => restartOf(step) !== undefined,
-            );
-            if (restart !== undefined && !isGiven(context)) {
+        carry: async (context, root) => {
+            const all = [...steps, ...removes.flatMap((one) => one.steps)];
+            const byDay =
+                all.find((step) => restartOf(step) !== undefined) ??
+                all.find((step) => step.root());
+            if (byDay !== undefined && !isGiven(context)) {
+                const [what, how] = byDay.root()
+                    ? ['an admin step', 'names']
+                    : ['a restart', 'shows'];
                 return [
                     [],
                     notApplied.of(
-                        `${restart.does()}: a restart runs only on the word given to the day's apply of the plan that shows it, which the night never gives`,
+                        `${byDay.does()}: ${what} runs only on the word given to the day's apply of the plan that ${how} it, which the night never gives`,
                     ),
                 ];
             }
-            return await carried(settings, { context, machine }, changes);
+            return await carried(settings, { context, machine, root }, changes);
         },
         removes,
         steps,
@@ -189,14 +196,20 @@ async function setsOf(
         const files = writing(given, value, () => {
             accept(declared, value);
         });
+        const [admin, restarts] = besideOf(given?.set === undefined ? [] : stepsOf(given, value));
         const change: Pending = {
+            admin,
             does: `set ${name} to ${value}`,
             name,
-            restarts: restartsOf(given, value),
+            restarts,
             set: true,
             value,
         };
-        steps.push(shown(change.does, ['settings', 'set', name, value], files), ...change.restarts);
+        steps.push(
+            shown(change.does, ['settings', 'set', name, value], files),
+            ...change.admin,
+            ...change.restarts,
+        );
         changes.push(change);
     }
     return [steps, changes];
@@ -216,13 +229,12 @@ async function removalsOf(
             continue;
         }
         here(machine, given);
+        const [admin, restarts] = besideOf(given?.blocks === undefined ? (given?.undo ?? []) : []);
         const change: Pending = {
+            admin,
             does: `take back ${name}`,
             name,
-            restarts:
-                given?.blocks === undefined
-                    ? (given?.undo ?? []).filter((step) => restartOf(step) !== undefined)
-                    : [],
+            restarts,
             set: false,
             value: '',
         };
@@ -230,6 +242,7 @@ async function removalsOf(
             item: name,
             steps: [
                 shown(change.does, ['settings', 'unset', name], undoes(given, last)),
+                ...change.admin,
                 ...change.restarts,
             ],
         });
@@ -238,22 +251,25 @@ async function removalsOf(
     return [removes, changes];
 }
 
-// value: where the key carries its plan out: the context of the act, and the machine it acts on.
-type On = { readonly context: Context; readonly machine: Machine };
+// value: where the key carries its plan out: the context of the act, the machine it acts on, and the rights of the
+// plan an admin step runs through.
+type On = { readonly context: Context; readonly machine: Machine; readonly root: AsRoot };
 
 async function carriedOne(
     settings: Settings,
-    { context, machine }: On,
+    { context, machine, root }: On,
     change: Pending,
 ): Promise<string> {
     if (change.set) {
-        const applied = await settings.set(context, machine, {
-            name: change.name,
-            value: change.value,
-        });
+        const applied = await settings.set(
+            context,
+            machine,
+            { name: change.name, value: change.value },
+            root,
+        );
         return applied.effect;
     }
-    const cleared = await settings.unset(context, machine, { name: change.name });
+    const cleared = await settings.unset(context, machine, { name: change.name }, root);
     return cleared.effect;
 }
 
@@ -267,7 +283,10 @@ async function carried(
         try {
             done.push(
                 { does: change.does, output: await carriedOne(settings, on, change) },
-                ...change.restarts.map((step) => ({ does: step.does(), output: '' })),
+                ...[...change.admin, ...change.restarts].map((step) => ({
+                    does: step.does(),
+                    output: '',
+                })),
             );
         } catch (error) {
             return [done, failure(error)];

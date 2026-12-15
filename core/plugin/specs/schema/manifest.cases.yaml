@@ -38,6 +38,7 @@
       - 'files.merge-into absent'
       - 'files.mode absent'
       - 'settings.effect default'
+      - 'settings.sudo absent'
       - 'skills accepted'
       - 'skills one'
       - 'skills.name accepted'
@@ -178,6 +179,32 @@
           - {name: zone, summary: 'The zone.'}
       requires: git
   says: ['5:11: `requires` is text, where a list is expected']
+- does: 'a setting whose effect runs as an administrator'
+  proves: ['settings.sudo accepted']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', effect: true, sudo: true}
+- does: 'a setting whose sudo is no yes or no'
+  proves: ['settings.sudo wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', effect: true, sudo: always}
+  says: ['4:85: `settings[0].sudo` is text, where `true` or `false` is expected']
+- does: 'a setting that runs as an administrator with no effect'
+  proves: ['settings rule.administrator-needs-an-effect']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', sudo: true}
+  says:
+      [
+          '4:8: it runs as an administrator, and only a setting with an effect runs a step: say `effect: true`',
+      ]
 - does: 'a setting with no name'
   proves: ['settings.name missing']
   given: |
