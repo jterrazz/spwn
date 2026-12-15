@@ -2,9 +2,10 @@ import { button, component, content, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { inOrder } from '../command.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
 
-describe('command post', () => {
+describe('command', () => {
     test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
@@ -149,11 +150,26 @@ describe('command post', () => {
             },
         );
 
-        // Then - each tile is a dash with an empty bar, and no job is offered but Other…
+        // Then - each tile says in words that it is not read, with no bar, and no job is offered but Other…
         const text = flat(result.content.text);
-        expect(text).toContain('Checks — — Rules — —');
+        expect(text).toContain(
+            'Checks The checks are not read yet. Rules The rules are not read yet.',
+        );
+        expect(result.html.text).not.toContain('class="sbar"');
         expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
         expect(text).toContain('Other…');
         expect(result.html.text).not.toContain('class="hi"');
+    });
+
+    test('the calm verdict counts in words: nothing yet, one machine, then all of them', () => {
+        // Given - a fleet of none, of one and of three
+        const counts = [0, 1, 3];
+
+        // Then - each reads as a sentence, never "all 1"
+        expect(counts.map((all) => inOrder(all))).toStrictEqual([
+            'Nothing to check yet',
+            'Your machine is in order',
+            'All 3 in order',
+        ]);
     });
 });

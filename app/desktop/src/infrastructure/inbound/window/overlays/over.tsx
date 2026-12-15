@@ -18,7 +18,7 @@ export function Over({
     const over = useRef<HTMLDivElement>(null);
     return (
         <div
-            className={top ? 'over top' : 'over'}
+            className={top ? 'over high' : 'over'}
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
                     close();

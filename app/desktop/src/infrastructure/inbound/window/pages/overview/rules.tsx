@@ -70,7 +70,7 @@ function RuleRow({
 const CHANGE = { color: 'var(--t2)' } as const;
 
 // invariant: a rule is switched only through a confirmation, its call naming the rule by its place counted from one;
-// while no source serves the rules the page draws a dash.
+// while no source serves the rules the page says so in words.
 export function Rules(): ReactElement {
     const { fleet, open } = usePage();
     const overlays = useOverlays();
@@ -80,11 +80,11 @@ export function Rules(): ReactElement {
         return (
             <>
                 <PageHead title="Rules" />
-                <Section title="Rules">
-                    <div className="row">
-                        <span className="t3">—</span>
-                    </div>
-                </Section>
+                <div className="row">
+                    <span className="t3">
+                        The rules are not read yet, so none can be switched here.
+                    </span>
+                </div>
             </>
         );
     }

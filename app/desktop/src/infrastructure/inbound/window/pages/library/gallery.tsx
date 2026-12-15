@@ -62,6 +62,39 @@ function Grid({
     );
 }
 
+// value: how many cards the All grid draws before the owner asks for the rest.
+export const FIRST_CARDS = 24;
+
+// invariant: a long All grid draws its first cards and one verb for the rest, so the page, and the tree a screen
+// invariant: reader walks, hold a few dozen cards rather than the whole Library.
+function Paged({
+    entries,
+    every,
+}: {
+    readonly entries: readonly LibraryEntry[];
+    readonly every: Galleried;
+}): ReactElement {
+    const [whole, setWhole] = useState(false);
+    const shown = whole ? entries : entries.slice(0, FIRST_CARDS);
+    const rest = entries.length - shown.length;
+    return (
+        <>
+            <Grid entries={shown} every={every} />
+            {rest > 0 ? (
+                <button
+                    className="disc"
+                    onClick={() => {
+                        setWhole(true);
+                    }}
+                    type="button"
+                >
+                    {`Show the other ${String(rest)}`}
+                </button>
+            ) : null}
+        </>
+    );
+}
+
 function ShelfOf({ every, one }: { readonly every: Galleried; readonly one: Shelf }): ReactElement {
     const { sector } = one;
     return (
@@ -139,7 +172,7 @@ function Body({
         case 'all': {
             return (
                 <Section action={toggle} bare title={`All · ${String(laid.entries.length)}`}>
-                    <Grid entries={laid.entries} every={every} />
+                    <Paged entries={laid.entries} every={every} />
                 </Section>
             );
         }

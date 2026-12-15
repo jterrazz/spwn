@@ -188,12 +188,24 @@ function checked(
     };
 }
 
+// invariant: a Machinefile that could not be read is said in the window's words with its repair, never as the engine's
+// invariant: sentence alone: the same words for a device and a machine, with the engine's reason kept, and Check now
+// invariant: as the repair; a device follows its own Machinefile, so a failed read never says it has none.
+export function refusedOf(said: string, device: boolean): Line {
+    const why = said.trim().replace(/\.$/u, '');
+    const whose = device ? "This device's" : 'Its';
+    return {
+        kind: 'refused',
+        said: `${whose} Machinefile could not be read${why === '' ? '' : ` (${why})`}. Check now asks again.`,
+    };
+}
+
 function listedOf(joinedIn: Joined, listed: MachineMachinefile, change: boolean): Seen {
     const { machine } = joinedIn;
     const place = placedOf(joinedIn.devices, machine);
     const checks = servedOf(listed.checks);
     if (listed.refused !== undefined) {
-        return bare(machine, { kind: 'refused', said: listed.refused }, change);
+        return bare(machine, refusedOf(listed.refused, place?.isDevice === true), change);
     }
     return checks === undefined || place === undefined
         ? bare(machine, unmeasured(listed), change)
@@ -210,7 +222,7 @@ export function seenOf(joinedIn: Joined): Seen {
         return bare(machine, { kind: 'checking' }, change);
     }
     if (machinefile.kind === 'unread') {
-        return bare(machine, { kind: 'refused', said: machinefile.said }, change);
+        return bare(machine, refusedOf(machinefile.said, place?.isDevice === true), change);
     }
     const kept = stampOf(machinefile, now);
     const seen = listedOf(joinedIn, machinefile.value, change);

@@ -1,3 +1,8 @@
+/* invariant: a dash is drawn in the text face wherever it stands, so a mono cell never draws it as a short en-dash-like
+   glyph beside the long one of the text. */
+.nil {
+    font-family: var(--font);
+}
 .empty {
     display: flex;
     flex-direction: column;

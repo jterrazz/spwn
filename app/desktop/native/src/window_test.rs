@@ -7,14 +7,19 @@ use super::{
 };
 
 #[test]
-fn a_launch_hands_the_page_the_name_of_its_app_tauri_s_product_name() {
-    // Given - the launch of a release of the app Tauri names Spwn Next, started with no word
-    let launch = Launch::of(false, Vec::new(), None, None, "Spwn Next");
+fn a_launch_hands_the_page_the_name_of_its_app_tauri_s_product_name_and_its_version() {
+    // Given - the launch of a release 1.0.0-beta.5 of the app Tauri names Spwn Next, started with no word
+    let launch = Launch::of(false, Vec::new(), None, None, "Spwn Next", "1.0.0-beta.5");
 
-    // Then - the page is handed the app's name beside the launch
+    // Then - the page is handed the app's name and version beside the launch
     assert_eq!(
         serde_json::to_value(launch).ok(),
-        Some(serde_json::json!({ "app": "Spwn Next", "dev": false, "words": [] }))
+        Some(serde_json::json!({
+            "app": "Spwn Next",
+            "dev": false,
+            "version": "1.0.0-beta.5",
+            "words": []
+        }))
     );
 }
 
@@ -105,6 +110,8 @@ fn touch_id_is_said_by_the_code_local_authentication_answers_and_no_sensor_is_ne
     // Then - granted, not asked, not on this Mac, denied; a code that is no number is not read
     assert_eq!(touch_id("0"), "granted");
     assert_eq!(touch_id("-7"), "not-asked");
+    assert_eq!(touch_id("-12"), "unavailable");
+    assert_eq!(touch_id("-13"), "unavailable");
     assert_eq!(touch_id("-6"), "unavailable");
     assert_eq!(touch_id("-8"), "denied");
     assert_eq!(touch_id("granted"), "unread");

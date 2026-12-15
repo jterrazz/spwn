@@ -238,7 +238,7 @@ describe('page', () => {
         expect(result.content.text).toContain('spwn spawn graphic-designer');
     });
 
-    test('on a source that serves no field of a Machinefile, its blocks draw a dash, never a guess', async () => {
+    test('on a source that serves no field of a Machinefile, its blocks say so in words, never a guess', async () => {
         // Given - a Machinefile as the engine serves it
         at('#/library/webdev');
         const result = await component.render(library(asking(), 'unserved'), async (visitor) => {
@@ -248,7 +248,15 @@ describe('page', () => {
         // Then - no plan, no check, no spec drawn from the fixture
         expect(result.content.text).not.toContain('Creates a Linux machine');
         expect(result.content.text).not.toContain('Disk encryption');
-        expect(result.content.text).toMatch(/What the agent gets\s*—/u);
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile installs yet.',
+        );
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile checks yet.',
+        );
+        expect(result.content.text).toContain(
+            'Spwn does not read what this Machinefile asks of a machine yet.',
+        );
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {

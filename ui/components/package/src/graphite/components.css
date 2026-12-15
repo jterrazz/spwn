@@ -874,6 +874,10 @@ button.chip:hover {
 .disc:hover {
     color: var(--t1);
 }
+/* invariant: a link of running text keeps its ring clear of its first and last letters, its box left as it is. */
+.disc:focus-visible {
+    outline-offset: 5px;
+}
 pre.code {
     margin: 0;
     padding: var(--sp4);

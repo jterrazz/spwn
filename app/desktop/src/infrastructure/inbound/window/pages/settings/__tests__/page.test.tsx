@@ -175,6 +175,62 @@ describe('page', () => {
         expect(result.content.text).not.toContain('Up to date');
     });
 
+    test('the version row says the version of the app its process names, before the engine', async () => {
+        // Given - the page in Spwn Next 1.0.0-beta.6
+        const shell: Shell = { ...shellOf(undefined), app: 'Spwn Next', version: '1.0.0-beta.6' };
+        const result = await component.render(
+            hosted(module, '#/settings', { shell }),
+            async (visitor) => {
+                await visitor.see(heading('Settings'));
+            },
+        );
+
+        // Then - the app is named with its version
+        expect(flat(result.content.text)).toContain(
+            'Spwn Next 1.0.0-beta.6 Engine ready 1.0.0-beta.5',
+        );
+    });
+
+    test('a Mac with no Touch ID sensor says No sensor, never that a grant is missing', async () => {
+        // Given - the engine saying Touch ID is missing, on a Mac macOS says has no sensor
+        const fleet: Fleet = {
+            ...fixture('drawn'),
+            permissions: (heard) => {
+                heard({
+                    at: NOW,
+                    kept: false,
+                    kind: 'read',
+                    value: [
+                        {
+                            name: 'Touch ID',
+                            reason: 'Touch ID confirms each password or key that leaves this Mac.',
+                            required: false,
+                            state: 'missing',
+                        },
+                    ],
+                });
+                return () => undefined;
+            },
+        };
+        const result = await component.render(
+            hosted(module, '#/settings', {
+                fleet,
+                shell: shellOf(
+                    async () => await Promise.resolve({ login: 'granted', state: 'switched' }),
+                ),
+            }),
+            async (visitor) => {
+                await visitor.see(content('No sensor'));
+            },
+        );
+
+        // Then - the row says the Mac has no sensor
+        expect(flat(result.content.text)).toContain(
+            'Touch ID No Touch ID sensor is connected to this Mac, so there is nothing to allow. No sensor',
+        );
+        expect(result.content.text).not.toContain('Missing');
+    });
+
     test('on the engine source no app switch claims a state: each is mixed and disabled', async () => {
         // Given - the fleet as the engine answers it, no shell holding a login item
         const engine = { ...fixture('unserved'), source: 'engine' } as const;

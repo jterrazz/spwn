@@ -12,7 +12,7 @@ import { useAct, useView } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { checkedAgo, everyOne, lastCheck, served, valueOf } from './post.ts';
+import { everyOne, lastCheck, lastChecked, served, valueOf } from './post.ts';
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     const named: Record<string, string> = {};
@@ -69,8 +69,8 @@ function Needs({
             <section aria-label="Needs you" className="sx calm">
                 <div className="calmart">
                     <Ghost pose="sleep" size={120} />
-                    <p className="verdict">{`All ${String(all)} in order`}</p>
-                    <span className="t3">{`Last check ${checked}`}</span>
+                    <p className="verdict">{inOrder(all)}</p>
+                    <span className="t3">{checked}</span>
                 </div>
                 {needs.value.some((one) => one.band !== 'now') ? (
                     <div className="blk">{later}</div>
@@ -94,6 +94,14 @@ function Needs({
     );
 }
 
+// value: the verdict of a fleet in order, counted in words: one machine is not "all 1".
+export function inOrder(all: number): string {
+    if (all === 0) {
+        return 'Nothing to check yet';
+    }
+    return all === 1 ? 'Your machine is in order' : `All ${String(all)} in order`;
+}
+
 export function CommandPost(): ReactElement {
     const { clock, fleet, open } = usePage();
     const view = useView();
@@ -111,7 +119,7 @@ export function CommandPost(): ReactElement {
             <Needs
                 all={all}
                 around={around}
-                checked={checkedAgo(lastCheck(health), now)}
+                checked={lastChecked(lastCheck(health), now)}
                 needs={needs}
                 now={now}
             />

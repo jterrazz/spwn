@@ -27,7 +27,7 @@ export function served<T>(read: Read<Served<T>>): T | undefined {
 }
 
 // value: a tile of the Command post's summary (H2 A): its figure and what it is out of, its bar, and its one line;
-// value: `measured: false` when its read is not served, drawn as a dash and an empty bar, never as a zero.
+// value: `measured: false` when its read is not served, drawn as its sentence alone, with no figure and no bar.
 export type Tile =
     | {
           readonly high: boolean;
@@ -37,15 +37,13 @@ export type Tile =
           readonly share: number;
           readonly value: number;
       }
-    | { readonly measured: false };
-
-const UNMEASURED: Tile = { measured: false };
+    | { readonly measured: false; readonly said: string };
 
 // invariant: the Checks tile counts cells as the Health matrix does: its fraction is passing cells over passing and
 // failing ones, its bar amber once one fails, and the machines that cannot be checked are said apart, in its line.
 export function checksTile(health: readonly MachineChecks[] | undefined): Tile {
     if (health === undefined) {
-        return UNMEASURED;
+        return { measured: false, said: 'The checks are not read yet.' };
     }
     const summed = healthOf(health);
     return {
@@ -58,21 +56,21 @@ export function checksTile(health: readonly MachineChecks[] | undefined): Tile {
     };
 }
 
-// invariant: the Rules tile counts the rules on, and its line says last night's actions from the journal, a dash while
-// the journal is not served.
+// invariant: the Rules tile counts the rules on, and its line says last night's actions from the journal, or that the
+// invariant: journal is not read yet.
 export function rulesTile(
     rules: Rules | undefined,
     journal: readonly JournalEntry[] | undefined,
 ): Tile {
     if (rules === undefined) {
-        return UNMEASURED;
+        return { measured: false, said: 'The rules are not read yet.' };
     }
     const on = rules.rules.filter((rule) => rule.on).length;
     const night = journal?.filter((entry) => entry.night);
     const retried = night?.filter((entry) => entry.result === 'retried').length ?? 0;
     const line =
         night === undefined
-            ? '—'
+            ? 'Last night is not read yet'
             : capitalised(
                   `last night ${plural(night.length, 'action')}${retried > 0 ? `, ${String(retried)} retried` : ''}`,
               );
@@ -91,6 +89,11 @@ export function everyOne(devices: readonly Device[]): number {
     return devices.reduce((sum, device) => sum + 1 + (servedOf(device.machines)?.length ?? 0), 0);
 }
 
+// value: the Rooms button that opens Machines: every one counted once there are several, the page's name for one.
+export function machinesLabel(all: number): string {
+    return all > 1 ? `All ${String(all)} machines` : 'Machines';
+}
+
 // value: when the fleet's checks were last read: the latest instant any check was read at.
 export function lastCheck(health: readonly MachineChecks[] | undefined): number | undefined {
     const instants = (health ?? []).flatMap((one) => one.checks.map((check) => check.at));
@@ -101,6 +104,11 @@ export function checkedAgo(at: number | undefined, now: number): string {
     return at === undefined ? '—' : ago(now - at, now);
 }
 
+// value: the calm verdict's second line: when the fleet's checks were last read, or that none is read yet.
+export function lastChecked(at: number | undefined, now: number): string {
+    return at === undefined ? 'No check is read yet' : `Last check ${ago(now - at, now)}`;
+}
+
 // value: one segment of a device's room: a running machine, its share of the device's memory and its colour slot.
 export type Segment = { readonly name: string; readonly share: number; readonly slot: Slot };
 
@@ -108,6 +116,7 @@ export type Segment = { readonly name: string; readonly share: number; readonly 
 // value: machines as shares, and the share kept for macOS.
 export type Room = {
     readonly free: string;
+    readonly measured: boolean;
     readonly id: string;
     readonly kept?: { readonly name: string; readonly share: number };
     readonly label: string;
@@ -174,7 +183,7 @@ function vitalsOf(device: Device, operations: readonly Operation[]): string {
 }
 
 // invariant: a device that does not answer keeps its last room, said as of the day it was last seen, never as free; a
-// room whose memory is not served is a dash.
+// invariant: room whose memory is not served says so in words and draws no bar.
 export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const memory = servedOf(device.memory);
     const kept = servedOf(device.kept);
@@ -184,7 +193,7 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const said = away
         ? `as of ${seen === undefined ? '—' : day(seen)}`
         : free === undefined
-          ? '—'
+          ? 'Memory not read yet'
           : `${gb(free)} free`;
     return {
         free: said,
@@ -193,6 +202,7 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
             ? {}
             : { kept: { name: `kept for macOS · ${gb(kept)}`, share: kept / memory } }),
         label: `${device.name}: ${away ? 'unreachable' : said}`,
+        measured: memory !== undefined,
         name: device.name,
         segments: memory === undefined ? [] : segmentsOf(device, operations, memory),
         stale: away,
