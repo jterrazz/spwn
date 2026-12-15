@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'DuckDB, the analytical database that runs inside the process and reads CSV, Parquet and Postgres in place.'
+provides:
+    - duckdb
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        mise: duckdb
+        brew: duckdb

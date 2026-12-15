@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'FFmpeg and FFprobe, which cut, encode and measure audio and video.'
+provides:
+    - ffmpeg
+    - ffprobe
+app:
+    install:
+        apt: ffmpeg
+        brew: ffmpeg

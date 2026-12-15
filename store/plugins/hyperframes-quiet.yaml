@@ -1,0 +1,17 @@
+kind: plugin
+summary: 'HyperFrames told, on purpose, to send nothing and change nothing by itself: its usage telemetry off in its own config, and on every login shell its documented opt-out HYPERFRAMES_NO_TELEMETRY=1, no update check that would move the pinned version, and no skills of its own on `init`, since the machine gives them pinned.'
+requires:
+    - '@spwn/hyperframes'
+    - '@spwn/jq'
+app:
+    install:
+        script:
+            - run: |
+                  set -eu
+                  PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"
+                  HYPERFRAMES_NO_TELEMETRY=1 hyperframes telemetry disable
+              installed-if:
+                  script: 'PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"; [ "$(hyperframes telemetry status --json | jq -r .enabled)" = false ]'
+files:
+    - from: hyperframes.zsh
+      include-in: ~/.zprofile

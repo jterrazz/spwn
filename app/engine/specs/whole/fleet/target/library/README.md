@@ -7,28 +7,14 @@ The Library's five launch jobs, written as the store will hold them before the c
 ```text
 machinefiles/   one job per file: its system and size, its tags (its sector first), its plugins, its checks, its sign-ins
 packs/          agent-base, what every job starts from
-plugins/        the tools, skills and checks the jobs name that the store does not hold yet, each a file of its own
+plugins/        the checks the jobs name that the store does not hold yet, each a file of its own
 ```
 
-Every file names the others by their Library name, `'@spwn/<name>'`, as a file of the store. A name that is a file here is one of these drafts; any other is a plugin the store already ships (`git`, `gh`, `docker`, `uv`, `rtk`, `agent-browser` and their like), which the setup lots rewrite in place.
+Every file names the others by their Library name, `'@spwn/<name>'`, as a file of the store. A name that is a file here is one of these drafts; any other is a plugin the store ships: the tools, the agent, HyperFrames and the skills of each trade moved to `store/plugins/` with lot SETUP-L9.
 
 ## Plugins
 
-A tool names itself once per package manager under `from:`, and the machine's chain says which one installs it; a pin is a `version:` on the app or on the Machinefile's entry, with `via:` for its manager. A trade's skills are a plugin of skills alone, each taken from its repository at one commit (`repo`, `path`, `ref`), so a machine never reads a moving branch. A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects.
-
-| Plugin                                                                                       | Gives                                                                         |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `claude-code`                                                                                | the agent that does the job                                                   |
-| `node`, `ffmpeg`, `fonts`, `duckdb`, `jupyterlab`, `postgresql-client`                       | tools, each by its managers                                                   |
-| `libreoffice`, `poppler`, `tesseract`                                                        | spreadsheets, PDFs and OCR                                                    |
-| `hyperframes`, `hyperframes-chrome`, `hyperframes-quiet`                                     | HyperFrames 0.10.41 with its skills, its render Chrome, and its telemetry off |
-| `remotion-skills`                                                                            | Remotion's skills                                                             |
-| `developer-skills`, `support-skills`, `analyst-skills`, `bookkeeper-skills`, `office-skills` | the skills of each trade                                                      |
-| `disk-used`, `clock-synced`, `disk-encrypted`                                                | checks alone                                                                  |
-
-## HyperFrames and its telemetry
-
-HyperFrames sends usage telemetry unless told not to, and its main skill asks the agent to send a usage note. A work machine makes no such call by surprise, so `hyperframes-quiet` turns it off on purpose, both ways HyperFrames documents: `hyperframes telemetry disable`, written in its config, and `HYPERFRAMES_NO_TELEMETRY=1` on every login shell. Beside it, `HYPERFRAMES_NO_UPDATE_CHECK=1` stops the self-update that would move the pinned version, and `HYPERFRAMES_SKIP_SKILLS=1` stops `init` from installing skills of its own, since the machine gives them pinned. The check `hyperframes-telemetry` reads the state HyperFrames reports.
+A check is a read: the values it answers, the command that reads it, and the sentence that fixes it; the Machinefile says the value it expects. The three left here, `disk-used`, `clock-synced` and `disk-encrypted`, are checks alone, and the pack `agent-base` names `disk-used`: they move to the store with the checks of lot L5. The checks the tools gave as drafts (`ffmpeg`, `fonts`, `duckdb-answers`, `jupyter-kernel`, `hyperframes-doctor`, `hyperframes-renders`, `hyperframes-telemetry`) were not carried to the store, which holds no check of that shape; they are L5's to write in its own, from this folder's history.
 
 ## Secrets
 
