@@ -170,6 +170,40 @@ describe('checks', () => {
         );
     });
 
+    test('testOneCheckIsReadAloneByItsName: only the check named runs its words and is its row, with no app', async () => {
+        // Given - the same Mac, with two apps the plugin brick knows
+        const given = checked({
+            items: async () =>
+                await Promise.resolve([
+                    { named: true, picks: { manager: 'brew', pkg: 'fd' }, plugin: '@spwn/fd' },
+                ]),
+        });
+        const dev = aMac(newMachine('dev', compose(undefined, [], undefined, { checked: given })));
+
+        // When - its screen lock alone is read, then a check its file does not expect
+        const judged = await judging(given)(context, dev, 'screen-lock');
+        const unexpected = await judging(given)(context, dev, 'time-machine');
+
+        // Then - the machine ran the read of the screen lock and nothing else, and its row is the answer's one row
+        expect([dev.ran, judged, unexpected]).toStrictEqual([
+            ['sysadminctl -screenLock status'],
+            {
+                rows: [
+                    {
+                        fix: lockFix,
+                        have: '15m',
+                        item: 'screen-lock',
+                        kind: 'check',
+                        state: 'needs a look',
+                        want: '5m',
+                    },
+                ],
+                verdict: { differ: 1, says: '1 differ', unread: 0 },
+            },
+            { rows: [], verdict: { differ: 0, says: 'In order', unread: 0 } },
+        ]);
+    });
+
     test('testAMachineInOrderSaysSo: every check as expected and no app that differs is In order', async () => {
         // Given - a Mac whose screen locks at once and that answers no ssh
         const given = checked();

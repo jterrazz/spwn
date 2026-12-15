@@ -47,8 +47,9 @@ export type Checked = {
     readonly clock?: (() => Date) | undefined;
 };
 
-// value: one read of a machine: its rows and their verdict.
-export type Judges = (context: Context, machine: Machine) => Promise<Judged>;
+// value: one read of a machine: its rows and their verdict; or, given a check's name, that check's row alone and its
+// verdict, its words alone run.
+export type Judges = (context: Context, machine: Machine, only?: string) => Promise<Judged>;
 
 function judgingOf(given: Checked): Judging {
     const { clock, declared, items, plugin, plugins } = given;
@@ -66,7 +67,7 @@ function judgingOf(given: Checked): Judging {
 // invariant: the rows of a machine and their verdict, read through the handle of whoever asks and never changed.
 export function judging(given: Checked): Judges {
     const judged = judgingOf(given);
-    return async (context, machine) => await judged.read(context, machine);
+    return async (context, machine, only) => await judged.read(context, machine, only);
 }
 
 // value: what a read of a machine is handed beside its needs and its lines: its size and its title (`Reads`), and

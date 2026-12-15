@@ -6,10 +6,9 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Check } from '../../../../plugin/manifest.ts';
-import { check, item, needsALook, unknown } from '../../contract/rows.ts';
+import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows.ts';
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
-import { verdictOf } from '../domain/verdict.ts';
 import { askedOf, givenBy, judge, refusalOf } from './check.ts';
 import type { Declared, Items, Shelf } from './gateway/checks.ts';
 import type { Answered } from './reads/reading.ts';
@@ -87,7 +86,7 @@ export class Judging {
         }
     }
 
-    async #checks(context: Context, machine: Machine): Promise<readonly Row[]> {
+    async #checks(context: Context, machine: Machine, only?: string): Promise<readonly Row[]> {
         const { declared } = this.#given;
         if (declared === undefined) {
             return [];
@@ -95,7 +94,8 @@ export class Judging {
         const [, raw] = await declared(context, machine.name(), checksKey, true);
         const wanted = raw === '' || raw === 'null' ? {} : strict(raw, expectedDocument);
         const rows: Row[] = [];
-        for (const name of Object.keys(wanted).toSorted(byBytes)) {
+        const names = Object.keys(wanted).filter((name) => only === undefined || name === only);
+        for (const name of names.toSorted(byBytes)) {
             rows.push(await this.#check(context, machine, name, wanted[name] ?? ''));
         }
         return rows;
@@ -117,12 +117,16 @@ export class Judging {
     // invariant: a read runs reads alone, as the user, and changes nothing: one row per app the file names or Spwn
     // installed, then one per check the file expects, by name, and the verdict that counts them. What cannot be read
     // is a row that says so, never a refusal of the read: an app's facts refused are one `unknown` row for them all, a
-    // check whose program could not run is its own.
-    async read(context: Context, machine: Machine): Promise<Judged> {
-        const rows = [
-            ...(await this.#items(context, machine)),
-            ...(await this.#checks(context, machine)),
-        ];
+    // check whose program could not run is its own. A read of one check by its name (`only`) runs its words alone and
+    // answers its row alone, none when the file expects no such check, so a brick that keeps rows replaces that one.
+    async read(context: Context, machine: Machine, only?: string): Promise<Judged> {
+        const rows =
+            only === undefined
+                ? [
+                      ...(await this.#items(context, machine)),
+                      ...(await this.#checks(context, machine)),
+                  ]
+                : await this.#checks(context, machine, only);
         return { rows, verdict: verdictOf(rows) };
     }
 

@@ -68,3 +68,20 @@ export type Judged = {
     readonly rows: readonly Row[];
     readonly verdict: Verdict;
 };
+
+// value: whether a row is as its file asks: an item held as asked, a check that reads the value expected.
+function inOrder(one: Row): boolean {
+    return one.state === present || one.state === asExpected;
+}
+
+// invariant: the verdict is a count and nothing else, the same for this brick and for any brick that keeps rows and
+// replaces one: it is computed here alone. A row that could not be read is never counted as one that
+// differs, and never lets the machine be said in order: what nobody read is said not read.
+export function verdictOf(rows: readonly Row[]): Verdict {
+    const unread = rows.filter((one) => one.state === unknown).length;
+    const differ = rows.filter((one) => !inOrder(one) && one.state !== unknown).length;
+    if (differ > 0) {
+        return { differ, says: `${differ} differ`, unread };
+    }
+    return { differ, says: unread > 0 ? `${unread} not read` : 'In order', unread };
+}
