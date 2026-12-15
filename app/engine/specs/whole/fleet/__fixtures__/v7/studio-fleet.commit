@@ -1,18 +1,19 @@
-tree 526ad09c9f1e40c1d932df5bd45832cb6f41ee13
-parent cfc340c7e4f280d0682aae9c98b0f0ef871b39df
-author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797272647 +0100
-committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797272647 +0100
+tree 35bf67061674f8d2beb064fc25a278bcf710af70
+parent 279fb41b7ca4d8c5f57cd22c5f8ac0e7df01fa21
+author Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797328692 +0100
+committer Jean-Baptiste Terrazzoni <admin@jterrazz.com> 1797328692 +0100
 
-feat(plugins): herdr-core installs by its maker's script
+fix(fleet): his git identity is one line, his address written plainly
 
-The plugin held `install.release`, a version and one sum per build written
-by hand, a key spwn never built. The owner dropped written sums on
-2026-12-14 ("utilise et remplace par le scripts sh officiels pour tout").
+layer-base gave `git-identity` as a map, `{ name, email: 'vault:git-email' }`.
+The engine's git-identity setting takes one line, `Name <address>` (the
+store's effect, as the setup plan's base.yaml writes it), so every plan of a
+file that extends layer-base was refused as `settings.bad-value`.
 
-herdr.dev/install.sh installs herdr, the app, not the core. The core's own
-script is https://releases.herdr.dev/core/install.sh ("Installs herdr-core
-(hc)", read on 2026-12-14): it places ~/.local/bin/herdr-core and links hc
-beside it when no hc exists, which is what the plugin wrote by hand.
+The vault indirection was also the one the owner refused when he accepted
+repo v7 (REPO-PROPOSAL question 5, 2026-12-13, "looks ok go"): the address is
+in every commit he publishes, so it is no secret, and a setting reading the
+vault would ask a grant of every machine. The tree kept the old value.
 
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MnUR2f9VbX6mtJr6gxiGD7

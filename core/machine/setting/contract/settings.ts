@@ -1,6 +1,7 @@
 import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import {
+    adminStep,
     badValue,
     damaged,
     deletedBlock,
@@ -60,6 +61,7 @@ export const set: Acts<typeof setInput, Applied> = {
         badValue,
         notApplied,
         notHere,
+        adminStep,
         noHome,
         ownersBlock,
         deletedBlock,
@@ -90,7 +92,7 @@ export const unset: Confirms<typeof nameInput, Cleared> = {
     confirm: (input) => ({
         consequence: `the setting ${input.name} on the machine, taken back as far as it is still exactly Spwn's`,
     }),
-    errors: [unknownSetting, notSet, notApplied, notHere, noHome, damaged, storeFailed],
+    errors: [unknownSetting, notSet, notApplied, notHere, adminStep, noHome, damaged, storeFailed],
     example: 'settings unset timezone --on dev --yes',
     far: true,
     inputs: nameInput,

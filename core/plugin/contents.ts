@@ -86,6 +86,7 @@ export type Setting = {
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
+    readonly sudo?: boolean;
 };
 
 // value: which cookies of a browser session sign a service in.
@@ -216,7 +217,17 @@ export const setting: Type<Setting> = object(
             'Whether setting it needs a procedure: the `effect.go` of the folder, which answers an `Effect` named after the setting.',
             effect,
         ),
+        sudo: optional(
+            bool(),
+            'Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization, by day. Its effect says the same, and the two are held equal.',
+            label,
+        ),
     },
+    rule('administrator-needs-an-effect', 'name', (given) =>
+        given.sudo === true && !given.effect
+            ? 'it runs as an administrator, and only a setting with an effect runs a step: say `effect: true`'
+            : '',
+    ),
 );
 
 const cookies: Type<Cookies> = object(

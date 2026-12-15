@@ -21,5 +21,5 @@ The setup architecture's 3.7 names three kinds of setting: a file, an include li
 ## Consequences
 
 - His `~/.claude/settings.json` is re-encoded by `jq` when an entry is added or taken out: every key and value of his stays, his layout does not.
-- A taking back of a default whose plugin asked a restart does not restart the process (the mark keeps no restart); the value is read again at the process's next start.
+- A default's mark keeps, on its second line, the process its write restarts (`restarts Dock`, `restarts -` for none), so a taking back restarts it too, once per process and by day, whether the plugin dropped the default or is taken back whole with no manifest (lot SETUP-L4C).
 - The root effects of 3.7 (`pmset`, `systemsetup`, the firewall) are not built by this record: they wait for their admin steps through the root port (ADR-011, repo ADR-035), owner asked and never at night.

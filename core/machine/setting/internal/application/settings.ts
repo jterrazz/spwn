@@ -1,10 +1,12 @@
 import type { Files } from '../../../../engine/system/contract/files.ts';
+import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import {
+    adminStep,
     badValue,
     noHome,
     notApplied,
@@ -22,28 +24,42 @@ import type { Homes, Shelf, Values } from './gateway/contract.ts';
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store.
 export type Found = readonly [given: Effect | undefined, declared: Declared];
 
-// invariant: a setting that changes files, by steps or by blocks, changes none of This Mac's: no setting writes a
-// file of the computer the engine runs on yet. A setting that is a value alone is kept for This Mac as for any machine.
+// invariant: a setting that changes files changes none of This Mac's, but by an effect that says it may (`thisMac`);
+// a setting that is a value alone is kept for This Mac as for any machine.
 export function here(machine: Machine, given: Effect | undefined): void {
-    if (given !== undefined && machine.name() === thisMac) {
+    if (given !== undefined && !given.thisMac && machine.name() === thisMac) {
         throw notHere.of(given.name);
     }
 }
 
-// invariant: the steps run in order, on the machine, through the handle, each in the home of its user (`atHome`); the
-// first that does not succeed stops the rest, and nothing is kept. Its exit is said, and an exit of 70 with what it
-// means: the user's HOME could not be entered (plan amendment 204).
+// invariant: an admin step runs only through the rights a Machinefile's plan was given for it (`root`), never through
+// the handle; a call that holds none, `settings set` or `settings unset`, is refused before any step of the value runs.
+function rooted(name: string, steps: readonly Step[], root: AsRoot | undefined): void {
+    if (root === undefined && steps.some((step) => step.root())) {
+        throw adminStep.of(name);
+    }
+}
+
+// invariant: the steps run in order, on the machine, each in the home of its user (`atHome`) through the handle, or,
+// an admin step, as it is through the rights of the plan; the first that does not succeed stops the rest, and nothing
+// is kept. Its exit is said, and an exit of 70 with what it means: the user's HOME could not be entered (plan amendment
+// 204).
 async function run(
     context: Context,
-    machine: Machine,
+    on: { readonly machine: Machine; readonly root: AsRoot | undefined },
     name: string,
     steps: readonly Step[],
 ): Promise<readonly string[]> {
+    const { machine, root } = on;
+    rooted(name, steps, root);
     const did: string[] = [];
     for (const step of steps) {
         let ran: Awaited<ReturnType<Machine['run']>>;
         try {
-            ran = await machine.run(context, ...atHome(step.run()));
+            ran =
+                step.root() && root !== undefined
+                    ? await root(context, step)
+                    : await machine.run(context, ...atHome(step.run()));
         } catch (error) {
             throw notApplied.because(name, error);
         }
@@ -87,7 +103,12 @@ export class Settings {
         this.#given = given;
     }
 
-    async set(context: Context, machine: Machine, input: SetInput): Promise<Applied> {
+    async set(
+        context: Context,
+        machine: Machine,
+        input: SetInput,
+        root?: AsRoot,
+    ): Promise<Applied> {
         const [given, declared] = await this.find(input.name);
         here(machine, given);
         let steps: readonly Step[] = [];
@@ -97,6 +118,7 @@ export class Settings {
             accept(declared, input.value);
         } else if (given.blocks === undefined) {
             steps = stepsOf(given, input.value);
+            rooted(input.name, steps, root);
         } else {
             const [last, held] = await this.#kept(machine.name(), input.name);
             const home = await this.#home(context, machine, input.name);
@@ -109,7 +131,7 @@ export class Settings {
                 await undo(context, home, changes);
             };
         }
-        const ran = await run(context, machine, input.name, steps);
+        const ran = await run(context, { machine, root }, input.name, steps);
         // invariant: a block is never left unrecorded: when its value cannot be kept, every file the value wrote is put
         // back as it was read, so the next set finds no block of the owner's where Spwn wrote one.
         try {
@@ -132,9 +154,15 @@ export class Settings {
         return { machine: machine.name(), name: input.name, value };
     }
 
-    async unset(context: Context, machine: Machine, input: NameInput): Promise<Cleared> {
+    async unset(
+        context: Context,
+        machine: Machine,
+        input: NameInput,
+        root?: AsRoot,
+    ): Promise<Cleared> {
         const [given] = await this.find(input.name);
         here(machine, given);
+        rooted(input.name, given?.undo ?? [], root);
         const value = await this.value(machine, input.name);
         let steps: readonly Step[] = [];
         let did: readonly string[] = [];
@@ -144,7 +172,7 @@ export class Settings {
         } else if (given !== undefined) {
             steps = given.undo;
         }
-        const ran = await run(context, machine, input.name, steps);
+        const ran = await run(context, { machine, root }, input.name, steps);
         try {
             await this.#values.unset(machine.name(), input.name);
         } catch (error) {

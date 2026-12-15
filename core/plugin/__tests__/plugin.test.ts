@@ -126,7 +126,7 @@ describe('plugin', () => {
         expect([number, api.includes('const API = 7\n')]).toStrictEqual([14, true]);
         expect(ported.filter((name) => declared(name) === '')).toStrictEqual([]);
 
-        // Then - the values are those names in camelCase, a struct written as a class, and the type is given again
+        // Then - the values are those names in camelCase, a struct written as a class, the type again, and two fields more
         expect(Object.keys(given).toSorted()).toStrictEqual([
             'Block',
             'Effect',
@@ -136,9 +136,10 @@ describe('plugin', () => {
             'said',
             'writes',
         ]);
-        expect(['Block', 'Effect'].map((name) => portedFields(name))).toStrictEqual(
-            ['Block', 'Effect'].map((name) => fieldsOf(declared(name))),
-        );
+        expect(['Block', 'Effect'].map((name) => portedFields(name))).toStrictEqual([
+            fieldsOf(declared('Block')),
+            [...fieldsOf(declared('Effect')), 'admin', 'thisMac'],
+        ]);
     });
 
     test('the plugin API imports the step of the kernel alone, as the Go does, and itself', () => {

@@ -24,9 +24,7 @@ plugins:
     - agent-rtk
     - agent-settings
 settings:
-    git-identity:
-        name: Jean-Baptiste Terrazzoni
-        email: 'vault:git-email'
+    git-identity: 'Jean-Baptiste Terrazzoni <admin@jterrazz.com>'
     git-signing: 'on'
     timezone: europe/paris
 checks:

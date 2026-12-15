@@ -126,7 +126,7 @@ describe('fleet', () => {
 
         // Then - it is that commit, whole, differs in nothing, and no file of it holds a sum
         expect(copied).toStrictEqual({
-            commit: '279fb41b7ca4d8c5f57cd22c5f8ac0e7df01fa21',
+            commit: 'a2fcae2a4dfae5e791201033a7d8db6a4893a7a9',
             differences: [],
             left: [],
         });

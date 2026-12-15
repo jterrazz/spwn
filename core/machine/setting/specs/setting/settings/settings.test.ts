@@ -7,7 +7,16 @@ import type { Machine } from '../../../../../engine/specs/extensiontest/__setup_
 import type { Extension } from '../../../../../extension/extension.ts';
 import { thisMac } from '../../../../../extension/machine.ts';
 import { compose, over } from '../../../composition.ts';
-import { atHome, folder, full, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
+import {
+    atHome,
+    awake,
+    folder,
+    full,
+    homed,
+    motd,
+    painted,
+    wallpaper,
+} from '../__setup__/proofs.ts';
 import { Store } from '../__setup__/shelf.adapter.ts';
 
 const unknown = 'settings.unknown-setting: volume';
@@ -32,6 +41,8 @@ const outcomes: readonly string[] = [
     `settings.unset | settings.no-home | lab | settings unset --on lab motd --yes | 1 |  | ${noHome}`,
     'settings.set | settings.not-here-yet | here | settings set --on @mac motd hi | 2 |  | settings.not-here-yet: motd',
     'settings.unset | settings.not-here-yet | here | settings unset --on @mac wallpaper --yes | 2 |  | settings.not-here-yet: wallpaper',
+    'settings.set | settings.admin-step | dev | settings set --on dev awake on | 2 |  | settings.admin-step: awake',
+    'settings.unset | settings.admin-step | dev | settings unset --on dev awake --yes | 2 |  | settings.admin-step: awake',
     'settings.set | done | dev | settings set --on dev timezone utc | 0 | {"machine":"dev","name":"timezone","value":"utc","effect":"kept"}\n | ',
     'settings.set | done, a second time | dev | settings set --on dev timezone europe/paris | 0 | {"machine":"dev","name":"timezone","value":"europe/paris","effect":"kept"}\n | ',
     'settings.set | done, by the steps of a setting given by code | dev | settings set --on dev wallpaper blue | 0 | {"machine":"dev","name":"wallpaper","value":"blue","effect":"paint the wall blue"}\n | ',
@@ -60,7 +71,7 @@ const outcomes: readonly string[] = [
 // refuse every read and write, by the name a line of the outcomes gives it.
 async function machinesOf(): Promise<readonly [Extension, ReadonlyMap<string, Machine>]> {
     const store = new Store({ name: 'timezone', values: ['utc', 'europe/paris'] });
-    const given = [wallpaper, motd];
+    const given = [wallpaper, motd, awake];
     const homes = homed({
         box: { '.motd': '# >>> spwn setting motd >>>\nhis\n' },
         cell: { '.motd': '# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n' },

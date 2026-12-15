@@ -16,20 +16,23 @@ function filesOf(folder: string, from: string): string[] {
 }
 
 describe('carried', () => {
-    test('the store carries four effects, each named after the plugin it applies', () => {
+    test('the store carries seven effects, each named after the plugin it applies', () => {
         // Given - the effects the store lists
 
         // When - their names are read
         const names = effects.map((one) => one.name);
 
-        // Then - they are the four plugins whose setting needs more than a manifest, and each is sound
-        expect(names).toStrictEqual(['authorized-key', 'dock', 'git-identity', 'git-signing']);
-        expect(effects.map((one) => one.sound())).toStrictEqual([
-            undefined,
-            undefined,
-            undefined,
-            undefined,
+        // Then - they are the seven plugins whose setting needs more than a manifest, and each is sound
+        expect(names).toStrictEqual([
+            'authorized-key',
+            'dock',
+            'firewall',
+            'git-identity',
+            'git-signing',
+            'never-sleeps',
+            'restart-after-power-cut',
         ]);
+        expect(effects.map((one) => one.sound())).toStrictEqual(effects.map(() => undefined));
     });
 
     test('every file of a folder of a kind is carried, and no other file of the store is', () => {
