@@ -58,6 +58,21 @@ const documents: Readonly<Record<string, unknown>> = {
     'machines.restart': { name: 'dev', state: 'running' },
     'machines.start': { name: 'dev', state: 'running' },
     'machines.stop': { name: 'dev', state: 'stopped' },
+    'plugins.import': {
+        absent: ['uv'],
+        files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
+        folder: '~/spwn-import',
+        machine: 'This Mac',
+        managers: ['brew', 'mise'],
+        plugins: [
+            { brought: false, manager: 'brew', packages: ['gh'], plugin: '@spwn/gh' },
+            { brought: true, manager: 'mise', packages: ['node'], plugin: '@spwn/node' },
+        ],
+        unsorted: [
+            { manager: 'brew', package: 'htop' },
+            { manager: 'mise', package: 'python', version: '3.13.1' },
+        ],
+    },
 };
 
 // value: a page of blocks, which the generic presenter draws whoever answers it.

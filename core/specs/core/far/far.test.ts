@@ -67,6 +67,7 @@ const hereAlone = [
     'plugins.update',
     'plugins.remove',
     'plugins.move',
+    'plugins.import',
     'overview.brief',
     'setup.init',
     'setup.own',
@@ -330,6 +331,7 @@ describe('far', () => {
             'plugins.update',
             'plugins.remove',
             'plugins.move',
+            'plugins.import',
             'setup.init',
             'setup.own',
         ]);

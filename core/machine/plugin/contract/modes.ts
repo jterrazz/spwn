@@ -210,3 +210,38 @@ export const noWay = new Mode({
     type: refused,
     when: "the plugin's app names no way of that manager for the system of the machine",
 });
+
+export const dumpUnread = new Mode({
+    code: 'plugins.dump-unread',
+    repair: 'run the command named above on the machine yourself, repair what it says, then import again',
+    type: failed,
+    when: 'a manager the machine holds did not say what it holds, so no draft was written: a draft from a part of the machine would lose the rest',
+});
+
+export const draftOutside = new Mode({
+    code: 'plugins.draft-outside',
+    repair: 'name a folder below your home, like `~/spwn-import`',
+    type: refused,
+    when: 'the folder of the draft is no clean path below the home of this account, so nothing was read and nothing written',
+});
+
+export const draftThere = new Mode({
+    code: 'plugins.draft-there',
+    repair: 'name another folder, or move the draft it holds away first',
+    type: refused,
+    when: 'the folder already holds a draft, which may be one you edited, so nothing was written',
+});
+
+export const draftUnwritten = new Mode({
+    code: 'plugins.draft-unwritten',
+    repair: 'read why below, set the folder right or name another, then import again',
+    type: failed,
+    when: 'the draft could not be written in the folder named; nothing of the machine was changed',
+});
+
+export const libraryUnread = new Mode({
+    code: 'plugins.library-unread',
+    repair: 'run `spwn library list` to read why, repair it, then import again',
+    type: failed,
+    when: 'the plugins of the Library could not be listed, so what the machine holds could not be sorted against them and no draft was written',
+});

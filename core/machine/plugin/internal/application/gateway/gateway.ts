@@ -37,3 +37,17 @@ export type Records = {
 
 // value: the one port of root of a machine, which every admin step runs through.
 export type Root = (context: Context, machine: Machine) => Promise<RootPort>;
+
+// value: where an import writes: the folder the owner named, judged and said from `~/` before anything is read
+// (`placed`), and the files of a draft written in it, each by its name.
+export type Drafts = {
+    // invariant: a folder that is no clean path below the home refuses before anything of the machine is read.
+    readonly placed: (folder: string) => string;
+    // invariant: the files land in the folder named and nowhere else, the folder made when it is not there; a folder
+    // that already holds one of them refuses before any is written, so a draft the owner edited is never replaced.
+    readonly write: (
+        context: Context,
+        folder: string,
+        files: ReadonlyMap<string, string>,
+    ) => Promise<void>;
+};

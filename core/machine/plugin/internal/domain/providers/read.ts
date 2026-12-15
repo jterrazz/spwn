@@ -35,3 +35,11 @@ export function text(of: object | undefined, key: string): string {
 export function exactly(pkg: string, version: string): string {
     return `${pkg} (${version})`;
 }
+
+// value: the lines a manager printed that say something, each without the spaces around it.
+export function lines(output: string): readonly string[] {
+    return output
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+}
