@@ -237,6 +237,7 @@ publishes:
                 plugins.draft-there,
                 plugins.draft-unwritten,
                 plugins.dump-unread,
+                plugins.library-unread,
                 plugins.no-system,
                 plugins.silent,
                 extension.no-machine,

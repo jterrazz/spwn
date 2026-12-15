@@ -79,10 +79,15 @@ function tree(root: string, below = ''): Readonly<Record<string, string>> {
 }
 
 // value: a machine of the proofs named dev, read through the brick composed over the Library of the proofs and a home.
-function machineOver(at: string | undefined): Machine {
+function machineOver(at: string | undefined, listed = true): Machine {
     const part = compose({
         escalates,
         ...readers({ beside: library, store: false }),
+        ...(listed
+            ? {}
+            : {
+                  plugins: async () => await Promise.reject(new Error('the Library is closed')),
+              }),
         home: at === undefined ? undefined : { open: filesAt, path: at },
         shelf: new Shelf(),
     });
@@ -297,6 +302,23 @@ describe('imported', () => {
         // Then - failed as a draft that could not be written, and nothing of the home moved
         expect(exit).not.toBe(0);
         expect(refused).toContain('plugins.draft-unwritten');
+        expect(tree(at)).toStrictEqual(before);
+    });
+
+    test('a Library whose plugins cannot be listed fails the import, and nothing is written', async () => {
+        // Given - a Mac read through a brick whose Library refuses to list its plugins
+        const at = home();
+        const before = tree(at);
+        const dev = machineOver(at, false)
+            .answer('Darwin\n', 0, 'uname', '-s')
+            .answer('', 1, 'brew', 'list', '--cask');
+
+        // When - it is imported
+        const [exit, , refused] = await imported(dev, '~/spwn-import');
+
+        // Then - failed as a Library unread, and the home is as it was
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('plugins.library-unread');
         expect(tree(at)).toStrictEqual(before);
     });
 

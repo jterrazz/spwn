@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Imported } from '../../contract/documents.ts';
 import type { ImportInput } from '../../contract/inputs.ts';
-import { dumpUnread } from '../../contract/modes.ts';
+import { dumpUnread, libraryUnread } from '../../contract/modes.ts';
 import { draftOf, sorted, toSortOf } from '../domain/drafted.ts';
 import type { Held } from '../domain/drafted.ts';
 import type { System } from '../domain/method.ts';
@@ -60,7 +60,8 @@ async function dumped(context: Context, machine: Machine, system: System): Promi
 // invariant: an import judges its folder before it reads the machine, reads the machine and the Library, and writes
 // last: the draft and the list to sort, in the folder named and nowhere else. It asks no root, runs no step, writes no
 // record and reads no record: what Spwn installed and what the owner installed by hand are the machine as it is, alike.
-// A plugin of the Library that cannot be read is not among those the machine is matched against.
+// A plugin of the Library that cannot be read is not among those the machine is matched against; a Library whose
+// plugins cannot be listed refuses the import before anything is written.
 export async function importing(
     context: Context,
     given: { readonly handed: Handed; readonly drafts: Drafts },
@@ -70,7 +71,9 @@ export async function importing(
     const folder = given.drafts.placed(input.folder);
     const system = await systemOf(context, machine, given.handed.wait);
     const read = await dumped(context, machine, system);
-    const library = await allOf(context, given.handed.library);
+    const library = await allOf(context, given.handed.library).catch((error: unknown) => {
+        throw libraryUnread.because(machine.name(), error);
+    });
     const { known, unsorted } = sorted(read.held, library.read, system);
     await given.drafts.write(
         context,

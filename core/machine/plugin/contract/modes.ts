@@ -238,3 +238,10 @@ export const draftUnwritten = new Mode({
     type: failed,
     when: 'the draft could not be written in the folder named; nothing of the machine was changed',
 });
+
+export const libraryUnread = new Mode({
+    code: 'plugins.library-unread',
+    repair: 'run `spwn library list` to read why, repair it, then import again',
+    type: failed,
+    when: 'the plugins of the Library could not be listed, so what the machine holds could not be sorted against them and no draft was written',
+});
