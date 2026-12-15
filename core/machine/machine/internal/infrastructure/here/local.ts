@@ -8,8 +8,25 @@ import { badCommand } from '../../../contract/modes.ts';
 
 // value: the folders a program of This Mac is found in, fixed and never read from the environment (plan amendment 123
 // (b)): the owner's package managers first, Homebrew's on Apple silicon then on Intel, then the system's own. Every
-// command of This Mac runs as the owner through it, never under root; a root step keeps the system's folders alone.
+// command of This Mac runs as the owner through them, after the two folders of his home (`foldersOf`), never under
+// root; a root step keeps the system's folders alone.
 export const ownersFolders = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
+
+// value: the folders of the home the official install scripts put a program in, the ones Spwn's own plugins run: mise,
+// Claude Code and uv in `.local/bin`, Bun in `.bun/bin`, as a guest's folders hold them.
+const homeFolders = ['.local/bin', '.bun/bin'];
+
+// invariant: a program of This Mac is found in the home's two folders first, then the owner's fixed ones, so what a
+// plugin of Spwn just installed there is on the machine for the next step and the next plan (L2-mac, BUG 2): mise
+// right after `@spwn/mise`, Bun, Claude Code. The home is the one the composition root hands, never read from the
+// environment; a home that is no absolute path, or that holds the `:` a PATH is cut at, adds no folder.
+export function foldersOf(home: string): string {
+    if (!home.startsWith('/') || home.includes(':')) {
+        return ownersFolders;
+    }
+    const base = home.replace(/\/+$/u, '');
+    return [...homeFolders.map((folder) => `${base}/${folder}`), ownersFolders].join(':');
+}
 
 // value: what a run of the owner's `npm` is handed beside its PATH and HOME (plan amendment 126): its update notifier
 // off, so that a read of Spwn never writes npm's own stamp in the home.
@@ -43,8 +60,8 @@ export type Reached = {
 
 // invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
 // `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
-// system's door as they were given, never through `ssh` nor a shell, with the owner's fixed folders as its PATH and
-// the home as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before
+// system's door as they were given, never through `ssh` nor a shell, with the home's two folders then the owner's
+// fixed folders as its PATH (`foldersOf`) and the home as its HOME, `npm` its notifier off; a command of no words, to This Mac or a guest, is refused before
 // anything runs, and a program those folders do not hold ends 127
 // with nothing said, as a login's shell ends it on any other machine, so a page reads it as not installed alike. Any
 // other machine is the fleet's, its command run under the guest's own shell with the guest's fixed folders (`inGuest`).
@@ -75,7 +92,7 @@ export function beside(
                 const ran = await here.system.programs.run(context, {
                     args,
                     env: [
-                        `PATH=${ownersFolders}`,
+                        `PATH=${foldersOf(here.home.path)}`,
                         `HOME=${here.home.path}`,
                         ...(program === 'npm' ? [npmQuiet] : []),
                     ],
