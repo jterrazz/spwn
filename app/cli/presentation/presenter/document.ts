@@ -67,8 +67,8 @@ function table(key: string, rows: readonly Readonly<Record<string, unknown>>[]):
 }
 
 // invariant: a document no presenter of its own draws is drawn as it is, key by key in its order: a value said in a
-// few words is a field, a list of documents is a table under its key, a document is its own blocks under its key, and
-// an empty list is said empty under its key. Nothing is left out but an empty text, and nothing is judged: no order,
+// few words is a field, a list of documents is a table under its key, a list of values is one line each under its key,
+// a document is its own blocks under its key, and an empty list is said empty under its key. Nothing is left out but an empty text, and nothing is judged: no order,
 // count or comparison is the presenter's, so the three forms of one document still say the same thing.
 export function drawn(document: unknown): View {
     const blocks: Block[] = [];
@@ -89,6 +89,15 @@ export function drawn(document: unknown): View {
             blocks.push(
                 { kind: 'heading', text: cell(key, 'strong') },
                 { kind: 'lines', lines: [cell('none', 'muted')] },
+            );
+        } else if (
+            Array.isArray(value) &&
+            value.every((one) => !keyed(one) && !Array.isArray(one))
+        ) {
+            flush();
+            blocks.push(
+                { kind: 'heading', text: cell(key, 'strong') },
+                { kind: 'lines', lines: value.map((one) => plain(said(one))) },
             );
         } else if (keyed(value) && Object.values(value).some((one) => rowsOf(one) !== undefined)) {
             flush();
