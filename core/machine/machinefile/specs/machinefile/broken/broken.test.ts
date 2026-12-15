@@ -5,6 +5,7 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { echo } from '../../../../../kernel/failure/failure.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
@@ -32,6 +33,41 @@ async function beat(
     }
 }
 
+// value: a key that plans one step, `say` what it wants, and whose update fails in the words given.
+function brokenBy(words: string): ReturnType<typeof moving> {
+    return moving(
+        defineKey({
+            name: 'broken',
+            wanted: wire.text(),
+            items: (wanted: string) => [wanted],
+            prepare: async (_context, machine, wanted) =>
+                await Promise.resolve({
+                    carry: async (context) => {
+                        const ran = await machine.run(context, 'say', wanted ?? '');
+                        return [[{ does: `say ${wanted ?? ''}`, output: ran.output }], undefined];
+                    },
+                    removes: [],
+                    steps: [writes(`say ${wanted ?? ''}`, ['say', wanted ?? ''])],
+                }),
+        }),
+        async () => await Promise.reject(new Error(words)),
+    );
+}
+
+// value: the morning's listing of a machine that follows a file of the key given, with an hour, after its night.
+async function morningAfter(
+    key: ReturnType<typeof moving>,
+): Promise<readonly [readonly string[], string, unknown]> {
+    const project = await projectOf({ Machinefile: 'broken: hello\n' });
+    const part = compose(project.files, [key], undefined);
+    const dev = machineOf('dev', part);
+    await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile', '--nightly', '03:00');
+    await beat(part, dev, at('2026-12-01T12:00'));
+    const [ran, thrown] = await beat(part, dev, at('2026-12-02T03:00'));
+    const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+    return [ran, thrown, leftOf(morning)];
+}
+
 describe('broken', () => {
     afterEach(settled);
 
@@ -39,50 +75,36 @@ describe('broken', () => {
     // runs: one key's update that fails never keeps the machine from its file.
     test("a night whose update fails still runs the file's plan, and says the failure the next morning", async () => {
         // Given - a machine that follows a file whose key plans one step, and whose update cannot be read, with an hour
-        const broken = moving(
-            defineKey({
-                name: 'broken',
-                wanted: wire.text(),
-                items: (wanted: string) => [wanted],
-                prepare: async (_context, machine, wanted) =>
-                    await Promise.resolve({
-                        carry: async (context) => {
-                            const ran = await machine.run(context, 'say', wanted ?? '');
-                            return [
-                                [{ does: `say ${wanted ?? ''}`, output: ran.output }],
-                                undefined,
-                            ];
-                        },
-                        removes: [],
-                        steps: [writes(`say ${wanted ?? ''}`, ['say', wanted ?? ''])],
-                    }),
-            }),
-            async () => await Promise.reject(new Error('the archive could not be read')),
-        );
-        const project = await projectOf({ Machinefile: 'broken: hello\n' });
-        const part = compose(project.files, [broken], undefined);
-        const dev = machineOf('dev', part);
-        await dev.command(
-            'machinefile',
-            'follow',
-            '--on',
-            'dev',
-            'Machinefile',
-            '--nightly',
-            '03:00',
-        );
+        const broken = brokenBy('the archive could not be read');
 
         // When - the night comes, then the machine is listed in the morning
-        await beat(part, dev, at('2026-12-01T12:00'));
-        const [ran, thrown] = await beat(part, dev, at('2026-12-02T03:00'));
-        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+        const [ran, thrown, left] = await morningAfter(broken);
 
         // Then - the plan ran, nothing was thrown, and the failure is said the next morning
         expect([ran, thrown]).toStrictEqual([['say hello'], '']);
-        expect(leftOf(morning)).toStrictEqual([
+        expect(left).toStrictEqual([
             {
                 key: '',
                 says: "the night's update failed, and the night still ran the plan of the file: machinefile.key-refused: broken: the archive could not be read; run `spwn machinefile update` by day to see it again",
+            },
+        ]);
+    });
+
+    // invariant: the morning says the failure of the night's update by its code then its words, cut to `echo`
+    // characters, so an update that fails in a megabyte of words leaves a sentence of a few thousand.
+    test("the failure the morning says of the night's update is its code and its words, cut", async () => {
+        // Given - a key whose update fails in words far past what a failure echoes
+        const broken = brokenBy('x'.repeat(echo + 100));
+
+        // When - the night comes, then the machine is listed in the morning
+        const [ran, thrown, left] = await morningAfter(broken);
+
+        // Then - the plan ran, and the words said end cut, after the code of the failure
+        expect([ran, thrown]).toStrictEqual([['say hello'], '']);
+        expect(left).toStrictEqual([
+            {
+                key: '',
+                says: `the night's update failed, and the night still ran the plan of the file: machinefile.key-refused: ${`broken: ${'x'.repeat(echo + 100)}`.slice(0, echo)}…; run \`spwn machinefile update\` by day to see it again`,
             },
         ]);
     });

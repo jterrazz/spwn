@@ -1,6 +1,8 @@
 import { historyOf, remember } from '../../../../extension/bind.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { echoed } from '../../../../kernel/failure/failure.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
 import type { Night, Notice, Plan } from '../../contract/documents.ts';
 import { nightRefused } from '../../contract/modes.ts';
@@ -27,10 +29,13 @@ function adminLeft(step: Plan['steps'][number]): Notice {
     };
 }
 
-// value: the sentence the night leaves for an update whose read failed, under the key of no owner: why, and that the
-// night still ran the plan of the file.
+// invariant: the sentence the night leaves for an update whose read failed, under the key of no owner, says the
+// failure as a failure is said, its code then its words, screened and cut to `echo` characters, a failure no
+// declaration names said as `failure.unexpected`; and that the night still ran the plan of the file.
 export function updateFailed(error: unknown): Notice {
-    const why = error instanceof Error ? error.message : String(error);
+    const failure = from(error);
+    const words = [failure.subject, failure.said()].filter((one) => one !== '').join(': ');
+    const why = words === '' ? failure.mode.code : `${failure.mode.code}: ${echoed(words)}`;
     return {
         key: '',
         says: `the night's update failed, and the night still ran the plan of the file: ${why}; run \`spwn machinefile update\` by day to see it again`,
