@@ -11,7 +11,10 @@ describe('post', () => {
         const counts = [1, 2];
 
         // Then - the button's label for each
-        expect(counts.map((all) => machinesLabel(all))).toStrictEqual(['Machines', 'All 2 machines']);
+        expect(counts.map((all) => machinesLabel(all))).toStrictEqual([
+            'Machines',
+            'All 2 machines',
+        ]);
     });
 
     test('nothing read says so in words: the tiles carry no figure, and the last check no dash', () => {

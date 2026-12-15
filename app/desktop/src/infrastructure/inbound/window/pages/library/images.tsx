@@ -52,9 +52,7 @@ function ImageRow({
     return (
         <tr>
             <td className="mono">{image.name}</td>
-            <td>
-                {system.known ? system.said : <span className="t3">{system.said}</span>}
-            </td>
+            <td>{system.known ? system.said : <span className="t3">{system.said}</span>}</td>
             <td>
                 <span className="st">
                     <Dot tone={tone} />

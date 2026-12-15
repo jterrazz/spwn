@@ -12,9 +12,9 @@ import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { deviceState, freeMemory, machineState } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
+import { plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import type { Step } from '../../parts/operation.tsx';
-import { plural } from '../../../../../application/fleet/said.ts';
 import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
 import type { Load } from './load.ts';
 
