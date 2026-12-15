@@ -4,7 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 
 const twoBuilds =
-    '{"compatible":false,"says":"The engine and this app are of two builds. Nothing is read until they match."}\n';
+    '{"compatible":false,"says":"The engine and this app are of two builds. Nothing is read until they match: quit Spwn and open it again."}\n';
 
 describe('judge', () => {
     test('testTheEngineJudgesAFaceByTheMarkOfTheSurfaceItIsBuiltAgainst', async () => {

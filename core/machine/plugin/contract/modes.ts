@@ -85,6 +85,13 @@ export const noUser = new Mode({
     when: 'the machine named no account the plan runs as, which an installer package that installs for one account is handed, so nothing was planned',
 });
 
+export const noProgram = new Mode({
+    code: 'plugins.no-program',
+    repair: 'install the manager named, so that root finds it in the folders of Homebrew or of the system, then run it again',
+    type: failed,
+    when: 'the program of the manager its admin steps run was not found in the folders root looks in, as an absolute path a plan may name, so nothing was planned',
+});
+
 export const silent = new Mode({
     code: 'plugins.silent',
     repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',

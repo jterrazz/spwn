@@ -69,7 +69,8 @@ export async function list(context: Context, machine: Machine): Promise<{ server
     return { servers: [await read(context, machine)] };
 }
 
-// invariant: a check that is none is refused before anything changes. A machine whose file names the extension is
+// invariant: a check that is none is refused before anything changes, said by the machine it was given for, never by
+// its own words, which may hold a secret. A machine whose file names the extension is
 // refused when the file says off, and changes nothing; when the file says on, it is a server already, and only its
 // check is kept. The check is kept once the switch is on, never before.
 export async function enable(
@@ -78,7 +79,7 @@ export async function enable(
     input: { readonly check: string },
 ): Promise<Server> {
     if (input.check !== '' && !parse(input.check)[1]) {
-        throw badCheck.of(input.check);
+        throw badCheck.of(machine.name());
     }
     const file = await machine.turn(context, true);
     if (file !== '' && !(await machine.turnedOn(context))) {

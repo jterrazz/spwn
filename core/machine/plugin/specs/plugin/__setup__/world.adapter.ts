@@ -5,6 +5,7 @@ import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/mac
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
+import { batchAnswers } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
@@ -121,13 +122,15 @@ export type System = 'bare macos' | 'linux' | 'macos';
 
 // value: the state a machine of the world holds: the programs and packages on it, what Bun's registry answers of a
 // name, by that name, where it answers otherwise than the one package of that very name at 1.0.0, the version apt's
-// archive holds a name at where it is not 1.0, the commands that fail, by their first words, the exit Bun reads its
+// archive holds a name at where it is not 1.0, the commands that fail, by their first words, the names apt and
+// Homebrew no longer hold, which fail a read of several names whole, the exit Bun reads its
 // global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
     readonly archive: Map<string, string>;
     readonly fails: Set<string>;
+    readonly unknown: ReadonlySet<string>;
     readonly listExit: number;
     readonly bare: boolean;
     readonly homeFiles: Home;
@@ -209,6 +212,7 @@ function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 // value: what a manager of the world answers of the words given, none for words no manager is asked.
 function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return (
+        batchAnswers(state, argv) ??
         versionOf(state.held, argv) ??
         (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
         brewAnswers(state, argv) ??
@@ -268,6 +272,7 @@ export class World extends Machine {
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();
+    readonly unknown = new Set<string>();
     readonly held = new Set<string>();
     readonly packages = new Set<string>();
     listExit = 0;

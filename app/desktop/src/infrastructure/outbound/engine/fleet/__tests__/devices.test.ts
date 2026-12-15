@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
+import { nextEngine } from '../../engine.ts';
+import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
 import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 
@@ -118,6 +120,96 @@ describe('devices', () => {
 
         // Then - its sentence
         expect(last(reads)).toStrictEqual({ kind: 'unread', said: 'the host is unplugged' });
+    });
+
+    // invariant: a watch the engine refused, as for an account that has not allowed Spwn to run machines of its own, is
+    // not asked again every two seconds: it waits a minute, while a failure of the moment is asked again at once.
+    test('a watch the engine refused is asked again after a minute, never every two seconds', () => {
+        // Given - an engine that refuses the watch for want of the marker, and one whose host failed for a moment
+        const timer = clock();
+        const engine = holding();
+        heard(engineFleet({ timer, transport: engine.transport }).devices);
+        const moment = clock();
+        const failing = holding();
+        heard(engineFleet({ timer: moment, transport: failing.transport }).devices);
+
+        // When - each tells its failure, then ten seconds pass, then a minute
+        engine.of('machines.watch')[0]?.tell(
+            line({
+                failure: {
+                    code: 'extension.machines-failed',
+                    holds: { code: 'machine.unmarked', type: 'refused', when: 'no marker' },
+                    type: 'failed',
+                    when: 'this account has not allowed it',
+                },
+            }),
+        );
+        failing.of('machines.watch')[0]?.tell(
+            line({
+                failure: { code: 'machine.host-failed', type: 'failed', when: 'unplugged' },
+            }),
+        );
+        timer.pass(10_000);
+        moment.pass(10_000);
+        const early = [engine.of('machines.watch').length, failing.of('machines.watch').length];
+        timer.pass(50_000);
+
+        // Then - the refused watch waited the minute; the failing one was asked again within the ten seconds
+        expect([early, engine.of('machines.watch').length]).toStrictEqual([[1, 2], 2]);
+    });
+
+    // invariant: an act the window ran, answered, may be the allowance a refusal waited for, as `setup.own` is: the
+    // refused watch is asked again at once, never after the rest of its minute.
+    test('a watch the engine refused is asked again at once when an act the window ran is answered', async () => {
+        // Given - one window whose fleet and engine share their acts, and a watch refused for want of the marker
+        const timer = clock();
+        const engine = holding();
+        const acts = actsOf();
+        const fleet = engineFleet({ acts, timer, transport: engine.transport });
+        heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(
+            line({
+                failure: {
+                    code: 'extension.machines-failed',
+                    holds: { code: 'machine.unmarked', type: 'refused', when: 'no marker' },
+                    type: 'failed',
+                    when: 'this account has not allowed it',
+                },
+            }),
+        );
+
+        // When - setup.own is pressed and answered, then an act of the fleet is answered
+        const own = nextEngine(engine.transport, timer, 'Spwn', acts).act({
+            arguments: {},
+            call: 'setup.own',
+            confirmed: { kind: 'yes' },
+        });
+        engine.of('setup.own')[0]?.tell(line({ answer: { made: true } }));
+        await own;
+        const afterOwn = engine.of('machines.watch').length;
+        engine.of('machines.watch')[1]?.tell(
+            line({
+                failure: {
+                    code: 'extension.machines-failed',
+                    holds: { code: 'machine.unmarked', type: 'refused', when: 'no marker' },
+                    type: 'failed',
+                    when: 'this account has not allowed it',
+                },
+            }),
+        );
+        const stopped = fleet.run(
+            { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
+            { kind: 'yes' },
+        );
+        engine
+            .of('machines.stop')[0]
+            ?.tell(line({ answer: { id: 'm1', name: 'development-linux', state: 'stopped' } }));
+        await stopped;
+        const afterStop = engine.of('machines.watch').length;
+        timer.pass(60_000);
+
+        // Then - each answer asked the watch again with no time passed, and the breaks they cut never ran
+        expect([afterOwn, afterStop, engine.of('machines.watch').length]).toStrictEqual([2, 3, 3]);
     });
 
     test('a fleet document this desktop cannot read is unread, never a guess', () => {

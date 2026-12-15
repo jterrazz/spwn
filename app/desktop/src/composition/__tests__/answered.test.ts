@@ -164,11 +164,16 @@ describe('answered', () => {
     });
 
     test('the permissions are read and told the engine by permissions.tell at launch, whatever page is open, in its words and with no word of the owner (plan amendment 195 (b), GUIDE-FIX-C finding 2)', async () => {
-        // Given - a release whose shell reads Open at login denied, Notifications not asked, and no Touch ID sensor
+        // Given - a shell that reads Open at login denied, Notifications not asked, no Touch ID, Local Network allowed
         const told: unknown[] = [];
         const work = working(() => undefined);
         const shell: Shell = {
             ...answeringAt(Number.POSITIVE_INFINITY).shell,
+            network: {
+                last: () => 'allowed',
+                open: () => undefined,
+                reach: async () => await Promise.resolve('allowed'),
+            },
             permissions: async () =>
                 await Promise.resolve({
                     login: 'denied',
@@ -191,10 +196,15 @@ describe('answered', () => {
         // When - the window launched, and no page that draws the permissions was ever read
         await work.settled();
 
-        // Then - the engine was told once, each permission in the engine's word, and no word carried
+        // Then - the engine was told once, each permission and Local Network in the engine's word, and no word carried
         expect(told).toStrictEqual([
             {
-                input: { login: 'missing', notifications: 'not-asked', 'touch-id': 'not-read' },
+                input: {
+                    'local-network': 'granted',
+                    login: 'missing',
+                    notifications: 'not-asked',
+                    'touch-id': 'not-read',
+                },
                 word: undefined,
             },
         ]);

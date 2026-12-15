@@ -35,6 +35,33 @@ describe('tell', () => {
         expect(words(door.asked)).toStrictEqual([]);
     });
 
+    // invariant: Local Network, which macOS says to no process before it asks, is what the window's last ask of it
+    // found once the window tells it, and the reason no one reads it until then.
+    test('a tell names Local Network as the last ask of the window found it, and the list reads it so', async () => {
+        // Given - the engine's permissions, a window whose last ask of Local Network went through
+        const door = mac(0);
+        const calls = compose(door);
+
+        // When - the window tells it with the others, then the permissions are listed
+        const [told] = await run(
+            calls,
+            'permissions',
+            'tell',
+            '--local-network',
+            'granted',
+            '--login',
+            'granted',
+        );
+        const [, listed] = await run(calls, 'permissions', 'list');
+
+        // Then - Local Network reads granted, with no reason and no button, and nothing ran
+        expect(told).toBe(0);
+        expect(states(listed)['Local Network']).toBe('granted');
+        const row = rows(listed).find((one) => one.name === 'Local Network');
+        expect([row?.unread, row?.ask]).toStrictEqual(['', '']);
+        expect(words(door.asked)).toStrictEqual([]);
+    });
+
     test('each tell replaces the last whole, and a word that is no state reads not read, never granted', async () => {
         // Given - a window that told every permission granted
         const calls = compose(mac(0));

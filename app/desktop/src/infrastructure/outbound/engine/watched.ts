@@ -60,8 +60,38 @@ export const NEXT_BREAK = 2000;
 
 const SAID = 'the engine wrote a line this desktop cannot read';
 
-/** What a watch asks through: the transport of its calls and the clock it waits on. */
-export type Link = { readonly timer: Timer; readonly transport: Transport };
+/**
+ * The acts one window runs, through its engine and its fleet alike: `answered` once the engine answered one, done or
+ * refused, and `heard` for what waits on such an answer, with what stops it hearing.
+ */
+export type Acts = {
+    readonly answered: () => void;
+    readonly heard: (then: () => void) => () => void;
+};
+
+// invariant: every hearer is told each answer, in the order it began hearing, and one that stopped is told nothing.
+export function actsOf(): Acts {
+    let hearing: (() => void)[] = [];
+    return {
+        answered: () => {
+            for (const then of hearing) {
+                then();
+            }
+        },
+        heard: (then) => {
+            const one = (): void => {
+                then();
+            };
+            hearing.push(one);
+            return () => {
+                hearing = hearing.filter((other) => other !== one);
+            };
+        },
+    };
+}
+
+/** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
+export type Link = { readonly acts?: Acts; readonly timer: Timer; readonly transport: Transport };
 
 // value: what is hung up and stopped before the first call is asked: nothing.
 const nothing = (): undefined => undefined;

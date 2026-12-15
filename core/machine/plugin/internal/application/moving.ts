@@ -68,9 +68,10 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
     return { left, moving };
 }
 
-// invariant: a record moves when its manager names another version than the one it holds: an act whose version is the
-// one recorded is no update, so a machine whose managers name nothing newer plans nothing. A script's act has no version
-// to compare, and always moves.
+// invariant: a record moves when its manager names another version than the one it holds, as the listing says it
+// behind (`standing.ts`): an act whose version is the one recorded is no update, and neither is one of a record that
+// holds no version of that name, which nothing says behind, so a machine whose managers name nothing newer plans
+// nothing. A script's act has no version to compare, and always moves.
 function behind(records: readonly Install[], act: Act): boolean {
     const { exact } = act;
     if (exact === undefined) {
@@ -78,7 +79,7 @@ function behind(records: readonly Install[], act: Act): boolean {
     }
     const record = records.find((one) => one.plugin === act.plugin);
     const held = record?.versions?.find((one) => one.name === exact.name)?.version;
-    return held === undefined || held !== exact.version;
+    return held !== undefined && exact.version !== '' && held !== exact.version;
 }
 
 // value: the steps a carry answered, each with what it printed.

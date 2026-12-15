@@ -22,14 +22,16 @@ function opening(root: string): string {
 }
 
 // invariant: the first set keeps the minutes each power source waited before sleep, in a file only root writes, and
-// never writes it again while it is kept; a `pmset` that cannot answer stops the step with nothing set. Then the Mac
-// never sleeps on any power source, its display left to sleep as it does.
+// never writes it again while it is kept; a `pmset` that cannot answer, or whose answer names no source with its
+// minutes, stops the step with nothing kept and nothing set, as the firewall's and the restart's do. Then the Mac never
+// sleeps on any power source, its display left to sleep as it does.
 function setting(root: string): string {
     return [
         opening(root),
         'if [ ! -e "$b" ]; then',
         '  g=$("$p" -g custom)',
         '  c=$(slept "$g")',
+        `  printf '%s\\n' "$c" | /usr/bin/awk 'NF != 2 || $2 !~ /^[0-9]+$/ { bad = 1 } END { exit bad || NR == 0 }' || { printf 'pmset said no wait before sleep: %s\\n' "$g" >&2; exit 1; }`,
         '  /bin/mkdir -p "$d"',
         `  printf '%s\\n' "$c" > "$b.new"; /bin/mv "$b.new" "$b"`,
         'fi',

@@ -62,10 +62,27 @@ export function fleetOf(value: unknown): readonly Listed[] | undefined {
 const number = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
-// value: a line of a watch: the document it tells, the engine broke (with why), or nothing to read.
+// value: whether a failure the engine told, or one it holds, is a refusal: what the engine judged of this account or
+// of the call, which asking again does not change, never a failure of the moment.
+function refusedIn(failure: unknown): boolean {
+    let at: unknown = failure;
+    for (let depth = 0; depth < 8 && isObject(at); depth += 1) {
+        if (textOf(at, 'type') === 'refused') {
+            return true;
+        }
+        at = at.holds;
+    }
+    return false;
+}
+
+// value: a line of a watch: the document it tells, the engine broke (with why, and whether it refused), or nothing to
+// value: read.
 export function watchedOf(
     heard: Heard,
-): undefined | { readonly broke: string } | { readonly fleet: readonly Listed[] } {
+):
+    | undefined
+    | { readonly broke: string; readonly refused?: true }
+    | { readonly fleet: readonly Listed[] } {
     if (heard.kind === 'absent') {
         return { broke: 'no engine answers' };
     }
@@ -82,7 +99,8 @@ export function watchedOf(
         }
         const { failure } = value;
         if (failure !== undefined) {
-            return { broke: textOf(failure, 'when') ?? SAID };
+            const broke = textOf(failure, 'when') ?? SAID;
+            return refusedIn(failure) ? { broke, refused: true } : { broke };
         }
         const document = value.each ?? value.answer;
         if (document === undefined) {

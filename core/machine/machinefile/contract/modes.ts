@@ -85,6 +85,13 @@ export const nightRefused = new Mode({
     when: 'the plan of the night has admin steps, and nobody is there at night to give the rights, so none of its steps ran',
 });
 
+export const applying = new Mode({
+    code: 'machinefile.applying',
+    repair: 'wait for it to end, then run it again: `spwn machinefile list` says what the night left',
+    type: refused,
+    when: 'another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run',
+});
+
 export const rootRefused = new Mode({
     code: 'machinefile.root-refused',
     repair: 'read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file',

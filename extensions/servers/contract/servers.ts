@@ -23,6 +23,7 @@ export const unreached = 'unreached';
 // value: the servers among the machines a call answers for: the machine it is asked of when it is one, none else.
 export const servers = wire.document('', { servers: wire.list(server) });
 
+// invariant: a check refused is said by the machine it was given for, never by its own words, which may hold a secret.
 export const badCheck = new Mode({
     code: 'servers.bad-check',
     repair: 'give `--check` a URL such as `https://web.example/health`, or a host and a port such as `web:5432`',

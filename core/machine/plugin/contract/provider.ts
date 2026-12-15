@@ -25,6 +25,14 @@ export type Asking = {
     readonly climbs?: ((output: string) => boolean) | undefined;
 };
 
+// value: how a manager is asked, as the user and in one read, the version it holds each of several names at now: the
+// words it runs, given the names and the options that say which lists it reads, and how its answer reads as the
+// version of each name it answers exactly, by that very name; a name it answers otherwise, or not at all, is left out.
+export type Newest = {
+    readonly asks: (names: readonly string[], options: readonly string[]) => readonly string[];
+    readonly holds: (names: readonly string[], output: string) => ReadonlyMap<string, string>;
+};
+
 // value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the
 // names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
 // two names (`normal`), as uv lists `my_tool` as `my-tool`; and, for a manager that lists each version it holds, whether
@@ -68,11 +76,13 @@ export type Account = {
     readonly refused: (output: string) => boolean;
 };
 
-// value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
+// value: one package a step asks of a manager: its name, the version the manager answered, the plugin it is for, and,
+// for a manager whose steps run as root by the program found for them (`found`), that program's absolute path.
 export type Exact = {
     readonly pkg: string;
     readonly version: string;
     readonly plugin: string;
+    readonly program?: string | undefined;
 };
 
 // value: a manager, first-party and compiled in, one module per manager listed in one registry (ADR-022). It names
@@ -83,7 +93,8 @@ export type Exact = {
 // a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
 // system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
 // never brought. Its reads are words
-// a machine runs as the user (`detect`, `exact`, `dump`); its steps are built pure from what those reads answered, so the
+// a machine runs as the user (`detect`, `exact`, `newest`, `dump`, and `found`, which prints the absolute path of the
+// program its admin steps run, so a plan names that very program and root never looks for it); its steps are built pure from what those reads answered, so the
 // digest of a plan is stable, and it never runs a write itself.
 export type Provider = {
     readonly key: string;
@@ -99,6 +110,8 @@ export type Provider = {
     readonly writes: readonly string[];
     readonly detect: readonly string[];
     readonly exact?: Asking | undefined;
+    readonly newest?: Newest | undefined;
+    readonly found?: readonly string[] | undefined;
     readonly globals?: Globals | undefined;
     readonly dump?: Dump | undefined;
     readonly account?: Account | undefined;

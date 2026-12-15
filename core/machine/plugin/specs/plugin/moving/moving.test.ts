@@ -42,9 +42,10 @@ function world(
     readonly dev: World;
     readonly shelf: Shelf;
     readonly update: (context: Context) => Promise<Prepared | undefined>;
+    readonly standing: () => ReturnType<ReturnType<typeof composed>['standing']>;
 } {
     const shelf = new Shelf();
-    const { part } = composed({
+    const { part, standing } = composed({
         confine,
         declared: following({ ...keys, plugins: JSON.stringify(plugins) }),
         escalates,
@@ -56,7 +57,12 @@ function world(
     const dev = new World('dev', part, os);
     const key = (part.keys ?? []).find((one) => one.name === 'plugins');
     const moves = key === undefined ? undefined : updatesOf(key);
-    return { dev, shelf, update: async (context) => await moves?.(context, dev) };
+    return {
+        dev,
+        shelf,
+        standing: async () => await standing(background(), dev),
+        update: async (context) => await moves?.(context, dev),
+    };
 }
 
 // value: the record of an install of a plugin on dev, by the way given, of the names given at the version given, and
@@ -144,6 +150,24 @@ describe('moving', () => {
         const plan = await update(given(background()));
 
         // Then - nothing to move, nothing to say
+        expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
+    });
+
+    // invariant: a record that holds no version of a name is behind for neither the listing nor the update: the two
+    // say behind only when a version is recorded and the manager names another.
+    test('a formula recorded with no version is behind for neither the listing nor the update', async () => {
+        // Given - the same Mac, jq recorded with no version, Homebrew at 1.0
+        const { dev, shelf, standing, update } = world('bare macos', ['@fleet/jq']);
+        dev.held.add('brew');
+        dev.held.add('formula:jq');
+        shelf.lay('@fleet/jq on dev', record('@fleet/jq', jq, { names: ['jq'], way: 'brew' }));
+
+        // When - its apps are listed, and the update is planned
+        const listed = await standing();
+        const plan = await update(given(background()));
+
+        // Then - the listing names no newer version, and the update moves nothing
+        expect(listed.map((one) => one.latest)).toStrictEqual([undefined]);
         expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
     });
 
