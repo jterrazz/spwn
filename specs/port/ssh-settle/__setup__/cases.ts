@@ -26,62 +26,53 @@ export const checkOf = (ran: Ran): Check =>
         `expected ${JSON.stringify(ran.expected)}, saw ${JSON.stringify(ran.actual)}: ${ran.said}`,
     );
 
-// value: one peer's offer, and what each end of the link must make of it: `ts` the TypeScript end on ssh2 and `go`
-// the Go end, asked by the same ssh2 peer. The two ends differ in two named places, and each is a finding:
-// `chacha20-poly1305@openssh.com` is not offered by ssh2 on Bun, so no peer made of ssh2 can ask either end for it, and
-// `curve25519-sha256@libssh.org`, the older name of the exchange `key.go` names, which x/crypto offers and accepts
-// beside it and the link this port ships offers alone.
+// value: one peer's offer, and what the TypeScript end of the link on ssh2 must make of it: the golden the table held
+// for that end while the Go end was asked beside it (the Go oracle, deleted, at the tag `legacy-go`). Two places were
+// findings against the Go end and stay as they were: `chacha20-poly1305@openssh.com` is not offered by ssh2 on Bun,
+// so no peer made of ssh2 can ask for it, and `curve25519-sha256@libssh.org`, the older name of the exchange the link
+// names, which x/crypto accepted beside it and the link this port ships refuses.
 export interface Case {
-    readonly go: Outcome;
     readonly name: string;
     readonly override: Partial<Algorithms>;
     readonly ts: Outcome;
 }
 
-const both = (
-    outcome: Outcome,
-    name: string,
-    override: Partial<Algorithms>,
-    go: Outcome = outcome,
-): Case => ({ go, name, override, ts: outcome });
+const one = (ts: Outcome, name: string, override: Partial<Algorithms>): Case => ({
+    name,
+    override,
+    ts,
+});
 
 export const algorithmCases: readonly Case[] = [
-    both('unoffered', 'cipher chacha20-poly1305@openssh.com alone', {
+    one('unoffered', 'cipher chacha20-poly1305@openssh.com alone', {
         cipher: ['chacha20-poly1305@openssh.com'],
     }),
-    both('proved', 'cipher aes256-gcm@openssh.com alone', { cipher: ['aes256-gcm@openssh.com'] }),
-    both('proved', 'cipher aes128-gcm@openssh.com alone', { cipher: ['aes128-gcm@openssh.com'] }),
-    both('proved', 'mac hmac-sha2-256-etm@openssh.com alone', {
+    one('proved', 'cipher aes256-gcm@openssh.com alone', { cipher: ['aes256-gcm@openssh.com'] }),
+    one('proved', 'cipher aes128-gcm@openssh.com alone', { cipher: ['aes128-gcm@openssh.com'] }),
+    one('proved', 'mac hmac-sha2-256-etm@openssh.com alone', {
         hmac: ['hmac-sha2-256-etm@openssh.com'],
     }),
-    both('proved', 'mac hmac-sha2-512-etm@openssh.com alone', {
+    one('proved', 'mac hmac-sha2-512-etm@openssh.com alone', {
         hmac: ['hmac-sha2-512-etm@openssh.com'],
     }),
-    both('proved', 'kex curve25519-sha256 alone', { kex: ['curve25519-sha256'] }),
-    both(
-        'refused',
-        'kex curve25519-sha256@libssh.org alone',
-        { kex: ['curve25519-sha256@libssh.org'] },
-        'proved',
-    ),
-    both('refused', 'kex ecdh-sha2-nistp256 alone', { kex: ['ecdh-sha2-nistp256'] }),
-    both('refused', 'kex diffie-hellman-group14-sha256 alone', {
+    one('proved', 'kex curve25519-sha256 alone', { kex: ['curve25519-sha256'] }),
+    one('refused', 'kex curve25519-sha256@libssh.org alone', {
+        kex: ['curve25519-sha256@libssh.org'],
+    }),
+    one('refused', 'kex ecdh-sha2-nistp256 alone', { kex: ['ecdh-sha2-nistp256'] }),
+    one('refused', 'kex diffie-hellman-group14-sha256 alone', {
         kex: ['diffie-hellman-group14-sha256'],
     }),
-    both('refused', 'cipher aes128-ctr alone', { cipher: ['aes128-ctr'] }),
-    both('refused', 'cipher aes256-ctr alone', { cipher: ['aes256-ctr'] }),
-    both('refused', 'cipher aes128-ctr with mac hmac-sha2-256-etm alone', {
+    one('refused', 'cipher aes128-ctr alone', { cipher: ['aes128-ctr'] }),
+    one('refused', 'cipher aes256-ctr alone', { cipher: ['aes256-ctr'] }),
+    one('refused', 'cipher aes128-ctr with mac hmac-sha2-256-etm alone', {
         cipher: ['aes128-ctr'],
         hmac: ['hmac-sha2-256-etm@openssh.com'],
     }),
-    both(
-        'proved',
-        'mac hmac-sha1 alone: an AEAD cipher negotiates no MAC, in x/crypto as in ssh2',
-        {
-            hmac: ['hmac-sha1'],
-        },
-    ),
-    both('refused', 'compression zlib@openssh.com alone', { compress: ['zlib@openssh.com'] }),
-    both('refused', 'host key ssh-ed25519 alone', { serverHostKey: ['ssh-ed25519'] }),
-    both('refused', 'host key rsa-sha2-256 alone', { serverHostKey: ['rsa-sha2-256'] }),
+    one('proved', 'mac hmac-sha1 alone: an AEAD cipher negotiates no MAC', {
+        hmac: ['hmac-sha1'],
+    }),
+    one('refused', 'compression zlib@openssh.com alone', { compress: ['zlib@openssh.com'] }),
+    one('refused', 'host key ssh-ed25519 alone', { serverHostKey: ['ssh-ed25519'] }),
+    one('refused', 'host key rsa-sha2-256 alone', { serverHostKey: ['rsa-sha2-256'] }),
 ];

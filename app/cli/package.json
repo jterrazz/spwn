@@ -2,7 +2,7 @@
     "name": "@spwn/cli",
     "version": "0.1.0",
     "private": true,
-    "description": "The command line on Bun, and its stories, run by the cli specification of @jterrazz/test on the built Go binary.",
+    "description": "The command line on Bun, and its stories, run by the cli specification of @jterrazz/test on the program built from it.",
     "type": "module",
     "scripts": {
         "generate": "bun specs/command/scripts/__setup__/generate.ts",

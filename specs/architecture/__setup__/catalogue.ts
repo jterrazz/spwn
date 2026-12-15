@@ -52,8 +52,8 @@ import { acyclic, standalone, under, zoneOrder } from './rules/zones.ts';
 // value: every border this engine holds, in the order of the oracle's catalogue, then the port's own. I-08, and the
 // direction of I-05, are the toolchain's, held by the layers of the zones' `studio.config.ts`; I-11 was dropped with
 // the Go's shell layers. I-18 is the port's own (PLAN-TS amendment 19), I-23 to I-26 hold the determinism the
-// simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go under `__legacy__/` (PLAN-TS amendment 36)
-// or among the drafts, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
+// simulated tier stands on (TEST-SYSTEM 3.5), I-27 keeps every file of Go among the drafts, as
+// sources alone, I-31 lets a proof that drives an emulated machine await what the machine hands it alone (PLAN-TS
 // amendments 59 (b) and 63 (b)), I-32 keeps the drafts unread (PLAN-TS amendment 66), I-33 keeps the retired words of
 // `packages/test` out of its identifiers (TEST-PACKAGE rule 9), I-34 keeps the old program out of every file but the
 // ones a lot owes (PLAN-TS amendment 71), I-35 names the root guard in one file and carries it on no wire, I-36

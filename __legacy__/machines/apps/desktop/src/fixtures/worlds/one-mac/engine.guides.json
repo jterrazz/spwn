@@ -1,3 +1,0 @@
-{"world": "one-mac", "station": "dev", "exchanges": [
-{"request":{"call":"engine.guides","in":{}},"answers":[{"v":2,"out":{"guides":[]}}]}
-]}

@@ -1,11 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { divergences, untranslated } from '../../__setup__/ledger.ts';
 import type { Named, Untranslated } from '../../__setup__/ledger.ts';
-import { oracle } from '../../__setup__/oracle.ts';
 import { askedUnanswered, comparedOf } from './lines.ts';
 import type { Asking } from './lines.ts';
+import { oracle, oracleFiles, oracleText } from './oracle.ts';
 import { callBy } from './owing.ts';
 import { recordings } from './recordings.ts';
 import type { Case } from './report.ts';
@@ -86,7 +86,15 @@ function files(root: string, folder: string): readonly string[] {
 }
 
 function text(root: string, path: string): string {
-    return existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : '';
+    return oracleText(root, path) ?? '';
+}
+
+// value: the files of the oracle under a folder, from the tree or the frozen index, those under a skipped folder left out.
+function goFiles(root: string, folder: string): readonly string[] {
+    const frozen = oracleFiles(root, folder);
+    return frozen === undefined
+        ? files(root, folder)
+        : frozen.filter((one) => !one.split('/').some((part) => skipped.has(part)));
 }
 
 function matched(source: string, expression: RegExp, group: string): readonly string[] {
@@ -124,10 +132,11 @@ export function facts(
     const go = `${oracle}/${zone}`;
     const isFolder = (path: string): boolean =>
         existsSync(join(root, path)) && statSync(join(root, path)).isDirectory();
-    if (!isFolder(zone) && !isFolder(go)) {
+    const oracleHolds = isFolder(go) || oracleFiles(root, go) !== undefined;
+    if (!isFolder(zone) && !oracleHolds) {
         return `refused: ${zone} is no folder of the repository`;
     }
-    const found = isFolder(go) ? files(root, go) : [];
+    const found = oracleHolds ? goFiles(root, go) : [];
     const source = text(root, 'specs/port/untranslated.txt');
     const own = owedIn(source, zone);
     const kept = recordings(root);

@@ -4,8 +4,8 @@ import type { Algorithms, ParsedKey } from 'ssh2';
 import { algorithms } from '../../../../core/engine/link/internal/infrastructure/door/key.ts';
 import type { DeviceKey } from './enclave.ts';
 
-// value: the lists the Go link sets (`core/engine/link/internal/infrastructure/door/key.go:23-33`, `guest.go:18`),
-// word for word.
+// value: the lists the Go link set (`core/engine/link/internal/infrastructure/door/key.go:23-33`, `guest.go:18`, under
+// `__legacy__/go` at the tag `legacy-go`), word for word.
 export const goLink = {
     cipher: ['chacha20-poly1305@openssh.com', 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'],
     deviceKey: ['ecdsa-sha2-nistp256'],
@@ -20,7 +20,6 @@ export const linkAlgorithms = (serverHostKey: readonly string[]): Algorithms =>
 
 export const version = 'spwn';
 export const channelType = 'link@spwn';
-export const unknownChannelType = 3;
 
 export const parsed = (line: string): ParsedKey => {
     const key = utils.parseKey(line);

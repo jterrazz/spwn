@@ -3,10 +3,10 @@ import { settled } from '@spwn/test/double';
 import { arranged } from './__setup__/arranged.ts';
 import { limitRuns } from './__setup__/limits.ts';
 
-const { oracle } = arranged();
-const started = limitRuns(oracle).map((each) => [each.name, each.run()] as const);
+arranged();
+const started = limitRuns().map((each) => [each.name, each.run()] as const);
 
-// invariant: the handshake's ten seconds, which both ends of the link give and the four runs wait out together.
+// invariant: the handshake's ten seconds, which both ends of the link give and the two runs wait out together.
 describe('limits.guest', () => {
     afterEach(settled);
 

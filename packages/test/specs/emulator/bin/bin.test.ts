@@ -228,7 +228,7 @@ describe('bin', () => {
         expect([opened, read]).toStrictEqual([
             guest(guestMarker)
                 ? 'opened'
-                : `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
+                : `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench4 or tmp-desktop1-build, by make guest-adapters`,
             [true, false, false],
         ]);
     });

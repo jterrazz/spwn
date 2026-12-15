@@ -6,9 +6,6 @@ import { lineOf, nodesOf, rootOf, shadowed, sourceOf } from '../syntax.ts';
 import { artefact } from '../tree.ts';
 import type { Tree } from '../tree.ts';
 
-// value: the folder of what the port leaves behind, whose files this rule does not judge.
-const leaving = '__legacy__';
-
 // value: the globals of the language, whose members and prototypes no file of the repository changes.
 const builtins: ReadonlySet<string> = new Set([
     'Array',
@@ -115,7 +112,7 @@ function changes(node: ts.Node): boolean {
 function files(tree: Tree): readonly string[] {
     return tree.files
         .list('')
-        .filter((entry) => entry.name !== leaving && !artefact(entry.name))
+        .filter((entry) => !artefact(entry.name))
         .flatMap((entry) => {
             if (entry.folder) {
                 return walk(tree, entry.name, isScript);

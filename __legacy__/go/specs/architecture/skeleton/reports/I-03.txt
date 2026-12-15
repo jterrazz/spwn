@@ -1,3 +1,0 @@
--- two bricks that need each other --
-a cycle of needs: core/machine/image -> core/machine/machine -> core/machine/image
-a cycle of needs: core/machine/machine -> core/machine/image -> core/machine/machine

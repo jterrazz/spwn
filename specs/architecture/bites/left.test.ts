@@ -10,18 +10,6 @@ import { rust } from './__fixtures__/guard.ts';
 describe('left', () => {
     afterEach(settled);
 
-    test('a file of Go under __legacy__ is the oracle or the old product, which no rule judges', () => {
-        // Given - the sound tree with a file of Go in the oracle's module and one in a folder of the old product
-        const files = {
-            ...sound(),
-            '__legacy__/go/primitives/board/helpers/x.go': 'package helpers\n',
-            '__legacy__/machines/main.go': 'package main\n',
-        };
-
-        // Then - no rule says anything of either
-        expect(judged(rules, files)).toStrictEqual({});
-    });
-
     test('a space whose zone left is held when a part of it is drafted with its home in the drafts of the core', () => {
         // Given - the sound tree whose OS space is no zone, and whose product says its part Workflows is drafted under __drafts__/outline/core/os
         const files = {
@@ -55,11 +43,10 @@ describe('left', () => {
     });
 
     test('the words of the old program spare the words that only end in them, and the folders of the root the repository leaves be', () => {
-        // Given - the sound tree with a word that ends in the name, one that holds it after a letter, and the files of the oracle's folder, of the drafts and of a build, each at its own root path
+        // Given - the sound tree with a word that ends in the name, one that holds it after a letter, and the files of the drafts and of a build, each at its own root path
         const files = {
             ...sound(),
             'docs/guides/words.md': 'An attestation and a workstation.\n',
-            '__legacy__/go/old.md': `The ${stood} runs it.\n`,
             '__drafts__/old.md': `The ${stood} runs it.\n`,
             'app/desktop/dist/old.js': `The ${stood} runs it.\n`,
             'app/desktop/native/target/old.rs': `The ${stood} runs it.\n`,

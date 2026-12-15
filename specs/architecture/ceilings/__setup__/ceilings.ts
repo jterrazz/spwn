@@ -177,7 +177,7 @@ const lists = new Set([
     'unattested.txt',
 ]);
 const debts = 'baseline.txt';
-const unread = new Set(['.artifacts', '.git', '__fixtures__', '__legacy__', 'node_modules']);
+const unread = new Set(['.artifacts', '.git', '__drafts__', '__fixtures__', 'node_modules']);
 const built = new Set(['app/desktop/dist', 'app/desktop/native/target', 'native/door/target']);
 
 function found(files: Files, folder: string): readonly string[] {

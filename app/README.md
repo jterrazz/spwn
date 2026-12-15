@@ -5,11 +5,11 @@ The one program: the core, the primitives it lists and its list of extensions, b
 Spwn is one program, as a desktop application is: one version, one list of extensions, no process left behind when it is closed. So the repository holds one `app/`, and what looks like several programs is its faces, each a folder here.
 
 ```sh
-make skeleton-build
-.artifacts/go/spwn                         # every command, derived from the calls
-.artifacts/go/spwn extensions list          # what this build holds, living and outlined
-.artifacts/go/spwn configuration show       # how it runs, and the variable that sets each key
-.artifacts/go/spwn machines show dev --json # a machine and its pages, each an open string
+make build                                             # each program for macOS on arm64
+.artifacts/bun/darwin-arm64/spwn                         # every command, derived from the calls
+.artifacts/bun/darwin-arm64/spwn extensions list          # what this build holds, living and outlined
+.artifacts/bun/darwin-arm64/spwn configuration show       # how it runs, and the variable that sets each key
+.artifacts/bun/darwin-arm64/spwn machines show dev --json # a machine and its pages, each an open string
 ```
 
 | Face       | Status  | Is                                                                           |
@@ -42,7 +42,7 @@ A brick proves itself in its own `specs/`. What is proved here exists only once 
 | `story_test.go`    | one journey through the built binary, from a machine started to the same machine deleted                                                 |
 | `wire_test.go`     | the documents of the core are the same bytes with no extension and with all of them                                                      |
 
-Each is listed, with the test that proves it bites, in [the borders](../__legacy__/go/specs/architecture/skeleton/borders.md).
+Each is listed, with the test that proves it bites, in the borders, `__legacy__/go/specs/architecture/skeleton/borders.md` at the tag `legacy-go`, deleted with the Go oracle.
 
 ## Owns
 

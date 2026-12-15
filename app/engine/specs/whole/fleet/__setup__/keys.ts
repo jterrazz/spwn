@@ -17,7 +17,7 @@ const roots = [
     'specs',
     'store',
 ];
-const skipped = new Set(['node_modules', '__legacy__', '.artifacts', '__fixtures__/v7']);
+const skipped = new Set(['node_modules', '.artifacts', '__fixtures__/v7']);
 
 const escapedBreak = String.raw`\n`;
 

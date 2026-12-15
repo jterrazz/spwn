@@ -5,15 +5,12 @@ import { artefact } from '../tree.ts';
 import type { Tree } from '../tree.ts';
 import { drafts } from './oracle.ts';
 
-// value: the folder of what the port leaves behind, whose files this rule does not read.
-const leaving = '__legacy__';
-
 const why = 'a draft is reading, never a module of the port';
 
 function scripts(tree: Tree): readonly string[] {
     return tree.files
         .list('')
-        .filter((entry) => entry.name !== leaving && entry.name !== drafts && !artefact(entry.name))
+        .filter((entry) => entry.name !== drafts && !artefact(entry.name))
         .flatMap((entry) => {
             if (entry.folder) {
                 return walk(tree, entry.name, isScript);

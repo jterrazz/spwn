@@ -161,7 +161,7 @@ export async function bin(
 ): Promise<Bin> {
     if (options.scripted !== true && !guest(guestMarker)) {
         throw new RefusedError(
-            `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench3 or tmp-desktop1-build, by make oracle-world`,
+            `a bin handed to a built engine runs only in a throwaway guest whose ${guestMarker} says so: run it on tmp-bench4 or tmp-desktop1-build, by make guest-adapters`,
         );
     }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);

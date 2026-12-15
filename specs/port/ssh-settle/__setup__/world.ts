@@ -1,12 +1,3 @@
-// value: the Go end the run has: the oracle's program, its door's port, and the key files both ends use.
-export interface Oracle {
-    readonly door: number;
-    readonly goKey: string;
-    readonly guestKey: string;
-    readonly program: string;
-    readonly tsKey: string;
-}
-
 // value: the real sshd the story is told against, and how to be let in and to know it.
 export interface Sshd {
     readonly host: string;
@@ -17,9 +8,11 @@ export interface Sshd {
     readonly user: string;
 }
 
+// value: the throwaway world of a run: the device key the TypeScript door trusts and the peers dial with, and a real
+// sshd that lets the same key in.
 export interface World {
-    readonly oracle: Oracle;
     readonly sshd: Sshd;
+    readonly tsKey: string;
 }
 
 const record = (value: unknown, what: string): Record<string, unknown> => {
@@ -45,21 +38,13 @@ const number = (from: Record<string, unknown>, name: string): number => {
     return value;
 };
 
-// value: the world `run.sh` hands the run in a file it removes after: throwaway keys, the Go oracle's program and its
-// door, a real sshd; read as what it must be, never trusted.
+// value: the world `run.sh` hands the run in a file it removes after: throwaway keys and a real sshd; read as what it
+// must be, never trusted.
 export const worldOf = (text: string): World => {
     const parsed: unknown = JSON.parse(text);
     const read = record(parsed, 'the world');
-    const oracle = record(read.oracle, 'the oracle');
     const sshd = record(read.sshd, 'the sshd');
     return {
-        oracle: {
-            door: number(oracle, 'door'),
-            goKey: word(oracle, 'goKey'),
-            guestKey: word(oracle, 'guestKey'),
-            program: word(oracle, 'program'),
-            tsKey: word(oracle, 'tsKey'),
-        },
         sshd: {
             host: word(sshd, 'host'),
             hostLine: word(sshd, 'hostLine'),
@@ -68,5 +53,6 @@ export const worldOf = (text: string): World => {
             port: number(sshd, 'port'),
             user: word(sshd, 'user'),
         },
+        tsKey: word(read, 'tsKey'),
     };
 };

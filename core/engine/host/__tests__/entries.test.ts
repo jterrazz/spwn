@@ -1,6 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import type { Kind } from '../../../extension/concepts.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
@@ -8,13 +7,10 @@ import { noFolder } from '../../system/contract/errors.ts';
 import { entries } from '../host.ts';
 import { door } from './__setup__/files.adapter.ts';
 
-const root = resolve(import.meta.dir, '../../../..');
-
-// value: the oracle's module, the Go of the rework under `__legacy__/go`.
-const oracle = join(root, '__legacy__/go');
-
-// value: the test the differential lays over the oracle's host, which reads each entry by `Entries` itself.
-const laid = join(oracle, 'specs/port/entries/testdata/entries_test.go');
+// value: what the Go oracle's host read, frozen when the Go was deleted (tag `legacy-go`, by the test it laid,
+// `__legacy__/go/specs/port/entries/testdata/entries_test.go`): each document it was given, the stores' entries of that
+// day and the proof's own, and its answer for each, line for line.
+const frozen = join(import.meta.dir, '__fixtures__/oracle');
 
 type Case = { readonly bytes: Uint8Array; readonly kind: string; readonly name: string };
 
@@ -145,94 +141,31 @@ const owned = [
     '`name` is no key of an entry: it is named by its file, so remove the line',
 ];
 
-// value: every entry of the repository's stores, under `store/` and each extension's, read as the kind it declares.
-function stores(): readonly Case[] {
-    const found: Case[] = [];
-    const shelves = [
-        join(root, 'store'),
-        ...readdirSync(join(root, 'extensions'), { withFileTypes: true })
-            .filter((one) => one.isDirectory())
-            .map((one) => join(root, 'extensions', one.name, 'store'))
-            .filter((shelf) => existsSync(shelf)),
-    ];
-    for (const shelf of shelves) {
-        const under = readdirSync(shelf, { withFileTypes: true });
-        const files = [
-            ...under,
-            ...under
-                .filter((one) => one.isDirectory() && one.name !== 'node_modules')
-                .flatMap((one) =>
-                    readdirSync(join(shelf, one.name), { recursive: true, withFileTypes: true }),
-                ),
-        ].filter((one) => one.isFile() && one.name.endsWith('.yaml') && one.name !== 'zone.yaml');
-        for (const file of files) {
-            const bytes = readFileSync(join(file.parentPath, file.name));
-            const kind = /^kind: (?<kind>\S+)$/mu.exec(bytes.toString())?.groups?.kind ?? 'none';
-            found.push({ bytes, kind, name: file.name.slice(0, -'.yaml'.length) });
-        }
-    }
-    return found;
+function lines(name: string): readonly unknown[] {
+    return readFileSync(join(frozen, name), 'utf8')
+        .split('\n')
+        .filter((line) => line !== '')
+        .map((line): unknown => JSON.parse(line));
 }
 
-// value: what the oracle answered for each case, by `Entries` laid over its host.
-function oracleOf(cases: readonly Case[]): readonly [readonly Answer[], string] {
-    const folder = mkdtempSync(join(tmpdir(), 'host-entries-'));
-    const given = join(folder, 'given.jsonl');
-    const out = join(folder, 'answered.jsonl');
-    const overlay = join(folder, 'overlay.json');
-    writeFileSync(
-        given,
-        cases
-            .map((one) =>
-                JSON.stringify({
-                    base64: Buffer.from(one.bytes).toString('base64'),
-                    kind: one.kind,
-                    name: one.name,
-                }),
-            )
-            .join('\n'),
-    );
-    writeFileSync(
-        overlay,
-        JSON.stringify({
-            Replace: { [join(oracle, 'core/engine/host/port_entries_test.go')]: laid },
-        }),
-    );
-    const ran = Bun.spawnSync(
-        [
-            'env',
-            'GOWORK=off',
-            'go',
-            'test',
-            '-count=1',
-            '-overlay',
-            overlay,
-            '-run',
-            '^TestPortEntries$',
-            './core/engine/host',
-            '-args',
-            `-port.given=${given}`,
-            `-port.out=${out}`,
-        ],
-        { cwd: oracle },
-    );
-    const answers =
-        ran.exitCode === 0
-            ? readFileSync(out, 'utf8')
-                  .split('\n')
-                  .filter((line) => line !== '')
-                  .map((line): Answer => {
-                      const parsed: unknown = JSON.parse(line);
-                      return typeof parsed === 'object' &&
-                          parsed !== null &&
-                          'written' in parsed &&
-                          'error' in parsed
-                          ? { error: String(parsed.error), written: String(parsed.written) }
-                          : { error: 'no answer', written: '' };
-                  })
-            : [];
-    rmSync(folder, { force: true, recursive: true });
-    return [answers, ran.exitCode === 0 ? '' : ran.stdout.toString() + ran.stderr.toString()];
+function textOf(value: unknown, key: string): string {
+    const found: unknown =
+        typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
+    return typeof found === 'string' ? found : '';
+}
+
+// value: each document the oracle was given, and what it answered for each, by `Entries` laid over its host.
+function oracleOf(): readonly [readonly Case[], readonly Answer[]] {
+    const cases = lines('given.jsonl').map((one): Case => ({
+        bytes: Uint8Array.from(Buffer.from(textOf(one, 'base64'), 'base64')),
+        kind: textOf(one, 'kind'),
+        name: textOf(one, 'name'),
+    }));
+    const answers = lines('answered.jsonl').map((one): Answer => ({
+        error: textOf(one, 'error'),
+        written: textOf(one, 'written'),
+    }));
+    return [cases, answers];
 }
 
 async function portOf(one: Case): Promise<Answer> {
@@ -366,15 +299,21 @@ describe('entries', () => {
     });
 
     test('the port reads every entry of the stores, and each document of the proof, as go-yaml and Go read them', async () => {
-        // Given - the stores' entries and the documents of the proof, each read by the oracle's `Entries`
-        const cases = [...stores(), ...documents];
-        const [answers, broke] = oracleOf(cases);
+        // Given - the stores' entries and the documents of the proof, each as the oracle's `Entries` read it
+        const [cases, answers] = oracleOf();
+        const given = new Set(
+            cases.map((one) => `${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
+        );
 
         // When - the port reads each
         const ported = await Promise.all(cases.map(async (one) => await portOf(one)));
 
-        // Then - each is read alike
-        expect(broke).toBe('');
+        // Then - the oracle read every document of the proof, and each is read alike
+        expect(
+            documents.filter(
+                (one) => !given.has(`${one.name} ${Buffer.from(one.bytes).toString('base64')}`),
+            ),
+        ).toStrictEqual([]);
         expect(answers).toHaveLength(cases.length);
         const none = { error: 'none', written: '' };
         expect(
@@ -382,5 +321,5 @@ describe('entries', () => {
                 .map((one, at) => differs(one, answers[at] ?? none, ported[at] ?? none))
                 .filter((said) => said !== ''),
         ).toStrictEqual([]);
-    }, 300_000);
+    });
 });
