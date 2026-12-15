@@ -5,6 +5,7 @@ import { shown } from './journal.ts';
 import { applied, plan } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
 import { noticed } from './notices.ts';
+import { imported } from './plugins.ts';
 import { isDocument } from './read.ts';
 
 // value: the presenter of each call of the core whose document is no page, by the name of the call. A call of the core
@@ -21,6 +22,7 @@ const presenters: Readonly<Record<string, (document: unknown) => View>> = {
     'machines.restart': machine,
     'machines.start': machine,
     'machines.stop': machine,
+    'plugins.import': imported,
 };
 
 // value: the calls a presenter of this table draws, in no order.

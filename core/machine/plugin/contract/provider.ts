@@ -45,6 +45,20 @@ export type Pinned = {
     readonly file: string;
 };
 
+// value: one package a manager holds that its owner asked it for, as its own list names it, and the version it holds it
+// at when that list says one.
+export type Dumped = {
+    readonly name: string;
+    readonly version?: string | undefined;
+};
+
+// value: how a manager says what a machine holds that its owner asked it for, never what those pulled in, asked as the
+// user for the import (ADR-036): the words it runs, which read and write nothing, and the packages its answer lists.
+export type Dump = {
+    readonly asks: readonly string[];
+    readonly holds: (output: string) => readonly Dumped[];
+};
+
 // value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
 export type Exact = {
     readonly pkg: string;
@@ -60,7 +74,7 @@ export type Exact = {
 // a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
 // system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
 // never brought. Its reads are words
-// a machine runs as the user (`detect`, `exact`); its steps are built pure from what those reads answered, so the
+// a machine runs as the user (`detect`, `exact`, `dump`); its steps are built pure from what those reads answered, so the
 // digest of a plan is stable, and it never runs a write itself.
 export type Provider = {
     readonly key: string;
@@ -77,6 +91,7 @@ export type Provider = {
     readonly detect: readonly string[];
     readonly exact?: Asking | undefined;
     readonly globals?: Globals | undefined;
+    readonly dump?: Dump | undefined;
     readonly install?: ((asked: Exact) => Step) | undefined;
     readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
     readonly update?: ((asked: Exact) => Step) | undefined;

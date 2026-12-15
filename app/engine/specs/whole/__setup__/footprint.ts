@@ -2,8 +2,8 @@ import { guest, guestMarker } from '@spwn/test/bin';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { theirs } from '../../__setup__/homes.ts';
-import { ownPath } from '../../__setup__/kept.ts';
+import { theirs } from './homes.ts';
+import { ownPath } from './kept.ts';
 
 // value: the way a proof of the engine on the real kernel is declared: it runs where the host says it is a marked
 // throwaway guest ("Machines, revised"), and nowhere else.
@@ -105,7 +105,7 @@ export function ofOneFolder(line: string, read: readonly string[]): boolean {
 
 // value: the list that pins the reads of a Mac: one line for each, its words as a recorder writes them, a tab, and
 // why it changes nothing.
-export const readsPinned = join(import.meta.dirname, '..', 'reads-on-a-mac.txt');
+export const readsPinned = join(import.meta.dirname, '..', 'footprint', 'reads-on-a-mac.txt');
 
 // value: the looking calls of the pages a Mac draws of itself, asked of the engine as the window asks them: its
 // Overview, Storage, Sign-ins, Activity, Automations, Awake, Ports and Servers, and the beat of its clock the window

@@ -197,6 +197,7 @@ function spaced(grounds: Grounds): Spaces {
                 confine: confined,
                 declared,
                 escalates,
+                home: { open: grounds.folder, path: grounds.home.path },
                 root: ported,
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,

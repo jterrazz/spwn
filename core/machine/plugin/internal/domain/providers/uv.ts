@@ -1,5 +1,5 @@
 import { writes } from '../../../../../kernel/step/step.ts';
-import type { Provider } from '../../../contract/provider.ts';
+import type { Dumped, Provider } from '../../../contract/provider.ts';
 import { exactly, held, printed, text } from './read.ts';
 
 const written = ['.local/share', '.local/bin'];
@@ -17,11 +17,15 @@ function holds(name: string, output: string): string {
 }
 
 // value: the tools uv holds, as `uv tool list` prints them: a line `name vX.Y.Z` per tool, its commands under it.
-function tools(output: string): readonly string[] {
+function listed(output: string): readonly Dumped[] {
     return output.split('\n').flatMap((line) => {
-        const tool = /^(?<tool>[a-z0-9][a-z0-9._-]*) v\S+$/u.exec(line.trim())?.groups?.tool;
-        return tool === undefined ? [] : [tool];
+        const read = /^(?<tool>[a-z0-9][a-z0-9._-]*) v(?<version>\S+)$/u.exec(line.trim())?.groups;
+        return read?.tool === undefined ? [] : [{ name: read.tool, version: read.version }];
     });
+}
+
+function tools(output: string): readonly string[] {
+    return listed(output).map((one) => one.name);
 }
 
 // value: uv, which installs a tool written in Python into the user's home, each in its own environment, at the very
@@ -30,6 +34,7 @@ function tools(output: string): readonly string[] {
 export const uv: Provider = {
     can: { batch: false, behind: true, root: 'never', versions: 'names' },
     detect: ['uv', '--version'],
+    dump: { asks: ['uv', 'tool', 'list'], holds: listed },
     exact: {
         asks: (name) => ['curl', '-fsSL', '--globoff', `https://pypi.org/pypi/${name}/json`],
         holds,
