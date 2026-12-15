@@ -63,16 +63,18 @@ async function providedOf(
 
 // value: what a plugin's steps give a plan: a line that only says is a notice of the plugin, which no carry runs and
 // no plan counts as a step; every other step is an act, and one that writes again what Spwn placed before is marked
-// with what it writes now, which runs only on the word given to the day's apply (`consented`).
-function acted(plugin: string, steps: readonly Given[]): Gave {
+// with what it writes now, which runs only on the word given to the day's apply (`consented`); one whose last word is
+// the text of a file it places keeps saying so (`data`).
+export function acted(plugin: string, steps: readonly Given[]): Gave {
     return {
         acts: steps
             .filter(({ step }) => !isSaid(step))
-            .map(({ changed, step }) => ({
+            .map(({ changed, data, step }) => ({
                 fetched: false,
                 plugin,
                 step,
                 ...(changed === undefined ? {} : { changed }),
+                ...(data === undefined ? {} : { data }),
             })),
         notices: steps
             .filter(({ step }) => isSaid(step))

@@ -45,7 +45,7 @@ async function taken(
             said.push(
                 `its file ${quoted(file.from)} is read neither from the store nor from the folder beside the plugin's file in its source, so what it puts on a machine cannot be consented to`,
             );
-        } else if (file['merge-into'] === undefined && textOf(bytes) === undefined) {
+        } else if (textOf(bytes) === undefined) {
             said.push(
                 `its file ${quoted(file.from)} is no text of at most 64 KiB, in UTF-8 with no NUL: a file is placed as text`,
             );

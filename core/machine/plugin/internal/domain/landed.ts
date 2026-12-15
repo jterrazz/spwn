@@ -74,10 +74,19 @@ function plainly(from: string): boolean {
     return from.split('/').every((part) => plain.test(part));
 }
 
+// invariant: a path a file lands at holds no part that starts or ends with a space: the mark that says Spwn placed
+// the file is one line of words, read back by a shell, which keeps the spaces inside a path and none at its edges.
+function edged(to: string): boolean {
+    return to
+        .slice(home.length)
+        .split('/')
+        .some((part) => part !== part.trim());
+}
+
 const trustedSaid =
     'a file never lands in `~/.ssh/`, a file a shell reads at its start, its login or its logout, `~/.inputrc`, `~/Library/LaunchAgents/`, `~/Library/LaunchDaemons/` or a folder named `bin`';
 
-// value: what refuses a path a file lands at or is merged into, none when it may: a path from `~/` that climbs
+// value: what refuses a path a file lands at, none when it may: a path from `~/` that climbs
 // nowhere, outside where the machine runs or trusts what it finds and outside the folders Spwn keeps its own files in.
 function landSaid(to: string): readonly string[] {
     if (!landsHome(to)) {
@@ -88,6 +97,11 @@ function landSaid(to: string): readonly string[] {
     if (trusted(to)) {
         return [
             `its file ${quoted(to)} lands where the machine runs or trusts what it finds: ${trustedSaid}`,
+        ];
+    }
+    if (edged(to)) {
+        return [
+            `its file ${quoted(to)} lands at a path one part of which starts or ends with a space: a mark of Spwn's names a path by its words, and such a part is not read back as it was written`,
         ];
     }
     return kept(to)
@@ -112,15 +126,6 @@ function includeSaid(file: File, into: string): readonly string[] {
     return said;
 }
 
-function mergeSaid(into: string): readonly string[] {
-    const said = landSaid(into);
-    return said.length > 0 || into.toLowerCase().endsWith('.json')
-        ? said
-        : [
-              `its file is merged into ${quoted(into)}, which is no JSON file: a file is merged into a path that ends with \`.json\``,
-          ];
-}
-
 function fileSaid(file: File): readonly string[] {
     const said: string[] = [];
     if (file.to !== undefined) {
@@ -130,7 +135,9 @@ function fileSaid(file: File): readonly string[] {
         said.push(...includeSaid(file, file['include-in']));
     }
     if (file['merge-into'] !== undefined) {
-        said.push(...mergeSaid(file['merge-into']));
+        said.push(
+            `its file is merged into ${quoted(file['merge-into'])}, and Spwn merges a file into no file yet: a file lands whole at \`to\` or is loaded by \`include-in\``,
+        );
     }
     if (!insideStore(file.from)) {
         said.push(

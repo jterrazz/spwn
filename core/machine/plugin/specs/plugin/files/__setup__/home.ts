@@ -6,9 +6,12 @@ import { background } from '../../../../../../kernel/confirmation/context.ts';
 import type { Manifest } from '../../../../../../plugin/manifest.ts';
 import { homeOf } from '../../../../internal/application/agentry.ts';
 import { filePaths, fileRemovals, fileSteps } from '../../../../internal/application/filing.ts';
+import { acted } from '../../../../internal/application/giving.ts';
+import { asUser } from '../../../../internal/application/guarding.ts';
 import type { Given } from '../../../../internal/domain/agented.ts';
 import { isSaid } from '../../../../internal/domain/agented.ts';
 import { loadedAt, markersOf, marks } from '../../../../internal/domain/filed.ts';
+import { escalates } from '../../__setup__/guard.ts';
 import { shell } from '../../__setup__/shell.ts';
 
 const path = '/usr/bin:/bin';
@@ -90,3 +93,15 @@ export const zsh = manifestOf(
     [{ from: 'files/zshrc.zsh', 'include-in': '~/.zshrc' }],
     ['export EDITOR=zed\n'],
 );
+
+// value: what the guard of a plan's user steps answers for the steps given, as a carry asks it before anything runs,
+// with the guard of the proofs, which judges as the one of `core/engine/system` only the core is handed: nothing, or
+// the refusal it throws.
+export function guarded(steps: readonly Given[], as = owner): string {
+    try {
+        asUser({ escalates }, acted(as.plugin, steps).acts);
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}

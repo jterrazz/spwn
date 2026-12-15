@@ -2,6 +2,7 @@ import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { markersOf, markLine, opens } from './filed.ts';
 import type { Whole } from './filed.ts';
+import { changeOf } from './lined.ts';
 
 const sh = '/bin/sh';
 
@@ -153,12 +154,15 @@ function lineCount(text: string): number {
     return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 }
 
-// value: the step that places a whole file where nothing is (`was` empty) or over the one Spwn placed, its bytes then
-// (`was`); its words name the path, the lines and the sum of what lands.
+// invariant: the step that places a whole file says, in the words a person approves and the plan's digest reads, the
+// path, the mode, the whole sha256 of the bytes that land, and every line that comes or goes: all of them where
+// nothing is, and against the text Spwn placed before (`before`, whose sha256 the step holds the file to when it runs)
+// where it writes over its own. The lines it draws are the plugin's and Spwn's, never a byte of the owner's. The text
+// rides as the last word of the step, which is data: no guard reads it as words.
 export function placesFile(
     owner: { readonly plugin: string; readonly sum: string },
     file: Whole,
-    was: string,
+    before?: { readonly holds: string; readonly text: string },
 ): Step {
     const line = markLine({
         holds: file.holds,
@@ -167,9 +171,22 @@ export function placesFile(
         rel: file.rel,
         sum: owner.sum,
     });
+    const head = `${owner.plugin}: place ~/${file.rel}, ${String(lineCount(file.text))} lines, mode ${file.mode}, sha256 ${file.holds}${before === undefined ? '' : ', over the one Spwn placed before'}`;
+    const change = changeOf(before?.text ?? '', file.text);
     return writes(
-        `${owner.plugin}: place ~/${file.rel}, ${String(lineCount(file.text))} lines, mode ${file.mode}, sha256 ${file.holds.slice(0, 12)}`,
-        [sh, '-c', placing, 'sh', file.rel, file.mark, was, file.mode, line, file.text],
+        [change.length === 0 ? head : `${head}:`, ...change].join('\n'),
+        [
+            sh,
+            '-c',
+            placing,
+            'sh',
+            file.rel,
+            file.mark,
+            before?.holds ?? '',
+            file.mode,
+            line,
+            file.text,
+        ],
         `~/${file.rel}`,
         `~/${file.mark}`,
     );

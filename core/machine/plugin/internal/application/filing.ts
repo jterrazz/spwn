@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { File, Manifest } from '../../../../plugin/manifest.ts';
+import type { Manifest } from '../../../../plugin/manifest.ts';
 import { plain, replacing, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import {
@@ -43,7 +43,6 @@ type Wanted =
           readonly body: readonly string[];
           readonly mark: string;
       }
-    | { readonly way: 'merge'; readonly file: File; readonly into: string }
     | { readonly way: 'whole'; readonly whole: Whole };
 
 function wholeOf(rel: string, mode: string, text: string): Whole {
@@ -55,9 +54,7 @@ function wantedOf(plugin: string, manifest: Pick<Manifest, 'contents' | 'files'>
     for (const [at, file] of (manifest.files ?? []).entries()) {
         const text = textOf(manifest.contents?.[at] ?? new Uint8Array());
         const into = file['include-in'];
-        if (file['merge-into'] !== undefined) {
-            wanted.push({ file, into: file['merge-into'], way: 'merge' });
-        } else if (text !== undefined && file.to !== undefined) {
+        if (text !== undefined && file.to !== undefined) {
             wanted.push({
                 way: 'whole',
                 whole: wholeOf(file.to.slice(2), file.mode ?? '0644', text),
@@ -86,14 +83,9 @@ export function filePaths(
     }[],
 ): readonly string[] {
     const paths = plugins.flatMap((one) =>
-        wantedOf(one.name, one.manifest).flatMap((wanted) => {
-            if (wanted.way === 'merge') {
-                return [];
-            }
-            return wanted.way === 'whole'
-                ? [wanted.whole.rel]
-                : [wanted.whole.rel, wanted.into.slice(2)];
-        }),
+        wantedOf(one.name, one.manifest).flatMap((wanted) =>
+            wanted.way === 'whole' ? [wanted.whole.rel] : [wanted.whole.rel, wanted.into.slice(2)],
+        ),
     );
     return [...paths, `${marks}/*`];
 }
@@ -132,7 +124,7 @@ function wholeSteps(owner: Owner, whole: Whole, home: Home, found: readonly Mark
     const seen = home.at.get(whole.rel) ?? none;
     const mark = found.find((one) => one.kind === 'file' && one.rel === whole.rel);
     if (seen.kind === 'none') {
-        return [plain(placesFile(owner, whole, ''))];
+        return [{ data: true, step: placesFile(owner, whole) }];
     }
     if (seen.kind === 'dir') {
         return [plain(says(owner.plugin, `~/${whole.rel} is a folder: its file is not placed`))];
@@ -161,7 +153,13 @@ function wholeSteps(owner: Owner, whole: Whole, home: Home, found: readonly Mark
         mark.holds === whole.holds && mark.plugin === owner.plugin && mark.sum === owner.sum;
     return same
         ? []
-        : [{ changed: whole.holds, step: replacing(placesFile(owner, whole, mark.holds)) }];
+        : [
+              {
+                  changed: whole.holds,
+                  data: true,
+                  step: placesFile(owner, whole, { holds: mark.holds, text: seen.text }),
+              },
+          ];
 }
 
 // invariant: a block is written where the owner's file holds none and no mark says Spwn wrote one. A block Spwn wrote
@@ -236,8 +234,7 @@ function takes(plugin: string, gone: readonly Mark[]): readonly Step[] {
 }
 
 // invariant: the files of a plugin go to the home of the machine's user, each the way its line says: whole; or
-// loaded, the file placed in Spwn's own folder first and one block kept in the owner's file after it; a file merged
-// into a JSON file is merged by nothing yet, and the plan says so. What Spwn placed of the plugin that its file no
+// loaded, the file placed in Spwn's own folder first and one block kept in the owner's file after it. What Spwn placed of the plugin that its file no
 // longer gives is taken back. A plugin whose name gives no path Spwn builds places nothing.
 export function fileSteps(
     owner: Owner,
@@ -257,22 +254,11 @@ export function fileSteps(
     const kept = new Set<string>();
     const steps: Given[] = [];
     for (const one of wanted) {
-        if (one.way === 'merge') {
-            steps.push(
-                plain(
-                    says(
-                        plugin,
-                        `its file ${one.file.from} is merged into ${one.into} by nothing yet: the file is left as it is`,
-                    ),
-                ),
-            );
-        } else {
-            kept.add(`file ${one.whole.rel}`);
-            steps.push(...wholeSteps(owner, one.whole, home, found));
-            if (one.way === 'block') {
-                kept.add(`block ${one.into.slice(2)}`);
-                steps.push(...blockSteps(owner, one, home, found));
-            }
+        kept.add(`file ${one.whole.rel}`);
+        steps.push(...wholeSteps(owner, one.whole, home, found));
+        if (one.way === 'block') {
+            kept.add(`block ${one.into.slice(2)}`);
+            steps.push(...blockSteps(owner, one, home, found));
         }
     }
     const gone = mine.filter((one) => !kept.has(`${isBlock(one) ? 'block' : 'file'} ${one.rel}`));

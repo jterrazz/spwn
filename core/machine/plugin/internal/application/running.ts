@@ -21,6 +21,7 @@ import {
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
 import { checked, still } from './exact.ts';
+import { asUser, titleOf } from './guarding.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -48,24 +49,6 @@ export function asked(context: Context, acts: readonly Act[]): void {
         const [why, unknown] = act.step.unknown();
         if (unknown && !isGiven(context)) {
             throw unknownWrites.of(`${act.plugin}: ${act.step.does()}: ${why}`);
-        }
-    }
-}
-
-// value: the names in a shell's words: `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
-function namesIn(word: string): readonly string[] {
-    return word.split(/[^\p{L}\p{Nd}._/+-]+/u).filter((one) => one !== '');
-}
-
-// invariant: a step that is no admin step runs as the user, judged by the guard of `core/engine/system` that judges
-// the engine's own steps. One whose program, or any name in the words it runs, is a program that reaches root by
-// itself refuses the whole plan before anything runs; with no guard handed, every such step does.
-export function asUser(handed: Handed, acts: readonly Act[]): void {
-    for (const act of acts.filter((one) => !one.step.root())) {
-        const guard = handed.escalates;
-        const words = act.fetched ? act.step.run().slice(0, -1) : act.step.run();
-        if (guard === undefined || words.some((word) => namesIn(word).some(guard))) {
-            throw escalates.of(`${act.plugin}: ${act.step.does()}`);
         }
     }
 }
@@ -194,11 +177,11 @@ export async function carry(
         } catch (error) {
             return unsupervised(error)
                 ? answer(rootUnsupervised.because(given.machine.name(), error), true)
-                : answer(stepFailed.because(`${act.plugin}: ${act.step.does()}`, error));
+                : answer(stepFailed.because(`${act.plugin}: ${titleOf(act.step)}`, error));
         }
         if (done.exit !== 0) {
             return answer(
-                stepFailed.of(`${act.plugin}: ${act.step.does()} (exit ${String(done.exit)})`),
+                stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`),
             );
         }
         steps.push(doneOf(act));

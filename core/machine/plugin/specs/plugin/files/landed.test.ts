@@ -1,4 +1,5 @@
 import { settled } from '@spwn/test/double';
+import { createHash } from 'node:crypto';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { bench, installing } from '../__setup__/bench.ts';
@@ -91,19 +92,14 @@ describe('landed', () => {
             `its file "~/.local/bin/run" lands where the machine runs or trusts what it finds: ${trusted}`,
         ],
         [
-            'a file merged into a file a shell reads',
-            '    - from: keys\n      merge-into: ~/.zshrc\n',
-            `its file "~/.zshrc" lands where the machine runs or trusts what it finds: ${trusted}`,
+            'a file merged into a JSON file, which nothing merges yet',
+            '    - from: keys\n      merge-into: ~/.claude/settings.json\n',
+            'its file is merged into "~/.claude/settings.json", and Spwn merges a file into no file yet: a file lands whole at `to` or is loaded by `include-in`',
         ],
         [
-            'a file merged into a file that is no JSON',
-            '    - from: keys\n      merge-into: ~/.config/tool/settings.toml\n',
-            'its file is merged into "~/.config/tool/settings.toml", which is no JSON file: a file is merged into a path that ends with `.json`',
-        ],
-        [
-            'a file merged outside the home',
-            '    - from: keys\n      merge-into: /etc/tool.json\n',
-            'its file "/etc/tool.json" lands outside the home of the machine\'s user: a file lands at a path from `~/` that climbs nowhere',
+            'a whole file one part of whose path ends with a space',
+            '    - from: keys\n      to: "~/.config/tool /x"\n',
+            'its file "~/.config/tool /x" lands at a path one part of which starts or ends with a space: a mark of Spwn\'s names a path by its words, and such a part is not read back as it was written',
         ],
         [
             'two files that land at one place, read as a Mac reads it',
@@ -151,5 +147,31 @@ describe('landed', () => {
             ],
             [],
         ]);
+    });
+
+    // invariant: through the calls themselves, a file whose text names a program that reaches root is planned by its
+    // lines and installed: the guard of a user step reads the step, never the text it places.
+    test('a plugin whose file names sudo in its text is planned by its lines and installed', async () => {
+        // Given - dev, and a plugin of a prompt whose file holds a module named sudo
+        const { dev, root } = bench();
+        const text = '[sudo]\ndisabled = false\n';
+        root.library.set(
+            'prompt',
+            "kind: plugin\nsummary: 'A prompt.'\nfiles:\n    - from: starship.toml\n      to: ~/.config/starship.toml\n",
+        );
+        root.files.set('prompt/starship.toml', text);
+
+        // When - it is planned, then installed
+        const planned = await dev.command('plugins', 'plan', '--on', 'dev', 'prompt');
+        const installed = await dev.command(...installing('prompt'));
+
+        // Then - the plan says the whole sum and the lines, and the install is carried
+        const does = `prompt: place ~/.config/starship.toml, 2 lines, mode 0644, sha256 ${createHash('sha256').update(text).digest('hex')}:\n+[sudo]\n+disabled = false`;
+        expect([
+            planned[0],
+            planned[1].includes(JSON.stringify(does)),
+            installed[0],
+            installed[2],
+        ]).toStrictEqual([0, true, 0, '']);
     });
 });

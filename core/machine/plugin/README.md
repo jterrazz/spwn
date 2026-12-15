@@ -34,8 +34,10 @@ A guest Spwn made is the plugin's own wall (A-022, now `core/agent/agent`, a dra
 - A step whose manager the same plan installs is shown without the version it will run at, which the manager answers only at the carry; one that also needs root (`sudo: true` on a method by Bun) is refused at its carry by the plan's one authorization, which named its words without that version.
 - A name is confirmed against the taps and the registry the machine is set to: a cask token is one of `homebrew/cask` or of a tap the owner added that holds it under no owner's name, a formula one of `homebrew/core` or of such a tap, and a Bun name one of the registry Bun is configured for.
 
-- A file merged into a JSON file of the owner's (`merge-into`) fits and is merged by nothing yet: the plan says so, and his file is left as it is.
-- A plan shows a file by its path, its lines counted, its mode and its sum, never by a diff of its lines: the setting brick's diff holds no call yet.
+- A file merged into a JSON file of the owner's (`merge-into`) is refused as unfit: the key is read, and nothing merges a file yet.
+- A plan shows a file a plugin places by its path, its lines counted, its mode, its whole sha256 and every line that comes or goes (`internal/domain/lined.ts`), in the words of its step, which the digest reads; a line both texts hold is not drawn, and a failure names the step by its first line. A block shows the lines between its markers. A text past four million pairs of changed lines is drawn all gone, then all come.
+- The text of a file rides as the last word of its step and is data: the guard of a user step reads the step's script and every other word, never that text (`data`, as the body of a script fetched).
+- A whole file lands at no path one part of which starts or ends with a space; a space inside a part is read back whole.
 - A file or a block is read as present through a link when the plan is made, and only the step refuses the link, when it runs.
 - A file a plugin dropped is taken back by a plan only while a plugin of that plan still gives a file, or when its plugin is taken back: a plan of plugins with no file does not read the marks.
 - A whole file never lands in a folder named `bin` nor anywhere the machine runs what it finds, whatever its `mode`: a program a plugin's folder holds is placed by no `files:` line yet.
