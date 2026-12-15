@@ -5,6 +5,9 @@ import type { Step } from '@spwn/core/plugin';
 // its `persistent-apps` as macOS exports it, or `none` where it held none.
 const before = '.config/dock-spwn/persistent-apps.plist';
 
+// value: the file the sha256 of the Dock as Spwn last wrote it is kept in, beside the Dock as it was before.
+const written = '.config/dock-spwn/persistent-apps.sum';
+
 // value: the file macOS keeps the Dock's defaults in, from the home.
 const preferences = 'Library/Preferences/com.apple.dock.plist';
 
@@ -64,13 +67,24 @@ function wordOf(item: Item): string {
     return 'app' in item ? `app:${item.app}` : `spacer:${item.spacer}`;
 }
 
+// invariant: the shape of the Dock is each item a line, its kind of tile then the name of the app it opens, read by
+// `plutil` one item at a time from the Dock's defaults as exported, and it is held by its sha256. It keeps the kind
+// and the app's name alone, so the Dock rewriting its items as it starts (an identifier added, a path written as a
+// URL) leaves it the same, and only an item added, taken out or moved changes it.
+const shaping = [
+    `shape() { t=$(mktemp); defaults export com.apple.dock "$t" 2>/dev/null || :; i=0; while k=$(plutil -extract "persistent-apps.$i.tile-type" raw -o - "$t" 2>/dev/null); do u=$(plutil -extract "persistent-apps.$i.tile-data.file-data._CFURLString" raw -o - "$t" 2>/dev/null || :); u=\${u%/}; printf '%s %s\\n' "$k" "\${u##*/}" | sed 's/%20/ /g; s/%28/(/g; s/%29/)/g; s/%2[Bb]/+/g'; i=$((i + 1)); done; rm -f "$t"; }`,
+    `sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }`,
+];
+
 // invariant: the Dock is written whole, in the order given, only once every app is found in a folder of apps; the
-// first write keeps the Dock as it was, so the undo gives it back. A machine with no `defaults` is no Mac, and stops
+// first write keeps the Dock as it was, so the undo gives it back, and every write keeps the sha256 of the Dock's shape
+// as Spwn wrote it, so the undo knows whether he changed it since. A machine with no `defaults` is no Mac, and stops
 // the step with nothing written.
 const writing = [
     'set -eu',
     `command -v defaults >/dev/null 2>&1 || { printf 'the machine has no defaults: it is no Mac\\n' >&2; exit 1; }`,
-    `b=${before}`,
+    ...shaping,
+    `b=${before} w=${written}`,
     'tiles=',
     'for i; do case $i in',
     `  app:*) n=$(printf '%s' "$i" | cut -c5-) p=`,
@@ -93,18 +107,23 @@ const writing = [
     '  spacer:full) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>spacer-tile</string></dict>" ;;',
     '  spacer:small) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>small-spacer-tile</string></dict>" ;;',
     'esac; done',
+    'shape | sum > "$w"',
 ].join('\n');
 
 // invariant: the undo gives the Dock back the apps it held before Spwn first wrote it, every other default of the Dock
-// kept, or takes Spwn's away where it held none; with nothing kept, it leaves the Dock as it is.
+// kept, or takes Spwn's away where it held none, only while the Dock's shape is still the one Spwn wrote: a Dock he
+// changed since is his, and left. Either way what Spwn kept is forgotten; with nothing kept, the Dock is left.
 const undoing = [
     'set -eu',
-    `b=${before}`,
-    '[ -f "$b" ] || exit 0',
+    ...shaping,
+    `b=${before} w=${written}`,
+    '[ -f "$b" ] || { rm -f "$w"; exit 0; }',
     'command -v defaults >/dev/null 2>&1 || exit 0',
-    `if [ "$(cat "$b")" = none ]; then defaults delete com.apple.dock persistent-apps 2>/dev/null || :`,
-    'else t=$(mktemp); defaults export com.apple.dock "$t"; plutil -replace persistent-apps -xml "$(cat "$b")" "$t"; defaults import com.apple.dock "$t"; rm -f "$t"; fi',
-    'rm -f "$b"',
+    'if [ -f "$w" ] && [ "$(shape | sum)" = "$(cat "$w")" ]; then',
+    `  if [ "$(cat "$b")" = none ]; then defaults delete com.apple.dock persistent-apps 2>/dev/null || :`,
+    '  else t=$(mktemp); defaults export com.apple.dock "$t"; plutil -replace persistent-apps -xml "$(cat "$b")" "$t"; defaults import com.apple.dock "$t"; rm -f "$t"; fi',
+    'fi',
+    'rm -f "$b" "$w"',
 ].join('\n');
 
 export function effect(): Effect {
@@ -114,10 +133,11 @@ export function effect(): Effect {
         summary: 'The apps of the Dock of a Mac, left to right, and its gaps.',
         undo: [
             writes(
-                'give the Dock back the apps it held before Spwn wrote it',
+                'give the Dock back the apps it held before Spwn wrote it, while it is as Spwn wrote it',
                 ['/bin/sh', '-c', undoing],
                 preferences,
                 before,
+                written,
             ),
             restarts('Dock'),
         ],
@@ -133,6 +153,7 @@ function dock(value: string): readonly Step[] {
             ['/bin/sh', '-c', writing, 'sh', ...items.map(wordOf)],
             preferences,
             before,
+            written,
         ),
         restarts('Dock'),
     ];
