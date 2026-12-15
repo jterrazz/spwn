@@ -10,7 +10,7 @@ import { usePage } from '../../shell/context.tsx';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { BODIES } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
-import { Unread } from './here.tsx';
+import { Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
 import type { Spot } from './levels.ts';
@@ -200,12 +200,23 @@ function NotSet({
 }
 
 function Bones(): ReactElement {
-    return <div aria-busy="true" className="bones" />;
+    return <div aria-busy="true" aria-label="Reading" className="bones" role="status" />;
+}
+
+// value: what a tab says of an extension the window draws no page for yet: its own summary, and that its page is not
+// value: drawn here.
+function Undrawn({ here }: { readonly here: Here }): ReactElement {
+    return (
+        <Unserved
+            sentence={`${here.extension.summary} Its page for ${here.spot.name} is not drawn in this window yet.`}
+        />
+    );
 }
 
 // invariant: an extension's tab draws bones only while its reads wait, and the engine's sentence when one could not be
 // invariant: read; then what it exposes here, then its Setting; an extension that applies and is not set here says
-// invariant: where it is set and offers to set it; one whose levels are not served draws its Setting as a dash.
+// invariant: where it is set and offers to set it; one whose levels are not served draws its Setting as a dash. An
+// invariant: extension the fleet does not serve, or a place not found, says so in words: a tab is never blank.
 function ExtensionTab({
     id,
     machine,
@@ -218,7 +229,18 @@ function ExtensionTab({
     const editing = useEditing(held);
     const extension = held.extensions?.find((one) => one.id === id);
     const spot = held.devices === undefined ? undefined : spotOf(held.devices, machine);
-    let drawn: ReactNode = held.standing.kind === 'waiting' ? <Bones /> : null;
+    let drawn: ReactNode =
+        held.standing.kind === 'waiting' ? (
+            <Bones />
+        ) : (
+            <Unserved
+                sentence={
+                    extension === undefined
+                        ? `This build serves no extension named ${id}, so there is nothing to show here.`
+                        : `${extension.name} has nothing to show here: this place is not among the devices read.`
+                }
+            />
+        );
     if (held.standing.kind === 'unread') {
         drawn = <Unread said={held.standing.said} />;
     } else if (extension !== undefined && spot !== undefined) {
@@ -234,7 +256,7 @@ function ExtensionTab({
             <NotSet edit={edit} extension={extension} held={held} spot={spot} />
         ) : (
             <>
-                {Body === undefined ? null : <Body here={here} />}
+                {Body === undefined ? <Undrawn here={here} /> : <Body here={here} />}
                 <Setting
                     edit={edit}
                     extension={extension}
@@ -251,6 +273,16 @@ function ExtensionTab({
             {editing.sheet}
         </div>
     );
+}
+
+// value: the tab of an extension the fleet serves with no tab of its own, one per extension, made once so its tab keeps
+// value: its state across draws.
+const GENERIC = new Map<string, TabModule>();
+
+export function genericTab(id: string): TabModule {
+    const made = GENERIC.get(id) ?? extensionTab(id, false);
+    GENERIC.set(id, made);
+    return made;
 }
 
 // value: one extension's tab: it applies to every place, or to devices alone.

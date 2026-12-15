@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { NB } from '../../../../../../application/fleet/said.ts';
 import { differOf } from '../../../tabs/machinefile/picked.ts';
 import { factsOf, failingOf, primaryOf, seatOf, stateOf, tabItemsOf } from '../machine.ts';
@@ -170,6 +171,32 @@ describe('machine', () => {
         expect(tabs('studio-infrastructure').slice(-2)).toStrictEqual(['servers', 'backups-']);
         expect(
             tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
-        ).toStrictEqual(['overview']);
+        ).toStrictEqual([
+            'overview',
+            ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id),
+        ]);
+    });
+
+    test('lists no tab the fleet does not serve, and a tab for each served extension with a page', () => {
+        // Given - the engine's extensions: Activity and Ports under the window's names, Automations with no tab of its
+        // own, and no Backups, Passwords nor Virtual
+        const served = ['accounts', 'usage', 'awake', 'automations', 'network', 'servers', 'storage'];
+        const engine = served.map((id) => ({
+            deviceOnly: UNSERVED,
+            icon: 'cube',
+            id,
+            levels: UNSERVED,
+            name: id === 'usage' ? 'Activity' : id === 'network' ? 'Ports' : id,
+            summary: `What ${id} shows.`,
+            tab: true,
+        }));
+        const tabs = tabItemsOf(STAND_INS, seat('mac-mini'), engine, 0);
+
+        // Then - the served ones alone, Automations included, and never an unserved tab
+        expect(tabs.filter((item) => item.extension).map((item) => item.id).toSorted()).toStrictEqual(
+            served.toSorted(),
+        );
+        expect(tabs.map((item) => item.id)).not.toContain('backups');
+        expect(tabs.find((item) => item.id === 'usage')?.label).toBe('Activity');
     });
 });

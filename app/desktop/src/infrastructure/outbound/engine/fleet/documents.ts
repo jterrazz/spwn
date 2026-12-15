@@ -177,11 +177,18 @@ export function machinefileOf(machine: string, answer: unknown): MachineMachinef
     };
 }
 
-// value: the extensions of this build as extensions.list answers them (`Build`): each by its name, its summary and its
-// value: first page's title and icon; its levels and whether it is of devices alone are no engine call's yet.
+// value: the window's name for an engine extension whose tab the window draws under its own: the engine's activity is
+// value: the Usage tab, read through `usage` (activity.show), and its ports are the Network tab (ports.list).
+const WINDOW_IDS: Readonly<Record<string, string>> = { activity: 'usage', ports: 'network' };
+
+// value: the extensions of this build as extensions.list answers them (`Build`): each by its name, as the window names
+// value: it, its summary and its first page's title and icon; its levels and whether it is of devices alone are no
+// value: engine call's yet.
 export function extensionsOf(answer: unknown): readonly Extension[] | undefined {
     return everyOf(isObject(answer) ? answer.extensions : undefined, (one) => {
-        const [id, summary] = [textOf(one, 'name'), textOf(one, 'summary')];
+        const named = textOf(one, 'name');
+        const id = named === undefined ? undefined : (WINDOW_IDS[named] ?? named);
+        const summary = textOf(one, 'summary');
         const pages = isObject(one) && Array.isArray(one.pages) ? one.pages : undefined;
         if (id === undefined || summary === undefined || pages === undefined) {
             return;

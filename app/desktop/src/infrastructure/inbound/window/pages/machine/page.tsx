@@ -16,6 +16,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
+import { genericTab } from '../../tabs/extensions/extension.tsx';
 import { differOf } from '../../tabs/machinefile/picked.ts';
 import { Picking, usePicks } from '../../tabs/machinefile/picks.tsx';
 import { Overview } from '../../tabs/overview/overview.tsx';
@@ -181,7 +182,9 @@ function Placed({
     const operation = runningOn(operations, machine);
     const state = stateOf(seat, operation);
     const items = tabItemsOf(tabs, seat, extensions, failingOf(health, machine));
-    const drawn = tabs.find((one) => one.id === tab && items.some((item) => item.id === tab));
+    const drawn = items.some((item) => item.id === tab)
+        ? (tabs.find((one) => one.id === tab) ?? genericTab(tab))
+        : undefined;
     return (
         <>
             <div className="headwrap">

@@ -247,8 +247,10 @@ const rankOf = (order: readonly string[], id: string): number => {
     return at === -1 ? order.length : at;
 };
 
-// invariant: the tabs come from the registry alone: Overview, then Spwn's own tabs that apply, then one per extension
-// that applies, those set here first and those unset last, each group in the fleet's order of its extensions.
+// invariant: the tabs come from the registry and the fleet: Overview, then Spwn's own tabs that apply, then one per
+// invariant: extension the fleet serves that applies, those set here first and those unset last, each group in the
+// invariant: fleet's order of its extensions. A tab no served extension backs is never listed, so none is drawn blank;
+// invariant: a served extension with a page and no tab of its own is listed, its tab drawn by the generic one.
 export function tabItemsOf(
     modules: readonly TabModule[],
     seat: Seat,
@@ -269,8 +271,15 @@ export function tabItemsOf(
             return { ...count, extension: false, id: one.id, label, unset: false };
         });
     const order = extensions.map((one) => one.id);
-    const added = applying
-        .filter((one) => one.kind === 'extension')
+    const served = new Set(extensions.map((one) => one.id));
+    const own = new Set(modules.map((one) => one.id));
+    const generic = extensions
+        .filter((one) => one.tab && !own.has(one.id))
+        .map((one) => ({ id: one.id }));
+    const added = [
+        ...applying.filter((one) => one.kind === 'extension' && served.has(one.id)),
+        ...generic,
+    ]
         .map((one): TabItem => {
             const extension = extensions.find((each) => each.id === one.id);
             const icon = iconOf(extension?.icon);
