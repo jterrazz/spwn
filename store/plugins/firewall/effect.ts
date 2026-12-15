@@ -38,16 +38,16 @@ function setting(root: string): string {
     ].join('\n');
 }
 
-// invariant: the undo turns the firewall off only where it was off before Spwn first turned it on and is on still: a
-// firewall that was on before is left on, and one he turned off since is his. Either way what Spwn kept is forgotten;
-// with nothing kept, the firewall is left as it is.
+// invariant: the undo turns the firewall off only where it was off before Spwn first turned it on and still holds
+// Spwn's value, `State = 1`: a firewall that was on before is left on, and one he turned off or set to block all since
+// is his. Either way what Spwn kept is forgotten; with nothing kept, the firewall is left as it is.
 function undoing(root: string): string {
     return [
         opening(root),
         '[ -f "$b" ] || exit 0',
         'if [ "$(/bin/cat "$b")" = off ]; then',
         '  s=$("$f" --getglobalstate)',
-        `  case $s in *'(State = '[1-9]')'*) "$f" --setglobalstate off ;; esac`,
+        `  case $s in *'(State = 1)'*) "$f" --setglobalstate off ;; esac`,
         'fi',
         '/bin/rm -f "$b"',
     ].join('\n');

@@ -124,34 +124,44 @@ describe('given-back', () => {
     });
 
     // invariant: taking the firewall back leaves on a firewall that was on before Spwn, turns off one Spwn turned on,
-    // and leaves off one he turned off since; what Spwn kept is forgotten each time.
+    // and leaves off one he turned off since and blocking all one he set to block all since; what Spwn kept is
+    // forgotten each time.
     test('the firewall taken back is left on where it was on before Spwn, and turned off where Spwn turned it on', () => {
-        // Given - a Mac whose firewall was on, one blocking all, and two whose firewall was off
+        // Given - a Mac whose firewall was on, one blocking all, and three whose firewall was off
         const held = mac({ '.fw': '1' });
         const blocking = mac({ '.fw': '2' });
         const off = mac({ '.fw': '0' });
         const his = mac({ '.fw': '0' });
+        const blockedSince = mac({ '.fw': '0' });
 
-        // When - each is set on twice, then taken back; on the last he turns it off himself before
+        // When - each is set on twice, then taken back; on the last two he turns it off, or to block all, himself before
         const exits = [held, blocking, off].map((at) => setTwiceThenUndo(at, firewall));
         const hisExits = setTwiceThenUndo(his, firewall, () => {
             writeFileSync(join(his, '.fw'), '0\n');
         });
+        const blockedSinceExits = setTwiceThenUndo(blockedSince, firewall, () => {
+            writeFileSync(join(blockedSince, '.fw'), '2\n');
+        });
 
-        // Then - each is as it was before Spwn, and nothing is kept
-        expect([...exits, hisExits]).toStrictEqual([
+        // Then - each is as it was before Spwn or as he set it since, and nothing is kept
+        expect([...exits, hisExits, blockedSinceExits]).toStrictEqual([
+            [0, 0, 0],
             [0, 0, 0],
             [0, 0, 0],
             [0, 0, 0],
             [0, 0, 0],
         ]);
         expect(
-            [held, blocking, off, his].map((at) => [read(at, '.fw'), keeps(at, 'firewall')]),
+            [held, blocking, off, his, blockedSince].map((at) => [
+                read(at, '.fw'),
+                keeps(at, 'firewall'),
+            ]),
         ).toStrictEqual([
             ['1', false],
             ['1', false],
             ['0', false],
             ['0', false],
+            ['2', false],
         ]);
     });
 
