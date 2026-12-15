@@ -83,10 +83,9 @@ export function drafts(home: Home | undefined): Drafts {
             try {
                 const door = await home.open(home.path);
                 for (const name of files.keys()) {
-                    const there = await door.read(context, `${relative}/${name}`, most).then(
-                        () => true,
-                        present,
-                    );
+                    const there = await door
+                        .read(context, `${relative}/${name}`, most)
+                        .then(() => true, present);
                     if (there) {
                         throw draftThere.of(`~/${relative}/${name}`);
                     }
