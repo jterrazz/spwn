@@ -14,4 +14,4 @@ checks:
       values:
           signed-in: 'Logged in to'
           signed-out: 'not logged in'
-      fix: 'Sign in with `gh auth login`, or grant the machine its GitHub account under `accounts:`.'
+      fix: 'Sign in on the machine with `gh auth login`.'
