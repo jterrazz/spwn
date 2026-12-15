@@ -43,8 +43,8 @@ const owed: ReadonlyMap<string, string> = new Map([
 // value: every file of a folder and below it whose name ends in `.yaml`, by its path.
 function yamlsIn(folder: string): readonly string[] {
     return readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.yaml'))
-        .map((entry) => join(entry.parentPath, entry.name));
+        .filter((file) => file.isFile() && file.name.endsWith('.yaml'))
+        .map((file) => join(file.parentPath, file.name));
 }
 
 // value: every name of the store a file of the folder writes, `'@spwn/<name>'`, once each, by its bare name.

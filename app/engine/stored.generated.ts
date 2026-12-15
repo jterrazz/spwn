@@ -113,7 +113,7 @@ export const embedded: Readonly<Record<string, string>> = {
     'plugins/github-mcp.yaml':
         'a2luZDogcGx1Z2luCnN1bW1hcnk6ICJHaXRIdWIncyBvd24gTUNQIHNlcnZlciwgcmVhY2hlZCByZW1vdGVseSBhbmQgc2lnbmVkIGluIGJ5IHRoZSBtYWNoaW5lJ3MgR2l0SHViIGFjY291bnQsIGdpdmVuIHRvIGVhY2ggYWdlbnQgb2YgdGhlIG1hY2hpbmUuIgptY3A6CiAgICBmcm9tOiBtY3AuanNvbgogICAgYWNjb3VudHM6CiAgICAgICAgR0lUSFVCX1BFUlNPTkFMX0FDQ0VTU19UT0tFTjogZ2l0aHViCg==',
     'plugins/google-chrome.yaml':
-        'a2luZDogcGx1Z2luCnN1bW1hcnk6ICJHb29nbGUgQ2hyb21lLCB0aGUgYnJvd3NlcjsgaXQgYnJpbmdzIGl0c2VsZiB1cCB0byBkYXRlLiIKYXBwOgogICAgYnVuZGxlOiBHb29nbGUgQ2hyb21lCiAgICB1cGRhdGVzOiBzZWxmCiAgICBpbnN0YWxsOgogICAgICAgIGNhc2s6IGdvb2dsZS1jaHJvbWUK',
+        'a2luZDogcGx1Z2luCnN1bW1hcnk6ICdHb29nbGUgQ2hyb21lLCB0aGUgYnJvd3NlcjsgaXQgYnJpbmdzIGl0c2VsZiB1cCB0byBkYXRlLicKYXBwOgogICAgYnVuZGxlOiBHb29nbGUgQ2hyb21lCiAgICB1cGRhdGVzOiBzZWxmCiAgICBpbnN0YWxsOgogICAgICAgIGNhc2s6IGdvb2dsZS1jaHJvbWUK',
     'plugins/gotestsum.yaml':
         'a2luZDogcGx1Z2luCnN1bW1hcnk6ICdnb3Rlc3RzdW0sIHdoaWNoIHJ1bnMgR28gdGVzdHMgYW5kIHJlYWRzIHRoZWlyIHJlc3VsdHMgYWxvdWQuJwpwcm92aWRlczoKICAgIC0gZ290ZXN0c3VtCmFwcDoKICAgIGluc3RhbGw6CiAgICAgICAgYnJldzogZ290ZXN0c3VtCiAgICAgICAgYXB0OiBnb3Rlc3RzdW0K',
     'plugins/gpg.yaml':
