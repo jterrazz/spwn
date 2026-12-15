@@ -23,6 +23,10 @@ const library = {
             "kind: plugin\nsummary: 'A studio.'\nrequires:\n    - '@spwn/mas'\napp:\n    install:\n        mas: '634148309'\n",
         ],
         [
+            '@fleet/after',
+            "kind: plugin\nsummary: 'A studio after an editor.'\nrequires:\n    - '@fleet/fcp'\napp:\n    install:\n        mas: '634148309'\n",
+        ],
+        [
             '@fleet/named',
             "kind: plugin\nsummary: 'A name.'\napp:\n    install:\n        mas: 'Final Cut Pro'\n",
         ],
@@ -41,6 +45,14 @@ function world(os: System, holds: readonly string[]): ReturnType<typeof inWorld>
 
 function doesOf(answered: string): readonly string[] {
     return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');
+}
+
+// value: the ids mas was told to install, in order, through the shell that hands its errors to its output.
+function installs(dev: World): readonly string[] {
+    return dev.ran.flatMap((line) => {
+        const read = /^\/bin\/sh -c exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(line)?.groups;
+        return read?.id === undefined ? [] : [read.id];
+    });
 }
 
 function digestOf(answered: string): string {
@@ -87,26 +99,59 @@ describe('mas', () => {
             '',
             ['install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
         ]);
-        expect(dev.ran.filter((line) => line.startsWith('mas install'))).toStrictEqual([
-            'mas install 424389933',
-        ]);
+        expect(installs(dev)).toStrictEqual(['424389933']);
         expect(dev.held.has('mas-app:424389933@11.1')).toBe(true);
     });
 
-    // invariant: mas signs into nothing: an App Store signed out refuses the plan, `plugins.signed-out`, before any
-    // step runs, with the words that sign in by hand.
-    test('on a Mac signed out of the App Store, the plan is refused before anything runs, and says so', async () => {
-        // Given - a Mac of the world that holds mas, signed out
-        const dev = world('macos', ['mas']);
+    // invariant: mas signs into nothing: an App Store whose `mas account` says it is signed out, as macOS 11 and older
+    // answer, refuses the plan, `plugins.signed-out`, before any step runs, with the words that sign in by hand.
+    test('on a Mac whose mas account says it is signed out, the plan is refused before anything runs, and says so', async () => {
+        // Given - a Mac of the world on macOS 11 that holds mas, signed out
+        const dev = world('macos', ['mas', 'mas-macos-11']);
 
-        // When - Final Cut Pro is planned, then installed with no digest
+        // When - Final Cut Pro is planned
         const [exit, , refused] = await planOf(dev, '@fleet/fcp');
 
         // Then - refused: nobody is signed in, and nothing was installed
         expect(exit).toBe(2);
         expect(refused).toContain('plugins.signed-out');
         expect(refused).toContain('no account is signed in to the App Store on dev');
-        expect(dev.ran.filter((line) => line.startsWith('mas install'))).toStrictEqual([]);
+        expect(installs(dev)).toStrictEqual([]);
+    });
+
+    // invariant: from macOS 12 `mas account` cannot answer (mas-cli issue #417): the account is unknown, the plan goes
+    // ahead, and the install mas fails signed out is `plugins.signed-out` with the words that sign in by hand, never a
+    // bare failed step; nothing after it runs.
+    test('on a Mac whose mas account cannot answer, signed out, the install that fails says so, and nothing after it runs', async () => {
+        // Given - a Mac of the world on macOS 12 or later that holds mas, signed out
+        const dev = world('macos', ['mas']);
+
+        // When - Logic Pro, which requires Final Cut Pro here, is planned, then installed
+        const [planExit, plan] = await planOf(dev, '@fleet/after');
+        const [exit, , refused] = await installed(dev, '@fleet/after');
+
+        // Then - planned whole, then refused at Final Cut Pro as signed out, and Logic Pro never asked of mas
+        expect([planExit, doesOf(plan).length]).toStrictEqual([0, 2]);
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('plugins.signed-out');
+        expect(refused).toContain('no account is signed in to the App Store on dev');
+        expect(refused).not.toContain('plugins.step-failed');
+        expect(installs(dev)).toStrictEqual(['424389933']);
+        expect([...dev.held].filter((one) => one.startsWith('mas-app:'))).toStrictEqual([]);
+    });
+
+    // invariant: an install mas fails for another reason than the account stays the step's own failure.
+    test('on a Mac signed in, an install mas fails for another reason is a failed step, not signed out', async () => {
+        // Given - a Mac of the world signed in, whose App Store refuses Final Cut Pro over the network
+        const dev = world('macos', ['mas', 'mas-account', 'mas-offline']);
+
+        // When - Final Cut Pro is planned, then installed
+        const [exit, , refused] = await installed(dev, '@fleet/fcp');
+
+        // Then - the step failed, and it says nothing of an account
+        expect(exit).not.toBe(0);
+        expect(refused).toContain('plugins.step-failed');
+        expect(refused).not.toContain('plugins.signed-out');
     });
 
     // invariant: the App Store is asked for an app by its id alone: a name, which mas would search, is refused.

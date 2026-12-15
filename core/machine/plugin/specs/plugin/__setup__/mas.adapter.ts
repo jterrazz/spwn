@@ -34,14 +34,34 @@ function info(held: ReadonlySet<string>, id: string): Ran {
           };
 }
 
+// value: what `mas account` prints from macOS 12 on, signed in or not (mas 2.2.2, MASError.notSupported, on its
+// errors, exit 1); on an older macOS (`mas-macos-11`) it says who is signed in, or `Not signed in`.
+const unsupported =
+    'Error: This command is not supported on this macOS version due to changes in macOS.\nSee: https://github.com/mas-cli/mas#known-issues\n';
+
+// value: what an install or an upgrade prints on a Mac signed out: mas 2.x wraps the App Store's refusal as
+// `Download request failed: <its words>` (MASError.purchaseFailed); the App Store's own words here are unmeasured,
+// owed to a throwaway macOS guest.
+const refusedSignedOut = 'Error: Download request failed: Sign in to the App Store to download this app.\n';
+
+// value: the words mas is told, bare or through the shell that hands its errors to its output.
+function told(argv: readonly string[]): readonly string[] | undefined {
+    if (argv[0] === 'mas') {
+        return argv.slice(1);
+    }
+    const shell = argv[0] === '/bin/sh' && argv[1] === '-c' && argv[2] === 'exec mas "$@" 2>&1';
+    return shell ? argv.slice(4) : undefined;
+}
+
 // value: what mas answers once on the machine, put there as a program or as Homebrew's formula: its version, whether
 // an account is signed in (`mas-account`), an app's info, what it holds, and an install or an upgrade, which puts the
-// app at the version the App Store holds now; with no mas, the shell finds no program.
+// app at the version the App Store holds now, or fails signed out; with no mas, the shell finds no program.
 export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
-    const [program, verb = '', id = ''] = argv;
-    if (program !== 'mas') {
+    const words = told(argv);
+    if (words === undefined) {
         return undefined;
     }
+    const [verb = '', id = ''] = words;
     if (!held.has('mas') && !held.has('formula:mas')) {
         return { exit: 127, output: 'mas: command not found\n' };
     }
@@ -51,6 +71,9 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
             return { exit: 0, output: '2.2.0\n' };
         }
         case 'account': {
+            if (!held.has('mas-macos-11')) {
+                return { exit: 1, output: unsupported };
+            }
             return held.has('mas-account')
                 ? { exit: 0, output: 'owner@example.com\n' }
                 : { exit: 1, output: 'Error: Not signed in\n' };
@@ -66,6 +89,15 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
         }
         case 'install':
         case 'upgrade': {
+            if (!held.has('mas-account')) {
+                return { exit: 1, output: refusedSignedOut };
+            }
+            if (held.has('mas-offline')) {
+                return {
+                    exit: 1,
+                    output: 'Error: Download request failed: The network connection was lost.\n',
+                };
+            }
             for (const one of held) {
                 if (one.startsWith(`mas-app:${id}@`)) {
                     held.delete(one);

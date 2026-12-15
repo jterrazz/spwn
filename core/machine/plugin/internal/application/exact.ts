@@ -45,8 +45,8 @@ function unclimbed(
 
 // invariant: a manager that installs only what an account owns (`account`), the App Store, is asked as the user
 // whether an account is signed in before any name it confirmed is planned or carried: one that says it is signed out
-// refuses the plan, `plugins.signed-out`, since Spwn signs into nothing; any other answer leaves the step to say what
-// the manager answers. A manager asked for no name is asked nothing.
+// refuses the plan, `plugins.signed-out`, since Spwn signs into nothing; any other answer, or none, leaves the account
+// unknown, and the step that fails for it says so (`signedOutStep`). A manager asked for no name is asked nothing.
 async function signedIn(
     context: Context,
     machine: Machine,
@@ -58,10 +58,32 @@ async function signedIn(
     }
     const ran = await machine.run(context, ...account.asks).catch(() => undefined);
     if (ran !== undefined && account.out(ran.output)) {
-        throw storeSignedOut.of(
-            `${of.plugin}: no account is signed in to ${managerOf(of.way)} on ${machine.name()}, and it installs only an app that account already owns`,
-        );
+        throw signedOutOf(machine, of);
     }
+}
+
+function signedOutOf(
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string },
+): Error {
+    return storeSignedOut.of(
+        `${of.plugin}: no account is signed in to ${managerOf(of.way)} on ${machine.name()}, and it installs only an app that account already owns`,
+    );
+}
+
+// invariant: a step that failed, of a manager that installs only what an account owns, whose answer says no account
+// is signed in (`refused`), is `plugins.signed-out`, the same refusal as a plan's, with its words to sign in: the
+// question a plan asks cannot answer on every system (macOS 12 and later for the App Store). Any other failure, and a
+// step of any other manager, is none.
+export function signedOutStep(
+    machine: Machine,
+    act: { readonly plugin: string; readonly exact?: Exact },
+    output: string,
+): Error | undefined {
+    const way = act.exact?.way ?? '';
+    return providerOf(way)?.account?.refused(output) === true
+        ? signedOutOf(machine, { plugin: act.plugin, way })
+        : undefined;
 }
 
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly

@@ -60,10 +60,12 @@ export type Dump = {
 };
 
 // value: how a manager that installs only what an account owns says that no account is signed in, asked as the user:
-// the words it runs, and whether its answer says it is signed out (`out`). It signs into nothing itself.
+// the words it runs, and whether its answer says it is signed out (`out`); and whether a step of it that failed says
+// so (`refused`), for a manager whose question cannot answer on every system. It signs into nothing itself.
 export type Account = {
     readonly asks: readonly string[];
     readonly out: (output: string) => boolean;
+    readonly refused: (output: string) => boolean;
 };
 
 // value: one package a step asks of a manager: its name, the version the manager answered, and the plugin it is for.
