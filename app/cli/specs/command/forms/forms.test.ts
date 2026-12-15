@@ -47,6 +47,12 @@ const documents: Readonly<Record<string, unknown>> = {
         machine: 'dev',
         steps: [{ does: 'greets', key: 'greeting', run: 'hello' }],
     },
+    'machinefile.update': {
+        digest: '',
+        file: 'Machinefile',
+        machine: 'dev',
+        steps: [{ does: 'greets', key: 'greeting', output: 'hello' }],
+    },
     'machines.create': { name: 'dev', state: 'stopped' },
     'machines.edit': { name: 'dev', state: 'stopped' },
     'machines.list': {

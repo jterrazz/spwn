@@ -119,6 +119,33 @@ describe('said', () => {
         );
     });
 
+    // invariant: E2E-FIX-B #15: an update answers what an apply does, so it says one line per step too, and an update
+    // that moves nothing says no step ran.
+    test('an update says the last line each manager wrote, and one that moves nothing says so', () => {
+        // Given - an update whose step's manager wrote three lines, and one with no step
+        const updated = {
+            ...planned,
+            steps: [
+                {
+                    does: 'update the formula age to 1.5.0',
+                    key: 'plugins',
+                    output: '==> Upgrading 1 outdated package:\nage 1.4.0 -> 1.5.0\n==> Pouring age--1.5.0.bottle\n',
+                },
+            ],
+        };
+        const still = { ...planned, steps: [] };
+
+        // When - each is said to a pipe
+        const told = [said('machinefile.update', updated), said('machinefile.update', still)];
+
+        // Then - the step is one line, never the whole output; the other says no step ran
+        expect(told).toStrictEqual([
+            'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\n' +
+                'plugins\tupdate the formula age to 1.5.0\t==> Pouring age--1.5.0.bottle\n',
+            'machine\tThis Mac\nfile\tproj/Machinefile\nplan\tb33908733b282f04\nnothing to do: no step ran\n',
+        ]);
+    });
+
     // invariant: E2E-FIX-B #23: an empty journal says so, and the memory is the sorted text its call promises.
     test('an empty journal says so, and the memory is printed as text', () => {
         // Given - a journal with no line, and a memory of two documents

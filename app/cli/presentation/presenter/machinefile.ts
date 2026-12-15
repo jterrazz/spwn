@@ -57,8 +57,8 @@ function summed(output: string): string {
     return lines.at(-1) ?? 'done';
 }
 
-// invariant: an apply says one line per step, what it did and the last line its manager wrote; the whole of what each
-// manager wrote is in `--json`. An apply that ran no step says so.
+// invariant: an apply, and an update, which answers what an apply does, says one line per step, what it did and the
+// last line its manager wrote; the whole of what each manager wrote is in `--json`. One that ran no step says so.
 export function applied(document: unknown): View {
     const steps = list(document, 'steps');
     const rows = steps.map((step) => [

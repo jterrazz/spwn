@@ -18,6 +18,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'journal.show': shown,
     'machinefile.apply': applied,
     'machinefile.plan': plan,
+    'machinefile.update': applied,
     'machines.create': machine,
     'machines.edit': machine,
     'machines.list': fleet,
@@ -34,6 +35,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.apply': ['output'],
     'machinefile.plan': ['run'],
+    'machinefile.update': ['output'],
 };
 
 // value: the calls a presenter of this table draws, in no order.
