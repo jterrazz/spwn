@@ -10,7 +10,8 @@ const unread = {
 };
 
 // value: what windows tell that is no state of a permission the window reads, a name in another case or other letters
-// among them, then the window's own words, each with the states the list reads of it.
+// among them, what the window's last ask found of Local Network, then the window's own words, each with the states the
+// list reads of it.
 const unknowns = [
     { told: told(), want: unread },
     { told: told({ 'Open at login': 'granted' }, new Error('closed')), want: unread },
@@ -28,8 +29,9 @@ const unknowns = [
         told: told({ notifications: 'granted', 'OPEN AT LOGIN': 'granted', 'touch id': 'granted' }),
         want: unread,
     },
-    { told: told({ 'Local Network': 'granted' }), want: unread },
-    { told: told({ 'Local Network': 'missing' }), want: unread },
+    { told: told({ 'Local Network': 'granted' }), want: { ...unread, 'Local Network': 'granted' } },
+    { told: told({ 'Local Network': 'missing' }), want: { ...unread, 'Local Network': 'missing' } },
+    { told: told({ 'Local Network': 'allowed' }), want: unread },
     {
         told: told({
             Notifications: 'not-asked',
@@ -126,7 +128,7 @@ describe('list', () => {
         const [, failed] = await run(over(mac(0), closed), 'permissions', 'list');
         const why = rows(failed).find((row) => row.name === 'Open at login')?.unread;
 
-        // Then - each lists, and no path leads to granted but `granted` told of a permission the window reads
+        // Then - each lists; only `granted` told leads to granted, Local Network as its last ask found it
         expect(read).toStrictEqual(
             cases.map((one) => ({ exit: 0, refused: '', states: one.want })),
         );

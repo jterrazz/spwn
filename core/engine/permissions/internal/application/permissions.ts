@@ -44,9 +44,9 @@ export class Permissions {
         this.#told = given.told;
     }
 
-    // invariant: a row is what the window told of a permission it reads, by its name, and nothing else: a permission
-    // no process can read before it asks, a word that is none of the four, a permission it said nothing of and a tell
-    // that failed are each not read, with the reason. Each row says the button that asks for it. Nothing is asked of
+    // invariant: a row is what the window told of a permission, by its name, and nothing else: a permission no process
+    // can read before it asks is what the window's last ask of it found, once it told one; a word that is none of the
+    // four, a permission it said nothing of and a tell that failed are each not read, with the reason. Each row says the button that asks for it. Nothing is asked of
     // macOS to list them.
     async list(context: Context): Promise<Listed> {
         const told = await this.#told.told(context).then(
@@ -55,8 +55,7 @@ export class Permissions {
         );
         return {
             permissions: program.map((permission) => {
-                const read = told !== undefined && permission.reader === readByWindow;
-                const state = read ? said(told.get(permission.name) ?? '') : notRead;
+                const state = told === undefined ? notRead : said(told.get(permission.name) ?? '');
                 if (state !== notRead) {
                     return row(permission, state, '');
                 }
@@ -76,6 +75,7 @@ export class Permissions {
     async tell(context: Context, input: TellInput, hears: Hears): Promise<Listed> {
         const words = new Map(
             [
+                ['Local Network', input['local-network']],
                 ['Open at login', input.login],
                 ['Notifications', input.notifications],
                 ['Touch ID', input['touch-id']],

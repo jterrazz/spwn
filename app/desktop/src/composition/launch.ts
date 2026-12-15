@@ -162,7 +162,7 @@ function permittedBy(
     shell: Shell,
     work: Work,
     waited: Timer['after'],
-    tell: (read: Granted) => void,
+    tell: (read: Permissions) => void,
 ): Permitted | undefined {
     const { network, permissions } = shell;
     if (permissions === undefined || network === undefined) {
@@ -171,7 +171,7 @@ function permittedBy(
     const reading = async (): Promise<Granted | undefined> => {
         const said = await permissions();
         if (said !== undefined) {
-            tell(said);
+            tell({ ...said, 'local-network': network.last() });
         }
         return said;
     };
