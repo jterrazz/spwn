@@ -6,14 +6,6 @@ const lengthOf = (bytes: Uint8Array): Buffer => {
     return head;
 };
 
-// value: the bytes of a stream chunk, which a stream types as any and ssh2's channels and sockets all give as a Buffer.
-export const bufferOf = (chunk: unknown): Buffer => {
-    if (!Buffer.isBuffer(chunk)) {
-        throw new TypeError('a stream gave something that is no bytes');
-    }
-    return chunk;
-};
-
 // value: one ssh `string`: its length on four bytes, then its bytes.
 export const text = (field: string | Uint8Array): Buffer => {
     const bytes = typeof field === 'string' ? Buffer.from(field) : field;
@@ -22,17 +14,6 @@ export const text = (field: string | Uint8Array): Buffer => {
 
 export const marshal = (...fields: (string | Uint8Array)[]): Buffer =>
     Buffer.concat(fields.map(text));
-
-// value: an ssh `mpint` of a positive number held big-endian: no leading zero byte but the one a high bit asks for.
-export const mpint = (magnitude: Uint8Array): Buffer => {
-    let start = 0;
-    while (start < magnitude.length && magnitude[start] === 0) {
-        start += 1;
-    }
-    const trimmed = Buffer.from(magnitude.subarray(start));
-    const high = trimmed.length > 0 && (trimmed[0] ?? 0) >= 0x80;
-    return text(high ? Buffer.concat([Buffer.from([0]), trimmed]) : trimmed);
-};
 
 // value: a reader of the ssh wire, which answers undefined once what it is asked for is not there.
 export class Reader {

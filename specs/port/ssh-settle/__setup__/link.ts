@@ -20,7 +20,6 @@ export const linkAlgorithms = (serverHostKey: readonly string[]): Algorithms =>
 
 export const version = 'spwn';
 export const channelType = 'link@spwn';
-export const unknownChannelType = 3;
 
 export const parsed = (line: string): ParsedKey => {
     const key = utils.parseKey(line);
