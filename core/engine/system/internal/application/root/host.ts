@@ -1,9 +1,10 @@
+import { isWithheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { rootRefused } from '../../../contract/errors.ts';
 import type { Admin, Authorized, Child, RootPort, Start } from '../../../contract/root.ts';
 import type { Held } from './held.ts';
 import { HostRoot } from './hosted.ts';
-import { question, sound, unasked } from './steps.ts';
+import { question, sound, unasked, unwatched } from './steps.ts';
 import { toWire } from './wire.ts';
 
 // value: root on a host, the owner's Mac or one he added: one authorization per plan, asked of the owner through the
@@ -25,9 +26,14 @@ export class Host implements RootPort {
     // invariant: the engine never holds sudo's ticket: without a terminal, sudo keys it to the process that ran it, so
     // it is asked and used by a child started for this plan alone, and it dies with that child. Only one plan holds
     // root at a time; another waits for it to end. The question names every admin step of the plan and its exact
-    // command before any runs; it is asked once, and a refusal gives back whatever was given and runs nothing.
+    // command before any runs; it is asked once, and a refusal gives back whatever was given and runs nothing. A run
+    // nobody watches, as the night's, whose word is withheld, never asks the owner: it is refused before a child
+    // starts, whatever face names a program to ask through (ADR-027 of the product, "by day only").
     async authorize(context: Context, steps: readonly Admin[]): Promise<Authorized> {
         sound(steps);
+        if (isWithheld(context)) {
+            throw rootRefused.of(unwatched(steps));
+        }
         const start = this.#start;
         if (this.#askpass === '' || start === undefined) {
             throw rootRefused.of(unasked(steps));

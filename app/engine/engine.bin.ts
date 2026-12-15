@@ -1,12 +1,13 @@
 import { buildGuestOf, idOf, pinned } from '@spwn/core';
 import { forgetRoot, home } from '@spwn/core/engine/engine';
 import { carry } from '@spwn/core/engine/link';
-import { realKernel, rootPlan } from '@spwn/core/engine/system';
+import { realKernel, rootAsked, rootPlan } from '@spwn/core/engine/system';
 import { socket } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
+import { asking, askpassOf } from './asking.ts';
 import { dialled, trusted } from './dialled.ts';
 import type { Look } from './dialled.ts';
 import { Process } from './engine.ts';
@@ -27,12 +28,32 @@ import type { Shipping } from './shipped.ts';
 // its Secure Enclave, its sheet and its login keychain. Before anything is composed or opened, a home where the old
 // program still stands refuses the start, read with no link followed and failing closed on anything but a path not
 // there. The process it runs gives back, before anything, the rights a killed child of a plan may have left, which it
-// has none of while no plan with an admin step runs on This Mac. A run that ended on a restart is composed and run
+// has none of where no face names the program that asks the owner, so no plan with an admin step runs on This Mac. A run that ended on a restart is composed and run
 // again in this process, held by the same stream, over a system made anew, as the oracle's exec made it: its folder
 // opened again, its keychain and its device key read again, and its time of opening its own. Once the last run has
 // answered, the process is ended through the kernel, so nothing a call left pending holds it open.
 const kernel = realKernel((code) => process.exit(code));
+
+// invariant: started by sudo with the question of the rights of a plan as its one word, this program asks the owner
+// and ends (`asking`, ADR-035): it composes no engine, opens nothing of the home, and keeps nothing.
+const asked = await asking(process.argv.slice(2), {
+    ask: async (question) => await rootAsked(kernel, background(), question),
+    out: (text) => {
+        process.stdout.write(text);
+    },
+});
+if (asked !== undefined) {
+    kernel.self.exit(asked);
+}
+
+// value: the file this process runs, every link followed; none when it cannot be read.
+const resolved = await kernel.boot.realpath(kernel.self.executable);
+const askpass = askpassOf({
+    mac: process.platform === 'darwin',
+    resolved: 'errno' in resolved ? undefined : resolved.value,
+});
 const shipping: Shipping = {
+    askpass,
     cwd: process.cwd(),
     executable: kernel.self.executable,
     home: home() ?? '',
@@ -81,7 +102,7 @@ async function served(): Promise<FailureError | undefined> {
                   beats: core.beats,
                   data: place.data,
                   forget: async () => {
-                      await forgetting(forgetRoot, kernel);
+                      await forgetting(forgetRoot(askpass), kernel);
                   },
                   held,
                   home: shipping.home,

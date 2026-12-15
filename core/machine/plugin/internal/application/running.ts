@@ -215,22 +215,21 @@ async function authorized(
 }
 
 // invariant: a plan with admin steps names them all and asks the port of root of the machine named, once, before its
-// first step: refused, no step runs. Its steps run in order, the first that does not succeed stops the rest, and the
-// rights are given back when it ends, however it ends. On a Mac every script that is no admin step runs confined by
-// the sandbox of macOS, so a program it starts by itself, at any depth, never reaches root nor draws a password
-// dialog; with no confinement handed, a plan with such a step is refused there before anything runs. A step of a
-// manager, brew or apt, runs the program its words name and is not confined: Homebrew starts a sandbox of its own,
-// which macOS refuses inside another. What the plan does before its first change (the re-ask of each version it
-// shows, the records it begins) is `ready`: before root is asked, or, for a plan that refreshes a manager's lists
-// first, once that refresh ran; a refresh that fails, or a `ready` that refuses after it, refuses the call whole,
-// the rights given back, before any record is written or any other step runs.
+// first step: refused, no step runs. Its steps run in order, the first that fails stops the rest, and the rights are
+// given back however it ends. On a Mac a script that is no admin step runs confined by macOS's sandbox, so nothing it
+// starts reaches root or draws a password dialog; with no confinement handed, such a plan is refused. A manager's
+// step, brew's or apt's, is not confined: macOS refuses Homebrew's own sandbox inside another. `ready` asks each
+// manager again before root is asked, or once a refresh of its lists ran; `begun` writes the plan's records only once
+// the rights were given, so a plan refused root leaves none begun; either refusing refuses the call, the rights back.
 export async function run(
     context: Context,
     handed: Handed,
     machine: Machine,
-    plan: { readonly acts: readonly Act[]; readonly ready: () => Promise<void> },
+    plan: Readonly<Record<'begun' | 'ready', () => Promise<void>>> & {
+        readonly acts: readonly Act[];
+    },
 ): Promise<Carried> {
-    const { acts, ready } = plan;
+    const { acts, begun, ready } = plan;
     const [first, rest] = lists(acts);
     if (first.length === 0) {
         await ready();
@@ -254,6 +253,7 @@ export async function run(
         if (first.length > 0) {
             await ready();
         }
+        await begun();
     } catch (error) {
         await rights?.end(context).catch(() => undefined);
         throw error;

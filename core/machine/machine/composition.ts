@@ -112,7 +112,11 @@ export {
 export { isUnmarked } from './internal/application/unmarked.ts';
 
 // value: This Mac beside the machines of a fleet, on a Mac: found always, run through the system's door.
-export { ownersFolders, beside as thisMacBeside } from './internal/infrastructure/here/local.ts';
+export {
+    foldersOf,
+    ownersFolders,
+    beside as thisMacBeside,
+} from './internal/infrastructure/here/local.ts';
 export { inGuest } from './internal/infrastructure/here/local.ts';
 
 // invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
