@@ -1,13 +1,14 @@
 import type { Effect } from '@spwn/core/plugin';
 
 import { effect as authorizedKey } from './plugins/authorized-key/effect.ts';
+import { effect as dock } from './plugins/dock/effect.ts';
 import { effect as gitIdentity } from './plugins/git-identity/effect.ts';
 import { effect as gitSigning } from './plugins/git-signing/effect.ts';
 
 // invariant: this file is the only place that names a plugin of the store in code. A plugin is its manifest; a
 // setting of one that needs more than a manifest has an effect in the folder of the plugin, and its line here. The
 // effect is gone when its folder and its line are, and nothing else of the repository changes.
-export const effects: readonly Effect[] = [authorizedKey(), gitIdentity(), gitSigning()];
+export const effects: readonly Effect[] = [authorizedKey(), dock(), gitIdentity(), gitSigning()];
 
 // value: the folders of a kind the program carries, as the store writes them: nothing else of its folder is carried,
 // neither its zone file, nor its README, nor its specs.

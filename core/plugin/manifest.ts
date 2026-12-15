@@ -19,6 +19,8 @@ import { check } from './check.ts';
 import type { Check } from './check.ts';
 import { files, mcp, service, setting, skill } from './contents.ts';
 import type { File, Mcp, Server, Service, Setting, Skill } from './contents.ts';
+import { defaults } from './defaults.ts';
+import type { Default } from './defaults.ts';
 import { quoted } from './quote.ts';
 import { filled, names, permissions, references } from './words.ts';
 
@@ -35,6 +37,7 @@ export type {
     Skill,
     Source,
 } from './contents.ts';
+export type { Default, Kind, Restart } from './defaults.ts';
 
 function written(fault: Fault, what: string): string {
     return `its ${what} ${quoted(fault.text)} is not named in lowercase letters, digits and dashes`;
@@ -76,6 +79,7 @@ export type Manifest = {
     readonly settings?: readonly Setting[];
     readonly checks?: readonly Check[];
     readonly files?: readonly File[];
+    readonly defaults?: readonly Default[];
     // value: the bytes of each file `files` names, in their order, read by the Library beside the manifest; no
     // document writes it.
     readonly contents?: readonly Uint8Array[];
@@ -140,6 +144,11 @@ const plugin: Type<Manifest> = object(
             "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
             effect,
         ),
+        defaults: optional(
+            defaults,
+            "Defaults of macOS it writes in the user's own domains, each value its own, each taken back to what was there before.",
+            effect,
+        ),
         skills: optional(skills, 'Files read to use what the plugin installs.', effect),
         mcp: optional(
             maybe(mcp),
@@ -154,13 +163,12 @@ const plugin: Type<Manifest> = object(
     },
     rule('holds-something', '', (given) =>
         given.app === undefined &&
-        (given.settings ?? []).length === 0 &&
-        (given.checks ?? []).length === 0 &&
-        (given.files ?? []).length === 0 &&
-        (given.skills ?? []).length === 0 &&
         given.mcp === undefined &&
-        given.service === undefined
-            ? 'it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them'
+        given.service === undefined &&
+        [given.settings, given.checks, given.files, given.defaults, given.skills].every(
+            (listed) => (listed ?? []).length === 0,
+        )
+            ? 'it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them'
             : '',
     ),
     rule('skills-once', 'skills', (given) => {
@@ -169,6 +177,13 @@ const plugin: Type<Manifest> = object(
         return twice === undefined
             ? ''
             : `it names the skill ${twice} twice: a plugin gives a skill once`;
+    }),
+    rule('defaults-once', 'defaults', (given) => {
+        const named = (given.defaults ?? []).map((one) => `${one.domain} ${one.key}`);
+        const twice = named.find((one, at) => named.indexOf(one) !== at);
+        return twice === undefined
+            ? ''
+            : `it writes the default ${twice} twice: a plugin writes a key of a domain once`;
     }),
     rule('checks-once', 'checks', (given) => {
         const named = (given.checks ?? []).map((one) => one.name);

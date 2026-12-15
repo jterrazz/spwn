@@ -46,14 +46,25 @@ function changedSince(at: Install, one: Read, held: Held): Judged {
     return { changed: one.source, plans: true };
 }
 
-// invariant: a step of a plugin planned again since its file changed runs only on the word given to the day's apply
+// invariant: a step that runs by day alone (`daytime`), as the restart of a process, and a step of a plugin planned
+// again since its file changed, run only on the word given to the day's apply
 // of the plan that shows it, by whoever drives that apply, a person or an agent, since nothing tells the two apart;
 // the night withholds the word, so there a changed plugin is `plugins.source-changed` before anything of the plan runs
 // or is recorded (DECISIONS of 2026-12-10, FLEET-CONSENT), and its plan fetched none of its scripts (`fetchable`).
 export function consented(
     context: Context,
-    acts: readonly { readonly plugin: string; readonly changed?: string }[],
+    acts: readonly {
+        readonly plugin: string;
+        readonly changed?: string;
+        readonly daytime?: string;
+    }[],
 ): void {
+    const daytime = acts.find((act) => act.daytime !== undefined);
+    if (daytime !== undefined && !isGiven(context)) {
+        throw sourceChanged.of(
+            `${daytime.plugin}: ${daytime.daytime ?? ''}, a step that runs only on the word given to the day's apply of the plan that shows it, which the night never gives`,
+        );
+    }
     const changed = acts.find((act) => act.changed !== undefined);
     if (changed !== undefined && !isGiven(context)) {
         throw sourceChanged.of(

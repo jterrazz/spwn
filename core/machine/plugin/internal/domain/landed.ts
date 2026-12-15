@@ -66,6 +66,11 @@ export const included: readonly string[] = [
     '~/.ssh/config',
 ];
 
+// invariant: the JSON files of the owner Spwn merges a file of a plugin into are these and no other (the orchestrator's
+// ruling of L4b, 2026-12-15): an agent's own settings, which run nothing beyond that agent. A second is a new record,
+// never an edit here.
+export const merged: readonly string[] = ['~/.claude/settings.json'];
+
 // invariant: a file loaded by a managed block is named, inside the plugin's folder, by parts of letters, digits and
 // `._-` alone, so the one line Spwn generates for it holds no word a shell, git or ssh reads as more than a path.
 const plain = /^[A-Za-z0-9._-]+$/u;
@@ -139,9 +144,10 @@ function fileSaid(file: File): readonly string[] {
     if (file['include-in'] !== undefined) {
         said.push(...includeSaid(file, file['include-in']));
     }
-    if (file['merge-into'] !== undefined) {
+    const into = file['merge-into'];
+    if (into !== undefined && !merged.includes(into)) {
         said.push(
-            `its file is merged into ${quoted(file['merge-into'])}, and Spwn merges a file into no file yet: a file lands whole at \`to\` or is loaded by \`include-in\``,
+            `its file is merged into ${quoted(into)}, which is none of the files Spwn merges into: ${merged.map((one) => `\`${one}\``).join(', ')}, written exactly so, and no other`,
         );
     }
     if (!insideStore(file.from)) {
