@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
-import { plain, replacing, says } from '../domain/agented.ts';
+import { isSaid, plain, replacing, says } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import {
     blockable,
@@ -234,8 +234,11 @@ function takes(plugin: string, gone: readonly Mark[]): readonly Step[] {
 }
 
 // invariant: the files of a plugin go to the home of the machine's user, each the way its line says: whole; or
-// loaded, the file placed in Spwn's own folder first and one block kept in the owner's file after it. What Spwn placed of the plugin that its file no
-// longer gives is taken back. A plugin whose name gives no path Spwn builds places nothing.
+// loaded, the file placed in Spwn's own folder first and one block kept in the owner's file after it. What Spwn placed
+// of the plugin that its file no longer gives is taken back. A plugin whose name gives no path Spwn builds places
+// nothing. A plugin of files alone keeps no record but its marks: where one of them says another sum than its file
+// has now, its file changed since Spwn placed it, and every step of its plan is a change, a file or a block it adds
+// as much as one it writes again, which runs only on the word given to the day's apply (`consented`).
 export function fileSteps(
     owner: Owner,
     manifest: Pick<Manifest, 'contents' | 'files'>,
@@ -263,7 +266,12 @@ export function fileSteps(
     }
     const gone = mine.filter((one) => !kept.has(`${isBlock(one) ? 'block' : 'file'} ${one.rel}`));
     steps.push(...takes(plugin, gone).map((step): Given => ({ changed: owner.sum, step })));
-    return steps;
+    const moved = mine.some((one) => one.sum !== owner.sum);
+    return moved
+        ? steps.map((one) =>
+              one.changed === undefined && !isSaid(one.step) ? { ...one, changed: owner.sum } : one,
+          )
+        : steps;
 }
 
 // invariant: a plugin taken back takes back the files and the blocks its marks on the machine say Spwn placed of it,
