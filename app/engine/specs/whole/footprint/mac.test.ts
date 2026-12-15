@@ -10,18 +10,6 @@ import { join } from 'node:path';
 import { asked } from '../../../__tests__/__setup__/ground.ts';
 import { anew, composing } from '../../../shipped.ts';
 import {
-    answers,
-    endedWithin,
-    homed,
-    opened,
-    pidOf,
-    placed,
-    soon,
-    told,
-    unmade,
-} from '../__setup__/homes.ts';
-import { inventory, listening, moved } from '../__setup__/kept.ts';
-import {
     looking,
     lookingAtAMac,
     ofOneFolder,
@@ -34,7 +22,19 @@ import {
     readsPinned,
     recorded,
     seeded,
-} from './__setup__/footprint.ts';
+} from '../__setup__/footprint.ts';
+import {
+    answers,
+    endedWithin,
+    homed,
+    opened,
+    pidOf,
+    placed,
+    soon,
+    told,
+    unmade,
+} from '../__setup__/homes.ts';
+import { inventory, listening, moved } from '../__setup__/kept.ts';
 
 afterEach(settled);
 
