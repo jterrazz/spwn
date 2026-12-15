@@ -78,7 +78,10 @@ function securityOf(configuration: unknown): Security {
     return security;
 }
 
-const CONFIGURED = readFileSync(new URL('../../../native/tauri.conf.json', import.meta.url), 'utf8');
+const CONFIGURED = readFileSync(
+    new URL('../../../native/tauri.conf.json', import.meta.url),
+    'utf8',
+);
 const SECURITY = securityOf(JSON.parse(CONFIGURED));
 
 const STATE = STATES.find((state) => state.lot === 'shell' && state.id === 'overview');
