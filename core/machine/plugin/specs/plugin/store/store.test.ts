@@ -7,8 +7,28 @@ import { inWorld, planOf, readers, stored } from '../__setup__/store.ts';
 // value: the plugins of the store with no method for a system, each refused there as having none; every other plugin
 // of the store plans there. A plugin added to the store plans on both systems, or is named here.
 const methodless: ReadonlyMap<'linux' | 'macos', readonly string[]> = new Map([
-    ['linux', ['@spwn/homebrew', '@spwn/rtk', '@spwn/zed']],
-    ['macos', ['@spwn/build-essential', '@spwn/docker']],
+    [
+        'linux',
+        [
+            '@spwn/agent-desktop',
+            '@spwn/bitwarden',
+            '@spwn/claude-desktop',
+            '@spwn/cocoapods',
+            '@spwn/dia',
+            '@spwn/discord',
+            '@spwn/ghostty',
+            '@spwn/google-chrome',
+            '@spwn/herdr-app',
+            '@spwn/homebrew',
+            '@spwn/jump-desktop',
+            '@spwn/jump-desktop-connect',
+            '@spwn/notion',
+            '@spwn/passepartout',
+            '@spwn/xcodegen',
+            '@spwn/zed',
+        ],
+    ],
+    ['macos', ['@spwn/build-essential', '@spwn/docker', '@spwn/postgresql-client']],
 ]);
 
 // value: the code a plan's refusal opens with, or none for a plan that answered.

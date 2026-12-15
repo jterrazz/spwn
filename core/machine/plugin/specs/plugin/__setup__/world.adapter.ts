@@ -30,7 +30,8 @@ const managed: readonly (readonly [RegExp, (name: string) => string])[] = [
     ],
 ];
 
-// value: what the machine answers, by its system, of every other command a plan asks as the user.
+// value: what the machine answers, by its system, of every other command a plan asks as the user: a Mac holds the zsh
+// and the fonts macOS ships.
 const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
     [
         'linux',
@@ -51,6 +52,8 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
             ['brew list --formula', { exit: 0, output: '' }],
             ['test -x /opt/homebrew/bin/brew', { exit: 0, output: '' }],
             ['test -e /opt/homebrew/bin/brew', { exit: 0, output: '' }],
+            ['test -e /bin/zsh', { exit: 0, output: '' }],
+            ['test -e /System/Library/Fonts', { exit: 0, output: '' }],
         ]),
     ],
     [
