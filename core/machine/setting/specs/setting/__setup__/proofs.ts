@@ -53,7 +53,7 @@ export const wallpaper = new Effect({
     undo: [writes('strip the wall', ['strip'], '.wall')],
 });
 
-// value: an admin setting of the proofs, as the store's never-sleeps is: its one step and its undo admin steps, on
+// value: an admin setting of the proofs, shaped as the store's never-sleeps: its one step and its undo admin steps, on
 // This Mac as on any Mac.
 export const awake = new Effect({
     admin: true,

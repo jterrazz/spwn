@@ -12,7 +12,7 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 
 Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn settings unset <setting>... [--yes]`); a paired Mac, which can give no word, cannot take one back.
 
-An admin setting, the firewall, a Mac that never sleeps, a restart after a power cut, is set and taken back only by a Machinefile's plan: its effect's steps are admin steps, shown beside its line with their exact command, run through the one authorization the owner gives the plan by day (ADR-038).
+An admin setting, the firewall, a Mac that never sleeps, a restart after a power cut, is set and taken back only by a Machinefile's plan: its effect's steps are admin steps, shown beside its line with their exact command, run through the one authorization the owner gives the plan by day (ADR-038). Its undo gives back what the Mac held before Spwn first set it, kept by root in `/var/db/spwn/settings/`, and only while the Mac holds Spwn's value still: a state the owner held before, or set since, stays his.
 
 ## Read it in five minutes
 
@@ -59,7 +59,6 @@ Adding either leaves this brick untouched.
 - No door reaches the home of a machine of the fleet yet, so a setting that keeps blocks, as `authorized-key`, is refused everywhere outside its proofs (`settings.no-home`). A guest's home opens with its own program (S4-04); this Mac's with the swap.
 - The merge and the diff of `internal/domain` hold no call yet: a plugin's JSON file is merged by the plugin brick (ADR-037), and `settings.diff` is owed.
 - The key `settings` takes a list or a map for a setting given by code alone (the Dock's `apps:` and `autohide:`), handed to it as its JSON with keys sorted; a restart or an admin step among a value's steps is shown beside its setting and refused at night (`settings.not-applied`).
-- An admin setting's undo gives macOS's own value back, not the one the machine held before Spwn set it: no mark keeps it.
 - A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since plans nothing while the value stays, and a new value over it is planned as a step and refused only when the apply runs it.
 - A key held for another user of the machine, and which users may sign in, wait for `Users` in the state of a machine (S4-09's G3).
 - A block taken back leaves its file, empty or not, and the folder it made: no record says Spwn made them.
