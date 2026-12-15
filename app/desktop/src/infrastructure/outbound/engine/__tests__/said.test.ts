@@ -59,18 +59,16 @@ describe('said', () => {
     });
 
     test('a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)', () => {
-        // Given - the setup of this Mac and a call of an extension, each made on nothing named with a yes
+        // Given - a call of an extension, made on nothing named with a yes
 
-        // When - each is said done, and each said not answered
+        // When - it is said done, and said not answered
         const said = [
-            done(yes('setup.own'), 'Spwn'),
             done(yes('ports.share'), 'Spwn'),
             unmade(yes('ports.share'), 'no such file'),
         ];
 
         // Then - in the window's words, with no "This Mac" spelled as a name
         expect(said).toStrictEqual([
-            'Set up: Spwn runs machines of its own in this account.',
             'Done.',
             'Nothing was done: the engine did not answer (no such file).',
         ]);
@@ -86,10 +84,10 @@ describe('said', () => {
         expect(said).toBe('Nothing was done on lab: the engine did not answer (no such file).');
     });
 
-    // invariant: what the window says of a call it did names the app the window is drawn in: the release's Spwn says
+    // invariant: what the window says of a name it saved names the app the window is drawn in: the release's Spwn says
     // invariant: each sentence as written, next's Spwn Next names itself (plan amendment 191).
     test.each(['Spwn', 'Spwn Next'])(
-        '%s: the setup of this Mac and the name saved are said in the name of the app the window is drawn in',
+        '%s: the name saved is said in the name of the app the window is drawn in',
         async (app) => {
             // Given - the engine of the channel's app, the name of this Mac saved and answered kept
             const on = holding();
@@ -100,15 +98,14 @@ describe('said', () => {
                 confirmed: { kind: 'none' },
             });
 
-            // When - the engine answers the name, and the setup of this Mac is said done
+            // When - the engine answers the name
             on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
-            const own = done(yes('setup.own'), app);
 
-            // Then - both name the app
-            expect([own, await saved]).toStrictEqual([
-                `Set up: ${app} runs machines of its own in this account.`,
-                { says: `This Mac is named qaf-mini in ${app}.`, state: 'done' },
-            ]);
+            // Then - it names the app
+            expect(await saved).toStrictEqual({
+                says: `This Mac is named qaf-mini in ${app}.`,
+                state: 'done',
+            });
         },
     );
 

@@ -106,7 +106,7 @@ describe('names', () => {
         expect(plain.meta().names).toBe('');
     });
 
-    test('a name typed again for a call on This Mac is the one This Mac was given, or This Mac when it was given none', async () => {
+    test('a name typed again for a call on This Mac is the one This Mac was given, or This Mac, and a wrong one names the word it waited for (E2E-FIX-A #12)', async () => {
         // Given - a shelf asked on This Mac, whose first run gave it a name, and one whose run gave none
         const opened: string[] = [];
         const e = shelf(true);
@@ -115,16 +115,21 @@ describe('names', () => {
 
         // When - each is asked with a name typed, right and wrong
         const right = await said(first.invoke(confirmed('studio'), '{}'));
-        const wrong = await said(first.invoke(confirmed(thisMac), '{}'));
+        const words = await said(first.invoke(confirmed(thisMac), '{}'));
+        const wrong = await said(first.invoke(confirmed('lab'), '{}'));
         const unnamed = await said(second.invoke(confirmed(thisMac), '{}'));
         const other = await said(second.invoke(confirmed('studio'), '{}'));
 
-        // Then - only the name it has answers, the machine opened is This Mac, and a wrong name is a mismatch
-        expect(right).toBe('answered');
-        expect(wrong).toBe(`${mismatch.code}: This Mac`);
-        expect(unnamed).toBe('answered');
-        expect(other).toBe(`${mismatch.code}: studio`);
-        expect(opened).toStrictEqual([thisMac, thisMac]);
+        // Then - its name and This Mac answer, the machine opened is This Mac, and a wrong name is a mismatch that
+        // names the word it waited for
+        expect([right, words, wrong, unnamed, other]).toStrictEqual([
+            'answered',
+            'answered',
+            `${mismatch.code}: lab, where the command acts on studio`,
+            'answered',
+            `${mismatch.code}: studio, where the command acts on ${thisMac}`,
+        ]);
+        expect(opened).toStrictEqual([thisMac, thisMac, thisMac]);
     });
 
     test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name (LA-L8 F7)', async () => {

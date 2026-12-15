@@ -237,6 +237,14 @@ export async function planned(
 ): Promise<readonly Keyed[]> {
     const { declared, owners, part, recorded } = given;
     const names = namesOf(declared, owners, recorded !== undefined);
+    // invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
+    // document is refused before any key is planned, whatever phase is planned (E2E-FIX-A #10: `update-at: 25:99`).
+    for (const [name, wanted] of declared) {
+        const said = owners.owner(name)?.accepts?.(wanted);
+        if (said !== undefined) {
+            throw keyRefused.because(name, said);
+        }
+    }
     const keeping = names.some((name) => {
         const owner = owners.owner(name);
         return owner !== undefined && inPhase(owner.phase, part) && keptOf(owner) !== undefined;

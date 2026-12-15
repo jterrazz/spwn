@@ -24,7 +24,7 @@ import type {
     UpdateInput,
     ValidateInput,
 } from '../../contract/inputs.ts';
-import { badFile, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
+import { badFile, invalid, keyRefused, noKey, unknownKey } from '../../contract/modes.ts';
 import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { carry } from './carry.ts';
@@ -168,10 +168,13 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read where its word
-    // says, the project or the Library, and every key nothing owns, and every document its owner does not read, is
-    // said with what to write instead. A file that cannot be read is one refusal, of the whole file.
-    async validate(context: Context, _machine: Machine, input: ValidateInput): Promise<Validation> {
+    // invariant: a validation runs nothing on any machine: each file is read where its word says, the project or the
+    // Library, and every key nothing owns, and every document its owner does not read, is said with what to write
+    // instead. A file that cannot be read is one refusal, of the whole file. A file every owner reads is then planned
+    // on the machine asked, as a plan reads it, and a key its owner refuses there is said too, so a file a validation
+    // passes is one a plan passes (E2E-FIX-A #10); a plan refused for another reason than a key is no word on the file.
+    // A validation that refuses any file is refused, `machinefile.invalid`, its refusals said in its subject.
+    async validate(context: Context, machine: Machine, input: ValidateInput): Promise<Validation> {
         const files = [];
         for (const file of input.machinefile.split(/\s+/u).filter((one) => one !== '')) {
             const refused: Refusal[] = [];
@@ -192,17 +195,51 @@ export class Machinefiles {
                     refused.push({ place: key, says: said.message, write: keyRefused.repair });
                 }
             }
+            if (refused.length === 0 && declared.size > 0) {
+                refused.push(...(await this.#planRefused(context, machine, file)));
+            }
             files.push({ file, refused });
         }
-        return { valid: files.every((one) => one.refused.length === 0), files };
+        const said = files.flatMap((one) =>
+            one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),
+        );
+        if (said.length > 0) {
+            throw invalid.of(said.join('; '));
+        }
+        return { valid: true, files };
+    }
+
+    // value: the refusal of the key whose owner refuses a plan of the file on the machine; none when it plans, or when
+    // the plan is refused for something else than a key.
+    async #planRefused(context: Context, machine: Machine, file: string): Promise<readonly Refusal[]> {
+        try {
+            await this.#plan(context, machine, file, { phase: '', remove: false });
+            return [];
+        } catch (error) {
+            const failure = held(error);
+            if (failure?.mode.code !== keyRefused.code) {
+                return [];
+            }
+            const cause = failure.message.slice(failure.message.indexOf(failure.subject) + failure.subject.length);
+            return [{ place: failure.subject, says: cause.replace(/^:\s*/u, ''), write: keyRefused.repair }];
+        }
     }
 
     // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
     // say whether the machine matches it, and what its last night left; a plan refused is said, never a refusal.
     async list(context: Context, machine: Machine): Promise<Listing> {
+        const [listing] = await this.listed(context, machine);
+        return listing;
+    }
+
+    // value: the listing, with the keys of the file whose plan would change the machine, each once in the plan's order.
+    async listed(
+        context: Context,
+        machine: Machine,
+    ): Promise<readonly [listing: Listing, changing: readonly string[]]> {
         const last = await lastFollowed(context, machine);
         if (last.file === '') {
-            return { machine: machine.name(), files: [] };
+            return [{ machine: machine.name(), files: [] }, []];
         }
         const nightly = await hourRead(
             async () => await this.#read(context, last.file),
@@ -215,11 +252,12 @@ export class Machinefiles {
                 phase: '',
                 remove: false,
             });
-            const matches = flat(keys).length === 0;
-            return { machine: machine.name(), files: [{ ...head, matches }] };
+            const changing = [...new Set(flat(keys).map((one) => one.key))];
+            const matches = changing.length === 0;
+            return [{ machine: machine.name(), files: [{ ...head, matches }] }, changing];
         } catch (error) {
             const refused = errorOf(error).message;
-            return { machine: machine.name(), files: [{ ...head, matches: false, refused }] };
+            return [{ machine: machine.name(), files: [{ ...head, matches: false, refused }] }, []];
         }
     }
 

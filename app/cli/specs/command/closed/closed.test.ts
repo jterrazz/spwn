@@ -203,6 +203,52 @@ describe('closed', () => {
         ]);
     });
 
+    // invariant: a command that reaches the call of a command declared `closed` by another of its names is answered
+    // with Spwn closed too: `engine doctor` is `doctor`'s call, and `engine logs` is `logs`' (E2E-FIX-A #6).
+    test('a closed command typed by the full name of its call is answered with Spwn closed', async () => {
+        // Given - an engine that is closed, what answers alone, and the names of the doctor's and the log's calls
+        const [, shut] = declared();
+        const said = sayings();
+        const calls: Readonly<Record<string, string>> = {
+            doctor: 'engine.doctor',
+            'engine doctor': 'engine.doctor',
+            'engine logs': 'engine.logs',
+            logs: 'engine.logs',
+            'machines list': 'machines.list',
+        };
+        const ended: (readonly [number, boolean])[] = [];
+        for (const args of [['engine', 'doctor'], ['engine', 'logs'], ['machines', 'list']]) {
+            const { data, drawn: out } = drawn(said, pipe);
+            let answered = false;
+            const run = new Run({
+                alone: {
+                    ask: async (_context, _words, each: (answer: Answer) => void) => {
+                        answered = true;
+                        each({ call: 'engine.doctor', document: { findings: [] }, words: '' });
+                        await Promise.resolve();
+                    },
+                },
+                closed: shut,
+                data,
+                drawn: out,
+                engine: refusing(closed),
+                named: (words) => {
+                    const call = calls[words.join(' ')];
+                    return call === undefined ? ['', false] : [call, true];
+                },
+                notOpen: said['not-open'],
+            });
+            ended.push([await run.do(background(), args), answered]);
+        }
+
+        // Then - the doctor and the log are answered alone, and the machines say Spwn is not open
+        expect(ended).toStrictEqual([
+            [0, true],
+            [0, true],
+            [3, false],
+        ]);
+    });
+
     // invariant: a destructive command asks for its typed word: the command line hands `--yes` and `--confirm` to the
     // program unchanged, and a `--yes` given to a call that names its word is refused, its words said back.
     test('a yes is handed to the program unchanged, which refuses it for its typed word', async () => {

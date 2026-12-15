@@ -39,6 +39,7 @@ import {
     followed,
     forFleet,
     composed as machinefile,
+    placed,
     resolved,
 } from './machine/machinefile/composition.ts';
 import { judging, compose as overview } from './machine/overview/composition.ts';
@@ -53,6 +54,7 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 // and the images fetched alone, which no clash of a make's id may name.
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
+export { libraryName } from './machine/machinefile/contract/machinefile.ts';
 
 // value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
 // journal; the readers of the plugins, the packs, the store's files, the Library's files and its images' names (amendment 112).
@@ -163,7 +165,7 @@ function spaced(grounds: Grounds): Spaces {
     const root = createRoot(grounds.kernel);
     const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
-    const project = grounds.project.files;
+    const project = placed(grounds.project.files, grounds.folder);
     const builds: Builds = {};
     return {
         calls: (given) => [

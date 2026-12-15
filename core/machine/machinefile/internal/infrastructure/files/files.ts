@@ -1,3 +1,5 @@
+import { basename, dirname, isAbsolute } from 'node:path';
+
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
 import { marshalPlain } from '../../../../../kernel/call/plain.ts';
@@ -31,6 +33,26 @@ function keyed(read: Uint8Array): ReadonlyMap<string, string> {
         );
     }
     return new Map([...document].map(([key, value]) => [key, marshalPlain(value)]));
+}
+
+// invariant: a Machinefile named by an absolute path, the one the command line makes of a path typed in the owner's
+// folder (E2E-FIX-A #1), is read through the door of the folder that holds it, opened as every folder is, and by its
+// own name alone; any other name is read below the project's folder, as before. Every other act of the door is the
+// project's.
+export function placed(door: Door, open: (root: string) => Promise<Door>): Door {
+    const read: Door['read'] = async (context, name, most) =>
+        isAbsolute(name)
+            ? await (await open(dirname(name))).read(context, basename(name), most)
+            : await door.read(context, name, most);
+    return new Proxy(door, {
+        get: (target, key) => {
+            if (key === 'read') {
+                return read;
+            }
+            const value: unknown = Reflect.get(target, key);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
 }
 
 // value: the Machinefiles of a project, written as YAML, read through the door below the project's folder alone.

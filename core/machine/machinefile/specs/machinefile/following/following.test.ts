@@ -95,16 +95,15 @@ function following(): readonly Outcome[] {
 
 function validations(): readonly Outcome[] {
     return [
-        done(
-            'done',
+        no(
+            'machinefile.invalid',
             'validate --on fen Machinefile stranger.yaml wrong.yaml absent.yaml',
-            '{"valid":false,"files":[{"file":"Machinefile","refused":[]},' +
-                '{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner"}]},' +
-                '{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: the document holds a list, not a text","write":"write under the key the document its owner reads"}]},' +
-                '{"file":"absent.yaml","refused":[{"place":"","says":"machinefile.no-file: absent.yaml","write":"write the file, or name another"}]}]}',
+            'machinefile.invalid: stranger.yaml: moat: nothing in this build owns that key, so the whole file is refused and nothing was planned; ' +
+                'wrong.yaml: greeting: json: the document holds a list, not a text; ' +
+                'absent.yaml: machinefile.no-file: absent.yaml',
         ),
         done(
-            'done, every file valid',
+            'done',
             'validate --on fen Machinefile admin.yaml',
             '{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}',
         ),

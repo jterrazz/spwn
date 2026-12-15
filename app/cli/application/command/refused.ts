@@ -38,7 +38,7 @@ export function say(out: Output, message: Message | undefined, type = '', cause 
         cause: kept(cause),
         code: said.id,
         exit: said.exit,
-        repair: '',
+        repair: said.repair ?? '',
         subject: '',
         type: type === '' ? said.id : type,
         when: said.says,

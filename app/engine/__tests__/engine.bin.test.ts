@@ -153,12 +153,12 @@ describe('engine.bin', () => {
 
     test('a call asked with Spwn closed says it is not open, and exits 3', () => {
         // Given - a home where no engine answers
-        const said = told(homed(), ['status']);
+        const said = told(homed(), ['machines', 'list']);
 
-        // Then - the Go's sentence, and its exit
+        // Then - the sentence and its repair, and its exit (E2E-FIX-A #26)
         expect(said).toStrictEqual({
             exit: 3,
-            stderr: 'Spwn Next is not open. Open it: spwn-next open\n',
+            stderr: 'Spwn Next is not open\n  repair: open it: spwn-next open\n',
             stdout: '',
         });
     });

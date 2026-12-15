@@ -32,6 +32,42 @@ const failing: Judges = async () => await Promise.reject(new Error('the machine 
 describe('rowed', () => {
     afterEach(settled);
 
+    // invariant: a file the machine does not match is never said in order (E2E-FIX-A #14): when no row the overview
+    // reads differs, each key whose plan would change the machine is a row, and the verdict counts it.
+    test('a listing whose plan changes keys no row of the overview names says each key, and does not say in order', async () => {
+        // Given - a machine that follows a file whose two keys plan steps, and rows of the overview all in order
+        const project = await projectOf({ Machinefile: 'greeting: hello\nwords: [a]\n' });
+        const inOrder: Judges = async () =>
+            await Promise.resolve({
+                rows: [{ item: '@spwn/ripgrep', kind: 'item', manager: 'brew', state: 'present' }],
+                verdict: { differ: 0, says: 'In order', unread: 0 },
+            });
+        const dev = machineOf(
+            'dev',
+            composed({
+                judges: inOrder,
+                keys: [greeting, words],
+                project: project.files,
+                root: undefined,
+            }),
+        );
+        await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+
+        // When - its files are listed
+        const listed = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - the two keys are rows, changed, and the verdict counts them
+        const key = (item: string): string =>
+            `{"fix":"machinefile apply","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
+        expect(listed).toStrictEqual([
+            0,
+            `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +
+                `{"item":"@spwn/ripgrep","kind":"item","manager":"brew","state":"present"},${key('greeting')},${key('words')}],` +
+                '"verdict":{"differ":2,"says":"2 differ","unread":0}}]}\n',
+            '',
+        ]);
+    });
+
     // invariant: `machinefile list` carries the verdict (the setup architecture, 3.5): the rows and the count are the
     // overview's, read through this brick's handle, and the listing never judges one itself.
     test('testAListingCarriesTheRowsOfTheMachineAndTheirVerdict: the file a machine follows lists them as the overview judged them', async () => {

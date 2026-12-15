@@ -28,6 +28,18 @@ function scriptRan(line: string): boolean {
 describe('install', () => {
     afterEach(settled);
 
+    // invariant: a plugin no source holds is said unknown before an install asks its word (E2E-FIX-A #13).
+    test('an install of a plugin no source holds is refused unknown before it asks anything', async () => {
+        // Given - dev, and a name no source of the Library holds
+        const { dev, root } = bench();
+
+        // When - it is installed with no word typed
+        const told = await dev.command('plugins', 'install', '--on', 'dev', 'nope');
+
+        // Then - unknown, never the question, and nothing asked of root or run as root
+        expect([told[0], told[2], root.asked]).toStrictEqual([2, 'plugins.unknown: nope', []]);
+    });
+
     test('testAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter: the record is begun from what the machine held, written before its manager runs, and read again after', async () => {
         // Given - dev, which holds git, the owner's
         const { dev, root, shelf } = bench();

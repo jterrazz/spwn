@@ -85,11 +85,11 @@ describe('refusals', () => {
                 `{"error":{"code":"machinefile.follows-another","type":"refused","subject":"Machinefile","when":"${followsWhen}","repair":"${followsRepair}"}}\n`,
                 '',
             ],
-            [3, '', '\u001B[31mSpwn Next is not open. Open it: spwn-next open\u001B[0m\n'],
-            [3, '', 'Spwn Next is not open. Open it: spwn-next open\n'],
+            [3, '', '\u001B[31mSpwn Next is not open\u001B[0m\n  repair: open it: spwn-next open\n'],
+            [3, '', 'Spwn Next is not open\n  repair: open it: spwn-next open\n'],
             [
                 3,
-                '{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn Next is not open. Open it: spwn-next open","repair":""}}\n',
+                '{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn Next is not open","repair":"open it: spwn-next open"}}\n',
                 '',
             ],
         ]);
@@ -103,9 +103,11 @@ describe('refusals', () => {
         const said = sayings(channel);
         const { app, leaf } = channels[channel];
 
-        // Then - the three that name the app name it, and its command by its leaf
+        // Then - the three that name the app name it, and its command by its leaf, the repair of not-open apart
+        // (E2E-FIX-A #26)
+        expect(said['not-open']?.repair).toBe(`open it: ${leaf} open`);
         expect(['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says)).toStrictEqual([
-            `${app} is not open. Open it: ${leaf} open`,
+            `${app} is not open`,
             `${app} is opening. ${leaf} status says when it is open.`,
             `${app} could not be opened`,
         ]);

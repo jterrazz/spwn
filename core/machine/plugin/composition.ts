@@ -1,4 +1,5 @@
 import { defineCall } from '../../extension/bind.ts';
+import type { Call } from '../../extension/command.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import { byLeaf, keeps, moving } from '../../extension/filed.ts';
@@ -88,6 +89,27 @@ const page: NonNullable<Extension['pages']>[number] = {
     pattern: listing,
     title: 'Plugins',
 };
+
+// invariant: an install refuses a plugin no source holds before the kernel asks its word (E2E-FIX-A #13): the names
+// typed are judged first, then the call is asked as it is.
+function knownFirst(call: Call, plugins: Plugins): Call {
+    return (machine) => {
+        const handler = call(machine);
+        return {
+            invoke: async (context, raw, each) => {
+                const parsed: unknown = JSON.parse(raw);
+                const typed: unknown =
+                    typeof parsed === 'object' && parsed !== null && 'plugin' in parsed
+                        ? parsed.plugin
+                        : '';
+                const given = Array.isArray(typed) ? typed.join(' ') : String(typed);
+                await plugins.known(context, given);
+                return await handler.invoke(context, raw, each);
+            },
+            meta: () => handler.meta(),
+        };
+    };
+}
 
 // value: the names of a document of `plugins:`, each entry a name or a pin.
 function namesOf(document: readonly unknown[]): readonly string[] {
@@ -192,11 +214,14 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
                 declaration: plan,
                 run: async (context, machine, input) => await plugins.plan(context, machine, input),
             }),
-            defineCall({
-                declaration: installOf,
-                run: async (context, machine, input) =>
-                    await plugins.install(context, machine, input),
-            }),
+            knownFirst(
+                defineCall({
+                    declaration: installOf,
+                    run: async (context, machine, input) =>
+                        await plugins.install(context, machine, input),
+                }),
+                plugins,
+            ),
             defineCall({
                 declaration: update,
                 run: async (context, machine, input) =>

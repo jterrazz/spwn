@@ -142,11 +142,15 @@ export function read(listed: string): readonly Job[] {
     return lines.slice(1).map((line) => jobOf(line));
 }
 
-// invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never.
-// Then Spwn's own is Spwn's; then a job whose program is gone is an orphan; then one of an app Spwn knows is known,
-// with its app; the rest is unknown.
+// value: the statuses `launchctl list` says of a run launchd ended itself by a signal, SIGKILL (-9) of a job idle or
+// past its time and SIGTERM (-15) of a job it stopped: an end the job manager chose, never a run that failed.
+const endedByLaunchd: ReadonlySet<number> = new Set([-9, -15]);
+
+// invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never,
+// nor one launchd itself ended by a signal (E2E-FIX-A #9). Then Spwn's own is Spwn's; then a job whose program is gone
+// is an orphan; then one of an app Spwn knows is known, with its app; the rest is unknown.
 function groupOf(job: Job, gone: boolean, knownApp: boolean): string {
-    if (job.run === waiting && job.exit !== 0) {
+    if (job.run === waiting && job.exit !== 0 && !endedByLaunchd.has(job.exit)) {
         return failing;
     }
     if (own(job.label)) {

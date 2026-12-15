@@ -73,11 +73,12 @@ describe('seams', () => {
         const byName = await on.run(...apply, 'studio');
         const byWords = await on.run(...apply, thisMac);
 
-        // Then - the name passes the confirmation, to the fleet that holds no This Mac; the words of This Mac do not
+        // Then - the name and This Mac's own words both pass the confirmation, to the fleet that holds no This Mac
+        // (E2E-FIX-A #12)
         expect([named, byName, byWords]).toStrictEqual([
             0,
             [2, '', `extension.no-machine: ${thisMac}`],
-            [2, '', `confirmation.mismatch: ${thisMac}`],
+            [2, '', `extension.no-machine: ${thisMac}`],
         ]);
     });
 

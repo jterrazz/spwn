@@ -1,4 +1,4 @@
-import { reaches } from '@spwn/core';
+import { libraryName, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -21,6 +21,7 @@ import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
 import { join } from 'node:path';
 
+import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
@@ -218,6 +219,7 @@ async function runOf(): Promise<Run> {
         notOpen: said['not-open'],
         notOpened: said['not-opened'],
         on: (words) => program.on(words),
+        placed: (words) => program.placed(words, placing(here, home(), libraryName)),
         opening: said.opening,
         ...(searched === undefined ? {} : { path: searched }),
         reaches: reached,

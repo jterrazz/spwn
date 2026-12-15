@@ -57,9 +57,8 @@ const recordedFiles: Readonly<Record<string, string>> = {
 const standIn = join(import.meta.dir, 'tart.ts');
 
 // value: the places of the engine in a home, as the oracle's recording lays them: its data, the program and the sum of
-// its own `tart`, the folder of its machines and the owner's marker.
+// its own `tart` and the folder of its machines.
 const data = '.local/share/spwn-next';
-const marker = '.config/spwn-next/own-machines';
 
 function laid(at: string, content: string | Uint8Array, mode: number): void {
     mkdirSync(dirname(at), { mode: 0o700, recursive: true });
@@ -70,7 +69,7 @@ function laid(at: string, content: string | Uint8Array, mode: number): void {
 export type Recorded = { readonly home: string; readonly project: string };
 
 // invariant: the recording's world is the oracle's (`ownTart` and `seededProject` of `app/specs/recorded_test.go`): a
-// home of the proof's own, closed to others, holding the owner's marker and the engine's own `tart`, the recording's
+// home of the proof's own, closed to others, holding the engine's own `tart`, the recording's
 // stand-in built and placed with its sum, an image `base` of Linux beside it and the programs found inside its
 // machines; and the project `site` beside the home, each file of it as recorded. The machines are made by the engine.
 export function recordedWorld(): Recorded {
@@ -95,7 +94,6 @@ export function recordedWorld(): Recorded {
     for (const [name, body] of Object.entries(inside)) {
         laid(join(home, data, 'vms', 'programs', name), body, 0o600);
     }
-    laid(join(home, marker), '', 0o600);
     for (const [name, holds] of Object.entries(recordedFiles)) {
         mkdirSync(dirname(join(project, name)), { mode: 0o755, recursive: true });
         writeFileSync(join(project, name), holds, { mode: 0o644 });

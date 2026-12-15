@@ -116,6 +116,23 @@ export class Plugins {
     // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
     // record is written. A script's record is settled only once its script ran to its end, and stays begun
     // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
+    // invariant: a plugin no source of the Library holds is named before an install asks anything, its word or its
+    // yes (E2E-FIX-A #13): the first such name is `plugins.unknown`. A name whose plugin cannot be read, or a Library
+    // that cannot be listed, says nothing here, and the install reads it as it always did.
+    async known(context: Context, given: string): Promise<void> {
+        const { library } = this.#handed;
+        const wanted = await sourcedNames(context, library, given).catch(() => []);
+        for (const name of wanted) {
+            const found = await library.plugin(context, name).then(
+                ([, held]) => held,
+                () => true,
+            );
+            if (!found) {
+                throw unknown.of(name);
+            }
+        }
+    }
+
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);

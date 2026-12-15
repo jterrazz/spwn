@@ -66,7 +66,7 @@ describe('imported', () => {
         expect(tree(at)).toStrictEqual({
             ...before,
             'spwn-import/machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@fleet/rg'\n    - '@spwn/ghostty'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@fleet/rg'\n    - '@spwn/ghostty'\n",
             'spwn-import/to-sort.yaml':
                 '- { brew: ffmpeg }\n- { cask: brave-browser }\n- { cask: font-jetbrains-mono }\n- { bun: typescript } # 5.9.3\n',
         });
@@ -102,7 +102,7 @@ describe('imported', () => {
         });
         expect(tree(join(at, 'drafts'))).toStrictEqual({
             'ubuntu/machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
             'ubuntu/to-sort.yaml': '- { apt: htop }\n- { apt: tool }\n',
         });
     });
@@ -138,7 +138,7 @@ describe('imported', () => {
         });
         expect(tree(join(at, 'spwn-import'))).toStrictEqual({
             'machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/node'\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@spwn/node'\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
             'to-sort.yaml':
                 '- { apt: htop }\n- { apt: tool }\n- { mise: "npm:prettier" } # 3.4.2\n- { mise: python } # 3.12.8, 3.13.1\n',
         });

@@ -223,11 +223,11 @@ describe('composed', () => {
         const sound = homeOf();
         const inSound = listening(join(stateOf(sound), 'engine.sock'));
 
-        // When - the status is asked in each home
-        const byLink = await told(linked, ['status']);
-        const inOpenFolder = await told(open, ['status']);
+        // When - the machines are listed in each home
+        const byLink = await told(linked, ['machines', 'list']);
+        const inOpenFolder = await told(open, ['machines', 'list']);
         const exits = [byLink.exit, inOpenFolder.exit];
-        await told(sound, ['status']);
+        await told(sound, ['machines', 'list']);
         elsewhere.stop();
         inOpen.stop();
         inSound.stop();

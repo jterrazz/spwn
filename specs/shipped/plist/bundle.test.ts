@@ -192,7 +192,7 @@ describe('bundle', () => {
             expect(name).toBe(channels[channel].app);
             expect({ exit: asked.exitCode, stderr: asked.stderr.toString() }).toStrictEqual({
                 exit: 3,
-                stderr: `${name} is not open. Open it: ${channels[channel].leaf} open\n`,
+                stderr: `${name} is not open\n  repair: open it: ${channels[channel].leaf} open\n`,
             });
         },
     );

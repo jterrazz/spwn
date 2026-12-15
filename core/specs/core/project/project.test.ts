@@ -89,11 +89,6 @@ describe('project', () => {
             'system.outside',
         ],
         [
-            'an absolute name',
-            (_project: string, outside: string): string => join(outside, 'Machinefile'),
-            'system.outside',
-        ],
-        [
             'a link out',
             (project: string, outside: string): string => {
                 symlinkSync(join(outside, 'Machinefile'), join(project, 'linked.yaml'));
@@ -127,6 +122,25 @@ describe('project', () => {
             ]);
         },
     );
+
+    // invariant: a Machinefile named by an absolute path, the one the command line makes of a path the owner typed in
+    // his own folder, is read from the folder that holds it, by its own name, through the same door (E2E-FIX-A #1).
+    test('an absolute name is read from the folder that holds it, and nothing else of that folder is touched', async () => {
+        // Given - a project beside a folder outside it that holds a Machinefile
+        const [on, outside] = await beside();
+        const file = join(outside, 'Machinefile');
+        const before = untouched(outside);
+
+        // When - the file is planned by its absolute name
+        const [exit, answered] = await on.run('machinefile', 'plan', '--on', 'dev', file);
+
+        // Then - it is planned as written, its file named as given, and the folder is as it was
+        expect([exit, answered.includes(`"file":"${file}"`), untouched(outside)]).toStrictEqual([
+            0,
+            true,
+            before,
+        ]);
+    });
 
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
         // Given - a project whose folder conf holds a Machinefile, and a thread that swaps conf for a link out and back

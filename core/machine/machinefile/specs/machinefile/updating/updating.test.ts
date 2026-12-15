@@ -319,17 +319,20 @@ describe('updating', () => {
         const part = compose(project.files, [words], undefined);
         const dev = machineOf('dev', part);
 
-        // When - the file is validated
-        const [, answered] = await dev.command(
+        // When - the file is validated, then planned
+        const [, , validated] = await dev.command(
             'machinefile',
             'validate',
             '--on',
             'dev',
             'Machinefile',
         );
+        const [, , planned] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
 
-        // Then - refused under its key
-        expect(answered).toContain('"valid":false');
-        expect(answered).toContain('update-at');
+        // Then - both refuse it under its key (E2E-FIX-A #10)
+        expect([validated, planned].map((one) => one.split(':').slice(0, 2).join(':'))).toStrictEqual([
+            'machinefile.invalid: Machinefile',
+            'machinefile.key-refused: update-at',
+        ]);
     });
 });

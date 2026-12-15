@@ -31,17 +31,37 @@ async function answered(home: string, words: readonly string[]): Promise<readonl
 }
 
 describe('alone', () => {
-    test('the command line answers alone the doctor, the log and the uninstall, and nothing else', async () => {
+    test('the command line answers alone the doctor, the log, the status and the uninstall, and nothing else', async () => {
         // Given - a home of the proof's own
         const home = short();
 
         // When - the calls answered with no engine are composed
         const calls = await aloneIn(home);
 
-        // Then - they are the three the oracle's command line answers unheld
+        // Then - they are the three the oracle's command line answers unheld, and the status (E2E-FIX-A #6)
         expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
-            ['engine.doctor', 'engine.logs', 'engine.uninstall'],
-            ['engine.doctor', 'engine.logs', 'engine.uninstall'],
+            ['engine.doctor', 'engine.logs', 'engine.status', 'engine.uninstall'],
+            ['engine.doctor', 'engine.logs', 'engine.uninstall', 'engine.status'],
+        ]);
+    });
+
+    // invariant: with no engine the status answers that Spwn is not open, as its document, never as a refusal
+    // (E2E-FIX-A #6).
+    test('a status with no engine answers it is not open, and the socket it would answer on', async () => {
+        // Given - a home of the proof's own
+        const home = short();
+
+        // When - the status is asked
+        const answers = await answered(home, ['engine', 'status']);
+
+        // Then - not open, no process, and the socket of the home's state
+        expect(answers).toStrictEqual([
+            {
+                open: false,
+                pid: 0,
+                since: '',
+                socket: join(home, '.local', 'state', 'spwn-next', 'engine.sock'),
+            },
         ]);
     });
 
