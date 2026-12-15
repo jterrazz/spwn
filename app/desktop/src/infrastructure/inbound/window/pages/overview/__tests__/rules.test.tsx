@@ -42,7 +42,9 @@ describe('rules', () => {
         const result = await component.render(
             windowAt('#/overview/rules', 'unserved'),
             async (visitor) => {
-                await visitor.see(content('The rules are not read yet, so none can be switched here.'));
+                await visitor.see(
+                    content('The rules are not read yet, so none can be switched here.'),
+                );
             },
         );
 
