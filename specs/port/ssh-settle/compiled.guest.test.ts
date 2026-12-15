@@ -43,7 +43,7 @@ const built = async (name: string, flags: string[]): Promise<{ exit: number; sai
 // optional native addon `cpu-features` cannot be bundled, and a module left out of the bundle is one the program asks
 // its working folder for as it runs, so the patch takes ssh2's `require` of it away (PLAN-TS amendment 94). The
 // program builds with no module left out, names that module nowhere, and tells the same capabilities, the same story
-// against the real sshd, and the same link with the Go oracle as the harness does.
+// against the real sshd, and the same door, dial and limits as the harness does.
 describe('compiled.guest', () => {
     afterEach(settled);
 
@@ -74,8 +74,8 @@ describe('compiled.guest', () => {
         expect(told.exit).toBe(0);
     }, 120_000);
 
-    test('the built program meets the Go oracle, and none fails', async () => {
-        // Given - the built program run against the Go oracle's door, dial and agent client
+    test('the built program meets its peers at the door and the dial, and none fails', async () => {
+        // Given - the built program's door and dial met by ssh2's peers, and the handshake's limits
         const told = await spawned([join(folder, 'settle'), 'link', '--world', worldFile]);
 
         // Then - every check holds

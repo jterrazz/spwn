@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
 # invariant: what `make port-ssh` runs, in a marked throwaway guest, from the repository's root: throwaway keys in a
-# temporary folder, the Go oracle's driver built from the folder the Makefile names, the Go door on a loopback port,
-# the real sshd where the system has one to stand (Linux: a container; macOS: the system's sshd as this user on a
-# loopback port), and the world they make written to the file the proofs read, which is removed however the run ends.
-# Nothing reaches an ssh agent or a configuration of ssh, and the proofs reach no host beyond the loopback; the Linux
-# path alone reaches the network and the guest's Docker: it builds an image from `ubuntu:24.04`, pinned by digest, and
-# runs `apt-get update` and `apt-get install openssh-server` in it, so a guest with no network needs that image built
-# beforehand. It first asks whether the guest is marked, and exits 2 before it starts a container or an sshd when it is
-# not. Usage: run.sh <driver folder> <world file>, then the proofs' own arguments; a guest with no Go (the macOS build
-# VM) is handed the driver built for it elsewhere, by ORACLE_PROGRAM.
+# temporary folder, the real sshd where the system has one to stand (Linux: a container; macOS: the system's sshd as
+# this user on a loopback port), and the world they make written to the file the proofs read, which is removed however
+# the run ends. Nothing reaches an ssh agent or a configuration of ssh, and the proofs reach no host beyond the
+# loopback; the Linux path alone reaches the network and the guest's Docker: it builds an image from `ubuntu:24.04`,
+# pinned by digest, and runs `apt-get update` and `apt-get install openssh-server` in it, so a guest with no network
+# needs that image built beforehand. It first asks whether the guest is marked, and exits 2 before it starts a
+# container or an sshd when it is not. Usage: run.sh <world file>, then the proofs' own arguments.
 set -uo pipefail
 bun "$(cd "$(dirname "$0")" && pwd)/__setup__/marked.ts" || exit 2
 unset SSH_AUTH_SOCK SSH_AGENT_PID
-driver="$1"
-world="$2"
-shift 2
+world="$1"
+shift
 scratch="$(mktemp -d)"
 pids=()
 name=""
@@ -29,21 +26,8 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$(dirname "$world")"
 
-oracle="$scratch/oracle"
-if [ -n "${ORACLE_PROGRAM:-}" ]; then
-	cp "$ORACLE_PROGRAM" "$oracle" || exit 3
-else
-	(cd "$driver" && go build -o "$oracle" .) || exit 3
-fi
-"$oracle" keygen "$scratch/go.pem" || exit 3
 ssh-keygen -q -t ecdsa -b 256 -m PEM -N '' -C ts -f "$scratch/ts.pem"
-ssh-keygen -q -t ed25519 -N '' -C guest -f "$scratch/guest"
 ssh-keygen -q -t ed25519 -N '' -C story-host -f "$scratch/host"
-ts_line="$(ssh-keygen -y -f "$scratch/ts.pem" | cut -d' ' -f1,2)"
-door_port=$((20000 + RANDOM % 20000))
-"$oracle" door -address "127.0.0.1:$door_port" -key "$scratch/go.pem" -trust "$ts_line" >"$scratch/go-door.log" 2>&1 &
-pids+=($!)
-sleep 1
 
 pin="$(ssh-keygen -l -E sha256 -f "$scratch/host.pub" | awk '{print $2}')"
 host_line="$(cut -d' ' -f1,2 "$scratch/host.pub")"
@@ -87,13 +71,6 @@ fi
 
 cat >"$world" <<EOF
 {
-	"oracle": {
-		"door": $door_port,
-		"goKey": "$scratch/go.pem",
-		"guestKey": "$scratch/guest",
-		"program": "$oracle",
-		"tsKey": "$scratch/ts.pem"
-	},
 	"sshd": {
 		"host": "127.0.0.1",
 		"hostLine": "$host_line",
@@ -101,7 +78,8 @@ cat >"$world" <<EOF
 		"pin": "$pin",
 		"port": $sshd_port,
 		"user": "$user"
-	}
+	},
+	"tsKey": "$scratch/ts.pem"
 }
 EOF
 "$@"

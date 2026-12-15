@@ -19,9 +19,8 @@ The built program on a real machine, story by story, before a release.
 specs/acceptance/
   <brick>/<story>.md     one story: where it runs, what is given, what is done, what is expected
   beside-today/          the engine's footprint beside the program it replaces, dropped by plan amendment 71:
-                         its story waits for GO-DELETE; measure.sh measures the port's footprint over 30
-                         minutes in a macOS VM (PROGRAM=oracle the Go's), and weight.sh the port's size, start
-                         and memory beside the Go oracle's, until GO-DELETE removes the oracle
+                         measure.sh measures the port's footprint over 30 minutes in a macOS VM; the port's
+                         size, start and memory are `make weight`'s
   pending.txt            the stories no real run has passed yet
 ```
 

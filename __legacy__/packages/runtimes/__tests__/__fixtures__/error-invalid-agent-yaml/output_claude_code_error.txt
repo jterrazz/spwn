@@ -1,1 +1,0 @@
-parse {{fixtures}}/error-invalid-agent-yaml/input/agents/neo/agent.yaml: yaml: line 1: did not find expected ',' or ']'

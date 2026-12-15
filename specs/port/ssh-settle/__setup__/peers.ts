@@ -18,7 +18,6 @@ import {
     version,
 } from './link.ts';
 import { lineOf, marshal } from './wire.ts';
-import type { Oracle } from './world.ts';
 
 // value: what a peer saw of a handshake it began: it proved the link's keys, was refused, was hung up on once it had
 // negotiated, or could not make the offer at all, since ssh2 on Bun does not have the algorithm it was asked to offer.
@@ -191,37 +190,6 @@ export interface Dialed {
     readonly said: string;
     readonly signatures: number;
 }
-
-// value: the Go dial at a door, pinned to the print given: how it ended, and what its own words were.
-export const goDial = async (
-    oracle: Oracle,
-    port: number,
-    fingerprint: string,
-): Promise<Dialed> => {
-    const run = Bun.spawn(
-        [
-            oracle.program,
-            'dial',
-            '-address',
-            `127.0.0.1:${port}`,
-            '-key',
-            oracle.goKey,
-            '-fingerprint',
-            fingerprint,
-        ],
-        { env: {}, stderr: 'pipe', stdout: 'pipe' },
-    );
-    await run.exited;
-    const out = await new Response(run.stdout).text();
-    const said = out.trim();
-    const reached = said.includes('the peer door refuses on purpose');
-    return { outcome: reached ? 'proved' : 'refused', said, signatures: signaturesIn(said) };
-};
-
-const signaturesIn = (said: string): number => {
-    const found = /(?<count>\d+) signatures/u.exec(said);
-    return Number(found?.groups?.count ?? Number.NaN);
-};
 
 // value: the TypeScript dial at a door, pinned to the print given: how it ended, and how many signatures the device
 // key made on the way, which a refused host must leave at none.

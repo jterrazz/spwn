@@ -28,12 +28,11 @@ export const recorded: readonly string[] = [
     'app/engine/specs/whole/fleet/__fixtures__/v7/studio-fleet.commit',
 ];
 
-// value: the folders the rule never reads, each at its own place from the root: what the port leaves behind, the
-// value: drafts, and the two builds the desktop and the door write; and the folders a run or an install writes, at any
+// value: the folders the rule never reads, each at its own place from the root: the drafts, and the two builds the
+// value: desktop and the door write; and the folders a run or an install writes, at any
 // value: depth.
 const unreadAt = new Set([
     '__drafts__',
-    '__legacy__',
     'app/desktop/dist',
     'app/desktop/native/target',
     'native/door/target',

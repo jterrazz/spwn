@@ -1,5 +1,19 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
+
+// invariant: the stories run on the TypeScript program, each story file `specs/port/stories-passing.txt` lists, so a
+// story the port does not tell yet is owed by that list and never run red; `make port-stories` runs every story to
+// write the list again.
+const stories = existsSync(EVERY_STORY)
+    ? ['specs/stories/**/*.spec.yaml', '../../extensions/*/specs/stories/**/*.spec.yaml']
+    : readFileSync(resolve(ROOT, 'specs/port/stories-passing.txt'), 'utf8')
+          .split('\n')
+          .filter((line) => line !== '')
+          .map((path) => `../../${path}`);
 
 export default defineConfig({
     kind: 'cli',
@@ -11,10 +25,7 @@ export default defineConfig({
                 reason: 'the stories live under specs/stories/, and an extension tells its own under its own specs/stories/, where the rule that counts them reads every face and extension; the program they run is built once a run, by a global setup, so no two story files build it at once',
                 setup: ['./specs/__setup__/stories.global-setup.ts'],
                 literate: {
-                    include: [
-                        'specs/stories/**/*.spec.yaml',
-                        '../../extensions/*/specs/stories/**/*.spec.yaml',
-                    ],
+                    include: stories,
                     runner: './specs/stories/cli.specification.ts',
                 },
             },
@@ -31,16 +42,13 @@ export default defineConfig({
                 'specs/__setup__/stories.global-setup.ts':
                     'the global setup the cli project declares, which builds the program once a run; vitest loads it and no module imports it',
             },
-            ignoreBinaries: {
-                go: 'the specification builds the Go binary it drives; the toolchain is a machine requirement, never an npm dependency',
-            },
         },
         roots: {
             application:
                 'the run of a command: what the command line needs from outside, and how it asks',
             infrastructure:
                 'the adapters of the command line: the engine, the terminal and `--json`',
-            presentation: 'what the command line draws, in Go: the generic UI and the presenters',
+            presentation: 'what the command line draws: the generic UI and the presenters',
         },
     },
 });

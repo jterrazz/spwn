@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { packageData } from '../../../case/own.ts';
@@ -8,11 +7,10 @@ import { messageOf } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { grounds, macOS, ubuntu } from '../../../double/src/systems.ts';
 
-// value: the Go driver of the fuzz, in the port's folder of the oracle under `__legacy__/go`, which writes seeded
-// sequences and the Go kit's answers; the system it embeds is the root's, copied there by `make oracle-shared`.
-
-const root = join(import.meta.dir, '..', '..', '..', '..', '..');
-const driver = join(root, '__legacy__', 'go', 'specs', 'port', 'kit-fuzz', 'driver');
+// value: what the Go driver of the fuzz wrote, frozen when the Go was deleted (tag `legacy-go`, at
+// `__legacy__/go/specs/port/kit-fuzz/driver`, run `-seed 1 -n 2000` on the systems' data of the same commit): 2,000
+// seeded sequences, hostile words among their words, and the Go kit's answers to each step, gzipped.
+const frozen = join(import.meta.dir, '__fixtures__/sequences.jsonl.gz');
 
 interface Step {
     readonly argv?: string[];
@@ -106,7 +104,7 @@ function excusedBy(
 // at the end, are the Go's, byte for byte, but for the steps a row of divergences.md names, which are counted by row.
 // A difference is said with its seed and its step.
 
-function replay(file: string): {
+function replay(text: string): {
     readonly differences: string[];
     readonly divergences: Record<string, number>;
     readonly sequences: number;
@@ -114,7 +112,7 @@ function replay(file: string): {
     const all = grounds(packageData());
     const differences: string[] = [];
     const divergences: Record<string, number> = {};
-    const read = readFileSync(file, 'utf8')
+    const read = text
         .split('\n')
         .filter((each) => each !== '')
         .map(parsed);
@@ -147,29 +145,8 @@ function replay(file: string): {
     return { differences, divergences, sequences: read.length };
 }
 
-// value: where `make kit-fuzz-long` leaves the sequences of a long run, replayed by the second test; none outside it.
-
-const long = join(root, '.artifacts', 'kit-fuzz');
-
 describe('fuzz', () => {
     afterEach(settled);
-
-    test('the TypeScript system answers every sequence a long run left, exactly as the Go kit did', () => {
-        // Given - the sequences make kit-fuzz-long wrote, none in the default run
-        const files = existsSync(long)
-            ? readdirSync(long).filter((name) => name.endsWith('.jsonl'))
-            : [];
-        const replayed = files.map((name) => replay(join(long, name)));
-        const differences = replayed.flatMap((each) => each.differences);
-        const sequences = replayed.reduce((sum, each) => sum + each.sequences, 0);
-
-        // Then - a long run replayed at least one file of at least one sequence, and the TypeScript system says the same, step by step
-        expect(existsSync(long) ? [files.length > 0, sequences > 0] : [true, true]).toStrictEqual([
-            true,
-            true,
-        ]);
-        expect(differences.slice(0, 10)).toStrictEqual([]);
-    }, 3_600_000);
 
     test('only a Mac df the Go kit printed in its GNU head, and a bootout it left refused, are excused', () => {
         // Given - a Mac df the Go kit printed otherwise, one it printed in its head, and a bootout it answered
@@ -200,39 +177,12 @@ describe('fuzz', () => {
 
     test('the TypeScript system answers 2,000 seeded sequences exactly as the Go kit does', () => {
         // Given - the Go driver's sequences from seed 1, hostile words among their words, and the Go kit's answers
-        const folder = mkdtempSync(join(tmpdir(), 'kit-fuzz-'));
-        const out = join(folder, 'sequences.jsonl');
-        const shared = Bun.spawnSync(['make', '-s', 'oracle-shared'], { cwd: root });
-        const driven = Bun.spawnSync(
-            [
-                'env',
-                'GOWORK=off',
-                'go',
-                'run',
-                '-mod=mod',
-                '.',
-                '-seed',
-                '1',
-                '-n',
-                '2000',
-                '-kit',
-                join(root, packageData().path),
-                '-out',
-                out,
-            ],
-            { cwd: driver },
-        );
-        const replayed =
-            shared.exitCode === 0 && driven.exitCode === 0
-                ? replay(out)
-                : {
-                      differences: [shared.stderr.toString() + driven.stderr.toString()],
-                      divergences: {},
-                  };
-        rmSync(folder, { force: true, recursive: true });
+        const zipped = readFileSync(frozen);
+        const replayed = replay(new TextDecoder().decode(Bun.gunzipSync(zipped)));
 
         // Then - the TypeScript system says the same, step by step, and differs by the rows of divergences.md alone
         expect(replayed.differences.slice(0, 10)).toStrictEqual([]);
         expect(replayed.divergences).toStrictEqual({ 'df on a Mac': 55 });
+        expect(replayed.sequences).toBe(2000);
     }, 300_000);
 });

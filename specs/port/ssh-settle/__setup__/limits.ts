@@ -3,9 +3,8 @@ import { connect } from 'node:net';
 import type { Ran, Run } from './cases.ts';
 import { answer } from './door.ts';
 import { deviceKey } from './enclave.ts';
-import { goDial, listen, tsDial } from './peers.ts';
+import { listen, tsDial } from './peers.ts';
 import { start } from './tasks.ts';
-import type { Oracle } from './world.ts';
 
 const limit = 10;
 
@@ -40,11 +39,6 @@ const tsDoorSilent = async (): Promise<Ran> => {
     return made('a silent peer is cut by the TypeScript door', took, `${took.toFixed(1)} s`);
 };
 
-const goDoorSilent = async (oracle: Oracle): Promise<Ran> => {
-    const took = await silentAt(oracle.door);
-    return made('a silent peer is cut by the Go door', took, `${took.toFixed(1)} s`);
-};
-
 const mute = async (
     name: string,
     dialer: (port: number, fingerprint: string) => Promise<{ said: string }>,
@@ -57,28 +51,16 @@ const mute = async (
     return made(name, took, dialed.said);
 };
 
-// invariant: the handshake's limit of the Go link, ten seconds, is met on both sides by both ends: a peer that connects
-// and says nothing is cut by a door at it, and a door that never speaks is given up by a dial at it.
-export const limitRuns = (oracle: Oracle): readonly Run[] => [
+// invariant: the handshake's limit of the link, ten seconds as the Go link had it, is met on both sides: a peer that
+// connects and says nothing is cut by the door, and a door that never speaks is given up by the dial.
+export const limitRuns = (): readonly Run[] => [
     { name: 'a silent peer is cut by the TypeScript door', run: tsDoorSilent },
-    {
-        name: 'a silent peer is cut by the Go door',
-        run: async () => await goDoorSilent(oracle),
-    },
     {
         name: 'a door that never speaks is given up by the TypeScript dial',
         run: async () =>
             await mute(
                 'a door that never speaks is given up by the TypeScript dial',
                 async (port, fingerprint) => await tsDial(port, deviceKey(), fingerprint),
-            ),
-    },
-    {
-        name: 'a door that never speaks is given up by the Go dial',
-        run: async () =>
-            await mute(
-                'a door that never speaks is given up by the Go dial',
-                async (port, fingerprint) => await goDial(oracle, port, fingerprint),
             ),
     },
 ];

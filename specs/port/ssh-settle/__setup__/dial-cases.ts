@@ -2,13 +2,12 @@ import { algorithmCases } from './cases.ts';
 import type { Case, Ran, Run } from './cases.ts';
 import { unsupported } from './checks.ts';
 import { deviceKey } from './enclave.ts';
-import { goDial, heldHostKey, peerDoor, tsDial } from './peers.ts';
+import { heldHostKey, peerDoor, tsDial } from './peers.ts';
 import type { Dialed, Listening, Outcome } from './peers.ts';
 import { fingerprintOf } from './wire.ts';
-import type { Oracle } from './world.ts';
 
 // value: a case of the dial: a peer door that answers with one list outside the link's, or with a host key that is
-// of the wrong type or not the one pinned, which both dials must refuse before this Mac's key signs.
+// of the wrong type or not the one pinned, which the dial must refuse before this Mac's key signs.
 interface Dialing extends Case {
     readonly host: 'ecdsa' | 'ed25519';
     readonly pinned: boolean;
@@ -16,7 +15,6 @@ interface Dialing extends Case {
 
 const dialings: readonly Dialing[] = [
     {
-        go: 'proved',
         host: 'ecdsa',
         name: "the link's lists, the pinned key",
         override: {},
@@ -27,7 +25,6 @@ const dialings: readonly Dialing[] = [
         .filter((each) => each.override.serverHostKey === undefined)
         .map((each) => ({ ...each, host: 'ecdsa' as const, pinned: true })),
     {
-        go: 'refused',
         host: 'ecdsa',
         name: 'a P-256 host key not the one pinned',
         override: {},
@@ -35,7 +32,6 @@ const dialings: readonly Dialing[] = [
         ts: 'refused',
     },
     {
-        go: 'refused',
         host: 'ed25519',
         name: 'an ed25519 host key, pinned',
         override: {},
@@ -44,10 +40,7 @@ const dialings: readonly Dialing[] = [
     },
 ];
 
-const dialed = async (
-    each: Dialing,
-    oracle: Oracle,
-): Promise<{ go: Dialed | undefined; ts: Dialed | undefined }> => {
+const dialed = async (each: Dialing, tsKey: string): Promise<Dialed | undefined> => {
     const host = heldHostKey(each.host);
     let door: Listening;
     try {
@@ -56,38 +49,29 @@ const dialed = async (
         if (!unsupported(error)) {
             throw error;
         }
-        return { go: undefined, ts: undefined };
+        return undefined;
     }
     const fingerprint = each.pinned ? fingerprintOf(host.getPublicSSH()) : deviceKey().fingerprint;
-    const key = deviceKey(await Bun.file(oracle.tsKey).text());
+    const key = deviceKey(await Bun.file(tsKey).text());
     const ts = await tsDial(door.port, key, fingerprint);
-    const go = await goDial(oracle, door.port, fingerprint);
     door.close();
-    return { go, ts };
+    return ts;
 };
 
 const outcomeOf = (said: Dialed | undefined): Outcome => said?.outcome ?? 'unoffered';
 
-const dialRun = (each: Dialing, oracle: Oracle): Run => ({
+const dialRun = (each: Dialing, tsKey: string): Run => ({
     name: `the dial: ${each.name}`,
     run: async (): Promise<Ran> => {
-        const { go, ts } = await dialed(each, oracle);
+        const ts = await dialed(each, tsKey);
         return {
-            actual: {
-                go: outcomeOf(go),
-                ts: outcomeOf(ts),
-                tsSigned: ts?.signatures ?? 0,
-            },
-            expected: {
-                go: each.go,
-                ts: each.ts,
-                tsSigned: each.ts === 'proved' ? 1 : 0,
-            },
+            actual: { ts: outcomeOf(ts), tsSigned: ts?.signatures ?? 0 },
+            expected: { ts: each.ts, tsSigned: each.ts === 'proved' ? 1 : 0 },
             name: `the dial: ${each.name}`,
-            said: `${ts?.said ?? 'no peer door: ssh2 cannot offer it'} | ${go?.said ?? '-'}`,
+            said: ts?.said ?? 'no peer door: ssh2 cannot offer it',
         };
     },
 });
 
-export const dialRuns = (oracle: Oracle): readonly Run[] =>
-    dialings.map((each) => dialRun(each, oracle));
+export const dialRuns = (tsKey: string): readonly Run[] =>
+    dialings.map((each) => dialRun(each, tsKey));

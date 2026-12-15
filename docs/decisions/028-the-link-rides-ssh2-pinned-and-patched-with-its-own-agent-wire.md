@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-02
 
+**Status note (2026-12-15, ORACLE-OUT):** the Go oracle is deleted (tag `legacy-go`). `make port-ssh` still runs the harness: the story against a real sshd (the production guest dial and agent, the owner's `/usr/bin/ssh`), 18 door cases and 17 dial cases on the TypeScript verdicts the table held, and the handshake's limits. The 18 agent cases were asked by the Go oracle's x/crypto client and left with it.
+
 An agent leaves the status `Proposed`; only the owner writes `Accepted`. The owner accepted it on 2026-12-02, in amendment 12 of `PLAN-TS-2026-12-01.md`, with the seven conditions below, and writing the word is his.
 
 ## Conditions

@@ -1,6 +1,5 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { Reading } from '../reading.ts';
 import type { Node } from '../schema.ts';
@@ -8,19 +7,9 @@ import { tree } from '../tree.ts';
 import { attacks, byteAttacks } from './__setup__/attacks.ts';
 import { recipes } from './__setup__/recipes.ts';
 
-const root = resolve(import.meta.dir, '../../../..');
-
-// value: the oracle's module, the Go of the rework under `__legacy__/go` with the paths it had at the root.
-const oracle = join(root, '__legacy__/go');
-
-// value: the Go driver of the differential, in the port's folder of the oracle: it writes seeded documents and the
-// oracle's reading of each.
-const driver = join(oracle, 'specs/port/schema-fuzz/driver');
-
-// value: the oracle's two documents kept under `internal/`, which only a test laid over the folder of each reaches.
-const inside = ['core/machine/image', 'core/machine/machine'].map(
-    (brick) => `${brick}/internal/infrastructure/own`,
-);
+// value: what the Go oracle's driver and its laid tests wrote, frozen when the Go was deleted (tag `legacy-go`, at
+// `__legacy__/go/specs/port/schema-fuzz`): each document it wrote, its bytes and the oracle's reading of it, gzipped.
+const frozen = join(import.meta.dir, '__fixtures__/oracle');
 
 type Tree = {
     readonly column: number;
@@ -117,82 +106,60 @@ function differences(written: string): string[] {
         .filter((one) => one !== '');
 }
 
-// value: what the driver wrote for its flags, compared; its own error when it could not run.
-function driven(flags: readonly string[], given = ''): readonly [number, string[]] {
-    const folder = mkdtempSync(join(tmpdir(), 'schema-fuzz-'));
-    const out = join(folder, 'judged.jsonl');
-    const handed = join(folder, 'given.jsonl');
-    writeFileSync(handed, given);
-    const more = given === '' ? [] : ['-given', handed];
-    const ran = Bun.spawnSync(
-        ['env', 'GOWORK=off', 'go', 'run', '-mod=mod', '.', ...flags, ...more, '-out', out],
-        { cwd: driver },
-    );
-    const written = ran.exitCode === 0 ? readFileSync(out, 'utf8') : '';
-    rmSync(folder, { force: true, recursive: true });
-    const lines = written.split('\n').filter((line) => line !== '').length;
-    return [lines, ran.exitCode === 0 ? differences(written) : [ran.stderr.toString()]];
+// value: the documents the oracle judged into a frozen file, as it wrote them.
+function unzipped(name: string): string {
+    const zipped = readFileSync(join(frozen, `${name}.jsonl.gz`));
+    return new TextDecoder().decode(Bun.gunzipSync(zipped));
+}
+
+// value: the documents of a frozen file, counted, and each the port reads otherwise than the oracle did.
+function replayed(name: string): readonly [number, string[]] {
+    const written = unzipped(name);
+    return [written.split('\n').filter((line) => line !== '').length, differences(written)];
 }
 
 describe('composer', () => {
     test('the port reads 6,000 seeded documents exactly as the oracle reads them', () => {
         // Given - the Go driver's documents from seed 1: printed, written as the engine writes its state, and mutated
-        const [count, found] = driven(['-seed', '1', '-n', '1500']);
+        const [count, found] = replayed('seeded');
 
         // Then - the port says the same, document by document, in the same words
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBe(6000);
-    }, 300_000);
+    });
 
     test('the port resolves every word of the resolver and 4,000 seeded scalars as the oracle does', () => {
         // Given - the words go-yaml's resolver decides, then one scalar a seed in one of seven frames
-        const [count, found] = driven(['-scalars', '-seed', '1', '-n', '4000']);
+        const [count, found] = replayed('scalars');
 
         // Then - each is nothing, a yes or no, a number or a text as the oracle says, at the same place
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBeGreaterThan(4200);
-    }, 300_000);
+    });
 
     test('the port reads the documents that were read wrong, or refused, before it', () => {
         // Given - the documents a reader that is not go-yaml reads otherwise, judged by the oracle
-        const texts = attacks.map((one) => JSON.stringify(one));
-        const bytes = byteAttacks.map((one) =>
-            JSON.stringify({ base64: Buffer.from(one).toString('base64') }),
+        const asked = [...attacks, ...byteAttacks].map((one) =>
+            Buffer.from(one).toString('base64'),
         );
-        const [count, found] = driven([], [...texts, ...bytes].join('\n'));
+        const [count, found] = replayed('attacks');
+        const raws = unzipped('attacks')
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => parsed(line).raw);
 
-        // Then - the port answers each as the oracle does
+        // Then - the oracle judged every attack, and the port answers each as the oracle does
+        expect(raws).toStrictEqual(asked);
         expect(found.slice(0, 10)).toStrictEqual([]);
         expect(count).toBe(attacks.length + byteAttacks.length);
-    }, 300_000);
+    });
 
     test('the port reads the two state files the oracle keeps under internal as the oracle does', () => {
-        // Given - the machine's record and the image store, judged by a test laid over the folder of each
-        const folder = mkdtempSync(join(tmpdir(), 'schema-own-'));
-        const dump = join(oracle, 'specs/port/schema-fuzz/testdata/dump_test.go');
-        const laid = inside.map((one): [string, string] => [
-            join(oracle, one, 'port_dump_test.go'),
-            dump,
-        ]);
-        const overlay = join(folder, 'overlay.json');
-        writeFileSync(overlay, JSON.stringify({ Replace: Object.fromEntries(laid) }));
-        const owners = inside.map((one) => `./${one}`);
-        const flags = ['-count=1', '-overlay', overlay];
-        const handed = ['-args', `-port.out=${folder}`, '-port.seeds=300'];
-        const ran = Bun.spawnSync(
-            ['env', 'GOWORK=off', 'go', 'test', ...flags, ...owners, ...handed],
-            {
-                cwd: oracle,
-            },
-        );
-        const files = readdirSync(folder).filter((one) => one.endsWith('.jsonl'));
-        const written = files.map((one) => readFileSync(join(folder, one), 'utf8')).join('\n');
-        rmSync(folder, { force: true, recursive: true });
+        // Given - the machine's record and the image store, as the oracle wrote and judged each
+        const records = ['image-record', 'machine-record'].map(replayed);
 
         // Then - both are read alike, 1,200 documents each
-        expect(ran.exitCode === 0 ? '' : ran.stdout.toString()).toBe('');
-        expect(differences(written).slice(0, 10)).toStrictEqual([]);
-        expect(files).toHaveLength(2);
-        expect(written.split('\n').filter((line) => line !== '')).toHaveLength(2400);
-    }, 300_000);
+        expect(records.flatMap(([, found]) => found).slice(0, 10)).toStrictEqual([]);
+        expect(records.map(([count]) => count)).toStrictEqual([1200, 1200]);
+    });
 });
