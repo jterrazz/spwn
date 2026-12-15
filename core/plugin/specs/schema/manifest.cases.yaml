@@ -138,7 +138,7 @@
       summary: 'The clock.'
   says:
       [
-          '1:1: it holds nothing: a plugin is an app, settings, checks, files, skills, MCP servers, a service, or a mix of them',
+          '1:1: it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them',
       ]
 - does: 'a service shown as no command'
   proves: ['. rule.service-provides']
@@ -1376,3 +1376,145 @@
       - '5:29: `files[1].include-in` is empty'
       - '6:29: `files[2].merge-into` is empty'
       - '7:32: `files[3].mode` is not a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`'
+- does: 'a plugin of defaults alone: each kind, and a restart of each process'
+  proves:
+      - 'defaults accepted'
+      - 'defaults.domain accepted'
+      - 'defaults.key accepted'
+      - 'defaults.type accepted'
+      - 'defaults.type word.bool'
+      - 'defaults.type word.int'
+      - 'defaults.type word.float'
+      - 'defaults.type word.string'
+      - 'defaults.value accepted'
+      - 'defaults.restarts accepted'
+      - 'defaults.restarts word.Dock'
+      - 'defaults.restarts word.Finder'
+      - 'defaults.restarts word.SystemUIServer'
+      - 'defaults.restarts word.ControlCenter'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'true', restarts: Dock}
+          - {domain: com.apple.finder, key: FXPreferredViewStyle, type: string, value: Nlsv, restarts: Finder}
+          - {domain: com.apple.menuextra.clock, key: ShowSeconds, type: int, value: '1', restarts: SystemUIServer}
+          - {domain: com.apple.controlcenter, key: BatteryShowPercentage, type: bool, value: 'false', restarts: ControlCenter}
+          - {domain: NSGlobalDomain, key: KeyRepeat, type: int, value: '2'}
+          - {domain: NSGlobalDomain, key: com.apple.mouse.scaling, type: float, value: '-0.5'}
+- does: 'a plugin of one default, which restarts nothing'
+  proves: ['defaults one', 'defaults.restarts absent']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.screencapture, key: type, type: string, value: png}
+- does: 'a plugin with no default'
+  proves: ['defaults absent']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'a list of defaults that is empty'
+  proves: ['defaults empty']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults: []
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'defaults written as a map'
+  proves: ['defaults wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults: {domain: com.apple.dock, key: autohide, type: bool, value: 'true'}
+  says: ['3:11: `defaults` is a map of keys, where a list is expected']
+- does: 'a default with a key it does not have, and none of its own'
+  proves:
+      - 'defaults unknown-key'
+      - 'defaults.domain missing'
+      - 'defaults.key missing'
+      - 'defaults.type missing'
+      - 'defaults.value missing'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {host: current}
+  says:
+      [
+          '4:7: `defaults[0]` has no `domain`',
+          '4:7: `defaults[0]` has no `key`',
+          '4:7: `defaults[0]` has no `type`',
+          '4:7: `defaults[0]` has no `value`',
+          '4:8: `defaults[0].host` is no key of a default',
+      ]
+- does: 'a default of the current host, of a path, of a denied domain, of no key, of no kind, and a value of another kind'
+  proves:
+      - 'defaults.domain does-not-fit'
+      - 'defaults.key does-not-fit'
+      - 'defaults.type no-word'
+      - 'defaults.restarts no-word'
+      - 'defaults rule.denied-domain'
+      - 'defaults rule.value-of-its-type'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: -currentHost, key: a, type: bool, value: 'true'}
+          - {domain: /Library/Preferences/com.apple.dock, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.loginwindow, key: GuestEnabled, type: bool, value: 'true'}
+          - {domain: com.apple.TCC.access, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.securityd, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.dock, key: -a, type: data, value: 'x', restarts: loginwindow}
+          - {domain: com.apple.dock, key: tilesize, type: int, value: '4.5'}
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'yes'}
+          - {domain: com.apple.dock, key: name, type: string, value: "two\nlines"}
+  says:
+      [
+          '4:16: `defaults[0].domain` is not a domain of the user, in reverse-DNS form as `com.apple.dock`, or `NSGlobalDomain`',
+          '5:16: `defaults[1].domain` is not a domain of the user, in reverse-DNS form as `com.apple.dock`, or `NSGlobalDomain`',
+          '6:8: it writes the domain com.apple.loginwindow, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '7:8: it writes the domain com.apple.TCC.access, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '8:8: it writes the domain com.apple.securityd, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '9:37: `defaults[5].key` is not a key of the domain in letters, digits, `_`, `.` and `-`, opening with no dot or dash',
+          '9:47: `defaults[5].type` is `data`, and it is one of `bool`, `int`, `float`, `string`',
+          '9:75: `defaults[5].restarts` is `loginwindow`, and it is one of `Dock`, `Finder`, `SystemUIServer`, `ControlCenter`',
+          '10:58: its value does not fit the kind `int`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+          '11:59: its value does not fit the kind `bool`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+          '12:57: its value does not fit the kind `string`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+      ]
+- does: 'a default written twice by one plugin'
+  proves: ['. rule.defaults-once']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'true'}
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'false'}
+  says:
+      [
+          '3:1: it writes the default com.apple.dock autohide twice: a plugin writes a key of a domain once',
+      ]
+- does: 'a default whose words are lists'
+  proves:
+      - 'defaults.domain wrong-type'
+      - 'defaults.key wrong-type'
+      - 'defaults.type wrong-type'
+      - 'defaults.value wrong-type'
+      - 'defaults.restarts wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: [a], key: [a], type: [bool], value: [a], restarts: [Dock]}
+  says:
+      [
+          '4:16: `defaults[0].domain` is a list, where text is expected',
+          '4:26: `defaults[0].key` is a list, where text is expected',
+          '4:37: `defaults[0].type` is a list, where a word is expected',
+          '4:52: `defaults[0].value` is a list, where text is expected',
+          '4:67: `defaults[0].restarts` is a list, where a word is expected',
+      ]

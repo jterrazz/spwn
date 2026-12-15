@@ -13,6 +13,11 @@ export type { Step } from '../kernel/step/step.ts';
 // it opens with `/`; none named is a step that changes no file.
 export { writes } from '../kernel/step/step.ts';
 
+// value: the one step that restarts a process of the closed list once a default is written, and how a step is known for
+// one.
+export { restartOf, restarts } from './restart.ts';
+export type { Restart } from './restart.ts';
+
 const named = /^[a-z][a-z0-9-]*$/u;
 
 // invariant: a step of an effect is sound and says its writes: the writes of a step an effect cannot say are refused,

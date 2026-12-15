@@ -131,6 +131,8 @@ describe('plugin', () => {
             'Block',
             'Effect',
             'api',
+            'restartOf',
+            'restarts',
             'said',
             'writes',
         ]);
@@ -145,9 +147,9 @@ describe('plugin', () => {
             [...source.matchAll(/ from '(?<path>[^']+)';/gu)].map((one) => one.groups?.path ?? ''),
         );
 
-        // Then - each is the kernel's step or a file of the plugin API
+        // Then - each is the kernel's step or a file of the plugin API, the restart a default and an effect share among them
         expect(new Set(reached)).toStrictEqual(
-            new Set(['../kernel/step/step.ts', './block.ts', './quote.ts']),
+            new Set(['../kernel/step/step.ts', './block.ts', './quote.ts', './restart.ts']),
         );
     });
 });
