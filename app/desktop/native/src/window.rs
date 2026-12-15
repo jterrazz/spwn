@@ -65,9 +65,18 @@ fn stand(app: &AppHandle, dock: Dock) {
 #[cfg(not(target_os = "macos"))]
 fn stand(_app: &AppHandle, _dock: Dock) {}
 
+// invariant: macOS puts the traffic lights back at its default place when a hidden window is shown or resized; setting
+// invariant: the title again makes tao put them back where `trafficLightPosition` asks, on the page's head row.
+fn lights(window: &WebviewWindow) {
+    if let Ok(title) = window.title() {
+        let _ = window.set_title(&title);
+    }
+}
+
 fn reveal(window: &WebviewWindow) {
     stand(window.app_handle(), docked(true));
     let _ = window.show();
+    lights(window);
 }
 
 // value: the launch read at setup: one macOS made at login shows no window and stands out of the Dock.
@@ -398,6 +407,16 @@ pub fn backstop(app: AppHandle) {
 
 // invariant: closing the window hides it and ends nothing: the process, its menu bar and its link live until Quit; the
 // invariant: app leaves the Dock with it, and the panel's Open Spwn shows the same window again, back in the Dock.
+// invariant: a resize of the window puts its traffic lights back where `trafficLightPosition` asks, as a show does.
+#[cfg(target_os = "macos")]
+pub fn resized(window: &tauri::Window) {
+    if window.label() == MAIN {
+        if let Ok(title) = window.title() {
+            let _ = window.set_title(&title);
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub fn closing(window: &tauri::Window, api: &tauri::CloseRequestApi) {
     if window.label() == MAIN {
