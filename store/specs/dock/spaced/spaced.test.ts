@@ -16,15 +16,18 @@ import { effect } from '../../../plugins/dock/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
 
 // value: a `defaults` of the proofs for the Dock alone: its domain one file under the home, a line `pa` while it holds
-// `persistent-apps`, then a line `pa:` for each item, and any other default a line of its own.
+// `persistent-apps`, then a line `pa:` for each item, a line `autohide:1` or `autohide:0` while it holds `autohide`,
+// and any other default a line of its own.
 const defaults = [
     '#!/bin/sh',
     's="$HOME/.fake-dock"; touch "$s"',
     'case $1 in',
     '  export) cp "$s" "$3" ;;',
     '  import) cp "$3" "$s" ;;',
-    `  write) case $4 in -array) { grep -v '^pa' "$s" || :; echo pa; } > "$s.n"; mv "$s.n" "$s" ;; -array-add) printf 'pa:%s\\n' "$5" >> "$s" ;; esac ;;`,
-    `  delete) { grep -v '^pa' "$s" || :; } > "$s.n"; mv "$s.n" "$s" ;;`,
+    `  read-type) grep -q '^autohide:' "$s" || exit 1; echo 'Type is boolean' ;;`,
+    `  read) grep '^autohide:' "$s" | cut -c10- ;;`,
+    `  write) case $3:$4 in autohide:*) if [ "$5" = true ]; then v=1; else v=0; fi; { grep -v '^autohide:' "$s" || :; echo "autohide:$v"; } > "$s.n"; mv "$s.n" "$s" ;; *:-array) { grep -v '^pa' "$s" || :; echo pa; } > "$s.n"; mv "$s.n" "$s" ;; *:-array-add) printf 'pa:%s\\n' "$5" >> "$s" ;; esac ;;`,
+    `  delete) case $3 in autohide) { grep -v '^autohide:' "$s" || :; } > "$s.n" ;; *) { grep -v '^pa' "$s" || :; } > "$s.n" ;; esac; mv "$s.n" "$s" ;;`,
     'esac',
 ].join('\n');
 
@@ -110,7 +113,15 @@ describe('spaced', () => {
 
         // Then - each item one word in order, an app called spacer still an app, then the Dock's one shared restart
         expect(steps.map((step) => step.run().slice(4))).toStrictEqual([
-            ['app:Zed', 'spacer:full', 'app:Final Cut Pro', 'spacer:small', 'app:System Settings'],
+            [
+                'apps',
+                'none',
+                'app:Zed',
+                'spacer:full',
+                'app:Final Cut Pro',
+                'spacer:small',
+                'app:System Settings',
+            ],
             ['Dock'],
         ]);
         expect(steps.map((step) => restartOf(step))).toStrictEqual([undefined, 'Dock']);
@@ -118,15 +129,17 @@ describe('spaced', () => {
             effect()
                 .set?.(JSON.stringify({ apps: ['spacer'] }))?.[0]
                 ?.run()
-                .slice(4),
+                .slice(6),
         ).toStrictEqual(['app:spacer']);
         expect(steps[0]?.does()).toBe(
-            'write the Dock, left to right: Zed, a full spacer, Final Cut Pro, a small spacer, System Settings',
+            'write the Dock, left to right: Zed, a full spacer, Final Cut Pro, a small spacer, System Settings; whether it hides itself given back where Spwn set them',
         );
         expect(steps[0]?.files()).toStrictEqual([
             'Library/Preferences/com.apple.dock.plist',
             '.config/dock-spwn/persistent-apps.plist',
             '.config/dock-spwn/persistent-apps.sum',
+            '.config/dock-spwn/autohide.before',
+            '.config/dock-spwn/autohide.sum',
         ]);
     });
 
@@ -135,7 +148,9 @@ describe('spaced', () => {
         const values = [
             'Zed',
             JSON.stringify(['Zed']),
-            JSON.stringify({ apps: ['Zed'], autohide: true }),
+            JSON.stringify({}),
+            JSON.stringify({ apps: ['Zed'], autohide: 'yes' }),
+            JSON.stringify({ apps: ['Zed'], size: 48 }),
             JSON.stringify({ apps: ['<string>x</string>'] }),
             JSON.stringify({ apps: [{ spacer: 'wide' }] }),
             JSON.stringify({ apps: [{ spacer: 'full', app: 'Zed' }] }),
@@ -145,10 +160,14 @@ describe('spaced', () => {
         const said = values.map((value) => refusal(() => effect().set?.(value)));
 
         // Then - each is refused, and an app's name rides only as plain text
+        const noDock =
+            'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, yes or no, or both, and no other key';
         expect(said).toStrictEqual([
-            'it is no Dock: `apps:`, a list of apps and spacers',
-            'it is no Dock: `apps:`, a list of apps and spacers, and no other key',
-            'it is no Dock: `apps:`, a list of apps and spacers, and no other key',
+            noDock,
+            noDock,
+            noDock,
+            noDock,
+            noDock,
             "item 1 of `apps` is no app's name: letters, digits, spaces and `._+()-`, as its bundle is named",
             "item 1 of `apps` is neither an app's name nor `{ spacer: full }` or `{ spacer: small }`",
             "item 1 of `apps` is neither an app's name nor `{ spacer: full }` or `{ spacer: small }`",
@@ -197,5 +216,88 @@ describe('spaced', () => {
             readdirSync(join(kept, '.config/dock-spwn')),
             readdirSync(join(changed, '.config/dock-spwn')),
         ]).toStrictEqual([before, his, [], []]);
+    });
+
+    // invariant: `autohide` is written as yes or no beside the apps, keeping what it held before; a value that drops it
+    // gives it back while it is as Spwn wrote it, and the undo gives back both parts; one he changed since is his.
+    test('autohide is written beside the apps, given back when the value drops it, and left once he changed it', () => {
+        // Given - two fake Macs whose Dock hides itself by his word, and Spwn writes their Dock always shown
+        const both = effect().set?.(JSON.stringify({ apps: ['Zed'], autohide: false })) ?? [];
+        const apps = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
+        const [undo] = effect().undo;
+        const kept = mac();
+        const changed = mac();
+        const before = dockOf(kept);
+        const writes = [kept, changed].map((at) => run(at, both[0]?.run() ?? []));
+        const shown = [dockOf(kept), dockOf(changed)].map((dock) =>
+            dock.split('\n').find((one) => one.startsWith('autohide:')),
+        );
+
+        // When - on the first the value drops autohide, then the Dock is taken back; on the second he sets it again
+        const dropped = run(kept, apps[0]?.run() ?? []);
+        const afterDrop = dockOf(kept)
+            .split('\n')
+            .find((one) => one.startsWith('autohide:'));
+        const undone = run(kept, undo?.run() ?? []);
+        const his = run(changed, [
+            join(changed, '.bin/defaults'),
+            'write',
+            'com.apple.dock',
+            'autohide',
+            '-bool',
+            'true',
+        ]);
+        const hisUndo = run(changed, undo?.run() ?? []);
+
+        // Then - shown while Spwn holds it, his value back once dropped, the first Dock whole again, his word kept
+        expect(both[0]?.does()).toBe('write the Dock, left to right: Zed; always shown');
+        expect([writes, shown, dropped, afterDrop, undone, his, hisUndo]).toStrictEqual([
+            [0, 0],
+            ['autohide:0', 'autohide:0'],
+            0,
+            'autohide:1',
+            0,
+            0,
+            0,
+        ]);
+        expect([
+            dockOf(kept).split('\n').toSorted(),
+            readdirSync(join(kept, '.config/dock-spwn')),
+        ]).toStrictEqual([before.split('\n').toSorted(), []]);
+        expect(
+            dockOf(changed)
+                .split('\n')
+                .find((one) => one.startsWith('autohide:')),
+        ).toBe('autohide:1');
+    });
+
+    // invariant: a value of `autohide` alone leaves the apps as they are, and the Dock may be set on This Mac.
+    test('autohide alone leaves the apps, and the Dock may change This Mac', () => {
+        // Given - a fake Mac, and a value of autohide alone
+        const at = mac();
+        const before = dockOf(at)
+            .split('\n')
+            .filter((one) => one.startsWith('pa'));
+        const [write] = effect().set?.(JSON.stringify({ autohide: true })) ?? [];
+
+        // When - it is written
+        const exit = run(at, write?.run() ?? []);
+
+        // Then - the apps are his still, autohide yes, and the effect says it may change This Mac
+        expect([
+            exit,
+            dockOf(at)
+                .split('\n')
+                .filter((one) => one.startsWith('pa')),
+            write?.does(),
+            effect().thisMac,
+            effect().admin,
+        ]).toStrictEqual([
+            0,
+            before,
+            'write the Dock, hidden until the pointer reaches it; its apps given back where Spwn set them',
+            true,
+            false,
+        ]);
     });
 });
