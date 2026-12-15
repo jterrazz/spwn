@@ -8,11 +8,11 @@ import { lastFollowed } from './history.ts';
 import { due, rfc3339 } from './night.ts';
 
 // value: what a night is handed by the brick: the hour of the machine's night, read in one place from the file it
-// follows; the update of that file, user scope alone, which answers what it left for a person; its plan; and the apply
-// of the plan of a digest.
+// follows; the update of that file, user scope alone, which leaves what it leaves for a person before it moves
+// anything; its plan; and the apply of the plan of a digest.
 export type Nights = {
     readonly hour: (last: { readonly file: string; readonly nightly?: string }) => Promise<string>;
-    readonly update: (file: string) => Promise<readonly Notice[]>;
+    readonly update: (file: string, leave: (notices: readonly Notice[]) => void) => Promise<void>;
     readonly plan: () => Promise<Plan>;
     readonly apply: (seen: string) => Promise<void>;
 };
@@ -26,12 +26,14 @@ function adminLeft(step: Plan['steps'][number]): Notice {
 }
 
 // invariant: the nightly update runs at a beat of the engine, so only while the engine runs: no program of its own
-// wakes for it. A machine that follows a file with an hour takes each night once (`due`), the night written before
-// anything runs, so a night that fails is not run again. It first updates what Spwn installed, user scope alone
-// (ADR-027), then runs the plan of the followed file, as a plan answers it then, with no word whatever its beat was
-// given (the job withholds it), and takes nothing back; a plan or an update with an admin step runs nothing at night,
-// since nobody is there to give the rights. What the night leaves for a person, the notices of the update and each
-// admin step of a plan it refused, is written on the night once it ran, for the morning's listing to say.
+// wakes for it. A machine that follows a file with an hour takes each night once (`due`): the night is written begun
+// before anything runs, and ended once it ran to its end, a failure or a refusal included; a night cut before its end
+// (its context aborted, the beat told it) stays begun, and is taken again once, at the next beat of the same night,
+// never twice. It first updates what Spwn installed, user scope alone (ADR-027), then runs the plan of the followed
+// file, as a plan answers it then, with no word whatever its beat was given (the job withholds it), and takes nothing
+// back; a plan or an update with an admin step runs nothing at night, since nobody is there to give the rights. What
+// the night leaves for a person, the notices of the update and each admin step of a plan it refused, is written on the
+// night as it ends, for the morning's listing to say.
 export async function night(
     context: Context,
     machine: Machine,
@@ -44,34 +46,42 @@ export async function night(
         return;
     }
     const kept = await historyOf(nightDocument, context, machine, nights);
-    const { night: came, seen, taken } = due(hour, kept.at(-1), at);
+    const { night: came, seen, tries } = due(hour, kept.at(-1), at);
     const written: Night = { hour, at: rfc3339(came) };
-    if (seen) {
-        await remember(context, machine, nights, written);
-    }
-    if (!taken) {
-        return;
-    }
-    const keep = async (left: readonly Notice[]): Promise<void> => {
-        if (left.length > 0) {
-            await remember(context, machine, nights, { ...written, left: [...left] });
+    if (tries === 0) {
+        if (seen) {
+            await remember(context, machine, nights, written);
         }
-    };
-    const left = await nightsOf.update(last.file);
-    const plan = await nightsOf.plan();
-    const admin = plan.steps.filter((step) => step.root === true);
-    await keep([...left, ...admin.map(adminLeft)]);
-    if (plan.steps.length === 0) {
         return;
     }
-    if (admin.length > 0) {
-        throw nightRefused.of(`${plan.file} on ${machine.name()}`);
+    await remember(context, machine, nights, { ...written, begun: tries });
+    const left: Notice[] = [];
+    try {
+        await nightsOf.update(last.file, (notices) => {
+            left.push(...notices);
+        });
+        const plan = await nightsOf.plan();
+        const admin = plan.steps.filter((step) => step.root === true);
+        left.push(...admin.map(adminLeft));
+        if (plan.steps.length === 0) {
+            return;
+        }
+        if (admin.length > 0) {
+            throw nightRefused.of(`${plan.file} on ${machine.name()}`);
+        }
+        await nightsOf.apply(plan.digest);
+    } finally {
+        if (!context.signal.aborted) {
+            await remember(context, machine, nights, {
+                ...written,
+                ...(left.length === 0 ? {} : { left }),
+            });
+        }
     }
-    await nightsOf.apply(plan.digest);
 }
 
 // value: what a listing says of a machine's night: its hour, none when it has none, and what the last night left for a
-// person, by its key, none when it left nothing or no night was taken.
+// person, by its key, none when it left nothing or no night ended.
 export async function nightOf(
     context: Context,
     machine: Machine,

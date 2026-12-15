@@ -158,13 +158,13 @@ export class Machinefiles {
             hour: async (last) =>
                 await hourRead(async () => await this.#read(context, last.file), last.nightly),
             plan: async () => await this.plan(context, machine, { machinefile: '', phase: '' }),
-            update: async (file) => {
+            update: async (file, leave) => {
                 const { keys, pins } = await this.#moving(context, machine, file);
+                leave(noticesOf(keys).notices ?? []);
                 const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                 if (seen !== '') {
                     await this.update(context, machine, { machinefile: '', seen });
                 }
-                return noticesOf(keys).notices ?? [];
             },
         });
     }

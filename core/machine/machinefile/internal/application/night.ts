@@ -106,23 +106,33 @@ export function rfc3339(moment: Date): string {
     return `${String(moment.getFullYear()).padStart(4, '0')}-${twoDigits(moment.getMonth() + 1)}-${twoDigits(moment.getDate())}T${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}:${twoDigits(moment.getSeconds())}${zone}`;
 }
 
-// invariant: a night is taken once. The first time a machine's hour is read, at any time of the day, the night that
-// last came is taken as passed, so setting the hour runs nothing; from then on, each time the hour comes again it is
-// taken, and nights missed while the engine was not running are taken as one, at the first beat after it runs again.
+// value: how many times one night is begun at most: once, and once again after it was cut.
+const triesMost = 2;
+
+// invariant: a night is taken once it came, and ended once it ran to its end. The first time a machine's hour is read,
+// at any time of the day, the night that last came is taken as passed, so setting the hour runs nothing; from then on,
+// each time the hour comes again it is taken, and nights missed while the engine was not running are taken as one, at
+// the first beat after it runs again. A night begun and never ended, since it was cut, is taken again once, at the
+// next beat before the hour comes again, and never a third time. `tries` is the count of the begin it would be, none
+// when it is not taken.
 export function due(
     said: string,
     last: Night | undefined,
     at: Date,
-): { readonly night: Date; readonly seen: boolean; readonly taken: boolean } {
+): { readonly night: Date; readonly seen: boolean; readonly tries: number } {
     const night = lastNight(said, at);
     if (last?.hour !== said) {
-        return { night, seen: true, taken: false };
+        return { night, seen: true, tries: 0 };
     }
     const before = Date.parse(last.at);
     if (Number.isNaN(before)) {
-        return { night, seen: true, taken: false };
+        return { night, seen: true, tries: 0 };
     }
-    return night.getTime() > before
-        ? { night, seen: true, taken: true }
-        : { night, seen: false, taken: false };
+    if (night.getTime() > before) {
+        return { night, seen: true, tries: 1 };
+    }
+    const begun = last.begun ?? 0;
+    return begun > 0 && begun < triesMost && night.getTime() === before
+        ? { night, seen: false, tries: begun + 1 }
+        : { night, seen: false, tries: 0 };
 }

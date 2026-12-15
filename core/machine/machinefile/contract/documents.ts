@@ -236,19 +236,22 @@ export const followed = wire.document('Followed', {
 });
 
 // value: the history of the nightly update, the last night it took: the hour it was set to then, the night, the time
-// that hour last came, and what that night left for a person, each sentence by its key (ADR-027: behind, and needs
-// you). The job `nightly` writes it at each night it takes, before it runs, and again once it ran when it left any.
+// that hour last came, how many times it was begun while it has not ended (`begun`, none once it ended), and what that
+// night left for a person, each sentence by its key (ADR-027: behind, and needs you). The job `nightly` writes it
+// begun at each night it takes, before it runs, and again ended once it ran to its end.
 export const nights = 'nights';
 
 export type Night = {
     readonly hour: string;
     readonly at: string;
+    readonly begun?: number;
     readonly left?: readonly Notice[];
 };
 
 export const night = wire.document('Night', {
     hour: wire.text(),
     at: wire.text(),
+    begun: wire.sometimes(wire.integer()),
     left: wire.sometimes(wire.list(notice)),
 });
 

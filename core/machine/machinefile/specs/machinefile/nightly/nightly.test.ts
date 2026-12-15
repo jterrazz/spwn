@@ -146,7 +146,7 @@ describe('nightly', () => {
         ]);
     });
 
-    test('testANightThatFailsIsNotRunAgain: a night is written before it runs', async () => {
+    test('testANightThatFailsIsNotRunAgain: a night that failed ran to its end, and is not run again', async () => {
         // Given - a machine that follows a file whose step fails, with an hour
         const project = await projectOf({ Machinefile: 'chores: shout\n' });
         const part = compose(project.files, [chores], undefined);
@@ -178,6 +178,21 @@ describe('nightly', () => {
 
         // Then - the night that failed is not run again, and the next night runs as any other
         expect([followed, ran]).toStrictEqual(['', [[], ['say shout'], [], [], ['say shout']]]);
+    });
+
+    // invariant: the night acts on its machine (an archive read, an update, an apply), so the job says it acts, and the
+    // beat runs it as an act under its own bound of three hours, never as a reading whose guest commands are cut at 2 s
+    // (the VM night of SETUP-L6, R2: apt's archive read took about 5 s).
+    test('the job nightly acts, under a bound of three hours', async () => {
+        // Given - the brick composed
+        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
+        const part = compose(project.files, [words], undefined);
+
+        // When - its job nightly is read
+        const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
+
+        // Then - it acts, for three hours at most
+        expect(nightly?.acts).toStrictEqual({ bound: 3 * 60 * 60 });
     });
 
     test("the night hands a key's carry no word, where a day's apply --seen hands it a person's: a key that runs only on a person's word runs nothing at night and throws, and runs by day", async () => {
