@@ -66,8 +66,8 @@ const ALL: Granted = { login: 'granted', notifications: 'granted', 'touch-id': '
 const CASES: readonly (readonly [said: Granted | undefined, tried: Reached | undefined])[] = [
     [undefined, undefined],
     [NONE, undefined],
-    [{ ...NONE, login: 'denied' }, 'dropped'],
-    [NONE, 'no-machine'],
+    [{ ...NONE, login: 'denied' }, 'refused-or-unreachable'],
+    [NONE, 'not-yet'],
     [NONE, 'unread'],
     [ALL, 'allowed'],
     [{ ...ALL, notifications: 'not-asked' }, 'allowed'],
@@ -148,12 +148,12 @@ describe('settings', () => {
                 `Set up: ${app} runs machines of its own in this account.`,
                 `${app} runs. Every permission is granted.`,
                 `${app} runs. Every permission it needs is granted.`,
-                `${app} runs. Local Network is not known yet: its step tries it.`,
+                `${app} runs. Local Network is not known yet: its step asks it.`,
                 `${app} runs. What macOS lets it do is not read here yet.`,
                 `untrusted: ${app} will not run its copy`,
-                `The check answered nothing ${app} can read`,
+                `The ask answered nothing ${app} can read`,
                 `macOS gives ${app} no read of it.`,
-                `Local Network is allowed: ${app} reached a machine that runs on this Mac.`,
+                `Local Network is allowed: macOS lets ${app} through.`,
             ];
             expect({
                 missing: expected.filter((sentence) => !drawn.includes(sentence)),

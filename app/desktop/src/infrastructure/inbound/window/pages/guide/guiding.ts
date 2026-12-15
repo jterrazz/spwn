@@ -14,8 +14,9 @@ export type Asked = {
     readonly verb: string;
 };
 
-// value: Local Network as the last try found it: let through, refused by macOS, or not known yet.
-export type Found = 'allowed' | 'refused' | 'untried';
+// value: Local Network as the last ask found it: let through, held by macOS while its prompt may still be up, refused
+// value: by it, or not asked yet.
+export type Found = 'allowed' | 'not-yet' | 'refused' | 'untried';
 
 // value: the Guide as the app reads it now, each part in the words of the desktop's own steps: the check of this
 // value: device, its chip when it was read; the hypervisor as the engine holds its copy, once it answered; the name

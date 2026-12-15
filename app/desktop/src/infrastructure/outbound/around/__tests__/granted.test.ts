@@ -144,15 +144,15 @@ describe('granted', () => {
             ),
         );
 
-        // Then - not tried, all granted, one missing, not tried, not read
+        // Then - not asked, all granted, not allowed yet, one missing, not read
         expect(drawn.map((one) => badge(one))).toStrictEqual([
-            { text: 'Not tried', tone: 'plain' },
+            { text: 'Not asked', tone: 'plain' },
             { text: 'All granted', tone: 'ok' },
+            { text: 'Not allowed yet', tone: 'warn' },
             { text: '1 missing', tone: 'warn' },
-            { text: 'Not tried yet', tone: 'plain' },
             { text: 'Not read', tone: 'plain' },
         ]);
-        expect(says(drawn[2] ?? { state: 'loading' })).toBe(
+        expect(says(drawn[3] ?? { state: 'loading' })).toBe(
             'Spwn runs. One permission is still missing: Local Network.',
         );
     });
@@ -203,35 +203,29 @@ describe('granted', () => {
         expect(cells[3]).toStrictEqual({ kind: 'badge', text: 'Not on this Mac', tone: 'plain' });
     });
 
-    test('settings draws Local Network as each try found it, with the pane only where macOS dropped it', async () => {
+    test('settings draws Local Network as each ask found it, with the pane only where macOS refused it', async () => {
         // Given - Settings before any try, then after each outcome
         const drawn = await Promise.all(
             [undefined, ...TRIES].map(async (tried) => await row('Local Network', NONE, tried)),
         );
 
-        // Then - each says what the try found; Ask where it can try, the pane where macOS dropped it, nothing once allowed
+        // Then - Ask before any, nothing once allowed, Try again while not yet, the pane once refused, Ask again unread
         expect(drawn.map((cells) => [cells[3], JSON.stringify(cells[4])])).toStrictEqual([
-            [
-                { kind: 'badge', text: 'Not tried', tone: 'plain' },
-                expect.stringContaining('"Check"'),
-            ],
+            [{ kind: 'badge', text: 'Not asked', tone: 'plain' }, expect.stringContaining('"Ask"')],
             [{ kind: 'badge', text: 'Allowed', tone: 'ok' }, expect.not.stringContaining('call')],
+            [
+                { kind: 'badge', text: 'Not allowed yet', tone: 'warn' },
+                expect.stringContaining('"Try again"'),
+            ],
             [
                 { kind: 'badge', text: 'Not allowed', tone: 'bad' },
                 expect.stringContaining('"Open System Settings"'),
             ],
             [
-                { kind: 'badge', text: 'Not tried yet', tone: 'plain' },
-                expect.stringContaining('"Check again"'),
-            ],
-            [
                 { kind: 'badge', text: 'Not read', tone: 'plain' },
-                expect.stringContaining('"Check again"'),
+                expect.stringContaining('"Ask again"'),
             ],
         ]);
-        expect(drawn.map((cells) => JSON.stringify(cells[4]))).not.toContainEqual(
-            expect.stringContaining('"Ask"'),
-        );
     });
 
     test('settings on a shell that reads no permission still says they are not read', async () => {

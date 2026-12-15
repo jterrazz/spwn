@@ -1,10 +1,11 @@
-import { component, content, focused, heading, testId } from '@jterrazz/test';
+import { button, component, content, focused, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Permission } from '../../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../../application/fleet/read.ts';
-import type { Shell } from '../../../../../../application/gateway/shell.ts';
-import { fixture, flat, hosted } from '../../journal/__tests__/hosted.tsx';
+import type { Reached, Shell } from '../../../../../../application/gateway/shell.ts';
+import { fixture, flat, hosted, NOW } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
 // value: each switch of the page, in order, true when it says it is on.
@@ -32,6 +33,62 @@ function shellOf(login: Shell['login']): Shell {
                       }),
               }),
         system: 'macos',
+    };
+}
+
+// value: why the engine says Spwn asks Local Network, and where System Settings holds it.
+const REASON = 'reaches the VMs it runs on this Mac and your Macs nearby.';
+const PANE = 'under Privacy & Security, Local Network.';
+
+// value: the fleet whose permissions are the engine's one row of Local Network, which no one reads.
+function unreadNetwork(): Fleet {
+    return {
+        ...fixture('drawn'),
+        permissions: (heard) => {
+            heard({
+                at: NOW,
+                kept: false,
+                kind: 'read',
+                value: [
+                    {
+                        name: 'Local Network',
+                        reason: `Spwn ${REASON}`,
+                        required: true,
+                        state: 'not-read',
+                    },
+                ],
+            });
+            return () => undefined;
+        },
+    };
+}
+
+// value: the shell of Spwn Next whose last ask of Local Network found `last`, and whose next ones find `finds` in turn;
+// value: it remembers each ask and each opening of the pane.
+function asker(
+    first: Reached,
+    finds: readonly Reached[],
+): { readonly pressed: string[]; readonly shell: Shell } {
+    const left = [...finds];
+    const pressed: string[] = [];
+    let last = first;
+    return {
+        pressed,
+        shell: {
+            ...shellOf(undefined),
+            app: 'Spwn Next',
+            network: {
+                last: () => last,
+                open: () => {
+                    pressed.push('open');
+                },
+                reach: async () => {
+                    pressed.push('ask');
+                    last = left.shift() ?? 'unread';
+                    return await Promise.resolve(last);
+                },
+            },
+        },
     };
 }
 
@@ -162,6 +219,59 @@ describe('page', () => {
         const [first] = [...result.html.text.matchAll(/<button[^>]*role="switch"[^>]*>/gu)];
         expect(first?.[0]).toContain('aria-checked="mixed"');
         expect(first?.[0]).toContain('data-unmeasured');
+    });
+
+    test('the row of Local Network asks by the shell, says what macOS answered, and offers System Settings once an ask is held', async () => {
+        // Given - Local Network read by no one, and a macOS that holds the first ask, refuses the second, allows the third
+        const { pressed, shell } = asker('untried', [
+            'not-yet',
+            'refused-or-unreachable',
+            'allowed',
+        ]);
+        const before: string[] = [];
+        const result = await component.render(
+            hosted(module, '#/settings', { fleet: unreadNetwork(), shell }),
+            async (visitor) => {
+                await visitor.see(content(`Spwn Next ${REASON}`));
+                before.push(...pressed);
+                await visitor.click(button('Ask'));
+                await visitor.see(content('Not allowed yet'));
+                await visitor.see(content('Choose Allow in the prompt of macOS, then try again.'));
+                await visitor.click(button('Open System Settings'));
+                await visitor.click(button('Try again'));
+                await visitor.see(content(`Turn Spwn Next on in System Settings, ${PANE}`));
+                await visitor.click(button('Try again'));
+                await visitor.see(content('Allowed'));
+            },
+        );
+
+        // Then - nothing asked before the press; each press asked by the shell's one call; allowed, nothing more is offered
+        expect(before).toStrictEqual([]);
+        expect(pressed).toStrictEqual(['ask', 'open', 'ask', 'ask']);
+        expect(flat(result.content.text)).toContain(`Local Network Spwn Next ${REASON} Allowed`);
+        expect(result.html.text).not.toContain('Try again');
+    });
+
+    test('a Settings opened after an ask was held asks again by the same call, with no press, and no process offers no ask', async () => {
+        // Given - a shell whose ask of this launch was held and which macOS has let through since; and no process at all
+        const { pressed, shell } = asker('refused-or-unreachable', ['allowed']);
+        const again = await component.render(
+            hosted(module, '#/settings', { fleet: unreadNetwork(), shell }),
+            async (visitor) => {
+                await visitor.see(content('Allowed'));
+            },
+        );
+        const none = await component.render(
+            hosted(module, '#/settings', { fleet: unreadNetwork() }),
+            async (visitor) => {
+                await visitor.see(content('Not read'));
+            },
+        );
+
+        // Then - one ask, by the page, and the row says Allowed; with no process, the engine's word and no button
+        expect(pressed).toStrictEqual(['ask']);
+        expect(flat(again.content.text)).toContain(`Local Network Spwn Next ${REASON} Allowed`);
+        expect(none.html.text).not.toContain('>Ask<');
     });
 
     test("permissions never read say the engine's sentence, and a kept read says when it was read", async () => {
