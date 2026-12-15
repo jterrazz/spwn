@@ -312,4 +312,49 @@ describe('nightly', () => {
             root.asked,
         ]).toStrictEqual([[], true, []]);
     });
+
+    // invariant: an admin step of the plan the night refuses is left for a person, and the morning's listing says it by
+    // its key, behind and needing you by day.
+    test('an admin step of the plan the night refuses is said the next morning by the listing', async () => {
+        // Given - a machine that follows a file whose plan alone holds an admin step, with an hour
+        const rooted = defineKey({
+            name: 'rooted',
+            wanted: wire.text(),
+            plan: async (_context, _machine, wanted) =>
+                await Promise.resolve([
+                    writes(`install ${wanted ?? ''}`, ['apt-get', 'install', wanted ?? '']).asRoot(),
+                ]),
+        });
+        const project = await projectOf({ Machinefile: 'rooted: git\n' });
+        const root = new Held();
+        const part = compose(project.files, [rooted], root.port);
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            'Machinefile',
+            '--nightly',
+            '03:00',
+        );
+
+        // When - the night comes, then the machine is listed in the morning
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
+        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - refused, nothing ran, and the admin step is said left by its key
+        expect([ran, refused.startsWith('machinefile.night-refused'), root.asked]).toStrictEqual([
+            [],
+            true,
+            [],
+        ]);
+        expect((JSON.parse(morning) as { files: { left?: unknown }[] }).files[0]?.left).toStrictEqual([
+            {
+                key: 'rooted',
+                says: 'install git: an admin step, which the night never takes; it is behind, and needs you by day',
+            },
+        ]);
+    });
 });

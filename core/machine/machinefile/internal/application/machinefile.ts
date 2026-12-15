@@ -34,7 +34,7 @@ import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { moves, nightDigest } from './moving.ts';
 import { hourOf, hourRead, updateAt } from './night.ts';
-import { night } from './nightly.ts';
+import { lastLeft, night } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
@@ -164,6 +164,7 @@ export class Machinefiles {
                 if (seen !== '') {
                     await this.update(context, machine, { machinefile: '', seen });
                 }
+                return noticesOf(keys).notices ?? [];
             },
         });
     }
@@ -198,7 +199,8 @@ export class Machinefiles {
     }
 
     // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
-    // say whether the machine matches it; a plan refused is said, never a refusal of the listing.
+    // say whether the machine matches it; a plan refused is said, never a refusal of the listing. What the last night
+    // left for a person is said beside it, by its key.
     async list(context: Context, machine: Machine): Promise<Listing> {
         const last = await lastFollowed(context, machine);
         if (last.file === '') {
@@ -209,7 +211,13 @@ export class Machinefiles {
             last.nightly,
         );
         const source = sourceOf(last.file);
-        const head = { file: last.file, source, ...(nightly === '' ? {} : { nightly }) };
+        const left = await lastLeft(context, machine);
+        const head = {
+            file: last.file,
+            source,
+            ...(nightly === '' ? {} : { nightly }),
+            ...(left.length === 0 ? {} : { left: [...left] }),
+        };
         try {
             const [keys] = await this.#plan(context, machine, last.file, {
                 phase: '',

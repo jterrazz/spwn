@@ -126,6 +126,27 @@ describe('updating', () => {
         expect(night).toStrictEqual([['move tool', 'say hello'], '']);
     });
 
+    // invariant: what the night leaves for a person is kept on the night, and the morning's listing says it by its key,
+    // behind and needing you by day (ADR-027); before any night, the listing says nothing left.
+    test('what the night left is said the next morning by the listing, by its key', async () => {
+        // Given - a machine that follows a file holding the key and a word, at 03:00, listed before any night
+        const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');
+        await beat(part, dev, at('2026-12-01T12:00'));
+        const [, before] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // When - the night comes, then the machine is listed in the morning
+        await beat(part, dev, at('2026-12-02T03:00'));
+        const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
+
+        // Then - nothing was left before; in the morning, the package the night left, by its key
+        const leftIn = (listed: string): unknown =>
+            (JSON.parse(listed) as { files: { left?: unknown }[] }).files[0]?.left;
+        expect([leftIn(before), leftIn(morning)]).toStrictEqual([
+            undefined,
+            [{ key: 'apps', says: 'the package is behind, and needs you by day' }],
+        ]);
+    });
+
     // invariant: an update that still holds an admin step at night runs nothing, `machinefile.night-refused`.
     test('a night whose update still holds an admin step runs nothing, and is refused', async () => {
         // Given - a key that keeps its admin step at night, followed at 03:00
