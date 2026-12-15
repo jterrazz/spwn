@@ -1,5 +1,7 @@
 import { settled } from '@spwn/test/double';
 
+import { withDocuments } from '../../../../../extension/filed.ts';
+import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { composed } from '../../../composition.ts';
 import { confine, escalates } from '../__setup__/bench.ts';
@@ -47,14 +49,34 @@ function doesOf(answered: string): readonly string[] {
     return [...answered.matchAll(/"does":"(?<does>[^"]*)"/gu)].map((one) => one.groups?.does ?? '');
 }
 
-// value: the ids mas was told to install, in order, through the shell that hands its errors to its output.
+// value: the ids mas was told to install, in order, as root, through the shell that hands its errors to its output.
 function installs(dev: World): readonly string[] {
     return dev.ran.flatMap((line) => {
-        const read = /^\/bin\/sh -c exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(
-            line,
-        )?.groups;
+        const read =
+            /^\/bin\/sh -c PATH=\S+; export PATH; exec mas "\$@" 2>&1 mas install (?<id>\d+)$/u.exec(
+                line,
+            )?.groups;
         return read?.id === undefined ? [] : [read.id];
     });
+}
+
+// value: root in a guest of the world, as `sudo -n` gives it, each authorization it gave kept: the admin steps it was
+// asked for, by what they do.
+function counted(): {
+    readonly root: typeof rootOf;
+    readonly authorized: (readonly string[])[];
+} {
+    const authorized: (readonly string[])[] = [];
+    const root: typeof rootOf = async (context, machine) => {
+        const port = await rootOf(context, machine);
+        return {
+            authorize: async (asked, admin) => {
+                authorized.push(admin.map((step) => step.does));
+                return await port.authorize(asked, admin);
+            },
+        };
+    };
+    return { authorized, root };
 }
 
 function digestOf(answered: string): string {
@@ -81,8 +103,8 @@ async function installed(dev: World, plugin: string): Promise<readonly [number, 
 describe('mas', () => {
     afterEach(settled);
 
-    // invariant: an app of the App Store is installed by mas, as the user, by its id, at the version the App Store
-    // answers now, once an account is signed in; the record keeps the App Store as its manager and that version.
+    // invariant: an app of the App Store is installed by mas, as root, by its id, at the version the App Store answers
+    // now, once an account is signed in; the record keeps the App Store as its manager and that version.
     test('on a Mac signed in to the App Store, an app is installed by its id at the version the App Store answers', async () => {
         // Given - a Mac of the world that holds mas, signed in
         const dev = world('macos', ['mas', 'mas-account']);
@@ -91,7 +113,7 @@ describe('mas', () => {
         const [planExit, plan] = await planOf(dev, '@fleet/fcp');
         const [exit, answered, refused] = await installed(dev, '@fleet/fcp');
 
-        // Then - one step of the App Store, as the user, and the app is on the Mac at 11.1
+        // Then - one step of the App Store, as root, and the app is on the Mac at 11.1
         expect([planExit, doesOf(plan)]).toStrictEqual([
             0,
             ['install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
@@ -103,6 +125,57 @@ describe('mas', () => {
         ]);
         expect(installs(dev)).toStrictEqual(['424389933']);
         expect(dev.held.has('mas-app:424389933@11.1')).toBe(true);
+    });
+
+    // invariant: mas 7 installs as root alone, and asked as the user starts sudo itself (`AppStoreAction.apps`): its step
+    // is an admin step, named as one in the plan and run through the plan's one authorization, never as the user.
+    test('by day, an install of the App Store is an admin step of the plan, run through its one authorization', async () => {
+        // Given - a Mac signed in to the App Store, whose root counts each authorization it gives
+        const { authorized, root } = counted();
+        const { part } = composed({
+            confine,
+            escalates,
+            ...readers(library),
+            pack: async () => await Promise.resolve([new Uint8Array(), false] as const),
+            root,
+            shelf: new Shelf(),
+        });
+        const dev = new World('dev', part, 'macos');
+        dev.held.add('mas');
+        dev.held.add('mas-account');
+
+        // When - Final Cut Pro is planned, then installed under that plan's digest
+        const [, plan] = await planOf(dev, '@fleet/fcp');
+        const [exit, , refused] = await installed(dev, '@fleet/fcp');
+
+        // Then - the plan names the step as root, one authorization was asked for it, and mas ran as root
+        expect(plan).toContain('"root":true');
+        expect([exit, refused]).toStrictEqual([0, '']);
+        expect(authorized).toStrictEqual([
+            ['@fleet/fcp: install the app 424389933 (11.1) of the App Store for @fleet/fcp'],
+        ]);
+        expect(installs(dev)).toStrictEqual(['424389933']);
+    });
+
+    // invariant: the night takes no admin step (ADR-027): the key `plugins` plans an app of the App Store as one, and
+    // carried with no right given, mas is never told to install it.
+    test('at night, an install of the App Store is an admin step, and mas is never told to install', async () => {
+        // Given - a Mac signed in to the App Store, following a file that names Final Cut Pro
+        const dev = world('macos', ['mas', 'mas-account']);
+        const key = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+
+        // When - the key is prepared and carried with the word withheld, no right given
+        const night = withheld(withDocuments(context, new Map(), new Map()));
+        const prepared = await key?.prepare?.(night, dev, JSON.stringify(['@fleet/fcp']), []);
+        const [ran] = (await prepared?.carry?.(night, async () => {
+            await Promise.resolve();
+            throw new Error('the night gives no right');
+        })) ?? [[]];
+
+        // Then - its one step is an admin step, nothing ran, and mas was never told to install
+        expect((prepared?.steps ?? []).map((step) => step.root())).toStrictEqual([true]);
+        expect([ran.length, installs(dev)]).toStrictEqual([0, []]);
+        expect(dev.ran.some((line) => line.includes('mas install'))).toBe(false);
     });
 
     // invariant: mas signs into nothing: an App Store whose `mas account` says it is signed out, as macOS 11 and older

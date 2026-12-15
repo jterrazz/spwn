@@ -209,6 +209,43 @@ describe('moving', () => {
         );
     });
 
+    // invariant: what the night leaves is said whole, one notice per plugin left, for the night to keep for the morning:
+    // a fetched script it never fetches and an apt package whose update is an admin step, beside each other.
+    test('at night, a fetched script and an apt package behind are both left, each said behind and needing you', async () => {
+        // Given - an Ubuntu that follows a file naming both, the tool recorded at 1.0 by apt, its archive at 1.1
+        const { dev, shelf, update } = world('linux', ['@fleet/tool', '@fleet/fetched']);
+        dev.held.add('apt:tool');
+        dev.archive.set('tool', '1.1');
+        shelf.lay(
+            '@fleet/tool on dev',
+            record('@fleet/tool', tool, { names: ['tool'], version: '1.0', way: 'apt' }),
+        );
+        shelf.lay(
+            '@fleet/fetched on dev',
+            record('@fleet/fetched', fetched, {
+                names: ['https://get.example/install.sh'],
+                way: 'script',
+            }),
+        );
+
+        // When - the update is planned at night
+        const plan = await update(withheld(background()));
+
+        // Then - no step, nothing fetched, and both said behind
+        expect([
+            said(plan).steps,
+            dev.ran.some((line) => line.startsWith('curl')),
+            [...said(plan).notices].toSorted(),
+        ]).toStrictEqual([
+            [],
+            false,
+            [
+                "@fleet/fetched: its script is fetched and run again only on a person's word, which the night never gives; it is behind, and needs you by day",
+                '@fleet/tool: its update is an admin step, which the night never takes; it is behind, and needs you by day',
+            ],
+        ]);
+    });
+
     // invariant: a plugin whose file changed since its install is left by the update, by day and at night: its new
     // steps are consented to by the day's apply of the plan that shows them, and nothing of it is fetched (ADR-032).
     test('a plugin whose file changed since its install is left, and nothing of it is fetched', async () => {

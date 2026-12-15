@@ -66,24 +66,41 @@ function installed(held: Set<string>, id: string): Ran {
     return { exit: 0, output: '' };
 }
 
-// value: the words mas is told, bare or through the shell that hands its errors to its output.
-function told(argv: readonly string[]): readonly string[] | undefined {
+// value: what mas 7 prints when it is asked to install or upgrade as the user, with no terminal: it starts
+// `/usr/bin/sudo mas <verb> --force <ids>` itself (`AppStoreAction.apps`), and sudo asks a password nobody types.
+const raisedItsOwnSudo =
+    'sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper\nsudo: a password is required\n';
+
+// value: the shell mas is told through as root, mas found in Homebrew's folders.
+const asRoot =
+    'PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; export PATH; exec mas "$@" 2>&1';
+
+// value: the words mas is told, bare or through the shell that hands its errors to its output, and whether as root.
+function told(
+    argv: readonly string[],
+): { readonly words: readonly string[]; readonly root: boolean } | undefined {
     if (argv[0] === 'mas') {
-        return argv.slice(1);
+        return { root: false, words: argv.slice(1) };
     }
-    const shell = argv[0] === '/bin/sh' && argv[1] === '-c' && argv[2] === 'exec mas "$@" 2>&1';
-    return shell ? argv.slice(4) : undefined;
+    if (argv[0] !== '/bin/sh' || argv[1] !== '-c') {
+        return undefined;
+    }
+    if (argv[2] === 'exec mas "$@" 2>&1' || argv[2] === asRoot) {
+        return { root: argv[2] === asRoot, words: argv.slice(4) };
+    }
+    return undefined;
 }
 
 // value: what mas answers once on the machine, put there as a program or as Homebrew's formula: its version, whether
 // an account is signed in (`mas-account`), an app's info, what it holds, and an install or an upgrade, which puts the
-// app at the version the App Store holds now, or fails signed out; with no mas, the shell finds no program.
+// app at the version the App Store holds now, or fails signed out, and, asked as the user, raises its own sudo, which
+// asks a password nobody types; with no mas, the shell finds no program.
 export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
-    const words = told(argv);
-    if (words === undefined) {
+    const asked = told(argv);
+    if (asked === undefined) {
         return undefined;
     }
-    const [verb = '', id = ''] = words;
+    const [verb = '', id = ''] = asked.words;
     if (!held.has('mas') && !held.has('formula:mas')) {
         return { exit: 127, output: 'mas: command not found\n' };
     }
@@ -111,7 +128,7 @@ export function masAnswers(held: Set<string>, argv: readonly string[]): Ran | un
         }
         case 'install':
         case 'upgrade': {
-            return installed(held, id);
+            return asked.root ? installed(held, id) : { exit: 1, output: raisedItsOwnSudo };
         }
         default: {
             return undefined;
