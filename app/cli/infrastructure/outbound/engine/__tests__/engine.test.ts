@@ -9,7 +9,7 @@ import type { Looked } from '@spwn/engine/dialled';
 import { describe, expect, test } from 'vitest';
 
 import { closed as notOpen } from '../../../../application/gateway/engine.ts';
-import { reached, Socket } from '../engine.ts';
+import { asksHelp, reached, Socket } from '../engine.ts';
 
 // value: the user the command line runs as in these proofs, and another.
 const self = 501;
@@ -181,6 +181,17 @@ describe('engine', () => {
 
         // Then - the bound answered first, closed, and the late connection was closed once it opened
         expect([answer, before, await shut.promise]).toStrictEqual([false, 0, 1]);
+    });
+
+    test('a --help asks the help only among the command's own words, never after --', () => {
+        // Given - a help asked of a command, and a command handed on after `--` that asks its own
+
+        // Then - the first asks the help, the second and a command with none do not
+        expect([
+            asksHelp(['machines', 'stop', '--help']),
+            asksHelp(['machines', 'exec', 'dev', '--', 'ls', '--help']),
+            asksHelp(['machines', 'list']),
+        ]).toStrictEqual([true, false, false]);
     });
 
     // invariant: a destructive command asks for its typed word: a `--yes` given to a call that names its word is
