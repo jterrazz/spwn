@@ -117,7 +117,8 @@ export function draftOf(known: readonly Known[]): string {
 const bare = /^[\dA-Za-z][\w.+@/-]*$/u;
 
 // value: a name a parser of YAML would read bare as a number, a boolean or null rather than a text.
-const typed = /^(?:[\d.+_-]+(?:e[+-]?\d+)?|0x[\da-f]+|0o[0-7]+|[yn]|yes|no|true|false|on|off|null)$/iu;
+const typed =
+    /^(?:[\d.+_-]+(?:e[+-]?\d+)?|0x[\da-f]+|0o[0-7]+|[yn]|yes|no|true|false|on|off|null)$/iu;
 
 // value: a version a comment may end a line with: what a manager prints of one, and never a line of its own.
 const versioned = /^[\w.+:~, -]+$/u;

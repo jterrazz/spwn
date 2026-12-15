@@ -249,7 +249,20 @@ describe('imported', () => {
     // sort, so a line the owner keeps names the package and not a value; every other plain name stays bare.
     test('a name that reads as a number, a boolean or null is written quoted in the list to sort', () => {
         // Given - packages named as numbers, booleans and null, beside plain names
-        const names = ['2048', '1.5', '1e5', 'yes', 'No', 'y', 'true', 'off', 'null', 'htop', 'node@24', 'yes-no'];
+        const names = [
+            '2048',
+            '1.5',
+            '1e5',
+            'yes',
+            'No',
+            'y',
+            'true',
+            'off',
+            'null',
+            'htop',
+            'node@24',
+            'yes-no',
+        ];
 
         // When - they are written as the list to sort
         const written = toSortOf(names.map((name) => ({ manager: 'brew', name })));

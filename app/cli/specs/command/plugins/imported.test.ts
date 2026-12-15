@@ -29,9 +29,9 @@ function drawnImport(document: unknown): unknown {
 }
 
 describe('imported', () => {
-    // invariant: an import is drawn in one order: the machine, the two files and the managers read; then each plugin
-    // the machine holds, one a plan brings by itself said so in a column of its own; then what is left to sort, its
-    // version when the manager said one.
+    // invariant: an import is drawn in one order: the machine, the two files, the managers read and those it lacks;
+    // then each plugin the machine holds, one a plan brings by itself said so in a column of its own; then what is left
+    // to sort, its version when the manager said one.
     test('an import is drawn as the machine and its two files, the plugins known, then what is left to sort', () => {
         // Given - an import that knew one plugin, one a plan brings, and left two rows to sort
         const drawn = drawnImport({
@@ -62,6 +62,7 @@ describe('imported', () => {
                 ['draft', '/home/me/spwn-import/machinefile.yaml'],
                 ['to sort', '/home/me/spwn-import/to-sort.yaml'],
                 ['read', 'brew, mise'],
+                ['absent', 'bun'],
             ],
             known: {
                 columns: ['plugin', 'held by', 'as', ''],
@@ -101,6 +102,7 @@ describe('imported', () => {
                 ['draft', '/home/me/out/machinefile.yaml'],
                 ['to sort', '/home/me/out/to-sort.yaml'],
                 ['read', 'brew'],
+                ['absent', ''],
             ],
             known: { columns: ['plugin', 'held by', 'as', ''], rows: [] },
             unsorted: { columns: ['to sort', 'held by', 'version'], rows: [] },
