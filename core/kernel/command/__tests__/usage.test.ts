@@ -103,7 +103,7 @@ describe('usage', () => {
         expect(told).toStrictEqual(wanted(refreshed));
         expect(yes?.mode.code).toBe('confirmation.name-needed');
         expect(said).toContain(
-            '  --confirm: type <name> again to confirm what the call destroys, or <machine> when no <name> is named',
+            '  --confirm: type <name> again to confirm what the call does, or <machine> when no <name> is named; without it the call says what it would do and stops',
         );
     });
 });

@@ -16,22 +16,22 @@ function inputLines(meta: Meta): string {
 
 function confirmLine(meta: Meta): string {
     if (namesLeftOut(meta)) {
-        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call destroys, or the machine's name when no \`<${meta.names}>\` is named. Without it the call lists the loss and stops: ${ask}.\n`;
+        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does, or the machine's name when no \`<${meta.names}>\` is named. Without it the call says what it would do and stops: ${ask}.\n`;
     }
     if (meta.names !== '') {
-        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`;
+        return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does. Without it the call says what it would do and stops: ${ask}.\n`;
     }
     if (meta.when !== '') {
         return `- \`--confirm\`: with \`--${meta.when} ${meta.word}\`, type \`${meta.word}\` again to confirm what it opens. Without it the call lists what it opens and stops: ${ask}.\n`;
     }
     if (meta.word !== '') {
-        return `- \`--confirm\`: type \`${meta.word}\` again to confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`;
+        return `- \`--confirm\`: type \`${meta.word}\` again to confirm what the call does. Without it the call says what it would do and stops: ${ask}.\n`;
     }
     if (meta.erases !== '') {
         return `- \`--yes\`: confirm what the call changes. Without it the call lists the change and stops: ${ask}.\n- \`--confirm\`: with \`--${meta.erases}\`, type the machine's name again to confirm what it erases there; \`--yes\` does not. Ask the person first.\n`;
     }
     return meta.confirms
-        ? `- \`--yes\`: confirm what the call destroys. Without it the call lists the loss and stops: ${ask}.\n`
+        ? `- \`--yes\`: confirm what the call does. Without it the call says what it would do and stops: ${ask}.\n`
         : '';
 }
 
