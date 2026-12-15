@@ -188,12 +188,29 @@ function checked(
     };
 }
 
+// invariant: a Machinefile that could not be read is said in the window's words with its repair, never as the engine's
+// invariant: sentence alone: a device, which the engine reads no Machinefile for, says where its Machinefiles are; a
+// invariant: machine says it could not be read, why, and that Check now asks again.
+export function refusedOf(said: string, device: boolean): Line {
+    if (device) {
+        return {
+            kind: 'refused',
+            said: 'Spwn reads no Machinefile for this device yet. Each machine it runs has its own, on its Machinefile tab.',
+        };
+    }
+    const why = said.trim().replace(/\.$/u, '');
+    return {
+        kind: 'refused',
+        said: `Its Machinefile could not be read${why === '' ? '' : ` (${why})`}. Check now asks again.`,
+    };
+}
+
 function listedOf(joinedIn: Joined, listed: MachineMachinefile, change: boolean): Seen {
     const { machine } = joinedIn;
     const place = placedOf(joinedIn.devices, machine);
     const checks = servedOf(listed.checks);
     if (listed.refused !== undefined) {
-        return bare(machine, { kind: 'refused', said: listed.refused }, change);
+        return bare(machine, refusedOf(listed.refused, place?.isDevice === true), change);
     }
     return checks === undefined || place === undefined
         ? bare(machine, unmeasured(listed), change)
@@ -210,7 +227,7 @@ export function seenOf(joinedIn: Joined): Seen {
         return bare(machine, { kind: 'checking' }, change);
     }
     if (machinefile.kind === 'unread') {
-        return bare(machine, { kind: 'refused', said: machinefile.said }, change);
+        return bare(machine, refusedOf(machinefile.said, place?.isDevice === true), change);
     }
     const kept = stampOf(machinefile, now);
     const seen = listedOf(joinedIn, machinefile.value, change);

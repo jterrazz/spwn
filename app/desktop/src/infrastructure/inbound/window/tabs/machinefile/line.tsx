@@ -50,8 +50,8 @@ function LineFacts({
         }
         case 'refused': {
             return (
-                <div className="tt">
-                    <i className="dot" data-tone="bad" />
+                <div className="tt" role="alert">
+                    <i className="dot" data-tone="warn" />
                     <span>{line.said}</span>
                     {stamped}
                 </div>
