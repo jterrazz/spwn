@@ -1,6 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
-import { exactly, fields } from './read.ts';
+import { exactly, fields, lines } from './read.ts';
 
 const written = ['/usr', '/etc', '/var/lib/dpkg'];
 
@@ -16,6 +16,10 @@ function holds(name: string, output: string): string {
 export const apt: Provider = {
     can: { batch: true, behind: true, root: 'install', versions: 'names' },
     detect: ['apt-get', '--version'],
+    dump: {
+        asks: ['apt-mark', 'showmanual'],
+        holds: (output) => lines(output).map((name) => ({ name })),
+    },
     exact: {
         asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
         holds,

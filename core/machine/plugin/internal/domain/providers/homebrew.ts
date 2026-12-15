@@ -1,7 +1,7 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
-import type { Exact, Provider } from '../../../contract/provider.ts';
-import { exactly, held, printed, text } from './read.ts';
+import type { Dumped, Exact, Provider } from '../../../contract/provider.ts';
+import { exactly, held, lines, printed, text } from './read.ts';
 
 // invariant: every step of Homebrew, an install, an upgrade or an uninstall, a cask's or a formula's, runs with
 // Homebrew's own refresh off, so it installs from the metadata Homebrew last answered, the version the plan showed, and
@@ -52,6 +52,19 @@ function formulaHolds(name: string, output: string): string {
     return text(one, 'full_name') === name ? text(versions, 'stable') : '';
 }
 
+// invariant: what Homebrew holds that its owner asked for is what `brew bundle dump` writes of one kind, to its output
+// and to no file (`--file=-`), its refresh off: a line `brew "<name>"` per formula installed on request, never one
+// poured for another, and a line `cask "<token>"` per cask; whatever follows the name on its line, and every other
+// line, is left. A Brewfile names no version.
+function bundled(word: string): (output: string) => readonly Dumped[] {
+    const entry = new RegExp(`^${word} "(?<name>[^"]+)"`, 'u');
+    return (output) =>
+        lines(output).flatMap((line) => {
+            const name = entry.exec(line)?.groups?.name;
+            return name === undefined ? [] : [{ name }];
+        });
+}
+
 // value: one of Homebrew's two managers: the key of `install:`, the word Homebrew's options name it by, the folders its
 // steps write, how its answer reads, and its rank.
 type Kind = {
@@ -69,6 +82,18 @@ function homebrew(kind: Kind): Provider {
         answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
         detect: ['brew', 'list', `--${one}`],
+        dump: {
+            asks: [
+                'env',
+                'HOMEBREW_NO_AUTO_UPDATE=1',
+                'brew',
+                'bundle',
+                'dump',
+                '--file=-',
+                `--${one}`,
+            ],
+            holds: bundled(key),
+        },
         exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], climbs, holds },
         home: 'macos',
         install: ({ pkg, plugin, version }: Exact) =>

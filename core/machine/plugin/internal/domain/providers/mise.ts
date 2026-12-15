@@ -1,6 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
-import type { Pinned, Provider } from '../../../contract/provider.ts';
+import type { Dumped, Pinned, Provider } from '../../../contract/provider.ts';
 import { exactly, held, printed, text } from './read.ts';
 
 // invariant: mise writes the tools it installs for Spwn into one file of its own, `conf.d/spwn.toml` in mise's global
@@ -121,6 +121,19 @@ function theirs(output: string): readonly Pinned[] {
     );
 }
 
+// value: every tool mise holds installed, whichever file asks for it or none, as `mise ls --json` lists it: one entry a
+// tool, at each version it holds, in the order mise lists them.
+function installed(output: string): readonly Dumped[] {
+    const listed = printed(output) ?? {};
+    return Object.keys(listed).flatMap((tool) => {
+        const versions = versionsOf(listed, tool)
+            .filter((one) => Reflect.get(one, 'installed') === true)
+            .map((one) => text(one, 'version'))
+            .filter((version) => version !== '');
+        return versions.length === 0 ? [] : [{ name: tool, version: versions.join(', ') }];
+    });
+}
+
 // invariant: a tool Spwn's file holds meets a name a plan asks of mise only at a version that name's pin admits: the
 // pin itself, or a version the pin is the start of up to a dot (`22` admits `22.24.0`, never `220.1`); a name with no
 // pin is met at any version. A pin moved in a file therefore installs the version it now names.
@@ -157,6 +170,7 @@ function using(does: string, asked: string): Step {
 export const mise: Provider = {
     can: { batch: false, behind: true, root: 'never', versions: 'exact' },
     detect: ['mise', '--version'],
+    dump: { asks: [...rooted, 'ls', '--json'], holds: installed },
     exact: { asks: (name) => [...rooted, 'latest', name], holds },
     globals: {
         asks: [

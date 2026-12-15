@@ -1,5 +1,5 @@
 import { writes } from '../../../../../kernel/step/step.ts';
-import type { Provider } from '../../../contract/provider.ts';
+import type { Dumped, Provider } from '../../../contract/provider.ts';
 import { exactly, printed, text } from './read.ts';
 
 const written = ['.bun'];
@@ -12,12 +12,16 @@ function holds(name: string, output: string): string {
 
 // value: the names of the global packages Bun holds, as `bun pm ls -g` prints them: each line after the branch of its tree
 // read as `name@version`, a scoped `@scope/name` whole (plan amendment 204 (c)).
-function globals(output: string): readonly string[] {
+function held(output: string): readonly Dumped[] {
     return output.split('\n').flatMap((line) => {
         const entry = /^[└├]── (?<entry>\S+)$/u.exec(line.trim())?.groups?.entry ?? '';
         const at = entry.lastIndexOf('@');
-        return at > 0 ? [entry.slice(0, at)] : [];
+        return at > 0 ? [{ name: entry.slice(0, at), version: entry.slice(at + 1) }] : [];
     });
+}
+
+function globals(output: string): readonly string[] {
+    return held(output).map((one) => one.name);
 }
 
 // value: Bun, which installs a command written for it into the user's home, at the very version the plan named; it
@@ -25,6 +29,7 @@ function globals(output: string): readonly string[] {
 export const bun: Provider = {
     can: { batch: false, behind: true, root: 'never', versions: 'names' },
     detect: ['bun', '--version'],
+    dump: { asks: ['bun', 'pm', 'ls', '-g'], holds: held },
     globals: { asks: ['bun', 'pm', 'ls', '-g'], names: globals },
     exact: { asks: (name) => ['bun', 'pm', 'view', name, '--json'], holds },
     install: ({ pkg, plugin, version }) =>
