@@ -35,8 +35,12 @@ async function installed(path: string, running: Process): Promise<readonly Findi
     };
     if (first === '') {
         const bundled = running.bundled?.() ?? '';
-        const source = bundled === '' ? '"$PWD/Contents/Resources/bin/spwn"' : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
-        const select = bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
+        const source =
+            bundled === ''
+                ? '"$PWD/Contents/Resources/bin/spwn"'
+                : `'${bundled.replaceAll("'", String.raw`'\''`)}'`;
+        const select =
+            bundled === '' ? `change directory to the installed ${app}.app bundle, then ` : '';
         return [
             {
                 check: 'install',

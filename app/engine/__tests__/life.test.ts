@@ -332,15 +332,6 @@ describe('life', () => {
         expect(left).toStrictEqual(['', '/state/engine.sock']);
     });
 
-    test('the bundled command follows the running engine or command line in the owner’s Applications folder', () => {
-        const bin = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin';
-        const bundled = (executable: string): string =>
-            new Life({ foreign: async () => await Promise.resolve(''), senses: senses(executable), state: '' }).bundled();
-        expect([bundled(`${bin}/spwn-engine`), bundled(`${bin}/spwn`), bundled('/tmp/spwn')]).toStrictEqual([
-            `${bin}/spwn`, `${bin}/spwn`, '',
-        ]);
-    });
-
     test('the program first on the PATH is the first file someone may run, a folder that is no absolute path skipped, and own when it is this one', async () => {
         // Given - a relative folder, a folder whose file may not be run, then two that hold one that may
         const home = short();
@@ -369,6 +360,12 @@ describe('life', () => {
         ]);
 
         // Then - the third folder's each time, this program's own only when it runs from it, and none in a relative one
+        const bin = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin';
+        expect([
+            life(`${bin}/spwn-engine`).bundled(),
+            life(`${bin}/spwn`).bundled(),
+            life('/tmp/spwn').bundled(),
+        ]).toStrictEqual([`${bin}/spwn`, `${bin}/spwn`, '']);
         expect(found).toStrictEqual([
             { own: false, path: join(folders[2] ?? '', 'spwn-next') },
             { own: false, path: join(folders[2] ?? '', 'spwn-next') },
