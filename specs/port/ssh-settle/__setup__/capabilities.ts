@@ -16,16 +16,7 @@ import { bindingAvailable } from 'ssh2/lib/protocol/crypto.js';
 
 import { check, messageOf } from './checks.ts';
 import type { Check } from './checks.ts';
-
-// value: the lists the Go link set (`core/engine/link/internal/infrastructure/door/key.go:23-33`, `guest.go:18`, under
-// `__legacy__/go` at the tag `legacy-go`), word for word.
-const goLink = {
-    cipher: ['chacha20-poly1305@openssh.com', 'aes256-gcm@openssh.com', 'aes128-gcm@openssh.com'],
-    deviceKey: ['ecdsa-sha2-nistp256'],
-    guestHostKey: ['ssh-ed25519'],
-    hmac: ['hmac-sha2-256-etm@openssh.com', 'hmac-sha2-512-etm@openssh.com'],
-    kex: ['mlkem768x25519-sha256', 'curve25519-sha256'],
-} as const;
+import { goLink } from './link.ts';
 
 // value: the two names of the Go link's lists that ssh2 does not have on Bun, which are findings and not faults:
 // `chacha20-poly1305@openssh.com`, which ssh2 drops since Bun's `node:crypto` has no `chacha20` cipher, and
