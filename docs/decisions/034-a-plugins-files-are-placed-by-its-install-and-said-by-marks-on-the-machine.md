@@ -20,6 +20,9 @@ A file merged into a JSON file (`merge-into`) is read and refused as unfit until
 
 5. **The plan shows a placed file by its lines, in the words of its step.** The words a person approves are what both digests read, the call's and the Machinefile's, so the whole sha256 of the file and every line that comes or goes ride there, and the text itself, the step's last word, is data the guard of a user step does not read. The lines drawn over a file Spwn placed before are Spwn's own, held to the mark's sha256: no byte of the owner's is drawn.
 
+6. **The marks are the record of a plugin of files alone, for consent too.** Once a mark of the plugin names another sum than its file has now, every step of its plan is a change: a file written again, a file or a block taken back, and a file or an include line it adds. Such a plan runs only on the word given to the day's apply, and the night answers `plugins.source-changed` with nothing written. A first placing of a plugin no mark names is not a change; whether the night may carry one is the Machinefile's own consent, not this record's.
+7. **The line end Spwn adds before a block is taken back only under a sum.** The mark of a block written after a file with no final line end holds, on a second line, the sha256 of every byte then before the block. The take-back strips that line end only while those bytes still sum to it and nothing follows the block; otherwise it cuts the block alone.
+
 ## Consequences
 
 - His four files change only between `# >>> spwn files <plugin> >>>` and `# <<< spwn files <plugin> <<<`; the step proves it to itself before it renames the new text over his file (`core/machine/plugin/README.md`, item 10; `specs/plugin/files/border.test.ts`).
