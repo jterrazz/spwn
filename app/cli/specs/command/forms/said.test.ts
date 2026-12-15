@@ -93,6 +93,28 @@ describe('said', () => {
         ]);
     });
 
+    // invariant: a person approves a plan knowing which step runs as root and which takes back what Spwn installed.
+    test('a plan marks a step that runs as root and a step that takes back', () => {
+        // Given - a plan whose first step runs as root and whose second takes back what a key installed
+        const [first, second] = planned.steps;
+        const marked = {
+            ...planned,
+            steps: [
+                { ...first, root: true },
+                { ...second, removes: true },
+            ],
+        };
+
+        // When - it is said to a pipe
+        const told = said('machinefile.plan', marked).split('\n').slice(3, 5);
+
+        // Then - each does cell carries its mark
+        expect(told).toStrictEqual([
+            'plugins\tinstall the formula age (1.4.0) for @spwn/age (admin)',
+            'settings\trestart Dock, so it reads the defaults written (takes back)',
+        ]);
+    });
+
     // invariant: the line that applies a plan of a part of the machine's life names that part, so the apply plans what
     // was shown and its digest holds.
     test('a plan of a phase is applied by the line that names its phase', () => {

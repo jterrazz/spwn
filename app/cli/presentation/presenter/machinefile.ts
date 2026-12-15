@@ -1,6 +1,6 @@
 import { cell, plain } from '../ui/view.ts';
 import type { Block, Fields, View } from '../ui/view.ts';
-import { held, list, text } from './read.ts';
+import { held, list, text, yes } from './read.ts';
 
 function where(document: unknown): Fields {
     return {
@@ -27,15 +27,19 @@ function on(document: unknown): string {
     return `${machine === '' ? '' : ` --on ${quoted(machine)}`}${phase === '' ? '' : ` --phase ${quoted(phase)}`}`;
 }
 
-// invariant: a plan is said as a person reads it: each step by what it does under its key, never the command a
-// manager runs, which `--json` carries; then the one line that applies it, by its digest, or that there is nothing to
-// do when it holds no step, named by the program a person runs.
+// value: what a step does, as a person approves it: an admin step, which runs as root, says so, and so does a step
+// that takes back what Spwn installed under a key the file no longer lists.
+function does(step: unknown): string {
+    const marks = [yes(step, 'root') ? '(admin)' : '', yes(step, 'removes') ? '(takes back)' : ''];
+    return [text(step, 'does'), ...marks].filter((word) => word !== '').join(' ');
+}
+
+// invariant: a plan is said as a person reads it: each step by what it does under its key, marked when it runs as
+// root or takes back, never the command a manager runs, which `--json` carries; then the one line that applies it, by
+// its digest, or that there is nothing to do when it holds no step, named by the program a person runs.
 export function plan(document: unknown, program: string): View {
     const steps = list(document, 'steps');
-    const rows = steps.map((step) => [
-        cell(text(step, 'key'), 'strong'),
-        plain(text(step, 'does')),
-    ]);
+    const rows = steps.map((step) => [cell(text(step, 'key'), 'strong'), plain(does(step))]);
     const next =
         steps.length === 0
             ? 'nothing to do: the machine is as the file says'
