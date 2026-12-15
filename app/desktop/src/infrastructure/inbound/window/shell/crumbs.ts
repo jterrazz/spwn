@@ -23,6 +23,12 @@ const CORE_TABS: Readonly<Record<string, string>> = {
     overview: 'Overview',
 };
 
+// invariant: the last crumb names the tab shown: its extension's name when the fleet said it, else its own id written
+// invariant: as a word, never another tab's name.
+function tabWord(tab: string): string {
+    return `${tab.charAt(0).toUpperCase()}${tab.slice(1)}`;
+}
+
 function overview(machine: string): Route {
     return { machine, page: 'machine', tab: 'overview' };
 }
@@ -33,7 +39,7 @@ function ofMachine(view: ShellView, machine: string, tab: string): readonly Crum
         return [];
     }
     const named = device.machines.find((each) => each.id === machine);
-    const label = CORE_TABS[tab] ?? view.extensions[tab] ?? 'Overview';
+    const label = CORE_TABS[tab] ?? view.extensions[tab] ?? tabWord(tab);
     const own = { label: named?.name ?? device.name, to: overview(machine) };
     const head = named === undefined ? [] : [{ label: device.name, to: overview(device.id) }];
     return [...head, own, { label }];

@@ -25,6 +25,16 @@ describe('crumbs', () => {
         ]);
     });
 
+    test('names the tab shown even when the fleet has not said its extensions', () => {
+        // Given - the Automations tab of a device, in a view whose extensions are not read
+        const unread = { ...SHOWN, extensions: {} };
+
+        // Then - the last crumb names Automations, never Overview
+        expect(crumbs(parsed('#/machine/mac-mini/automations').route, unread).at(-1)).toStrictEqual({
+            label: 'Automations',
+        });
+    });
+
     test('names a device alone before its tab, and a sub-page under the Command post', () => {
         // Given - the Machines tab of a device, and Health
 
