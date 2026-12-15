@@ -53,6 +53,12 @@
                             "type": "string",
                             "x-spwn-role": "effect"
                         },
+                        "mas": {
+                            "description": "The id of the app asked of the App Store through mas, which installs only an app the signed-in account already owns.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
                         "mise": {
                             "description": "The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`.",
                             "minLength": 1,
@@ -427,7 +433,7 @@
                 "keys": {
                     "description": "The keys of `install:` it answers to.",
                     "items": {
-                        "enum": ["apt", "brew", "cask", "bun", "uv", "mise"],
+                        "enum": ["apt", "brew", "cask", "mas", "bun", "uv", "mise"],
                         "type": "string"
                     },
                     "minItems": 1,

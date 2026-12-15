@@ -5,6 +5,8 @@ import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { managed } from '../domain/steps.ts';
+import { own } from './archive.ts';
+import { exactly } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { created, heldOf, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
@@ -17,8 +19,41 @@ function keptOf(at: Install): NonNullable<Standing['kept']> {
     return { manager: at.way, pkg, ...(version === undefined ? {} : { version }) };
 }
 
-// value: an app a record of the machine holds, read against the plugin the file names now.
-function held(one: Chosen, at: Install): Standing {
+// invariant: the newest version of a recorded app is what its manager answers now, asked as the user exactly as a
+// plan asks it (`exactly`), apt from the machine's own lists, never a refresh: only a manager that can say a newer
+// version exists (`can.behind`) is asked, only for the name the record holds a version of, and an answer that cannot
+// be read, or a manager that cannot be asked, says nothing, never a version.
+async function latestOf(
+    context: Context,
+    machine: Machine,
+    at: Install,
+): Promise<string | undefined> {
+    const { pkg, version } = keptOf(at);
+    if (version === undefined || at.begun === true || providerOf(at.way)?.can.behind !== true) {
+        return undefined;
+    }
+    try {
+        const answered = await exactly(
+            context,
+            machine,
+            { lists: own, plugin: at.plugin, way: at.way },
+            [pkg],
+        );
+        return answered.get(pkg);
+    } catch {
+        return undefined;
+    }
+}
+
+// value: an app a record of the machine holds, read against the plugin the file names now, with the newest version its
+// manager names when it is another than the one held (`latest`).
+async function held(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install,
+): Promise<Standing> {
+    const latest = await latestOf(context, machine, at);
     return {
         kept: keptOf(at),
         named: true,
@@ -26,6 +61,9 @@ function held(one: Chosen, at: Install): Standing {
         ...(at.begun === true ? { begun: true } : {}),
         ...(one.moves === undefined ? {} : { moves: one.moves }),
         ...(at.source === one.source ? {} : { rewritten: true }),
+        ...(latest === undefined || latest === '' || latest === keptOf(at).version
+            ? {}
+            : { latest }),
     };
 }
 
@@ -42,9 +80,6 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
     if (provider.globals !== undefined) {
         const { holds } = await globallyKept(context, machine, provider.globals, asking);
         return holds;
-    }
-    if (!provider.records) {
-        return false;
     }
     try {
         return asking.every(await heldOf(context, machine, by, asking));
@@ -97,7 +132,11 @@ export async function standings(
     for (const one of chosen) {
         if (one.manifest.app !== undefined) {
             const at = records.find((record) => record.plugin === one.name);
-            standing.push(at === undefined ? await unheld(context, machine, one) : held(one, at));
+            standing.push(
+                at === undefined
+                    ? await unheld(context, machine, one)
+                    : await held(context, machine, one, at),
+            );
         }
     }
     const listed = new Set(chosen.map((one) => one.name));

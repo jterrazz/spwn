@@ -64,6 +64,7 @@ The app named once per manager that can install it: each key a manager, whose or
 | `apt`    | list of text, at least 1, or one item written alone, never empty | optional | The packages asked of apt: a list, or one package written alone, `apt: ripgrep` for `apt: [ripgrep]`.                                                         |
 | `brew`   | text, never empty                                                | optional | The formula asked of Homebrew, a command of its core installed with what it depends on.                                                                       |
 | `cask`   | text, never empty                                                | optional | The cask asked of Homebrew.                                                                                                                                   |
+| `mas`    | text, never empty                                                | optional | The id of the app asked of the App Store through mas, which installs only an app the signed-in account already owns.                                          |
 | `bun`    | text, never empty                                                | optional | The name asked of Bun, which installs a command written for it.                                                                                               |
 | `uv`     | text, never empty                                                | optional | The name asked of uv, which installs a tool written in Python.                                                                                                |
 | `mise`   | text, never empty                                                | optional | The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`. |
@@ -99,9 +100,9 @@ It is fetched from a `url` or written as a `run`: exactly one of `url`, `run`.
 
 The manager a plugin brings: the keys of `install:` the machine answers to once its app is installed.
 
-| Key    | Holds                                                                            | Presence | What it is                            |
-| ------ | -------------------------------------------------------------------------------- | -------- | ------------------------------------- |
-| `keys` | list of one of `apt`, `brew`, `cask`, `bun`, `uv`, `mise`, at least 1, each once | required | The keys of `install:` it answers to. |
+| Key    | Holds                                                                                   | Presence | What it is                            |
+| ------ | --------------------------------------------------------------------------------------- | -------- | ------------------------------------- |
+| `keys` | list of one of `apt`, `brew`, `cask`, `mas`, `bun`, `uv`, `mise`, at least 1, each once | required | The keys of `install:` it answers to. |
 
 ### A setting
 

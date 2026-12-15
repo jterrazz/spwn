@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { climbsOnHost, noSuchPackage } from '../../contract/modes.ts';
+import { climbsOnHost, noSuchPackage, storeSignedOut } from '../../contract/modes.ts';
 import type { Asking } from '../../contract/provider.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
@@ -43,6 +43,49 @@ function unclimbed(
     }
 }
 
+// invariant: a manager that installs only what an account owns (`account`), the App Store, is asked as the user
+// whether an account is signed in before any name it confirmed is planned or carried: one that says it is signed out
+// refuses the plan, `plugins.signed-out`, since Spwn signs into nothing; any other answer, or none, leaves the account
+// unknown, and the step that fails for it says so (`signedOutStep`). A manager asked for no name is asked nothing.
+async function signedIn(
+    context: Context,
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string; readonly names: readonly string[] },
+): Promise<void> {
+    const account = providerOf(of.way)?.account;
+    if (account === undefined || of.names.length === 0) {
+        return;
+    }
+    const ran = await machine.run(context, ...account.asks).catch(() => undefined);
+    if (ran !== undefined && account.out(ran.output)) {
+        throw signedOutOf(machine, of);
+    }
+}
+
+function signedOutOf(
+    machine: Machine,
+    of: { readonly plugin: string; readonly way: string },
+): Error {
+    return storeSignedOut.of(
+        `${of.plugin}: no account is signed in to ${managerOf(of.way)} on ${machine.name()}, and it installs only an app that account already owns`,
+    );
+}
+
+// invariant: a step that failed, of a manager that installs only what an account owns, whose answer says no account
+// is signed in (`refused`), is `plugins.signed-out`, the same refusal as a plan's, with its words to sign in: the
+// question a plan asks cannot answer on every system (macOS 12 and later for the App Store). Any other failure, and a
+// step of any other manager, is none.
+export function signedOutStep(
+    machine: Machine,
+    act: { readonly plugin: string; readonly exact?: Exact },
+    output: string,
+): Error | undefined {
+    const way = act.exact?.way ?? '';
+    return providerOf(way)?.account?.refused(output) === true
+        ? signedOutOf(machine, { plugin: act.plugin, way })
+        : undefined;
+}
+
 // invariant: before any step asks a manager for a name, the manager says, asked as the user, that it holds exactly
 // one package of that very name, and at which version: the plan then names the package it installs. A name the
 // manager would read otherwise (a pattern, another package, a removal), one it does not hold, one it answers with
@@ -78,6 +121,7 @@ export async function exactly(
         unclimbed(machine, manager, { name, output: ran?.output ?? '', plugin: of.plugin });
         confirmed.set(name, at);
     }
+    await signedIn(context, machine, { names: [...confirmed.keys()], ...of });
     return confirmed;
 }
 

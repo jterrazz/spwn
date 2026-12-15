@@ -196,15 +196,20 @@ export class Beats {
     }
 
     // invariant: one beat of a machine runs, in the order the parts were listed, each job active there whose `every`
-    // passed since it last ran on that machine, one after the other, each told the moment of the tick. A job that
-    // fails, or is cut at its bound, stops no other and is tried again when it is next due.
+    // passed since it last ran on that machine, one after the other, each told the moment of the tick: the jobs that
+    // read first, then those that act, so a long act leaves no reading of the beat past its bound. A job that fails, or
+    // is cut at its bound, stops no other and is tried again when it is next due.
     async #beaten(context: Context, machine: string, when: Tick): Promise<void> {
         this.#running.add(machine);
         try {
             if (this.#given.lane.busy(machine) || (await this.#given.stopped(context, machine))) {
                 return;
             }
-            for (const job of this.#given.jobs) {
+            const { jobs } = this.#given;
+            for (const job of [
+                ...jobs.filter((one) => one.acts === undefined),
+                ...jobs.filter((one) => one.acts !== undefined),
+            ]) {
                 await this.#due(context, machine, job, when);
             }
         } catch (error) {
@@ -228,12 +233,15 @@ export class Beats {
             return;
         }
         this.#ran.set(key, when.at);
-        await this.#bounded(context, machine, job, { ...when, bound: Math.min(every, boundMost) });
+        const bound = job.acts === undefined ? Math.min(every, boundMost) : job.acts.bound * 1000;
+        await this.#bounded(context, machine, job, { ...when, bound });
     }
 
     // invariant: a job runs in a context of its own, cut once a tick comes at or past its start and its bound: the beat
     // then stops waiting for it, and its signal tells it to stop. A job that fails, or is cut, is told in one sentence.
-    // A job is a reading: what it runs on a guest is given its bound, `readingTime` at most.
+    // A job that reads is a reading: what it runs on a guest is given its bound, `readingTime` at most. A job that acts
+    // is an act under its own bound: what it runs on a guest is given no reading's time, so a step of it that takes
+    // longer than a reading ends.
     async #bounded(
         context: Context,
         machine: string,
@@ -250,8 +258,9 @@ export class Beats {
         this.#jobs.set(machine, { cut: bounded, until: when.at + when.bound });
         const said = `${job.name} on ${machine}`;
         try {
-            const reading = asReading(own, Math.min(when.bound, readingTime));
-            await Promise.race([job.run(reading, machine, new Date(when.at)), aborted]);
+            const given =
+                job.acts === undefined ? asReading(own, Math.min(when.bound, readingTime)) : own;
+            await Promise.race([job.run(given, machine, new Date(when.at)), aborted]);
             if (past) {
                 when.tell(`${said} was cut at its bound of ${String(when.bound / 1000)} s`);
             }

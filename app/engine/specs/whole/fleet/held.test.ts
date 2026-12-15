@@ -10,7 +10,6 @@ const library = join(import.meta.dir, 'target/library');
 // a setting the core does not apply yet, a check no read can take yet, an app of the App Store, or an app no package
 // manager carries and whose maker publishes no script to install it (DECISIONS of 2026-12-14, ruling 1).
 const owed: ReadonlyMap<string, string> = new Map([
-    ['compressor', 'L6: an app of the App Store'],
     [
         'disk-encrypted',
         'no way yet: a check read on the host, and a check is read on its machine alone',
@@ -19,10 +18,6 @@ const owed: ReadonlyMap<string, string> = new Map([
         'encrypted-dns',
         'no way yet: a configuration profile, which macOS installs only by the owner in System Settings, never by a root step or a default',
     ],
-    ['final-cut-pro', 'L6: an app of the App Store'],
-    ['logic-pro', 'L6: an app of the App Store'],
-    ['pipifier', 'L6: an app of the App Store'],
-    ['raindrop', 'L6: an app of the App Store'],
     ['rex', 'no way: no package manager carries it, and its maker publishes no script'],
     [
         'spotlight-exclude',

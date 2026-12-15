@@ -128,6 +128,34 @@ describe('standing', () => {
         ]);
     });
 
+    // invariant: an app recorded at a version its manager no longer names is behind: the standing carries the version
+    // the manager names now (`latest`), read from the lists the machine already holds, never refreshed, and the
+    // overview says it outdated.
+    test('an app recorded at an older version than its manager names now is behind, read from the lists already there', async () => {
+        // Given - an Ubuntu whose file names the tool, recorded by apt at 0.9, apt naming 1.0
+        const { dev, read, shelf } = world({ plugins: '["@fleet/tool"]' });
+        dev.held.add('uv');
+        dev.held.add('apt:tool');
+        shelf.lay(
+            '@fleet/tool on dev',
+            record('apt', tool, { versions: [{ name: 'tool', version: '0.9' }] }),
+        );
+
+        // When - its apps are read
+        const standings = await read();
+
+        // Then - kept at 0.9, latest 1.0, and apt's lists never refreshed
+        expect(standings).toStrictEqual([
+            {
+                kept: { manager: 'apt', pkg: 'tool', version: '0.9' },
+                latest: '1.0',
+                named: true,
+                plugin: '@fleet/tool',
+            },
+        ]);
+        expect(dev.ran.some((line) => line.includes('update'))).toBe(false);
+    });
+
     test('testAnAppNoRecordHoldsIsSeenOrPicked: a script whose file is there is seen, an app not there names the manager the file picks, and a plugin with no app has no standing', async () => {
         // Given - an Ubuntu whose file names the tool, the made tool, whose file is there, and a check alone
         const { dev, read } = world({

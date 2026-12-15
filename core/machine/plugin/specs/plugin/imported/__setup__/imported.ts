@@ -52,6 +52,7 @@ export const asks = {
     brew: `${brewDump} --formula`,
     bun: 'bun pm ls -g',
     cask: `${brewDump} --cask`,
+    mas: 'mas list',
     mise: 'mise -C / ls --json',
     uv: 'uv tool list',
 } as const;

@@ -46,6 +46,7 @@ export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate):
 export function jobsOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Job[] {
     return parts.flatMap((part) =>
         (part.jobs ?? []).map((job): Job => ({
+            ...(job.acts === undefined ? {} : { acts: { bound: job.acts.bound } }),
             applies: async (context, machine) => await active(gate, context, part, machine),
             ...(job.every === undefined ? {} : { every: job.every }),
             name: `${part.name}.${job.name}`,

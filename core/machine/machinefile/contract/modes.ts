@@ -73,9 +73,9 @@ export const badPhase = new Mode({
 
 export const badNightly = new Mode({
     code: 'machinefile.bad-nightly',
-    repair: 'give --nightly an hour as 03:00, or --no-nightly alone to stop it',
+    repair: 'give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead',
     type: refused,
-    when: 'the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given',
+    when: 'the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given, or either was given to follow a file whose update-at sets the hour',
 });
 
 export const nightRefused = new Mode({
