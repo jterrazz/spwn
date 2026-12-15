@@ -205,8 +205,8 @@ type Drawn = {
 
 // invariant: the overlays hold the window: they are its Ask and its Find, and every page reaches them through
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
-// invariant: and its sheet is hoisted after the shell's and the pages', so that `.over.top` wins over the top bar's
-// invariant: `.top` as in the demo. What they say is said by the window's one voice, in the shell's live region.
+// invariant: and its scrim, `.over.high` for the palette, shares no class with the top bar's `.top`, so it covers the
+// invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
 export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn): ReactElement {
     const around = useAround(fleet, clock, useHere());
     const latest = useLatest(around);
