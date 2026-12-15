@@ -1,56 +1,9 @@
 import { sourceOf } from '../../../../plugin/contents.ts';
-import type { File, Manifest, Scripted } from '../../../../plugin/manifest.ts';
+import type { Manifest, Scripted } from '../../../../plugin/manifest.ts';
+import { filesSaid, insideStore } from './landed.ts';
 import { probes } from './probes.ts';
 import { installSaid, misesName } from './tools.ts';
-import { climbs, controlled, fetchedSafely, quoted } from './written.ts';
-
-const home = '~/';
-
-// invariant: a file lands below the home of the machine's user, by a path from `~/` that climbs nowhere.
-function landsHome(to: string): boolean {
-    return to.startsWith(home) && !controlled(to) && !to.slice(home.length).split('/').some(climbs);
-}
-
-// value: the files of the home a shell runs at its start, its login or its logout, and the one its line reader reads.
-const started = new Set([
-    '.zshrc',
-    '.zprofile',
-    '.bashrc',
-    '.bash_profile',
-    '.profile',
-    '.zshenv',
-    '.zlogin',
-    '.bash_login',
-    '.zlogout',
-    '.bash_logout',
-    '.inputrc',
-]);
-
-// invariant: a file never lands where the machine runs or trusts what it finds: `~/.ssh/`, a file a shell reads at
-// its start, its login or its logout, `~/.inputrc`, `~/Library/LaunchAgents/`, `~/Library/LaunchDaemons/`,
-// `~/.local/bin/`, or any folder named `bin`. The path is read in lower case, since the file system of a Mac is.
-function trusted(to: string): boolean {
-    const parts = to.slice(home.length).toLowerCase().split('/');
-    const [first = '', second = ''] = parts;
-    return (
-        first === '.ssh' ||
-        (parts.length === 1 && started.has(first)) ||
-        (first === 'library' && (second === 'launchagents' || second === 'launchdaemons')) ||
-        (first === '.local' && second === 'bin') ||
-        parts.slice(0, -1).includes('bin')
-    );
-}
-
-// invariant: a file is taken from the store's folder of files, by a path relative to it that climbs nowhere: never
-// from the root, never from a home, never with a control letter.
-function insideStore(from: string): boolean {
-    return (
-        !from.startsWith('/') &&
-        !from.startsWith('~') &&
-        !controlled(from) &&
-        !from.split('/').some(climbs)
-    );
-}
+import { climbs, fetchedSafely, quoted } from './written.ts';
 
 // invariant: a repository is `owner/name`, neither of them `.` or `..`, so no address built from it climbs.
 function repository(repo: string): boolean {
@@ -135,29 +88,6 @@ export function named(way: string, name: string): boolean {
             return true;
         }
     }
-}
-
-function fileSaid(file: File): readonly string[] {
-    const said: string[] = [];
-    if (!landsHome(file.to)) {
-        said.push(
-            `its file ${quoted(file.to)} lands outside the home of the machine's user: a file lands at a path from \`~/\` that climbs nowhere`,
-        );
-    } else if (trusted(file.to)) {
-        said.push(
-            `its file ${quoted(file.to)} lands where the machine runs or trusts what it finds: a file never lands in \`~/.ssh/\`, a file a shell reads at its start, its login or its logout, \`~/.inputrc\`, \`~/Library/LaunchAgents/\`, \`~/Library/LaunchDaemons/\` or a folder named \`bin\``,
-        );
-    }
-    if (!insideStore(file.from)) {
-        said.push(
-            `its file is taken from ${quoted(file.from)}, which is no path inside the store's folder: a file is taken by a path relative to it that climbs nowhere`,
-        );
-    }
-    return said;
-}
-
-function files(manifest: Manifest): readonly string[] {
-    return (manifest.settings ?? []).flatMap((setting) => setting.files ?? []).flatMap(fileSaid);
 }
 
 function skills(manifest: Manifest): readonly string[] {
@@ -265,7 +195,7 @@ function managed(manifest: Manifest): readonly string[] {
 // its probes read included.
 export function unreached(manifest: Manifest): readonly string[] {
     return [
-        ...files(manifest),
+        ...filesSaid(manifest),
         ...skills(manifest),
         ...serversFile(manifest),
         ...scripts(manifest),

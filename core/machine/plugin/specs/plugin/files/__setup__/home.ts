@@ -1,0 +1,92 @@
+import { mkdtempSync, realpathSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { background } from '../../../../../../kernel/confirmation/context.ts';
+import type { Manifest } from '../../../../../../plugin/manifest.ts';
+import { homeOf } from '../../../../internal/application/agentry.ts';
+import { filePaths, fileRemovals, fileSteps } from '../../../../internal/application/filing.ts';
+import type { Given } from '../../../../internal/domain/agented.ts';
+import { isSaid } from '../../../../internal/domain/agented.ts';
+import { loadedAt, markersOf, marks } from '../../../../internal/domain/filed.ts';
+import { shell } from '../../__setup__/shell.ts';
+
+const path = '/usr/bin:/bin';
+export const plugin = '@fleet/shell-prompt';
+export const owner = { plugin, sum: `sha256:${'a'.repeat(64)}` };
+export const [begin, end] = markersOf(plugin);
+export const roots: string[] = [];
+
+export function modeOf(at: string, rel: string): number {
+    return statSync(join(at, rel)).mode % 0o1000;
+}
+
+export function at2(index: number): string {
+    return loadedAt(plugin, `f${String(index)}`);
+}
+
+export function home(): string {
+    const made = mkdtempSync(join(tmpdir(), 'files-border-'));
+    const root = realpathSync(made);
+    roots.push(root);
+    return root;
+}
+
+export function manifestOf(
+    files: NonNullable<Manifest['files']>,
+    texts: readonly string[],
+): Pick<Manifest, 'contents' | 'files'> {
+    return { contents: texts.map((text) => new TextEncoder().encode(text)), files };
+}
+
+// value: one plan of the plugin's files on the home, as the engine makes it: the home read, then its steps.
+export async function planned(
+    at: string,
+    manifest: Pick<Manifest, 'contents' | 'files'>,
+    as = owner,
+): Promise<readonly Given[]> {
+    const read = await homeOf(
+        background(),
+        shell(at, path),
+        filePaths([{ manifest, name: as.plugin }]),
+    );
+    return fileSteps(as, manifest, read);
+}
+
+// value: the words of each step of a plan of the zsh plugin's files on the home.
+export async function runsOf(at: string, as = owner): Promise<readonly (readonly string[])[]> {
+    const steps = await planned(at, zsh, as);
+    return steps.map((one) => one.step.run());
+}
+
+export function run(at: string, words: readonly string[]): number {
+    return Bun.spawnSync([...words], {
+        cwd: '/',
+        env: { HOME: at, PATH: path },
+        stderr: 'pipe',
+        stdout: 'pipe',
+    }).exitCode;
+}
+
+// value: the plan carried: every step that is no notice run in order, its exits; and what the plan only said.
+export async function applied(
+    at: string,
+    manifest: Pick<Manifest, 'contents' | 'files'>,
+    as = owner,
+): Promise<{ readonly exits: readonly number[]; readonly said: readonly string[] }> {
+    const steps = await planned(at, manifest, as);
+    return {
+        exits: steps.filter((one) => !isSaid(one.step)).map((one) => run(at, one.step.run())),
+        said: steps.filter((one) => isSaid(one.step)).map((one) => one.step.does()),
+    };
+}
+
+export async function removed(at: string, name = plugin): Promise<readonly number[]> {
+    const read = await homeOf(background(), shell(at, path), [`${marks}/*`]);
+    return fileRemovals(name, read).map((step) => run(at, step.run()));
+}
+
+export const zsh = manifestOf(
+    [{ from: 'files/zshrc.zsh', 'include-in': '~/.zshrc' }],
+    ['export EDITOR=zed\n'],
+);

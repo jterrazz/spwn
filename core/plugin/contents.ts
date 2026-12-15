@@ -1,7 +1,9 @@
 import {
+    arm,
     bool,
     defaulted,
     effect,
+    exactlyOne,
     label,
     link,
     list,
@@ -67,16 +69,20 @@ export type Server = {
     readonly secrets?: readonly Secret[];
 };
 
-// value: one file a setting puts on a machine.
+// value: one file of a plugin's folder and where it lands in the home of the machine's user, one way of three
+// (ADR-024, the repo design v7's K4): whole at `to`; loaded from one of the owner's files by a managed block Spwn keeps
+// there, `include-in`; or merged into a JSON file of his, `merge-into`. A whole file may say its mode.
 export type File = {
     readonly from: string;
-    readonly to: string;
+    readonly to?: string;
+    readonly 'include-in'?: string;
+    readonly 'merge-into'?: string;
+    readonly mode?: string;
 };
 
 // value: a named value of a machine, which the core sets, reads and takes back.
 export type Setting = {
     readonly values?: readonly string[];
-    readonly files?: readonly File[];
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
@@ -152,12 +158,50 @@ export const mcp: Type<Mcp> = object(
     },
 );
 
-const file: Type<File> = object('a file', 'One file a setting puts on a machine.', {
-    from: required(filled, 'The file, from the folder of files the store keeps.', effect),
-    to: required(filled, 'Where it lands on the machine.', effect),
-});
+const lands = exactlyOne(
+    'lands',
+    'lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`',
+);
 
-const files: Type<readonly File[]> = list(file);
+const mode: Type<string> = string(
+    pattern(
+        '^0[67][045][045]$',
+        'a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`',
+    ),
+);
+
+const file: Type<File> = object(
+    'a file',
+    "One file of the plugin's folder, and where it lands in the home of the machine's user.",
+    {
+        from: required(filled, "The file, by its path inside the plugin's folder.", effect),
+        to: arm(lands, filled, 'Where it lands whole, by a path from `~/`.', effect),
+        'include-in': arm(
+            lands,
+            filled,
+            'The file of the owner that loads it, by one line Spwn generates between its two markers: `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, and no other.',
+            effect,
+        ),
+        'merge-into': arm(
+            lands,
+            filled,
+            'The JSON file of the owner it is merged into, by a path from `~/`.',
+            effect,
+        ),
+        mode: optional(
+            mode,
+            'The mode a file that lands whole takes; `0644` when it says none.',
+            effect,
+        ),
+    },
+    rule('mode-of-a-whole-file', 'mode', (given) =>
+        given.mode !== undefined && given.to === undefined
+            ? 'it says a `mode` and lands at no `to`: only a file that lands whole takes a mode'
+            : '',
+    ),
+);
+
+export const files: Type<readonly File[]> = list(file);
 
 export const setting: Type<Setting> = object(
     'a setting',
@@ -166,7 +210,6 @@ export const setting: Type<Setting> = object(
         name: required(name, 'The name a person sets it by.', label),
         summary: required(filled, 'One sentence.', label),
         values: optional(distinct, 'The values it takes; none listed is any text.', effect),
-        files: optional(files, 'The files setting it puts on the machine.', effect),
         effect: defaulted(
             bool(),
             false,

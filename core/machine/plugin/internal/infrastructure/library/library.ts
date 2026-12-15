@@ -5,6 +5,7 @@ import { serversOf } from '../../../../../plugin/servers.ts';
 import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
+import { textOf } from '../../domain/filed.ts';
 import { itemManifest, itemOf } from '../../domain/item.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
@@ -28,7 +29,7 @@ export type Kept = (
     from: string,
 ) => Promise<Uint8Array | undefined>;
 
-// value: every file the settings of a manifest take from beside its file, read: from the store for a plugin of the
+// value: every file a manifest takes from beside its file, in the order of its `files`, read: from the store for a plugin of the
 // store, from its source's folder beside it otherwise; and one sentence for each neither gives.
 async function taken(
     context: Context,
@@ -38,11 +39,15 @@ async function taken(
 ): Promise<readonly [files: readonly Uint8Array[], said: readonly string[]]> {
     const held: Uint8Array[] = [];
     const said: string[] = [];
-    for (const file of (manifest.settings ?? []).flatMap((setting) => setting.files ?? [])) {
+    for (const file of manifest.files ?? []) {
         const bytes = await kept?.(context, name, file.from).catch(() => undefined);
         if (bytes === undefined) {
             said.push(
                 `its file ${quoted(file.from)} is read neither from the store nor from the folder beside the plugin's file in its source, so what it puts on a machine cannot be consented to`,
+            );
+        } else if (file['merge-into'] === undefined && textOf(bytes) === undefined) {
+            said.push(
+                `its file ${quoted(file.from)} is no text of at most 64 KiB, in UTF-8 with no NUL: a file is placed as text`,
             );
         } else {
             held.push(bytes);
@@ -144,7 +149,8 @@ export function files(
             if (unread.length > 0) {
                 throw unfit.of(`${name}: ${unread.join('; ')}`);
             }
-            return [given, true, source(raw, file === undefined ? held : [...held, file])];
+            const whole: Manifest = held.length === 0 ? given : { ...given, contents: held };
+            return [whole, true, source(raw, file === undefined ? held : [...held, file])];
         },
         plugins: async (context) => (names === undefined ? [] : await names(context)),
     };

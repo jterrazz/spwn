@@ -10,11 +10,11 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Step } from '../../../../../../kernel/step/step.ts';
-import type { homeOf } from '../../../../internal/application/agentry.ts';
-import { ownerLine, placesSkill } from '../../../../internal/domain/agented.ts';
-import { agents } from '../../../../internal/domain/agents.ts';
-import type { Agent } from '../../../../internal/domain/agents.ts';
+import type { Step } from '../../../../../kernel/step/step.ts';
+import type { homeOf } from '../../../internal/application/agentry.ts';
+import { ownerLine, placesSkill } from '../../../internal/domain/agented.ts';
+import { agents } from '../../../internal/domain/agents.ts';
+import type { Agent } from '../../../internal/domain/agents.ts';
 
 const path = '/usr/bin:/bin';
 

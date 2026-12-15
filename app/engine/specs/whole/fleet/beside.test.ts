@@ -14,12 +14,9 @@ summary: 'A tool apt installs, its configuration kept beside its file.'
 app:
     install:
         apt: [tool]
-settings:
-    - name: tool-config
-      summary: 'Its configuration.'
-      files:
-          - from: ${from}
-            to: ~/.config/tool/config.toml
+files:
+    - from: ${from}
+      to: ~/.config/tool/config.toml
 `;
 
 // value: a fleet of the proof: `tool` keeps config.toml beside its file; `lost` names a file its folder does not hold.

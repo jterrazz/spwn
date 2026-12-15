@@ -1,5 +1,6 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
+import { fileAnswers } from './files.adapter.ts';
 
 // value: the home of a machine of the world: each path from `$HOME` it holds, a file by its text or a folder (`null`).
 export type Home = Map<string, null | string>;
@@ -179,6 +180,9 @@ export function homeAnswers(
     if (line.includes('==spwn-home==')) {
         return read(home, args, { git: held.has('git'), jq: held.has('jq') });
     }
+    if (line.startsWith('act=file-')) {
+        return fileAnswers(home, line, args);
+    }
     if (line.includes('git init')) {
         return placed(home, args);
     }
@@ -198,14 +202,16 @@ export function homeAnswers(
 }
 
 // value: a machine of the proofs whose home holds no agent's file and no `jq` or `git` beside it: the one read of the
-// home a removal makes answers every path as nothing, and every other command is answered as the machine was told.
+// home answers what the steps of a plugin's files placed there and every other path as nothing, and every other
+// command is answered as the machine was told.
 export function homeless<M extends Machine>(machine: M): M {
     const told = machine.run.bind(machine);
     const empty: Home = new Map();
     Object.defineProperty(machine, 'run', {
         value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
             const [, ...argv] = given;
-            const reads = argv[2]?.includes('==spwn-home==') === true;
+            const line = argv[2] ?? '';
+            const reads = line.includes('==spwn-home==') || line.startsWith('act=file-');
             return reads
                 ? await Promise.resolve(
                       homeAnswers(empty, new Set(), argv) ?? { exit: 1, output: '' },
