@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'psql and the Postgres client tools, to query a warehouse with a read-only role.'
+summary: 'psql, the Postgres client, to query a warehouse with a read-only role. The package brings pg_dump and the other client tools too; `provides` names psql alone, since a command it lists is written in lowercase letters, digits and dashes, and `pg_dump` holds a `_`.'
 provides:
     - psql
 app:
