@@ -102,14 +102,14 @@ const tidied: readonly Case[] = [
         [...on, '--remove', '--confirm', 'lab'],
         2,
         '',
-        'confirmation.mismatch: lab',
+        'confirmation.mismatch: lab, where the command acts on dev',
     ],
     [
         'the switch and the thing typed',
         [...on, '--remove', '--confirm', 'letter'],
         2,
         '',
-        'confirmation.mismatch: letter',
+        'confirmation.mismatch: letter, where the command acts on dev',
     ],
     [
         'on This Mac, a name typed',

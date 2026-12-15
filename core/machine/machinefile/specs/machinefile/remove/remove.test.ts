@@ -115,7 +115,11 @@ describe('remove', () => {
             surface.startsWith('confirmation.name-needed'),
             ranUnconfirmed,
         ]).toStrictEqual([0, 2, true, 2, true, true, []]);
-        expect(another).toStrictEqual([2, '', 'confirmation.mismatch: lab']);
+        expect(another).toStrictEqual([
+            2,
+            '',
+            'confirmation.mismatch: lab, where the command acts on dev',
+        ]);
 
         // When - the machine's name is typed again, its plan read and given back, then asked again
         const removing = ['--remove', '--confirm', 'dev'];
@@ -151,6 +155,7 @@ describe('remove', () => {
         );
 
         // When - its removal is confirmed by another name, by This Mac, then by its name
+        const missing = await applying(mac, '--remove');
         const other = await applying(mac, '--remove', '--confirm', 'lab');
         const itself = refusedOf(await applying(mac, '--remove', '--confirm', thisMac));
         const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
@@ -164,6 +169,7 @@ describe('remove', () => {
         );
 
         // Then - another name is refused naming the awaited one; This Mac and its name confirm, plan shown first
+        expect(missing[2].endsWith(' on This Mac')).toBe(true);
         expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
             [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
             'machinefile.unseen',

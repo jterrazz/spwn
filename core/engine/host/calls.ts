@@ -270,6 +270,9 @@ function onMachine(
                 return await bound(scoped(e, opened)).invoke(asked, rest, each);
             } catch (error) {
                 const failure = failureOf(error);
+                if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {
+                    throw nameNeeded.of(`${failure.subject} on ${written}`);
+                }
                 if (
                     failure !== undefined &&
                     failure.mode.code === needed.code &&
