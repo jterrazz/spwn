@@ -1,150 +1,18 @@
 import { settled } from '@spwn/test/double';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
-import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
-import { compose } from '../../../composition.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
-import { escalates, Shelf } from '../__setup__/bench.ts';
-import { homeless } from '../__setup__/home.adapter.ts';
-import { readers } from '../__setup__/store.ts';
-
-// value: the Library of the proofs: two plugins that ask Homebrew for the same formula, a cask, a manager a plan
-// brings by itself, a tool apt and uv both install, and one apt installs by two names.
-const library: ReadonlyMap<string, string> = new Map([
-    [
-        '@fleet/rg',
-        "kind: plugin\nsummary: 'ripgrep, his.'\napp:\n    install:\n        brew: ripgrep\n",
-    ],
-    [
-        '@spwn/ripgrep',
-        "kind: plugin\nsummary: 'ripgrep.'\napp:\n    install:\n        brew: ripgrep\n        apt: [ripgrep]\n",
-    ],
-    [
-        '@spwn/ghostty',
-        "kind: plugin\nsummary: 'A terminal.'\napp:\n    install:\n        cask: ghostty\n",
-    ],
-    [
-        '@spwn/mise',
-        "kind: plugin\nsummary: 'mise.'\napp:\n    install:\n        brew: mise\nmanager:\n    keys: [mise]\n",
-    ],
-    [
-        '@spwn/ruff',
-        "kind: plugin\nsummary: 'A linter.'\napp:\n    install:\n        uv: ruff_lsp\n        apt: [ruff]\n",
-    ],
-    [
-        '@spwn/tool',
-        "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool, tool-data]\n",
-    ],
-]);
-
-// value: the words each manager is asked what it holds by, the only ones an import runs beside its `detect`.
-const brewDump = 'env HOMEBREW_NO_AUTO_UPDATE=1 brew bundle dump --file=-';
-const asks = {
-    apt: 'apt-mark showmanual',
-    brew: `${brewDump} --formula`,
-    bun: 'bun pm ls -g',
-    cask: `${brewDump} --cask`,
-    mise: 'mise -C / ls --json',
-    uv: 'uv tool list',
-} as const;
-
-// value: a home of the proofs, a real folder removed at the end, holding the files of an owner: his shell's file and
-// a Brewfile of his own.
-function home(): string {
-    const made = mkdtempSync(join(tmpdir(), 'import-'));
-    process.once('exit', () => {
-        rmSync(made, { force: true, recursive: true });
-    });
-    writeFileSync(join(made, '.zshrc'), 'export EDITOR=zed\n');
-    writeFileSync(join(made, 'Brewfile'), 'brew "his-own"\n');
-    return made;
-}
-
-// value: every file below a folder, by its path from it, with its bytes.
-function tree(root: string, below = ''): Readonly<Record<string, string>> {
-    const held: Record<string, string> = {};
-    for (const entry of readdirSync(join(root, below), { withFileTypes: true })) {
-        const path = below === '' ? entry.name : `${below}/${entry.name}`;
-        if (entry.isDirectory()) {
-            Object.assign(held, tree(root, path));
-        } else {
-            held[path] = readFileSync(join(root, path), 'utf8');
-        }
-    }
-    return held;
-}
-
-// value: a machine of the proofs named dev, read through the brick composed over the Library of the proofs and a home.
-function machineOver(at: string | undefined, listed = true): Machine {
-    const part = compose({
-        escalates,
-        ...readers({ beside: library, store: false }),
-        ...(listed
-            ? {}
-            : {
-                  plugins: async () => await Promise.reject(new Error('the Library is closed')),
-              }),
-        home: at === undefined ? undefined : { open: filesAt, path: at },
-        shelf: new Shelf(),
-    });
-    return homeless(newMachine('dev', part));
-}
-
-// value: a Mac whose Homebrew holds three formulae asked for and three casks, whose Bun holds one package, and which
-// holds neither uv nor mise.
-function mac(at: string | undefined): Machine {
-    return machineOver(at)
-        .answer('Darwin\n', 0, 'uname', '-s')
-        .answer('ffmpeg\nmise\nopenssl@3\nripgrep\n', 0, 'brew', 'list', '--formula')
-        .answer('brave-browser\nghostty\n', 0, 'brew', 'list', '--cask')
-        .answer(
-            'tap "homebrew/core"\n# Play, record, convert audio and video\nbrew "ffmpeg"\nbrew "mise"\n# Search tool like grep\nbrew "ripgrep", link: false\n',
-            0,
-            ...asks.brew.split(' '),
-        )
-        .answer(
-            'cask "brave-browser"\ncask "ghostty"\ncask "font-jetbrains-mono"\n',
-            0,
-            ...asks.cask.split(' '),
-        )
-        .answer('1.4.5\n', 0, 'bun', '--version')
-        .answer(
-            '/Users/dev/.bun/install/global node_modules (2)\n└── typescript@5.9.3\n',
-            0,
-            'bun',
-            'pm',
-            'ls',
-            '-g',
-        );
-}
-
-// value: an Ubuntu whose apt holds four packages asked for, and whose uv holds one tool.
-function ubuntu(at: string | undefined): Machine {
-    return machineOver(at)
-        .answer('Linux\n', 0, 'uname', '-s')
-        .answer('apt 2.8.3 (arm64)\n', 0, 'apt-get', '--version')
-        .answer('htop\nripgrep\nruff\ntool\n', 0, 'apt-mark', 'showmanual')
-        .answer('uv 0.9.0\n', 0, 'uv', '--version')
-        .answer('ruff-lsp v0.0.62\n- ruff-lsp\n', 0, 'uv', 'tool', 'list');
-}
-
-async function imported(
-    machine: Machine,
-    folder: string,
-): Promise<readonly [exit: number, answered: unknown, refused: string]> {
-    const [exit, answered, refused] = await machine.command(
-        'plugins',
-        'import',
-        '--on',
-        'dev',
-        folder,
-    );
-    return [exit, answered.trim() === '' ? undefined : JSON.parse(answered), refused];
-}
+import {
+    asks,
+    home,
+    imported,
+    mac,
+    machineOver,
+    tree,
+    ubuntu,
+    ubuntuWithMise,
+} from './__setup__/imported.ts';
 
 describe('imported', () => {
     afterEach(settled);
@@ -235,6 +103,44 @@ describe('imported', () => {
                 "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
             'ubuntu/to-sort.yaml': '- { apt: htop }\n- { apt: tool }\n',
         });
+    });
+
+    test('mise is read by what it lists: a tool once at each version it holds, one it holds at none left out, one the Library asks known', async () => {
+        // Given - an Ubuntu whose mise lists node held at 22 and not at 24, python held twice, go held at none, a tool of npm
+        const at = home();
+        const dev = ubuntuWithMise(at);
+
+        // When - it is imported
+        const [exit, answered, refused] = await imported(dev, '~/spwn-import');
+
+        // Then - node is the plugin that asks it; python, which only an unread plugin asks, and the tool of npm are to sort with their versions; go is nowhere
+        expect([exit, refused]).toStrictEqual([0, '']);
+        expect(answered).toStrictEqual({
+            absent: ['bun'],
+            files: ['~/spwn-import/machinefile.yaml', '~/spwn-import/to-sort.yaml'],
+            folder: '~/spwn-import',
+            machine: 'dev',
+            managers: ['apt', 'uv', 'mise'],
+            plugins: [
+                { brought: false, manager: 'mise', packages: ['node'], plugin: '@spwn/node' },
+                { brought: false, manager: 'apt', packages: ['ripgrep'], plugin: '@spwn/ripgrep' },
+                { brought: false, manager: 'apt', packages: ['ruff'], plugin: '@spwn/ruff' },
+                { brought: false, manager: 'uv', packages: ['ruff_lsp'], plugin: '@spwn/ruff' },
+            ],
+            unsorted: [
+                { manager: 'apt', package: 'htop' },
+                { manager: 'apt', package: 'tool' },
+                { manager: 'mise', package: 'npm:prettier', version: '3.4.2' },
+                { manager: 'mise', package: 'python', version: '3.12.8, 3.13.1' },
+            ],
+        });
+        expect(tree(join(at, 'spwn-import'))).toStrictEqual({
+            'machinefile.yaml':
+                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/node'\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
+            'to-sort.yaml':
+                '- { apt: htop }\n- { apt: tool }\n- { mise: "npm:prettier" } # 3.4.2\n- { mise: python } # 3.12.8, 3.13.1\n',
+        });
+        expect(dev.ran.slice(-2)).toStrictEqual(['mise --version', asks.mise]);
     });
 
     test('a manager the machine holds that does not say what it holds refuses the import, and nothing is written', async () => {
