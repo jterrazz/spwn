@@ -33,7 +33,14 @@ export function channelOf(word: string | undefined): Channel {
 // value: the commit a build was made from and the day of that commit, `bun build --define SPWN_BUILD:'"<sha> <day>"'`;
 // a run from the sources has none, and says nothing of it.
 declare const SPWN_BUILD: string | undefined;
-export const build: string = typeof SPWN_BUILD === 'string' ? SPWN_BUILD : '';
+
+// invariant: the build a program says is the words baked in without the blanks around them: a tree with no git bakes
+// blanks alone, and says nothing of its build, as a run from the sources does.
+export function buildOf(word: string | undefined): string {
+    return word === undefined ? '' : word.trim();
+}
+
+export const build: string = buildOf(typeof SPWN_BUILD === 'string' ? SPWN_BUILD : undefined);
 
 export const baked: Channel = channelOf(
     typeof SPWN_CHANNEL === 'string' ? SPWN_CHANNEL : undefined,
