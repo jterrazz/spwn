@@ -77,9 +77,10 @@ export function poseOf(step: Step, walked: Walked): Pose {
 
 export type Head = { readonly need?: string; readonly said: string; readonly title: string };
 
-// value: what Local Network says under its question, by what the last try found.
+// value: what Local Network says under its question, by what the last ask found.
 const REACHED: Readonly<Record<Walked['network']['found'], string>> = {
     allowed: 'macOS lets Spwn through. Your machines can answer.',
+    'not-yet': 'macOS has not let Spwn through yet. Choose Allow in its prompt, then try again.',
     refused: 'macOS refused. A new machine would never answer.',
     untried: 'macOS asks once. Choose Allow: your machines answer over the local network.',
 };
@@ -145,6 +146,7 @@ export function headOf(
 // value: Local Network as Ready sums it.
 const SUMMED: Readonly<Record<Walked['network']['found'], Said>> = {
     allowed: ['ok', 'Allowed'],
+    'not-yet': ['warn', 'Not allowed yet'],
     refused: ['warn', 'Not allowed'],
     untried: ['warn', 'Not checked'],
 };

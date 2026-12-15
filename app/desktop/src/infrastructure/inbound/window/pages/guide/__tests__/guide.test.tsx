@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { working } from '../../../../../../application/gateway/work.ts';
 import { Guide } from '../guide.tsx';
 import type { Guiding } from '../guiding.ts';
-import { ALLOWED, FIRST, REFUSED, staged, UNOWNED } from './walked.ts';
+import { ALLOWED, FIRST, NOT_YET, REFUSED, staged, UNOWNED } from './walked.ts';
 
 const flat = (text: string): string => text.replaceAll(/\s+/gu, ' ');
 
@@ -72,21 +72,52 @@ describe('guide', () => {
         expect(flat(result.content.text)).toContain('What do you call this Mac?');
     });
 
-    test('the step of Local Network previews the prompt of macOS, and its button tries it once', async () => {
-        // Given - the step before any try, whose try macOS lets through
+    test('the step of Local Network previews the prompt of macOS, and its button asks once and walks on when macOS allows', async () => {
+        // Given - the step before any ask, whose ask macOS lets through
         const { calls, guiding } = staged(FIRST, { after: { reach: { network: ALLOWED } } });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
             await visitor.see(content('macOS will ask'));
             await visitor.click(button('Allow Local Network'));
+            await visitor.see(focused(heading('Keep Spwn close')));
+            await visitor.click(button('Reach your machines'));
             await visitor.see(content('macOS lets Spwn through. Your machines can answer.'));
             await visitor.see(button('Continue'));
         });
 
-        // Then - one try was made, the preview says Allowed, and no fallback is left
+        // Then - one ask, the walk moved on by itself; back on the step, the preview says Allowed and no fallback is left
         expect(calls).toStrictEqual(['reach']);
         expect(result.html.text).toContain('data-ln="allowed"');
         expect(result.html.text).toContain('<small>macOS asked</small>');
         expect(flat(result.content.text)).not.toContain('No prompt, or refused before?');
+    });
+
+    test('an ask macOS holds while its prompt may still be up keeps the step, offers Try again and System Settings, and claims no refusal', async () => {
+        // Given - the step before any ask, whose first ask macOS holds to its end
+        const said = 'Not allowed yet: choose Allow in the prompt of macOS, then Try again.';
+        const { calls, guiding } = staged(FIRST, {
+            after: { reach: { network: NOT_YET } },
+            answers: { reach: { kind: 'refused', said } },
+        });
+        const result = await component.render(drawn(guiding, 1), async (visitor) => {
+            await visitor.click(button('Allow Local Network'));
+            await visitor.see(
+                content(
+                    'macOS has not let Spwn through yet. Choose Allow in its prompt, then try again.',
+                ),
+            );
+            await visitor.click(button('Open System Settings'));
+            await visitor.click(button('Try again'));
+        });
+
+        // Then - the step is kept, its pick still Allow; the pane opened, the same call asked again; said once, its words
+        const text = flat(result.content.text);
+        expect(calls).toStrictEqual(['reach', 'pane', 'reach']);
+        expect(result.html.text).toContain('data-ln="not-yet"');
+        expect(text).toContain('Let Spwn reach your machines');
+        expect(text).toContain(
+            'Not allowed yet No prompt, or refused before? Open System Settings',
+        );
+        expect([text.includes('macOS refused'), text.includes(said)]).toStrictEqual([false, false]);
     });
 
     test('a Local Network refused offers System Settings, then Try again', async () => {
@@ -106,17 +137,18 @@ describe('guide', () => {
         );
     });
 
-    test('a try that finds no machine to reach says so, and claims nothing', async () => {
-        // Given - a try the desktop answers with no machine running
-        const said = 'Not checked: no machine runs on this Mac to try a connection to.';
-        const { guiding } = staged(FIRST, { answers: { reach: { kind: 'done', said } } });
+    test('an ask that answered nothing the app can read says so, and claims nothing', async () => {
+        // Given - an ask the desktop could not read
+        const said = 'Not read: the ask answered nothing Spwn can read.';
+        const { guiding } = staged(FIRST, { answers: { reach: { kind: 'refused', said } } });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
             await visitor.click(button('Allow Local Network'));
             await visitor.see(content(said));
         });
 
-        // Then - the step still previews the prompt, allowed nowhere
+        // Then - the step is kept and still previews the prompt, allowed nowhere
         expect(result.html.text).toContain('data-ln="untried"');
+        expect(flat(result.content.text)).toContain('Let Spwn reach your machines');
     });
 
     test('the two tiles turn the login item and ask for Notifications, and a tile with nothing to do is closed', async () => {
