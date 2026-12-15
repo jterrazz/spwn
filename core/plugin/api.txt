@@ -366,6 +366,7 @@ export type Setting = {
     readonly name: string;
     readonly summary: string;
     readonly effect: boolean;
+    readonly sudo?: boolean;
 };
 export type Skill = {
     readonly name: string;
@@ -420,14 +421,19 @@ export declare class Effect {
     readonly set: ((value: string) => readonly Step[]) | undefined;
     readonly undo: readonly Step[];
     readonly blocks: ((value: string) => readonly Block[]) | undefined;
+    readonly admin: boolean;
+    readonly thisMac: boolean;
     constructor(given: {
+        readonly admin?: boolean;
         readonly blocks?: (value: string) => readonly Block[];
         readonly name?: string;
         readonly set?: (value: string) => readonly Step[];
         readonly summary?: string;
+        readonly thisMac?: boolean;
         readonly undo?: readonly Step[];
     });
     sound(): Error | undefined;
+    rooted(given: Step): Error | undefined;
 }
 export declare const api = 14;
     = 14

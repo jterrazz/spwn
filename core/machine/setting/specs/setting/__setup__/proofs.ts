@@ -53,6 +53,34 @@ export const wallpaper = new Effect({
     undo: [writes('strip the wall', ['strip'], '.wall')],
 });
 
+// value: an admin setting of the proofs, shaped as the store's never-sleeps: its one step and its undo admin steps, on
+// This Mac as on any Mac.
+export const awake = new Effect({
+    admin: true,
+    name: 'awake',
+    set: (value) => {
+        if (value !== 'on') {
+            throw new Error('it takes `on` alone');
+        }
+        return [
+            writes(
+                'keep the Mac awake',
+                ['/usr/bin/pmset', '-a', 'sleep', '0'],
+                '/Library/Preferences/power.plist',
+            ).asRoot(),
+        ];
+    },
+    summary: 'Whether the Mac stays awake.',
+    thisMac: true,
+    undo: [
+        writes(
+            'let the Mac sleep',
+            ['/usr/bin/pmset', '-a', 'sleep', '1'],
+            '/Library/Preferences/power.plist',
+        ).asRoot(),
+    ],
+});
+
 // value: the words a step of a setting runs as on a machine: through the machine's own shell, moved to the home of its
 // user first, which a home it does not say or cannot enter refuses with 70 (plan amendment 203 (b)), the shell named
 // by its absolute path (plan amendment 204).

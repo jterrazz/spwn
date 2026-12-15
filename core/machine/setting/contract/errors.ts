@@ -33,7 +33,14 @@ export const notHere = new Mode({
     code: 'settings.not-here-yet',
     repair: 'set it on a machine of the fleet',
     type: refused,
-    when: "a setting that changes files would change this Mac's, and no setting writes a file of this Mac yet",
+    when: "a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac",
+});
+
+export const adminStep = new Mode({
+    code: 'settings.admin-step',
+    repair: "set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you",
+    type: refused,
+    when: "the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run",
 });
 
 export const noHome = new Mode({

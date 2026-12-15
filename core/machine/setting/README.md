@@ -12,6 +12,8 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 
 Taking a setting back asks a yes, `--yes`, as the approved command says (`spwn settings unset <setting>... [--yes]`); a paired Mac, which can give no word, cannot take one back.
 
+An admin setting, the firewall, a Mac that never sleeps, a restart after a power cut, is set and taken back only by a Machinefile's plan: its effect's steps are admin steps, shown beside its line with their exact command, run through the one authorization the owner gives the plan by day (ADR-038). Its undo gives back what the Mac held before Spwn first set it, kept by root in `/var/db/spwn/settings/`, and only while the Mac holds Spwn's value still: a state the owner held before, or set since, stays his.
+
 ## Read it in five minutes
 
 1. `contract/settings.ts`, `errors.ts`: three calls and the ways they fail. None names a machine: the core reads it first.
@@ -35,11 +37,12 @@ Adding either leaves this brick untouched.
 - The value a setting has on a machine, and the files `.spwn/settings/<machine>.json` of a project, or `settings/<creation>.json` of the data folder of an engine with no project: it is the one writer, and their one forgetter.
 - The calls `settings.set`, `settings.show`, `settings.unset`, the key `settings` of a Machinefile, and every error code that starts with `setting.`.
 - The order of a setting's life: accepted, applied step by step, kept; undone, forgotten.
+- How an admin setting runs: its steps only through the rights a Machinefile's plan was given for them (`AsRoot`), on the day's word, never through the handle; `settings set` and `settings unset`, which hold no rights, refuse it (`settings.admin-step`).
 - The blocks a setting keeps in files of a home: every byte outside its markers stays the owner's, a block he edited or holds with no record of Spwn's is his and left, a block Spwn wrote that he took out since is his choice and never written back (`settings.deleted-block`, by `settings set` and the key alike, until he puts it back or takes the setting back), and markers that do not pair are damage said by their lines. The blocks of one value land all or none, through the door of the files, a file made closed to others.
 
 ## Never
 
-- A file of This Mac, by steps or by blocks: its configuration of git and its keys among them stay as they are (`settings.not-here-yet`).
+- A file of This Mac, by steps or by blocks, but by an effect that says it may (`thisMac`: the Dock's, the admin settings'): its configuration of git and its keys among them stay as they are (`settings.not-here-yet`).
 - Code from the store: a setting declared in `store/plugins/<plugin>.yaml` is a name and the values it takes, read as data and kept as a value; only an effect given to the brick by the program runs a step or writes a block.
 
 - The name of a setting, or what one does: a plugin of the store, and its effect.
@@ -55,7 +58,7 @@ Adding either leaves this brick untouched.
 
 - No door reaches the home of a machine of the fleet yet, so a setting that keeps blocks, as `authorized-key`, is refused everywhere outside its proofs (`settings.no-home`). A guest's home opens with its own program (S4-04); this Mac's with the swap.
 - The merge and the diff of `internal/domain` hold no call yet: a plugin's JSON file is merged by the plugin brick (ADR-037), and `settings.diff` is owed.
-- The key `settings` takes a list or a map for a setting given by code alone (the Dock's `apps:`), handed to it as its JSON with keys sorted; a restart among a value's steps is shown beside its setting and refused at night (`settings.not-applied`).
+- The key `settings` takes a list or a map for a setting given by code alone (the Dock's `apps:` and `autohide:`), handed to it as its JSON with keys sorted; a restart or an admin step among a value's steps is shown beside its setting and refused at night (`settings.not-applied`).
 - A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since plans nothing while the value stays, and a new value over it is planned as a step and refused only when the apply runs it.
 - A key held for another user of the machine, and which users may sign in, wait for `Users` in the state of a machine (S4-09's G3).
 - A block taken back leaves its file, empty or not, and the folder it made: no record says Spwn made them.

@@ -79,11 +79,37 @@ function refusalOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-// invariant: each value an effect sets is planned in steps that say their writes and run as the user, or refused
-// before anything runs.
-function settingAsUser(effect: Effect, set: (value: string) => readonly Step[]): Effect {
+// invariant: an admin effect's steps are each an admin step of its own, by the absolute path of its program, which
+// never reaches root by itself and never opens with a dash: the Machinefile's plan names each with its exact command and
+// runs it only through the one authorization the owner gives by day (ADR-027, repo ADR-011, ADR-035 and ADR-038).
+function asAdmin(effect: Effect, steps: readonly Step[]): void {
+    for (const step of steps) {
+        const wrong = effect.rooted(step);
+        if (wrong !== undefined) {
+            throw notAdmin.of(`${step.does()}: ${wrong.message}`);
+        }
+        const [program = '', ...words] = step.run();
+        if (escalates(program) || words.some((word) => escalates(word))) {
+            throw escalating.of(step.does());
+        }
+    }
+}
+
+// value: the steps of an effect held to what it is: an admin effect's to `asAdmin`, every other's to `asUser`.
+function heldTo(effect: Effect, steps: readonly Step[]): void {
+    if (effect.admin) {
+        asAdmin(effect, steps);
+    } else {
+        asUser(steps);
+    }
+}
+
+// invariant: each value an effect sets is planned in steps that say their writes and run as the user, or, an admin
+// effect's, as admin steps; or refused before anything runs.
+function settingHeld(effect: Effect, set: (value: string) => readonly Step[]): Effect {
     return new Effect({
         ...(effect.blocks === undefined ? {} : { blocks: effect.blocks }),
+        admin: effect.admin,
         name: effect.name,
         set: (value) => {
             const steps = set(value);
@@ -95,16 +121,17 @@ function settingAsUser(effect: Effect, set: (value: string) => readonly Step[]):
                     );
                 }
             }
-            asUser(steps);
+            heldTo(effect, steps);
             return steps;
         },
         summary: effect.summary,
+        thisMac: effect.thisMac,
         undo: effect.undo,
     });
 }
 
-// invariant: an effect is held once it is sound, listed once, and its taking back runs as the user; a program handed
-// one that is not refuses the program.
+// invariant: an effect is held once it is sound, listed once, and its taking back runs as the user, or, an admin
+// effect's, as admin steps; a program handed one that is not refuses the program.
 export function heldEffects(given: readonly Effect[]): readonly Effect[] {
     const names = new Set<string>();
     return given.map((effect) => {
@@ -116,12 +143,12 @@ export function heldEffects(given: readonly Effect[]): readonly Effect[] {
             throw refused.of(`the effect ${effect.name}: it is listed twice`);
         }
         try {
-            asUser(effect.undo);
+            heldTo(effect, effect.undo);
         } catch (error) {
             throw refused.of(`the effect ${effect.name}: ${refusalOf(error)}`);
         }
         names.add(effect.name);
-        return effect.set === undefined ? effect : settingAsUser(effect, effect.set);
+        return effect.set === undefined ? effect : settingHeld(effect, effect.set);
     });
 }
 

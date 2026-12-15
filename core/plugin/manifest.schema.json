@@ -569,6 +569,11 @@
                         "type": "string",
                         "x-spwn-role": "label"
                     },
+                    "sudo": {
+                        "description": "Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization, by day. Its effect says the same, and the two are held equal.",
+                        "type": "boolean",
+                        "x-spwn-role": "label"
+                    },
                     "summary": {
                         "description": "One sentence.",
                         "minLength": 1,
@@ -587,7 +592,8 @@
                     }
                 },
                 "required": ["name", "summary"],
-                "type": "object"
+                "type": "object",
+                "x-spwn-rules": ["administrator-needs-an-effect"]
             },
             "type": "array",
             "x-spwn-role": "effect"
