@@ -3,28 +3,29 @@ import { Mode } from '../failure/mode.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
-// value: what a call is about to destroy, as the words a person reads before saying yes.
-export type Action = { readonly consequence: string };
+// value: what a call is about to do, as the words a person reads before saying yes; `shows` when, so asked, it runs
+// nothing and only shows what it would run, so it asks no word.
+export type Action = { readonly consequence: string; readonly shows?: true };
 
 export const needed = new Mode({
     code: 'confirmation.needed',
-    repair: 'read what is lost, then run it again with --yes',
+    repair: 'read what it does, then run it again with --yes',
     type: needsConfirmation,
-    when: 'the call destroys what is named above, and nothing confirmed it',
+    when: 'nothing ran: the call waits for your yes to what it does',
 });
 
 export const nameNeeded = new Mode({
     code: 'confirmation.name-needed',
-    repair: 'read what is lost, then run it again with --confirm and that name',
+    repair: 'read what it does, then run it again with --confirm and that name',
     type: needsConfirmation,
-    when: 'the call destroys what is named above, and its name was not typed again to confirm it',
+    when: 'nothing ran: the call waits for its name typed again after --confirm, to do what follows',
 });
 
 export const wordNeeded = new Mode({
     code: 'confirmation.word-needed',
-    repair: 'read what is lost, then run it again with --confirm and the word its usage writes after it',
+    repair: 'read what it does, then run it again with --confirm and the word its usage writes after it',
     type: needsConfirmation,
-    when: 'the call destroys or opens what is named above, and its word was not typed after --confirm',
+    when: 'nothing ran: the call waits for its word typed after --confirm, to do what follows',
 });
 
 export const mismatch = new Mode({

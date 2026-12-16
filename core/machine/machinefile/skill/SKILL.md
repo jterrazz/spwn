@@ -28,15 +28,14 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile apply
 
@@ -61,8 +60,8 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
@@ -71,12 +70,12 @@ When it fails:
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
 - `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
+- `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
 - `machinefile.bad-phase` (refused, exit 2): the phase named is no part of a machine's life. Repair: name image, boot or apply, or leave --phase out for apply.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile update
 
@@ -91,15 +90,15 @@ Usage: `spwn-next machinefile update [<machinefile>] [--on <machine>] [--seen <s
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
 - `--seen`: the digest of the update you read; only those steps run, and the update is refused when they are no longer those
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were. Repair: read what the step answered, repair it on the machine, then plan again: the plan holds only what is left.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
@@ -108,11 +107,11 @@ When it fails:
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
 - `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.
 - `machinefile.root-unsupervised` (failed, exit 1): the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, and the rights were given back. Repair: look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then plan again: the plan holds only what is left.
+- `machinefile.applying` (refused, exit 2): another apply, an update or the night acts on the machine now, and a machine takes one at a time, so nothing was read or run. Repair: wait for it to end, then run it again: `spwn machinefile list` says what the night left.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile diff
 
@@ -133,14 +132,13 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
-- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
 - `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
 - `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile follow
 
@@ -162,12 +160,11 @@ When it fails:
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
-- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
-- `machinefile.bad-nightly` (refused, exit 2): the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given, or either was given to follow a file whose update-at sets the hour. Repair: give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner.
+- `machinefile.bad-nightly` (refused, exit 2): the hour of the nightly update was not taken. Repair: give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead.
 - `machinefile.bad-extends` (refused, exit 2): the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently. Repair: read the files named, then break the loop, shorten the chain, or say the key in the file that extends both.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile unfollow
 
@@ -180,13 +177,12 @@ spwn-next machinefile unfollow --on dev --yes
 Usage: `spwn-next machinefile unfollow [--on <machine>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile validate
 
@@ -205,7 +201,6 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile explain
 
@@ -231,7 +226,6 @@ When it fails:
 - `machinefile.no-key` (not-found, exit 2): the file, and the files it extends, declare nothing under that key. Repair: run `spwn machinefile explain` with no key to read every key the file declares.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## machinefile list
 
@@ -249,4 +243,3 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.

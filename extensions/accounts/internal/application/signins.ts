@@ -8,6 +8,8 @@ import {
     read as readState,
     signedIn,
     signedOut,
+    unread,
+    unreadWhy,
 } from '../domain/signin.ts';
 import type { Mark, State } from '../domain/signin.ts';
 
@@ -21,6 +23,7 @@ type Reading = {
     readonly provider: Provider;
     readonly state: State;
     readonly who: string;
+    readonly why: string;
 };
 
 function markOf(declared: { readonly exit: number; readonly says?: string | undefined }): Mark {
@@ -48,7 +51,8 @@ async function read(context: Context, machine: Machine): Promise<readonly Readin
             markOf(one['signed-out']),
             markOf(one.expired),
         );
-        readings.push({ provider: one, state, who });
+        const why = state === unread ? unreadWhy(one.who, ran.exit) : '';
+        readings.push({ provider: one, state, who, why });
     }
     return readings;
 }
@@ -89,7 +93,7 @@ export async function list(
     machine: Machine,
 ): Promise<{
     machine: string;
-    signins: { provider: string; label: string; state: string; who: string }[];
+    signins: { provider: string; label: string; state: string; who: string; why?: string }[];
 }> {
     const readings = await read(context, machine);
     return {
@@ -99,6 +103,7 @@ export async function list(
             label: one.provider.label,
             state: one.state,
             who: one.who,
+            ...(one.state === unread ? { why: one.why } : {}),
         })),
     };
 }

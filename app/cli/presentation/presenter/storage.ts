@@ -1,0 +1,68 @@
+import { cell, plain } from '../ui/view.ts';
+import type { Block, View } from '../ui/view.ts';
+import { held, list, text } from './read.ts';
+
+// value: megabytes as a person reads them, in gigabytes to a tenth, as the Storage page says them.
+function gigabytes(document: unknown, key: string): string {
+    const megabytes = held(document, key);
+    const counted = typeof megabytes === 'number' ? megabytes : 0;
+    return `${String(Math.round((counted / 1024) * 10) / 10)} GB`;
+}
+
+// value: why a folder was not sized, in the words the Storage page says it in, by the word of the document; a word of
+// none of them is said with its dashes as spaces.
+const whys: Readonly<Record<string, string>> = {
+    'too-slow': 'too slow to size',
+    unreadable: 'not read',
+};
+
+function why(word: string): string {
+    return whys[word] ?? word.replaceAll('-', ' ');
+}
+
+// invariant: what a machine keeps is said with its unit: its disk used and free, the images the host keeps, then each
+// folder its tools rebuild with its size, and each folder not sized with why.
+export function stored(document: unknown): View {
+    const rebuilt = list(document, 'rebuilt').map((one) => [
+        cell(text(one, 'plugin'), 'strong'),
+        plain(text(one, 'goes')),
+        cell(gigabytes(one, 'size'), 'muted'),
+    ]);
+    const unread = list(document, 'unread').map((one) => [
+        cell(text(one, 'folder'), 'strong'),
+        cell(why(text(one, 'why')), 'muted'),
+    ]);
+    const blocks: Block[] = [
+        {
+            fields: [
+                { label: 'machine', value: cell(text(document, 'machine'), 'strong') },
+                { label: 'used', value: plain(gigabytes(document, 'used')) },
+                { label: 'free', value: plain(gigabytes(document, 'free')) },
+                { label: 'images', value: plain(gigabytes(document, 'images')) },
+            ],
+            kind: 'fields',
+        },
+        ...(rebuilt.length === 0
+            ? []
+            : [{ columns: ['plugin', 'goes', 'size'], kind: 'table' as const, rows: rebuilt }]),
+        ...(unread.length === 0
+            ? []
+            : [{ columns: ['not sized', 'why'], kind: 'table' as const, rows: unread }]),
+    ];
+    return { blocks };
+}
+
+// value: what a free leaves on a machine's disk, with its unit.
+export function freed(document: unknown): View {
+    return {
+        blocks: [
+            {
+                fields: [
+                    { label: 'machine', value: cell(text(document, 'machine'), 'strong') },
+                    { label: 'free', value: plain(gigabytes(document, 'free')) },
+                ],
+                kind: 'fields',
+            },
+        ],
+    };
+}

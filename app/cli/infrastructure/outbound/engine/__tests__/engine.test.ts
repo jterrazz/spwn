@@ -9,7 +9,7 @@ import type { Looked } from '@spwn/engine/dialled';
 import { describe, expect, test } from 'vitest';
 
 import { closed as notOpen } from '../../../../application/gateway/engine.ts';
-import { reached, Socket } from '../engine.ts';
+import { asksHelp, reached, Socket } from '../engine.ts';
 
 // value: the user the command line runs as in these proofs, and another.
 const self = 501;
@@ -130,6 +130,14 @@ async function told(): Promise<void> {
     await Promise.resolve();
 }
 
+function helpBoundary(): void {
+    expect([
+        asksHelp(['machines', 'stop', '--help']),
+        asksHelp(['machines', 'exec', 'dev', '--', 'ls', '--help']),
+        asksHelp(['machines', 'list']),
+    ]).toStrictEqual([true, false, false]);
+}
+
 describe('engine', () => {
     test('the engine is open when a dial to its socket opens, and that connection is closed', async () => {
         // Given - a dial that opens at once under a bound that never tells, and a socket with no path
@@ -182,6 +190,11 @@ describe('engine', () => {
         // Then - the bound answered first, closed, and the late connection was closed once it opened
         expect([answer, before, await shut.promise]).toStrictEqual([false, 0, 1]);
     });
+
+    test(
+        'a --help asks the help only among the words of the command, never after --',
+        helpBoundary,
+    );
 
     // invariant: a destructive command asks for its typed word: a `--yes` given to a call that names its word is
     // refused before the call crosses the socket, so the engine is never asked it.

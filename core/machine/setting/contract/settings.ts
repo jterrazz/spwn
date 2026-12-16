@@ -68,7 +68,7 @@ export const set: Acts<typeof setInput, Applied> = {
         damaged,
         storeFailed,
     ],
-    example: 'settings set dev timezone utc',
+    example: 'settings set timezone utc --on dev',
     far: true,
     inputs: setInput,
     mark: 'acts',
@@ -79,7 +79,7 @@ export const set: Acts<typeof setInput, Applied> = {
 export const get: Reads<typeof nameInput, Setting> = {
     answers: setting,
     errors: [unknownSetting, notSet, storeFailed],
-    example: 'settings show dev timezone',
+    example: 'settings show timezone --on dev',
     far: true,
     inputs: nameInput,
     mark: 'reads',

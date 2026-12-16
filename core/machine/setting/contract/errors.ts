@@ -3,7 +3,7 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const unknownSetting = new Mode({
     code: 'settings.unknown-setting',
-    repair: 'declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name',
+    repair: 'check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds',
     type: notFound,
     when: 'no plugin of the store holds this setting',
 });
@@ -73,7 +73,7 @@ export const damaged = new Mode({
 
 export const storeFailed = new Mode({
     code: 'settings.store-failed',
-    repair: 'check the rights of the `.spwn/` and `store/` folders, then run it again',
+    repair: "run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again",
     type: failed,
     when: 'the settings could not be read or written',
 });

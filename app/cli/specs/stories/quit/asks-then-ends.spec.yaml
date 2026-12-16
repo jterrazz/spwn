@@ -7,10 +7,11 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running
-            repair: read what is lost, then run it again with --yes
+          nothing ran: the call waits for your yes to what it does: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running
+            repair: read what it does, then run it again with --yes
     - command: quit --yes
       exit: 0
       stdout: |
-          {"data":{"stopped":[]},"citation":null,"machine":null}
+          stopped
+          none
       stderr: ''

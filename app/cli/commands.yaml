@@ -15,7 +15,6 @@ commands:
     - { name: quit, group: spwn }
     - { name: restart, group: spwn }
     - { name: status, group: spwn, closed: true }
-    - { name: upgrade, group: spwn }
     - {
           name: doctor,
           group: spwn,
@@ -245,4 +244,26 @@ exceptions:
           command: init,
           call: setup.init,
           because: 'the first run on a machine is a brick of the Machine space, and no act of the engine',
+      }
+hidden:
+    - { call: engine.beat, because: 'the face that holds the engine asks it on its timer' }
+    - { call: engine.judge, because: 'the desktop asks it first, with the mark of its build' }
+    - {
+          call: journal.kept,
+          because: 'a developer asks it by hand, and no page of the help needs it',
+      }
+    - {
+          call: memory.dump,
+          because: 'a developer prints the memory with it, to read what the program keeps',
+      }
+    - { call: navigation.read, because: 'the desktop app draws its trees from it' }
+    - {
+          call: overview.brief,
+          because: 'the overview and the menu bar of the desktop app read their one line from it',
+      }
+    - { call: pages.list, because: 'the desktop app lists in Find the pages it can open' }
+    - { call: pages.read, because: 'the desktop app reads a page by the name its entry opens' }
+    - {
+          call: permissions.tell,
+          because: 'the window of the app tells it what macOS says only to it',
       }

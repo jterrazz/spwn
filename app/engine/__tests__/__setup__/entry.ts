@@ -33,7 +33,7 @@ export function field(of: unknown, key: string): unknown {
     return typeof of === 'object' && of !== null ? Reflect.get(of, key) : undefined;
 }
 
-// value: the data the command line printed as JSON to a pipe.
+// value: the data the command line printed as JSON, asked with `--json`.
 export function dataOf(stdout: string): unknown {
     const read: unknown = stdout === '' ? undefined : JSON.parse(stdout);
     return field(read, 'data');

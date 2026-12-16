@@ -1,4 +1,4 @@
-import { baked, channelOf, channels } from '../channels.ts';
+import { baked, buildOf, channelOf, channels } from '../channels.ts';
 
 // value: the channel a word bakes in, or the sentence it is refused with.
 function refused(word: string): string {
@@ -7,6 +7,14 @@ function refused(word: string): string {
     } catch (error) {
         return error instanceof Error ? error.message : '';
     }
+}
+
+function buildWords(): void {
+    expect([buildOf('cb9e6ef91a 2026-12-15'), buildOf(' '), buildOf(undefined)]).toStrictEqual([
+        'cb9e6ef91a 2026-12-15',
+        '',
+        '',
+    ]);
 }
 
 describe('channels', () => {
@@ -21,6 +29,11 @@ describe('channels', () => {
             baked,
         ]).toStrictEqual(['release', 'next', 'next', 'next']);
     });
+
+    test(
+        'a build says the words baked in without blanks, and a tree with no git says none',
+        buildWords,
+    );
 
     test('a word that names no channel is refused before anything runs', () => {
         // Given - builds that baked a word of no channel
