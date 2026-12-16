@@ -1,4 +1,4 @@
-# ADR-039: Last checks are refilled
+# ADR-040: Last checks are refilled
 
 **Status:** Proposed
 **Date:** 2026-12-16

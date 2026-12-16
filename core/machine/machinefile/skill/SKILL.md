@@ -17,14 +17,16 @@ Say what would bring a machine to what its file declares, and change nothing.
 spwn-next machinefile plan --on dev
 ```
 
-Usage: `spwn-next machinefile plan [<machinefile>] [--on <machine>] [--phase <phase>] [--json]`
+Usage: `spwn-next machinefile plan [<machinefile>] [--on <machine>] [--only <only>] [--phase <phase>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
+- `--only`: comma-separated step keys from the plan, one per row, in the same list for plan and apply
 - `--phase`: the part of the machine's life planned: image, boot or apply; apply when left out
 
 When it fails:
 
+- `machinefile.no-row` (refused, exit 2): the selection names a missing or repeated row. Repair: list each key with steps in the plan at most once in --only.
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
@@ -45,10 +47,11 @@ Run the plan of a file on a machine, step by step: a step that fails stops the s
 spwn-next machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes
 ```
 
-Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--phase <phase>] [--remove] [--seen <seen>] [--yes | --remove --confirm <machine>] [--json]`
+Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--only <only>] [--phase <phase>] [--remove] [--seen <seen>] [--yes | --remove --confirm <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
+- `--only`: comma-separated step keys from the plan, one per row, in the same list for plan and apply
 - `--phase`: the part of the machine's life carried out: image, boot or apply; apply when left out
 - `--remove`: also take back what Spwn installed for the file that it lists no longer; asks the machine's name
 - `--seen`: the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one
@@ -57,6 +60,8 @@ Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--phase <p
 
 When it fails:
 
+- `machinefile.no-row` (refused, exit 2): the selection names a missing or repeated row. Repair: list each key with steps in the plan at most once in --only.
+- `machinefile.needs-row` (refused, exit 2): a selected row waits for a step outside the selection. Repair: include the needed row in --only and read the plan again.
 - `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
 - `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
 - `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
