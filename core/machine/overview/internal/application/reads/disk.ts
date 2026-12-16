@@ -1,26 +1,26 @@
 import { day, shaped } from './reading.ts';
 import type { Answered, Reading } from './reading.ts';
 
-// outside: `tmutil latestbackup` prints the path of the last backup, named for its local time
-// (`2026-10-26-101010.backup`); a Mac with no backup says `No machine directory found`, `No backups` or has no
-// destination, which `tmutil destinationinfo` says as `No destinations configured`.
-const backupStamp =
-    /(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})-(?<hour>\d{2})(?<minute>\d{2})(?<second>\d{2})(?:\.backup)?\/?$/u;
+// invariant: the Mac that made the backup resolves its wall time with the offset at that date.
+// Only a timestamp reaches date, and -j prevents it from setting the clock.
+const latestBackup = [
+    'path=$(/usr/bin/tmutil latestbackup) || { code=$?; echo "$path"; exit "$code"; }',
+    `path=\${path%/}`,
+    `stamp=\${path##*/}`,
+    `stamp=\${stamp%.backup}`,
+    'case "$stamp" in',
+    '    *[!0-9-]*) echo "$path"; exit 1 ;;',
+    '    ????-??-??-??????) /bin/date -j -f "%Y-%m-%d-%H%M%S" "$stamp" "+%Y-%m-%dT%H:%M:%S%z" ;;',
+    '    *) echo "$path"; exit 1 ;;',
+    'esac',
+].join('\n');
 
-function stampOf(path: string): Date | undefined {
-    const read = backupStamp.exec(path)?.groups;
-    if (read === undefined) {
+function stampOf(output: string): Date | undefined {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4}$/u.test(output)) {
         return;
     }
-    const part = (name: string): number => Number.parseInt(read[name] ?? '', 10);
-    return new Date(
-        part('year'),
-        part('month') - 1,
-        part('date'),
-        part('hour'),
-        part('minute'),
-        part('second'),
-    );
+    const taken = new Date(output);
+    return Number.isNaN(taken.getTime()) ? undefined : taken;
 }
 
 const within = /^within-(?<days>[1-9]\d*)-days$/u;
@@ -35,7 +35,7 @@ function neverBacked(latest: Answered | undefined, destination: Answered | undef
 export const timeMachine: Reading = {
     accepts: shaped(within, 'a number of days, as `within-7-days`'),
     asks: [
-        ['tmutil', 'latestbackup'],
+        ['/bin/sh', '-c', latestBackup],
         ['tmutil', 'destinationinfo'],
     ],
     meets: (have, want, at) => {

@@ -35,6 +35,13 @@ export function askedOf(given: Check): Asked | undefined {
     return read === undefined || values === undefined ? undefined : declared(read, values);
 }
 
+// invariant: the setting supplies the expectation. No check declaration or plugin read can override it.
+export const firewall: Check = {
+    name: 'firewall',
+    summary: 'Whether the firewall of macOS is on.',
+    fix: 'Turn on the firewall in System Settings, Network, Firewall.',
+};
+
 // value: the source that ships with the program, as a Library name says it: the only one whose plugins name the words
 // a machine runs to read a check.
 const carried = '@spwn/';
@@ -48,6 +55,9 @@ export function givenBy(name: string, givers: readonly Giver[]): Check | undefin
     const [first, second] = givers;
     if (first === undefined) {
         return undefined;
+    }
+    if (name === firewall.name) {
+        throw new TypeError('declare firewall under settings to read its state');
     }
     if (second !== undefined) {
         throw new TypeError(

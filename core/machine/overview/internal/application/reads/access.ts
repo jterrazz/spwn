@@ -1,5 +1,5 @@
 import { oneOf, same, shaped } from './reading.ts';
-import type { Reading } from './reading.ts';
+import type { Answered, Reading } from './reading.ts';
 
 // outside: `sysadminctl -screenLock status` prints `screenLock delay is 300 seconds`, `screenLock delay is immediate`
 // or `screenLock is off`, on either stream.
@@ -16,25 +16,55 @@ function delayOf(value: string): number {
     return value.endsWith('m') ? count * 60 : count;
 }
 
+// value: a laptop's idle time includes the active wait before display sleep. A desktop counts only
+// the password delay after sleep, even when its display stays on.
+function idleTime(sources: Answered | undefined, active: Answered | undefined): number | undefined {
+    if (sources?.exit !== 0) {
+        return;
+    }
+    if (!sources.output.includes('Battery Power:')) {
+        return sources.output.includes('AC Power:') ? 0 : undefined;
+    }
+    if (active?.exit !== 0) {
+        return;
+    }
+    const minutes = /^\s*displaysleep\s+(?<minutes>\d+)\b/mu.exec(active.output)?.groups?.minutes;
+    if (minutes === undefined) {
+        return;
+    }
+    return minutes === '0' ? Number.POSITIVE_INFINITY : Number.parseInt(minutes, 10) * 60;
+}
+
 // invariant: the screen locks soon enough when its delay is at most the one expected; `off` is met by any.
 export const screenLock: Reading = {
     accepts: shaped(
         /^(?:off|immediate|[1-9]\d*[ms])$/u,
         '`off`, `immediate`, or a delay as `5m` or `90s`',
     ),
-    asks: [['sysadminctl', '-screenLock', 'status']],
+    asks: [
+        ['sysadminctl', '-screenLock', 'status'],
+        ['pmset', '-g', 'custom'],
+        ['pmset', '-g'],
+    ],
     meets: (have, want) => delayOf(have) <= delayOf(want),
-    value: ([lock]) => {
+    value: ([lock, sources, active]) => {
         const printed = lock?.output ?? '';
         const delay = lockDelay.exec(printed)?.groups?.delay;
-        if (delay === 'immediate') {
+        if (delay === undefined) {
+            return printed.includes('screenLock is off') ? 'off' : undefined;
+        }
+        const idle = idleTime(sources, active);
+        if (idle === undefined) {
+            return;
+        }
+        const seconds = idle + delayOf(delay);
+        if (!Number.isFinite(seconds)) {
+            return 'off';
+        }
+        if (seconds === 0) {
             return 'immediate';
         }
-        if (delay !== undefined) {
-            const seconds = Number.parseInt(delay, 10);
-            return seconds > 0 && seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`;
-        }
-        return printed.includes('screenLock is off') ? 'off' : undefined;
+        return seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`;
     },
 };
 
@@ -84,5 +114,19 @@ export const sshKey: Reading = {
     value: ([key]) => {
         const printed = (key?.output ?? '').trim();
         return printed === 'present' || printed === 'absent' ? printed : undefined;
+    },
+};
+
+// invariant: the firewall is inspected as the user. A refusal or an unfamiliar state never asks for root.
+export const firewallState: Reading = {
+    accepts: oneOf('on'),
+    asks: [['/usr/libexec/ApplicationFirewall/socketfilterfw', '--getglobalstate']],
+    meets: same,
+    value: ([answer]) => {
+        if (answer?.exit !== 0) {
+            return;
+        }
+        const state = /\(State = (?<state>[012])\)/u.exec(answer.output)?.groups?.state;
+        return state === undefined ? undefined : state === '0' ? 'off' : 'on';
     },
 };

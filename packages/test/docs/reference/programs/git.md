@@ -376,28 +376,42 @@ includeif.gitdir:/.path=~/later
 includeif.gitdir:/.path=~/.config/git/spwn-identity
 ```
 
-Run 10: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+Run 10: `git config --global --add includeIf.gitdir:/.path ~/between`, which answers exit 0.
 
-Run 11: `git config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity`, which answers exit 0.
+Run 11: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
 
-Run 12: `git config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+Run 12: `git config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity`, which answers exit 0.
 
-Run 13: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
-
-Run 14: `git config --global --list`, which answers exit 0.
+Run 13: `git config --global --list`, which answers exit 0.
 
 Standard output:
 
 ```text
 includeif.gitdir:/.path=~/other
 includeif.gitdir:/.path=~/later
+includeif.gitdir:/.path=~/between
+includeif.gitdir:/.path=~/.config/git/spwn-identity
+```
+
+Run 14: `git config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 15: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 16: `git config --global --list`, which answers exit 0.
+
+Standard output:
+
+```text
+includeif.gitdir:/.path=~/other
+includeif.gitdir:/.path=~/later
+includeif.gitdir:/.path=~/between
 includeif.gitdir:/.path=~/.config/git/spwn-identity
 ```
 
 Status:
 
-- ubuntu-24.04: attested by runner `9dcbd7c8` on Ubuntu 24.04.5 LTS, at 2026-12-16T01:31:56Z
-- macos: attested by runner `9dcbd7c8` on macOS 26.6.2, at 2026-12-16T01:19:45Z
+- ubuntu-24.04: attested by runner `88921332` on Ubuntu 24.04.5 LTS, at 2026-12-16T06:30:15Z
+- macos: attested by runner `88921332` on macOS 26.6.2, at 2026-12-16T06:30:11Z
 
 ### set-replaces
 

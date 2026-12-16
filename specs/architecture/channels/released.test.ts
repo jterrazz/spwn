@@ -8,7 +8,24 @@ import { leafOf } from '../__setup__/rules/configured.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
+function checkedPackages(): void {
+    const files = filesOnDisk(root);
+    const workflow = files.read('.github/workflows/check.yaml') ?? '';
+    const prepare = /- run: bash \.github\/release\/packages\.sh\s+- run:\s*$/u;
+    const installs = workflow.split('pnpm install --frozen-lockfile').slice(0, -1);
+    expect(installs.map((step) => prepare.test(step))).toStrictEqual([true, true, true]);
+    const script = files.read('.github/release/packages.sh');
+    expect(script).toContain('sha256sum -c');
+    expect(script).toContain('cdbad6565913cc67d13169ff480fefb863584c76');
+    expect(script).toContain('4382d2f3936d9ad3d35d79bff7015fe99736370e');
+}
+
 describe('released', () => {
+    test(
+        'each check builds the pinned development packages before the frozen install',
+        checkedPackages,
+    );
+
     test("the leaf the rules judge the sources under is next's, a folder name that is not the program's", () => {
         // Given - the table, and a table whose next has no folder name, or the program's
         const said = [
