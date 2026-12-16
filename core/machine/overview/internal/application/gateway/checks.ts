@@ -20,8 +20,10 @@ export type Giver = { readonly plugin: string; readonly check: Check };
 // value: the checks the plugins of the Library declare, each asked by its name: every plugin that gives it, in the
 // store the program carries and in every source the owner added, by name; none when no plugin gives it. Which of
 // them is read, and whether any is, is never the shelf's to say (`givenBy`).
+export type Givers = (name: string) => readonly Giver[];
+
 export type Shelf = {
-    readonly givers: (name: string) => Promise<readonly Giver[]>;
+    readonly scan: () => Promise<Givers>;
 };
 
 // value: what is known of every app the file a machine follows names, and of every app Spwn installed on it, as the

@@ -81,6 +81,22 @@ function check(item: string, want: string, have: string): Row {
 describe('checks', () => {
     afterEach(settled);
 
+    test('every read shares one scan across checks and the next read scans again', async () => {
+        const store = library();
+        let scans = 0;
+        const given = checked({
+            plugins: async (scope) => {
+                scans += 1;
+                return await store.plugins(scope);
+            },
+        });
+        const dev = aMac(newMachine('dev', compose(undefined, [], undefined, { checked: given })));
+        const read = judging(given);
+        await read(context, dev);
+        await read(context, dev);
+        expect(scans).toBe(2);
+    });
+
     test('testOneReadAnswersARowPerAppAndPerCheckAndTheirVerdict: the apps first, then the checks by name, then the count of those that differ', async () => {
         // Given - a Mac that follows a file expecting its Security and Identity checks, with two apps the plugin brick knows
         const given = checked({

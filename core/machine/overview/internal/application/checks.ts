@@ -10,7 +10,7 @@ import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { askedOf, givenBy, judge, refusalOf } from './check.ts';
-import type { Declared, Items, Shelf } from './gateway/checks.ts';
+import type { Declared, Givers, Items, Shelf } from './gateway/checks.ts';
 import type { Answered } from './reads/reading.ts';
 
 // value: the key of a Machinefile this brick owns: the value each check is expected to read, by the check's name.
@@ -59,11 +59,12 @@ export class Judging {
     // nothing is refused here, and each such check reads `unknown`.
     async expected(wanted: Readonly<Record<string, string>>): Promise<void> {
         const { shelf } = this.#given;
-        if (shelf === undefined) {
+        if (shelf === undefined || Object.keys(wanted).length === 0) {
             return;
         }
+        const givers = await shelf.scan();
         for (const name of Object.keys(wanted).toSorted(byBytes)) {
-            const given = givenBy(name, await shelf.givers(name));
+            const given = givenBy(name, givers(name));
             const refused = refusalOf(name, wanted[name] ?? '', given);
             if (refused !== '') {
                 throw new TypeError(refused);
@@ -71,10 +72,10 @@ export class Judging {
         }
     }
 
-    async #check(context: Context, machine: Machine, name: string, want: string): Promise<Row> {
+    async #check(context: Context, machine: Machine, name: string, want: string, scan: Promise<Givers> | undefined): Promise<Row> {
         const head = { item: name, kind: check, state: unknown, want };
         try {
-            const given = givenBy(name, (await this.#given.shelf?.givers(name)) ?? []);
+            const given = givenBy(name, (await scan)?.(name) ?? []);
             const refused = refusalOf(name, want, given);
             if (given === undefined || refused !== '') {
                 return { ...head, why: refused };
@@ -95,8 +96,9 @@ export class Judging {
         const wanted = raw === '' || raw === 'null' ? {} : strict(raw, expectedDocument);
         const rows: Row[] = [];
         const names = Object.keys(wanted).filter((name) => only === undefined || name === only);
+        const scan = names.length === 0 ? undefined : this.#given.shelf?.scan();
         for (const name of names.toSorted(byBytes)) {
-            rows.push(await this.#check(context, machine, name, wanted[name] ?? ''));
+            rows.push(await this.#check(context, machine, name, wanted[name] ?? '', scan));
         }
         return rows;
     }
