@@ -38,3 +38,14 @@ export function kept(text: string): string {
 export function issued(text: string): boolean {
     return issuedSpans(text).length > 0;
 }
+
+// invariant: untrusted output can start only marked continuation lines and cannot move the terminal cursor.
+export function inertOutput(output: string): string {
+    if (output === '') {
+        return '';
+    }
+    const safe = output.replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (letter) =>
+        letter === '\n' ? '\n  | ' : String.raw`\u{${(letter.codePointAt(0) ?? 0).toString(16)}}`,
+    );
+    return `| ${safe}`;
+}

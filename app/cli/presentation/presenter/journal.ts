@@ -1,3 +1,5 @@
+import { inertOutput } from '@spwn/core/kernel/secret/screen';
+
 import { cell, plain } from '../ui/view.ts';
 import type { Mark, View } from '../ui/view.ts';
 import { list, text } from './read.ts';
@@ -18,7 +20,7 @@ export function shown(document: unknown): View {
             cell(text(line, 'call'), 'strong'),
             cell(outcome, '', outcomes[outcome] ?? ''),
             plain(text(line, 'failure')),
-            plain(text(line, 'output')),
+            plain(inertOutput(text(line, 'output'))),
         ];
     });
     const damaged = list(document, 'damaged').map((key) => [
