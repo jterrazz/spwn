@@ -1,3 +1,4 @@
+import { Effect } from '@spwn/core/plugin';
 import { reads } from '@spwn/core/plugin/effecttest';
 import { settled } from '@spwn/test/double';
 
@@ -6,6 +7,36 @@ import { last } from '../../__setup__/said.ts';
 
 describe('after', () => {
     afterEach(settled);
+
+    test('setting an identity again leaves one include', () => {
+        // Given - the steps of two successive sets on the same machine
+        const identity = effect();
+        const twice = new Effect({
+            name: identity.name,
+            set: (value) => [
+                ...(identity.set?.('First <first@example.com>') ?? []),
+                ...(identity.set?.(value) ?? []),
+            ],
+            undo: identity.undo,
+        });
+
+        // When - both sets have run after the user's own keys
+        const seen = Object.values(reads(twice, 'Second <second@example.com>', 'git/identified'));
+
+        // Then - every machine reads the second identity through exactly one include
+        expect(seen.length).toBeGreaterThan(0);
+        expect(
+            seen.map((programs) => {
+                const git = programs.git ?? [];
+                return [
+                    git.filter(
+                        (line) => line === 'includeif.gitdir:/.path=~/.config/git/spwn-identity',
+                    ).length,
+                    last(git, 'user.email'),
+                ];
+            }),
+        ).toStrictEqual(seen.map(() => [1, 'second@example.com']));
+    });
 
     test('testTheIdentitySpwnWritesIsReadAfterTheUsersOwnKeys', () => {
         // Given - a ground where git includes a file of the user's own and the user has an identity of his own

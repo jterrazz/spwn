@@ -45,7 +45,7 @@ function identity(value: string): readonly Step[] {
         writes('write user.email', ['git', 'config', '--file', own, 'user.email', address], own),
         writes(
             "read the identity after the user's own keys",
-            ['git', 'config', '--global', '--add', reads, named],
+            ['git', 'config', '--global', '--fixed-value', '--replace-all', reads, named, named],
             configuration,
         ),
     ];
