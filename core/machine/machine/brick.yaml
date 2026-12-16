@@ -14,11 +14,13 @@ needs:
     - core/kernel/schema
     - core/kernel/secret
     - core/machine/hypervisor
+    - core/machine/image
 handed:
     - clock
     - declared
     - forget
     - home
+    - holds
     - key
     - locks
     - machinefiles

@@ -150,6 +150,7 @@ export type Owned = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
+    readonly holds?: (context: Context, image: string) => Promise<boolean>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
@@ -191,6 +192,7 @@ export function own(given: Owned): OwnFleet {
     Object.assign(host, {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
+        holds: given.holds,
         locks: given.locks,
         ssh: files,
         unshared,
@@ -200,13 +202,14 @@ export function own(given: Owned): OwnFleet {
     }
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
+    const spell = async (context: Context) => {
+        await host.spell(context);
+    };
     const reaching: Reaching | undefined = files && {
         address: async (context, name) => await host.address(context, name),
         config: sshConfig(files),
         pinned,
-        spell: async (context) => {
-            await host.spell(context);
-        },
+        spell,
     };
     const fleet = over(host, given.pages ?? [], {
         clock: given.clock,
@@ -234,9 +237,7 @@ export function own(given: Owned): OwnFleet {
         seal: async (context, name, system) => {
             await host.seal(context, name, system);
         },
-        spell: async (context) => {
-            await host.spell(context);
-        },
+        spell,
         unled: async (context) => {
             await host.unled(context);
         },

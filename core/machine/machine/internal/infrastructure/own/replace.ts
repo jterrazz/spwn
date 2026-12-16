@@ -64,7 +64,7 @@ async function replacement(
     asked: Replacement,
 ): Promise<{ fresh: string; network: Networking }> {
     const { image, machine } = asked;
-    if (await host.made(context, image)) {
+    if ((await host.made(context, image)) || (await host.holds?.(context, image)) !== true) {
         throw noImage.of(image);
     }
     const locked = await lockedFor(context, old.id, old.image, host.locks);
@@ -146,6 +146,14 @@ async function committed(
         try {
             await host.book.put(context, current.id, written({ ...current, ephemeral: true }));
         } catch (error) {
+            const stored = await record(context, host, current.id).catch(() => undefined);
+            if (!stored || stored.ephemeral === true) {
+                host.forget?.warn?.(
+                    stored ? 'Throwaway mark restored' : 'Throwaway mark uncertain',
+                    `${current.id}: ${words(error)}`,
+                );
+                return machine;
+            }
             host.forget?.warn?.('Replacement kept', `${current.id}: ${words(error)}`);
             return { ...machine, ephemeral: false };
         }

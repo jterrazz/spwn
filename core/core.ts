@@ -18,7 +18,7 @@ import type { Store } from './kernel/record/record.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
-import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
+import { holds, keyOf, locks, own as ownImages, store } from './machine/image/composition.ts';
 import {
     computerNamed,
     creationOf,
@@ -215,7 +215,7 @@ function spaced(grounds: Grounds): Spaces {
             return [read, settings, files, plugins];
         },
         root: port,
-        stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
+        stores: [machines, store, installs, setups, ...(grounds.stores ?? [])],
     };
 }
 
@@ -235,6 +235,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
+        holds: holds(reach.shelf, open),
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
         declared: fleeted.builds.declared,
