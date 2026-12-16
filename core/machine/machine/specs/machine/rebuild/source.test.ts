@@ -5,7 +5,7 @@ import { another } from '../__setup__/owned.ts';
 
 describe('source', () => {
     test.each(['unrecorded', 'unfinished', 'machine', 'absent'])(
-        'rejects an %s source before any change',
+        'rejects the %s source before any change',
         async (kind) => {
             // Given - all but the absent guest exist locally and only dev has both kinds of record
             const { answers, context, rebuild, shelf, technology } = rebuilding(true, another);
@@ -31,6 +31,36 @@ describe('source', () => {
             expect(after).toStrictEqual(before);
         },
     );
+
+    test('an unreadable final mark warns the owner that cleanup could still delete the disk', async () => {
+        // Given - the last write and read both fail
+        const { host, rebuild, shelf, technology } = rebuilding();
+        const warnings: string[] = [];
+        host.forget = {
+            forget: async () => {
+                await Promise.resolve();
+            },
+            warn: (title) => {
+                warnings.push(title);
+            },
+        };
+        const put = shelf.put.bind(shelf);
+        shelf.put = async (context, book, id, bytes) => {
+            await put(context, book, id, bytes);
+            if (id === 'dev' && technology.asked().includes('delete rebuild-old')) {
+                shelf.get = async () => await Promise.reject(new Error('unreadable'));
+                throw new Error('acknowledgement lost');
+            }
+        };
+        const result = await rebuild();
+        // Then - never claim the replacement was kept
+        expect(warnings).toStrictEqual(['Throwaway mark uncertain']);
+        expect(result).toStrictEqual([
+            0,
+            '{"id":"dev","name":"Workshop","state":"stopped","disk":40,"ephemeral":true}\n',
+            '',
+        ]);
+    });
 
     test('a mark that landed before the write failed is reported as a throwaway', async () => {
         // Given - the shelf commits the last write but loses the acknowledgement

@@ -9,6 +9,7 @@ import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdo
 import type { Keys } from './lockdown.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
+import { distinct, renewal } from './renewal.ts';
 import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
 
@@ -46,6 +47,7 @@ export async function pin(
     if (said.exit !== 0 || words.length < 2 || !hostKey.test(key)) {
         throw unprinted;
     }
+    distinct(context, key);
     let first = false;
     await host.book.amend(context, guest, (kept, found) => {
         if (!found || kept === undefined) {
@@ -70,17 +72,33 @@ export async function pin(
 // pinned in its record, and every later boot must print that same key. A guest whose agent does not answer yet, or
 // whose sshd has not made its key yet, is asked again, each wait twice the one before, until its boot is spent; no ask
 // is given more than what its boot has left.
-async function printedKey(context: Context, host: Booting, at: At): Promise<void> {
+async function printedKey(
+    context: Context,
+    host: Booting,
+    at: At,
+    steps: readonly Admin[],
+): Promise<void> {
     const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
+    let pending = steps.length > 0;
     const print = [printed.command.program, ...(printed.command.args ?? [])];
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
         const ran = await at.opened
-            .exec(context, at.name, print, Math.max(deadline - Date.now(), 1))
+            .exec(
+                context,
+                at.name,
+                pending ? ['/usr/bin/true'] : print,
+                Math.max(deadline - Date.now(), 1),
+            )
             .catch((error: unknown) => {
                 why = error;
             });
         if (ran !== undefined) {
+            if (pending) {
+                await rooted(context, host, at, steps);
+                pending = false;
+                continue;
+            }
             try {
                 await pin(context, host, at.name, {
                     errors: '',
@@ -142,9 +160,15 @@ export async function listened<T>(
 }
 
 // invariant: a guest that printed no host key within its boot, or another, is stopped and is `machine.unpinned`.
-export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
+export async function pinBehind(
+    context: Context,
+    host: Booting,
+    at: At,
+    locked = false,
+): Promise<void> {
     try {
-        await printedKey(context, host, at);
+        const steps = !locked && host.root ? renewal(context, false) : [];
+        await printedKey(context, host, at, steps);
     } catch (error) {
         throw unpinned.because(at.name, joined(error, await halted(context, at)));
     }

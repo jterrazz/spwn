@@ -81,8 +81,8 @@ export async function rebuildFrom(
     fits(machine, await hosting(name, host.available(context)));
     progress.step('Make the replacement disk');
     try {
-        const rebuilt = await host.replace(context, machine, image, async () => {
-            await machines.start(context, { name: machine.id });
+        const rebuilt = await host.replace(context, machine, image, async (boot) => {
+            await machines.start(boot, { name: machine.id });
             if (machine.state === 'stopped') {
                 await machines.stop(context, machine.id);
             }

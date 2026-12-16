@@ -1,28 +1,45 @@
-import { chmodSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import type { Inside } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { knownHosts } from '../../../internal/domain/ssh.ts';
 import { made, ran } from '../../__setup__/pinned.ts';
 import { rebuilding } from '../../__setup__/rebuilding.ts';
+import { sudoer } from '../../__setup__/sudoer.ts';
 import { integration } from '../cell.specification.ts';
+
+// invariant: only the replacement's key generation script runs in the cell, with the cell directory as its SSH folder.
+function inside(place: string): Inside {
+    return async (_name, words) => {
+        if (words[0] === 'as-root' && words[1] === '/bin/sh' && words.at(-1) === '/etc/ssh') {
+            const [exit, output] = ran([...words.slice(1, -1), place], place);
+            return { exit, output };
+        }
+        const output =
+            words[0] === '/bin/cat'
+                ? readFileSync(join(place, 'ssh_host_ed25519_key.pub'), 'utf8')
+                : '';
+        return await Promise.resolve({ exit: 0, output });
+    };
+}
 
 describe('rebuild', () => {
     test('the rebuilt guest answers real ssh under the replacement pin alone', async () => {
-        // Given - a guest with a fresh host key and an sshd in the cell
+        // Given - a clone with its inherited host key and an sshd in the cell
         const result = await integration.call(async ({ cell }) => {
             const place = cell.folder('rebuild');
-            const old = made(place, 'old', ['-t', 'ed25519']);
-            const next = made(place, 'next', ['-t', 'ed25519']);
+            const old = made(place, 'ssh_host_ed25519_key', ['-t', 'ed25519']);
             made(place, 'user', ['-t', 'ed25519']);
             const { technology, host, context, rebuild } = rebuilding(true, old);
-            technology.answers('/bin/cat', { exit: 0, output: `${next}\n` });
+            host.root = sudoer;
+            technology.inside = inside(place);
             const [exit] = await rebuild();
             const [record] = await host.book.get(context, 'dev');
             const proxy = join(place, 'proxy');
             writeFileSync(
                 proxy,
                 `#!/bin/sh
-exec /usr/sbin/sshd -i -f /dev/null -h '${place}/next' -o UsePAM=no -o StrictModes=no -o AuthorizedKeysFile='${place}/user.pub' -o PidFile=none -o PrintMotd=no 2>/dev/null
+exec /usr/sbin/sshd -i -f /dev/null -h '${place}/ssh_host_ed25519_key' -o UsePAM=no -o StrictModes=no -o AuthorizedKeysFile='${place}/user.pub' -o PidFile=none -o PrintMotd=no 2>/dev/null
 `,
             );
             chmodSync(proxy, 0o700);

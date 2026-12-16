@@ -27,7 +27,7 @@ export type Host = {
         context: Context,
         machine: Machine,
         image: string,
-        activate: () => Promise<void>,
+        activate: (boot: Context) => Promise<void>,
     ) => Promise<Machine>;
     // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;

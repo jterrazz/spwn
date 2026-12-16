@@ -11,6 +11,7 @@ import type { Host } from './host.ts';
 import { lockedFor } from './lockdown.ts';
 import { building, unread, written } from './record.ts';
 import type { Record } from './record.ts';
+import { replacing } from './renewal.ts';
 import { withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
 
@@ -34,7 +35,7 @@ export function available(host: Host): (context: Context) => Promise<number> {
     };
 }
 
-type Replacement = { machine: Machine; image: string; activate: () => Promise<void> };
+type Replacement = { machine: Machine; image: string; activate: (boot: Context) => Promise<void> };
 
 async function record(context: Context, host: Host, id: string): Promise<Record> {
     const [one] = await host.book.get(context, id);
@@ -196,10 +197,11 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
             ephemeral: false,
         };
         await host.book.put(context, id, written(switched));
+        await host.spell(context);
         await move(context, { opened, name: id }, disks, 'replacement');
         await host.book.delete(context, fresh);
         progress.step('Boot and verify the replacement');
-        await activate();
+        await activate(replacing(context, old.host_key));
         const current = await verified(context, host, old, spare);
         progress.step('Remove the original disk');
         await remove(context, host, { opened, name: spare }, disks);
@@ -231,7 +233,7 @@ export function replace(
     context: Context,
     machine: Machine,
     image: string,
-    activate: () => Promise<void>,
+    activate: (boot: Context) => Promise<void>,
 ) => Promise<Machine> {
     return async (context, machine, image, activate) =>
         await replaced(context, host, { machine, image, activate });

@@ -53,7 +53,7 @@ async function clone(power: string) {
             .leases('rebuild-new', 'behind', '192.168.64.5')
             .leases('rebuild-new', 'bridged', '10.0.0.5');
     }
-    const key = { current: another, rotate: false };
+    const key = { current: another, rotate: false, failed: false };
     technology.inside = async (_guest, words) => {
         let output = '';
         if (
@@ -61,9 +61,15 @@ async function clone(power: string) {
             words.some((word) => word.includes('/usr/bin/ssh-keygen'))
         ) {
             calls.push('rotate');
+            if (key.failed) {
+                return { exit: 1, output: '' };
+            }
             if (key.rotate) {
                 key.current = pinned;
             }
+        }
+        if (words.includes('/usr/bin/systemctl')) {
+            calls.push(words.slice(-2).join(' '));
         }
         if (words.includes('/bin/cat')) {
             calls.push('read');
@@ -75,6 +81,25 @@ async function clone(power: string) {
 }
 
 describe('identity', () => {
+    test.each(['running', 'bridged'])(
+        'a failed renewal on a %s guest stops before pinning',
+        async (power) => {
+            // Given - the clone cannot generate a key
+            const { rebuild, host, context, calls, key, technology } = await clone(power);
+            key.failed = true;
+            const result = await rebuild();
+            const [record] = await host.book.get(context, 'dev');
+            // Then - failure leaves both disks and never reaches a login
+            expect(result[2]).toContain(
+                'give the replacement its own SSH host key answered exit 1',
+            );
+            expect(calls).toStrictEqual(['rotate']);
+            expect(record?.host_key).toBeUndefined();
+            expect(technology.where('dev')).toBe('');
+            expect(technology.asked().some((line) => line.startsWith('delete '))).toBe(false);
+        },
+    );
+
     test.each(['running', 'stopped', 'bridged'])(
         'a %s original alone keeps its pin when the clone still prints it',
         async (power) => {
@@ -94,13 +119,34 @@ describe('identity', () => {
             expect([
                 calls,
                 technology.asked().filter((line) => line.startsWith('onto ')),
-            ]).toStrictEqual([['rotate', 'read'], []]);
+            ]).toStrictEqual([
+                power === 'bridged'
+                    ? ['rotate', 'read']
+                    : ['rotate', 'try-restart ssh.service', 'read'],
+                [],
+            ]);
             expect([
                 readFileSync(join(path, 'ssh/known_hosts'), 'utf8'),
                 readFileSync(join(path, 'ssh/config'), 'utf8').includes('Host dev\n'),
             ]).toStrictEqual([`rebuild-old ${another}\n`, false]);
         },
     );
+
+    test('a locked private clone keeps the first key through the second read', async () => {
+        // Given - the locked guest is asked to remain behind the Mac
+        const { rebuild, host, context, calls, key, technology } = await clone('bridged');
+        const [record] = await host.book.get(context, 'dev');
+        if (!record) {
+            throw new Error('missing original');
+        }
+        await host.book.put(context, 'dev', written({ ...record, network: 'nat' }));
+        key.rotate = true;
+        const result = await rebuild();
+        // Then - it proves the first pin and reads it back without rotating again
+        expect(result[2]).toBe('');
+        expect(calls).toStrictEqual(['rotate', 'read', 'login', 'read']);
+        expect(technology.where('dev')).toBe('behind');
+    });
 
     test.each(['running', 'bridged'])(
         'a %s same-image replacement renews its inherited key before the first read',
@@ -113,7 +159,9 @@ describe('identity', () => {
             // Then - only the fresh pin reaches the host and a bridge follows proof of login
             expect(result[2]).toBe('');
             expect(calls).toStrictEqual(
-                power === 'bridged' ? ['rotate', 'read', 'login'] : ['rotate', 'read'],
+                power === 'bridged'
+                    ? ['rotate', 'read', 'login']
+                    : ['rotate', 'try-restart ssh.service', 'read'],
             );
             expect(record?.host_key).toBe(pinned);
             expect(technology.where('dev')).toBe(power === 'bridged' ? 'en0' : 'behind');
