@@ -1,6 +1,6 @@
 # The manual
 
-Everything this repository knows about itself, one row per page.
+The manual lists one page per topic. Reference pages that credit `make skeleton-generate` are snapshots from the retired Go generator at the tag `legacy-go`. Their file paths and proof names describe that tree. For current entry points see [the architecture](concepts/architecture.md) and [the test guide](guides/test.md).
 
 | To know                                                    | Read                                                                   |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- |

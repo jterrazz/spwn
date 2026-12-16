@@ -559,7 +559,7 @@
                 "properties": {
                     "effect": {
                         "default": false,
-                        "description": "Whether setting it needs a procedure: the `effect.go` of the folder, which answers an `Effect` named after the setting.",
+                        "description": "Whether setting it needs a procedure: the `effect.ts` of the folder, which answers an `Effect` named after the setting.",
                         "type": "boolean",
                         "x-spwn-role": "effect"
                     },
