@@ -4,6 +4,7 @@ import type { Answered, Reading } from './reading.ts';
 // invariant: the Mac that made the backup resolves its wall time with the offset at that date.
 // Only a timestamp reaches date, and -j prevents it from setting the clock.
 const latestBackup = [
+    'unset TZ',
     'path=$(/usr/bin/tmutil latestbackup) || { code=$?; echo "$path"; exit "$code"; }',
     `path=\${path%/}`,
     `stamp=\${path##*/}`,
@@ -47,6 +48,12 @@ export const timeMachine: Reading = {
         const taken = latest?.exit === 0 ? stampOf(latest.output.trim()) : undefined;
         if (taken !== undefined) {
             return taken.toISOString();
+        }
+        if (
+            latest?.exit === 1 &&
+            latest.output.includes('Failed to find any backups found for current machine')
+        ) {
+            return 'no backup yet';
         }
         return neverBacked(latest, destination) ? 'never' : undefined;
     },

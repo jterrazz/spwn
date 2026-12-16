@@ -6,9 +6,16 @@ const named = {
     path: true,
 } as const;
 
+const only = {
+    held: 'optional',
+    help: 'comma-separated step keys from the plan, one per row, in the same list for plan and apply',
+    how: 'flag',
+} as const;
+
 // value: the file a call reads, when one is named; the one the machine follows when none is.
 export const fileInput = {
     machinefile: named,
+    only,
     phase: {
         help: "the part of the machine's life planned: image, boot or apply; apply when left out",
         how: 'flag',
@@ -17,6 +24,7 @@ export const fileInput = {
 
 export const applyInput = {
     machinefile: named,
+    only,
     phase: {
         help: "the part of the machine's life carried out: image, boot or apply; apply when left out",
         how: 'flag',
