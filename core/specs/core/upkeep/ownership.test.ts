@@ -75,7 +75,23 @@ async function setup(present = true) {
     const manual = async () => {
         await host.delete(context, id);
     };
-    return { advance, inspect, state, images, opened, remove, restart, given, manual };
+    return { list: async () => await host.machines(context), advance, inspect, state, images, opened, remove, restart, given, manual };
+}
+
+async function replaced() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.delete(context,id);
+    const gap = await proof.list();
+    proof.advance();
+    await proof.opened.fetch(context,id,pinned);
+    const first = [await proof.inspect(),await proof.remove(),await proof.state()];
+    proof.restart();
+    await proof.inspect();
+    proof.advance();
+    const later = [await proof.inspect(),await proof.remove(),await proof.state()];
+    const kept = [false,false,[[id],made,undefined,[]]];
+    expect([gap,first,later]).toStrictEqual([[],kept,kept]);
 }
 
 async function missing() {
@@ -228,6 +244,7 @@ async function competing() {
 afterEach(settled);
 describe('ownership', () => {
     afterEach(released);
+    test('a guest missing only during ordinary listing confers no age on its replacement',replaced);
 
     test('damaged or mismatched image records stop inspection and removal', damaged);
 
