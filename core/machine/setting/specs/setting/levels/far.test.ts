@@ -1,3 +1,6 @@
+import { Wire } from '../../../../../engine/link/specs/link/__setup__/transport.adapter.ts';
+import {given,withheld} from '../../../../../kernel/confirmation/confirmation.ts';
+import {held} from '../../../../../kernel/failure/failure.ts';
 import {
     askFar,
     dialOf,
@@ -37,6 +40,53 @@ async function checkResult(): Promise<void> {
     ]);
     expect(JSON.stringify(levels)).toContain('"machine":"other"');
 }
+async function independent(){
+ const here=await pairedFleet('studio','dev');
+ const there=await pairedFleet('mini','other');
+ await pairOf(here.door,there.door);
+ await pairOf(there.door,here.door);
+ const wire=new Wire(here.door.line,there.door);
+ const send=wire.send.bind(wire);
+ const dialed=await here.door.link.dial(background(),there.door.line,Object.assign(wire,{send:async(_caller:unknown,frame:Uint8Array)=>await send(background(),frame)}));
+ if(dialed.peer===undefined){throw new Error('the paired door did not answer');}
+ return {here,there,peer:dialed.peer,wire};
+}
+
+async function unwatched():Promise<void>{
+ const {here,there,peer,wire}=await independent();
+ there.stopped.add('This Mac');
+ await there.mac.command('settings','set','timezone','utc','--all');
+ there.stopped.clear();
+ const before=await there.memory.all(background());
+ const frames=wire.sent();
+ const codes=[];
+ for(const [name,input] of [['settings.set',{name:'timezone',value:'paris',all:'true'}],['settings.set',{name:'timezone',value:'paris','with-machines':'true'}],['settings.refresh',{name:'timezone'}]] as const){
+ try{await here.door.link.ask(withheld(background()),peer,{name,answers:anything},input);}
+ catch(error){codes.push(held(error)?.mode.code);}
+ }
+ const after=await there.memory.all(background());
+ const values=await Promise.all(['This Mac','other','lab'].map(async machine=>await there.values.get(machine,'timezone')));
+ expect(codes).toStrictEqual(Array.from({length:3},()=> 'setting.level-unwatched'));
+ expect(wire.sent()).toStrictEqual(frames);
+ expect(after).toStrictEqual(before);
+ expect(values).toStrictEqual([['',false],['utc',true],['utc',true]]);
+}
+
+async function remoteYes():Promise<void>{
+ const {here,there,peer}=await independent();
+ await there.mac.command('settings','set','timezone','utc','--all');
+ const before=await there.memory.all(background());
+ let refusal='';
+ try{await here.door.link.ask(given(background()),peer,{name:'settings.unset',answers:anything},{name:'timezone',all:'true'});}
+ catch(error){refusal=String(error);}
+ const after=await there.memory.all(background());
+ expect(refusal).toContain('link.answered');
+ expect(refusal).toContain('confirmation.needed');
+ expect(after).toStrictEqual(before);
+}
+
 describe('far', () => {
+    test('withheld changes never send a frame to an independently watched door',unwatched);
+    test('a local yes does not confirm removal on another engine',remoteYes);
     test('only the paired answering engine applies its choices', checkResult);
 });
