@@ -1,13 +1,13 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
-import { ask, bind, bindWatch, Router } from '../../../../../kernel/call/call.ts';
+import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Fleet, Machine, Ran } from '../../../contract/documents.ts';
 import type { FleetInput } from '../../../contract/inputs.ts';
 import { list, logs, read, watch } from '../../../contract/machines.ts';
-import { changedOnly } from '../../application/changed.ts';
+import type { Fleet as Machines } from '../../application/fleet.ts';
 import { diskOf, memoryOf, thisMacPlace } from '../../application/thismac.ts';
 import type { Seen } from '../../application/thismac.ts';
 
@@ -50,6 +50,7 @@ const diskRead: readonly string[] = ['df', '-Pk', '/System/Volumes/Data'];
 // place of one machine, and a command run on one, This Mac's included, when the fleet runs any.
 export type Owned = {
     readonly calls: readonly Handler[];
+    readonly watching?: Machines['watching'];
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly place: (context: Context, machine: string) => Promise<Document>;
     readonly run?:
@@ -95,31 +96,6 @@ async function seenHere(context: Context, asked: Router, owned: Pick<Owned, 'run
     return { disk, machines, memory };
 }
 
-// invariant: a watch on a Mac tells what machines.list answers, This Mac first, each time the fleet's own watch tells,
-// and only when that differs from what it told last: a host that ticks with nothing changed tells nothing (E2E-FIX-A
-// #22). A watch the fleet does not hold is none here either.
-function watchedHere(
-    asked: Router,
-    listing: (context: Context, input: FleetInput) => Promise<Fleet>,
-): ReturnType<typeof bindWatch> | undefined {
-    const own = asked.handlers.find((one) => one.meta().name === watch.name);
-    if (own === undefined) {
-        return undefined;
-    }
-    return bindWatch(watch, async (context, input, each) => {
-        const tell = changedOnly(each);
-        const after = async (before: Promise<void>): Promise<void> => {
-            await before;
-            tell(await listing(context, input));
-        };
-        let told = Promise.resolve();
-        await own.invoke(context, JSON.stringify(input), () => {
-            told = after(told);
-        });
-        await told;
-    });
-}
-
 // value: the names a face lists the machines by, and the machines a face names whatever the fleet answers: This Mac
 // on a Mac, none elsewhere.
 export type Listed = {
@@ -151,12 +127,15 @@ export function listedHere<Held extends Owned>(
         const [title, given] = (await here.named?.(context)) ?? ['', false];
         return given && title === name;
     };
-    const listing = async (context: Context, input: FleetInput): Promise<Fleet> => {
-        const fleet = await ask(context, asked, list, input);
-        return { machines: [await thisMacTitled(context, here.named), ...fleet.machines] };
-    };
-    const first = bind(list, listing);
-    const watched = watchedHere(asked, listing);
+    const combined = async (context: Context, fleet: Fleet): Promise<Fleet> => ({
+        machines: [await thisMacTitled(context, here.named), ...fleet.machines],
+    });
+    const first = bind(
+        list,
+        async (context, input: FleetInput) =>
+            await combined(context, await ask(context, asked, list, input)),
+    );
+    const watched = owned.watching?.(combined);
     const shown = bind(read, async (context, input) =>
         (await isHere(context, input.name))
             ? { id: thisMac, name: thisMac, pages: [], state: thisMacListed.state }

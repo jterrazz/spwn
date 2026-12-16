@@ -252,49 +252,50 @@ describe('home', () => {
         ).toStrictEqual([notRead, notRead]);
     });
 
-    test('in a home whose machines could not be listed, the place of This Mac says the refusal in its own words, and never draws an empty fleet', async () => {
-        // Given - a Mac whose fleet refuses to be listed
-        const fleet = laid({ refused: true });
+    test(
+        'in a home whose machines could not be listed, the place of This Mac says the refusal in its own words, and never draws an empty fleet',
+        unavailableFleet,
+    );
 
-        // When - the place of This Mac is read
-        const here = await fleet.place(thisMac);
-
-        // Then - the Machines tile is not read, the cards are none and say the refusal, New machine stays
-        expect(blockOf(here, 'tiles')?.tiles[1]).toStrictEqual({
-            line: 'not read',
-            reads: { figure: '?', kind: 'said', words: '' },
-            title: 'Machines',
-        });
-        const machines = blockOf(here, 'cards');
-        expect([machines?.cards, machines?.aside]).toStrictEqual([
-            [],
-            { kind: 'text', quiet: true, text: hostFailed.of('x').mode.when },
-        ]);
-        expect(headOf(here).map(([call = '']) => call)).toStrictEqual([
-            'machines.create',
-            'machines.ssh',
-        ]);
-    });
-
-    test('this Mac with no machine says how one is made, beside New machine', async () => {
-        // Given - a Mac whose fleet holds no machine
-        const empty = listedFirst(
-            { mac: true },
-            {
-                calls: [bind(list, async () => await Promise.resolve({ machines: [] }))],
-                names: async (_context: Context) => await Promise.resolve([]),
-                place: elsewhere,
-            },
-        );
-
-        // When - the place of This Mac is read
-        const here = await empty.place(context, thisMac);
-
-        // Then - no card, and the aside says New machine makes one
-        const machines = blockOf(here, 'cards');
-        expect([machines?.cards, machines?.aside]).toStrictEqual([
-            [],
-            { kind: 'text', quiet: true, text: 'none yet · New machine makes one' },
-        ]);
-    });
+    test('this Mac with no machine says how one is made, beside New machine', emptyFleet);
 });
+
+async function unavailableFleet(): Promise<void> {
+    const fleet = laid({ refused: true });
+
+    const here = await fleet.place(thisMac);
+
+    expect(blockOf(here, 'tiles')?.tiles[1]).toStrictEqual({
+        line: 'not read',
+        reads: { figure: '?', kind: 'said', words: '' },
+        title: 'Machines',
+    });
+    const machines = blockOf(here, 'cards');
+    expect([machines?.cards, machines?.aside]).toStrictEqual([
+        [],
+        { kind: 'text', quiet: true, text: hostFailed.of('x').mode.when },
+    ]);
+    expect(headOf(here).map(([call = '']) => call)).toStrictEqual([
+        'machines.create',
+        'machines.ssh',
+    ]);
+}
+
+async function emptyFleet(): Promise<void> {
+    const empty = listedFirst(
+        { mac: true },
+        {
+            calls: [bind(list, async () => await Promise.resolve({ machines: [] }))],
+            names: async (_context: Context) => await Promise.resolve([]),
+            place: elsewhere,
+        },
+    );
+
+    const here = await empty.place(context, thisMac);
+
+    const machines = blockOf(here, 'cards');
+    expect([machines?.cards, machines?.aside]).toStrictEqual([
+        [],
+        { kind: 'text', quiet: true, text: 'none yet · New machine makes one' },
+    ]);
+}

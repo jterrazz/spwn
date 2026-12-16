@@ -222,20 +222,21 @@ function spaced(grounds: Grounds): Spaces {
     };
 }
 
+type ListedFleet = Fleet &
+    Pick<ReturnType<typeof own>, 'watching'> &
+    Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
+
 // value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
-// invariant: the machines are the engine's own, run by its own `tart`, in every account, with nothing to make first
-// (DECISIONS 2026-12-15, "no marker"); This Mac is listed by the name its first run gave it (F3). The images are built
-// on a guest the same fleet writes down as Spwn's, from the recipes the parts read, sealed for This Mac alone: a paired
-// device reaches the raw port for the boot's key and the poweroff, never the seal (amendment 99).
+// invariant: every account uses the engine's tart without a marker. This Mac carries its setup title.
+// invariant: only this Mac seals a build guest. Paired devices use the raw port for its boot key and poweroff.
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
-    const home = homeOf(grounds.home);
     const open = opener(tartOf(grounds));
     const owned = own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
-        home,
+        home: homeOf(grounds.home),
         key: reach.own,
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
@@ -268,7 +269,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         run: fleet.run,
     });
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
-    return listedFirst<Fleet & Required<Pick<Fleet, 'calls' | 'names' | 'place'>>>(titled, {
+    return listedFirst<ListedFleet>(titled, {
+        watching: fleet.watching,
         address: async (context, name) => await leaseOf(open, context, name),
         building: async (context, name) =>
             name !== thisMac && (await fleet.building(context, name)),

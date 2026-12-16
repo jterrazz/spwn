@@ -1,7 +1,6 @@
 import { readingWithin } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type {
@@ -253,28 +252,14 @@ export class Machines {
         return { id: machine.id, name: machine.name };
     }
 
-    // invariant: a watch answers the fleet at once, then the whole fleet again at each change, and stops at the first
-    // failure; what it is handed by the fleet tells only a fleet that changed (`changedOnly`, E2E-FIX-A #22).
-    async watch(context: Context, input: FleetInput, each: (fleet: Fleet) => void): Promise<void> {
-        each(await this.list(context, input));
-        let failed: FailureError | undefined;
-        const answer = async (): Promise<void> => {
-            if (failed !== undefined) {
-                return;
-            }
-            try {
-                each(await this.list(context, input));
-            } catch (error) {
-                failed = from(error);
-            }
-        };
+    // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
+    async watch(context: Context, answer: () => Promise<void>): Promise<void> {
         try {
+            await answer();
             await this.host.watch(context, answer);
         } catch (error) {
-            throw hostFailed.because('', error);
-        }
-        if (failed !== undefined) {
-            throw failed;
+            const failure = held(error);
+            throw failure?.mode === hostFailed ? failure : hostFailed.because('', error);
         }
     }
 

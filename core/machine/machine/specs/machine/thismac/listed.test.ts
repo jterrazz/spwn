@@ -1,12 +1,13 @@
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Document } from '../../../../../extension/page.ts';
-import { ask, bind, bindWatch, Router } from '../../../../../kernel/call/call.ts';
+import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { listedFirst } from '../../../composition.ts';
+import { listedFirst, over } from '../../../composition.ts';
 import { list, logs, read, watch } from '../../../contract/machines.ts';
 import { noMachine } from '../../../contract/modes.ts';
+import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 
@@ -82,162 +83,254 @@ function calledBy(document: Document): string[] {
 }
 
 describe('listed', () => {
-    test('on a Mac, machines.list answers This Mac first, of the kind this-mac, then the machines of the fleet (R4)', async () => {
-        // Given - a Mac, beside a fleet that holds dev
-        const fleet = laid(true);
+    test(
+        'on a Mac, machines.list answers This Mac first, of the kind this-mac, then the machines of the fleet (R4)',
+        listedMac,
+    );
 
-        // When - the machines are listed, as the command line and the window list them
-        const listed = await ask(context, fleet.router, list, {});
+    test(
+        'on a Mac named by its first run, machines.list says that name as This Mac title, This Mac kept as its name and kind (F3)',
+        titledMac,
+    );
 
-        // Then - This Mac first, running, its kind said; dev as the fleet answered it
-        expect(listed.machines).toStrictEqual([
-            { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
-            { id: 'dev', name: 'Dev', state: 'stopped' },
-        ]);
-    });
+    test(
+        'on a Mac, every machine machines.list lists is found by machines.show and machines.logs, This Mac by its name and its title (E2E-FIX-A #4)',
+        shownAndLogged,
+    );
 
-    test('on a Mac named by its first run, machines.list says that name as This Mac title, This Mac kept as its name and kind (F3)', async () => {
-        // Given - a Mac its first run named qaf-mini, and one not named yet
-        const named = laid(true, 'qaf-mini');
-        const unnamed = laid(true);
+    test(
+        'on a Mac, the tree names This Mac first, and its place offers no gesture of a machine life (R4)',
+        localTree,
+    );
 
-        // When - the machines are listed in each
-        const listed = await ask(context, named.router, list, {});
-        const bare = await ask(context, unnamed.router, list, {});
+    test('off a Mac, the fleet is handed as it is: no This Mac, no refusal added', guestsOnly);
 
-        // Then - the named one carries the name the owner gave as its title; the other none
-        expect([listed.machines[0], bare.machines[0]]).toStrictEqual([
-            {
-                id: 'This Mac',
-                kind: 'this-mac',
-                name: 'This Mac',
-                state: 'running',
-                title: 'qaf-mini',
-            },
-            { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
-        ]);
-    });
+    test('a watch tells a changed guest with This Mac first', guestChanged);
 
-    test('on a Mac, every machine machines.list lists is found by machines.show and machines.logs, This Mac by its name and its title (E2E-FIX-A #4)', async () => {
-        // Given - a Mac its first run named Mac Mini, beside a fleet that holds dev
-        const fleet = laid(true, 'Mac Mini');
+    test('a watch reads once per tick and tells a changed title even without guests', titleChanged);
 
-        // When - This Mac is shown and logged by its name and its title, dev by its name, and a name nobody has
-        const received = await Promise.all([
-            ended(ask(context, fleet.router, read, { name: thisMac })),
-            ended(ask(context, fleet.router, read, { name: 'Mac Mini' })),
-            ended(ask(context, fleet.router, logs, { lines: '', machine: thisMac })),
-            ended(ask(context, fleet.router, logs, { lines: '', machine: 'Mac Mini' })),
-            ended(ask(context, fleet.router, read, { name: 'dev' })),
-            ended(ask(context, fleet.router, logs, { lines: '', machine: 'dev' })),
-            ended(ask(context, fleet.router, read, { name: 'nope' })),
-        ]);
+    test('a failed first read refuses the watch before subscribing', initialFailed);
 
-        // Then - This Mac is found both ways, running with no page and no console; dev is the fleet's; nope is none
-        const shown = { id: thisMac, name: thisMac, pages: [], state: 'running' };
-        const logged = { id: thisMac, lines: [], name: thisMac };
-        expect(received).toStrictEqual([
-            shown,
-            shown,
-            logged,
-            logged,
-            { id: 'dev', name: 'Dev', pages: [], state: 'stopped' },
-            { id: 'dev', lines: ['booted'], name: 'Dev' },
-            'machine.no-machine',
-        ]);
-    });
+    test('a failed guest read ends the watch at that tick', guestsFailed);
 
-    test('on a Mac, the tree names This Mac first, and its place offers no gesture of a machine life (R4)', async () => {
-        // Given - a Mac, beside a fleet that holds dev
-        const fleet = laid(true);
-
-        // When - the names the tree lists are read, then the place of This Mac and of dev
-        const names = await fleet.listed(context);
-        const here = await fleet.place(context, thisMac);
-        const dev = await fleet.place(context, 'dev');
-
-        // Then - This Mac then dev; This Mac's place has no Start, Stop nor Delete; dev's is the fleet's own
-        expect([names, fleet.here]).toStrictEqual([['This Mac', 'dev'], ['This Mac']]);
-        expect([calledBy(here), here.says]).toStrictEqual([
-            ['machines.create', 'machines.ssh'],
-            'Apple silicon · the engine runs here',
-        ]);
-        expect(dev).toBe(placed);
-    });
-
-    test('off a Mac, the fleet is handed as it is: no This Mac, no refusal added', async () => {
-        // Given - a fleet off a Mac
-        const fleet = laid(false);
-
-        // When - the machines are listed, the names the tree lists are read, and This Mac is shown
-        const listed = await ask(context, fleet.router, list, {});
-        const names = await fleet.listed(context);
-        const shown = await ended(ask(context, fleet.router, read, { name: thisMac }));
-
-        // Then - the fleet's answer alone, the names as every reader meets them, and no This Mac
-        expect([listed.machines, names, fleet.here, shown]).toStrictEqual([
-            [{ id: 'dev', name: 'Dev', state: 'stopped' }],
-            ['dev'],
-            [],
-            'machine.no-machine',
-        ]);
-    });
-
-    // invariant: a watch on a Mac tells This Mac first, as machines.list does, and tells the fleet again only when it
-    // changed: a host that ticks with nothing changed tells nothing (E2E-FIX-A #22).
-    test('on a Mac, machines.watch tells This Mac first, and again only when the fleet changed (E2E-FIX-A #22)', async () => {
-        // Given - a fleet whose host ticks four times, its one machine stopped, then started at the third tick
-        let state = 'stopped';
-        const fleet = listedFirst(
-            { mac: true },
-            {
-                calls: [
-                    bind(
-                        list,
-                        async () =>
-                            await Promise.resolve({
-                                machines: [{ id: 'dev', name: 'Dev', state }],
-                            }),
-                    ),
-                    bindWatch(watch, async (_context, _input, each) => {
-                        for (const tick of [0, 1, 2, 3]) {
-                            state = tick < 2 ? 'stopped' : 'running';
-                            each(
-                                await Promise.resolve({
-                                    machines: [{ id: 'dev', name: 'Dev', state }],
-                                }),
-                            );
-                        }
-                    }),
-                ],
-                names: async () => await Promise.resolve(['dev']),
-                place: async () => await Promise.resolve(placed),
-            },
-        );
-        const router = new Router();
-        router.list(...fleet.calls);
-        const told: unknown[] = [];
-
-        // When - the watch is asked
-        const watching = router.handlers.find((one) => one.meta().name === watch.name);
-        await watching?.invoke(context, '{}', (document) => {
-            told.push(document);
-        });
-
-        // Then - twice: This Mac then dev stopped, This Mac then dev running
-        expect(told).toStrictEqual([
-            {
-                machines: [
-                    { id: thisMac, kind: 'this-mac', name: thisMac, state: 'running' },
-                    { id: 'dev', name: 'Dev', state: 'stopped' },
-                ],
-            },
-            {
-                machines: [
-                    { id: thisMac, kind: 'this-mac', name: thisMac, state: 'running' },
-                    { id: 'dev', name: 'Dev', state: 'running' },
-                ],
-            },
-        ]);
-    });
+    test('a failed title read refuses the watch before the host continues', titleFailed);
 });
+
+async function watchedFleet(
+    host: Host,
+    named: () => Promise<readonly [string, boolean]>,
+    told: unknown[],
+): Promise<unknown> {
+    const fleet = listedFirst(
+        { mac: true, named },
+        {
+            ...over(host, []),
+            place: async () => await Promise.resolve(placed),
+        },
+    );
+    const watching = fleet.calls.find((one) => one.meta().name === watch.name);
+    if (watching === undefined) {
+        throw new Error('missing machines.watch');
+    }
+    return await ended(
+        watching.invoke(context, '{}', (document) => {
+            told.push(document);
+        }),
+    );
+}
+
+const mac = { id: thisMac, kind: 'this-mac', name: thisMac, state: 'running' };
+
+async function guestChanged(): Promise<void> {
+    const dev = { id: 'dev', name: 'Dev', state: 'stopped' } as const;
+    const running = { ...dev, state: 'running' } as const;
+    const host = new Host(dev);
+    host.changes = [dev, running, running];
+    const told: unknown[] = [];
+    const result = await watchedFleet(
+        host,
+        async () => await Promise.resolve(['', false] as const),
+        told,
+    );
+    expect([result, told]).toStrictEqual([
+        undefined,
+        [{ machines: [mac, dev] }, { machines: [mac, running] }],
+    ]);
+}
+
+async function titleChanged(): Promise<void> {
+    const host = new Host();
+    let reads = 0;
+    let title = 'Mini';
+    host.machines = async () => {
+        reads += 1;
+        return await Promise.resolve([]);
+    };
+    host.watch = async (_context, tick) => {
+        await tick();
+        title = 'Studio';
+        await tick();
+        await tick();
+    };
+    const told: unknown[] = [];
+    const result = await watchedFleet(
+        host,
+        async () => await Promise.resolve([title, true] as const),
+        told,
+    );
+    expect([result, reads, told]).toStrictEqual([
+        undefined,
+        4,
+        [{ machines: [{ ...mac, title: 'Mini' }] }, { machines: [{ ...mac, title: 'Studio' }] }],
+    ]);
+}
+
+async function titleFailed(): Promise<void> {
+    const host = new Host();
+    let reads = 0;
+    let continued = false;
+    host.watch = async (_context, tick) => {
+        await tick();
+        continued = true;
+    };
+    const told: unknown[] = [];
+    const result = await watchedFleet(
+        host,
+        async () => {
+            reads += 1;
+            if (reads > 1) {
+                throw new Error('title unavailable');
+            }
+            return await Promise.resolve(['', false] as const);
+        },
+        told,
+    );
+    expect([result, continued, told]).toStrictEqual([
+        'machine.host-failed',
+        false,
+        [{ machines: [mac] }],
+    ]);
+}
+
+async function initialFailed(): Promise<void> {
+    const host = new Host();
+    let subscribed = false;
+    host.watch = async () => {
+        subscribed = true;
+        await Promise.resolve();
+    };
+    const told: unknown[] = [];
+    const result = await watchedFleet(
+        host,
+        async () => await Promise.reject(new Error('title unavailable')),
+        told,
+    );
+    expect([result, subscribed, told]).toStrictEqual(['machine.host-failed', false, []]);
+}
+
+async function guestsFailed(): Promise<void> {
+    const host = new Host();
+    let continued = false;
+    host.watch = async (_context, tick) => {
+        host.machines = async () => await Promise.reject(new Error('guests unavailable'));
+        await tick();
+        continued = true;
+    };
+    const told: unknown[] = [];
+    const result = await watchedFleet(
+        host,
+        async () => await Promise.resolve(['', false] as const),
+        told,
+    );
+    expect([result, continued, told]).toStrictEqual([
+        'machine.host-failed',
+        false,
+        [{ machines: [mac] }],
+    ]);
+}
+
+async function listedMac(): Promise<void> {
+    const fleet = laid(true);
+
+    const listed = await ask(context, fleet.router, list, {});
+
+    expect(listed.machines).toStrictEqual([
+        { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
+        { id: 'dev', name: 'Dev', state: 'stopped' },
+    ]);
+}
+
+async function titledMac(): Promise<void> {
+    const named = laid(true, 'qaf-mini');
+    const unnamed = laid(true);
+
+    const listed = await ask(context, named.router, list, {});
+    const bare = await ask(context, unnamed.router, list, {});
+
+    expect([listed.machines[0], bare.machines[0]]).toStrictEqual([
+        {
+            id: 'This Mac',
+            kind: 'this-mac',
+            name: 'This Mac',
+            state: 'running',
+            title: 'qaf-mini',
+        },
+        { id: 'This Mac', kind: 'this-mac', name: 'This Mac', state: 'running' },
+    ]);
+}
+
+async function shownAndLogged(): Promise<void> {
+    const fleet = laid(true, 'Mac Mini');
+
+    const received = await Promise.all([
+        ended(ask(context, fleet.router, read, { name: thisMac })),
+        ended(ask(context, fleet.router, read, { name: 'Mac Mini' })),
+        ended(ask(context, fleet.router, logs, { lines: '', machine: thisMac })),
+        ended(ask(context, fleet.router, logs, { lines: '', machine: 'Mac Mini' })),
+        ended(ask(context, fleet.router, read, { name: 'dev' })),
+        ended(ask(context, fleet.router, logs, { lines: '', machine: 'dev' })),
+        ended(ask(context, fleet.router, read, { name: 'nope' })),
+    ]);
+
+    const shown = { id: thisMac, name: thisMac, pages: [], state: 'running' };
+    const logged = { id: thisMac, lines: [], name: thisMac };
+    expect(received).toStrictEqual([
+        shown,
+        shown,
+        logged,
+        logged,
+        { id: 'dev', name: 'Dev', pages: [], state: 'stopped' },
+        { id: 'dev', lines: ['booted'], name: 'Dev' },
+        'machine.no-machine',
+    ]);
+}
+
+async function localTree(): Promise<void> {
+    const fleet = laid(true);
+
+    const names = await fleet.listed(context);
+    const here = await fleet.place(context, thisMac);
+    const dev = await fleet.place(context, 'dev');
+
+    expect([names, fleet.here]).toStrictEqual([['This Mac', 'dev'], ['This Mac']]);
+    expect([calledBy(here), here.says]).toStrictEqual([
+        ['machines.create', 'machines.ssh'],
+        'Apple silicon · the engine runs here',
+    ]);
+    expect(dev).toBe(placed);
+}
+
+async function guestsOnly(): Promise<void> {
+    const fleet = laid(false);
+
+    const listed = await ask(context, fleet.router, list, {});
+    const names = await fleet.listed(context);
+    const shown = await ended(ask(context, fleet.router, read, { name: thisMac }));
+
+    expect([listed.machines, names, fleet.here, shown]).toStrictEqual([
+        [{ id: 'dev', name: 'Dev', state: 'stopped' }],
+        ['dev'],
+        [],
+        'machine.no-machine',
+    ]);
+}
