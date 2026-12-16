@@ -12,6 +12,18 @@ The [Publish workflow](../../.github/workflows/publish.yaml) builds the TypeScri
 
 The workflow verifies pinned archives for both Bun runtimes, Node, pnpm and Rust. A separate read-only job builds the signature verifier from a checked crate and its locked dependencies before the signing preflight. The macOS job builds both channels through the desktop bench scripts. The CLI and engine keep their own entitlements. Each signed bundle must pass deep, strict verification. Every Mach-O must be expected, signed by the specified team with the hardened runtime and a secure timestamp. The workflow notarizes and staples each app before packaging.
 
+## Recovering an interrupted install
+
+A forced termination or power loss can leave the channel’s lock directory behind. If the installer reports a lock, check the terminal that started the install and run `ps -ax` to look for an active installer. Wait if one is running or you are unsure. Inspect the path printed in the error, choosing the matching channel below.
+
+```sh
+lock="$HOME/Applications/.Spwn.app.install-lock"
+# For Spwn Next use lock="$HOME/Applications/.Spwn Next.app.install-lock"
+ls -la "$lock"
+```
+
+Only when the install has stopped and the directory is empty, run `rmdir "$lock"` and retry that channel. If the directory contains files or belongs to someone else, leave it in place.
+
 ## What the workflow reads
 
 The workflow stores no secret in GitHub. Each job that signs reads the secrets it names from Infisical, through the OIDC token of the job, with `.github/actions/signing-secrets`: the machine identity `studio-ci`, project `studio-ci`, environment `prod`, folder `/spwn`. The project and the folder are the workflow's `SIGNING_SECRETS_PROJECT` and `SIGNING_SECRETS_PATH`. Every value is masked in the log, and a secret a job does not name is never in its environment.

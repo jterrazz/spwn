@@ -45,7 +45,11 @@ link="$HOME/.local/bin/$program"
 [ ! -e "$link" ] && [ ! -L "$link" ] || refused "$link is already there, and it is not yours to replace: move it aside, then run this again"
 
 lock="$apps/.$app.install-lock"
-mkdir -m 700 "$lock" || refused "$app has an installation in progress"
+if ! mkdir -m 700 "$lock"; then
+    said "Could not create $lock. $app may have an installation in progress."
+    said 'Check active installers with ps -ax and inspect the lock with ls -la.'
+    refused "After an interruption, use rmdir on the empty directory only after confirming no installer is running for $app."
+fi
 work=
 reserved=
 linked=
