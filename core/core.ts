@@ -17,11 +17,17 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
+import {
+    compose as checks,
+    listing,
+    store as seen,
+    sources,
+} from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
-    store as images,
+    store as imgs,
     keyOf,
     locks,
     own as ownImages,
@@ -52,7 +58,7 @@ import {
     placed,
     resolved,
 } from './machine/machinefile/composition.ts';
-import { list as listing } from './machine/machinefile/contract/machinefile.ts';
+import { list } from './machine/machinefile/contract/machinefile.ts';
 import { judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
@@ -100,6 +106,7 @@ export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
+const stores = [machines, imgs, installs, setups, seen, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
@@ -154,16 +161,9 @@ function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<type
     };
 }
 
-// invariant: only the guest boot key and shutdown reach raw root.
-function firstRun(grounds: Grounds, given: Given) {
-    return setup({
-        data: grounds.data,
-        home: grounds.home.path,
-        judge: computerNamed,
-        open: grounds.folder,
-        shelf: given.shelf,
-        taken: takenOn(given.shelf),
-    });
+function setupOf(grounds: Grounds, { shelf }: Given) {
+    const { data, folder: open, home } = grounds;
+    return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
 }
 
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
@@ -171,19 +171,23 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
-    const upkeep = new Upkeep(inventory, listing, clock);
+    const upkeep = new Upkeep(inventory, list, clock);
     const builds: Builds = { upkeep };
+    const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
+    const historyPart = machinefile({ keys: [], project, root: undefined });
+    const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
         denied: upkeep.denied,
         calls: (given) => [
             ...(upkeep.rules?.calls ?? []),
+            listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
-            ...firstRun(grounds, given),
+            ...setup(setupOf(grounds, given)),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => followed(project, given.open, besides(given).library),
+        declared: declaredBy,
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
-        here: (shelf) => here(shelf),
+        here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
@@ -191,7 +195,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             upkeep.setup(given, journal);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
-            const declared = followed(project, given.open, library);
+            const declared = declaredBy(given);
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -217,10 +221,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const judges = judging(reads.checked);
             const files = machinefile({ judges, keys, library, project, root: ported });
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
-            return [read, settings, upkeep.maintain(files, declared), plugins];
+            const inspect = judging({ ...besides(given), declared, clock: given.now });
+            const checked = checks({ ...observing(given), judges: inspect });
+            return [read, settings, upkeep.maintain(files, declared), plugins, checked];
         },
         root: port,
-        stores: [machines, images, installs, setups, ...ruleStores, ...(grounds.stores ?? [])],
+        stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
 

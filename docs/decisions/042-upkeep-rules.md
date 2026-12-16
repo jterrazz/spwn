@@ -1,4 +1,4 @@
-# ADR-040: Opt in to upkeep and admission checks
+# ADR-042: Opt in to upkeep and admission checks
 
 **Status:** Proposed
 **Date:** 2026-12-16

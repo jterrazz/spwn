@@ -102,6 +102,8 @@ commands:
     - { name: machines logs, group: machine }
     - { name: machines unlock, group: machine }
     - { name: machines wake, group: machine }
+    - { name: checks run, group: machine }
+    - { name: checks list, group: machine }
     - { name: machinefile list, group: machine, bare: true }
     - { name: machinefile plan, group: machine }
     - { name: machinefile apply, group: machine }

@@ -8,6 +8,7 @@ import { store as history } from '../../../core/engine/engine/internal/infrastru
 import { nights } from '../../../core/engine/rules/contract/rules.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
+import { store as observations } from '../../../core/machine/checks/composition.ts';
 import { store as installs } from '../../../core/machine/plugin/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
@@ -54,6 +55,7 @@ const aboutMachines: readonly Store[] = [
     facts,
     history('probe.history', 'a probe'),
     nights,
+    observations,
 ];
 
 // value: the stores whose key names no machine, each with why.
@@ -134,6 +136,7 @@ describe('forgotten', () => {
             [switches, 'dev@20261207T145131Z/ports', 'dev/ports'],
             [facts, 'dev@20261207T145131Z', 'dev'],
             [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
+            [observations, 'dev@20261207T145131Z', 'dev'],
         ];
 
         // When - each store says what its keys are about
