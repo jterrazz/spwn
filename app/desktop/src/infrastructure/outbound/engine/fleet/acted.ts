@@ -4,7 +4,7 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import { once } from '../watched.ts';
 import type { Link, Word } from '../watched.ts';
 import { unreadOf } from './asked.ts';
-import type { Mine } from './placed.ts';
+import type { Known } from './placed.ts';
 import { wiredOf } from './wired.ts';
 import type { Asking } from './wired.ts';
 
@@ -20,8 +20,8 @@ const wordOf = (answer: Answer, asking: Asking): Word => ({
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
-export async function run(link: Link, mine: Mine, call: Call, answer: Answer): Promise<Ran> {
-    const askings = wiredOf(call, mine);
+export async function run(link: Link, known: Known, call: Call, answer: Answer): Promise<Ran> {
+    const askings = wiredOf(call, known);
     if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
         return { kind: 'refused', said: 'not built yet' };
     }

@@ -86,7 +86,7 @@ describe('spawning', () => {
         // Given - the fleet of the demo
         // Then - it holds
         expect(
-            spawnCall(view, entryOf('webdev'), { ...BASE, count: 2, name: 'web-7' }),
+            spawnCall(view, entryOf('webdev'), { ...BASE, count: 2, name: 'web-7' }, 'fixture'),
         ).toStrictEqual({
             inputs: {
                 count: '2',

@@ -16,7 +16,6 @@ const CLOSED = [
     'devices.link',
     'devices.reach',
     'machines.backup',
-    'machines.create',
     'machines.keep',
     'machines.rebuild',
     'rules.disable',

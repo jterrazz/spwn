@@ -16,6 +16,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'images.update',
     'machinefile.apply',
     'machinefile.follow',
+    'machines.create',
     'machines.delete',
     'machines.restart',
     'machines.start',
@@ -66,7 +67,10 @@ function applying(call: Call): string {
 }
 
 function creating(call: Call): string {
-    const from = `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
+    const from =
+        call.inputs.image !== undefined || call.inputs.from !== undefined
+            ? `${option(call, 'image')}${option(call, 'from')}`
+            : `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
     const names = many(call.inputs.names ?? call.inputs.name);
     return names.length === 0
         ? `machines create${from}`

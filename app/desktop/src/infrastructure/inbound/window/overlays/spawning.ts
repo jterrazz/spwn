@@ -1,6 +1,6 @@
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { freeMemory } from '../../../../application/fleet/rules.ts';
+import { creationSource, freeMemory } from '../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { machinesOf } from './read.ts';
@@ -19,10 +19,10 @@ export type Spawn = {
 // value: the most machines one spawn makes (UI-SPEC §4, "How many 1 to 3").
 export const MOST = 3;
 
-// value: the Machinefiles a machine can be spawned from: the Library less the files a device itself follows.
+// value: images and Machinefiles a machine can be spawned from, except files a device itself follows.
 export function spawnable(view: View): readonly LibraryEntry[] {
     const followed = new Set(view.devices.map((one) => servedOf(one.machinefile)));
-    return view.library.filter((entry) => !followed.has(entry.id));
+    return view.library.filter((entry) => creationSource(entry) && !followed.has(entry.id));
 }
 
 // value: the devices a machine can be spawned on: those that answer.
@@ -44,7 +44,7 @@ function taken(view: View): ReadonlySet<string> {
 
 export function freshName(view: View, entry: LibraryEntry): string {
     const names = taken(view);
-    const stem = slugOf(entry);
+    const stem = normalName(slugOf(entry)).replace(/-$/u, '') || 'machine';
     let at = 1;
     while (names.has(`${stem}-${String(at)}`)) {
         at += 1;
@@ -119,12 +119,19 @@ export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed 
 }
 
 // value: the call a spawn is, its command line formed from it by commandOf.
-export function spawnCall(view: View, entry: LibraryEntry, spawn: Spawn): Call {
+export function spawnCall(
+    view: View,
+    entry: LibraryEntry,
+    spawn: Spawn,
+    source: 'engine' | 'fixture',
+): Call {
     const names = namesOf(view, entry, spawn);
+    const origin =
+        entry.kind === 'image' ? { image: entry.id.split('/').at(-1) ?? '' } : { from: entry.id };
     return {
         inputs: {
             count: String(spawn.count),
-            machinefile: slugOf(entry),
+            ...(source === 'engine' ? origin : { machinefile: slugOf(entry) }),
             name: names[0] ?? '',
             names,
             on: spawn.device,

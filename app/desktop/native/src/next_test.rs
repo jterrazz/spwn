@@ -98,7 +98,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the twenty-two reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// the tell of the permissions, the five acts of the window, and the three acts the pages of the program
+// the tell of the permissions, the five acts of the window, and the four acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -134,6 +134,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
+            "machines.create",
             "machines.delete",
             "machines.restart",
             "machines.show",
@@ -238,14 +239,15 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
     }
 }
 
-// invariant: a machine made and a Mac paired are no acts of this window: the window draws both closed until their
-// calls carry what its sheets ask, so neither leaves, whatever word it carries.
+// invariant: creation needs the owner's word. Pairing stays closed.
 #[test]
-fn a_machine_made_and_a_mac_paired_never_leave() {
+fn creation_needs_a_word_and_pairing_never_leaves() {
+    let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(refusal("machines.create", &input, &yes), None);
+    assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create is an act of the window, and it leaves only with the owner's word")));
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
-    for call in ["machines.create", "devices.pair"] {
-        assert_eq!(refusal(call, &json!({ "name": "dev" }), &typed), Some(format!("{call} is no call this desktop asks the engine")));
-    }
+    assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.

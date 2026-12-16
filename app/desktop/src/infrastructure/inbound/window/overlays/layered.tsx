@@ -42,7 +42,7 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
         if (entry === undefined) {
             return;
         }
-        const call = spawnCall(view, entry, spawn);
+        const call = spawnCall(view, entry, spawn, fleet.source);
         shown({ kind: 'spawn', spawn: { ...spawn, going: true } });
         globalThis.setTimeout(() => {
             shown(null);
@@ -65,6 +65,7 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
             close={close}
             copy={copy}
             go={go}
+            source={fleet.source}
             spawn={spawn}
             view={view}
         />

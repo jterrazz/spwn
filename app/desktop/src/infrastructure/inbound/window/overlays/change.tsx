@@ -50,7 +50,10 @@ function othersOf(view: View, machine: string): readonly LibraryEntry[] {
     const current = servedOf(found?.machinefile ?? UNSERVED);
     const system = servedOf(found?.system ?? UNSERVED);
     return spawnable(view).filter(
-        (one) => one.id !== current && (system === undefined || servedOf(one.system) === system),
+        (one) =>
+            one.kind === 'machinefile' &&
+            one.id !== current &&
+            (system === undefined || servedOf(one.system) === system),
     );
 }
 

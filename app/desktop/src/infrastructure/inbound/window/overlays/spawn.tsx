@@ -21,6 +21,7 @@ export type Spawning = {
     readonly close: () => void;
     readonly copy: (line: string) => void;
     readonly go: () => void;
+    readonly source: 'engine' | 'fixture';
     readonly spawn: Spawn;
     readonly view: View;
 };
@@ -174,14 +175,14 @@ function pickedOf(view: View, spawn: Spawn): Spawn {
         : { ...spawn, device: opened.device, machinefile: opened.machinefile };
 }
 
-// value: why nothing can be spawned yet, in words: the Library not read, every Machinefile followed, no device that
+// value: why nothing can be spawned yet, in words: the Library not read, no creation source, no device that
 // value: answers.
 export function nothingOf(view: View): string {
     if (view.library.length === 0) {
         return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
     }
     if (spawnable(view).length === 0) {
-        return 'Every Machinefile of the Library is followed by a device, so none is left to spawn from.';
+        return 'The Library has no image or available Machinefile to spawn from.';
     }
     return 'No device answers, so there is nowhere to spawn a machine.';
 }
@@ -249,7 +250,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     if (entry === undefined || device === undefined) {
         return <Nothing close={close} root={root} view={view} />;
     }
-    const command = commandOf(spawnCall(view, entry, spawn), built);
+    const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
     const closed = weighed(view, entry, spawn).bad || spawn.going || 'waits' in command;
     const go = (): void => {
         if (!closed) {
