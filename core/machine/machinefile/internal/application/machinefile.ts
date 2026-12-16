@@ -33,9 +33,10 @@ import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './
 import { moves, nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
 import { night, nightOf, updateFailed } from './nightly.ts';
-import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
+import { picked, requiredRows } from './picking.ts';
+import { errorOf, flat, noticesOf, ownersOf, planned } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
-import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
+import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
 
 // value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
@@ -60,18 +61,10 @@ export class Machinefiles {
 
     async plan(context: Context, machine: Machine, input: FileInput): Promise<Plan> {
         const file = await fileOf(context, machine, input.machinefile);
-        const [keys, pins] = await this.#plan(context, machine, file, {
-            phase: input.phase,
-            remove: false,
-        });
-        return {
-            machine: machine.name(),
-            file,
-            steps: shown(flat(keys)),
-            digest: digest({ machine: machine.name(), file }, flat(keys), 'plan', pins),
-            ...(phaseOf(input.phase) === 'apply' ? {} : { phase: phaseOf(input.phase) }),
-            ...noticesOf(keys),
-        };
+        const asked = { phase: input.phase, remove: false };
+        const [all, pins] = await this.#plan(context, machine, file, asked);
+        const pick = picked(all, input.only, this.#owners);
+        return planDocument(machine.name(), file, input.phase, { ...pick, pins });
     }
 
     // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
@@ -86,12 +79,14 @@ export class Machinefiles {
         return await this.#acting.held(context, machine, 'an apply', async () => {
             const file = await followedOnly(context, machine, input.machinefile);
             const asked = { phase: input.phase, remove: input.remove === 'true' };
-            const [keys, pins] = await this.#plan(context, machine, file, asked);
-            const read = seenOf(machine, { file, keys, pins }, input.seen, 'plan');
+            const [all, pins] = await this.#plan(context, machine, file, asked);
+            const pick = picked(all, input.only, this.#owners);
+            requiredRows(pick);
+            const read = seenOf(machine, { file, ...pick, pins }, input.seen, 'plan');
             return await carry(context, {
                 ...read,
                 keep: async (stopped) => {
-                    await keep(context, machine, { file, keys, stopped });
+                    await keep(context, machine, { file, keys: read.keys, stopped });
                 },
                 machine,
                 root: this.#root,
@@ -157,6 +152,7 @@ export class Machinefiles {
             apply: async (seen) => {
                 await this.apply(context, machine, {
                     machinefile: '',
+                    only: null,
                     phase: '',
                     remove: '',
                     seen,
@@ -165,7 +161,8 @@ export class Machinefiles {
             hold: async (act) => await this.#acting.taken(context, machine, 'the night', act),
             hour: async (last) =>
                 await hourRead(async () => await this.#read(context, last.file), last.nightly),
-            plan: async () => await this.plan(context, machine, { machinefile: '', phase: '' }),
+            plan: async () =>
+                await this.plan(context, machine, { machinefile: '', only: null, phase: '' }),
             update: async (file, leave) => {
                 const moving = await this.#moving(context, machine, file).catch(
                     (error: unknown) => {
@@ -257,9 +254,9 @@ export class Machinefiles {
     // run at once, since a build asks nothing: the same plan, its admin steps named to the same port of root and
     // authorized once, a step that fails stopping its key and refusing the whole.
     async bake(context: Context, machine: Machine, file: string): Promise<void> {
-        const plan = await this.plan(context, machine, { machinefile: file, phase: 'image' });
-        const seen = plan.digest;
-        await this.apply(context, machine, { machinefile: file, phase: 'image', remove: '', seen });
+        const image = { machinefile: file, only: null, phase: 'image' };
+        const { digest: seen } = await this.plan(context, machine, image);
+        await this.apply(context, machine, { ...image, remove: '', seen });
     }
 
     // value: each key a file declares, its chain resolved, read with no machine in mind.

@@ -147,3 +147,17 @@ export const planChanged = new Mode({
     type: refused,
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });
+
+export const noRow = new Mode({
+    code: 'machinefile.no-row',
+    repair: 'list each key with steps in the plan at most once in --only',
+    type: refused,
+    when: 'the selection names a missing or repeated row',
+});
+
+export const needsRow = new Mode({
+    code: 'machinefile.needs-row',
+    repair: 'include the needed row in --only and read the plan again',
+    type: refused,
+    when: 'a selected row waits for a step outside the selection',
+});

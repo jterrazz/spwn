@@ -30,8 +30,10 @@ import {
     followsNone,
     invalid,
     keyRefused,
+    needsRow,
     noFile,
     noKey,
+    noRow,
     planChanged,
     rootKept,
     rootRefused,
@@ -70,6 +72,7 @@ function named(file: string): string {
 export const planOf: Reads<typeof fileInput, Plan> = {
     answers: plan,
     errors: [
+        noRow,
         noFile,
         badFile,
         unreadable,
@@ -96,6 +99,15 @@ export const apply: Confirms<typeof applyInput, Applied> = {
             input.remove === 'true'
                 ? ', what Spwn installed for it that it no longer lists taken back'
                 : '';
+        if (input.only !== null) {
+            const count = input.only.split(',').length;
+            const seen = input.seen ?? '';
+            const total = /^[1-9][0-9]*-[a-f0-9]{16}$/u.test(seen) ? seen.split('-')[0] : undefined;
+            removes +=
+                total === undefined
+                    ? `, ${String(count)} selected ${count === 1 ? 'row' : 'rows'}`
+                    : `, ${String(count)} of ${total} rows`;
+        }
         if (input.seen === null) {
             removes += removes === '' ? '' : ',';
             return {
@@ -109,6 +121,8 @@ export const apply: Confirms<typeof applyInput, Applied> = {
     },
     erases: 'remove',
     errors: [
+        noRow,
+        needsRow,
         noFile,
         badFile,
         unreadable,

@@ -72,6 +72,16 @@ function applies(): readonly Outcome[] {
     const loose = digest('moss', 'loose.yaml', ...rooted('loose'), hello('moss'));
     return [
         no(
+            'machinefile.no-row',
+            'apply --on lab --only absent --yes',
+            'machinefile.no-row: absent',
+        ),
+        no(
+            'machinefile.needs-row',
+            'apply --on dev waiting.yaml --only alarm --yes',
+            'machinefile.needs-row: alarm needs chores',
+        ),
+        no(
             'machinefile.bad-phase',
             'apply --on dev Machinefile --phase dusk --yes',
             'machinefile.bad-phase: dusk',
