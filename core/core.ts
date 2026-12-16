@@ -52,7 +52,7 @@ import {
 import { judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
+import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
@@ -160,6 +160,8 @@ function setupOf(grounds: Grounds, { shelf }: Given) {
     return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
 }
 
+const stores = [machines, images, installs, setups, observations, levelStore];
+
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
 function spaced(grounds: Grounds): Spaces {
     const root = createRoot(grounds.kernel);
@@ -185,8 +187,8 @@ function spaced(grounds: Grounds): Spaces {
             const ported = port(given.made);
             const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(project, given.effects, besides(given));
             const declared = declaredBy(given);
+            const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -205,7 +207,7 @@ function spaced(grounds: Grounds): Spaces {
                 ...given.keys,
                 ...defaultKeys(),
                 ...(plugins.keys ?? []),
-                ...(settings.keys ?? []),
+                ...(prefs.keys ?? []),
                 ...(read.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
@@ -214,10 +216,10 @@ function spaced(grounds: Grounds): Spaces {
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
-            return [read, settings, files, plugins, checked];
+            return [read, prefs, files, plugins, checked];
         },
         root: port,
-        stores: [machines, images, installs, setups, observations, ...(grounds.stores ?? [])],
+        stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
 

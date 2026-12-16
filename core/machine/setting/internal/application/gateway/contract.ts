@@ -9,6 +9,7 @@ export type Homes = (context: Context, machine: Machine) => Promise<Files>;
 
 // value: the settings the store declares, by name.
 export type Shelf = {
+    readonly names?: () => Promise<readonly string[]>;
     readonly setting: (name: string) => Promise<readonly [declared: Declared, found: boolean]>;
 };
 

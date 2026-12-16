@@ -1,3 +1,5 @@
+import { field } from '../../../kernel/call/meta.ts';
+import { Watched } from '../../../kernel/call/watched.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
@@ -77,3 +79,23 @@ export const storeFailed = new Mode({
     type: failed,
     when: 'the settings could not be read or written',
 });
+
+export const badLevel = new Mode({
+    code: 'setting.bad-level',
+    type: refused,
+    when: 'the setting or target cannot take this level',
+    repair: 'choose a public setting and use --all alone or --with-machines on a device',
+});
+export const levelUnwatched = new Watched(
+    {
+        code: 'setting.level-unwatched',
+        type: refused,
+        when: 'a level change or a paired settings set requires a watched run',
+        repair: 'run the change while watching its result',
+    },
+    (name, raw) =>
+        name === 'settings.set' ||
+        name === 'settings.refresh' ||
+        field(raw, 'all') === 'true' ||
+        field(raw, 'with-machines') === 'true',
+);

@@ -222,6 +222,9 @@ export class Run {
         const { terminal = '', uses } = this.composed;
         return uses === undefined ||
             flagged(args)[0].includes('--all-machines') ||
+            (args[0] === 'settings' &&
+                (args[1] === 'set' || args[1] === 'unset') &&
+                flagged(args)[0].includes('--all')) ||
             !terminalName.test(terminal)
             ? undefined
             : await uses.read(context, terminal);

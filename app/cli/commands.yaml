@@ -118,6 +118,8 @@ commands:
     - { name: settings list, group: machine, bare: true }
     - { name: settings show, group: machine }
     - { name: settings diff, group: machine }
+    - { name: settings levels, group: machine }
+    - { name: settings refresh, group: machine }
     - { name: settings set, group: machine }
     - { name: settings unset, group: machine }
     - { name: images list, group: machine, bare: true }
