@@ -1,14 +1,22 @@
 # Release
 
-How a release is signed and started: the keys the owner sets up once, the tag that starts the pipeline, and how to undo one.
+The [Publish workflow](../../.github/workflows/publish.yaml) builds the TypeScript programs and desktop app for ARM64. Only a push of a `v*` tag that passes signing and verification can create a GitHub Release. A manual run builds artifacts and checks their SHA-256 sums with read-only repository access. On main or a version tag it also signs and notarizes. On other branches it uses ad hoc signatures.
 
-Spwn is not deployed: it is released. The artifacts live in a GitHub Release, and nothing runs or stays alive after it. The pipeline is `.github/workflows/publish.yaml`, and it still builds the first programs of the repository: the pipeline of the new tree, and the update of the application, are the first release's lot, so what follows is what survives it, the signing and the tag, and no description of the build.
+## Artifacts
+
+- `spwn-linux-arm64` is the Linux guest CLI. The Linux job also builds the native library the Mac needs to package Linux guest programs.
+- `spwn-darwin-arm64` is the CLI exported from the signed release app and verified independently. `Spwn_darwin_arm64.zip` contains that app.
+- [install.sh](../../scripts/install/install.sh) downloads `spwn_darwin_arm64.tar.gz` for Spwn or `spwn-next_darwin_arm64.tar.gz` for Spwn Next. Each holds the app’s Contents directory. The script checks the archive against `checksums.txt` before unpacking it and links the CLI under the channel’s name.
+- Signed builds also produce `Spwn.app.tar.gz`, `Spwn.app.tar.gz.sig` and `latest.json`. The signature binds the archive to the bundle version. **There is no in-app updater.** These files are published for external verification and distribution.
+- `checksums.txt` covers every other release asset. Use `shasum -a 256 -c checksums.txt` in a directory containing all of them.
+
+The workflow verifies pinned archives for both Bun runtimes, Node, pnpm and Rust. A separate read-only job builds the signature verifier from a checked crate and its locked dependencies before the signing preflight. The macOS job builds both channels through the desktop bench scripts. The CLI and engine keep their own entitlements. Each signed bundle must pass deep, strict verification. Every Mach-O must be expected, signed by the specified team with the hardened runtime and a secure timestamp. The workflow notarizes and staples each app before packaging.
 
 ## What the workflow reads
 
 The workflow stores no secret in GitHub. Each job that signs reads the secrets it names from Infisical, through the OIDC token of the job, with `.github/actions/signing-secrets`: the machine identity `studio-ci`, project `studio-ci`, environment `prod`, folder `/spwn`. The project and the folder are the workflow's `SIGNING_SECRETS_PROJECT` and `SIGNING_SECRETS_PATH`. Every value is masked in the log, and a secret a job does not name is never in its environment.
 
-Infisical gives a token to `main` and to a `v*` tag alone. On those two refs the first job, Signing, fails when a secret is missing, naming the missing ones, and nothing is built or released: a tag never ships unsigned. A dry run on any other branch reads nothing and builds unsigned. The Check workflow never signs.
+Infisical gives a token to `main` and to a `v*` tag alone. On those two refs the signing preflight fails when a secret is missing, naming the missing ones, and no product is built or released: a tag never ships unsigned. A dry run on any other branch reads nothing and builds unsigned. The Check workflow never signs.
 
 ## One-time setup
 
@@ -27,11 +35,9 @@ Every macOS artifact shipped from `main` or a `v*` tag is signed with a Develope
 | `APPLE_PASSWORD`             | An app-specific password of that Apple ID, never the password of the account                 | account.apple.com, Sign-In and Security, App-Specific Passwords                                                                                                                                                           |
 | `APPLE_TEAM_ID`              | The ten-character team the certificate belongs to                                            | The Membership details of the Apple Developer account; the name of the identity and every signature are checked to carry it                                                                                               |
 
-No artifact carries entitlements: nothing the application starts uses an API that the hardened runtime withholds without one. A signature is checked after it is made: every Mach-O of a bundle, nested bundles included, carries the hardened runtime and the team of the outer bundle, and a secure timestamp unless it is signed ad hoc. The signing script signs ad hoc with `APPLE_SIGNING_IDENTITY=-` and skips notarization with `MACOS_NOTARIZE=skip`, to run its logic on a Mac with no certificate.
-
 ### The updater key
 
-The key signs the update of the application, `Spwn.app.tar.gz`. The public half is copied into the configuration of the updater, `plugins.updater.pubkey`, and the job that signs the update fails unless the signature verifies against it. The private half lives beside the secrets of Apple, in the same folder of Infisical.
+The key signs the update of the application, `Spwn.app.tar.gz`. The public half is copied into [the release verifier configuration](../../.github/release/updater.json), `plugins.updater.pubkey`, and the job that signs the update fails unless the signature verifies against it. The private half lives beside the secrets of Apple, in the same folder of Infisical.
 
 | Secret                               | Purpose                                          |
 | ------------------------------------ | ------------------------------------------------ |
@@ -39,7 +45,7 @@ The key signs the update of the application, `Spwn.app.tar.gz`. The public half 
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Its passphrase; unset means none                 |
 
 ```sh
-npx tauri signer generate -w ~/.tauri/spwn-web.key
+pnpm --dir app/desktop exec tauri signer generate -w ~/.tauri/spwn-web.key
 ```
 
 Paste the private key into `TAURI_SIGNING_PRIVATE_KEY` and its passphrase into `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Paste the public key into `plugins.updater.pubkey` and commit that change once. Never rotate it casually: see [Key rotation](#key-rotation).
@@ -55,42 +61,12 @@ The first real proof is then a dry run on `main`, `gh workflow run publish.yaml 
 
 ## Cutting a release
 
-Follow semver: `vMAJOR.MINOR.PATCH`. A patch fixes bugs with no change of API, a minor adds what is backward compatible, a major breaks. A prerelease takes the suffix `-beta.N` or `-rc.N`, and the tag alone marks it. A program carries its version from the tag, injected when it is linked, so no source file is bumped.
+Use a version tag such as `v1.2.3` or `v1.2.3-rc.1` on the approved commit. Tags with a prerelease suffix produce a GitHub prerelease. The workflow sets the bundle version from the tag without the leading `v`. The command line identifies its source commit and date.
 
-```sh
-git tag -a v1.2.3 -m "Release v1.2.3"
-git push origin main
-git push origin v1.2.3
-```
-
-The push of the tag starts the workflow. A manual run of it, `workflow_dispatch`, is a dry run: every job builds, signed and notarized on `main`, unsigned elsewhere, and nothing is published. Watch it with `gh run watch`, then check the release:
-
-```sh
-gh release view v1.2.3 --json assets -q '.assets[].name'
-curl -sL https://github.com/jterrazz/spwn/releases/latest/download/latest.json | jq '.version, (.platforms | keys)'
-```
-
-The checksums file must be among the assets, and the version of the update manifest must be the tag without its `v`.
-
-## Troubleshooting
-
-- **"signature mismatch" in the logs of the updater.** The application was built with another private key than the one that signs, so check `TAURI_SIGNING_PRIVATE_KEY` in Infisical, or the public key in the configuration of the updater does not match the pair, so regenerate and sync. A release job cannot ship such a pair: signing the update fails first.
-- **A tag was pushed and the workflow did not start.** The workflow fires on `v*`, so `1.2.3` without the `v` does not. Delete the tag, locally and on the remote with `git push origin :refs/tags/v1.2.3`, and tag again.
+Check the release asset list with `gh release view v1.2.3 --json assets`. Confirm that `latest.json` names the correct version and links to the archive under the same tag. If a release is faulty, publish a corrected version under a fresh tag.
 
 ## Key rotation
 
-If the private key of the updater leaks, generate a new pair, update `TAURI_SIGNING_PRIVATE_KEY` in Infisical and `plugins.updater.pubkey`, and cut a new release. An installed application cannot update to it, since the signature does not verify with the old public key: a rotated key strands every installed application on its version, which must be downloaded again. Publish a notice on the website.
+If the private signing key is compromised, replace it in Infisical and commit the matching public key in the verifier configuration. Notify consumers of the change so they can verify the new key independently.
 
-## Reverting a release
-
-Delete the tag and the release, then push corrected artifacts:
-
-```sh
-git tag -d v1.2.3
-git push origin :refs/tags/v1.2.3
-gh release delete v1.2.3 --yes
-```
-
-An install that already checked for an update keeps what it saw for up to a day.
-
-See [Develop](develop.md) for the loop and the gates a change passes before it is ever in a tag.
+See [Develop](develop.md) for the gates a change passes before release.

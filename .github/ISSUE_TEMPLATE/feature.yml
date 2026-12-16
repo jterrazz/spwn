@@ -23,8 +23,8 @@ body:
           label: Desired behavior
           description: Describe how it should work from a user's perspective. Include CLI examples, expected output, or workflows.
           placeholder: |
-              station agents dream neo --dry-run
-              shows what would change, without modifying the profile
+              spwn machinefile plan
+              shows what would change, without modifying the machine
       validations:
           required: true
 

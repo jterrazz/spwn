@@ -9,19 +9,20 @@ on:
 # invariant: every job calls one Makefile gesture; a job running anything `make` does not is a bug
 # value: each job restores and saves the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
 
+permissions:
+    contents: read
+
 jobs:
     lint:
         name: Lint
-        runs-on: ubuntu-26.04-arm
+        runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
-                  node-version: '24'
-                  cache: 'pnpm'
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
+            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
               id: turbo
               with:
                   path: .artifacts/turbo
@@ -31,7 +32,7 @@ jobs:
                       turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
                       turbo-lint-${{ runner.os }}-${{ runner.arch }}-
             - run: make lint
-            - uses: actions/cache/save@v4
+            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
               if: always()
               with:
                   path: .artifacts/turbo
@@ -39,16 +40,14 @@ jobs:
 
     test:
         name: Test
-        runs-on: ubuntu-26.04-arm
+        runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
-                  node-version: '24'
-                  cache: 'pnpm'
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
+            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
               id: turbo
               with:
                   path: .artifacts/turbo
@@ -58,7 +57,7 @@ jobs:
                       turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
                       turbo-test-${{ runner.os }}-${{ runner.arch }}-
             - run: make test
-            - uses: actions/cache/save@v4
+            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
               if: always()
               with:
                   path: .artifacts/turbo
@@ -66,16 +65,14 @@ jobs:
 
     build:
         name: Build
-        runs-on: ubuntu-26.04-arm
+        runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@v4
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
-                  node-version: '24'
-                  cache: 'pnpm'
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
             - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
+            - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
               id: turbo
               with:
                   path: .artifacts/turbo
@@ -85,7 +82,7 @@ jobs:
                       turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
                       turbo-build-${{ runner.os }}-${{ runner.arch }}-
             - run: make build
-            - uses: actions/cache/save@v4
+            - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
               if: always()
               with:
                   path: .artifacts/turbo

@@ -1,12 +1,9 @@
-.github/ISSUE_TEMPLATE/feature.yml SWITCH-NAME
-.github/workflows/publish.yaml SWITCH-NAME
 app/cli/specs/stories/bare/configuration.spec.yaml GO-DELETE
 app/cli/specs/stories/projects/plan-then-apply.spec.yaml GO-DELETE
 docs/reference/commands.md GO-DELETE
 docs/reference/configuration.md GO-DELETE
 docs/reference/extension-api.md GO-DELETE
 docs/reference/map.md GO-DELETE
-extensions/example/skill/SKILL.md SWITCH-NAME
 specs/acceptance/beside-today/the-engine-beside-the-released-spwn-writes-only-its-own-folders.md GO-DELETE
 specs/acceptance/hypervisor/the-engine-places-its-own-tart-from-the-pinned-release.md GO-DELETE
 specs/acceptance/hypervisor/the-engines-own-tart-is-the-one-run.md GO-DELETE
