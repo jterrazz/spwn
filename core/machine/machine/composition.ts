@@ -176,7 +176,7 @@ export type OwnFleet = Fleet & {
 };
 
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
-export { creationOf, store } from './internal/infrastructure/own/record.ts';
+export { creationOf, store, takenOn } from './internal/infrastructure/own/record.ts';
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for

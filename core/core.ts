@@ -31,6 +31,7 @@ import {
     pairedMacs,
     shipped,
     shownBy,
+    takenOn,
     thisMacBeside,
 } from './machine/machine/composition.ts';
 import type { Guest, Home, SSH } from './machine/machine/composition.ts';
@@ -176,7 +177,7 @@ function spaced(grounds: Grounds): Spaces {
                 judge: computerNamed,
                 open: grounds.folder,
                 shelf: given.shelf,
-                taken: async (context, name) => await given.made(context, name).catch(() => false),
+                taken: takenOn(given.shelf),
             }),
             ...(besides(given).calls ?? []),
         ],

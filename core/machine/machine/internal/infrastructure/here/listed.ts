@@ -4,9 +4,10 @@ import { ask, bind, Router } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
-import type { Fleet, Machine, Ran } from '../../../contract/documents.ts';
+import type { Console, Detail, Fleet, Machine, Ran } from '../../../contract/documents.ts';
 import type { FleetInput } from '../../../contract/inputs.ts';
 import { list, logs, read, watch } from '../../../contract/machines.ts';
+import { noMachine } from '../../../contract/modes.ts';
 import type { Fleet as Machines } from '../../application/fleet.ts';
 import { diskOf, memoryOf, thisMacPlace } from '../../application/thismac.ts';
 import type { Seen } from '../../application/thismac.ts';
@@ -103,6 +104,29 @@ export type Listed = {
     readonly listed: (context: Context) => Promise<readonly string[]>;
 };
 
+// invariant: only a missing guest permits a title fallback. A failed guest read stays a refusal.
+async function guestOrHere<T>(
+    name: string,
+    host: () => Promise<Machine>,
+    guest: () => Promise<T>,
+    local: T,
+): Promise<T> {
+    if (name === thisMac) {
+        return local;
+    }
+    try {
+        return await guest();
+    } catch (error) {
+        if (from(error).mode === noMachine) {
+            const localMachine = await host();
+            if (localMachine.title === name) {
+                return local;
+            }
+        }
+        throw error;
+    }
+}
+
 // invariant: on a Mac, This Mac is the first machine of `machines.list` and of the names a face lists, of the kind
 // invariant: `this-mac`, and its place, drawn as the demo draws it, offers no gesture of a machine's life (plan
 // invariant: amendments 140 (a), 143 (c) and 145 (b), R4 and D3).
@@ -120,13 +144,6 @@ export function listedHere<Held extends Owned>(
     }
     const asked = new Router();
     asked.list(...owned.calls);
-    const isHere = async (context: Context, name: string): Promise<boolean> => {
-        if (name === thisMac) {
-            return true;
-        }
-        const [title, given] = (await here.named?.(context)) ?? ['', false];
-        return given && title === name;
-    };
     const combined = async (context: Context, fleet: Fleet): Promise<Fleet> => ({
         machines: [await thisMacTitled(context, here.named), ...fleet.machines],
     });
@@ -136,15 +153,25 @@ export function listedHere<Held extends Owned>(
             await combined(context, await ask(context, asked, list, input)),
     );
     const watched = owned.watching?.(combined);
-    const shown = bind(read, async (context, input) =>
-        (await isHere(context, input.name))
-            ? { id: thisMac, name: thisMac, pages: [], state: thisMacListed.state }
-            : await ask(context, asked, read, input),
+    const shown = bind(
+        read,
+        async (context, input) =>
+            await guestOrHere<Detail>(
+                input.name,
+                async () => await thisMacTitled(context, here.named),
+                async () => await ask(context, asked, read, input),
+                { id: thisMac, name: thisMac, pages: [], state: thisMacListed.state },
+            ),
     );
-    const logged = bind(logs, async (context, input) =>
-        (await isHere(context, input.machine))
-            ? { id: thisMac, lines: [], name: thisMac }
-            : await ask(context, asked, logs, input),
+    const logged = bind(
+        logs,
+        async (context, input) =>
+            await guestOrHere<Console>(
+                input.machine,
+                async () => await thisMacTitled(context, here.named),
+                async () => await ask(context, asked, logs, input),
+                { id: thisMac, lines: [], name: thisMac },
+            ),
     );
     const mine = new Map([
         [list.name, first],

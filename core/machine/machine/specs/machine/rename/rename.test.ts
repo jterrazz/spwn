@@ -55,6 +55,8 @@ function told(host: Fake): (...words: readonly string[]) => Promise<string> {
 }
 
 describe('rename', () => {
+    test('show and logs prefer a current guest name to a matching id', nameFirst);
+
     test("a rename changes the machine's name alone: its id, its guest, its pin, its folders and its history stay", async () => {
         // Given - a pinned machine sharing a folder, with a history, beside another
         const [technology, shelf, host] = renamable();
@@ -226,3 +228,16 @@ describe('rename', () => {
         ]);
     });
 });
+
+async function nameFirst(): Promise<void> {
+    const machines = told(
+        new Fake(
+            { id: 'dev', name: 'Studio', state: 'stopped' },
+            { id: 'studio', name: 'Lab', state: 'running' },
+        ),
+    );
+    expect([await machines('show', 'STUDIO'), await machines('logs', 'studio')]).toStrictEqual([
+        '{"id":"dev","name":"Studio","state":"stopped","pages":[]}',
+        '{"id":"dev","name":"Studio","lines":[]}',
+    ]);
+}

@@ -42,8 +42,7 @@ export class Setup {
         };
     }
 
-    // invariant: a name given is refused when a machine of the fleet holds it, since `machines show` and `machines logs`
-    // by that name would answer This Mac and hide that machine (E2E-FIX-A #4).
+    // invariant: a local title cannot reuse a guest's current name or id.
     async #named(context: Context, input: Init): Promise<string> {
         if (input.name !== '') {
             const judged = this.#judge(input.name);

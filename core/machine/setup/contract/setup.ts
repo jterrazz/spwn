@@ -67,7 +67,7 @@ export const nameTaken = new Mode({
     code: 'setup.name-taken',
     repair: 'give this Mac a name no machine of yours holds, like "MacBook" or "Mac Mini", with --name',
     type: refused,
-    when: 'a machine of yours already holds that name, and a call by it would reach This Mac instead',
+    when: 'a machine of yours already holds that name or id',
 });
 
 export const noHome = new Mode({
