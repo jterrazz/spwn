@@ -9,34 +9,34 @@ const DEV = 'development-linux';
 const PAIRED = 'macbook-pro';
 const FAR = 'far-machine';
 
+function journalRecovery(): void {
+    const engine = holding();
+    const timer = clock();
+    const fleet = engineFleet({ timer, transport: engine.transport });
+    const reads = heard(fleet.journal);
+    engine.of('journal.show')[0]?.tell({ kind: 'absent', said: 'no', at: '/socket' });
+    timer.pass(2000);
+    engine.of('journal.show')[1]?.tell(
+        line({
+            answer: {
+                lines: [
+                    {
+                        at: '2026-01-01T00:00:00Z',
+                        call: 'plugins.install',
+                        outcome: 'done',
+                        output: 'both streams',
+                    },
+                ],
+            },
+        }),
+    );
+    timer.pass(10_000);
+    expect(engine.of('journal.show')).toHaveLength(2);
+    expect(last(reads)).toMatchObject({ kind: 'read', value: [{ output: 'both streams' }] });
+}
+
 describe('fleet', () => {
-    test('a journal read before launch recovers once and carries manager output', () => {
-        // Given - an engine absent until the next beat
-        const engine = holding();
-        const timer = clock();
-        const fleet = engineFleet({ timer, transport: engine.transport });
-        const reads = heard(fleet.journal);
-        engine.of('journal.show')[0]?.tell({ kind: 'absent', said: 'no', at: '/socket' });
-        timer.pass(2000);
-        engine.of('journal.show')[1]?.tell(
-            line({
-                answer: {
-                    lines: [
-                        {
-                            at: '2026-01-01T00:00:00Z',
-                            call: 'plugins.install',
-                            outcome: 'done',
-                            output: 'both streams',
-                        },
-                    ],
-                },
-            }),
-        );
-        timer.pass(10_000);
-        // Then - one retry served both streams
-        expect(engine.of('journal.show')).toHaveLength(2);
-        expect(last(reads)).toMatchObject({ kind: 'read', value: [{ output: 'both streams' }] });
-    });
+    test('a journal read before launch recovers once and carries manager output', journalRecovery);
 
     test('the reads no engine call serves answer unserved at once, and ask nothing', () => {
         // Given - an engine

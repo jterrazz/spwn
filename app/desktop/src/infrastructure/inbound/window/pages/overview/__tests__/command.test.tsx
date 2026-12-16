@@ -153,7 +153,7 @@ describe('command', () => {
         // Then - each tile says in words that it is not read, with no bar, and no job is offered but Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Checks The checks are not read yet. Rules The rules are not read yet.',
+            'Checks This engine does not report check results. Rules This engine does not report rules.',
         );
         expect(result.html.text).not.toContain('class="sbar"');
         expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);

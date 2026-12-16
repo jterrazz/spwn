@@ -41,7 +41,10 @@ export type Tile =
 
 // invariant: the Checks tile counts cells as the Health matrix does: its fraction is passing cells over passing and
 // failing ones, its bar amber once one fails, and the machines that cannot be checked are said apart, in its line.
-export function checksTile(health: readonly MachineChecks[] | undefined): Tile {
+export function checksTile(health: Served<readonly MachineChecks[]> | undefined): Tile {
+    if (isUnserved(health)) {
+        return { measured: false, said: 'This engine does not report check results.' };
+    }
     if (health === undefined) {
         return { measured: false, said: 'The checks are not read yet.' };
     }
@@ -59,9 +62,12 @@ export function checksTile(health: readonly MachineChecks[] | undefined): Tile {
 // invariant: the Rules tile counts the rules on, and its line says last night's actions from the journal, or that the
 // invariant: journal is not read yet.
 export function rulesTile(
-    rules: Rules | undefined,
+    rules: Served<Rules> | undefined,
     journal: readonly JournalEntry[] | undefined,
 ): Tile {
+    if (isUnserved(rules)) {
+        return { measured: false, said: 'This engine does not report rules.' };
+    }
     if (rules === undefined) {
         return { measured: false, said: 'The rules are not read yet.' };
     }

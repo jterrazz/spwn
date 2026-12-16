@@ -42,9 +42,7 @@ export type Asked<T> = {
     readonly what: string;
 };
 
-// invariant: a read asked once per subscription and never again in a loop (needs.list takes 106 s, machinefile.list
-// 17 s; state-and-latency.md section 1): waiting until the engine answers, then the value it answered, or unread, with
-// why, when it refused, broke or answered what this desktop cannot read.
+// invariant: retry only while the engine is absent. Once reached, even a refusal ends the read.
 export function whenAvailable(
     link: Link,
     asked: Parameters<typeof heardOnce>[1],
