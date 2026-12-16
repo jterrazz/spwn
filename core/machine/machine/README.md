@@ -32,7 +32,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 `machines keep dev` removes the throwaway mark. Repeating it leaves the machine unchanged.
 
-`machines rebuild dev --confirm dev` makes a replacement from the followed file's image, using the current size, shares and network. Both disks must fit. The original id and creation date keep its follow and nightly hour. The replacement boots to pin its key and returns to the previous running state. The original disk is deleted last. If the switch fails, inspect both names in the refusal before doing anything else.
+`machines rebuild dev --confirm dev` makes a replacement from the followed file's image, using the current size, shares and network. Both disks must fit. The original id and creation date keep its follow and nightly hour. The replacement boots to pin its key and returns to the previous running state. Both disks stay protected from cleanup through verification. Only after the original disk is gone can the replacement become a throwaway again. If a move or removal fails, inspect the names in the refusal before trying again. An uncertain location lists the possibilities. A warning after confirmed removal means the rebuild committed.
 
 ## Owns
 
