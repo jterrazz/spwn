@@ -107,7 +107,34 @@ async function explicitChoice(): Promise<void> {
     expect(hidden[2]).toBe('setting.bad-level: private');
 }
 
+async function shadowed(): Promise<void> {
+    const { mac, dev, values, stopped } = fleet();
+    stopped.add('dev');
+    await mac.command('settings', 'set', 'timezone', 'paris', '--with-machines');
+    stopped.clear();
+    const before = await values.get('dev', 'timezone');
+    const result = await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    const after = await values.get('dev', 'timezone');
+    const repeat = await mac.command('settings', 'set', 'timezone', 'paris', '--with-machines');
+    const pending = await mac.command('settings', 'levels', 'timezone');
+    const still = await values.get('dev', 'timezone');
+    await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
+    const refreshed = await values.get('dev', 'timezone');
+    expect([before, after, still, refreshed]).toStrictEqual([
+        ['', false],
+        ['', false],
+        ['', false],
+        ['paris', true],
+    ]);
+    expect(result[1]).toContain('"machine":"dev","status":"unchanged"');
+    expect(repeat[1]).toContain('"machine":"dev","status":"unchanged"');
+    expect(pending[1]).toContain('"pending":true');
+    expect(pending[1]).not.toContain('"unknown":true');
+}
+
 describe('set', () => {
+    test('a shadowed or repeated set leaves a restarted guest pending until refresh', shadowed);
+
     test(
         'the choice survives a stopped machine, is shown as pending, and is applied at its next watched refresh',
         checkResult,

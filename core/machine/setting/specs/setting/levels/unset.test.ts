@@ -60,7 +60,98 @@ async function equal(): Promise<void> {
     expect(question[2]).toContain('confirmation.needed: 0 machines affected');
 }
 
+function failOnce({ files, memory, values }: ReturnType<typeof fleet>, source: string): void {
+    let armed = true;
+    const check = (target: boolean) => {
+        if (armed && target) {
+            armed = false;
+            throw new Error('one inspection failed');
+        }
+    };
+    if (source === 'file') {
+        const get = files.get.bind(files);
+        Object.assign(files, {
+            get: (key: string) => {
+                check(key === 'dev');
+                return get(key);
+            },
+        });
+    } else if (source === 'marker') {
+        const get = memory.get.bind(memory);
+        Object.assign(memory, {
+            get: async (...args: Parameters<typeof get>) => {
+                check(args[2] === 'timezone/dev');
+                return await get(...args);
+            },
+        });
+    } else {
+        const { get } = values;
+        Object.assign(values, {
+            get: async (...args: Parameters<typeof get>) => {
+                check(args[0] === 'dev');
+                return await get(...args);
+            },
+        });
+    }
+}
+
+async function unreadable(): Promise<void> {
+    const answers = [];
+    for (const source of ['file', 'marker', 'value']) {
+        const local = fleet();
+        const { mac, values } = local;
+        await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+        failOnce(local, source);
+        const question = await mac.command('settings', 'unset', 'timezone', '--all');
+        const before = await values.get('dev', 'timezone');
+        const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+        const after = await values.get('dev', 'timezone');
+        answers.push([question[2],before,answer[0],after]);
+    }
+    expect(answers).toStrictEqual(Array.from({length:3}, () => [expect.stringContaining('This Mac, lab. Also possibly affected: dev'), ['utc',true],0,['',false]]));
+}
+
+async function stillUnknown(): Promise<void> {
+    const local = fleet();
+    const { mac, values } = local;
+    await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    failOnce(local, 'file');
+    const listing = await mac.command('settings', 'levels', 'timezone');
+    await mac.command('settings', 'unset', 'timezone', '--all');
+    failOnce(local, 'file');
+    const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    const after = await values.get('dev', 'timezone');
+    expect(listing[1]).toContain('"unknown":true');
+    expect(answer[1]).toContain('"machine":"dev","status":"not reached"');
+    expect(after).toStrictEqual(['utc', true]);
+}
+
+async function expanded(): Promise<void> {
+    const { mac, files, values } = fleet();
+    await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    files.set('dev', '{"timezone":"paris"}');
+    const question = await mac.command('settings', 'unset', 'timezone', '--all');
+    files.clear();
+    const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    const after = await values.get('dev', 'timezone');
+    const listing = await mac.command('settings', 'levels', 'timezone');
+    expect(question[2]).not.toContain('dev');
+    expect(answer[2]).toContain('confirmation.needed');
+    expect(answer[2]).toContain('dev');
+    expect(after).toStrictEqual(['utc', true]);
+    expect(listing[1]).toContain('"all":"utc"');
+}
+
 describe('unset', () => {
+    test('a one-shot inspection failure names a possibly affected inheritor', unreadable);
+
+    test(
+        'unknown inspection stays visible and a failed strict read skips the effect',
+        stillUnknown,
+    );
+
+    test('a newly affected machine requires a new question before anything changes', expanded);
+
     test('removing a shadowed choice leaves a restarted guest pending until refresh', shadowed);
 
     test('an equal fallback changes no resolved value', equal);
