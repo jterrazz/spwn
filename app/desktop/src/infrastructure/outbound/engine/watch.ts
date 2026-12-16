@@ -13,10 +13,7 @@ export const LINE_EVERY = 10_000;
 // value: #25).
 export const TREE_EVERY = 60_000;
 
-/**
- * What a watch asks: the `call` and its `input`; how long it waits after an answer, `every`, `EVERY` unless handed;
- * and the `acts` whose every answer asks it again at once, while it waits.
- */
+// value: the call and input a watch asks, the interval between reads and the acts that trigger an immediate read.
 export type Asked = {
     readonly acts?: Acts;
     readonly call: string;
@@ -43,13 +40,8 @@ function readOf(heard: Heard): undefined | { readonly broke: boolean; readonly t
     return line === undefined ? undefined : { broke: line.kind === 'lost', told: line };
 }
 
-/**
- * A call asked again and again while it is watched: each answer, or failure, is told, then the call is asked again
- * after `every`, and at once when one of its `acts` is answered while it waits. A call the engine broke on, absent or
- * lost, is told and opened again after `FIRST_BREAK`, and after `NEXT_BREAK` on a break that follows a break with no
- * answer between them; once the engine answered, the next break waits `FIRST_BREAK` again. What it returns stops the
- * watch and hangs up the call in flight.
- */
+// invariant: an answer resets the retry delay. A broken connection waits FIRST_BREAK once, then NEXT_BREAK.
+// Stopping cancels both the timer and the active call.
 export function watched(link: Link, asked: Asked, told: (told: Told) => void): () => void {
     let stopped = false;
     let broken = 0;
