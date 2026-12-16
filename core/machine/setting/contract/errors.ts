@@ -77,3 +77,16 @@ export const storeFailed = new Mode({
     type: failed,
     when: 'the settings could not be read or written',
 });
+
+export const badLevel = new Mode({
+    code: 'setting.bad-level',
+    type: refused,
+    when: 'the setting or target cannot take this level',
+    repair: 'choose a public setting and use --all alone or --with-machines on a device',
+});
+export const levelUnwatched = new Mode({
+    code: 'setting.level-unwatched',
+    type: refused,
+    when: 'a level cannot change machines in an unwatched run',
+    repair: 'run the change while watching its result',
+});

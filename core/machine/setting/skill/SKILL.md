@@ -9,6 +9,58 @@ The settings of a machine, each one a named value that is set, read and taken ba
 
 Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
 
+## settings levels
+
+Show each public choice, the level it comes from and pending changes.
+
+```sh
+spwn-next settings levels timezone
+```
+
+Usage: `spwn-next settings levels [<name>] [--on <machine>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<name>`: one public setting, or every setting when omitted
+
+When it fails:
+
+- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
+- `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## settings refresh
+
+Read a machine’s setting and apply its pending level while you watch.
+
+```sh
+spwn-next settings refresh timezone --on dev
+```
+
+Usage: `spwn-next settings refresh <name> [--on <machine>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<name>`: the public setting to read and bring up to date
+
+When it fails:
+
+- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
+- `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `setting.level-unwatched` (refused, exit 2): a level cannot change machines in an unwatched run. Repair: run the change while watching its result.
+- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
+- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
+- `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.
+- `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
+- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
+- `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
+- `settings.owners-block` (refused, exit 2): a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written. Repair: take the block out of the file, or set the value it holds, then set it again.
+- `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
+- `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
 ## settings set
 
 Set a setting on a machine, and say what it did.
@@ -17,11 +69,13 @@ Set a setting on a machine, and say what it did.
 spwn-next settings set timezone utc --on dev
 ```
 
-Usage: `spwn-next settings set <name> <value> [--on <machine>] [--json]`
+Usage: `spwn-next settings set <name> <value> [--on <machine>] [--all] [--with-machines] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
 - `<value>`: the value it takes
+- `--all`: change the level for all machines of the answering engine
+- `--with-machines`: change the level for the device and its machines
 
 When it fails:
 
@@ -35,6 +89,8 @@ When it fails:
 - `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
+- `setting.level-unwatched` (refused, exit 2): a level cannot change machines in an unwatched run. Repair: run the change while watching its result.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -67,10 +123,12 @@ Take a setting back from a machine, and say what was undone.
 spwn-next settings unset timezone --on dev --yes
 ```
 
-Usage: `spwn-next settings unset <name> [--on <machine>] [--yes] [--json]`
+Usage: `spwn-next settings unset <name> [--on <machine>] [--all] [--with-machines] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
+- `--all`: change the level for all machines of the answering engine
+- `--with-machines`: change the level for the device and its machines
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -83,5 +141,10 @@ When it fails:
 - `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
+- `setting.level-unwatched` (refused, exit 2): a level cannot change machines in an unwatched run. Repair: run the change while watching its result.
+- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
+- `settings.owners-block` (refused, exit 2): a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written. Repair: take the block out of the file, or set the value it holds, then set it again.
+- `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

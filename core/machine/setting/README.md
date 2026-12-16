@@ -16,7 +16,7 @@ An admin setting, the firewall, a Mac that never sleeps, a restart after a power
 
 ## Read it in five minutes
 
-1. `contract/settings.ts`, `errors.ts`: three calls and the ways they fail. None names a machine: the core reads it first.
+1. `contract/settings.ts`, `errors.ts`: the single-machine calls and the ways they fail. None names a machine: the core reads it first.
 2. `internal/domain/setting.ts`: the rule: a setting that lists its values takes no other. `block.ts`: a marked block, the only part of a file Spwn writes; `merge.ts`: a JSON fragment merged into the owner's file and taken back, read by `json.ts`, which keeps the owner's keys in their order; `diff.ts`: a diff of two texts, drawn both ways.
 3. `internal/application/settings.ts`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order, each in the home of the machine's user, through its own `/bin/sh` moved there first (`atHome`, `internal/domain/setting.ts`), since no step chooses the folder a machine starts a command in (a guest of `tart exec` starts it in its user's home, the emulated guest of the proofs in `/`; plan amendments 203 (b) and 204), and a step its shell ends 70, as it ends one whose user's HOME it cannot enter, is refused in words that say so; `blocks.ts` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
 4. `internal/application/gateway/contract.ts`: the shelf and the values; the adapter `files/` and the store in memory of `specs/setting/__setup__/shelf.adapter.ts` pass the one suite of `specs/setting/gateways/`. The adapter `library/` is the shelf of the composed engine: the plugins of the Library, read as the plugin brick reads them, a setting several declare held by the one `holder` (`core/plugin/held.ts`) picks, the rule the plugin brick picks the plugin that brings a way by. `files/kept.ts` keeps the values of an engine with no project in its data folder, `settings/<creation>.json`, by the creation of each machine its record says, and forgets them once the machine is deleted (plan amendment 202).
@@ -32,10 +32,18 @@ An admin setting, the firewall, a Mac that never sleeps, a restart after a power
 
 Adding either leaves this brick untouched.
 
+## Levels
+
+Run `spwn settings levels [name]` to see the choices on the answering engine. A followed Machinefile wins. Otherwise a machine’s own choice wins, then its device’s shared choice, then All machines. A device’s own choice stays on the device. Ask each paired engine separately.
+
+Use `spwn settings set timezone utc --all` for the whole local fleet or `--with-machines` on its device. Both keep the choice before trying the machines. A stopped machine stays pending. Read it with `spwn settings refresh timezone --on dev` while watching to apply that choice. Inspection with `settings levels` or `settings show` changes nothing. A level cannot grant admin rights or run unattended.
+
+Use `spwn settings unset timezone --with-machines --yes` to remove that choice. Each affected machine returns to the nearest remaining choice, or loses the setting. The memory keeps public choices and records of inherited values in `setting.levels`. A reset preserves them. A guest’s record belongs to its creation.
+
 ## Owns
 
 - The value a setting has on a machine, and the files `.spwn/settings/<machine>.json` of a project, or `settings/<creation>.json` of the data folder of an engine with no project: it is the one writer, and their one forgetter.
-- The calls `settings.set`, `settings.show`, `settings.unset`, the key `settings` of a Machinefile, and every error code that starts with `setting.`.
+- The calls `settings.levels`, `settings.refresh`, `settings.set`, `settings.show`, `settings.unset`, the key `settings` of a Machinefile, and their `setting.` and `settings.` refusal codes.
 - The order of a setting's life: accepted, applied step by step, kept; undone, forgotten.
 - How an admin setting runs: its steps only through the rights a Machinefile's plan was given for them (`AsRoot`), on the day's word, never through the handle; `settings set` and `settings unset`, which hold no rights, refuse it (`settings.admin-step`).
 - The blocks a setting keeps in files of a home: every byte outside its markers stays the owner's, a block he edited or holds with no record of Spwn's is his and left, a block Spwn wrote that he took out since is his choice and never written back (`settings.deleted-block`, by `settings set` and the key alike, until he puts it back or takes the setting back), and markers that do not pair are damage said by their lines. The blocks of one value land all or none, through the door of the files, a file made closed to others.

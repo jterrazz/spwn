@@ -172,6 +172,7 @@ export const turned: readonly string[] = [
     'preferences.edit',
     'servers.disable',
     'servers.enable',
+    'settings.refresh',
     'settings.set',
     'settings.unset',
     'setup.init',

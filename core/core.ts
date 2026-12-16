@@ -46,7 +46,7 @@ import {
 import { judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
+import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
@@ -189,8 +189,8 @@ function spaced(grounds: Grounds): Spaces {
             const ported = port(given.made);
             const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(project, given.effects, besides(given));
             const declared = followed(project, given.open, library);
+            const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -209,17 +209,17 @@ function spaced(grounds: Grounds): Spaces {
                 ...given.keys,
                 ...defaultKeys(),
                 ...(plugins.keys ?? []),
-                ...(settings.keys ?? []),
+                ...(prefs.keys ?? []),
                 ...(read.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const judges = judging(reads.checked);
             const files = machinefile({ judges, keys, library, project, root: ported });
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
-            return [read, settings, files, plugins];
+            return [read, prefs, files, plugins];
         },
         root: port,
-        stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
+        stores: [machines, images, installs, setups, levelStore, ...(grounds.stores ?? [])],
     };
 }
 
