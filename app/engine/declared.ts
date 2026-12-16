@@ -48,6 +48,10 @@ export function declared(
     return declaring(kernel, door, listed).calls;
 }
 
+export function declaredLogSources(kernel: Grounds['kernel']): readonly string[] {
+    return declaring(kernel, refused, extensions).logSources;
+}
+
 // value: the acts of the program's pages, which `make generate` writes for the desktop's process to let through.
 export function declaredActs(kernel: Grounds['kernel'], door: Door = refused): readonly string[] {
     return declaring(kernel, door, extensions).acts;

@@ -16,7 +16,7 @@ export const closed = words;
 // value: the journal as a program holds it: its calls, and what it hands every act that ended.
 export type Journal = {
     readonly calls: readonly Handler[];
-    // invariant: handed the name of the call and what it ended on, it keeps one line, made of declared words alone.
+    // invariant: keep one act with its declared metadata and any screened manager output.
     readonly keep: (context: Context, name: string, ended: unknown) => Promise<void>;
 };
 

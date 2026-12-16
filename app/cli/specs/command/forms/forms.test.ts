@@ -26,7 +26,12 @@ const documents: Readonly<Record<string, unknown>> = {
     'journal.show': {
         damaged: ['2026-11-30T09:02:00.000000000Z/000002'],
         lines: [
-            { at: '2026-11-30T09:00:00Z', call: 'machine.start', outcome: 'done' },
+            {
+                at: '2026-11-30T09:00:00Z',
+                call: 'plugins.install',
+                outcome: 'done',
+                output: 'manager stdout and stderr',
+            },
             {
                 at: '2026-11-30T09:01:00Z',
                 call: 'machine.delete',
@@ -211,7 +216,41 @@ function leftOut(call: string, document: unknown): readonly string[] {
     });
 }
 
+function inertJournal(): void {
+    const output = 'install\u001B[2J\rover\u009B31m\u0007\t\nmachines.create done';
+    const document = {
+        lines: [{ at: 'now', call: 'plugins.install', outcome: 'done', output }],
+        damaged: [],
+    };
+    const call = 'journal.show';
+    const view = present(call, document);
+    if (view === undefined) {
+        throw new Error('missing journal');
+    }
+    const marked = '| install\\u{1b}[2J\\u{d}over\\u{9b}31m\\u{7}\\u{9}\n  | machines.create done';
+    const forms = [person, pipe].map((form) => write(form, view));
+    expect(
+        forms.map((said) => [
+            said.includes(marked),
+            said.includes('\u001B[2J'),
+            said.includes('\r'),
+            said.includes('\u009B'),
+        ]),
+    ).toStrictEqual([
+        [true, false, false, false],
+        [true, false, false, false],
+    ]);
+    const out = new Written();
+    new Json(out).answer({ call, document, words: '' });
+    expect(JSON.parse(out.said)).toMatchObject({ data: document });
+}
+
 describe('forms', () => {
+    test(
+        'manager output cannot repaint the terminal or impersonate an act while JSON keeps its data',
+        inertJournal,
+    );
+
     // invariant: one document is said three ways, and they say the same thing: the plain form and the human one, its
     // escapes taken out, carry every cell of the view in its order, and every scalar of the `data` of `--json` is in
     // both. It is proved of every presenter of the table, so a new one has its document here or fails.

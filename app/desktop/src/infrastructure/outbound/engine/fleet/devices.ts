@@ -1,9 +1,9 @@
 import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { brokenAfter, UNSERVED } from '../../../../application/fleet/read.ts';
-import { FIRST_BREAK, heardOnce, NEXT_BREAK } from '../watched.ts';
+import { FIRST_BREAK, NEXT_BREAK } from '../watched.ts';
 import type { Link } from '../watched.ts';
-import { everyOf, heardAt, isObject, textOf } from './asked.ts';
+import { everyOf, heardAt, isObject, textOf, whenAvailable } from './asked.ts';
 import type { Listed, Shown } from './listed.ts';
 import { shownOf, THIS_DEVICE, watchedOf } from './listed.ts';
 
@@ -126,7 +126,7 @@ function show(held: Held, machines: readonly Listed[]): void {
             held.asked.set(one.id, one.state);
             const asked = { call: 'machines.show', input: { name: one.id }, word: {} };
             held.hangs.push(
-                heardOnce(held.link.transport, asked, (told) => {
+                whenAvailable(held.link, asked, (told) => {
                     const detail = shownOf(told);
                     if (detail !== undefined) {
                         held.shown.set(one.id, detail);
@@ -172,7 +172,7 @@ function open(held: Held): void {
 
 function pair(held: Held): void {
     held.hangs.push(
-        heardOnce(held.link.transport, { call: 'devices.list', input: {}, word: {} }, (told) => {
+        whenAvailable(held.link, { call: 'devices.list', input: {}, word: {} }, (told) => {
             const rows =
                 told.kind === 'answer' && isObject(told.answer)
                     ? everyOf(told.answer.devices, (row) => textOf(row, 'name'))

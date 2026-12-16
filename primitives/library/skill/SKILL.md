@@ -148,6 +148,8 @@ When it fails:
 
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
 
+The files you edit in a clone are never read and never counted: its line says `dirty: not counted`. A clone that cannot be read is listed with the code of its failure, `library.clone-foreign` or `library.unreadable`, beside the others.
+
 ## sources add
 
 Follow a shared repository under a name; its files are then @<name>/... The address is checked first.
@@ -175,6 +177,8 @@ When it fails:
 - `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
 - `library.invalid` (refused, exit 2): a file breaks the layout of the Library or names a file no source holds, as each line above says. Repair: change each file by hand as its line says: the Library never rewrites a file of yours.
 - `library.unkept` (failed, exit 1): the memory could not keep or read the sources this Mac follows. Repair: open Spwn, then run it again.
+
+A clone of yours is read through git's objects alone, at the commit its HEAD named when it was added: the files you are editing in it are never read, and nothing is fetched, checked out or written in it. After a `git pull` in it, run `sources update <name>`: until then every read of it is `library.clone-moved`.
 
 ## sources remove
 

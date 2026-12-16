@@ -2,6 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Filesystem } from '../../../contract/ports.ts';
 import type { Address } from '../../domain/address.ts';
+import type { Entry, Fault } from '../../domain/layout.ts';
 
 export const errExists = new Error('the path already holds something');
 export const errTaken = new Error('a source of that name is followed at another address');
@@ -43,6 +44,7 @@ export type Followed = {
 // value: the three sources a use case reads: the owner's own files, what ships with the program, and the shared
 // sources this Mac follows, with their copies.
 export type Sources = {
+    readonly index: { entries?: Promise<readonly [readonly Entry[], readonly Fault[]]> };
     readonly clones: Clones;
     readonly copies: Copies;
     readonly followed: Followed;

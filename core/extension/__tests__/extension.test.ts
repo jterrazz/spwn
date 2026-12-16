@@ -238,7 +238,10 @@ describe('extension', () => {
                 .filter((member) => !(fieldsBeyond.get(name) ?? []).includes(member))
                 .toSorted();
         expect(opened.map((one) => [one.name, fieldsOf(one.name)])).toStrictEqual(
-            opened.map((one) => [one.name, one.members.map(camel).toSorted()]),
+            opened.map((one) => [
+                one.name,
+                [...one.members.map(camel), ...(one.name === 'Ran' ? ['errors'] : [])].toSorted(),
+            ]),
         );
 
         // Then - each field has the type its Go field has, as the map of types says, and a pointer may be left out

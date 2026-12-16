@@ -942,6 +942,7 @@ export type Machine = {
     readonly installed: (context: Context, path: string) => Promise<boolean>;
 };
 export type Ran = {
+    readonly errors?: string;
     readonly output: string;
     readonly exit: number;
 };
@@ -1337,6 +1338,7 @@ export type Meta = {
     readonly acts: boolean;
     readonly answers: Wired<unknown>;
     readonly confirms: boolean;
+    readonly shows?: () => boolean;
     readonly declared: Inputs;
     readonly erases: string;
     readonly errors: readonly Mode[];
@@ -1405,7 +1407,8 @@ export declare class FailureError extends Error {
     #private;
     readonly mode: Mode;
     readonly subject: string;
-    constructor(mode: Mode, subject: string, cause?: unknown);
+    readonly repair: string;
+    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
     error(): string;
     said(): string;
     unwrap(): unknown;
@@ -1431,7 +1434,7 @@ export declare class Mode {
         readonly type: Type;
         readonly when: string;
     });
-    of(subject: string): FailureError;
+    of(subject: string, suggestion?: string): FailureError;
     because(subject: string, cause: unknown): FailureError;
 }
 

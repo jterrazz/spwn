@@ -38,6 +38,10 @@ export function rights(authorized: Authorized | undefined, k: Keyed): AsRoot {
         }
         spent.push(...named.splice(at, 1));
         const ran = await authorized.run(context, command(admin));
-        return { exit: ran.exit, output: ran.output };
+        return {
+            exit: ran.exit,
+            output: ran.output,
+            ...(ran.errors ? { errors: ran.errors } : {}),
+        };
     };
 }

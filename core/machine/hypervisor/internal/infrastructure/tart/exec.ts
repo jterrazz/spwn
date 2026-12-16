@@ -19,5 +19,5 @@ export async function execIn(
     if (ran.exit !== 0 && ran.errors.startsWith(`VM ${quoted(name)} is not running`)) {
         throw halted.of(name);
     }
-    return { exit: ran.exit, output: ran.output };
+    return { exit: ran.exit, output: ran.output, ...(ran.errors ? { errors: ran.errors } : {}) };
 }

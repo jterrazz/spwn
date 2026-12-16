@@ -26,14 +26,14 @@ describe('kernel', () => {
 
     test.each([
         ['linux', 'ss -Hltn'],
-        ['macos', 'lsof -nP -iTCP -sTCP:LISTEN -Fn'],
+        ['macos', 'lsof -nP -iTCP -sTCP:LISTEN -Fnc'],
     ])(
         'the listeners of a machine whose facts name it %s are read by its program, its kernel never asked',
         async (system, program) => {
             // Given - a machine whose facts name its system, where nothing listens
             const box = newMachine('box', ports(), system)
                 .answer('', 0, 'ss', '-Hltn')
-                .answer('', 1, 'lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn');
+                .answer('', 1, 'lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fnc');
 
             // When - its listeners are read
             const listed = await new Ports(clock(50)).list(background(), box, { all: 'true' });

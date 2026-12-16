@@ -1,3 +1,5 @@
+import { match } from '../../../double/src/program.ts';
+import { program } from '../../../double/src/programs/lsof/program.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { same } from '../../../double/src/verify.ts';
 
@@ -7,8 +9,24 @@ const row = '{{device:14}} {{bytes:11}} {{bytes:8}} {{bytes:9}} {{percent:6}}   
 
 const said = `${header}${row}`;
 
+function listenerFields(): void {
+    const { scenarios } = program;
+    const matches = (field: string) =>
+        scenarios.map((scenario) => match(scenario, ['-nP', '-iTCP', '-sTCP:LISTEN', field]));
+    expect(['-Fn', '-Fnc', '-F', '-Fnt', 'n', '-Fn|-Fnc'].map(matches)).toStrictEqual([
+        [{ fields: '-Fn' }],
+        [{ fields: '-Fnc' }],
+        [undefined],
+        [undefined],
+        [undefined],
+        [undefined],
+    ]);
+}
+
 describe('shapes', () => {
     afterEach(settled);
+
+    test('a listener read takes only its two declared field choices', listenerFields);
 
     test('a placeholder stands for one value of its shape, in the width the case gives it', () => {
         // Given - a row of a Mac's df, a device, three sizes and a share, each right where the case puts it

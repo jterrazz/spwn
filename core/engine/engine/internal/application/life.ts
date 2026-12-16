@@ -2,26 +2,23 @@ import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { FailureError, refused } from '../../../../kernel/failure/failure.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
 import { beatOf, jobFailed } from '../../contract/beat.ts';
 import type { Beat } from '../../contract/beat.ts';
 import {
-    badLines,
-    badSince,
     doctorOf,
     logsOf,
-    logsUnread,
     machineKept,
     machinesUnread,
     quitOf,
     restartOf,
 } from '../../contract/life.ts';
-import type { Line, Logs, Quit, Restart } from '../../contract/life.ts';
+import type { Quit, Restart } from '../../contract/life.ts';
 import { busy } from '../../contract/status.ts';
 import { doctor } from './doctor.ts';
 import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
+import { logs } from './logs.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
 // stopped, its disk kept, answering whether it ran.
@@ -45,6 +42,7 @@ export type Job = {
 // value: what the calls of the engine's life are composed on: the process, its log, the machines, the jobs, the clock
 // and the pid of the process that composed the engine.
 type Life = {
+    readonly extensions?: readonly string[];
     readonly clock: { readonly now: () => Date };
     readonly jobs: readonly Job[];
     readonly log: Log;
@@ -150,77 +148,6 @@ function restartPlan(life: Life): Plan {
     );
 }
 
-// value: how many lines are read when none is said.
-const lastLines = 50;
-
-const span = /^(?<count>[1-9][0-9]*)(?<unit>[mhd])$/u;
-
-const units: Readonly<Record<string, number>> = { d: 86_400_000, h: 3_600_000, m: 60_000 };
-
-function counted(lines: string): number {
-    if (lines === '') {
-        return lastLines;
-    }
-    const count = /^\+?[0-9]+$/u.test(lines) ? Number(lines) : Number.NaN;
-    if (!Number.isSafeInteger(count)) {
-        throw badLines.of(lines);
-    }
-    return count;
-}
-
-function sinceOf(since: string, now: Date): number | undefined {
-    if (since === '') {
-        return undefined;
-    }
-    const parts = span.exec(since)?.groups;
-    if (parts === undefined) {
-        throw badSince.of(since);
-    }
-    return now.getTime() - Number(parts.count) * (units[parts.unit ?? ''] ?? 0);
-}
-
-// invariant: the lines are the last ones the engine wrote, oldest first: filtered by the part that wrote them, then by
-// how far back from the clock, then cut to the number asked from the end. While it follows, each line written after is
-// answered as it comes, under the same filters, and no count cuts it.
-async function logs(
-    context: Context,
-    input: {
-        readonly extension: string;
-        readonly follow: string;
-        readonly lines: string;
-        readonly since: string;
-    },
-    each: (logs: Logs) => void,
-    life: Life,
-): Promise<void> {
-    const count = counted(input.lines);
-    const since = sinceOf(input.since, life.clock.now());
-    const shownOf = (lines: readonly Line[]): readonly Line[] =>
-        lines.filter((line) => {
-            if (input.extension !== '' && line.from !== input.extension) {
-                return false;
-            }
-            const at = Date.parse(line.at);
-            return since === undefined || (!Number.isNaN(at) && at >= since);
-        });
-    let first = true;
-    try {
-        await life.log.read(context, input.follow !== '', (lines) => {
-            const shown = shownOf(lines);
-            if (first) {
-                first = false;
-                each({ lines: count > 0 && shown.length > count ? shown.slice(-count) : shown });
-                return;
-            }
-            if (shown.length > 0) {
-                each({ lines: shown });
-            }
-        });
-    } catch (error) {
-        throw logsUnread.of(from(error).subject);
-    }
-}
-
 // invariant: one beat reads the clock once and tells every job the same time, in the order the parts were listed. A
 // job whose part is not active on the machine, off or not applying there, is not run and not named (plan amendments
 // 158 and 159); the call runs every other, due or not, as a proof asks it. A job that fails stops no other: the beat
@@ -258,13 +185,19 @@ export function lifeCalls(
     world: {
         readonly clock: { readonly now: () => Date };
         readonly log?: Log | undefined;
+        readonly logSources?: readonly string[];
         readonly pid: number;
         readonly process?: Process | undefined;
     },
-    held: { readonly jobs: readonly Job[]; readonly machines: Machines },
+    held: {
+        readonly extensions?: readonly string[];
+        readonly jobs: readonly Job[];
+        readonly machines: Machines;
+    },
 ): readonly Handler[] {
     const life: Life = {
         ...held,
+        extensions: world.logSources ?? held.extensions ?? [],
         clock: world.clock,
         log: world.log ?? unwritten,
         pid: world.pid,

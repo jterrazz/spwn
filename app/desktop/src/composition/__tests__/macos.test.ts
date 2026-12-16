@@ -52,9 +52,19 @@ const fixtureIn = (files: ReadonlySet<string>): string[] =>
 const pagesIn = (files: ReadonlySet<string>): boolean =>
     [...files].some((file) => file.endsWith(join('inbound/window/pages/overview/page.tsx')));
 
+function nativeRoot(): void {
+    const source = readFileSync(join(SOURCE, 'composition/macos.ts'), 'utf8');
+    expect(source).toContain("globalThis.document.documentElement.classList.add('window-native')");
+    expect(source.indexOf('window-native')).toBeLessThan(
+        source.indexOf('.open(globalThis.document)'),
+    );
+}
+
 describe('macos', () => {
     // invariant: the window of macOS says the name its process names, and no name of its own: where no process names
     // invariant: one, it opens no window (NEXT-NAMES read finding 2, no product default).
+    test('the native entry fills the root before opening the window', nativeRoot);
+
     test('the desktop of macOS opens no window where no process names its app', async () => {
         // Given - no process of the desktop, so nothing answers what its launch is
 

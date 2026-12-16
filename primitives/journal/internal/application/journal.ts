@@ -1,8 +1,9 @@
 import { marshal } from '@spwn/core/kernel/call/json';
+import { recordedOutput } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
-import { screen } from '@spwn/core/kernel/secret/screen';
+import { managerText, screen, withheldOutput } from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
 import type { Line, ShowInput, Shown } from '../../contract/journal.ts';
@@ -17,6 +18,88 @@ const ranks = 1_000_000;
 // value: the time a line holds, read back: its fraction cut to the milliseconds a date holds.
 function endedAt(line: Line): number {
     return Date.parse(line.at.replace(/(?<millis>\.\d{3})\d+/u, '$<millis>'));
+}
+
+const shortEscapes: Readonly<Record<string, string>> = {
+    b: '0008',
+    t: '0009',
+    n: '000a',
+    f: '000c',
+    r: '000d',
+};
+
+// invariant: encode JSON escapes as units so a literal backslash stays literal. The record reader also
+// invariant: treats raw C1 and Unicode breaks specially. A lone surrogate remains escaped until validation.
+function encoded(line: Line): string {
+    const { at, call, outcome, failure, output } = line;
+    return JSON.stringify({ kind: document.kind, at, call, outcome, failure, output }).replaceAll(
+        /\\.|[\p{Cc}\uFFFE\uFFFF\u2028\u2029<>&]/gu,
+        (word) => {
+            if (word.startsWith('\\')) {
+                const short = shortEscapes[word.charAt(1)];
+                return short === undefined ? word : String.raw`\u` + short;
+            }
+            return String.raw`\u` + (word.codePointAt(0) ?? 0).toString(16).padStart(4, '0');
+        },
+    );
+}
+
+function readable(text: string, line: Line): boolean {
+    const [read, , refusals] = document.parse(lines.name, new TextEncoder().encode(text));
+    return (
+        refusals.length === 0 &&
+        read?.output === line.output &&
+        read?.at === line.at &&
+        read.call === line.call &&
+        read.outcome === line.outcome &&
+        read.failure === line.failure
+    );
+}
+
+function written(line: Line, raw: string): string {
+    const text = encoded(line);
+    if (screen(text)[1]) {
+        throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
+    }
+    if (raw === '') {
+        return text;
+    }
+    const candidate = { ...line, output: managerText(raw) };
+    const withOutput = encoded(candidate);
+    return screen(withOutput)[1] || !readable(withOutput, candidate)
+        ? encoded({ ...line, output: withheldOutput })
+        : withOutput;
+}
+
+const omitted = 'Manager output omitted to fit this reply.';
+const encodedSize = (value: unknown): number => new TextEncoder().encode(marshal(value)).length;
+
+// invariant: reserve space for every act and damaged key before including whole transcripts, newest first.
+// invariant: the six MiB budget leaves room for the reply envelope on an eight MiB socket.
+function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
+    const summaries = acts.map((line) =>
+        line.output === undefined ? line : { ...line, output: omitted },
+    );
+    let left = 6 * 1024 * 1024 - encodedSize({ lines: summaries, damaged });
+    if (left < 0) {
+        throw unread.of(
+            'the journal metadata exceeds the reply limit. Narrow the period with --since',
+        );
+    }
+    const marker = encodedSize(omitted);
+    for (let i = acts.length - 1; i >= 0; i -= 1) {
+        const act = acts[i];
+        if (act?.output === undefined) {
+            continue;
+        }
+        const extra = encodedSize(act.output) - marker;
+        if (extra > left) {
+            break;
+        }
+        summaries[i] = act;
+        left -= extra;
+    }
+    return { lines: summaries, damaged };
 }
 
 // value: the journal on the store it is handed, read on the clock it is handed.
@@ -42,10 +125,7 @@ export class Journal {
         if (line === undefined) {
             return;
         }
-        const text = marshal({ kind: document.kind, ...line });
-        if (screen(text)[1]) {
-            throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
-        }
+        const text = written(line, recordedOutput(context));
         const pass = this.#appended;
         this.#appended += 1;
         await this.#added(context, now, pass, new TextEncoder().encode(text));
@@ -61,9 +141,7 @@ export class Journal {
             let taken = false;
             await this.#book.amend(context, keyOf(now, from + tried), (current, found) => {
                 taken = found;
-                return found
-                    ? new TextEncoder().encode(marshal({ kind: document.kind, ...current }))
-                    : bytes;
+                return current === undefined ? bytes : new TextEncoder().encode(encoded(current));
             });
             if (!taken) {
                 return;
@@ -86,11 +164,11 @@ export class Journal {
             throw unread.because('the journal', error);
         });
         const [entries, damaged] = read;
-        return {
-            lines: entries
+        return bounded(
+            entries
                 .filter((entry) => !(endedAt(entry.document) < from.getTime()))
                 .map((entry) => entry.document),
             damaged,
-        };
+        );
     }
 }

@@ -1,6 +1,35 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { notInstalled } from '../../contract/modes.ts';
+import { editDistance } from '../../../../kernel/schema/schema.ts';
+import { notInstalled, unknown } from '../../contract/modes.ts';
 import type { Library } from './gateway/gateway.ts';
+
+export async function missingPlugin(
+    context: Context,
+    library: Library,
+    subject: string,
+): Promise<Error> {
+    const [name = ''] = subject.split(',', 1);
+    if (name.length > 256) {
+        return unknown.of(subject);
+    }
+    const names = await library.plugins(context).catch(() => []);
+    const ranked = names
+        .map((plugin) => {
+            const compared = name.includes('/') ? plugin : (plugin.split('/').at(-1) ?? plugin);
+            return { plugin, edits: editDistance(name, compared) };
+        })
+        .toSorted(
+            (left, right) => left.edits - right.edits || left.plugin.localeCompare(right.plugin),
+        );
+    const suggested = ranked
+        .slice(0, 3)
+        .map((one) => one.plugin)
+        .join(', ');
+    if (suggested === '') {
+        return unknown.of(subject);
+    }
+    return unknown.of(`${subject}. Did you mean ${suggested}?`, suggested);
+}
 
 // invariant: a plugin a machine carries is named as its record holds it, or by the bare last word of that name when one
 // record alone holds a plugin of it (LA-L9 read finding 3): after `install git` recorded `@spwn/git`, `remove git`,

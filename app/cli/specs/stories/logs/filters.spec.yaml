@@ -8,7 +8,7 @@ runs:
       stdout: |
           lines
           2020-01-01T10:00:00Z	engine	opened, pid 41
-          2020-01-01T10:00:01Z	example	a line the example wrote
+          2020-01-01T10:00:01Z	ports	a line the ports wrote
           2999-01-01T10:00:00Z	engine	closed
       stderr: ''
     - command: logs --lines 1
@@ -29,11 +29,11 @@ runs:
           lines
           2999-01-01T10:00:00Z	engine	closed
       stderr: ''
-    - command: logs --extension example
+    - command: logs --extension ports
       exit: 0
       stdout: |
           lines
-          2020-01-01T10:00:01Z	example	a line the example wrote
+          2020-01-01T10:00:01Z	ports	a line the ports wrote
       stderr: ''
     - command: logs --extension engine --lines 0 --since 1d
       exit: 0

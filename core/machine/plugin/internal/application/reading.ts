@@ -1,8 +1,9 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { recordUnreadable } from '../../contract/modes.ts';
+import { recordUnreadable, unknown } from '../../contract/modes.ts';
 import { always, brings, way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
@@ -13,6 +14,7 @@ import type { Library, Records, Root } from './gateway/gateway.ts';
 import { allOf } from './managed.ts';
 import type { Listing } from './managed.ts';
 import { namedBy, readOnce } from './named.ts';
+import { missingPlugin } from './naming.ts';
 import { loaded } from './resolving.ts';
 import type { Loaded, Policies } from './resolving.ts';
 import { systemOf } from './system.ts';
@@ -223,6 +225,10 @@ export async function read(
                 throw joined(walking.failures);
             }
             if (ordered instanceof Error) {
+                const failure = held(ordered);
+                if (failure?.mode === unknown) {
+                    throw await missingPlugin(context, library, failure.subject);
+                }
                 throw ordered;
             }
             return chosenOf(ordered, loads);

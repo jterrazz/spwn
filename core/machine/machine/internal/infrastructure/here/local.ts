@@ -98,7 +98,11 @@ export function beside(
                     ],
                     program,
                 });
-                return { exit: ran.exit, output: ran.output };
+                return {
+                    exit: ran.exit,
+                    output: ran.output,
+                    ...(ran.errors ? { errors: ran.errors } : {}),
+                };
             } catch (error) {
                 if (error instanceof FailureError && error.mode.code === noProgram.code) {
                     return { exit: unfound, output: '' };

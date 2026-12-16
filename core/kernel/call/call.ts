@@ -164,7 +164,13 @@ function composed<I extends Inputs>(
     );
     return handler({
         confirm: confirm === undefined ? undefined : (document) => confirm(input(d, document)),
-        meta: { ...meta, follows: how.follows },
+        meta: {
+            ...meta,
+            follows: how.follows,
+            ...(confirm === undefined
+                ? {}
+                : { shows: () => confirm(input(d, decoded(meta, '{}'))).shows === true }),
+        },
         plan,
         run,
     });

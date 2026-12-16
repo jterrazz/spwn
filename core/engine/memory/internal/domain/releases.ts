@@ -17,10 +17,11 @@ export type Step = (rows: Rows) => void;
 // the first, the step that brings the memory of the release before it to its own shape.
 export type Release = { readonly release: string; readonly stamp: number; readonly step?: Step };
 
-// value: every release of the program, in the order they were given, each named once and stamped once. There is one,
-// 0.1, which brings nothing forward: a memory of any other stamp is refused and left as it is. A moved shape is a
-// release appended with its step, never a stamp rewritten (`make memory-released`).
-export const releases: readonly Release[] = [{ release: '0.1', stamp: 458_718_312 }];
+// invariant: the optional manager output needs no row rewrite. Every earlier line still fits.
+export const releases: readonly Release[] = [
+    { release: '0.1', stamp: 458_718_312 },
+    { release: '0.2', stamp: 200_704_365, step: () => undefined },
+];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and
 // whether those are the table of rows alone.

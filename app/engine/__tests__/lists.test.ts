@@ -1,6 +1,25 @@
 import { journalPage } from '../lists.ts';
 
+function inertPage(): void {
+    const answer = JSON.stringify({
+        lines: [
+            {
+                at: 'now',
+                call: 'plugins.install',
+                outcome: 'done',
+                output: 'first\u001B[2J\r\u009B\nsecond',
+            },
+        ],
+        damaged: [],
+    });
+    const [table] = journalPage.blocks(answer).blocks;
+    const cell = table?.kind === 'table' ? table.rows[0]?.[3] : undefined;
+    expect(cell).toMatchObject({ text: '| first\\u{1b}[2J\\u{d}\\u{9b}\n  | second' });
+}
+
 describe('lists', () => {
+    test('the journal page labels continuations and escapes manager controls', inertPage);
+
     test('the Journal is a page of the Machine space that draws what Spwn did, the newest first', () => {
         // Given - a journal that kept a refused create, then a create done
         const answer =

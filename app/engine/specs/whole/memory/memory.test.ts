@@ -1,4 +1,5 @@
-import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { Database } from 'bun:sqlite';
+import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
@@ -48,7 +49,76 @@ async function call(place: Place, line: string): Promise<string> {
     return said;
 }
 
+function oldJournal(place: Place): Uint8Array {
+    mkdirSync(place.state, { mode: 0o700, recursive: true });
+    const file = join(place.state, 'memory.db');
+    const db = new Database(file);
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const bytes = new TextEncoder().encode(
+        JSON.stringify({ kind: 'journal-line', at, call: 'machine.start', outcome: 'done' }),
+    );
+    try {
+        db.run(
+            'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
+        );
+        db.run('PRAGMA user_version = 458718312');
+        db.run('INSERT INTO row VALUES (?, ?, ?)', [
+            'journal.lines',
+            at.replace('Z', '000000Z/000000'),
+            bytes,
+        ]);
+    } finally {
+        db.close();
+    }
+    chmodSync(file, 0o600);
+    return bytes;
+}
+
+async function upgradedJournal(): Promise<void> {
+    const place = placed();
+    const bytes = oldJournal(place);
+    const adds = defaults(place.home);
+    const engine = opened(place.home, adds);
+    const ready = await soon(async () => await answers(place.socket));
+    try {
+        expect(ready).toBe(true);
+        expect(told(place.home, ['memory', 'reset', '--confirm', 'reset'], adds).exit).toBe(0);
+        const answer = await call(place, '{"call":"journal.show","input":{}}');
+        expect(JSON.parse(answer)).toMatchObject({
+            answer: {
+                damaged: [],
+                lines: [
+                    { call: 'machine.start', outcome: 'done' },
+                    { call: 'memory.reset', outcome: 'done' },
+                ],
+            },
+        });
+    } finally {
+        await engine.stdin.end();
+        await endedWithin(engine);
+    }
+    const db = new Database(join(place.state, 'memory.db'), { readonly: true });
+    try {
+        expect(db.query('PRAGMA user_version').get()).toStrictEqual({ user_version: 200_704_365 });
+        const rows = db
+            .query<{ document: Uint8Array }, []>(
+                "SELECT document FROM row WHERE store = 'journal.lines' ORDER BY key",
+            )
+            .all();
+        expect(rows).toHaveLength(2);
+        expect(rows[0]?.document).toStrictEqual(bytes);
+    } finally {
+        db.close();
+    }
+}
+
 describe('memory', () => {
+    test(
+        'a 0.1 journal survives the real SQLite upgrade and the next act byte for byte',
+        upgradedJournal,
+        60_000,
+    );
+
     // invariant: the memory is the engine's own, and a reset reaches nothing else. In a home seeded with what another
     // program keeps, `reset` with Spwn closed says that Spwn is not open and adds no path; the engine opened makes its
     // memory at 0600 in its own folder alone; `reset` and `memory reset` both reach `memory.reset`, confirmed by

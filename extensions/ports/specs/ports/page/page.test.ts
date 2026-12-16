@@ -43,7 +43,19 @@ const words = [
     '"listens on 100.64.0.1"',
 ];
 
+function airPlay(): void {
+    const tagged = answer.replace(
+        '"port":8080,"reach"',
+        '"port":7000,"program":"AirPlay (ControlCenter)","reach"',
+    );
+    expect(JSON.stringify(drawn(tagged))).toContain(
+        'AirPlay (ControlCenter) · listens on every interface',
+    );
+}
+
 describe('page', () => {
+    test('the listener identifies AirPlay beside its interfaces', airPlay);
+
     test('testThePageSaysWhoReachesEachPort', () => {
         // Given - what ports.list answered of a machine with a port of every kind
 

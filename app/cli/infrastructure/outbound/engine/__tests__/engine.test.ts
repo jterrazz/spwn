@@ -8,8 +8,9 @@ import { trusted } from '@spwn/engine/dialled';
 import type { Looked } from '@spwn/engine/dialled';
 import { describe, expect, test } from 'vitest';
 
+import { asksHelp } from '../../../../application/command/local.ts';
 import { closed as notOpen } from '../../../../application/gateway/engine.ts';
-import { asksHelp, reached, Socket } from '../engine.ts';
+import { reached, Socket } from '../engine.ts';
 
 // value: the user the command line runs as in these proofs, and another.
 const self = 501;

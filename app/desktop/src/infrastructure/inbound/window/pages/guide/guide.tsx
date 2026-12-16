@@ -190,7 +190,7 @@ export function Guide({
             <style href="window-guide" precedence="medium">
                 {sheet}
             </style>
-            <div className="gd-over v-a3" ref={over}>
+            <div className="gd-over v-a3" data-tauri-drag-region="deep" ref={over}>
                 <Sheet close={close} guiding={guiding} walked={walked} walking={walking} />
                 <p className="gd-foot">{named(FOOT, guiding.app)}</p>
             </div>

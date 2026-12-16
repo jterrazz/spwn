@@ -182,6 +182,7 @@ describe('reach', () => {
         for (const args of [
             ['machines', 'ssh', 'build'],
             ['machines', 'exec', 'build', '--', 'true'],
+            ['machines', 'exec', 'build', '--', 'tool', '--help'],
             ['machines', 'unlock', 'mini'],
             ['machines', 'exec', '--help'],
         ]) {
@@ -197,6 +198,7 @@ describe('reach', () => {
 
         // Then - the three are refused as needing a person, the engine never asked; the help is said
         expect(ended).toStrictEqual([
+            [2, '', 0, true],
             [2, '', 0, true],
             [2, '', 0, true],
             [2, '', 0, true],

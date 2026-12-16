@@ -60,7 +60,7 @@ function portOf(value: unknown): Port | undefined {
     const [port, reach] = [numberOf(value, 'port'), REACHES[textOf(value, 'reach') ?? '']];
     return port === undefined || reach === undefined
         ? undefined
-        : { port, program: UNSERVED, reach, what: UNSERVED };
+        : { port, program: textOf(value, 'program') ?? UNSERVED, reach, what: UNSERVED };
 }
 
 // invariant: a reach the window has no word for makes the document unreadable, never a guess; the program that holds

@@ -50,7 +50,11 @@ export const key = 'vm';
 
 // value: the document under `vm`, as far as this build reads it.
 export type Machine = {
-    readonly image: { readonly bake: readonly string[]; readonly from: string };
+    readonly image: {
+        readonly system?: string;
+        readonly bake: readonly string[];
+        readonly from: string;
+    };
 };
 
 function kindOf(value: unknown): string {
@@ -113,9 +117,12 @@ export function read(document: string): Machine {
     if (image === undefined || image === null) {
         return { image: { bake: [], from: '' } };
     }
-    const words = fields(image, 'vm.image', ['from', 'bake']);
+    const words = fields(image, 'vm.image', ['from', 'bake', 'system']);
     return {
         image: {
+            ...(words.has('system')
+                ? { system: text(words.get('system'), 'vm.image.system') }
+                : {}),
             bake: texts(words.get('bake'), 'vm.image.bake'),
             from: text(words.get('from'), 'vm.image.from'),
         },
@@ -151,17 +158,20 @@ export function built(name: string, held: Held): Known {
 // file as it was read, its chain resolved; and the guest it is built in, a machine of the engine's making while the
 // build runs.
 export class Recipe {
+    readonly system: string;
     readonly name: string;
     readonly machinefile: string;
     readonly base: string;
     readonly digest: string;
 
     constructor(given: {
+        readonly system?: string | undefined;
         readonly base: string;
         readonly digest: string;
         readonly machinefile: string;
         readonly name: string;
     }) {
+        this.system = given.system ?? '';
         this.name = given.name;
         this.machinefile = given.machinefile;
         this.base = given.base;
@@ -235,7 +245,13 @@ export function recipeOf(file: string, vm: string | undefined, digest: string): 
     if (machine.image.from === '') {
         throw noRecipe.of(`${file}: it says no vm.image.from`);
     }
-    return new Recipe({ base: machine.image.from, digest, machinefile: file, name });
+    return new Recipe({
+        system: machine.image.system,
+        base: machine.image.from,
+        digest,
+        machinefile: file,
+        name,
+    });
 }
 
 // value: the image of that name among the ones this build knows; none, or a name outside an image's grammar, is

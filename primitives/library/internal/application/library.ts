@@ -40,7 +40,7 @@ export class Library {
         readonly shipped: Filesystem;
         readonly yours: Yours;
     }) {
-        this.#sources = sources;
+        this.#sources = { ...sources, index: {} };
     }
 
     async list(context: Context, input: ListInput): Promise<Tree> {

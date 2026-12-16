@@ -7,6 +7,7 @@ import type { Admin, Authorized } from '../../../../engine/system/contract/root.
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
+import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
@@ -180,6 +181,9 @@ export async function carry(
                 ? answer(rootUnsupervised.because(given.machine.name(), error), true)
                 : answer(stepFailed.because(`${act.plugin}: ${titleOf(act.step)}`, error));
         }
+        if (!act.step.unknown()[1] && act.data !== true) {
+            managerOutput(context, done);
+        }
         if (done.exit !== 0) {
             return answer(
                 signedOutStep(given.machine, act, done.output) ??
@@ -246,7 +250,7 @@ export async function run(
             throw rootRefused.of(`${machine.name()}: ${step.does()}`);
         }
         const done = await rights.run(ran, command(step));
-        return { exit: done.exit, output: done.output };
+        return { exit: done.exit, output: done.output, errors: done.errors };
     };
     const given = { handed, mac, machine, root };
     const listed = await carry(context, given, first);

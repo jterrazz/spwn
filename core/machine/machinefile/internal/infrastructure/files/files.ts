@@ -136,7 +136,21 @@ function imaged(name: string, keys: ReadonlyMap<string, string>): ReadonlyMap<st
     const source = name.startsWith('@') ? name.slice(0, name.indexOf('/') + 1) : '';
     const bake = words.map((one) => `${source}${one}`);
     const image = from === undefined ? { bake } : { bake, from };
-    return new Map([['vm', JSON.stringify({ image })]]);
+    const family = systemOf(keys);
+    return new Map([['vm', JSON.stringify({ image: { ...image, system: family } })]]);
+}
+
+function systemOf(keys: ReadonlyMap<string, string>): string | undefined {
+    const system: unknown = JSON.parse(keys.get('system') ?? 'null');
+    const os =
+        typeof system === 'object' && system !== null && 'os' in system ? system.os : undefined;
+    const family =
+        os === 'ubuntu' || os === 'debian' || os === 'linux'
+            ? 'linux'
+            : os === 'macos'
+              ? 'macos'
+              : undefined;
+    return family;
 }
 
 function pathOf(name: string): string {

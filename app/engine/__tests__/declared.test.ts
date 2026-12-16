@@ -65,6 +65,10 @@ async function shippedIn(): Promise<readonly string[]> {
 function generatedPages(): void {
     const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
     const pages = skillPages();
+    const library = emitSkill(skillText('primitives/library/skill/SKILL.md'), metas);
+    expect(library).toContain('dirty: not counted');
+    expect(library).toContain('at the commit its HEAD named when it was added');
+    expect(emitSkill(library, metas)).toBe(library);
 
     expect(
         pages.filter((page) => skillText(page) !== emitSkill(skillText(page), metas)),
@@ -83,6 +87,12 @@ describe('declared', () => {
         const digests = metas.filter((meta) => meta.confirms && 'seen' in meta.declared);
 
         // Then - the same calls, none twice, the program's beside the core's and the extensions'
+        expect(
+            metas
+                .filter((meta) => meta.shows?.() === true)
+                .map((meta) => meta.name)
+                .toSorted(),
+        ).toStrictEqual(['machinefile.apply', 'machinefile.update']);
         expect(digests.map((meta) => meta.name).toSorted()).toStrictEqual([
             'machinefile.apply',
             'machinefile.update',

@@ -11,7 +11,7 @@ import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { grouped, matching } from './lines.ts';
+import { grouped, matching, without } from './lines.ts';
 import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
@@ -81,7 +81,13 @@ function Line({
             <span className="what">
                 {entry.result === 'retried' ? <Dot tone="warn" /> : null}
                 <span>{entry.what}</span>
-                {known.has(entry.where) ? (
+                {entry.output === undefined ? null : (
+                    <details>
+                        <summary>Manager output</summary>
+                        <pre>{entry.output}</pre>
+                    </details>
+                )}
+                {entry.where === '' ? null : known.has(entry.where) ? (
                     <button
                         className="nbtn"
                         onClick={() => {
@@ -95,7 +101,7 @@ function Line({
                     <span className="t3">{`· ${entry.where}`}</span>
                 )}
             </span>
-            <span className="du">{dur(entry.duration)}</span>
+            <span className="du">{entry.where === '' ? '—' : dur(entry.duration)}</span>
         </div>
     );
 }
@@ -119,10 +125,6 @@ function knownOf(devices: Read<readonly Device[]>): ReadonlySet<string> {
               ])
             : [],
     );
-}
-
-function without(query: Query, key: string): Query {
-    return Object.fromEntries(Object.entries(query).filter(([name]) => name !== key));
 }
 
 function Bar({

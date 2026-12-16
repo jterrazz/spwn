@@ -63,7 +63,7 @@ describe('list', () => {
 
             // When - it is listed, then listed while its listeners cannot be read
             const answered = await p.list(background(), box.handle, { all: 'true' });
-            box.down.add('ss -Hltn').add('lsof -nP -iTCP -sTCP:LISTEN -Fn');
+            box.down.add('ss -Hltn').add('lsof -nP -iTCP -sTCP:LISTEN -Fnc');
             const unread = await failure(p.list(background(), box.handle, { all: '' }));
 
             // Then - the first lists no port, the second nothing and says why

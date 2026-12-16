@@ -9,14 +9,14 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { notInstalled, noWay, unknown } from '../../contract/modes.ts';
+import { notInstalled, noWay } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { installs as installing, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { accountOf, programOf } from './later.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
-import { recorded, recordNamed, sourcedNames } from './naming.ts';
+import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -65,7 +65,7 @@ export class Plugins {
         });
         const one = chosen.at(-1);
         if (one === undefined) {
-            throw unknown.of(input.plugin);
+            throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const at = records.find((record) => record.plugin === one.name);
         return {
@@ -115,7 +115,7 @@ export class Plugins {
                 () => true,
             );
             if (!found) {
-                throw unknown.of(name);
+                throw await missingPlugin(context, library, name);
             }
         }
     }
@@ -246,7 +246,7 @@ export class Plugins {
         }
         const [manifest, found, source] = await this.#handed.library.plugin(context, input.plugin);
         if (!found || manifest === undefined) {
-            throw unknown.of(input.plugin);
+            throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const { app } = manifest;
         if (app === undefined) {

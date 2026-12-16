@@ -213,6 +213,10 @@ function drawnWith(said: ReturnType<typeof messages>): Drawn {
     });
 }
 
+function announceImport(): void {
+    err.write('Reading package managers and matching installed packages against the Library…\n');
+}
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -245,6 +249,7 @@ async function runOf(): Promise<Run> {
         }),
         name: named,
         named: (asked) => program.named(asked),
+        ...(sitting ? { importing: announceImport } : {}),
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],
         notOpened: said['not-opened'],

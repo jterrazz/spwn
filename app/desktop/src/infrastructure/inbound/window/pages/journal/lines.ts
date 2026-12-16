@@ -45,3 +45,7 @@ export function matching(query: Query): (line: JournalEntry) => boolean {
             (result === 'retried' ? line.result === 'retried' : line.result === undefined)) &&
         (night === undefined || line.night);
 }
+
+export function without(query: Query, key: string): Query {
+    return Object.fromEntries(Object.entries(query).filter(([name]) => name !== key));
+}

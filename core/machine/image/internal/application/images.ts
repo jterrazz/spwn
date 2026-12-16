@@ -111,7 +111,7 @@ export class Images {
             const recipe = await this.#recipe(context, file);
             shelved.push({
                 file,
-                image: { lockdown: false, name, source: recipe.base, system: '' },
+                image: { lockdown: false, name, source: recipe.base, system: recipe.system },
             });
         }
         return shelved;

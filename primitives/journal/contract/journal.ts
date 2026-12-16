@@ -27,12 +27,14 @@ export const closed = [wordsOf('Outcome', done, refusedThen, failedThen)] as con
 
 // value: one act, as the journal keeps it: when it ended, on this Mac's clock in UTC, the call it was, how it ended,
 // and the code of the failure it ended on, left out when it was done.
-// invariant: a line holds only words the program declared: the name of a call and the code of a failure. No input,
-// no argument and no sentence of a failure is ever kept, so what a call was handed never reaches the journal.
+// invariant: metadata uses declared names and codes. Optional external manager output is screened and bounded
+// invariant: to 16,384 UTF-16 code units per act. Any output still suspect after encoding becomes a withholding
+// invariant: notice. Output follows its row through reset and pruning to 30 days and the newest 10,000 acts.
 export type Line = {
     readonly at: string;
     readonly call: string;
     readonly failure?: string;
+    readonly output?: string;
     readonly outcome: Outcome;
 };
 
@@ -54,9 +56,11 @@ const line = wire.document('Line', {
     call: wire.text(),
     outcome: wire.words(done, refusedThen, failedThen),
     failure: wire.sometimes(wire.text()),
+    output: wire.sometimes(wire.text()),
 });
 
-// value: the lines kept, the oldest first, and the keys of the lines that no longer read, which are skipped.
+// value: journal.show is remotely readable, including external output. A 6 MiB reply reserves space for all
+// value: matching acts in chronological order and damaged keys. Older output that does not fit is marked omitted.
 export type Shown = { readonly damaged: readonly string[]; readonly lines: readonly Line[] };
 
 export const shown = wire.document('Shown', {
@@ -121,6 +125,7 @@ const coded = string(
 );
 
 // value: a line as the memory keeps it, judged by this description before it is written and when it is read.
+const transcript = string();
 export const document = new Document<Line>({
     address: 'primitives/journal/README.md',
     kind: 'journal-line',
@@ -128,6 +133,7 @@ export const document = new Document<Line>({
         at: required(instant, 'when the act ended', label),
         call: required(named, 'the call it was', label),
         outcome: required(outcomes, 'how it ended', label),
+        output: optional(transcript, 'screened output of package managers', label),
         failure: optional(coded, 'the code of the failure it ended on', label),
     }),
 });

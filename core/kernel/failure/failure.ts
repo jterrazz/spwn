@@ -55,14 +55,17 @@ export function echoed(value: string): string {
 export class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
+    readonly repair: string;
     readonly #cause: unknown;
 
-    constructor(mode: Mode, subject: string, cause?: unknown) {
+    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string) {
         const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
         super(`${mode.code}${subject === '' ? '' : `: ${kept(echoed(subject))}`}${said}`);
         this.name = 'FailureError';
         this.mode = mode;
         this.subject = kept(subject);
+        this.repair =
+            suggestion === undefined ? mode.repair : `try ${kept(suggestion)}, or ${mode.repair}`;
         this.#cause = cause;
     }
 

@@ -9,7 +9,7 @@ launchctl [list]	lists the jobs of the user's domain
 uname [-s]	prints the kernel's name
 uname [-m]	prints the architecture's name
 sw_vers [-productVersion]	prints the version of macOS
-lsof [-nP] [-iTCP] [-sTCP:LISTEN] [-Fn]	lists the TCP listeners
+lsof [-nP] [-iTCP] [-sTCP:LISTEN] [-Fnc]	lists TCP listeners and their process names
 sysctl [-n] [hw.ncpu]	reads a kernel value
 sysctl [-n] [vm.loadavg]	reads a kernel value
 sysctl [-n] [hw.memsize] [hw.pagesize] [vm.page_free_count] [vm.page_speculative_count] [vm.page_pageable_external_count] [vm.page_purgeable_count]	reads kernel values

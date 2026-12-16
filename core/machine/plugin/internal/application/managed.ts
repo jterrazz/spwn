@@ -21,14 +21,24 @@ export type Listing = {
 export async function allOf(context: Context, library: Library): Promise<Listing> {
     const held = new Map<string, Manifest>();
     const unread: Error[] = [];
-    for (const name of await library.plugins(context)) {
-        try {
-            const [manifest, found] = await library.plugin(context, name);
-            if (found && manifest !== undefined) {
-                held.set(name, manifest);
+    const plugins = await library.plugins(context);
+    const batch = 8;
+    for (let at = 0; at < plugins.length; at += batch) {
+        const chunk = plugins.slice(at, at + batch);
+        const results = await Promise.allSettled(
+            chunk.map(async (name) => await library.plugin(context, name)),
+        );
+        for (const [index, result] of results.entries()) {
+            if (result.status === 'rejected') {
+                const error: unknown = result.reason;
+                unread.push(error instanceof Error ? error : new Error(String(error)));
+            } else {
+                const [manifest, found] = result.value;
+                const name = chunk[index];
+                if (found && manifest !== undefined && name !== undefined) {
+                    held.set(name, manifest);
+                }
             }
-        } catch (error) {
-            unread.push(error instanceof Error ? error : new Error(String(error)));
         }
     }
     return { read: held, unread };

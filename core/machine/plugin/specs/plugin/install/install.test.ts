@@ -290,5 +290,9 @@ async function unknownPlugin(): Promise<void> {
 
     const told = await dev.command('plugins', 'install', '--on', 'dev', 'nope');
 
-    expect([told[0], told[2], root.asked]).toStrictEqual([2, 'plugins.unknown: nope', []]);
+    expect([told[0], told[2], root.asked]).toStrictEqual([
+        2,
+        'plugins.unknown: nope. Did you mean tool, plain, script?',
+        [],
+    ]);
 }

@@ -85,7 +85,7 @@ export const detail = wire.document('Detail', {
 });
 
 // value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
-export type Ran = { readonly exit: number; readonly output: string };
+export type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
 
 // value: what a machine's last run wrote on its console, then what ran it said of that run, each line screened: a
 // secret of a shape the program knows reads as its marker.

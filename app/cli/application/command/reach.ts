@@ -6,7 +6,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import type { Seat } from '../gateway/terminal.ts';
-import { answeredHere, helps } from './local.ts';
+import { answeredHere, asksHelp } from './local.ts';
 import { say } from './refused.ts';
 import type { Run } from './run.ts';
 
@@ -156,7 +156,7 @@ function personless(
     seat: Seat | undefined,
     ssh: string,
 ): boolean {
-    if (args.some(helps)) {
+    if (asksHelp(args)) {
         return false;
     }
     return (

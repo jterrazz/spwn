@@ -3,6 +3,7 @@ import type { Badge, Document } from '@spwn/core/extension';
 import type { Router } from '@spwn/core/kernel/call/call';
 import { ask } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { inertOutput } from '@spwn/core/kernel/secret/screen';
 import { done, refusedThen, show, shown } from '@spwn/primitives/journal';
 
 // value: the most lines the Journal's page draws, the newest.
@@ -31,7 +32,12 @@ export const journalPage = {
                         text({ quiet: true, text: line.at }),
                         text({ text: line.call }),
                         ends[line.outcome] ?? badge({ text: 'Failed', tone: 'bad' }),
-                        text({ quiet: true, text: line.failure ?? '' }),
+                        text({
+                            quiet: true,
+                            text: [line.failure, inertOutput(line.output ?? '')]
+                                .filter(Boolean)
+                                .join('\n'),
+                        }),
                     ]),
                     title: 'Journal',
                 }),

@@ -2,7 +2,11 @@ import { settled } from '@spwn/test/double';
 
 import { updatesOf, withDocuments } from '../../../../../extension/filed.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recording,
+} from '../../../../../kernel/confirmation/context.ts';
 import { composed } from '../../../composition.ts';
 import { mas } from '../../../internal/domain/providers/mas.ts';
 import { confine, escalates } from '../__setup__/bench.ts';
@@ -265,10 +269,14 @@ describe('mas', () => {
         const dev = world('macos', ['mas', 'mas-account', 'mas-offline']);
 
         // When - Final Cut Pro is planned, then installed
+        dev.commandContext = recording(context);
         const [exit, , refused] = await installed(dev, '@fleet/fcp');
 
         // Then - the step failed, and it says nothing of an account
         expect(exit).not.toBe(0);
+        expect(recordedOutput(dev.commandContext)).toBe(
+            'Error: Download request failed: The network connection was lost.\n',
+        );
         expect(refused).toContain('plugins.step-failed');
         expect(refused).not.toContain('plugins.signed-out');
     });

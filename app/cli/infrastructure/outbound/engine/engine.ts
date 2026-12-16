@@ -6,6 +6,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { dialled, trusted } from '@spwn/engine/dialled';
 import type { Look } from '@spwn/engine/dialled';
 
+import { asksHelp } from '../../../application/command/local.ts';
 import { closed } from '../../../application/gateway/engine.ts';
 import type { Answer, Engine } from '../../../application/gateway/engine.ts';
 
@@ -45,13 +46,6 @@ export async function reached(path: string, bound: Bound, dial: Dial = dialled):
     } finally {
         answered.abort();
     }
-}
-
-// invariant: words ask for the help when `--help` stands among the command's own words, before any `--`: what follows
-// `--` is a command handed on as it is, whose own `--help` is its own.
-export function asksHelp(words: readonly string[]): boolean {
-    const end = words.indexOf('--');
-    return (end === -1 ? words : words.slice(0, end)).includes('--help');
 }
 
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, the

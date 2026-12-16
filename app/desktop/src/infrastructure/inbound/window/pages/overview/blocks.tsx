@@ -9,6 +9,7 @@ import type {
     Operation,
     Rules,
 } from '../../../../../application/fleet/model.ts';
+import type { Served } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { Icon } from '../../parts/icons.tsx';
@@ -82,10 +83,10 @@ export function Summary({
     open,
     rules,
 }: {
-    readonly health: readonly MachineChecks[] | undefined;
+    readonly health: Served<readonly MachineChecks[]> | undefined;
     readonly journal: readonly JournalEntry[] | undefined;
     readonly open: (route: Route) => void;
-    readonly rules: Rules | undefined;
+    readonly rules: Served<Rules> | undefined;
 }): ReactElement {
     return (
         <section aria-label="Health and rules" className="sx">

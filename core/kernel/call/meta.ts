@@ -17,6 +17,7 @@ export type Meta = {
     // what two builds compare of the call.
     readonly answers: Wired<unknown>;
     readonly confirms: boolean;
+    readonly shows?: () => boolean;
     // value: the inputs as the declaration states them, which the decode of the call's input reads.
     readonly declared: Inputs;
     readonly erases: string;

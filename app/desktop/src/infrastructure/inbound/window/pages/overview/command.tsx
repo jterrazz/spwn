@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Device, Need } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
+import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
 import { Ghost } from '../../parts/ghost.tsx';
@@ -107,8 +107,8 @@ export function CommandPost(): ReactElement {
     const view = useView();
     const act = useAct(view);
     const needs = useRead(fleet.needs);
-    const health = served(useRead(fleet.health));
-    const rules = served(useRead(fleet.rules));
+    const health = valueOf(useRead(fleet.health));
+    const rules = valueOf(useRead(fleet.rules));
     const journal = served(useRead(fleet.journal));
     const now = clock();
     const all = everyOne(view.devices);
@@ -119,7 +119,9 @@ export function CommandPost(): ReactElement {
             <Needs
                 all={all}
                 around={around}
-                checked={lastChecked(lastCheck(health), now)}
+                checked={
+                    isUnserved(health) ? 'Checks unavailable' : lastChecked(lastCheck(health), now)
+                }
                 needs={needs}
                 now={now}
             />

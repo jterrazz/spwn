@@ -124,7 +124,7 @@ function tailscale(served: Map<number, Served>, words: readonly string[]): Ran {
     return target === 'off' ? stop(served, asked) : serve(served, asked);
 }
 
-// value: what `lsof -Fn` says of a Mac whose programs listen on those ports, on every interface.
+// value: what `lsof -Fnc` says of a Mac whose programs listen on those ports, on every interface.
 function lsof(listening: ReadonlySet<number>): string {
     return ['p1', ...[...listening].map((port) => `n*:${String(port)}`)].join('\n');
 }

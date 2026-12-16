@@ -154,6 +154,7 @@ When it follows, it keeps answering, each new part as it comes, until it is inte
 
 When it fails:
 
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.bad-lines` (refused, exit 2): the number of lines is not a whole number from 0. Repair: give --lines a whole number, 0 for every line.
 - `engine.bad-since` (refused, exit 2): how far back is not a number followed by m, h or d. Repair: give --since a duration such as 30m, 2h or 7d.
 - `engine.logs-unread` (failed, exit 1): the log Spwn writes could not be read from a folder of its own. Repair: run doctor, which says what stands at the place of Spwn's state and how to repair it.

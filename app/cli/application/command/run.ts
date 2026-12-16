@@ -10,7 +10,7 @@ import type { Message, Output } from '../gateway/output.ts';
 import type { Header, Question, Seat, Shells } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asked, local } from './local.ts';
+import { asked, asksHelp, local } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
@@ -36,6 +36,7 @@ export type Composed = {
     readonly editor?: string;
     readonly engine?: Engine;
     readonly header?: Header;
+    readonly importing?: () => void;
     readonly inputs?: (call: string) => readonly Input[];
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
@@ -137,6 +138,13 @@ export class Run {
         };
         let error = await attempted(async () => {
             [sent, machine] = await this.used(context, args);
+            if (
+                out === this.composed.drawn &&
+                this.composed.named?.(sent)[0] === 'plugins.import' &&
+                !asksHelp(sent)
+            ) {
+                this.composed.importing?.();
+            }
             await engine?.ask(context, sent, answer);
         });
         const again = error === undefined ? undefined : await asked(this, error, sent);
@@ -188,7 +196,7 @@ export class Run {
         args: readonly string[],
     ): Promise<readonly [args: readonly string[], machine: string]> {
         const { on } = this.composed;
-        if (on === undefined || args.includes('--help')) {
+        if (on === undefined || asksHelp(args)) {
             return [args, ''];
         }
         const [acts, given] = on(args);
@@ -212,7 +220,9 @@ export class Run {
     // value: the choice this terminal keeps, none for words that give `--all-machines` or a terminal with no name.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal = '', uses } = this.composed;
-        return uses === undefined || args.includes('--all-machines') || !terminalName.test(terminal)
+        return uses === undefined ||
+            flagged(args)[0].includes('--all-machines') ||
+            !terminalName.test(terminal)
             ? undefined
             : await uses.read(context, terminal);
     }

@@ -61,7 +61,31 @@ async function alone(
     return [refused === closed, recalls() - before];
 }
 
+async function importProgress(): Promise<void> {
+    const { data, drawn: out } = drawn(sayings(), pipe);
+    const events: string[] = [];
+    const run = new Run({
+        data,
+        drawn: out,
+        named: () => ['plugins.import', true],
+        importing: () => {
+            events.push('progress');
+        },
+        engine: {
+            ask: async () => {
+                events.push('ask');
+                await Promise.resolve();
+            },
+        },
+    });
+    await run.do(background(), ['plugins', 'import', 'draft']);
+    await run.do(background(), ['plugins', 'import', 'draft', '--json']);
+    expect(events).toStrictEqual(['progress', 'ask', 'ask']);
+}
+
 describe('closed', () => {
+    test('import announces its reads before asking and leaves JSON quiet', importProgress);
+
     // invariant: the list of commands is what the command line reads of them: each exception names its call, a bare
     // noun the call of its command declared `bare`, and the commands declared `closed` are the ones that answer with
     // Spwn closed.

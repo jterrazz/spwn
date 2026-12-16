@@ -110,7 +110,16 @@ function launchedOn(on: Stood) {
     return { guide, launch, read, stop, work };
 }
 
+async function guideDrag(): Promise<void> {
+    const { guide, stop, work } = launchedOn(stood('allowed'));
+    const result = await component.render(<Guide begin={work.begin} guiding={guide} />);
+    stop();
+    expect(result.html.text).toContain('class="gd-over v-a3" data-tauri-drag-region="deep"');
+}
+
 describe('guide', () => {
+    test('the Guide overlay drags deeply, leaving its controls to Tauri', guideDrag);
+
     test('a first launch draws the Guide, and a Guide finished is not drawn again', async () => {
         // Given - a release on a shell that kept nothing
         const on = stood('allowed');

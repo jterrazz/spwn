@@ -1,3 +1,5 @@
+import { inertOutput } from '@spwn/core/kernel/secret/screen';
+
 import { cell, plain } from '../ui/view.ts';
 import type { Mark, View } from '../ui/view.ts';
 import { list, text } from './read.ts';
@@ -18,6 +20,7 @@ export function shown(document: unknown): View {
             cell(text(line, 'call'), 'strong'),
             cell(outcome, '', outcomes[outcome] ?? ''),
             plain(text(line, 'failure')),
+            plain(inertOutput(text(line, 'output'))),
         ];
     });
     const damaged = list(document, 'damaged').map((key) => [
@@ -27,7 +30,11 @@ export function shown(document: unknown): View {
         blocks: [
             lines.length === 0
                 ? { kind: 'lines', lines: [cell('the journal holds no line yet', 'muted')] }
-                : { columns: ['at', 'call', 'outcome', 'failure'], kind: 'table', rows: lines },
+                : {
+                      columns: ['at', 'call', 'outcome', 'failure', 'output'],
+                      kind: 'table',
+                      rows: lines,
+                  },
             { columns: ['damaged'], kind: 'table', rows: damaged },
         ],
     };

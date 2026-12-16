@@ -230,7 +230,7 @@ export class Host {
             .catch((error: unknown) => {
                 throw is(error, agentSilent) ? silent.because(name, error) : error;
             });
-        return { exit: ran.exit, output: ran.output };
+        return ran;
     }
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
