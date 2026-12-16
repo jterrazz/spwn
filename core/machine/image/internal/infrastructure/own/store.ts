@@ -84,8 +84,8 @@ export class Images {
     }
 
     async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
-        const [opened, guest] = await this.#guest(context, name);
         const kept = await this.#record(context, name);
+        const [opened, guest] = await this.#guest(context, name);
         if (
             kept?.guest !== undefined &&
             (!guest || (await identityOf(opened, context, name)) !== kept.guest)
