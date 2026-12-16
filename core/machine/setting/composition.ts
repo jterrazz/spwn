@@ -46,6 +46,10 @@ export type {
 } from './internal/application/gateway/contract.ts';
 
 function callsOf(settings: Settings, inheritance: Inheritance | undefined) {
+    const show = defineCall({
+        declaration: get,
+        run: async (context, machine, input) => await settings.get(context, machine, input),
+    });
     return inheritance === undefined
         ? [
               defineCall({
@@ -53,6 +57,7 @@ function callsOf(settings: Settings, inheritance: Inheritance | undefined) {
                   run: async (context, machine, input) =>
                       await settings.set(context, machine, input),
               }),
+              show,
               defineCall({
                   declaration: singleUnset,
                   run: async (context, machine, input) =>
@@ -67,6 +72,7 @@ function callsOf(settings: Settings, inheritance: Inheritance | undefined) {
                           async () => await inheritance.set(context, machine, input),
                       ),
               }),
+              show,
               counted(
                   defineCall({
                       declaration: unset,
@@ -125,13 +131,7 @@ export function composed(
         summary:
             'The settings of a machine, each one a named value that is set, read and taken back.',
         grants: [runOnMachine],
-        calls: [
-            ...callsOf(settings, inheritance),
-            defineCall({
-                declaration: get,
-                run: async (context, machine, input) => await settings.get(context, machine, input),
-            }),
-        ],
+        calls: callsOf(settings, inheritance),
         keys: [
             defineKey({
                 name: 'settings',
