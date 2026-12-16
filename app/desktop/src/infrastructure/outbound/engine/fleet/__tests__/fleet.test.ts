@@ -43,7 +43,6 @@ describe('fleet', () => {
         const engine = holding();
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
 
-        // When - health, rules and usage are read
         const reads: unknown[] = [
             readNow(fleet.health),
             readNow(fleet.rules),
