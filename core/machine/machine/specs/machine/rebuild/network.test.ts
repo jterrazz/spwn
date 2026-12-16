@@ -59,6 +59,21 @@ describe('network', () => {
         expect(technology.asked()).toStrictEqual([]);
     });
 
+    test('an explicit private network overrides the old lockdown default', async () => {
+        // Given - a locked image with an explicit request to stay behind the Mac
+        const { rebuild, host, context, technology } = await legacy(true, true, true);
+        const [record] = await host.book.get(context, 'dev');
+        if (!record) {
+            throw new Error('missing original');
+        }
+        await host.book.put(context, 'dev', written({ ...record, network: 'nat' }));
+        const result = await rebuild();
+        // Then - the replacement boots and remains behind the Mac
+        expect(result[2]).toBe('');
+        expect(technology.where('dev')).toBe('behind');
+        expect(technology.asked().some((line) => line.startsWith('onto '))).toBe(false);
+    });
+
     test('a legacy bridged guest returns to the LAN with a compatible image', async () => {
         // Given - both images declare lockdown
         const { rebuild, host, context, technology } = await legacy(true, true, true);

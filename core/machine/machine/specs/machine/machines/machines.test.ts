@@ -112,9 +112,7 @@ function hosts() {
         await Promise.reject(crowded.of('dev'));
     };
     const full = rebuilding(true);
-    full.host.replace = async () => {
-        await Promise.reject(twoMacs.of('dev'));
-    };
+    full.host.replace = async () => await Promise.reject(twoMacs.of('dev'));
     return {
         retained: kept.calls,
         rebuilt: rebuilding().calls,

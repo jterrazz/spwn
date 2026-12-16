@@ -81,12 +81,13 @@ export async function rebuildFrom(
     fits(machine, await hosting(name, host.available(context)));
     progress.step('Make the replacement disk');
     try {
-        await host.replace(context, machine, image, async () => {
+        const rebuilt = await host.replace(context, machine, image, async () => {
             await machines.start(context, { name: machine.id });
             if (machine.state === 'stopped') {
                 await machines.stop(context, machine.id);
             }
         });
+        return shown(rebuilt);
     } catch (error) {
         const mode = held(error)?.mode;
         if (mode === noImage || mode === crowded || mode === twoMacs || mode === hostFailed) {
@@ -94,5 +95,4 @@ export async function rebuildFrom(
         }
         throw hostFailed.because(name, error);
     }
-    return shown(machine);
 }

@@ -5,9 +5,14 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { crowded, hostFailed, noImage, noMachine, twoMacs } from '../../../contract/modes.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { free, holding } from '../../domain/name.ts';
+import type { Networking } from '../../domain/network.ts';
+import { bridged, nat } from '../../domain/network.ts';
 import type { Host } from './host.ts';
+import { lockedFor } from './lockdown.ts';
 import { building, unread, written } from './record.ts';
 import type { Record } from './record.ts';
+import { withoutCancel, words } from './said.ts';
+import type { At } from './said.ts';
 
 export type Volume = { readonly path: string; readonly runner: Runner };
 
@@ -57,36 +62,111 @@ async function replacement(
     host: Host,
     old: Record,
     asked: Replacement,
-): Promise<string> {
+): Promise<{ fresh: string; network: Networking }> {
     const { image, machine } = asked;
     if (await host.made(context, image)) {
         throw noImage.of(image);
     }
+    const locked = await lockedFor(context, old.id, old.image, host.locks);
+    const network = locked && old.network !== nat ? bridged : nat;
     const name = await vacant(context, host, 'rebuild-new');
     const { cpus, memory } = await host.sized(context, old.id);
-    return await host.create(context, {
+    const fresh = await host.create(context, {
         id: name,
         name,
         image,
-        network: old.network ?? 'nat',
+        network,
         mounts: old.mounts ?? [],
         ephemeral: false,
         size: { cpus: cpus ?? 0, memory: memory ?? 0, disk: machine.disk ?? 0 },
     });
+    return { fresh, network };
+}
+
+type Disks = { original: string; replacement: string };
+
+async function observed(context: Context, { opened }: At): Promise<Set<string> | undefined> {
+    try {
+        const guests = await opened.guests(withoutCancel(context));
+        return new Set(guests.map((guest) => guest.name));
+    } catch {
+        return undefined;
+    }
+}
+
+// invariant: the disk can move before its console fails. Only an unambiguous observation settles which name it holds.
+async function move(context: Context, to: At, disks: Disks, which: keyof Disks): Promise<void> {
+    const from = disks[which];
+    try {
+        await to.opened.rename(context, from, to.name);
+        disks[which] = to.name;
+    } catch (error) {
+        const names = await observed(context, to);
+        if (!names || names.has(from) === names.has(to.name)) {
+            disks[which] = `uncertain (${from} or ${to.name})`;
+        } else if (names.has(to.name)) {
+            disks[which] = to.name;
+        }
+        throw error;
+    }
+}
+
+async function remove(context: Context, host: Host, at: At, disks: Disks): Promise<void> {
+    const { name, opened } = at;
+    try {
+        await opened.delete(context, name);
+    } catch (error) {
+        const names = await observed(context, at);
+        if (!names) {
+            disks.original = `uncertain (${name} or removed)`;
+            throw error;
+        }
+        if (names.has(name)) {
+            throw error;
+        }
+        host.forget?.warn?.('Original disk removed', `${name}: ${words(error)}`);
+    }
+}
+
+// invariant: once the original is gone, housekeeping failures are warnings. A mark that cannot be restored leaves the replacement kept.
+async function committed(
+    context: Context,
+    host: Host,
+    spare: string,
+    given: { machine: Machine; current: Record },
+): Promise<Machine> {
+    const { machine, current } = given;
+    await host.book.delete(context, spare).catch(() => {
+        host.forget?.warn?.(
+            'Original disk removed',
+            `The unused record ${spare} could not be removed.`,
+        );
+    });
+    if (machine.ephemeral === true) {
+        try {
+            await host.book.put(context, current.id, written({ ...current, ephemeral: true }));
+        } catch (error) {
+            host.forget?.warn?.('Replacement kept', `${current.id}: ${words(error)}`);
+            return { ...machine, ephemeral: false };
+        }
+    }
+    return machine;
 }
 
 // invariant: the old disk stays under a kept name until boot, pinning and the requested power state have succeeded.
 // The creation that owns the follow and its nightly hour stays at the original id. No failed switch deletes a guest.
-async function replaced(context: Context, host: Host, asked: Replacement): Promise<void> {
+async function replaced(context: Context, host: Host, asked: Replacement): Promise<Machine> {
     const { machine, activate } = asked;
     const { id, name } = machine;
     const old = await record(context, host, id);
     const opened = await host.open(context);
     const progress = progressOf(context);
-    const fresh = await replacement(context, host, old, asked);
-    let original = id;
-    let next = fresh;
+    const { fresh, network } = await replacement(context, host, old, asked);
+    const disks = { original: id, replacement: fresh };
     try {
+        if (old.ephemeral === true) {
+            await host.retain(context, id);
+        }
         const made = await record(context, host, fresh);
         const spare = await vacant(context, host, 'rebuild-old');
         progress.step('Switch disks');
@@ -98,34 +178,31 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
             spare,
             written({ ...old, id: spare, name: spare, ephemeral: false }),
         );
-        await opened.rename(context, id, spare);
-        original = spare;
+        await move(context, { opened, name: spare }, disks, 'original');
         const switched = {
             ...old,
             image: made.image,
+            network,
             system: made.system,
             host_key: '',
             ephemeral: false,
         };
         await host.book.put(context, id, written(switched));
-        await opened.rename(context, fresh, id);
-        next = id;
+        await move(context, { opened, name: id }, disks, 'replacement');
         await host.book.delete(context, fresh);
         progress.step('Boot and verify the replacement');
         await activate();
-        await verified(context, host, old, spare);
+        const current = await verified(context, host, old, spare);
         progress.step('Remove the original disk');
-        await opened.delete(context, spare);
-        await host.book.delete(context, spare).catch(() => {
-            host.forget?.warn?.(
-                'Original disk removed',
-                `The unused record ${spare} could not be removed.`,
-            );
-        });
+        await remove(context, host, { opened, name: spare }, disks);
+        return await committed(withoutCancel(context), host, spare, { machine, current });
     } catch (error) {
         const mode = held(error)?.mode;
         const failure = mode === twoMacs || mode === crowded ? mode : hostFailed;
-        throw failure.because(`${name}: original ${original}, replacement ${next}`, error);
+        throw failure.because(
+            `${name}: original ${disks.original}, replacement ${disks.replacement}`,
+            error,
+        );
     }
 }
 
@@ -147,23 +224,22 @@ export function replace(
     machine: Machine,
     image: string,
     activate: () => Promise<void>,
-) => Promise<void> {
-    return async (context, machine, image, activate) => {
+) => Promise<Machine> {
+    return async (context, machine, image, activate) =>
         await replaced(context, host, { machine, image, activate });
-    };
 }
 
-async function verified(context: Context, host: Host, old: Record, spare: string): Promise<void> {
+async function verified(context: Context, host: Host, old: Record, spare: string): Promise<Record> {
     const { id } = old;
     const current = await record(context, host, id);
     if (current.host_key === undefined || current.host_key === old.host_key) {
         throw new Error('the replacement needs a new host key');
     }
-    await host.book.put(context, id, written({ ...current, ephemeral: old.ephemeral === true }));
     await host.book.put(
         context,
         spare,
         written({ ...old, id: spare, name: spare, ephemeral: false, host_key: '' }),
     );
     await host.spell(context);
+    return current;
 }

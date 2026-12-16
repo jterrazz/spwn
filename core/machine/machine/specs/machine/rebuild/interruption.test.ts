@@ -179,6 +179,60 @@ describe('interruption', () => {
         expect(result[2]).toContain(`original uncertain (dev or ${spare}), replacement ${fresh}`);
     });
 
+    test('an unreadable deletion leaves the replacement protected and the removal uncertain', async () => {
+        // Given - the removal and its uncancelled check both fail
+        const setup = await prepared(false);
+        ambiguous(setup, '', false);
+        setup.technology.delete = async () => {
+            setup.controller.abort();
+            await Promise.reject(new Error('no reply'));
+        };
+        const result = await setup.rebuild();
+        const cleaned = await cleanup(setup);
+        // Then - the owner has the candidate name and neither disk can be collected
+        expect(result[2]).toContain(`original uncertain (${spare} or removed), replacement dev`);
+        expect(cleaned).toStrictEqual([0, '{"deleted":[],"running":[]}\n', '']);
+        expect(setup.disks).toStrictEqual(
+            new Map([
+                [spare, 'original'],
+                ['dev', 'replacement'],
+            ]),
+        );
+    });
+
+    test('a failed last mark leaves a kept replacement and warns', async () => {
+        // Given - the shelf refuses the mark after removal
+        const setup = await prepared(false);
+        const { host, shelf, disks } = setup;
+        const put = shelf.put.bind(shelf);
+        const warnings: string[] = [];
+        host.forget = {
+            forget: async () => {
+                await Promise.resolve();
+            },
+            warn: (title, body) => {
+                warnings.push(`${title} ${body}`);
+            },
+        };
+        shelf.put = async (context, store, key, bytes) => {
+            if (key === 'dev' && disks.get('dev') === 'replacement' && !disks.has(spare)) {
+                throw new Error('write refused');
+            }
+            await put(context, store, key, bytes);
+        };
+        const result = await setup.rebuild();
+        const cleaned = await cleanup(setup);
+        // Then - the answer agrees with cleanup and the old disk is gone
+        expect(result).toStrictEqual([
+            0,
+            '{"id":"dev","name":"Workshop","state":"stopped","disk":40}\n',
+            '',
+        ]);
+        expect(warnings).toStrictEqual(['Replacement kept dev: write refused']);
+        expect(cleaned).toStrictEqual([0, '{"deleted":[],"running":[]}\n', '']);
+        expect(disks).toStrictEqual(new Map([['dev', 'replacement']]));
+    });
+
     test('housekeeping after removal warns without inviting a second rebuild', async () => {
         // Given - the disk is gone before cleanup fails
         const setup = await prepared(false);
