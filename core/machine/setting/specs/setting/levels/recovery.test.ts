@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { confirmed, fleet } from './__setup__/fleet.ts';
 
 type Local = ReturnType<typeof fleet>;
 
@@ -40,7 +40,7 @@ async function recover(): Promise<void> {
     const healed = await mac.command('settings', 'levels', 'timezone');
     await mac.command('settings', 'set', 'timezone', 'paris', '--all');
     const changed = await values.get('dev', 'timezone');
-    await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    await confirmed(mac, 'timezone', '--all');
     const gone = await values.get('dev', 'timezone');
     const remaining = await first.memory.all(background());
     expect(result[1]).toContain('"not reached"');

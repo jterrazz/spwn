@@ -9,7 +9,14 @@ async function checkResult(): Promise<void> {
     Object.assign(values, {
         set: async (...args: Parameters<typeof write>) => {
             const rows = await memory.list(background(), 'setting.levels');
-            before.push(rows.length > 0);
+            before.push(
+                rows.some(
+                    (row) =>
+                        row.key === 'all:timezone' &&
+                        new TextDecoder().decode(row.document) ===
+                            '{"kind":"setting-level","value":"utc"}',
+                ),
+            );
             await write(...args);
         },
     });

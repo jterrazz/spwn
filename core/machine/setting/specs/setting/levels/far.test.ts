@@ -9,7 +9,7 @@ import { Wire } from '../../../../../engine/link/specs/link/__setup__/transport.
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { fleet, seen } from './__setup__/fleet.ts';
 
 async function pairedFleet(device: string, guest: string) {
     const local = fleet(guest);
@@ -138,6 +138,9 @@ async function inherited(): Promise<void> {
 async function remoteYes(): Promise<void> {
     const { here, there, peer } = await independent();
     await there.mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    there.files.set('other','{"timezone":"paris"}');
+    const question = await there.mac.command('settings','unset','timezone','--all');
+    there.files.clear();
     const before = await there.memory.all(background());
     let refusal = '';
     try {
@@ -150,7 +153,10 @@ async function remoteYes(): Promise<void> {
     } catch (error) {
         refusal = String(error);
     }
+    const reply = await there.mac.command('settings','unset','timezone','--all','--yes','--seen',seen(question[2]));
     const after = await there.memory.all(background());
+    expect(reply[2]).toContain('confirmation.needed');
+    expect(reply[2]).toContain('other');
     expect(refusal).toContain('link.answered');
     expect(refusal).toContain('confirmation.needed');
     expect(after).toStrictEqual(before);

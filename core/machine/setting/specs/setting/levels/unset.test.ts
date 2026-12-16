@@ -1,4 +1,4 @@
-import { fleet } from './__setup__/fleet.ts';
+import { confirmed, fleet, seen } from './__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, dev, values } = fleet();
@@ -6,16 +6,24 @@ async function checkResult(): Promise<void> {
     await mac.command('settings', 'set', 'timezone', 'paris', '--with-machines');
     const state1 = await values.get('dev', 'timezone');
     await dev.command('settings', 'set', 'timezone', 'utc', '--on', 'dev');
-    const result1 = await dev.command('settings', 'unset', 'timezone', '--on', 'dev', '--yes');
+    const result1 = await confirmed(dev, 'timezone', '--on', 'dev');
     const state2 = await values.get('dev', 'timezone');
     const result2 = await mac.command('settings', 'unset', 'timezone', '--with-machines');
     expect(result2[2]).toContain('confirmation.needed: 3 machines affected');
     const kept = await values.get('dev', 'timezone');
-    const result3 = await mac.command('settings', 'unset', 'timezone', '--with-machines', '--yes');
+    const result3 = await mac.command(
+        'settings',
+        'unset',
+        'timezone',
+        '--with-machines',
+        '--yes',
+        '--seen',
+        seen(result2[2]),
+    );
     const state3 = await values.get('dev', 'timezone');
     const result4 = await mac.command('settings', 'levels', 'timezone');
     expect(result4[1]).not.toContain('"with":');
-    await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    await confirmed(mac, 'timezone', '--all');
     const state4 = await values.get('dev', 'timezone');
     expect([result1[0], result3[0], kept]).toStrictEqual([0, 0, ['paris', true]]);
     expect([state1, state2, state3, state4]).toStrictEqual([
@@ -35,7 +43,15 @@ async function shadowed(): Promise<void> {
     const before = await values.get('dev', 'timezone');
     const question = await mac.command('settings', 'unset', 'timezone', '--all');
     const asked = await values.get('dev', 'timezone');
-    const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    const answer = await mac.command(
+        'settings',
+        'unset',
+        'timezone',
+        '--all',
+        '--yes',
+        '--seen',
+        seen(question[2]),
+    );
     const after = await values.get('dev', 'timezone');
     const pending = await mac.command('settings', 'levels', 'timezone');
     await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
@@ -104,17 +120,35 @@ async function unreadable(): Promise<void> {
         failOnce(local, source);
         const question = await mac.command('settings', 'unset', 'timezone', '--all');
         const before = await values.get('dev', 'timezone');
-        const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+        const stale = await mac.command(
+            'settings',
+            'unset',
+            'timezone',
+            '--all',
+            '--yes',
+            '--seen',
+            seen(question[2]),
+        );
+        const answer = await mac.command(
+            'settings',
+            'unset',
+            'timezone',
+            '--all',
+            '--yes',
+            '--seen',
+            seen(stale[2]),
+        );
         const after = await values.get('dev', 'timezone');
         answers.push([
             question[2].includes('This Mac, lab. Also possibly affected: dev'),
             before,
+            stale[2].includes('confirmation.needed'),
             answer[0],
             after,
         ]);
     }
     expect(answers).toStrictEqual(
-        Array.from({ length: 3 }, () => [true, ['utc', true], 0, ['', false]]),
+        Array.from({ length: 3 }, () => [true, ['utc', true], true, 0, ['', false]]),
     );
 }
 
@@ -124,9 +158,18 @@ async function stillUnknown(): Promise<void> {
     await mac.command('settings', 'set', 'timezone', 'utc', '--all');
     failOnce(local, 'file');
     const listing = await mac.command('settings', 'levels', 'timezone');
-    await mac.command('settings', 'unset', 'timezone', '--all');
     failOnce(local, 'file');
-    const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    const question = await mac.command('settings', 'unset', 'timezone', '--all');
+    failOnce(local, 'file');
+    const answer = await mac.command(
+        'settings',
+        'unset',
+        'timezone',
+        '--all',
+        '--yes',
+        '--seen',
+        seen(question[2]),
+    );
     const after = await values.get('dev', 'timezone');
     expect(listing[1]).toContain('"unknown":true');
     expect(answer[1]).toContain('"machine":"dev","status":"not reached"');
@@ -139,7 +182,15 @@ async function expanded(): Promise<void> {
     files.set('dev', '{"timezone":"paris"}');
     const question = await mac.command('settings', 'unset', 'timezone', '--all');
     files.clear();
-    const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
+    const answer = await mac.command(
+        'settings',
+        'unset',
+        'timezone',
+        '--all',
+        '--yes',
+        '--seen',
+        seen(question[2]),
+    );
     const after = await values.get('dev', 'timezone');
     const listing = await mac.command('settings', 'levels', 'timezone');
     expect(question[2]).not.toContain('dev');
