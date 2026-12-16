@@ -253,9 +253,9 @@
   runner: 98f1c96850b4ae16990e3db48d15b9e643723f09
   at: '2026-12-02T14:10:00Z'
 - case: programs/git/cases/replace-all.spec.yaml
-  hash: sha256:cb5e24b4c9ae6b58d489ae8acaec8537d74fda13706fda49bcb410b76d0e6092
+  hash: sha256:618e7a9f5050eefc4b8525f6eed4cc7205adf819eb9064505881c098e84d4be2
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   host: Manageds-Virtual-Machine.local
-  runner: 100d376895999313879f558e93c0252b4b1fbd9f
-  at: '2026-12-15T23:58:44Z'
+  runner: 9dcbd7c8f96918ca2fe1e151e3959d4f7bb18f83
+  at: '2026-12-16T01:19:45Z'
