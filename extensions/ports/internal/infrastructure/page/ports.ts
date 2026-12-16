@@ -69,7 +69,7 @@ export function ports(answer: string): Document {
             said(listeners, one.reach),
             text({
                 quiet: true,
-                text: `listens on ${one.on.map((address) => (address === '*' ? 'every interface' : address)).join(', ')}`,
+                text: `${one.program === undefined ? '' : `${one.program} · `}listens on ${one.on.map((address) => (address === '*' ? 'every interface' : address)).join(', ')}`,
             }),
             pressed({
                 action: ask({
