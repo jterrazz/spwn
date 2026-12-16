@@ -8,7 +8,7 @@ function backup(): void {
     const date = [
         'convert() {',
         '    [ "$1" = -j ] && [ "$2" = -f ] && [ "$3" = "%Y-%m-%d-%H%M%S" ] || exit 1',
-        '    stamp=$(echo "$4" | sed -E "s/^(.{10})-(..)(..)(..)$/\\1 \\2:\\3:\\4/")',
+        String.raw`    stamp=$(echo "$4" | sed -E "s/^(.{10})-(..)(..)(..)$/\1 \2:\3:\4/")`,
         '    /bin/date -d "$stamp" "$5"',
         '}',
         source.replace('/bin/date ', 'convert '),
