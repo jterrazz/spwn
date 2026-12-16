@@ -58,23 +58,10 @@ describe('said', () => {
         ]);
     });
 
-    test('a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)', () => {
-        // Given - the setup of this Mac and a call of an extension, each made on nothing named with a yes
-
-        // When - each is said done, and each said not answered
-        const said = [
-            done(yes('setup.own'), 'Spwn'),
-            done(yes('ports.share'), 'Spwn'),
-            unmade(yes('ports.share'), 'no such file'),
-        ];
-
-        // Then - in the window's words, with no "This Mac" spelled as a name
-        expect(said).toStrictEqual([
-            'Set up: Spwn runs machines of its own in this account.',
-            'Done.',
-            'Nothing was done: the engine did not answer (no such file).',
-        ]);
-    });
+    test(
+        'a call made on nothing named says what it did with no word of code, never "Done on This Mac" (F3)',
+        unnamedAction,
+    );
 
     test('a call no engine answered says nothing was done, on what, and why', () => {
         // Given - a start of lab no engine answered
@@ -86,30 +73,11 @@ describe('said', () => {
         expect(said).toBe('Nothing was done on lab: the engine did not answer (no such file).');
     });
 
-    // invariant: what the window says of a call it did names the app the window is drawn in: the release's Spwn says
+    // invariant: what the window says of a name it saved names the app the window is drawn in: the release's Spwn says
     // invariant: each sentence as written, next's Spwn Next names itself (plan amendment 191).
     test.each(['Spwn', 'Spwn Next'])(
-        '%s: the setup of this Mac and the name saved are said in the name of the app the window is drawn in',
-        async (app) => {
-            // Given - the engine of the channel's app, the name of this Mac saved and answered kept
-            const on = holding();
-            const engine = nextEngine(on.transport, { after: () => () => undefined }, app);
-            const saved = engine.act({
-                arguments: { name: 'qaf-mini' },
-                call: 'setup.init',
-                confirmed: { kind: 'none' },
-            });
-
-            // When - the engine answers the name, and the setup of this Mac is said done
-            on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
-            const own = done(yes('setup.own'), app);
-
-            // Then - both name the app
-            expect([own, await saved]).toStrictEqual([
-                `Set up: ${app} runs machines of its own in this account.`,
-                { says: `This Mac is named qaf-mini in ${app}.`, state: 'done' },
-            ]);
-        },
+        '%s: the name saved is said in the name of the app the window is drawn in',
+        savedName,
     );
 
     // invariant: the Guide's Save the name says the name the engine kept, never "Done" for nothing: an answer that
@@ -143,3 +111,29 @@ describe('said', () => {
         });
     });
 });
+
+function unnamedAction(): void {
+    const said = [done(yes('ports.share'), 'Spwn'), unmade(yes('ports.share'), 'no such file')];
+
+    expect(said).toStrictEqual([
+        'Done.',
+        'Nothing was done: the engine did not answer (no such file).',
+    ]);
+}
+
+async function savedName(app: string): Promise<void> {
+    const on = holding();
+    const engine = nextEngine(on.transport, { after: () => () => undefined }, app);
+    const saved = engine.act({
+        arguments: { name: 'qaf-mini' },
+        call: 'setup.init',
+        confirmed: { kind: 'none' },
+    });
+
+    on.told[0]?.(line({ answer: { name: 'qaf-mini' } }));
+
+    await expect(saved).resolves.toStrictEqual({
+        says: `This Mac is named qaf-mini in ${app}.`,
+        state: 'done',
+    });
+}

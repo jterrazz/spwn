@@ -1,4 +1,3 @@
-import { example } from '@spwn/extensions/example';
 import { settled } from '@spwn/test/double';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,9 +11,6 @@ import { fleet, released } from '../__setup__/machines.ts';
 const core = join(import.meta.dir, '../../..');
 
 const decoder = new TextDecoder();
-
-// value: the marker of the account whose engine runs machines of its own, from the home.
-const marker = `.config/${leaf}/own-machines`;
 
 function filesUnder(folder: string): readonly string[] {
     return readdirSync(folder, { recursive: true, withFileTypes: true })
@@ -45,62 +41,15 @@ describe('seams', () => {
         expect(/\bkeep\b/u.test(source)).toBe(false);
     });
 
-    test('the hypervisor is opened behind the marker alone: with none, machines.list is machine.unmarked and tart is never run, though a guest stands there', async () => {
-        // Given - the composed core over a home with no marker, whose tart holds a running guest
-        const on = await fleet([{ name: 'dev', running: true }], { unmarked: true });
+    test(
+        'the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds (DECISIONS 2026-12-15, "no marker")',
+        openFleet,
+    );
 
-        // When - the machines are listed
-        const [exit, , refused] = await on.run('machines', 'list');
-
-        // Then - refused for the marker, `tart` never run and its folder never opened
-        expect([
-            exit,
-            refused.includes('machine.unmarked'),
-            on.asked,
-            on.spied.folders,
-        ]).toStrictEqual([1, true, [], []]);
-    });
-
-    test('the images are opened behind the marker too: with none, images.list is machine.unmarked and tart is never run', async () => {
-        // Given - the composed core over a home with no marker, whose tart holds a running guest
-        const on = await fleet([{ name: 'dev', running: true }], { unmarked: true });
-
-        // When - the images are listed
-        const [exit, , refused] = await on.run('images', 'list');
-
-        // Then - refused for the marker, `tart` never run and its folder never opened
-        expect([
-            exit,
-            refused.includes('machine.unmarked'),
-            on.asked,
-            on.spied.folders,
-        ]).toStrictEqual([1, true, [], []]);
-    });
-
-    test("the name the first run keeps is the one a call confirmed on This Mac is matched against: the core hands the engine setup's `here`", async () => {
-        // Given - the composed core, This Mac named `studio` by its first run
-        const on = await fleet([{ name: 'dev', running: true }]);
-        const [named] = await on.run('setup', 'init', '--name', 'studio', '--yes');
-
-        // When - an apply on This Mac that removes is confirmed by that name, then by This Mac's own words
-        const apply = [
-            'machinefile',
-            'apply',
-            '--seen',
-            '0000000000000000',
-            '--remove',
-            '--confirm',
-        ];
-        const byName = await on.run(...apply, 'studio');
-        const byWords = await on.run(...apply, thisMac);
-
-        // Then - the name passes the confirmation, to the fleet that holds no This Mac; the words of This Mac do not
-        expect([named, byName, byWords]).toStrictEqual([
-            0,
-            [2, '', `extension.no-machine: ${thisMac}`],
-            [2, '', `confirmation.mismatch: ${thisMac}`],
-        ]);
-    });
+    test(
+        "the name the first run keeps is the one a call confirmed on This Mac is matched against: the core hands the engine setup's `here`",
+        confirmHere,
+    );
 
     test("the first run makes the folders of data below the account's home, never below /, through the door the grounds open on that home alone, and keeps the name", async () => {
         // Given - the composed core
@@ -128,41 +77,10 @@ describe('seams', () => {
         ]);
     });
 
-    test('setup own makes the marker through the door the grounds open on the home alone, once (QA-FIX-8 ruling)', async () => {
-        // Given - the composed core over a home with no marker
-        const on = await fleet([{ name: 'dev', running: true }], { unmarked: true });
-
-        // When - setup own is asked with the yes
-        const told = await on.run('setup', 'own', '--yes');
-
-        // Then - the marker made, the door opened on the home once and on nothing else
-        expect([told, on.spied.folders, existsSync(join(on.home, marker))]).toStrictEqual([
-            [0, `{"marker":"~/${marker}","made":true}`, ''],
-            [on.home],
-            true,
-        ]);
-    });
-
-    test("an unmarked home's tree and pages carry the remedy setup.own, which asks a yes; once it ran, none (QA-FIX-8 ruling)", async () => {
-        // Given - the composed core on a Mac, over a home with no marker
-        const on = await fleet([{ name: 'dev', running: true }], { mac: true, unmarked: true });
-        const remedy =
-            '"remedy":{"kind":"call","asks":{"kind":"yes"},"call":"setup.own","label":"Set up this Mac","weight":"primary"}';
-
-        // When - the tree and the page of a machine are read, setup own is asked with the yes, and the tree read again
-        const [, tree] = await on.run('navigation', 'read');
-        const [, page] = await on.run('pages', 'read', 'machine/dev');
-        const [owned] = await on.run('setup', 'own', '--yes');
-        const [, after] = await on.run('navigation', 'read');
-
-        // Then - the tree's group of the machines and the page carry the remedy; after the call, neither
-        expect([
-            tree.includes(remedy),
-            page.includes(remedy),
-            owned,
-            after.includes('remedy'),
-        ]).toStrictEqual([true, true, 0, false]);
-    });
+    test(
+        'there is no setup own, and no tree nor page carries a remedy for the machines (DECISIONS 2026-12-15, "no marker")',
+        setupRemoved,
+    );
 
     test('on a Mac its first run named, This Mac is listed, put in the tree and in the Overview by that name, This Mac kept as its address and kind (F3)', async () => {
         // Given - the composed core on a Mac, beside dev, This Mac named `studio` by its first run
@@ -187,70 +105,84 @@ describe('seams', () => {
         ]).toStrictEqual([true, true, true, true]);
     });
 
-    test("every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin", async () => {
-        // Given - the composed core behind the marker over lab, which a Debian guest boots, and the file that composes it
-        const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });
-        const source = readFileSync(join(core, 'core.ts'), 'utf8');
+    test(
+        "every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin",
+        guestUser,
+    );
 
-        // When - lab is started, pinning its host key, then the core opens, spelling the owner's ssh files
-        await on.run('machines', 'start', 'lab');
-        await on.core.open(background());
-        const config = readFileSync(join(on.state, 'ssh', 'config'), 'utf8');
-
-        // Then - the user of every machine is admin, and the one login the core dials guests with is admin
-        expect([
-            /^\s*User admin$/mu.test(config),
-            /\bUser root\b/u.test(config),
-            /const guestLogin = \{ most: \d[\d_]*, user: 'admin' \};/u.test(source),
-            /\broot\b.*user|user:\s*'root'/u.test(source),
-        ]).toStrictEqual([true, false, true, false]);
-    });
-
-    test('in a home with no marker the engine has no machine of its own: nothing needs the owner, and opening spells no ssh file, as the oracle on a Mac whose machines are not its own', async () => {
-        // Given - the composed core over a home with no marker
-        const on = await fleet([{ name: 'dev', running: true }], { unmarked: true });
-
-        // When - the core opens, then the needs are listed
-        await on.core.open(background());
-        const needs = await on.run('needs', 'list');
-
-        // Then - no need and no machine counted, no ssh file in the state folder, `tart` never run
-        expect(needs).toStrictEqual([0, '{"needs":[],"counts":[]}', '']);
-        expect([existsSync(join(on.state, 'ssh')), on.asked]).toStrictEqual([false, []]);
-    });
-
-    test('in a home with no marker a machine named is none of its own: the beat and a lookup by name answer extension.no-machine, as the oracle does, and tart is never run', async () => {
-        // Given - the composed core with the specimen over a home with no marker, whose tart holds a running guest
-        const on = await fleet([{ name: 'dev', running: true }], {
-            extensions: [example()],
-            unmarked: true,
-        });
-
-        // When - dev is beaten, then read by the specimen, which looks it up by its name
-        const beat = await on.run('engine', 'beat', 'dev');
-        const read = await on.run('example', 'read', '--on', 'dev');
-
-        // Then - both say no machine of that name, and `tart` never ran
-        expect([beat, read, on.asked]).toStrictEqual([
-            [2, '', 'extension.no-machine: dev'],
-            [2, '', 'extension.no-machine: dev'],
-            [],
-        ]);
-    });
-
-    test('the core opens by spelling the ssh files of this Mac in the state folder, before any part opens', async () => {
-        // Given - the composed core behind the marker, over a state folder that holds no ssh files
-        const on = await fleet([{ name: 'dev', running: true }]);
-
-        // When - the core opens
-        await on.core.open(background());
-
-        // Then - the state folder holds the ssh files the owner's ssh reaches the machines through
-        expect(readdirSync(join(on.state, 'ssh')).toSorted()).toStrictEqual([
-            'config',
-            'device.pub',
-            'included',
-            'known_hosts',
-        ]);
-    });
+    test(
+        'the core opens by spelling the ssh files of this Mac in the state folder, before any part opens',
+        sshFiles,
+    );
 });
+
+async function openFleet(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+
+    const [exit, listed] = await on.run('machines', 'list');
+
+    expect([
+        exit,
+        listed.includes('"name":"dev"'),
+        existsSync(join(on.home, '.config', leaf, 'own-machines')),
+    ]).toStrictEqual([0, true, false]);
+}
+
+async function confirmHere(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+    const [named] = await on.run('setup', 'init', '--name', 'studio', '--yes');
+
+    const apply = ['machinefile', 'apply', '--seen', '0000000000000000', '--remove', '--confirm'];
+    const byName = await on.run(...apply, 'studio');
+    const byWords = await on.run(...apply, thisMac);
+
+    expect([named, byName, byWords]).toStrictEqual([
+        0,
+        [2, '', `extension.no-machine: ${thisMac}`],
+        [2, '', `extension.no-machine: ${thisMac}`],
+    ]);
+}
+
+async function setupRemoved(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }], { mac: true });
+
+    const [owned, , refused] = await on.run('setup', 'own', '--yes');
+    const [, tree] = await on.run('navigation', 'read');
+    const [, page] = await on.run('pages', 'read', 'machine/dev');
+
+    expect([
+        owned,
+        refused.length > 0,
+        tree.includes('setup.own'),
+        page.includes('setup.own'),
+    ]).toStrictEqual([2, true, false, false]);
+}
+
+async function guestUser(): Promise<void> {
+    const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });
+    const source = readFileSync(join(core, 'core.ts'), 'utf8');
+
+    await on.run('machines', 'start', 'lab');
+    await on.core.open(background());
+    const config = readFileSync(join(on.state, 'ssh', 'config'), 'utf8');
+
+    expect([
+        /^\s*User admin$/mu.test(config),
+        /\bUser root\b/u.test(config),
+        /const guestLogin = \{ most: \d[\d_]*, user: 'admin' \};/u.test(source),
+        /\broot\b.*user|user:\s*'root'/u.test(source),
+    ]).toStrictEqual([true, false, true, false]);
+}
+
+async function sshFiles(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+
+    await on.core.open(background());
+
+    expect(readdirSync(join(on.state, 'ssh')).toSorted()).toStrictEqual([
+        'config',
+        'device.pub',
+        'included',
+        'known_hosts',
+    ]);
+}

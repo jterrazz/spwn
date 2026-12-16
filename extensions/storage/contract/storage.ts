@@ -209,7 +209,6 @@ export const folderInput = {
     folder: {
         help: 'the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner',
         how: 'flag',
-        path: true,
     },
 } as const;
 

@@ -2,6 +2,7 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
 
 import { automations } from '../../../extension.ts';
+import { judge } from '../../../internal/domain/automations.ts';
 import { cleared, mac, runs } from '../__setup__/ground.ts';
 
 describe('list', () => {
@@ -24,6 +25,13 @@ describe('list', () => {
         ]);
         expect(runs(machine)).toStrictEqual(['launchctl list']);
     });
+
+    // invariant: a job launchd ended itself by SIGKILL, an idle agent or one past its time, is not failing; any other
+    // status but 0 is, SIGTERM included, since it is sent from outside launchd as well (E2E-FIX-A #9).
+    test(
+        'a job launchd ended by SIGKILL is not failing, and one ended by SIGTERM or that exited otherwise is',
+        launchdStatus,
+    );
 
     test('testAllUnfoldsEveryGroup: `--all` says every group, each by label', async () => {
         // Given - a Mac of five jobs
@@ -61,3 +69,18 @@ describe('list', () => {
         expect(states).toStrictEqual(['automations.no-job-manager']);
     });
 });
+
+function launchdStatus(): void {
+    const job = {
+        app: '',
+        exit: 0,
+        group: '',
+        label: 'com.example.idle',
+        pid: 0,
+        run: 'waiting',
+    };
+
+    const groups = [-9, -15, 78, 1].map((exit) => judge({ ...job, exit }, false).group);
+
+    expect(groups).toStrictEqual(['unknown', 'failing', 'failing', 'failing']);
+}

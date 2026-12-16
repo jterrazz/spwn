@@ -1,4 +1,4 @@
-import type { Action, PageRead, Question, Tone } from '@spwn/core/extension/display';
+import type { Action, PageRead, Tone } from '@spwn/core/extension/display';
 
 import type { Fleet } from '../application/fleet/gateway.ts';
 import type { Shell } from '../application/gateway/shell.ts';
@@ -12,14 +12,13 @@ import { checked } from '../infrastructure/outbound/around/checked.ts';
 import { NETWORK, PANE, paning, trying } from '../infrastructure/outbound/around/granted.ts';
 import { NAMING } from '../infrastructure/outbound/around/guide.ts';
 import { LOGIN, turning } from '../infrastructure/outbound/around/login.ts';
-import { askedOf, made, remedyOf } from './confirmed.ts';
+import { made } from './confirmed.ts';
 import type { Framed } from './confirmed.ts';
 import { walking } from './launch.ts';
 
 // value: the steps of the desktop's own Guide the new one reads, each by its page: Open at login is its first.
 const STEPS = {
     login: AROUND.guide,
-    machines: `${AROUND.guide}/machines`,
     name: `${AROUND.guide}/name`,
     network: `${AROUND.guide}/local-network`,
     notifications: `${AROUND.guide}/notifications`,
@@ -102,9 +101,8 @@ function walkedFrom(
     read: Read,
     mac: Shell['mac'],
     hypervisor: Walked['hypervisor'],
-    question: (call: string) => Question | undefined,
 ): undefined | Walked {
-    const { login, machines, name, network, notifications } = read;
+    const { login, name, network, notifications } = read;
     if (
         login === undefined ||
         name === undefined ||
@@ -113,22 +111,10 @@ function walkedFrom(
     ) {
         return undefined;
     }
-    const asked = askedOf(remedyOf(machines?.actions), question);
-    const setup =
-        machines === undefined
-            ? {}
-            : {
-                  machines: {
-                      made: stated(machines)[0] === 'ok',
-                      said: stated(machines),
-                      ...(asked === undefined ? {} : { asks: asked }),
-                  },
-              };
     return {
         ...(hypervisor === undefined ? {} : { hypervisor }),
         ...permitted(login, network, notifications),
         mac: { ...(mac === undefined ? {} : { chip: mac.chip }), said: said(checked(mac)) },
-        ...setup,
         name: name.field?.text ?? '',
     };
 }
@@ -152,19 +138,15 @@ type Reached = {
     readonly engine: Framed;
     readonly fleet: Pick<Fleet, 'hypervisor'>;
     readonly held: Held;
-    readonly question: (call: string) => Question | undefined;
     readonly shell: Pick<Shell, 'mac'>;
 };
 
-// invariant: the steps are followed while the Guide is drawn, and the tree with them, since the step that sets this
-// invariant: account up for machines is learnt from it alone: that step is read while the walk lists it, and
-// invariant: forgotten once it does not.
+// invariant: the steps are followed while the Guide is drawn, and the tree with them.
 function following(reached: Reached, heard: (walked: Walked) => void): () => void {
-    const { engine, fleet, held, question, shell } = reached;
+    const { engine, fleet, held, shell } = reached;
     let hypervisor: Walked['hypervisor'];
-    let machines: (() => void) | undefined;
     const tell = (): void => {
-        const walked = walkedFrom(held.read, shell.mac, hypervisor, question);
+        const walked = walkedFrom(held.read, shell.mac, hypervisor);
         if (walked !== undefined) {
             heard(walked);
         }
@@ -175,23 +157,8 @@ function following(reached: Reached, heard: (walked: Walked) => void): () => voi
             return;
         }
         held.read = { ...held.read, [key]: walk.on };
-        if (key === 'login') {
-            listed(walk.steps.some((stage) => stage.opens === STEPS.machines));
-        }
         tell();
     };
-    function listed(setup: boolean): void {
-        if (setup && machines === undefined) {
-            machines = engine.read(STEPS.machines, {}, (read) => {
-                hear('machines', read);
-            });
-        } else if (!setup && machines !== undefined) {
-            machines();
-            machines = undefined;
-            const { machines: _left, ...rest } = held.read;
-            held.read = rest;
-        }
-    }
     const keys: readonly Key[] = ['name', 'network', 'notifications', 'login'];
     const stops = [
         engine.navigate(() => undefined),
@@ -212,22 +179,19 @@ function following(reached: Reached, heard: (walked: Walked) => void): () => voi
         for (const stop of stops) {
             stop();
         }
-        machines?.();
     };
 }
 
 /**
  * The Guide of the new window, over the `engine` framed by the desktop's own pages (`launch.ts`, `chosen`): what it
  * reads is their steps, with the check of the device the `shell` read and the hypervisor the `fleet` reads; each act
- * of a step is the call that step makes, which the frame answers through the shell or hands the engine, the setup of
- * the account only with the owner's answer to the `question` its declaration asks (`questionsOf`). Finished, it is
+ * of a step is the call that step makes, which the frame answers through the shell or hands the engine. Finished, it is
  * kept by the shell beside what the app keeps.
  */
 export function guiding(
     engine: Framed,
     shell: Pick<Shell, 'app' | 'keep' | 'kept' | 'mac'>,
     fleet: Pick<Fleet, 'hypervisor'>,
-    question: (call: string) => Question | undefined,
 ): Guiding {
     const held: Held = { read: {} };
     return {
@@ -235,11 +199,10 @@ export function guiding(
         finish: () => {
             shell.keep(walking(shell.kept()));
         },
-        follow: (heard) => following({ engine, fleet, held, question, shell }, heard),
+        follow: (heard) => following({ engine, fleet, held, shell }, heard),
         login: async (on) => await made(engine, turning(on, on ? 'Turn on' : 'Turn off', 'plain')),
         name: async (typed) => await made(engine, naming(typed)),
         notify: async () => await made(engine, asks(held.read.notifications, NOTIFICATIONS)),
-        own: async (answer) => await made(engine, remedyOf(held.read.machines?.actions), answer),
         pane: async () => await made(engine, paning('primary')),
         reach: async () => await made(engine, trying('Ask', 'primary')),
     };

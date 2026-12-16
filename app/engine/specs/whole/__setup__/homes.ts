@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { apart, as, homeless, shortRoot, variables } from './apart.ts';
 import { outlived } from './outlived.ts';
+import { openIn } from './status.ts';
 
 // value: the engine's entry, and the command line's, each run by the Bun that runs the proof.
 const entry = fileURLToPath(new URL('../../../engine.bin.ts', import.meta.url));
@@ -113,7 +114,7 @@ function toldBy(
     argv: readonly string[],
     home: string,
     adds: Readonly<Record<string, string>>,
-    within = 20_000,
+    how: { readonly cwd?: string; readonly within?: number } = {},
 ): { exit: number; stderr: string; stdout: string } {
     const env = apart(home, adds);
     const refused = homeless(env);
@@ -121,10 +122,10 @@ function toldBy(
         throw new Error(`${argv.join(' ')}: ${refused}`);
     }
     const run = Bun.spawnSync([...argv], {
-        cwd: '/',
+        cwd: how.cwd ?? '/',
         env: variables(env),
         stdin: 'ignore',
-        timeout: within,
+        timeout: how.within ?? 20_000,
     });
     return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
 }
@@ -152,9 +153,9 @@ export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
-    how: { readonly channel?: Channel; readonly within?: number } = {},
+    how: { readonly channel?: Channel; readonly cwd?: string; readonly within?: number } = {},
 ): { exit: number; stderr: string; stdout: string } {
-    return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how.within);
+    return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.
@@ -247,7 +248,10 @@ export async function answers(path: string): Promise<boolean> {
 
 // invariant: an engine that answered a call is past its start; a bound socket is not.
 export async function served(home: string): Promise<boolean> {
-    return await soon(() => told(home, ['status']).exit === 0);
+    return await soon(() => {
+        const said = told(home, ['status', '--json']);
+        return said.exit === 0 && openIn(said.stdout);
+    });
 }
 
 // value: whether the condition holds within ten seconds, asked again every 50 milliseconds.

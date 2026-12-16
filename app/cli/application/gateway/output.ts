@@ -15,7 +15,13 @@ export type Refusal = {
 };
 
 // value: one sentence the command line says by itself, from its list of messages: its id, its words, its status.
-export type Message = { readonly exit: number; readonly id: string; readonly says: string };
+export type Message = {
+    readonly exit: number;
+    readonly id: string;
+    // value: what brings it right, said apart from the sentence, as a failure's repair is; empty when none is written.
+    readonly repair?: string;
+    readonly says: string;
+};
 
 // value: where a command writes, for the reader it has: drawn for a person or a pipe, or written as data.
 export type Output = {

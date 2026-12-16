@@ -12,16 +12,12 @@ export type Name = {
 export type Judged = { readonly name: string } | { readonly refused: 'form' | 'this-mac' };
 export type Judge = (raw: string) => Judged;
 
+// value: whether a machine of the owner's fleet holds a name, which This Mac then may not take.
+export type Taken = (context: Context, name: string) => Promise<boolean>;
+
 // value: the folders of the program's data, made below the home through the one door, each with every folder on its
 // way, none followed through a link; it answers each folder from `~/`.
 export type Folders = {
     readonly make: (context: Context) => Promise<readonly string[]>;
     readonly planned: () => readonly string[];
-};
-
-// value: the marker of the account whose engine runs machines of its own, made below the home through the one door
-// when it is not there, kept as it is when it is; it answers whether it made it, and says the marker from `~/`.
-export type Marker = {
-    readonly make: (context: Context) => Promise<boolean>;
-    readonly planned: () => string;
 };

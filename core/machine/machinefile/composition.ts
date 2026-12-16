@@ -33,6 +33,7 @@ import { imaging, projectOf, sourced } from './internal/infrastructure/files/fil
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
+export { placed } from './internal/infrastructure/files/files.ts';
 export type { Library } from './internal/infrastructure/files/files.ts';
 export type { Root } from './internal/application/gateway/root.ts';
 export type { Judges } from './internal/application/gateway/judges.ts';
@@ -109,7 +110,7 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
         defineCall({
             declaration: list,
             run: async (context, machine) =>
-                await rowed(judges, context, machine, await machinefiles.list(context, machine)),
+                await rowed(judges, context, machine, await machinefiles.listed(context, machine)),
         }),
     ];
 }

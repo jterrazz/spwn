@@ -313,23 +313,21 @@ describe('updating', () => {
         ['a time with no minutes', "update-at: '3'\n"],
         ['a word other than never', 'update-at: always\n'],
         ['a number', 'update-at: 300\n'],
-    ] as const)('update-at refuses %s', async (_does, said) => {
-        // Given - a project holding a file with that hour
-        const project = await projectOf({ Machinefile: `words: [hello]\n${said}` });
-        const part = compose(project.files, [words], undefined);
-        const dev = machineOf('dev', part);
-
-        // When - the file is validated
-        const [, answered] = await dev.command(
-            'machinefile',
-            'validate',
-            '--on',
-            'dev',
-            'Machinefile',
-        );
-
-        // Then - refused under its key
-        expect(answered).toContain('"valid":false');
-        expect(answered).toContain('update-at');
-    });
+    ] as const)('update-at refuses %s', invalidTime);
 });
+
+async function invalidTime(_does: string, said: string): Promise<void> {
+    const project = await projectOf({ Machinefile: `words: [hello]\n${said}` });
+    const part = compose(project.files, [words], undefined);
+    const dev = machineOf('dev', part);
+
+    const validating = await dev.command('machinefile', 'validate', '--on', 'dev', 'Machinefile');
+    const planning = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+    const validated = validating[2];
+    const planned = planning[2];
+
+    expect([validated, planned].map((one) => one.split(':').slice(0, 2).join(':'))).toStrictEqual([
+        'machinefile.invalid: Machinefile',
+        'machinefile.key-refused: update-at',
+    ]);
+}

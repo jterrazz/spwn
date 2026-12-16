@@ -5,7 +5,8 @@ runs:
       exit: 3
       stdout: ''
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: --version
       exit: 0
       stdout: |

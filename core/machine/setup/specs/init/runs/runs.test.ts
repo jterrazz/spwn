@@ -1,13 +1,4 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    statSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -29,6 +20,11 @@ function judge(raw: string): Judged {
     return name === 'This Mac' ? { refused: 'this-mac' } : { name };
 }
 
+// value: the fleet of the proofs, which holds one machine, `dev`.
+async function taken(_context: unknown, name: string): Promise<boolean> {
+    return await Promise.resolve(name === 'dev');
+}
+
 function folder(): string {
     const made = mkdtempSync(join(tmpdir(), 'setup-'));
     process.once('exit', () => {
@@ -39,11 +35,8 @@ function folder(): string {
 
 type Run = (...args: readonly string[]) => Promise<readonly unknown[]>;
 
-// value: the marker of the account whose engine runs machines of its own, below the home, as the machine brick reads it.
-const marker = '.config/spwn-next/own-machines';
-
 function runOf(shelf: Shelf, home: string, data: string): Run {
-    const calls = compose({ data, home, judge, marker, open: filesAt, shelf });
+    const calls = compose({ data, home, judge, open: filesAt, shelf, taken });
     return async (...args) => {
         const [exit, answered, refused] = await new Program({
             calls,
@@ -168,6 +161,13 @@ describe('runs', () => {
         expect(received).toStrictEqual([[2, '', refused], [], ['. folder']]);
     });
 
+    // invariant: a name a machine of the fleet holds is refused, since show and logs by it would answer This Mac and
+    // hide that machine (E2E-FIX-A #4).
+    test(
+        'a name a machine of the fleet holds is refused setup.name-taken, before anything is written',
+        takenName,
+    );
+
     test('testThePlanOfInitKeepsAndMakesNothing: the plan says the name and the folders, and keeps and makes nothing', async () => {
         // Given - a fresh home and an empty memory
         const shelf = inProcess();
@@ -188,89 +188,15 @@ describe('runs', () => {
         expect(received).toStrictEqual([0, true, true, [], ['. folder']]);
     });
 
-    test('a bare init, named or not, leaves no marker of the owner own machines, and its plan names none (QA-FIX-8 ruling)', async () => {
-        // Given - a fresh home and an empty memory
-        const shelf = inProcess();
-        const [home, run] = program(shelf);
+    test(
+        'there is no marker to make: a run writes nothing of the owner, and `setup own` is no command (DECISIONS 2026-12-15, "no marker")',
+        firstRunFiles,
+    );
 
-        // When - the plan of a first run is asked, then it is run with a name, then with none
-        const [, planned] = await run('init', '--name', 'macbook', '--plan');
-        const named = await run('init', '--name', 'macbook');
-        const unnamed = await run('init');
-        const received: unknown[] = [
-            String(planned).includes('own-machines'),
-            named[0],
-            unnamed[0],
-            existsSync(join(home, marker)),
-            existsSync(join(home, '.config')),
-        ];
-
-        // Then - the plan says no marker, and neither run made it nor its folder
-        expect(received).toStrictEqual([false, 0, 0, false, false]);
-    });
-
-    test('setup own asks a yes, plans and writes nothing then, makes the marker empty at 0600 with the yes, and keeps one there byte for byte (QA-FIX-8 ruling)', async () => {
-        // Given - a fresh home, and a second home whose marker the owner made himself, holding words of his
-        const [home, run] = program(inProcess());
-        const [owned, runOwned] = program(inProcess());
-        mkdirSync(join(owned, '.config', 'spwn-next'), { recursive: true });
-        writeFileSync(join(owned, marker), 'mine\n', { mode: 0o644 });
-
-        // When - it is asked with no yes, then its plan, then with the yes in each home
-        const unasked = await run('setup', 'own');
-        const planned = await run('setup', 'own', '--plan');
-        const before = [existsSync(join(home, marker)), existsSync(join(home, '.config'))];
-        const made = await run('setup', 'own', '--yes');
-        const kept = await runOwned('setup', 'own', '--yes');
-        const keptUnasked = await runOwned('setup', 'own');
-        const received: unknown[] = [
-            unasked[0],
-            String(unasked[2]).startsWith('confirmation.needed: '),
-            planned[0],
-            String(planned[1]).includes('"~/.config/spwn-next/own-machines"'),
-            before,
-            made,
-            readFileSync(join(home, marker), 'utf8'),
-            statSync(join(home, marker)).mode % 0o1000,
-            kept,
-            String(keptUnasked[2]).startsWith('confirmation.needed: '),
-            readFileSync(join(owned, marker), 'utf8'),
-            statSync(join(owned, marker)).mode % 0o1000,
-        ];
-
-        // Then - refused for its yes and planned with nothing written; made empty at 0600; the owner's kept as it was
-        expect(received).toStrictEqual([
-            2,
-            true,
-            0,
-            true,
-            [false, false],
-            [0, '{"marker":"~/.config/spwn-next/own-machines","made":true}', ''],
-            '',
-            0o600,
-            [0, '{"marker":"~/.config/spwn-next/own-machines","made":false}', ''],
-            true,
-            'mine\n',
-            0o644,
-        ]);
-    });
-
-    test('setup own whose marker cannot be made, its folder a file of the owner, refuses setup.unowned and writes nothing (QA-FIX-8 ruling)', async () => {
-        // Given - a home whose ~/.config is a file of the owner
-        const [home, run] = program(inProcess());
-        writeFileSync(join(home, '.config'), 'his\n', { mode: 0o644 });
-
-        // When - setup own is asked with the yes
-        const [exit, answered, refused] = await run('setup', 'own', '--yes');
-
-        // Then - refused for the marker, naming it, and his file kept as it was
-        expect([
-            exit,
-            answered,
-            String(refused).startsWith('setup.unowned: ~/.config/spwn-next/own-machines: '),
-            readFileSync(join(home, '.config'), 'utf8'),
-        ]).toStrictEqual([1, '', true, 'his\n']);
-    });
+    test(
+        'the plan of a first run with no name, on a Mac that has none yet, says what it would do and keeps nothing (E2E-FIX-A #17)',
+        unnamedPlan,
+    );
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {
         // Given - a home whose data is its parent, and a memory that keeps this Mac's name
@@ -314,3 +240,50 @@ describe('runs', () => {
         ]);
     });
 });
+
+async function takenName(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const answer = await run('init', '--name', 'dev');
+    const planned = await run('init', '--name', 'dev', '--plan');
+
+    expect([answer, planned, await rows(shelf), listed(home)]).toStrictEqual([
+        [2, '', 'setup.name-taken: dev'],
+        [2, '', 'setup.name-taken: dev'],
+        [],
+        ['. folder'],
+    ]);
+}
+
+async function firstRunFiles(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const named = await run('init', '--name', 'macbook');
+    const [exit, answered, refused] = await run('setup', 'own', '--yes');
+
+    expect([
+        named[0],
+        existsSync(join(home, '.config')),
+        exit,
+        answered,
+        String(refused).startsWith('command.unknown') || String(refused).includes('unknown'),
+    ]).toStrictEqual([0, false, 2, '', true]);
+}
+
+async function unnamedPlan(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const [exit, answered] = await run('init', '--plan');
+    const said = String(answered);
+
+    expect([
+        exit,
+        said.includes('keep the name given with --name in the memory of the engine'),
+        said.includes('"~/.local/share/spwn-next/vms"'),
+        await rows(shelf),
+        listed(home),
+    ]).toStrictEqual([0, true, true, [], ['. folder']]);
+}

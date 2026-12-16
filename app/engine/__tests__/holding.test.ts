@@ -2,7 +2,14 @@ import type { Held } from '@spwn/core/engine/system/contract';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { answered, endedWithin, entry, startedIn, stateOf } from './__setup__/entry.ts';
+import {
+    answered,
+    endedWithin,
+    entry,
+    fleetOpened,
+    startedIn,
+    stateOf,
+} from './__setup__/entry.ts';
 import { heldAt } from './__setup__/ground.ts';
 
 const homes: string[] = [];
@@ -69,13 +76,14 @@ async function holderIn(home: string): Promise<number | undefined> {
 
 // value: an engine ended well: it answered first, the pid of its lock its own, gone within two seconds with its
 // socket and lock let go, ended with 0, its folder of state holding no socket, and its log's last line `closed`.
-const endedWell = [0, true, true, 0, ['door', 'engine.lock', 'logs', 'memory.db'], 'closed'];
+const endedWell = [0, true, true, 0, ['door', 'engine.lock', 'logs', 'memory.db', 'ssh'], 'closed'];
 
 // value: how the engine's entry ends once it is sent the signal, its stdin still held.
 async function endsOn(signal: 'SIGINT' | 'SIGTERM'): Promise<unknown> {
     const home = homed();
     const opened = startedIn(home, home);
     const said = await answered(home);
+    await fleetOpened(home);
     const pid = pidOf(home);
     const folder = await heldAt(home, stateOf(home));
     process.kill(pid, signal);

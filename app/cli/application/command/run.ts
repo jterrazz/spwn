@@ -46,6 +46,7 @@ export type Composed = {
     readonly on?: (words: readonly string[]) => readonly [acts: boolean, given: boolean];
     readonly opening?: Message | undefined;
     readonly path?: string;
+    readonly placed?: (words: readonly string[]) => readonly string[];
     readonly preferences?: string;
     readonly prepare?: (context: Context) => Promise<void>;
     readonly questions?: readonly Question[];
@@ -124,7 +125,7 @@ export class Run {
                 return exit;
             }
         }
-        return await this.asked(context, out, this.judged(args));
+        return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
     }
 
     private async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
@@ -216,8 +217,20 @@ export class Run {
             : await uses.read(context, terminal);
     }
 
-    // value: whether the words typed, before any flag, open with a command declared `closed`.
+    // value: whether the words typed, before any flag, open with a command declared `closed`, or reach the call of one
+    // by another name: `engine doctor` is `doctor`'s call (E2E-FIX-A #6).
     private closed(args: readonly string[]): boolean {
+        const { closed = [], named: naming } = this.composed;
+        const [call, found] = naming?.(args) ?? ['', false];
+        if (
+            found &&
+            closed.some((command) => {
+                const [own, is] = naming?.(command.split(' ')) ?? ['', false];
+                return is && own === call;
+            })
+        ) {
+            return true;
+        }
         const first = args.findIndex((word) => word.startsWith('--'));
         const words = first === -1 ? args : args.slice(0, first);
         for (let named = Math.min(2, words.length); named > 0; named -= 1) {

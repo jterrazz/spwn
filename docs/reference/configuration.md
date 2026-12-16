@@ -28,7 +28,7 @@ How Spwn learns of a newer version of itself.
 
 What runs the machines of this Mac.
 
-- `machines.hypervisor` (text, default `released`), set by `SPWN_MACHINES_HYPERVISOR`: what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in an account whose owner made ~/.config/spwn-next/own-machines.
+- `machines.hypervisor` (text, default `tart`), set by `SPWN_MACHINES_HYPERVISOR`: what runs the machines: tart, the engine's own, in any account, the default; released, the released Spwn's, read only.
 
 ## cli
 

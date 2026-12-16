@@ -11,7 +11,7 @@ import {
     told,
     unmade,
 } from '../__setup__/homes.ts';
-import { call, guests, marked, ownTart, thisMacRow } from '../__setup__/life.ts';
+import { call, guests, ownTart, thisMacRow } from '../__setup__/life.ts';
 
 afterAll(async () => {
     await unmade();
@@ -148,7 +148,6 @@ describe('story', () => {
     test('testOneStoryAcrossTheProgram: the fleet, the pages, three beats, the brief, then a clean end', async () => {
         // Given - the engine's own tart holding dev running and lab stopped with the story's programs, a tart on PATH
         const place = placed();
-        marked(place.home);
         const runs = join(homed(), 'tart-runs');
         ownTart(place, guests(runs));
         const base = join(place.machines, 'vms', 'base');

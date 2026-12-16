@@ -45,7 +45,7 @@ function takesAPlace(call: Declared): boolean {
 }
 
 function pathed(call: Declared, program: Program): string {
-    if (call.here && !call.far) {
+    if (call.here && !call.far && !takesAPath(call)) {
         return `${call.at}: says ${call.name} names a path of the Mac that answers, and it is not far: only a far call is refused a path`;
     }
     if (takesAPath(call) && !call.here) {
@@ -57,7 +57,7 @@ function pathed(call: Declared, program: Program): string {
         : '';
 }
 
-// invariant: a call that says `here` is far; an input marked path is judged by a `here`; a far call with an input
+// invariant: a call that says `here` is far, or takes an input marked path, which every call declares beside one; an input marked path is judged by a `here`; a far call with an input
 // named as a place says `here` or is written in `notAPlace` with its reason; a written reason names a far call that
 // still takes such an input and says no `here`.
 function placed(program: Program): readonly string[] {

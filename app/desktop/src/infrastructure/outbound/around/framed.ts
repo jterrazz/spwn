@@ -12,7 +12,6 @@ import { NETWORK, NOT_ALLOWED, NOT_YET, PANE } from './granted.ts';
 import type { Guided } from './granted.ts';
 import { guided, NAMING } from './guide.ts';
 import { LOGIN, namedOutcome, switching } from './login.ts';
-import { SetUp } from './marked.ts';
 import { settings } from './settings.ts';
 
 /**
@@ -88,10 +87,9 @@ type Known = {
     readonly shown: Hypervisor | undefined;
 };
 
-// value: the app the desktop is drawn in, the setup step's state, and the name the engine kept for this Mac.
+// value: the app the desktop is drawn in, and the name the engine kept for this Mac.
 type Held = {
     readonly app: string;
-    readonly machines: Guided['machines'];
     readonly named: string | undefined;
 };
 
@@ -109,7 +107,6 @@ function own(
         hypervisor: known.shown ?? 'unread',
         mac,
         permissions,
-        ...(known.machines === undefined ? {} : { machines: known.machines }),
         ...(known.named === undefined ? {} : { named: known.named }),
     };
     return (
@@ -139,13 +136,11 @@ function drawsPermissions(page: string, asked: Asked): boolean {
     return page !== AROUND.settings || asked.tabs !== 'hypervisor';
 }
 
-// value: the name the engine kept for this Mac once the Guide saved one, the setup step of a home with no marker, the
-// value: open pages of the desktop's own, each drawn again when one of them changes, and the app they are drawn in.
+// value: the name the engine kept for this Mac once the Guide saved one, the open pages of the desktop's own, each drawn again when one of them changes, and the app they are drawn in.
 type Naming = {
     readonly app: string;
     named: string | undefined;
     readonly drawnAgain: Set<() => void>;
-    readonly setUp: SetUp;
 };
 
 function redrawn(naming: Naming): void {
@@ -154,21 +149,18 @@ function redrawn(naming: Naming): void {
     }
 }
 
-// value: nothing named yet, and the setup step drawing every open page of the desktop's own again when it changes.
+// value: nothing named yet.
 function namingOf(app: string): Naming {
     const naming: Naming = {
         app,
         drawnAgain: new Set(),
         named: undefined,
-        setUp: new SetUp(() => {
-            redrawn(naming);
-        }),
     };
     return naming;
 }
 
 function heldBy(naming: Naming): Held {
-    return { app: naming.app, machines: naming.setUp.machines(), named: naming.named };
+    return { app: naming.app, named: naming.named };
 }
 
 // invariant: the window answers the permissions' buttons through the shell, in the name of its app, and every other call
@@ -202,9 +194,7 @@ function acting(
  * that ask macOS and the tab Permissions are drawn again once the shell `permitted` read them, and say they were not
  * read until then, or where no shell reads them. Allow for the notifications, Local Network's Ask and its button to
  * System Settings are handed to the shell; every other
- * page, every call and every line are the engine's. A page closed is drawn no more. The Guide learns the owner's
- * marker from the tree the window reads and nothing else: while the tree's machines carry the engine's remedy
- * `setup.own`, it walks through its setup step, whose button is that remedy (QA-FIX-8 ruling). The Guide and the
+ * page, every call and every line are the engine's. A page closed is drawn no more. The Guide and the
  * window's own answers name the `app` the shell names, whether or not it permits anything.
  */
 export function framed(
@@ -223,11 +213,6 @@ export function framed(
     return {
         ...engine,
         act: acting(engine, permitted, rereadAll, naming),
-        navigate: (heard) =>
-            engine.navigate((tree) => {
-                naming.setUp.tree(tree);
-                heard(tree);
-            }),
         read: (page, asked, heard) => {
             let known: Known = { permissions: undefined, shown: undefined };
             const first = own(page, asked, shell.mac, { ...known, ...heldBy(naming) });

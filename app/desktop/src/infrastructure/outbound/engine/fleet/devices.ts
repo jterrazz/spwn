@@ -77,10 +77,10 @@ function devicesOf(
     ];
 }
 
-// value: how long a watch the engine refused waits before it is asked again, in milliseconds: a refusal, such as an
-// value: account that has not allowed Spwn to run machines of its own, is no failure of the moment, so it is never
-// value: asked again every few seconds, and an allowance given since outside the window is still seen within the
-// value: minute; one given by an act of the window is seen at its answer.
+// value: how long a watch the engine refused waits before it is asked again, in milliseconds: a refusal, such as a Mac
+// value: with no hypervisor installed, is no failure of the moment, so it is never asked again every few seconds, and a
+// value: repair made since outside the window is still seen within the minute; one made by an act of the window is
+// value: seen at its answer.
 export const REFUSED_BREAK = 60_000;
 
 // value: what a devices follow holds for its whole life: who it tells, what it last told, the fleet and the paired

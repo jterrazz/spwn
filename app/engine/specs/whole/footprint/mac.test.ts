@@ -126,7 +126,7 @@ describe('mac', () => {
     // invariant: built as a Mac, the engine of this tree, open beside what others keep in the home, writes in its own
     // four folders and nowhere else, and answers every page of This Mac. It is opened, asked every looking call of a
     // Mac, killed with no word, opened again and closed by the end of its stdin; This Mac answers each of its pages, and
-    // `dev`, a machine the engine names only behind the marker, is none of its own. The engine finds every program of
+    // `dev`, the machine of the oracle, is absent from the fleet. The engine finds every program of
     // This Mac in its fixed folders alone, by argv and never through a PATH a proof could stand in for, so what it runs
     // is held by the proof below, its door a recorder.
     macAlone('on a Mac', () => {

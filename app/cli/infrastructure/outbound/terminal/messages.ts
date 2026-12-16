@@ -25,7 +25,7 @@ function whole(entry: unknown, key: string): number {
 }
 
 // value: the sentences the command line says by itself and the words it draws inside them, read from its one list,
-// `messages.yaml`, by their id, the slot `{program}` filled with the name the program answers to and `{app}` with the
+// `messages.yaml`, by their id, with the repair one writes apart, the slot `{program}` filled with the name the program answers to and `{app}` with the
 // name of its app, both its channel's. A word exits with nothing of its own.
 export function messages(
     declared: unknown,
@@ -34,12 +34,14 @@ export function messages(
     const said: Record<string, Message> = {};
     for (const entry of [...entries(declared, 'messages'), ...entries(declared, 'words')]) {
         const id = text(entry, 'id');
+        const filled = (key: string): string =>
+            text(entry, key).replaceAll(programSlot, names.program).replaceAll(appSlot, names.app);
+        const repair = filled('repair');
         said[id] = {
             exit: whole(entry, 'exit'),
             id,
-            says: text(entry, 'says')
-                .replaceAll(programSlot, names.program)
-                .replaceAll(appSlot, names.app),
+            ...(repair === '' ? {} : { repair }),
+            says: filled('says'),
         };
     }
     return said;

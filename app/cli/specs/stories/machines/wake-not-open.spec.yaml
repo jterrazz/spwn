@@ -5,9 +5,11 @@ runs:
       exit: 3
       stdout: ''
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: machines wake mini --tell --no-packet
       exit: 3
       stdout: ''
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

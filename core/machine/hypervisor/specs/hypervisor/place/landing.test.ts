@@ -245,4 +245,32 @@ describe('landing', () => {
             ['tart'],
         ]);
     });
+
+    // invariant: `tart` runs on macOS alone, so an engine on any other system places none: its `tart` missing stays
+    // missing, and no release is fetched (E2E-FIX-A #5, the engine runs its own tart by default).
+    test('an open off a Mac where no tart stands places none, and says it missing', missingTart);
 });
+
+async function missingTart(): Promise<void> {
+    const folder = await disk(leaf);
+    const runner = new Runner({
+        '/usr/bin/curl': fetching(archive),
+        '/usr/bin/tar': unpacking('a program\n'),
+    });
+
+    const opened = await code(
+        owned(
+            context,
+            {
+                data: folder.root,
+                files: folder.files,
+                hosting: { ...hosting, on: 'linux' },
+                installs: new OnDisk(folder),
+                runner,
+            },
+            { url: https },
+        ),
+    );
+
+    expect([opened, folder.names()]).toStrictEqual(['hypervisor.tart-missing', []]);
+}

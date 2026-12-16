@@ -1,9 +1,12 @@
 import { compose as composeEngine } from '@spwn/core/engine/engine';
 import type { Line, Log as Logged } from '@spwn/core/engine/engine';
 import { doctorOf, logsOf } from '@spwn/core/engine/engine/contract/life';
+import { statusOf } from '@spwn/core/engine/engine/contract/status';
 import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
 import type { realKernel } from '@spwn/core/engine/system';
+import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { socket } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -14,8 +17,19 @@ import { foreign } from './modes.ts';
 import { anew, installOf, placesOf } from './shipped.ts';
 
 // value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
-// (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall.
-export const unheld: readonly string[] = [doctorOf.name, logsOf.name, uninstallOf.name];
+// (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall; and the status, which says Spwn
+// is not open as its answer and exits 0, never as a refusal (E2E-FIX-A #6).
+export const unheld: readonly string[] = [
+    doctorOf.name,
+    logsOf.name,
+    statusOf.name,
+    uninstallOf.name,
+];
+
+// value: whether the engine's own call of that name is handed back as it is: an unheld call but the status.
+function owned(name: string): boolean {
+    return unheld.includes(name) && name !== statusOf.name;
+}
 
 // value: what a process of the command line is given to answer the calls it answers alone.
 export type Given = {
@@ -108,5 +122,15 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
         log: closedLog(given, made, state),
         process: life,
     });
-    return core.calls.filter((call) => unheld.includes(call.meta().name));
+    const closed = bind(
+        statusOf,
+        async () =>
+            await Promise.resolve({
+                open: false,
+                pid: 0,
+                since: '',
+                socket: state === '' ? '' : join(state, socket),
+            }),
+    );
+    return [...core.calls.filter((call) => owned(call.meta().name)), closed];
 }

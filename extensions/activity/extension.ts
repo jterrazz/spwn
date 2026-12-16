@@ -17,6 +17,9 @@ import { every, page } from './internal/infrastructure/page/activity.ts';
 
 // value: the extension: a grant, a call, a page of blocks that says a line, a check, a job, a history, a section of
 // the configuration; no kind and no key.
+// value: the seconds a sample of a machine may take, its programs read one after another.
+const sampleBound = 20;
+
 export function activity(): Extension {
     const work = new Work(kernel);
     return defineExtension({
@@ -44,7 +47,10 @@ export function activity(): Extension {
             },
         ],
         jobs: [
+            // invariant: a sample is held to a bound of its own, past the beat's 2 s, since `netstat -ib` alone took 5 s
+            // on a Mac whose addresses are looked up by name (E2E-FIX-A #8): cut at the beat, no sample was ever read.
             {
+                acts: { bound: sampleBound },
                 every: 2,
                 name: 'sample',
                 run: async (context, machine, at) => {

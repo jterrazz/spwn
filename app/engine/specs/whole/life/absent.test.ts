@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, guests, marked, ownTart } from '../__setup__/life.ts';
+import { call, guests, ownTart } from '../__setup__/life.ts';
 import { codeOf } from './__setup__/pulled.ts';
 
 afterAll(async () => {
@@ -37,7 +37,7 @@ function holding(runs: string, release: string): string {
     );
 }
 
-// value: an engine of a marked home that holds no image, whose own `tart` fetches a base at once, or holds its fetch
+// value: an engine of a home that holds no image, whose own `tart` fetches a base at once, or holds its fetch
 // until `release` is written when the proof asks it held.
 async function bare(held = false): Promise<{
     readonly engine: ReturnType<typeof opened>;
@@ -49,7 +49,6 @@ async function bare(held = false): Promise<{
     const place = placed();
     const runs = join(homed(), 'tart-runs');
     const release = join(place.machines, 'release');
-    marked(place.home);
     ownTart(place, held ? holding(runs, release) : fetching(runs));
     mkdirSync(join(place.machines, 'vms'), { mode: 0o700, recursive: true });
     const engine = opened(place.home, { PATH: '/usr/bin:/bin', SPWN_MACHINES_HYPERVISOR: 'tart' });
@@ -91,60 +90,17 @@ async function operated(place: ReturnType<typeof placed>): Promise<readonly stri
 // the built engine and as the window asks it: a pinned image by its fetch, an image of the Library by its build, each
 // the images.update operation the make follows; a make never reads a skipped fetch as a done one.
 describe('absent', () => {
-    test('testAMakeOfAnAbsentPinnedImageFetchesItFirst: a make of macos, absent, follows an images.update operation, then is made', async () => {
-        // Given - a marked home whose engine holds no image
-        const { engine, opening, place, runs } = await bare();
+    test(
+        'testAMakeOfAnAbsentPinnedImageFetchesItFirst: a make of macos, absent, follows an images.update operation, then is made',
+        fetchPinned,
+        60_000,
+    );
 
-        // When - New machine asks dev from macos, as the window asks it
-        const made = await call(
-            place,
-            '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
-        );
-        const operations = await operated(place);
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - the image was fetched, by its own operation, before dev was made from it
-        expect([opening, made, operations, cloned(runs), ended]).toStrictEqual([
-            true,
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
-            ['images.update done', 'machines.create done'],
-            [
-                'clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos',
-                'clone macos dev',
-            ],
-            0,
-        ]);
-    }, 60_000);
-
-    test('testAMakeOfAnAbsentLibraryImageBuildsItFirst: a make of ubuntu-24.04, an image of the Library not held, follows an images.update operation, then is made', async () => {
-        // Given - a marked home whose engine holds no image
-        const { engine, opening, place, runs } = await bare();
-
-        // When - New machine asks dev from ubuntu-24.04, as the window asks it
-        const made = await call(
-            place,
-            '{"call":"machines.create","input":{"name":"dev","image":"ubuntu-24.04"}}',
-        );
-        const operations = await operated(place);
-        const held = existsSync(join(place.machines, 'vms', 'ubuntu-24.04'));
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - the image was built from its base in its build guest, by its own operation, before dev was made from it
-        expect([opening, made, operations, held, cloned(runs), ended]).toStrictEqual([
-            true,
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
-            ['images.update done', 'machines.create done'],
-            true,
-            [
-                'clone ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8 build-ubuntu-24-04',
-                'clone build-ubuntu-24-04 ubuntu-24.04',
-                'clone ubuntu-24.04 dev',
-            ],
-            0,
-        ]);
-    }, 60_000);
+    test(
+        'testAMakeOfAnAbsentLibraryImageBuildsItFirst: a make of ubuntu-24.04, an image of the Library not held, follows an images.update operation, then is made',
+        buildLibrary,
+        60_000,
+    );
 
     test('testACancelledMakeEndsWhileItsLibraryImageIsBuilt: while ubuntu-24.04 is built for a make, other acts answer at once, and a cancel the owner confirms ends the make within 3 s while the build goes on', async () => {
         // Given - a make of dev from ubuntu-24.04, whose build holds at the fetch of its base
@@ -205,26 +161,78 @@ describe('absent', () => {
         ]);
     }, 60_000);
 
-    test('a make of an image no call knows begins no fetch and is refused as no image, once', async () => {
-        // Given - a marked home whose engine holds no image
-        const { engine, opening, place, runs } = await bare();
-
-        // When - New machine asks dev from an image of no name the engine knows
-        const made = await call(
-            place,
-            '{"call":"machines.create","input":{"name":"dev","image":"nowhere"}}',
-        );
-        const operations = await operated(place);
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - nothing was fetched, and the make says the one cause
-        expect([opening, codeOf(made), operations, cloned(runs), ended]).toStrictEqual([
-            true,
-            'machine.no-image',
-            ['machines.create failed'],
-            [],
-            0,
-        ]);
-    }, 60_000);
+    test(
+        'a make of an image no call knows begins no fetch and is refused as no image, once',
+        unknownImage,
+        60_000,
+    );
 });
+
+async function fetchPinned(): Promise<void> {
+    const { engine, opening, place, runs } = await bare();
+
+    const made = await call(
+        place,
+        '{"call":"machines.create","input":{"name":"dev","image":"macos"}}',
+    );
+    const operations = await operated(place);
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([opening, made, operations, cloned(runs), ended]).toStrictEqual([
+        true,
+        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+        ['images.update done', 'machines.create done'],
+        [
+            'clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos',
+            'clone macos dev',
+        ],
+        0,
+    ]);
+}
+
+async function buildLibrary(): Promise<void> {
+    const { engine, opening, place, runs } = await bare();
+
+    const made = await call(
+        place,
+        '{"call":"machines.create","input":{"name":"dev","image":"ubuntu-24.04"}}',
+    );
+    const operations = await operated(place);
+    const held = existsSync(join(place.machines, 'vms', 'ubuntu-24.04'));
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([opening, made, operations, held, cloned(runs), ended]).toStrictEqual([
+        true,
+        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+        ['images.update done', 'machines.create done'],
+        true,
+        [
+            'clone ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8 build-ubuntu-24-04',
+            'clone build-ubuntu-24-04 ubuntu-24.04',
+            'clone ubuntu-24.04 dev',
+        ],
+        0,
+    ]);
+}
+
+async function unknownImage(): Promise<void> {
+    const { engine, opening, place, runs } = await bare();
+
+    const made = await call(
+        place,
+        '{"call":"machines.create","input":{"name":"dev","image":"nowhere"}}',
+    );
+    const operations = await operated(place);
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([opening, codeOf(made), operations, cloned(runs), ended]).toStrictEqual([
+        true,
+        'machine.no-image',
+        ['machines.create failed'],
+        [],
+        0,
+    ]);
+}

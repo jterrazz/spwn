@@ -80,7 +80,9 @@ export function typedOf(meta: Meta): string {
 
 export function usage(program: string, meta: Meta, typed = typedOf(meta)): string {
     const positional = meta.inputs.map((one) => argued(one)).join('');
-    const flags = meta.inputs.map((one) => flagged(one) + (one.many ? '...' : '')).join('');
+    const flags = meta.inputs
+        .map((one) => flagged(one) + (one.many && !one.rest ? '...' : ''))
+        .join('');
     const plan = meta.plans ? ' [--plan]' : '';
     return `${program} ${typed}${positional}${flags}${plan}${confirming(meta)} [--json]`;
 }

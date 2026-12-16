@@ -16,7 +16,8 @@ type Held = 'list' | 'optional' | 'text';
 
 // value: one input as a brick declares it, once: the value the command's options, the page's fields, the reference
 // and the refusals are derived from. `short` is the one small letter a flag or a switch may be written by; `path` says
-// the input may name a path of the Mac that answers the call, which a declaration then judges by its `here`.
+// the input may name a path of the Mac that answers the call, which a declaration then judges by its `here`, and which
+// the command line makes absolute from the folder it is typed in before it sends it (E2E-FIX-A #1).
 type Declared = {
     readonly help?: string;
     readonly held?: Held;
@@ -257,7 +258,13 @@ export function decode(
         }
         const parsed: unknown = JSON.parse(value);
         if (parsed !== null) {
-            document[input.name] = heldValue(input, parsed);
+            // invariant: older callers sent path words as one space-separated text. A list already holds
+            // the boundaries of each path, including any spaces inside it.
+            const legacy = input.many && input.rest && declared[input.name]?.path === true;
+            document[input.name] =
+                legacy && typeof parsed === 'string'
+                    ? parsed.split(/\s+/u).filter((word) => word !== '')
+                    : heldValue(input, parsed);
         }
     }
     return document;

@@ -12,9 +12,10 @@ export type Pins = Map<string, string>;
 // value: one shared source a chain read, as the digest sums it.
 export type Pin = { readonly source: string; readonly commit: string };
 
-// invariant: a file is read where its word says, a path below the project's folder alone, a Library name from the
-// Library alone: one the folder does not give is refused with the door's reason, never read some other way. A file of
-// a shared source leaves the commit it was read at among the pins.
+// invariant: a file is read where its word says, a relative path below the project's folder alone, an absolute one
+// from the folder that holds it, a Library name from the Library alone: one the folder does not give is refused with
+// the door's reason, never read some other way. A file of a shared source leaves the commit it was read at among the
+// pins.
 async function one(files: Files, context: Context, file: string, pins: Pins): Promise<Declared> {
     let found: readonly [ReadonlyMap<string, string>, boolean, string?];
     try {

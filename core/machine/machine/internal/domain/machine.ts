@@ -12,7 +12,7 @@ import {
     smallDisk,
     twoMacs,
 } from '../../contract/modes.ts';
-import { called, folded } from './name.ts';
+import { called, guestNamed } from './name.ts';
 import type { Networking } from './network.ts';
 
 // value: a machine's state; `not-made` is one whose make wrote its record and never its guest.
@@ -245,13 +245,9 @@ export function imageNamed(raw: string): string {
     throw noImage.of(raw);
 }
 
-// invariant: a machine is found by its id or by its name, each in any case, through the one fold; since no name folds
-// to another machine's id or name, a word finds one machine at most.
+// invariant: a guest is found by current name, then by id, in any case.
 export function find(fleet: readonly Machine[], wanted: string): Machine {
-    const fold = folded(wanted);
-    const found =
-        fleet.find((one) => one.id === wanted || one.id === fold) ??
-        fleet.find((one) => folded(one.name) === fold);
+    const found = guestNamed(fleet, wanted);
     if (found === undefined) {
         throw noMachine.of(wanted);
     }

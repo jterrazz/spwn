@@ -318,7 +318,7 @@ describe('shipped', () => {
         for (let tries = 0; tries < 100 && after[1] === before[1]; tries += 1) {
             await Bun.sleep(50);
             const said = toldIn(home, ['status', '--json']);
-            after = said.exit === 0 ? opening(said.stdout) : before;
+            after = field(dataOf(said.stdout), 'open') === true ? opening(said.stdout) : before;
         }
         await opened.stdin.end();
         const ended = await endedWithin(opened);

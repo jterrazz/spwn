@@ -1,5 +1,5 @@
 import type { InputOf, Plans } from '../../../kernel/call/call.ts';
-import { failed, refused } from '../../../kernel/failure/failure.ts';
+import { refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import {
     Document,
@@ -63,6 +63,13 @@ export const thisMacName = new Mode({
     when: 'This Mac is the word every Mac is called by on its own, so no Mac takes it as its name',
 });
 
+export const nameTaken = new Mode({
+    code: 'setup.name-taken',
+    repair: 'give this Mac a name no machine of yours holds, like "MacBook" or "Mac Mini", with --name',
+    type: refused,
+    when: 'a machine of yours already holds that name or id',
+});
+
 export const noHome = new Mode({
     code: 'setup.no-home',
     repair: 'run it from an account whose HOME is an absolute path',
@@ -70,42 +77,9 @@ export const noHome = new Mode({
     when: 'the home of this account is not an absolute path written clean, so the program has no folder of data',
 });
 
-export const unowned = new Mode({
-    code: 'setup.unowned',
-    repair: 'read why below, set the folder of the marker named above right, then run setup own again',
-    type: failed,
-    when: 'the marker of the account whose engine runs machines of its own could not be made',
-});
-
-// value: what the marker of the account whose engine runs machines of its own is: its path from `~/`, and whether
-// this run made it, false for one that was there and is kept as it was.
-export type Own = { readonly marker: string; readonly made: boolean };
-
-const own = wire.document('Own', { marker: wire.text(), made: wire.bool() });
-
-const ownInput = {} as const;
-
-// invariant: the marker is made by this call alone, the deliberate act of the one account of a Mac whose engine runs
-// machines of its own: it always asks the owner's yes, and a paired Mac never asks it (QA-FIX-8 ruling, plan
-// amendment 163).
-export const ownOf: Plans<typeof ownInput, Own> = {
-    answers: own,
-    confirm: () => ({
-        consequence:
-            'Spwn runs machines of its own, on its own tart, in this account from now on; only one account of a Mac should say yes',
-    }),
-    errors: [noHome, unowned],
-    example: 'setup own --yes',
-    inputs: ownInput,
-    mark: 'plans',
-    name: 'setup.own',
-    summary:
-        'Make this account the one whose engine runs machines of its own on this Mac, after your yes.',
-};
-
 export const initOf: Plans<typeof initInput, Setup> = {
     answers: setup,
-    errors: [unnamed, badName, thisMacName, noHome],
+    errors: [unnamed, badName, thisMacName, nameTaken, noHome],
     example: 'init --name macbook',
     inputs: initInput,
     mark: 'plans',

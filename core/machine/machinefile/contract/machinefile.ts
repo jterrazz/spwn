@@ -28,6 +28,7 @@ import {
     badPhase,
     followsAnother,
     followsNone,
+    invalid,
     keyRefused,
     noFile,
     noKey,
@@ -239,6 +240,7 @@ export const explain: Reads<typeof explainInput, Explained> = {
     answers: explained,
     errors: [noFile, badFile, unreadable, followsNone, badExtends, noKey],
     example: 'machinefile explain greeting --on dev',
+    here: (input) => projectPath(input.file),
     inputs: explainInput,
     mark: 'reads',
     name: 'machinefile.explain',
@@ -248,11 +250,11 @@ export const explain: Reads<typeof explainInput, Explained> = {
 
 export const validate: Reads<typeof validateInput, Validation> = {
     answers: validation,
-    errors: [],
+    errors: [invalid],
     example: 'machinefile validate machines/laptop.yaml',
+    here: () => true,
     inputs: validateInput,
     mark: 'reads',
     name: 'machinefile.validate',
-    summary:
-        'Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.',
+    summary: 'Check each file and its plan for the machine, without running any steps.',
 };

@@ -89,11 +89,6 @@ describe('project', () => {
             'system.outside',
         ],
         [
-            'an absolute name',
-            (_project: string, outside: string): string => join(outside, 'Machinefile'),
-            'system.outside',
-        ],
-        [
             'a link out',
             (project: string, outside: string): string => {
                 symlinkSync(join(outside, 'Machinefile'), join(project, 'linked.yaml'));
@@ -126,6 +121,20 @@ describe('project', () => {
                 [stolen, stolen],
             ]);
         },
+    );
+
+    // invariant: a Machinefile named by an absolute path, the one the command line makes of a path the owner typed in
+    // his own folder, is read from the folder that holds it, by its own name, through the same door (E2E-FIX-A #1).
+    test(
+        'an absolute name is read from the folder that holds it, and nothing else of that folder is touched',
+        absoluteFile,
+    );
+
+    // invariant: a file named by an absolute path extends a sibling and a file of a folder below it by the folder that
+    // holds it, never by the project's: the owner's ~/proj/Machinefile extends the import draft beside it by its path.
+    test(
+        'an absolute name extends a sibling and a ./sub file from its own folder, and plans with their keys',
+        siblingParents,
     );
 
     test('testAProjectStaysInsideItsFolder: a folder swapped for a link out and back while its file is read never lets one through', async () => {
@@ -217,3 +226,31 @@ describe('project', () => {
         expect([exit, answered.startsWith(ours), refused]).toStrictEqual([0, true, '']);
     });
 });
+
+async function absoluteFile(): Promise<void> {
+    const [on, outside] = await beside();
+    const file = join(outside, 'Machinefile');
+    const before = untouched(outside);
+
+    const [exit, answered] = await on.run('machinefile', 'plan', '--on', 'dev', file);
+
+    expect([exit, answered.includes(`"file":"${file}"`), untouched(outside)]).toStrictEqual([
+        0,
+        true,
+        before,
+    ]);
+}
+
+async function siblingParents(): Promise<void> {
+    const [on, outside] = await beside();
+    const file = join(outside, 'Machinefile');
+    lay(file, 'extends: [base.yaml, ./sub/child.yaml]\n');
+    lay(join(outside, 'base.yaml'), 'example: theirs\n');
+    lay(join(outside, 'sub', 'child.yaml'), 'extends: base.yaml\n');
+    lay(join(outside, 'sub', 'base.yaml'), 'example: theirs\n');
+    lay(join(on.project, 'base.yaml'), 'example: wrong\n');
+
+    const [exit, answered, told] = await on.run('machinefile', 'plan', '--on', 'dev', file);
+
+    expect([exit, answered.includes('"does":"say theirs"'), told]).toStrictEqual([0, true, '']);
+}

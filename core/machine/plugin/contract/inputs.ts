@@ -44,6 +44,7 @@ export const importInput = {
     folder: {
         help: 'a folder below your home that holds no draft yet, made when it is not there: the draft Machinefile and the list to sort are written in it, and nothing anywhere else',
         how: 'argument',
+        path: true,
     },
 } as const;
 

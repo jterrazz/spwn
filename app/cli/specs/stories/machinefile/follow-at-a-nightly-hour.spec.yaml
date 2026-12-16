@@ -7,5 +7,5 @@ runs:
       exit: 0
       stdout: |
           machine	dev
-          file	first.yaml
+          file	$PROJECT/first.yaml
           nightly	03:00

@@ -175,7 +175,6 @@ export const turned: readonly string[] = [
     'settings.set',
     'settings.unset',
     'setup.init',
-    'setup.own',
     'sources.add',
     'sources.remove',
     'sources.update',

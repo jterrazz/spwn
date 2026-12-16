@@ -101,16 +101,18 @@ function quoted(text: string): string {
     return `'${text.replaceAll("'", "''")}'`;
 }
 
-// invariant: the draft is a Machinefile of the Library whose one key is `plugins`: each plugin known that is no
-// plumbing, once, by its Library name, in the order of those names. It pins no manager and no version: the owner's
-// files say which manager he prefers, and a machine that holds an item keeps it where it is (ADR-022).
+// invariant: the draft is a Machinefile of the owner's folder, planned as it is written (E2E-FIX-A #2): its one key is
+// `plugins`, each plugin known that is no plumbing, once, by its Library name, in the order of those names, under what
+// it is said as a comment, which no reader of the file reads; no `kind:` and no `summary:`, which only a file of the
+// Library says. It pins no manager and no version: the owner's files say which manager he prefers, and a machine that
+// holds an item keeps it where it is (ADR-022).
 export function draftOf(known: readonly Known[]): string {
     const names = [...new Set(known.filter((one) => !one.brought).map((one) => one.plugin))];
     const listed =
         names.length === 0
             ? 'plugins: []\n'
             : `plugins:\n${names.map((name) => `    - ${quoted(name)}\n`).join('')}`;
-    return `kind: machinefile\nsummary: ${quoted(summary)}\n${listed}`;
+    return `# ${summary}\n${listed}`;
 }
 
 // value: a name a line of YAML may hold bare inside braces; any other is written as JSON writes a text.

@@ -272,7 +272,7 @@ Run one command in a machine of this Mac and print its output; the exit code is 
 spwn-next machines exec dev -- uname -a
 ```
 
-Usage: `spwn-next machines exec <machine> <command...>... [--json]`
+Usage: `spwn-next machines exec <machine> <command...> [--json]`
 
 - `<machine>`: the machine
 - `<command...>`: the command and its arguments, after --, each one word in the machine

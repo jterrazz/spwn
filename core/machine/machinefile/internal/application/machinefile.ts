@@ -36,10 +36,13 @@ import { night, nightOf, updateFailed } from './nightly.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { digest, rowOf, seenOf, valuesOf } from './shown.ts';
-import { validated } from './validating.ts';
+import { validation } from './validating.ts';
 
 // value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
 type Asked = { readonly phase: string; readonly remove: boolean };
+
+// value: a plan of every phase that takes nothing back, as a listing and a validation read a file.
+const whole: Asked = { phase: '', remove: false };
 
 export class Machinefiles {
     readonly #files: Files;
@@ -185,25 +188,24 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read where its word
-    // says, the project or the Library, and every key nothing owns, and every document its owner does not read, is
-    // said with what to write instead. A file that cannot be read is one refusal, of the whole file.
-    async validate(context: Context, _machine: Machine, input: ValidateInput): Promise<Validation> {
-        const files = [];
-        for (const file of input.machinefile.split(/\s+/u).filter((one) => one !== '')) {
-            files.push(
-                await validated(file, async (one) => await this.#read(context, one), this.#owners),
-            );
-        }
-        return { valid: files.every((one) => one.refused.length === 0), files };
+    // invariant: validation checks every file against the plan without executing any steps.
+    async validate(context: Context, machine: Machine, input: ValidateInput): Promise<Validation> {
+        return await validation(input.machinefile, this.#owners, {
+            plan: async (file) => await this.#plan(context, machine, file, whole),
+            read: async (file) => await this.#read(context, file),
+        });
     }
 
     // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
-    // say whether the machine matches it, and what its last night left; a plan refused is said, never a refusal.
-    async list(context: Context, machine: Machine): Promise<Listing> {
+    // say whether the machine matches it, and what its last night left; a plan refused is said, never a refusal. It
+    // gives the keys of the file whose plan would change the machine beside it, each once in the plan's order.
+    async listed(
+        context: Context,
+        machine: Machine,
+    ): Promise<readonly [listing: Listing, changing: readonly string[]]> {
         const last = await lastFollowed(context, machine);
         if (last.file === '') {
-            return { machine: machine.name(), files: [] };
+            return [{ machine: machine.name(), files: [] }, []];
         }
         const nightly = await hourRead(
             async () => await this.#read(context, last.file),
@@ -212,15 +214,13 @@ export class Machinefiles {
         const source = sourceOf(last.file);
         const head = { file: last.file, source, ...(await nightOf(context, machine, nightly)) };
         try {
-            const [keys] = await this.#plan(context, machine, last.file, {
-                phase: '',
-                remove: false,
-            });
-            const matches = flat(keys).length === 0;
-            return { machine: machine.name(), files: [{ ...head, matches }] };
+            const [keys] = await this.#plan(context, machine, last.file, whole);
+            const changing = [...new Set(flat(keys).map((one) => one.key))];
+            const matches = changing.length === 0;
+            return [{ machine: machine.name(), files: [{ ...head, matches }] }, changing];
         } catch (error) {
             const refused = errorOf(error).message;
-            return { machine: machine.name(), files: [{ ...head, matches: false, refused }] };
+            return [{ machine: machine.name(), files: [{ ...head, matches: false, refused }] }, []];
         }
     }
 

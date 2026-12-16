@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,17 +17,31 @@ export function told(
     return { exit: done.exitCode, stderr: done.stderr.toString(), stdout: done.stdout.toString() };
 }
 
+// value: a status told of an engine that answers, never of a home where none is open.
+function open(one: { exit: number; stdout: string }): boolean {
+    return one.exit === 0 && field(dataOf(one.stdout), 'open') === true;
+}
+
 // value: the status the command line tells as data once an engine answers in this home, asked again for up to five
 // seconds.
 export async function answered(
     home: string,
 ): Promise<{ exit: number; stderr: string; stdout: string }> {
     let said = told(home, ['status', '--json']);
-    for (let tries = 0; tries < 100 && said.exit !== 0; tries += 1) {
+    for (let tries = 0; tries < 100 && !open(said); tries += 1) {
         await Bun.sleep(50);
         said = told(home, ['status', '--json']);
     }
     return said;
+}
+
+// invariant: the socket can answer before the fleet has written its own configuration. Shutdown proofs that
+// check the exact state folder let the engine open the fleet first, even on a first run.
+export async function fleetOpened(home: string): Promise<void> {
+    const folder = join(stateOf(home), 'ssh');
+    for (let tries = 0; tries < 100 && !existsSync(folder); tries += 1) {
+        await Bun.sleep(50);
+    }
 }
 
 export function field(of: unknown, key: string): unknown {
@@ -37,6 +52,12 @@ export function field(of: unknown, key: string): unknown {
 export function dataOf(stdout: string): unknown {
     const read: unknown = stdout === '' ? undefined : JSON.parse(stdout);
     return field(read, 'data');
+}
+
+// value: the four fields of a status, whether the engine is open or closed.
+export function fields(stdout: string): readonly unknown[] {
+    const data = dataOf(stdout);
+    return ['open', 'pid', 'since', 'socket'].map((name) => field(data, name));
 }
 
 function listOf(of: unknown): readonly unknown[] {
