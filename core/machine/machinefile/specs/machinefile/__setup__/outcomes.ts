@@ -5,7 +5,17 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { follows } from '../../../contract/documents.ts';
 import type { Step as Shown } from '../../../contract/documents.ts';
-import { admin, alarm, chores, greeting, looping, machineOf, named, projectOf, tools } from './proofs.ts';
+import {
+    admin,
+    alarm,
+    chores,
+    greeting,
+    looping,
+    machineOf,
+    named,
+    projectOf,
+    tools,
+} from './proofs.ts';
 import { Held } from './root.adapter.ts';
 
 // value: one outcome of a call asked through the command line: the call, the outcome it proves, the words given after
@@ -100,8 +110,7 @@ export async function groundOf(): Promise<Ground> {
     const root = new Held();
     const loosened = new Held();
     loosened.unsupervised = 'apt-get install loose';
-    const keys = [greeting, admin, tools, ...looping];
-    keys.push(alarm, chores);
+    const keys = [greeting, admin, tools, ...looping, alarm, chores];
     const part = compose(project.files, keys, root.port);
     const moss = machineOf('moss', compose(project.files, keys, loosened.port));
     const machines = new Map<string, Machine>([
