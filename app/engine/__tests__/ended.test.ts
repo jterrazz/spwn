@@ -71,6 +71,7 @@ describe('ended', () => {
             return at;
         };
         const hold = holder();
+        const elapsed: number[] = [];
         const got: Handed[] = [];
         const slow = act(
             'slow',
@@ -88,6 +89,10 @@ describe('ended', () => {
             calls: [hold.call, slow, read('read', async () => await Promise.resolve({}))],
             clock,
             ended,
+            keep: async (_context, _name, _error, took) => {
+                elapsed.push(took);
+                await Promise.resolve();
+            },
         });
         const holding = held?.invoke(background(), '{}');
         await hold.running;
@@ -101,6 +106,7 @@ describe('ended', () => {
         await reads?.invoke(background(), '{}');
 
         // Then - the act ran once the engine was free, handed alone after its 50 s, the clock unread as it waited
+        expect(elapsed).toStrictEqual([50_000]);
         expect([early === Date.parse('2026-11-30T09:00:00Z'), got, waiting]).toStrictEqual([
             true,
             [{ code: stalled.code, name: 'specimen.slow', took: 50_000 }],
