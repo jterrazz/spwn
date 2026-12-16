@@ -48,6 +48,12 @@ export const timeMachine: Reading = {
         if (taken !== undefined) {
             return taken.toISOString();
         }
+        if (
+            latest?.exit === 1 &&
+            latest.output.includes('Failed to find any backups found for current machine')
+        ) {
+            return 'no backup yet';
+        }
         return neverBacked(latest, destination) ? 'never' : undefined;
     },
 };

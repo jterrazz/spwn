@@ -68,6 +68,15 @@ describe('registry', () => {
         [
             'time-machine',
             'within-7-days',
+            [
+                ['Failed to find any backups found for current machine, error: (null)', 1],
+                ['Name : OpsBackup\nKind : Local\nMount Point : /Volumes/OpsBackup', 0],
+            ],
+            ['needs a look', 'no backup yet'],
+        ],
+        [
+            'time-machine',
+            'within-7-days',
             [['2026-12-08T13:00:00+0200', 0]],
             ['needs a look', '2026-12-08T11:00:00.000Z'],
         ],
