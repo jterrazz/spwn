@@ -34,5 +34,5 @@ What happened, one line per act, kept and read back by time and by subject.
 
 ## What is a seed here
 
-- A line names no machine and no author yet: who did an act and where comes with the brick that knows them, through a declared word, never through an input.
+- A line still names no machine. New engine lines identify the actor (`you`, `upkeep` or `need-fix`) and carry elapsed milliseconds as decimal text in storage and an integer on the wire. Rule runs carry a closed rule id and omit external output. Older rows retain their original fields.
 - It starts empty: nothing of the released program's journal is read.

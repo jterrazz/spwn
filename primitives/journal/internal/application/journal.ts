@@ -6,7 +6,7 @@ import { unfit } from '@spwn/core/kernel/record/record';
 import { managerText, screen, withheldOutput } from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
-import type { Line, ShowInput, Shown } from '../../contract/journal.ts';
+import type { Detail, Line, ShowInput, Shown, Stored } from '../../contract/journal.ts';
 import { forgotten, keyOf, lineOf, oldest, stamped } from './line.ts';
 
 // value: how many appends pass between two passes that forget what the journal no longer keeps.
@@ -16,7 +16,12 @@ const every = 256;
 const ranks = 1_000_000;
 
 // value: the time a line holds, read back: its fraction cut to the milliseconds a date holds.
-function endedAt(line: Line): number {
+function shown(line: Stored): Line {
+    const { took, ...rest } = line;
+    return took === undefined ? rest : { ...rest, took: Number(took) };
+}
+
+function endedAt(line: Stored): number {
     return Date.parse(line.at.replace(/(?<millis>\.\d{3})\d+/u, '$<millis>'));
 }
 
@@ -30,9 +35,9 @@ const shortEscapes: Readonly<Record<string, string>> = {
 
 // invariant: encode JSON escapes as units so a literal backslash stays literal. The record reader also
 // invariant: treats raw C1 and Unicode breaks specially. A lone surrogate remains escaped until validation.
-function encoded(line: Line): string {
-    const { at, call, outcome, failure, output } = line;
-    return JSON.stringify({ kind: document.kind, at, call, outcome, failure, output }).replaceAll(
+function encoded(line: Stored): string {
+    const { at, call, outcome, failure, output, actor, rule, took } = line;
+    return JSON.stringify({ kind: document.kind, at, call, outcome, failure, output, actor, rule, took }).replaceAll(
         /\\.|[\p{Cc}\uFFFE\uFFFF\u2028\u2029<>&]/gu,
         (word) => {
             if (word.startsWith('\\')) {
@@ -44,7 +49,7 @@ function encoded(line: Line): string {
     );
 }
 
-function readable(text: string, line: Line): boolean {
+function readable(text: string, line: Stored): boolean {
     const [read, , refusals] = document.parse(lines.name, new TextEncoder().encode(text));
     return (
         refusals.length === 0 &&
@@ -52,11 +57,14 @@ function readable(text: string, line: Line): boolean {
         read?.at === line.at &&
         read.call === line.call &&
         read.outcome === line.outcome &&
+        read.actor === line.actor &&
+        read.rule === line.rule &&
+        read.took === line.took &&
         read.failure === line.failure
     );
 }
 
-function written(line: Line, raw: string): string {
+function written(line: Stored, raw: string): string {
     const text = encoded(line);
     if (screen(text)[1]) {
         throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
@@ -104,11 +112,11 @@ function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
 
 // value: the journal on the store it is handed, read on the clock it is handed.
 export class Journal {
-    readonly #book: Book<Line>;
+    readonly #book: Book<Stored>;
     readonly #now: () => Date;
     #appended = 0;
 
-    constructor(given: { readonly book: Book<Line>; readonly now: () => Date }) {
+    constructor(given: { readonly book: Book<Stored>; readonly now: () => Date }) {
         this.#book = given.book;
         this.#now = given.now;
     }
@@ -116,7 +124,7 @@ export class Journal {
     // invariant: an act is one row, added and never rewritten, and a line that holds a shape of a secret is refused
     // before it is written, so no memory ever keeps one. The first append of a process, then one in `every`, forgets
     // what the journal no longer keeps, so it never grows past its bound by more than `every` lines.
-    async keep(context: Context, name: string, ended: unknown): Promise<void> {
+    async keep(context: Context, name: string, ended: unknown, detail?: Detail): Promise<void> {
         const now = this.#now();
         if (Number.isNaN(now.getTime())) {
             throw unfit.of(`${lines.name}: the clock tells no date`);
@@ -125,7 +133,13 @@ export class Journal {
         if (line === undefined) {
             return;
         }
-        const text = written(line, recordedOutput(context));
+        const stored: Stored = {
+            at: line.at, call: line.call, outcome: line.outcome,
+            ...(line.failure === undefined ? {} : { failure: line.failure }),
+            ...(detail === undefined ? {} : { actor: detail.actor, took: String(detail.took) }),
+            ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
+        };
+        const text = written(stored, detail?.rule === undefined ? recordedOutput(context) : '');
         const pass = this.#appended;
         this.#appended += 1;
         await this.#added(context, now, pass, new TextEncoder().encode(text));
@@ -158,6 +172,11 @@ export class Journal {
         }
     }
 
+    async runs(context: Context): Promise<readonly Line[]> {
+        const [entries] = await this.#book.list(context);
+        return entries.filter((entry) => entry.document.rule !== undefined).map(({ document: row }) => shown(row));
+    }
+
     async show(context: Context, input: ShowInput): Promise<Shown> {
         const from = oldest(this.#now(), input.since);
         const read = await this.#book.list(context).catch((error: unknown) => {
@@ -167,7 +186,7 @@ export class Journal {
         return bounded(
             entries
                 .filter((entry) => !(endedAt(entry.document) < from.getTime()))
-                .map((entry) => entry.document),
+                .map((entry) => shown(entry.document)),
             damaged,
         );
     }

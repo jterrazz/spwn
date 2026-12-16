@@ -1,6 +1,6 @@
 import { isPanic } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { recording } from '@spwn/core/kernel/confirmation/context';
+import { recording, value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { within } from './bounded.ts';
@@ -11,7 +11,7 @@ import type { Bound } from './bounded.ts';
 export type Ended = (name: string, took: number, error: unknown) => void;
 
 // value: what keeps a line of the journal for an act that ended, by the name of its call and what it ended on.
-export type Keep = (context: Context, name: string, error: unknown) => Promise<void>;
+export type Keep = (context: Context, name: string, error: unknown, took: number) => Promise<void>;
 
 // value: what the engine does with every act that ended: the clock it is timed on, none reading the log's, what is
 // handed it, and what keeps its line of the journal, none handing or keeping nothing.
@@ -34,21 +34,35 @@ function handing(hand: () => void): void {
 
 // invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
 // and what it ended on is handed by its declared name, whatever it answered.
-export function timed(handler: Handler, ended: Ended, clock: () => number): Handler {
+const timing = Symbol('timing');
+
+class Timing {
+    took = 0;
+}
+
+export function timed(handler: Handler, ended: Ended | undefined, clock: () => number): Handler {
     return {
         invoke: async (context, input, each) => {
             const began = clock();
             const { name } = handler.meta();
+            const finish = (error: unknown): void => {
+                const took = clock() - began;
+                const held = value(context, timing);
+                if (held instanceof Timing) {
+                    held.took = Math.max(0, Math.round(took));
+                }
+                ended?.(name, took, error);
+            };
             try {
                 const out = await handler.invoke(context, input, each);
                 handing(() => {
-                    ended(name, clock() - began, undefined);
+                    finish(undefined);
                 });
                 return out;
             } catch (error) {
                 if (!isPanic(error)) {
                     handing(() => {
-                        ended(name, clock() - began, error);
+                        finish(error);
                     });
                 }
                 throw error;
@@ -81,7 +95,8 @@ async function journal(
 ): Promise<void> {
     const keeping = async (): Promise<void> => {
         try {
-            await kept.keep(unended(context), name, error);
+            const held = value(context, timing);
+            await kept.keep(unended(context), name, error, held instanceof Timing ? held.took : 0);
         } catch {
             return;
         }
@@ -98,7 +113,7 @@ async function journal(
 export function journaled(handler: Handler, kept: Journal): Handler {
     return {
         invoke: async (parent, input, each) => {
-            const context = recording(parent);
+            const context = withValue(recording(parent), timing, new Timing());
             const { name } = handler.meta();
             let out: unknown;
             try {

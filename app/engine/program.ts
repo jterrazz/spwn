@@ -173,8 +173,8 @@ export function program(grounds: Grounds): Program {
                 plugins: async (context) => await library.names(context, 'plugin'),
             };
         },
-        keep: async (context, name, ended) => {
-            await journal?.keep(context, name, ended);
+        keep: async (context, name, ended, took) => {
+            await journal?.keep(context, name, ended, { actor: name === 'needs.fix' ? 'need-fix' : 'you', took });
         },
         lists: [libraryPage, journalPage],
         operations: deferred(() => operations),

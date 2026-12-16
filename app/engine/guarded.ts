@@ -238,8 +238,9 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     });
     answered.all = calls.map((handler) => {
         const meta = handler.meta();
-        const acting =
-            meta.confirms && ended !== undefined ? timed(handler, ended, clock) : handler;
+        const writing = (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined;
+        const acting = writing || (meta.confirms && ended !== undefined)
+            ? timed(handler, meta.confirms ? ended : undefined, clock) : handler;
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
@@ -249,7 +250,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                           : acted(acting, one, { ...asked, fetches }, watching),
                       asked,
                   );
-        return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
+        return writing && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,
                   keep,
