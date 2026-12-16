@@ -90,11 +90,13 @@ async function previous(): Promise<void> {
     });
     const result = await first.mac.command('settings', 'set', 'timezone', 'paris', '--all');
     const before = await first.values.get('dev', 'timezone');
+    const interrupted = await first.memory.list(background(), 'setting.levels');
     Object.assign(first.values, { set });
     const { dev, values } = fleet('dev', first);
     await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
     const after = await values.get('dev', 'timezone');
     expect(result[1]).toContain('"not reached"');
+    expect(interrupted.map((row) => row.key)).toContain('intent:timezone/dev');
     expect([before, after]).toStrictEqual([
         ['utc', true],
         ['paris', true],

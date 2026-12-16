@@ -1,5 +1,18 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { storeFailed } from '../../contract/errors.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
+import {
+    adminStep,
+    badValue,
+    damaged,
+    deletedBlock,
+    noHome,
+    notApplied,
+    notHere,
+    notSet,
+    ownersBlock,
+    storeFailed,
+    unknownSetting,
+} from '../../contract/errors.ts';
 import type { Born } from './gateway/contract.ts';
 import type { Settings } from './settings.ts';
 
@@ -47,6 +60,26 @@ function recovered(raw: string, current: Value): Value {
     return wasInherited && (current ?? null) === previous ? current : undefined;
 }
 
+// invariant: these refusals precede the value commit. A store failure or interruption leaves the outcome unknown.
+function refusedBeforeCommit(error: unknown): boolean {
+    const mode = held(error)?.mode;
+    return (
+        mode !== undefined &&
+        [
+            adminStep,
+            badValue,
+            damaged,
+            deletedBlock,
+            noHome,
+            notApplied,
+            notHere,
+            notSet,
+            ownersBlock,
+            unknownSetting,
+        ].includes(mode)
+    );
+}
+
 export async function inspect(ports: Ports, context: Context, place: Place) {
     const { name, machine } = place;
     const { born, settings, choices } = ports;
@@ -76,7 +109,15 @@ export async function inspect(ports: Ports, context: Context, place: Place) {
             inherit,
         ];
         await choices.keep(context, intent, JSON.stringify(pending));
-        const result = await run();
+        let result: T;
+        try {
+            result = await run();
+        } catch (error) {
+            if (refusedBeforeCommit(error)) {
+                await choices.keep(context, intent, undefined);
+            }
+            throw error;
+        }
         await finish(inherit ? next : undefined);
         return result;
     };
