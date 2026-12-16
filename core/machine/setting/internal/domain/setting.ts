@@ -1,7 +1,11 @@
 import { badValue, unknownSetting } from '../../contract/errors.ts';
 
 // value: a setting as an entry of the store declares it. No listed value means any value.
-export type Declared = { readonly name: string; readonly values: readonly string[] };
+export type Declared = {
+    readonly hidden?: boolean;
+    readonly name: string;
+    readonly values: readonly string[];
+};
 
 const name = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 

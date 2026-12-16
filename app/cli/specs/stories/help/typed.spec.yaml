@@ -44,6 +44,7 @@ runs:
             extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
             extensions list: List the extensions this build holds, and what each one adds.
             extensions show: Show one extension of this build, and what it adds.
+            checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
             journal show: Print what the program did, one line per act, the oldest first.
@@ -61,6 +62,8 @@ runs:
             settings set: Set a setting on a machine, and say what it did.
             settings show: Read the value a setting has on a machine.
             settings unset: Take a setting back from a machine, and say what was undone.
+            settings levels: Show each public choice, the level it comes from and pending changes.
+            settings refresh: Read a machine’s setting and apply its pending level while you watch.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
@@ -78,6 +81,7 @@ runs:
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
             plugins move: Switch an installed plugin to another of its install methods, installing the new copy before removing the old.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+            checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
             accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
             accounts sign-out: Sign a machine out of a provider.

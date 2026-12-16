@@ -13,6 +13,7 @@ import {
     needed,
     typedOf,
 } from '../../kernel/confirmation/confirmation.ts';
+import { targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
@@ -267,7 +268,8 @@ function onMachine(
                 written,
             });
             try {
-                return await bound(scoped(e, opened)).invoke(asked, rest, each);
+                const on = heldOf(raw, machine).length === 0 ? asked : targeting(asked);
+                return await bound(scoped(e, opened)).invoke(on, rest, each);
             } catch (error) {
                 const failure = failureOf(error);
                 if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {

@@ -19,7 +19,7 @@ export class Library implements Shelf {
     // brick picks the plugin that brings a way (plan amendment 202); a file that does not fit the plugin API holds none
     // and is passed over, and when no plugin holds the name, the first such file refuses the reading, since the setting
     // may be the one it declares.
-    readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
+    async #entries() {
         const context = background();
         const read = new Map<string, Manifest>();
         const unfit: string[] = [];
@@ -35,6 +35,16 @@ export class Library implements Shelf {
             }
             read.set(plugin, manifest);
         }
+        return { read, unfit };
+    }
+    readonly names = async (): Promise<readonly string[]> => {
+        const { read } = await this.#entries();
+        return [...read.values()].flatMap((manifest) =>
+            (manifest.settings ?? []).map((entry) => entry.name),
+        );
+    };
+    readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
+        const { read, unfit } = await this.#entries();
         const declaring = (manifest: Manifest): Setting | undefined =>
             (manifest.settings ?? []).find((one) => one.name === name);
         const held = holder(read, (manifest) => declaring(manifest) !== undefined);

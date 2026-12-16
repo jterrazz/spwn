@@ -75,6 +75,11 @@ export type Fleet = Partial<Reached> & {
 // through the handle of who gave it; what needs the owner on one machine, as the needs read it; and the shelf of the
 // memory, which refuses every read and write until the engine opened it.
 export type Given = {
+    readonly publicOpen: Given['open'];
+    readonly creation: (context: Context, machine: string) => Promise<string>;
+    readonly called: (context: Context) => Promise<string>;
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly now: () => Date;
     readonly briefs: readonly Page[];
     readonly effects: readonly Effect[];
     readonly keys: readonly Key[];

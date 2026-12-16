@@ -80,3 +80,11 @@ export function recordedOutput(context: Context): string {
     const held = value(context, transcript);
     return held instanceof Transcript ? held.text : '';
 }
+
+const explicit = Symbol('explicit machine');
+export function targeting(context: Context): Context {
+    return withValue(context, explicit, true);
+}
+export function targeted(context: Context): boolean {
+    return value(context, explicit) === true;
+}
