@@ -99,6 +99,44 @@ team_of_identity() {
     [[ $found == *" ($APPLE_TEAM_ID)" ]] || fail "keychain: APPLE_SIGNING_IDENTITY belongs to another team than APPLE_TEAM_ID"
 }
 
+verified() {
+    local details
+    codesign --verify --strict "$1" || fail "invalid signature on $1"
+    details=$(codesign --display --verbose=2 "$1" 2>&1) || fail "no signature on $1"
+    grep -Fxq "TeamIdentifier=${APPLE_TEAM_ID:?}" <<< "$details" || fail "wrong team on $1"
+    grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' <<< "$details" || fail "missing hardened runtime on $1"
+    grep -Eq '^Timestamp=.+' <<< "$details" || fail "missing secure timestamp on $1"
+}
+
+verify() {
+    local path=$1 nested kind list count=0
+    verified "$path"
+    if [[ $# == 1 ]]; then
+        [[ -f $path && ! -L $path ]] || fail "expected an exported CLI"
+        return
+    fi
+    codesign --verify --deep --strict "$path" || fail "invalid bundle signature"
+    list=$(mktemp)
+    find "$path/Contents" -print0 > "$list"
+    while IFS= read -r -d '' nested; do
+        [[ ! -L $nested ]] || fail "unexpected link $nested"
+        case "$nested" in
+            *.framework|*.app|*.xpc|*.appex|*.bundle|*.dylib) fail "unexpected nested code $nested" ;;
+        esac
+        [[ -f $nested ]] || continue
+        kind=$(file -b "$nested") || fail "cannot identify $nested"
+        [[ $kind == Mach-O* ]] || continue
+        case "$nested" in
+            "$path/Contents/MacOS/$2"|"$path/Contents/Resources/bin/spwn"|"$path/Contents/Resources/bin/spwn-engine"|"$path/Contents/Resources/bin/spwn-supervise") ;;
+            *) fail "unexpected nested code $nested" ;;
+        esac
+        verified "$nested"
+        count=$((count + 1))
+    done < "$list"
+    rm -f "$list"
+    [[ $count == 4 ]] || fail "incomplete executable set in $path"
+}
+
 notarize() {
     [ $# -gt 0 ] || usage
     local file
@@ -149,6 +187,6 @@ cleanup() {
 step=$1
 shift
 case "$step" in
-    require | keychain | notarize | staple | cleanup) "$step" "$@" ;;
+    require | keychain | verify | notarize | staple | cleanup) "$step" "$@" ;;
     *) usage ;;
 esac

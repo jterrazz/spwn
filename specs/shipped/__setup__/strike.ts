@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +16,10 @@ function runtimeOf(wanted: string): string {
         return process.execPath;
     }
     const name = `${wanted.replace('arm64', 'aarch64')}-v${Bun.version}`;
+    const seeded = process.env.BUN_INSTALL_CACHE_DIR;
+    if (seeded !== undefined && seeded !== '') {
+        return join(seeded, name);
+    }
     const kept = (): string => {
         const told = Bun.spawnSync([process.execPath, 'pm', 'cache']).stdout.toString().trim();
         const places = [told, join(homedir(), '.bun/install/cache')].map((cache) =>
@@ -53,7 +58,17 @@ function refusals(): readonly string[] {
             `refused: the runtime of Bun for ${target} is not at ${runtime}, so no program is built from it`,
         ];
     }
-    const made = struck(readFileSync(runtime));
+    const sums: Readonly<Record<string, string>> = {
+        'bun-darwin-arm64': 'e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f',
+        'bun-linux-arm64': '04778f1f42399a69d086853e9c7af4acf574b2f21a43d0dc673853d8b84a2923',
+    };
+    const bytes = readFileSync(runtime);
+    if (
+        createHash('sha256').update(bytes).digest('hex') !== sums[target === 'host' ? host : target]
+    ) {
+        return [`refused: the SHA-256 of the Bun runtime for ${target} differs from its pin`];
+    }
+    const made = struck(bytes);
     if (made.refused.length === 0) {
         writeFileSync(copy, made.runtime);
         chmodSync(copy, 0o755);

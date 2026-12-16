@@ -21,8 +21,27 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    # invariant: main and a v* tag, the refs Infisical gives a token to, ship only signed and notarized macOS artefacts, so either fails here, before any build, unless every signing secret is read; a dry run on another branch reads none and builds unsigned
+    verifier:
+        runs-on: macos-26
+        outputs:
+            digest: ${{ steps.build.outputs.digest }}
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh rust
+            - id: build
+              run: |
+                  bash .github/release/verifier.sh
+                  echo "digest=$(cut -d ' ' -f1 "$RUNNER_TEMP/rsign/bin/rsign.sha256")" >> "$GITHUB_OUTPUT"
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: verifier
+                  path: ${{ runner.temp }}/rsign/bin/rsign
+                  if-no-files-found: error
+
     signing:
+        needs: verifier
         name: Signing
         runs-on: ubuntu-24.04-arm
         permissions:
@@ -31,7 +50,9 @@ jobs:
         outputs:
             signed: ${{ steps.require.outputs.signed }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
             - if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
               uses: ./.github/actions/signing-secrets
               with:
@@ -39,44 +60,46 @@ jobs:
                   project: ${{ env.SIGNING_SECRETS_PROJECT }}
                   path: ${{ env.SIGNING_SECRETS_PATH }}
             - id: require
-              run: bash .github/release/sign-macos.sh require
+              run: |
+                  printf '%s=\n' APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY >> "$GITHUB_ENV"
+                  bash .github/release/sign-macos.sh require
 
     linux:
         needs: signing
         runs-on: ubuntu-24.04-arm
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
-                  node-version: '24'
-            - uses: pnpm/action-setup@v4
+                  persist-credentials: false
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
+            - run: bash .github/release/verify.test.sh
             - run: make memory-released guest-programs CHANNEL=release
             - run: |
                   mkdir "$RUNNER_TEMP/assets"
                   cp .artifacts/guest-programs/linux-arm64/spwn "$RUNNER_TEMP/assets/spwn-linux-arm64"
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
                   name: linux-door
                   path: .artifacts/door/shipped/
                   if-no-files-found: error
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
                   name: spwn-linux
                   path: ${{ runner.temp }}/assets/*
                   if-no-files-found: error
 
     darwin:
-        needs: [signing, linux]
+        needs: [verifier, signing, linux]
         runs-on: macos-26
         permissions:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
                   fetch-depth: 0
+                  persist-credentials: false
             - name: Select Xcode
               run: |
                   set -euo pipefail
@@ -84,60 +107,83 @@ jobs:
                   sudo xcode-select -s "$xcode"
                   xcodebuild -version
                   swift --version
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-            - uses: pnpm/action-setup@v4
             - run: bash .github/release/setup.sh
             - run: bash .github/release/install.sh
-            - uses: actions/download-artifact@v4
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               with:
                   name: linux-door
                   path: .artifacts/door/shipped
-            - name: Read the signing secrets
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              with:
+                  name: verifier
+                  path: ${{ runner.temp }}/verifier
+            - env:
+                  DIGEST: ${{ needs.verifier.outputs.digest }}
+              run: |
+                  cd "$RUNNER_TEMP/verifier"
+                  echo "$DIGEST  rsign" | shasum -a 256 -c -
+                  chmod +x rsign
+                  echo "$PWD" >> "$GITHUB_PATH"
+            - name: Read the certificate
               if: needs.signing.outputs.signed == 'true'
               uses: ./.github/actions/signing-secrets
               with:
-                  names: APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+                  names: APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_TEAM_ID
                   project: ${{ env.SIGNING_SECRETS_PROJECT }}
                   path: ${{ env.SIGNING_SECRETS_PATH }}
             - name: Import the signing identity
               if: needs.signing.outputs.signed == 'true'
-              run: bash .github/release/sign-macos.sh keychain
-            - name: Build, sign, notarize and staple the apps
+              run: |
+                  printf 'APPLE_CERTIFICATE=\nAPPLE_CERTIFICATE_PASSWORD=\n' >> "$GITHUB_ENV"
+                  bash .github/release/sign-macos.sh keychain
+            - name: Build and verify both apps and the exported CLI
               env:
                   SIGNED: ${{ needs.signing.outputs.signed }}
-              run: bash .github/release/desktop.sh
-            - name: Install rsign
-              if: needs.signing.outputs.signed == 'true'
               run: |
-                  set -euo pipefail
-                  cargo install rsign2 --version 0.6.7 --locked --root "$RUNNER_TEMP/rsign"
-                  echo "$RUNNER_TEMP/rsign/bin" >> "$GITHUB_PATH"
-            - name: Pack, sign and verify the update
-              if: needs.signing.outputs.signed == 'true'
-              run: |
-                  app=.artifacts/desktop/target/release/bundle/macos/Spwn.app
-                  dist="$RUNNER_TEMP/assets"
-                  bash .github/release/window-update.sh archive "$app" "$dist"
-                  bash .github/release/window-update.sh sign "$dist/Spwn.app.tar.gz"
-                  bash .github/release/window-update.sh manifest "$app" "$dist"
+                  echo 'APPLE_SIGNING_IDENTITY=' >> "$GITHUB_ENV"
+                  bash .github/release/desktop.sh
             - name: Delete the signing keychain
               if: always() && needs.signing.outputs.signed == 'true'
               run: bash .github/release/sign-macos.sh cleanup
-            - uses: actions/upload-artifact@v4
+            - name: Read the notary credentials
+              if: needs.signing.outputs.signed == 'true'
+              uses: ./.github/actions/signing-secrets
+              with:
+                  names: APPLE_ID APPLE_PASSWORD
+                  project: ${{ env.SIGNING_SECRETS_PROJECT }}
+                  path: ${{ env.SIGNING_SECRETS_PATH }}
+            - name: Notarize, staple and archive
+              env:
+                  SIGNED: ${{ needs.signing.outputs.signed }}
+              run: |
+                  printf 'APPLE_ID=\nAPPLE_PASSWORD=\nAPPLE_TEAM_ID=\n' >> "$GITHUB_ENV"
+                  bash .github/release/archive.sh
+            - name: Read the update signing key
+              if: needs.signing.outputs.signed == 'true'
+              uses: ./.github/actions/signing-secrets
+              with:
+                  names: TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+                  project: ${{ env.SIGNING_SECRETS_PROJECT }}
+                  path: ${{ env.SIGNING_SECRETS_PATH }}
+            - name: Sign and verify the update
+              if: needs.signing.outputs.signed == 'true'
+              run: |
+                  printf 'TAURI_SIGNING_PRIVATE_KEY=\nTAURI_SIGNING_PRIVATE_KEY_PASSWORD=\n' >> "$GITHUB_ENV"
+                  dist="$RUNNER_TEMP/assets"
+                  bash .github/release/window-update.sh sign "$dist/Spwn.app.tar.gz"
+                  unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+                  bash .github/release/window-update.sh manifest "$RUNNER_TEMP/Spwn.app" "$dist"
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
               with:
                   name: spwn-darwin
                   path: ${{ runner.temp }}/assets/*
                   if-no-files-found: error
 
-    publish:
-        needs: [signing, linux, darwin]
+    checksums:
+        needs: [linux, darwin]
         runs-on: ubuntu-24.04-arm
-        permissions:
-            contents: write
         steps:
-            - uses: actions/download-artifact@v4
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
               with:
                   pattern: spwn-*
                   path: assets
@@ -146,8 +192,26 @@ jobs:
               run: |
                   sha256sum * > checksums.txt
                   sha256sum -c checksums.txt
-            - if: github.event_name == 'push' && needs.signing.outputs.signed == 'true'
-              env:
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              with:
+                  name: release
+                  path: assets/*
+                  if-no-files-found: error
+
+    publish:
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.signing.outputs.signed == 'true'
+        needs: [signing, checksums]
+        runs-on: ubuntu-24.04-arm
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+              with:
+                  name: release
+                  path: assets
+            - working-directory: assets
+              run: sha256sum -c checksums.txt
+            - env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   flags=()

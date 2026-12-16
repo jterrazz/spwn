@@ -83,6 +83,7 @@ sign() {
     (cd app/desktop && pnpm exec tauri signer sign --app-version "$version" "$archive" </dev/null >/dev/null) ||
         fail "sign: tauri signer could not sign $archive with TAURI_SIGNING_PRIVATE_KEY"
     [ -s "$archive.sig" ] || fail "sign: tauri signer wrote no $archive.sig"
+    unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
     verify "$archive"
     echo "sign: $archive.sig signs $bundle $version"
 }
