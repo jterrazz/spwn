@@ -1,0 +1,110 @@
+import { first, ground, later } from '../__setup__/checks.ts';
+
+describe('kept', () => {
+    test('a later list preserves the run and its time without another read', async () => {
+        // value: the systems in the fixture share a clock.
+        // Given - two checks on dev and an unreachable guest
+
+        const kit = ground();
+        const answer = await kit.run();
+        kit.advance();
+        const fleet = await kit.list();
+
+        // invariant: the answer and the recorded reads agree.
+        // Then - a later list preserves the run and its time without another read
+
+        expect(fleet.at).toBe(later);
+        expect(fleet.machines[0]).toStrictEqual({
+            ...answer,
+            device: 'mini',
+            machinefile: 'dev.yaml',
+            observed: { filevault: first, sip: first },
+        });
+        expect(kit.dev.ran).toHaveLength(2);
+    });
+
+    test('memory.reset empties the observations', async () => {
+        // value: the systems in the fixture share a clock.
+        // Given - two checks on dev and an unreachable guest
+
+        const kit = ground();
+        await kit.run();
+
+        // invariant: the answer and the recorded reads agree.
+        // Then - memory.reset empties the observations
+
+        const reset = await kit.reset();
+        expect(reset).toStrictEqual({ emptied: ['checks.last'] });
+        const {
+            machines: [machine],
+        } = await kit.list();
+        expect(machine?.rows).toStrictEqual([]);
+        expect(machine).not.toHaveProperty('at');
+    });
+
+    test('only replaces one observation and counts the combined rows again', async () => {
+        // value: the systems in the fixture share a clock.
+        // Given - two checks on dev and an unreachable guest
+
+        const kit = ground();
+        await kit.run();
+        kit.advance();
+        await kit.run('sip', kit.dev.unplug());
+        const {
+            machines: [machine],
+        } = await kit.list();
+
+        // invariant: the answer and the recorded reads agree.
+        // Then - only replaces one observation and counts the combined rows again
+
+        expect([
+            machine?.at,
+            machine?.observed,
+            machine?.rows.map((row) => row.state),
+            machine?.verdict,
+        ]).toStrictEqual([
+            later,
+            { filevault: first, sip: later },
+            ['as expected', 'unknown'],
+            { says: '1 not read', differ: 0, unread: 1 },
+        ]);
+    });
+
+    test('a reused name cannot read or merge a previous creation still on the shelf', async () => {
+        // value: both machines use the same name and file.
+        // Given - the previous record is still present when the second machine appears
+
+        const kit = ground();
+        await kit.run();
+        kit.advance();
+        kit.recreate();
+        const before = await kit.list();
+        await kit.run('sip');
+        const after = await kit.list();
+
+        // invariant: both the lookup and the atomic amendment use creation keys.
+        // Then - only the new machine's single observation is visible
+
+        expect(before.machines[0]).not.toHaveProperty('at');
+        expect(before.machines[0]?.rows).toStrictEqual([]);
+        expect(after.machines[0]?.observed).toStrictEqual({ sip: later });
+    });
+
+    test('a different file inherits no rows even after a partial run', async () => {
+        // value: the second file also expects sip.
+        // Given - a complete read followed by a change of Machinefile
+
+        const kit = ground();
+        await kit.run();
+        kit.follow('other.yaml');
+        const before = await kit.list();
+        await kit.run('sip');
+        const after = await kit.list();
+
+        // invariant: observations belong to the followed file.
+        // Then - only the new observation is visible
+
+        expect(before.machines[0]).not.toHaveProperty('at');
+        expect(after.machines[0]?.rows.map((row) => row.item)).toStrictEqual(['sip']);
+    });
+});

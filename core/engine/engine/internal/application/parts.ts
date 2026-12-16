@@ -190,6 +190,9 @@ export function composeParts(given: Holding): Parts {
     const switches = switchesOf(given, held, settled);
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
+        creation: reachedOf(() => settled.fleet).creation,
+        listed: namedOf(() => settled.fleet).listed,
+        now: given.reach.now,
         briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
@@ -230,17 +233,21 @@ export function composeParts(given: Holding): Parts {
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
-        reached: {
-            locate: reachedOf(() => settled.fleet).locate,
-            stop: async (context, machine) => {
-                const { stop } = settled.fleet;
-                if (stop === undefined) {
-                    throw noMachine.of(machine);
-                }
-                return await stop(context, machine);
-            },
-        },
+        reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
         unled: settled.fleet.unled,
+    };
+}
+
+function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
+    return {
+        locate: reachedOf(fleet).locate,
+        stop: async (context, machine) => {
+            const { stop } = fleet();
+            if (stop === undefined) {
+                throw noMachine.of(machine);
+            }
+            return await stop(context, machine);
+        },
     };
 }
