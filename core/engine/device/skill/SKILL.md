@@ -88,10 +88,42 @@ When it fails:
 
 ## devices link
 
-Set `device-target` in the file named by `preferences show` to the LAN or tailnet host your SSH client already trusts. With Spwn open there, run `spwn-next devices link mini`. The argument is a local label. A successful attempt adds a name and target to `devices list` under `linked`. It grants no inbound access. To remove the route use `spwn-next devices forget mini --confirm mini`.
+Reach the Mac named by device-target over SSH and remember it here.
 
-A missing preference closes the route (`device.door-closed`). Check the host name for `device.bad-target`, the local label for `device.bad-name` or `device.duplicate`, and SSH access and the running app for `device.unreached`. Run it yourself for `device.unattended`. A rollback stops both SSH calls as it stops the book.
+```sh
+spwn-next devices link mini
+```
+
+Usage: `spwn-next devices link <name> [--json]`
+
+- `<name>`: the name this Mac gives the other Mac
+
+When it fails:
+
+- `device.bad-name` (refused, exit 2): a device is named with small letters, digits and dashes, a letter first, 63 at most. Repair: name the device again, as `phone` or `mini`.
+- `device.duplicate` (refused, exit 2): a device of that name or with that key is already paired. Repair: forget the device named after the colon first, or pair this one under another name.
+- `device.door-closed` (refused, exit 2): the SSH target is missing or no longer matches this Mac. Repair: set device-target in preferences.yaml to the other Mac’s LAN or tailnet name.
+- `device.bad-target` (refused, exit 2): device-target is not a host name. Repair: write a LAN or tailnet name without a user, port or options.
+- `device.unattended` (refused, exit 2): a run nobody watches cannot link a Mac. Repair: link the Mac yourself.
+- `device.unreached` (failed, exit 1): the other engine did not answer over SSH. Repair: open Spwn on the other Mac and check SSH access.
+- `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
 
 ## devices reach
 
-Run `spwn-next devices reach mini` to try the linked Mac once. Check `answers` and `at` in the JSON reply. Success includes the build mark. An offline reply includes a safe explanation. No history is saved. Check `devices list` for `device.unknown` or `device.unaddressed`. The same target preference must still authorize this route.
+Try a linked Mac now and show whether its engine answers.
+
+```sh
+spwn-next devices reach mini
+```
+
+Usage: `spwn-next devices reach <device> [--json]`
+
+- `<device>`: the name of a linked Mac
+
+When it fails:
+
+- `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
+- `device.unaddressed` (refused, exit 2): the device has no SSH target. Repair: use the name of a Mac linked over SSH.
+- `device.door-closed` (refused, exit 2): the SSH target is missing or no longer matches this Mac. Repair: set device-target in preferences.yaml to the other Mac’s LAN or tailnet name.
+- `device.bad-target` (refused, exit 2): device-target is not a host name. Repair: write a LAN or tailnet name without a user, port or options.
+- `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
