@@ -2,6 +2,8 @@ import type { Meta } from '../call/call.ts';
 import type { Input } from '../call/inputs.ts';
 import { flagOf } from './words.ts';
 
+export type Place = (word: string, call: string) => string;
+
 // value: what the words of one command are read by: the inputs it declares `path`, its arguments in their order, each
 // flag that takes a value by its name and by its letter, the words that name the command, the flags that hold no
 // value, and what places a value.
@@ -91,11 +93,11 @@ export function placedWords(
     meta: Meta,
     how: {
         readonly named: number;
-        readonly place: (word: string) => string;
+        readonly place: Place;
         readonly switches: ReadonlySet<string>;
     },
 ): readonly string[] {
-    const reading = readingOf(meta, how.named, how.switches, how.place);
+    const reading = readingOf(meta, how.named, how.switches, (word) => how.place(word, meta.name));
     if (reading.paths.size === 0) {
         return args;
     }

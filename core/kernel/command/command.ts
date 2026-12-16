@@ -7,6 +7,7 @@ import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
+import type { Place } from './placed.ts';
 import { help, index, on, typedOf, usage } from './usage.ts';
 import { worded } from './word.ts';
 import { input, last, parse } from './words.ts';
@@ -179,7 +180,7 @@ export class Program {
     }
 
     // value: the words with each value of an input their call declares `path` handed to `place` (`placedWords`).
-    placed(args: readonly string[], place: (word: string) => string): readonly string[] {
+    placed(args: readonly string[], place: Place): readonly string[] {
         const switches = this.switches();
         const [said] = parse(args, switches);
         const [handler, named] = said.length === 0 ? [undefined, 0] : this.lookup(said);
