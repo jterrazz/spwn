@@ -119,7 +119,7 @@ describe('life', () => {
             true,
             0,
             '',
-            `{"data":{"open":false,"pid":0,"since":"","socket":"${place.socket}"},"citation":null,"machine":null}\n`,
+            `open\tno\npid\t0\nsocket\t${place.socket}\n`,
         ]);
         expect(
             [

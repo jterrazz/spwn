@@ -15,15 +15,15 @@ export function repeats(file: string, checked: Said, ran: Said): boolean {
         return false;
     }
     const reason = diagnostic(ran);
-    let entry: string;
+    let detail: string;
     if (reason.startsWith(`${unknown}: `)) {
-        entry = `${reason.slice(unknown.length + 2)}: ${unknown}`;
+        detail = `${reason.slice(unknown.length + 2)}: ${unknown}`;
     } else if (reason.startsWith(`${rejected}: `)) {
-        entry = reason.slice(rejected.length + 2);
+        detail = reason.slice(rejected.length + 2);
     } else {
         return false;
     }
     const validation = diagnostic(checked);
-    const match = `${file}: ${entry}`;
+    const match = `${file}: ${detail}`;
     return validation.endsWith(match) || validation.includes(`${match}; ${file}: `);
 }
