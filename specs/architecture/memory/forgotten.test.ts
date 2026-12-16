@@ -7,6 +7,7 @@ import { store as switches } from '../../../core/engine/engine/internal/applicat
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
+import { store as observations } from '../../../core/machine/checks/composition.ts';
 import { store as installs } from '../../../core/machine/plugin/composition.ts';
 import { levelStore } from '../../../core/machine/setting/composition.ts';
 
@@ -54,6 +55,7 @@ const aboutMachines: readonly Store[] = [
     facts,
     history('probe.history', 'a probe'),
     levelStore,
+    observations,
 ];
 
 // value: the stores whose key names no machine, each with why.
@@ -132,6 +134,7 @@ describe('forgotten', () => {
             [switches, 'dev@20261207T145131Z/ports', 'dev/ports'],
             [facts, 'dev@20261207T145131Z', 'dev'],
             [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
+            [observations, 'dev@20261207T145131Z', 'dev'],
         ];
 
         // When - each store says what its keys are about

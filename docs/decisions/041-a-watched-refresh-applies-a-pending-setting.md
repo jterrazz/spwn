@@ -1,4 +1,4 @@
-# ADR-040: A watched refresh applies a pending setting
+# ADR-041: A watched refresh applies a pending setting
 
 **Status:** Proposed
 **Date:** 2026-12-16

@@ -161,7 +161,7 @@ export function compose(
         readonly data?: Data | undefined;
     },
     fleet?: {
-        readonly machines: Fleet['names'];
+        readonly listed: Fleet['names'];
         readonly stopped: Fleet['stopped'];
         readonly publicOpen: Local['open'];
         readonly shelf: Memory;
@@ -182,7 +182,7 @@ export function compose(
         fleet === undefined || born === undefined
             ? undefined
             : {
-                  names: fleet.machines,
+                  names: fleet.listed,
                   stopped: fleet.stopped,
                   born,
                   memory: fleet.shelf,

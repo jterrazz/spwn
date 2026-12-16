@@ -191,6 +191,7 @@ export function composeParts(given: Holding): Parts {
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
         ...targets(open, settled),
+        now: given.reach.now,
         briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
@@ -230,16 +231,7 @@ export function composeParts(given: Holding): Parts {
         parts,
         pinned: settled.fleet.pinned ?? unpinned,
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
-        reached: {
-            locate: reachedOf(() => settled.fleet).locate,
-            stop: async (context, machine) => {
-                const { stop } = settled.fleet;
-                if (stop === undefined) {
-                    throw noMachine.of(machine);
-                }
-                return await stop(context, machine);
-            },
-        },
+        reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
         unled: settled.fleet.unled,
     };
@@ -248,11 +240,25 @@ export function composeParts(given: Holding): Parts {
 function targets(
     open: (part: Extension) => Open,
     settled: Settled,
-): Pick<Given, 'machines' | 'made' | 'publicOpen'> {
+): Pick<Given, 'creation' | 'listed' | 'made' | 'publicOpen'> {
     return {
         made: reachedOf(() => settled.fleet).made,
         publicOpen: (part) => async (context, name) =>
             scoped(part, await open(part)(context, name)),
-        machines: namedOf(() => settled.fleet).listed,
+        listed: namedOf(() => settled.fleet).listed,
+        creation: reachedOf(() => settled.fleet).creation,
+    };
+}
+
+function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
+    return {
+        locate: reachedOf(fleet).locate,
+        stop: async (context, machine) => {
+            const { stop } = fleet();
+            if (stop === undefined) {
+                throw noMachine.of(machine);
+            }
+            return await stop(context, machine);
+        },
     };
 }
