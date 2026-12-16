@@ -1,10 +1,13 @@
 import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import { needed } from '../../../kernel/confirmation/confirmation.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import {
     adminStep,
+    badLevel,
     badValue,
     damaged,
     deletedBlock,
+    levelUnwatched,
     noHome,
     notApplied,
     notHere,
@@ -13,6 +16,8 @@ import {
     storeFailed,
     unknownSetting,
 } from './errors.ts';
+import { changes, switches } from './levels.ts';
+import type { Changes } from './levels.ts';
 
 export type Setting = { readonly machine: string; readonly name: string; readonly value: string };
 
@@ -27,6 +32,7 @@ export type Applied = {
     readonly name: string;
     readonly value: string;
     readonly effect: string;
+    readonly machines?: Changes;
 };
 
 const applied = wire.document('SettingApplied', {
@@ -34,14 +40,21 @@ const applied = wire.document('SettingApplied', {
     name: wire.text(),
     value: wire.text(),
     effect: wire.text(),
+    machines: wire.sometimes(changes),
 });
 
-export type Cleared = { readonly machine: string; readonly name: string; readonly effect: string };
+export type Cleared = {
+    readonly machine: string;
+    readonly name: string;
+    readonly effect: string;
+    readonly machines?: Changes;
+};
 
 const cleared = wire.document('SettingCleared', {
     machine: wire.text(),
     name: wire.text(),
     effect: wire.text(),
+    machines: wire.sometimes(changes),
 });
 
 const setInput = {
@@ -54,7 +67,7 @@ const nameInput = { name: { help: 'the setting', how: 'argument' } } as const;
 export type SetInput = InputOf<typeof setInput>;
 export type NameInput = InputOf<typeof nameInput>;
 
-export const set: Acts<typeof setInput, Applied> = {
+export const singleSet: Acts<typeof setInput, Applied> = {
     answers: applied,
     errors: [
         unknownSetting,
@@ -87,7 +100,7 @@ export const get: Reads<typeof nameInput, Setting> = {
     summary: 'Read the value a setting has on a machine.',
 };
 
-export const unset: Confirms<typeof nameInput, Cleared> = {
+export const singleUnset: Confirms<typeof nameInput, Cleared> = {
     answers: cleared,
     confirm: (input) => ({
         consequence: `the setting ${input.name} on the machine, taken back as far as it is still exactly Spwn's`,
@@ -99,4 +112,41 @@ export const unset: Confirms<typeof nameInput, Cleared> = {
     mark: 'confirm',
     name: 'settings.unset',
     summary: 'Take a setting back from a machine, and say what was undone.',
+};
+
+const settingInputs = { ...setInput, ...switches };
+const takingInputs = {
+    ...nameInput,
+    ...switches,
+    seen: {
+        how: 'flag',
+        held: 'optional',
+        help: 'the digest shown for this level removal, required with --yes',
+    },
+} as const;
+export type Scope = Omit<InputOf<typeof takingInputs>, 'seen'>;
+export type Removal = InputOf<typeof takingInputs>;
+export const set: Acts<typeof settingInputs, Applied> = {
+    ...singleSet,
+    inputs: settingInputs,
+    errors: [...singleSet.errors, badLevel, levelUnwatched],
+};
+export const unset: Confirms<typeof takingInputs, Cleared> = {
+    ...singleUnset,
+    inputs: takingInputs,
+    confirm: (input) =>
+        input.all === 'true' || input['with-machines'] === 'true'
+            ? {
+                  consequence: `remove the level for ${input.name}. Each machine below falls back to the level above, or loses the value`,
+              }
+            : singleUnset.confirm(input),
+    errors: [
+        ...singleUnset.errors,
+        needed,
+        badLevel,
+        levelUnwatched,
+        badValue,
+        ownersBlock,
+        deletedBlock,
+    ],
 };

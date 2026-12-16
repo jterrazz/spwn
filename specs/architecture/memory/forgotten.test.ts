@@ -10,6 +10,7 @@ import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
 import { store as observations } from '../../../core/machine/checks/composition.ts';
 import { store as installs } from '../../../core/machine/plugin/composition.ts';
+import { levelStore } from '../../../core/machine/setting/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
@@ -55,6 +56,7 @@ const aboutMachines: readonly Store[] = [
     facts,
     history('probe.history', 'a probe'),
     nights,
+    levelStore,
     observations,
 ];
 
@@ -132,6 +134,7 @@ describe('forgotten', () => {
         // Given - the keys each store about a machine writes for `dev` made at 14:51:31, and for the word `dev` alone
         const keyed: readonly (readonly [Store, string, string])[] = [
             [nights, 'dev@20261207T145131Z/security', 'dev/security'],
+            [levelStore, 'timezone/dev@20261207T145131Z', 'timezone/dev'],
             [installs, '@spwn/zed on dev@20261207T145131Z', '@spwn/zed on dev'],
             [switches, 'dev@20261207T145131Z/ports', 'dev/ports'],
             [facts, 'dev@20261207T145131Z', 'dev'],

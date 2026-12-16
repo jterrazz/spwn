@@ -97,6 +97,7 @@ describe('declared', () => {
             'machinefile.apply',
             'machinefile.update',
             'plugins.install',
+            'settings.unset',
         ]);
         expect(names.toSorted()).toStrictEqual([...shipped]);
         expect(new Set(names).size).toBe(names.length);

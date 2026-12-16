@@ -10,6 +10,10 @@ export class Store implements Shelf, Values {
         this.#declared = declared;
     }
 
+    readonly names = async (): Promise<readonly string[]> =>
+        await Promise.resolve(
+            this.#declared.filter((one) => one.hidden !== true).map((one) => one.name),
+        );
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
         const found = this.#declared.find((one) => one.name === name);
         return await Promise.resolve(

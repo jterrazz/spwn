@@ -97,3 +97,11 @@ export function exclusiveMaintenance(context: Context): (() => void) | undefined
     const held = value(context, maintenance);
     return supplied(held) ? held() : undefined;
 }
+
+const explicit = Symbol('explicit machine');
+export function targeting(context: Context): Context {
+    return withValue(context, explicit, true);
+}
+export function targeted(context: Context): boolean {
+    return value(context, explicit) === true;
+}

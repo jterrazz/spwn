@@ -1,4 +1,4 @@
-# ADR-041: Keep the target machine id on a journal line
+# ADR-043: Keep the target machine id on a journal line
 
 **Status:** Proposed
 **Date:** 2026-12-16

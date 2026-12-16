@@ -11,7 +11,7 @@ export function hour(at: Date): string {
 }
 
 // value: a command line over an engine and the choices of terminals, its streams read as the reader given, its clock
-// stopped at 2026-11-30 14:02 UTC, and `plugins` the one noun whose calls act on a machine.
+// stopped at 2026-11-30 14:02 UTC, and `plugins` and `settings` the nouns whose calls act on a machine.
 export async function choosing(
     engine: Engine,
     choices: Uses,
@@ -38,7 +38,7 @@ export async function choosing(
             on: (words) => {
                 const end = words.indexOf('--');
                 const flags = end === -1 ? words : words.slice(0, end);
-                return [flags[0] === 'plugins', flags.includes('--on')];
+                return [flags[0] === 'plugins' || flags[0] === 'settings', flags.includes('--on')];
             },
             terminal: at,
             uses: choices,

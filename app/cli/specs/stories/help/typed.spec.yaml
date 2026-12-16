@@ -67,6 +67,8 @@ runs:
             settings set: Set a setting on a machine, and say what it did.
             settings show: Read the value a setting has on a machine.
             settings unset: Take a setting back from a machine, and say what was undone.
+            settings levels: Show each public choice, the level it comes from and pending changes.
+            settings refresh: Read a machine’s setting and apply its pending level while you watch.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.

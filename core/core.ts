@@ -57,7 +57,7 @@ import { list } from './machine/machinefile/contract/machinefile.ts';
 import { judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
+import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
@@ -101,7 +101,7 @@ export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
-const stores = [machines, images, installs, setups, store, ...ruleStores];
+const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
@@ -161,6 +161,7 @@ function setupOf(grounds: Grounds, { shelf }: Given) {
     return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
 }
 
+// invariant: one root serves all parts. Only the fleet receives its raw guest port.
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const root = createRoot(grounds.kernel);
     const port = rooted(root, grounds.askpass ?? '');
@@ -189,8 +190,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const { library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(project, given.effects, besides(given));
             const declared = declaredBy(given);
+            const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -207,7 +208,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const keys = [
                 ...given.keys,
                 ...defaultKeys(),
-                ...[plugins, settings, read].flatMap((part) => part.keys ?? []),
+                ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const judges = judging(reads.checked);
@@ -215,7 +216,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
-            return [read, settings, upkeep.maintain(files, declared), plugins, checked];
+            return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
         },
         root: port,
         stores: [...stores, ...(grounds.stores ?? [])],
