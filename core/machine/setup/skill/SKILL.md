@@ -27,4 +27,5 @@ When it fails:
 - `setup.unnamed` (refused, exit 2): this Mac has no name yet, and none was given. Repair: give it one with spwn init --name <name>.
 - `setup.bad-name` (refused, exit 2): a name of this Mac is 1 to 64 characters, with no control character and no invisible mark. Repair: give a name like "MacBook" or "Mac Mini" with --name.
 - `setup.this-mac` (refused, exit 2): This Mac is the word every Mac is called by on its own, so no Mac takes it as its name. Repair: give this Mac a name of its own, like "MacBook" or "Mac Mini", with --name.
+- `setup.name-taken` (refused, exit 2): a machine of yours already holds that name, and a call by it would reach This Mac instead. Repair: give this Mac a name no machine of yours holds, like "MacBook" or "Mac Mini", with --name.
 - `setup.no-home` (refused, exit 2): the home of this account is not an absolute path written clean, so the program has no folder of data. Repair: run it from an account whose HOME is an absolute path.

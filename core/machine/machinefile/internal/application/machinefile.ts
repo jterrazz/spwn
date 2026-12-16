@@ -188,8 +188,7 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a validation runs nothing on any machine; a file it passes is one a plan of it on that machine passes
-    // (E2E-FIX-A #10), as `validation` reads each.
+    // invariant: validation checks every file against the plan without executing any steps.
     async validate(context: Context, machine: Machine, input: ValidateInput): Promise<Validation> {
         return await validation(input.machinefile, this.#owners, {
             plan: async (file) => await this.#plan(context, machine, file, whole),

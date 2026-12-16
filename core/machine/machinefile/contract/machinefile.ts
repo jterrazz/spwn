@@ -256,6 +256,5 @@ export const validate: Reads<typeof validateInput, Validation> = {
     inputs: validateInput,
     mark: 'reads',
     name: 'machinefile.validate',
-    summary:
-        'Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.',
+    summary: 'Check each file and its plan for the machine, without running any steps.',
 };

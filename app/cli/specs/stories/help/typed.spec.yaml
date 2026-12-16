@@ -46,7 +46,6 @@ runs:
             extensions show: Show one extension of this build, and what it adds.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
-            setup own: Make this account the one whose engine runs machines of its own on this Mac, after your yes.
             journal show: Print what the program did, one line per act, the oldest first.
             library list: List the Library as a tree: each source, each kind, each file, with what it is.
             library show: Show one file: what it names, which files name it, where it lives, and its text.
@@ -68,7 +67,7 @@ runs:
             machinefile diff: Say where a machine differs from its file, one row per key, and never act.
             machinefile follow: Make a machine follow a file from now on, and apply nothing.
             machinefile unfollow: Make a machine follow no file, and remove nothing it holds.
-            machinefile validate: Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+            machinefile validate: Check each file and its plan for the machine, without running any steps.
             machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
             machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
             plugins list: List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.
@@ -132,7 +131,7 @@ runs:
             machinefile diff: Say where a machine differs from its file, one row per key, and never act.
             machinefile follow: Make a machine follow a file from now on, and apply nothing.
             machinefile unfollow: Make a machine follow no file, and remove nothing it holds.
-            machinefile validate: Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+            machinefile validate: Check each file and its plan for the machine, without running any steps.
             machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
             machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
       stderr: ''

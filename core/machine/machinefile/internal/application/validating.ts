@@ -74,8 +74,8 @@ async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refus
         if (failure?.mode.code !== keyRefused.code) {
             return [];
         }
-        const at = failure.message.indexOf(failure.subject) + failure.subject.length;
-        const says = failure.message.slice(at).replace(/^:\s*/u, '');
+        const cause = failure.unwrap();
+        const says = cause === undefined ? failure.subject : worded(cause);
         return [{ place: failure.subject, says, write: keyRefused.repair }];
     }
 }
@@ -85,7 +85,7 @@ async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refus
 // refused for another reason than a key is no word on the file. Any file refused refuses the validation,
 // `machinefile.invalid`, its refusals said in its subject.
 export async function validation(
-    words: string,
+    words: null | readonly string[],
     owners: Pick<Owners, 'owned' | 'owner'>,
     asked: {
         readonly plan: (file: string) => Promise<unknown>;
@@ -93,7 +93,7 @@ export async function validation(
     },
 ): Promise<Validation> {
     const files: Validated[] = [];
-    for (const file of words.split(/\s+/u).filter((one) => one !== '')) {
+    for (const file of words ?? []) {
         const one = await validated(file, asked.read, owners);
         const planning = async (): Promise<unknown> => await asked.plan(file);
         files.push(one.refused.length === 0 ? { file, refused: await planRefused(planning) } : one);

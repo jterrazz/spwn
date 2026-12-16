@@ -114,7 +114,7 @@ function toldBy(
     argv: readonly string[],
     home: string,
     adds: Readonly<Record<string, string>>,
-    within = 20_000,
+    how: { readonly cwd?: string; readonly within?: number } = {},
 ): { exit: number; stderr: string; stdout: string } {
     const env = apart(home, adds);
     const refused = homeless(env);
@@ -122,10 +122,10 @@ function toldBy(
         throw new Error(`${argv.join(' ')}: ${refused}`);
     }
     const run = Bun.spawnSync([...argv], {
-        cwd: '/',
+        cwd: how.cwd ?? '/',
         env: variables(env),
         stdin: 'ignore',
-        timeout: within,
+        timeout: how.within ?? 20_000,
     });
     return { exit: run.exitCode, stderr: run.stderr.toString(), stdout: run.stdout.toString() };
 }
@@ -153,9 +153,9 @@ export function told(
     home: string,
     args: readonly string[],
     adds: Readonly<Record<string, string>> = {},
-    how: { readonly channel?: Channel; readonly within?: number } = {},
+    how: { readonly channel?: Channel; readonly cwd?: string; readonly within?: number } = {},
 ): { exit: number; stderr: string; stdout: string } {
-    return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how.within);
+    return toldBy([...as(how.channel ?? 'next', cli), ...args], home, adds, how);
 }
 
 // value: a program of the system started in a home as the command line is, which keeps going.
