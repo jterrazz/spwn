@@ -4,13 +4,19 @@ import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { another } from '../__setup__/owned.ts';
 
 describe('source', () => {
-    test.each(['unrecorded', 'unfinished', 'machine', 'absent'])(
+    test.each(['unrecorded', 'unfinished', 'machine', 'absent', 'unchecked'])(
         'rejects the %s source before any change',
         async (kind) => {
             // Given - all but the absent guest exist locally and only dev has both kinds of record
-            const { answers, context, rebuild, shelf, technology } = rebuilding(true, another);
+            const { answers, context, host, rebuild, shelf, technology } = rebuilding(
+                true,
+                another,
+            );
             const name = kind === 'machine' ? 'dev' : kind;
-            if (kind === 'unrecorded' || kind === 'unfinished') {
+            if (kind === 'unchecked') {
+                host.holds = undefined;
+            }
+            if (kind === 'unrecorded' || kind === 'unfinished' || kind === 'unchecked') {
                 await technology.create(context, name, 'base');
             }
             if (kind !== 'unrecorded') {
@@ -20,6 +26,12 @@ describe('source', () => {
                     fetched: kind === 'unfinished' ? '' : '2026-01-01T00:00:00Z',
                 });
             }
+            const create = host.create.bind(host);
+            let attempts = 0;
+            host.create = async (given, order) => {
+                attempts += 1;
+                return await create(given, order);
+            };
             answers.image = name;
             const before = await shelf.get(context, store.name, 'dev');
             const journal = technology.asked();
@@ -29,6 +41,7 @@ describe('source', () => {
             expect(result).toStrictEqual([2, '', `machine.no-image: ${name}`]);
             expect(technology.asked()).toStrictEqual(journal);
             expect(after).toStrictEqual(before);
+            expect(attempts).toBe(0);
         },
     );
 
