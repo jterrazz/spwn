@@ -128,6 +128,57 @@ function inert(forms: readonly string[], output: string): boolean {
     return forms.every((form) => form.includes(`| ${expected}`));
 }
 
+const spaces = [
+    '\t',
+    '\u00A0',
+    '\u1680',
+    ...Array.from({ length: 11 }, (_, i) => String.fromCodePoint(0x20_00 + i)),
+    '\u202F',
+    '\u205F',
+    '\u3000',
+];
+const formats = ['\u200B', '\u200C', '\u200D', '\u2060', '\uFEFF', '\u00AD', '\u202E', '\u2066'];
+
+function variants(mark: string): string[] {
+    return [
+        `Auth${mark}orization: Bearer `,
+        `Authorization${mark}: Bearer `,
+        `Authorization:${mark}Bearer `,
+        `Authorization: Bearer${mark}`,
+        `?to${mark}ken=`,
+        `?token${mark}=`,
+        `?token=${mark}`,
+    ];
+}
+
+async function unicode(): Promise<void> {
+    const sample = 'short-demo';
+    const cases = [
+        ...[...spaces, ...formats].flatMap(variants),
+        'Ａｕｔｈｏｒｉｚａｔｉｏｎ: Bearer ',
+        'Authorization： Ｂｅａｒｅｒ ',
+        '?ｔｏｋｅｎ=',
+        '？token＝',
+    ];
+    const failures: number[] = [];
+    for (const [index, prefix] of cases.entries()) {
+        for (const name of [prefix, `\u001B[36m${prefix}\u001B[0m`]) {
+            const result = await roundTrip(`${name}${sample}\nnext line`);
+            const outputs = [result.first, result.bytes, result.wire, ...result.forms];
+            if (!same(result, notice) || outputs.some((text) => text.includes(sample))) {
+                failures.push(index);
+            }
+        }
+    }
+    const clean = `ＡＢＣ${spaces.join('')}${formats.join('')}done`;
+    const result = await roundTrip(clean);
+    expect([failures, same(result, clean), inert(result.forms, clean)]).toStrictEqual([
+        [],
+        true,
+        true,
+    ]);
+}
+
 async function characters(): Promise<void> {
     const codes = [
         ...Array.from({ length: 32 }, (_, n) => n),
@@ -168,6 +219,8 @@ async function fixtures(): Promise<void> {
 }
 
 describe('journal', () => {
+    test('changes in Unicode typography cannot conceal a header or query credential', unicode);
+
     test('formatting cannot conceal a credential in storage or a remote reply', concealed);
 
     test(

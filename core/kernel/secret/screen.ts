@@ -110,7 +110,22 @@ function visible(raw: string): string {
             state = next(state, code);
         }
     }
-    return copy;
+    return copy
+        .normalize('NFKC')
+        .replaceAll(/[\p{Zs}\t]/gu, ' ')
+        .replaceAll(/\p{Cf}/gu, '');
+}
+
+// invariant: spaces can split a name and a removed format mark can be the only gap after Bearer.
+// invariant: check compact names only in changed streams. Keep line boundaries and the raw data intact.
+const compactQuery = new RegExp(query.source, 'iu');
+
+function splitCredential(copy: string): boolean {
+    const compact = copy.replaceAll(' ', '');
+    return (
+        compactQuery.test(compact) ||
+        /authorization["']?[:=]["']?(?:bearer|basic|token)[^\n"',]/iu.test(compact)
+    );
 }
 
 export const withheldOutput = 'Manager output withheld for safety.';
@@ -122,5 +137,5 @@ export function managerText(raw: string): string {
         return safe;
     }
     const [, sensitive] = screen(copy);
-    return sensitive || changed ? withheldOutput : raw;
+    return sensitive || changed || splitCredential(copy) ? withheldOutput : raw;
 }
