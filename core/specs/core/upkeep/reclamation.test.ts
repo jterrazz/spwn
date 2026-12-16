@@ -231,6 +231,37 @@ async function benchChanged() {
     ]);
 }
 
+async function concurrentFetch() {
+    const { given, opened, state, sunday } = await setup();
+    const handlers = own(given);
+    const call = async (name: string) => {
+        const handler = handlers.find((one) => one.meta().name === name);
+        if (!handler) {
+            throw new Error('missing image handler');
+        }
+        await handler.invoke(confirmed(named(context, id)), '{"image":"macos"}');
+    };
+    await call('images.delete');
+    const guests = opened.guests.bind(opened);
+    Object.assign(opened, {
+        guests: async () => {
+            const absent = await guests(context);
+            Object.assign(opened, { guests });
+            await call('images.update');
+            return absent;
+        },
+    });
+    await call('images.show');
+    const [entry] = await bookOn(given.shelf).get(context, id);
+    const identity = await opened.identity?.(context, id);
+    expect([entry?.guest, await state(), await sunday(6), await state()]).toStrictEqual([
+        identity,
+        [[id], id],
+        '',
+        [[], undefined],
+    ]);
+}
+
 async function positive() {
     const { state, sunday } = await setup();
     expect([await state(), await sunday(6), await state()]).toStrictEqual([
@@ -243,6 +274,8 @@ async function positive() {
 afterEach(settled);
 describe('reclamation', () => {
     afterEach(released);
+
+    test('a stale absence seen by images.show cannot withdraw a concurrent fetch', concurrentFetch);
 
     test('a completed throwaway replaced inside deletion survives with its record', benchChanged);
 
