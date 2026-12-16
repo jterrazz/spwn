@@ -14,3 +14,9 @@ Keep `settings.levels` and `settings.show` read-only. Report a missed change as 
 ## Consequences
 
 Inspection can run unattended. The face must request the watched refresh explicitly. A machine that is never refreshed may remain behind. Removing a level still requires confirmation. Public choices and the last inherited value per creation survive reset. The new store starts empty on upgrade.
+
+## Recovery after an interrupted write
+
+Before running a machine effect that changes inheritance, keep the previous and requested public values and their ownership in a per-creation intent row. Write the new inheritance marker after the machine write, then remove the intent. If either final write fails, inspection shows the unfinished row as pending. The next watched refresh finishes the marker from the machine’s kept value before applying any newer choice. A match with the requested value takes the requested ownership, even for an explicit equal override. A match only with the previous value keeps the previous ownership. Any other value is a local choice.
+
+The link checks the caller’s watch requirement before sending. The frame carries no confirmation, so removal must be confirmed at the answering engine. A caller’s yes cannot authorize the other Mac.

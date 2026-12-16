@@ -8,14 +8,12 @@ import type { Applied, Cleared, Scope, SetInput } from '../../contract/settings.
 import { resolve } from '../domain/level.ts';
 import { accept } from '../domain/setting.ts';
 import type { Born, Shelf } from './gateway/contract.ts';
+import { inspect, tracked } from './inheritance.ts';
+import type { Choices } from './inheritance.ts';
 import { scopeOf, wanted, watched } from './scope.ts';
 import { stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
-export type Choices = {
-    readonly get: (context: Context, key: string) => Promise<string | undefined>;
-    readonly keep: (context: Context, key: string, value: string | undefined) => Promise<void>;
-};
 export type Fleet = {
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly born: Born;
@@ -59,7 +57,7 @@ export class Inheritance {
     }
 
     async #public(name: string, value?: string): Promise<void> {
-        const [effect, declared] = await this.#over.settings.find(name);
+        const [effect, declared] = await this.#over.settings.visible(name);
         if (declared.hidden === true) {
             throw badLevel.of(name);
         }
@@ -96,15 +94,12 @@ export class Inheritance {
 
     async #row(context: Context, place: Place, upper: Upper) {
         const { machine, name } = place;
-        const { settings, born, choices } = this.#over;
+        const state = await inspect(this.#over, context, place);
         const host = machine === thisMac;
-        const key = `${name}/${await born(context, machine)}`;
-        const applied = await choices.get(context, key);
-        const [last, exists] = await settings.kept(machine, name);
         const file = wanted(await this.#over.wanted(context, machine), name);
-        const local = file ?? (exists && last !== applied ? last : undefined);
+        const local = file ?? state.local;
         const { resolved, from } = resolve({ ...upper, host, device: local, machine: local });
-        const pending = file === undefined && (exists ? resolved !== last : resolved !== undefined);
+        const pending = state.interrupted || (file === undefined && resolved !== state.current);
         const row: Row = {
             machine,
             device: thisMac,
@@ -113,7 +108,7 @@ export class Inheritance {
             ...(resolved === undefined ? {} : { resolved }),
             ...(pending ? { pending: true } : {}),
         };
-        return { key, row, applied, file };
+        return { state, row, file };
     }
 
     async read(context: Context, only: string): Promise<Levels> {
@@ -122,7 +117,7 @@ export class Inheritance {
         const list = only === '' ? await publicNames(shelf, effects) : [only];
         const settings: Levels['settings'][number][] = [];
         for (const name of list) {
-            const [, declared] = await this.#over.settings.find(name);
+            const [, declared] = await this.#over.settings.visible(name);
             if (declared.hidden === true) {
                 if (only !== '') {
                     throw badLevel.of(name);
@@ -158,9 +153,10 @@ export class Inheritance {
 
     async #apply(context: Context, place: Place, upper: Upper): Promise<Change> {
         const { machine, name } = place;
-        const { settings, choices, stopped, open } = this.#over;
-        const { key, row, applied } = await this.#row(context, place, upper);
-        if (row.pending !== true) {
+        const { settings, stopped, open } = this.#over;
+        const { state, row, file } = await this.#row(context, place, upper);
+        if (file !== undefined || state.current === row.resolved) {
+            await state.repair();
             return { machine, status: 'unchanged' };
         }
         if (await stopped(context, machine)) {
@@ -170,15 +166,12 @@ export class Inheritance {
         if (handle.name() !== machine) {
             throw badLevel.of(name);
         }
-        if (row.resolved === undefined) {
-            if (applied === undefined) {
-                return { machine, status: 'unchanged' };
-            }
-            await settings.unset(context, handle, { name });
-        } else {
-            await settings.set(context, handle, { name, value: row.resolved });
-        }
-        await choices.keep(context, key, row.resolved);
+        const value = row.resolved;
+        await state.write(value, true, async () =>
+            value === undefined
+                ? await settings.unset(context, handle, { name })
+                : await settings.set(context, handle, { name, value }),
+        );
         return { machine, status: 'set' };
     }
 
@@ -235,17 +228,15 @@ export class Inheritance {
             const machines = await this.#change(context, name, scope, value);
             return { name, value, machine: machine.name(), effect: 'kept', machines };
         }
-        const result = await this.#over.settings.set(context, machine, input);
-        await this.#forget(context, machine, name);
-        return result;
-    }
-
-    async #forget(context: Context, machine: Machine, name: string): Promise<void> {
-        const { choices, born } = this.#over;
-        const key = `${name}/${await born(context, machine.name())}`;
-        if ((await choices.get(context, key)) !== undefined) {
-            await choices.keep(context, key, undefined);
+        const run = async () => await this.#over.settings.set(context, machine, input);
+        const place = { name, machine: machine.name() };
+        if (!(await tracked(this.#over, context, place))) {
+            return await run();
         }
+        watched(context);
+        await this.#public(name, value);
+        const state = await inspect(this.#over, context, place);
+        return await state.write(value, false, run);
     }
 
     async unset(context: Context, machine: Machine, input: Scope): Promise<Cleared> {
@@ -259,7 +250,7 @@ export class Inheritance {
         if (upper.all !== undefined || upper.withMachines !== undefined) {
             watched(context);
             await this.#public(name);
-            const { row, file, key } = await this.#row(
+            const { row, file, state } = await this.#row(
                 context,
                 { machine: machine.name(), name },
                 upper,
@@ -269,13 +260,22 @@ export class Inheritance {
             }
             const value = upper.withMachines ?? upper.all;
             if (value !== undefined) {
-                const applied = await this.#over.settings.set(context, machine, { name, value });
-                await this.#over.choices.keep(context, key, value);
+                const applied = await state.write(
+                    value,
+                    true,
+                    async () => await this.#over.settings.set(context, machine, { name, value }),
+                );
                 return { name, machine: machine.name(), effect: applied.effect };
             }
         }
-        const result = await this.#over.settings.unset(context, machine, input);
-        await this.#forget(context, machine, name);
-        return result;
+        const run = async () => await this.#over.settings.unset(context, machine, input);
+        const place = { name, machine: machine.name() };
+        if (!(await tracked(this.#over, context, place))) {
+            return await run();
+        }
+        watched(context);
+        await this.#public(name);
+        const state = await inspect(this.#over, context, place);
+        return await state.write(undefined, false, run);
     }
 }

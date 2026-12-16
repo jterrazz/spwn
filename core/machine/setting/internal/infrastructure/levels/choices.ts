@@ -4,7 +4,7 @@ import { declare, kept, open } from '../../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import { storeFailed } from '../../../contract/errors.ts';
 import { choice } from '../../../contract/levels.ts';
-import type { Choices } from '../../application/levels.ts';
+import type { Choices } from '../../application/inheritance.ts';
 
 export const levelStore = declare('setting.levels', kept, choice, (key) => key.split('/')[1] ?? '');
 
