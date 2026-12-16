@@ -214,6 +214,11 @@ async function runOf(): Promise<Run> {
         }),
         name: named,
         named: (asked) => program.named(asked),
+        importing: () => {
+            err.write(
+                'Reading package managers and matching installed packages against the Library…\n',
+            );
+        },
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],
         notOpened: said['not-opened'],

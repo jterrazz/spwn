@@ -36,6 +36,7 @@ export type Composed = {
     readonly editor?: string;
     readonly engine?: Engine;
     readonly header?: Header;
+    readonly importing?: () => void;
     readonly inputs?: (call: string) => readonly Input[];
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
@@ -136,6 +137,13 @@ export class Run {
         };
         let error = await attempted(async () => {
             [sent, machine] = await this.used(context, args);
+            if (
+                out === this.composed.drawn &&
+                this.composed.named?.(sent)[0] === 'plugins.import' &&
+                !sent.includes('--help')
+            ) {
+                this.composed.importing?.();
+            }
             await engine?.ask(context, sent, answer);
         });
         const again = error === undefined ? undefined : await asked(this, error, sent);

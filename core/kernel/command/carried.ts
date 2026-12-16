@@ -32,7 +32,7 @@ export function carry(failure: FailureError): Carried {
         code: failure.mode.code,
         type: failure.mode.type,
         when: failure.mode.when,
-        repair: failure.mode.repair,
+        repair: failure.repair,
         subject: failure.subject === '' ? undefined : echoed(failure.subject),
         said: said === '' ? undefined : said,
         holds: holds === undefined ? undefined : carry(holds),

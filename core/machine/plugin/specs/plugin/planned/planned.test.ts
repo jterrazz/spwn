@@ -272,6 +272,9 @@ describe('planned', () => {
 
         // When - viewer is planned by its bare name
         const told = await dev.command(...planning('viewer'));
+        expect(told[2]).toContain('@kit/viewer, @lab/viewer');
+        const typo = await dev.command(...planning('@kit/viwer'));
+        expect(typo[2]).toContain('Did you mean @kit/viewer');
 
         // Then - refused before anything is read of the machine's lists
         expect([told[0], told[1], told[2].startsWith('plugins.unknown: viewer')]).toStrictEqual([

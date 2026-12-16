@@ -25,6 +25,10 @@ function distance(a: readonly number[], b: readonly number[]): number {
 
 const encoder = new TextEncoder();
 
+export function editDistance(left: string, right: string): number {
+    return distance([...encoder.encode(left)], [...encoder.encode(right)]);
+}
+
 // value: the name of a list the one written could have meant: the closest by edits, when it is close enough to be a
 // slip of the hand. Edits are counted on bytes, as the oracle counts them.
 // invariant: a name whose length differs by the bound or more is never compared, since its distance is at least that

@@ -1,3 +1,4 @@
+export { editDistance } from './wording.ts';
 export { openText, variantsOf, wordsOf } from './closed.ts';
 export type { Carried, Holding, Named, Whole, Wired } from './described.ts';
 export { describe, shapeDocument, wholeOf, wire } from './described.ts';

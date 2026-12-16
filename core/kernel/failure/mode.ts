@@ -23,8 +23,8 @@ export class Mode {
     }
 
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.
-    of(subject: string): FailureError {
-        return new FailureError(this, kept(subject));
+    of(subject: string, suggestion?: string): FailureError {
+        return new FailureError(this, kept(subject), undefined, suggestion);
     }
 
     because(subject: string, cause: unknown): FailureError {

@@ -122,10 +122,29 @@ export async function textOf(
 }
 
 // value: a file the name says, found in its source by its base, whatever its kind.
+
+async function entriesOf(
+    context: Context,
+    tree: Filesystem,
+    sources: Sources,
+): ReturnType<typeof read> {
+    if (tree !== sources.shipped) {
+        return await read(context, tree);
+    }
+    const entries = sources.index.entries ?? read(context, tree);
+    sources.index.entries = entries;
+    try {
+        return await entries;
+    } catch (error) {
+        delete sources.index.entries;
+        throw error;
+    }
+}
+
 export async function found(sources: Sources, context: Context, written: string): Promise<Found> {
     const name = named(written);
     const tree = await treeOf(sources, context, name);
-    const [entries] = await read(context, tree);
+    const [entries] = await entriesOf(context, tree, sources);
     const entry = entries.find((one) => one.base === name.base);
     if (entry === undefined) {
         throw noFile.of(written);

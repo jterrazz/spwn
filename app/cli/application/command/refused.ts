@@ -13,7 +13,7 @@ function refusalOf(failure: FailureError): Refusal {
         cause: cause === undefined ? '' : failure.said(),
         code: failure.mode.code,
         exit: exit(failure.mode.type),
-        repair: failure.mode.repair,
+        repair: failure.repair,
         subject: kept(failure.subject),
         type: failure.mode.type,
         when: failure.mode.when,
