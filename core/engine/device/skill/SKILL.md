@@ -69,7 +69,7 @@ When it fails:
 
 ## devices forget
 
-Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.
+Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
 
 ```sh
 spwn-next devices forget phone --confirm phone
@@ -77,11 +77,12 @@ spwn-next devices forget phone --confirm phone
 
 Usage: `spwn-next devices forget <device> [--confirm <device>] [--json]`
 
-- `<device>`: the name of a paired device, as devices list says it
+- `<device>`: the name of a linked Mac or paired device in devices list
 - `--confirm`: type `<device>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
+- `device.ambiguous` (refused, exit 2): a paired device and an outbound route share this name, so both were kept. Repair: check both records in `spwn devices list` and resolve the name conflict before forgetting either.
 - `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.
 - `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.

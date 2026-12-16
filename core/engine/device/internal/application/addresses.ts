@@ -52,7 +52,11 @@ export function routes(shelf: Shelf, clock: Clock, route: Route) {
             const target = destination(await route.target?.(context), found.target);
             return await probe(context, name, target);
         },
-        add: async (context: Context, name: string): Promise<Address> => {
+        add: async (context: Context, name: string, listed: Listing): Promise<Address> => {
+            const reserved = [...listed.devices, ...listed.broken, ...(listed.linked ?? [])];
+            if (reserved.some((row) => row.name === name)) {
+                throw duplicate.of(name);
+            }
             const target = destination(await route.target?.(context));
             const result = await probe(context, name, target);
             if (!result.answers) {

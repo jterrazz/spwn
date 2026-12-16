@@ -14,6 +14,7 @@ import {
 import { address } from './address.ts';
 import type { Address } from './address.ts';
 import {
+    ambiguous,
     badChannels,
     badKey,
     badName,
@@ -51,7 +52,7 @@ const pairInput = {
 } as const;
 
 const forgetInput = {
-    device: { help: 'the name of a paired device, as devices list says it', how: 'argument' },
+    device: { help: 'the name of a linked Mac or paired device in devices list', how: 'argument' },
 } as const;
 
 export type ShowInput = InputOf<typeof showInput>;
@@ -228,14 +229,14 @@ export const pair: Acts<typeof pairInput, Row> = {
 export const forget: Confirms<typeof forgetInput, Forgot> = {
     answers: forgot,
     confirm: (input) => ({
-        consequence: `the pairing of ${input.device}, which reaches nothing of this Mac until it is paired again`,
+        consequence: `remove the outbound route to ${input.device} if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.`,
     }),
-    errors: [unknown, unchecked, rolledBack],
+    errors: [ambiguous, unknown, unchecked, rolledBack],
     example: 'devices forget phone --confirm phone',
     inputs: forgetInput,
     mark: 'confirm',
     name: 'devices.forget',
     names: 'device',
     summary:
-        'Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.',
+        'Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.',
 };

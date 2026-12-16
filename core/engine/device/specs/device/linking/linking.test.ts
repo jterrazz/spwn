@@ -36,14 +36,10 @@ function setup() {
     return { calls, state, reopen, here: reopen() };
 }
 
-
 async function twoWriters(): Promise<void> {
     const { here, reopen } = setup();
     const other = reopen();
-    const results = await Promise.all([
-        asked(here, link, { name }),
-        asked(other, link, { name }),
-    ]);
+    const results = await Promise.all([asked(here, link, { name }), asked(other, link, { name })]);
     expect(results.map((row) => code(row.error)).toSorted()).toStrictEqual([
         '',
         'device.duplicate',

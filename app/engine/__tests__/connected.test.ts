@@ -61,9 +61,7 @@ async function compatibleAnswer(): Promise<void> {
     const extra = await connected(bytes('build\n{}'), dial);
     const mismatch = await connected(bytes('build\n'), dial);
     expect([short, extra, wrong, mismatch, closes]).toStrictEqual(['', '', '', '', 1]);
-    expect(asked).toStrictEqual([
-        `${JSON.stringify({ call: 'engine.judge', input: { mark } })}\n`,
-    ]);
+    expect(asked).toStrictEqual([`${JSON.stringify({ call: 'engine.judge', input: { mark } })}\n`]);
 }
 
 async function twoEngines(): Promise<void> {
@@ -149,7 +147,10 @@ async function twoEngines(): Promise<void> {
 }
 
 describe('connected', () => {
-    test('the helper accepts only the build question and a compatible engine answer', compatibleAnswer);
+    test(
+        'the helper accepts only the build question and a compatible engine answer',
+        compatibleAnswer,
+    );
 
     test('two engines exchange the build mark over a fake SSH process', twoEngines, 20_000);
 });

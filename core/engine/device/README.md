@@ -55,4 +55,4 @@ The local-only act `devices link mini` uses the owner’s `device-target: studio
 
 After a successful probe, `device.addresses` keeps the local label and SSH target. They appear in `devices list` under `linked`. `devices reach mini` tries once and saves nothing. `devices forget mini --confirm mini` removes the route. SSH authorization stays with the owner. Set up each direction independently.
 
-Routes never admit a key to the sealed book. A route and a trusted entry cannot be added under the same name. The existing public-key pairing, presence sheet and channel rules still govern admission to the book.
+Routes never admit a key to the sealed book. Every name in the book stays reserved even when the keychain head is unreadable. If a route and a book entry already share a name, forgetting it returns `device.ambiguous` and keeps both records. The existing public-key pairing, presence sheet and channel rules still govern admission to the book.

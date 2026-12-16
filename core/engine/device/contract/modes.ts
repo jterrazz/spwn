@@ -22,6 +22,13 @@ export const badChannels = new Mode({
     when: '--channels names a channel this program does not have, or one twice',
 });
 
+export const ambiguous = new Mode({
+    code: 'device.ambiguous',
+    repair: 'check both records in `spwn devices list` and resolve the name conflict before forgetting either',
+    type: refused,
+    when: 'a paired device and an outbound route share this name, so both were kept',
+});
+
 export const duplicate = new Mode({
     code: 'device.duplicate',
     repair: 'forget the device named after the colon first, or pair this one under another name',

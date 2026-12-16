@@ -75,9 +75,9 @@ publishes:
                 device.unchecked,
                 device.rolled-back,
             ]
-        devices.forget: [device.unknown, device.unchecked, device.rolled-back]
+        devices.forget: [device.ambiguous, device.unknown, device.unchecked, device.rolled-back]
     questions:
         devices.forget:
             title: 'Forget this device?'
-            detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.'
-            loses: 'Its access to this Mac, until it is paired again.'
+            detail: 'For a linked Mac, remove the outbound route. For a paired device, revoke its access to this Mac through Spwn.'
+            loses: 'Only the route or the pairing is removed. SSH access is unchanged.'

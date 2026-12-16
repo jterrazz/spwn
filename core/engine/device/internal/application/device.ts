@@ -15,6 +15,7 @@ import type {
     Shown,
 } from '../../contract/device.ts';
 import {
+    ambiguous,
     channelOff,
     duplicate,
     noKey,
@@ -73,13 +74,9 @@ export class Devices {
             throw unattended.of('devices.link');
         }
         named(name);
-        return await this.#alone(async () => {
-            const listed = await this.list(context);
-            if ([...listed.devices, ...(listed.linked ?? [])].some((row) => row.name === name)) {
-                throw duplicate.of(name);
-            }
-            return await this.#given.routes.add(context, name);
-        });
+        return await this.#alone(
+            async () => await this.#given.routes.add(context, name, await this.list(context)),
+        );
     }
     async reach(context: Context, name: string): Promise<Reached> {
         return await this.#given.routes.reach(context, name, await this.list(context));
@@ -182,15 +179,15 @@ export class Devices {
         });
     }
 
-    // invariant: a forgotten device reaches nothing from the write on: its entry leaves the book, and the head moves, so
-    // a copy of the book from before the forgetting, written back, is anchored by no head and trusted nowhere.
+    // invariant: forgetting a paired device advances the head so an older copy cannot restore admission.
+    // A route grants no admission. A shared name cannot identify which record to remove.
     async forget(context: Context, input: ForgetInput): Promise<Forgot> {
         return await this.#alone(async () => {
             const standing = await this.#trust.stand(context);
-            if (
-                (await this.#given.routes.has(context, input.device)) &&
-                !standing.book.devices.some((row) => row.name === input.device)
-            ) {
+            if (await this.#given.routes.has(context, input.device)) {
+                if (standing.book.devices.some((row) => row.name === input.device)) {
+                    throw ambiguous.of(input.device);
+                }
                 await this.#given.routes.book.delete(context, input.device);
                 return { name: input.device };
             }
