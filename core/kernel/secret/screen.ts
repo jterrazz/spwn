@@ -49,3 +49,78 @@ export function inertOutput(output: string): string {
     );
     return `| ${safe}`;
 }
+
+type State = 'csi' | 'end' | 'escape' | 'intermediate' | 'string' | 'text';
+
+function introducer(code: number): State {
+    if (code === 0x5b) {
+        return 'csi';
+    }
+    if ([0x50, 0x58, 0x5d, 0x5e, 0x5f].includes(code)) {
+        return 'string';
+    }
+    return code >= 0x20 && code <= 0x2f ? 'intermediate' : 'text';
+}
+
+function inString(state: State, code: number): State {
+    if (code === 7 || code === 0x9c || (state === 'end' && code === 0x5c)) {
+        return 'text';
+    }
+    return code === 27 ? 'end' : 'string';
+}
+
+function c1(code: number): boolean {
+    return code >= 0x80 && code <= 0x9f;
+}
+
+function next(state: State, code: number): State {
+    if (state === 'string' || state === 'end') {
+        return inString(state, code);
+    }
+    if (code === 27) {
+        return 'escape';
+    }
+    if (c1(code)) {
+        return introducer(code - 0x40);
+    }
+    if (state === 'escape') {
+        return introducer(code);
+    }
+    if (state === 'csi' && code >= 0x20 && code <= 0x3f) {
+        return 'csi';
+    }
+    return state === 'intermediate' && code >= 0x20 && code <= 0x2f ? 'intermediate' : 'text';
+}
+
+// invariant: the screening copy sees the same words through seven-bit and eight-bit terminal formatting.
+// invariant: string controls end at BEL or ST. A line break never joins two lines into one word.
+function visible(raw: string): string {
+    let state: State = 'text';
+    let copy = '';
+    for (const letter of raw.replaceAll('\r\n', '\n')) {
+        const code = letter.codePointAt(0) ?? 0;
+        if ([10, 11, 12, 13, 0x85, 0x20_28, 0x20_29].includes(code)) {
+            copy += '\n';
+            state = 'text';
+            continue;
+        }
+        if (state === 'text' && code !== 27 && !c1(code)) {
+            copy += letter;
+        } else {
+            state = next(state, code);
+        }
+    }
+    return copy;
+}
+
+export const withheldOutput = 'Manager output withheld for safety.';
+
+export function managerText(raw: string): string {
+    const copy = visible(raw);
+    const [safe, changed] = screen(raw);
+    if (copy === raw) {
+        return safe;
+    }
+    const [, sensitive] = screen(copy);
+    return sensitive || changed ? withheldOutput : raw;
+}

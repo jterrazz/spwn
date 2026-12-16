@@ -1,4 +1,4 @@
-import { kept } from '../secret/screen.ts';
+import { managerText } from '../secret/screen.ts';
 // value: what a call is asked in, handed by hand where Go hands a `context.Context`: the signal that ends it, and the
 // values the kernel's bricks put in it, each under a key of its own brick. A context is never changed: each value
 // added is a new context.
@@ -68,7 +68,7 @@ export function managerOutput(
     }
     const lines = [ran.output, ran.errors ?? '']
         .filter((line) => line !== '')
-        .map((line) => kept(line));
+        .map((line) => managerText(line));
     if (lines.length === 0) {
         return;
     }
