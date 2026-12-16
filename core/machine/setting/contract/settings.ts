@@ -1,4 +1,5 @@
 import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import { needed } from '../../../kernel/confirmation/confirmation.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import {
     adminStep,
@@ -130,5 +131,13 @@ export const unset: Confirms<typeof takingInputs, Cleared> = {
                   consequence: `remove the level for ${input.name}. Each machine below falls back to the level above, or loses the value`,
               }
             : singleUnset.confirm(input),
-    errors: [...singleUnset.errors, badLevel, levelUnwatched, badValue, ownersBlock, deletedBlock],
+    errors: [
+        ...singleUnset.errors,
+        needed,
+        badLevel,
+        levelUnwatched,
+        badValue,
+        ownersBlock,
+        deletedBlock,
+    ],
 };

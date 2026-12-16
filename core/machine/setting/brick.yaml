@@ -124,6 +124,7 @@ publishes:
             ]
         settings.unset:
             [
+                confirmation.needed,
                 settings.bad-value,
                 settings.owners-block,
                 settings.deleted-block,

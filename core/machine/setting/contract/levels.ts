@@ -47,6 +47,7 @@ const machine = wire.document('MachineLevel', {
     resolved: value,
     from: wire.text(),
     pending: wire.sometimes(wire.bool()),
+    unknown: wire.sometimes(wire.bool()),
 });
 const setting = wire.document('SettingLevel', {
     name: wire.text(),

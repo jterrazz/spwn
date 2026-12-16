@@ -141,6 +141,7 @@ When it fails:
 - `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `confirmation.needed` (needs-confirmation, exit 2): nothing ran: the call waits for your yes to what it does. Repair: read what it does, then run it again with --yes.
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
 - `setting.level-unwatched` (refused, exit 2): a level change or a paired settings set requires a watched run. Repair: run the change while watching its result.
 - `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.

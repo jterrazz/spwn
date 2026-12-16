@@ -23,16 +23,16 @@ export function resolve(choices: Choices): {
     return { resolved: undefined, from: 'none' };
 }
 
-type Resolution = { readonly from: string; readonly resolved?: string };
+export type Shared = Pick<Choices, 'all' | 'withMachines'>;
+type Local = Omit<Choices, keyof Shared>;
 
-// invariant: removing a level changes only its own inheritors, and only when the fallback value differs.
-export function afterRemoval(
-    row: Resolution,
-    removeAll: boolean,
-    all: string | undefined,
-): string | undefined {
-    if (row.from !== (removeAll ? 'all' : 'device-with')) {
-        return row.resolved;
-    }
-    return removeAll ? undefined : all;
+export function replacing(before: Shared, scope: string, value?: string): Shared {
+    return scope === 'all' ? { ...before, all: value } : { ...before, withMachines: value };
+}
+
+// invariant: the same local snapshot decides both resolutions. The last machine write belongs to refresh alone.
+export function decide(local: Local, before: Shared, after: Shared) {
+    const previous = resolve({ ...local, ...before });
+    const next = resolve({ ...local, ...after });
+    return { ...next, changed: previous.resolved !== next.resolved };
 }

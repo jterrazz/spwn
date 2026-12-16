@@ -106,9 +106,16 @@ async function unreadable(): Promise<void> {
         const before = await values.get('dev', 'timezone');
         const answer = await mac.command('settings', 'unset', 'timezone', '--all', '--yes');
         const after = await values.get('dev', 'timezone');
-        answers.push([question[2],before,answer[0],after]);
+        answers.push([
+            question[2].includes('This Mac, lab. Also possibly affected: dev'),
+            before,
+            answer[0],
+            after,
+        ]);
     }
-    expect(answers).toStrictEqual(Array.from({length:3}, () => [expect.stringContaining('This Mac, lab. Also possibly affected: dev'), ['utc',true],0,['',false]]));
+    expect(answers).toStrictEqual(
+        Array.from({ length: 3 }, () => [true, ['utc', true], 0, ['', false]]),
+    );
 }
 
 async function stillUnknown(): Promise<void> {
