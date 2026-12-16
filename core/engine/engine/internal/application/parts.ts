@@ -8,7 +8,7 @@ import type { Document } from '../../../../kernel/page/page.ts';
 import { keyed } from '../../../../kernel/record/record.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
-import { calls, hold, noMachine, section, validate } from '../../../host/host.ts';
+import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
 import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
@@ -190,13 +190,11 @@ export function composeParts(given: Holding): Parts {
     const switches = switchesOf(given, held, settled);
     const { known, open, opened } = openers(given, settled, switches);
     const keys: Given = {
-        creation: reachedOf(() => settled.fleet).creation,
-        listed: namedOf(() => settled.fleet).listed,
+        ...targets(open, settled),
         now: given.reach.now,
         briefs: briefsOf(held, opened),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
-        made: reachedOf(() => settled.fleet).made,
         needs: given.needs,
         open: opened,
         shelf: later(given.shelf),
@@ -236,6 +234,19 @@ export function composeParts(given: Holding): Parts {
         reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
         unled: settled.fleet.unled,
+    };
+}
+
+function targets(
+    open: (part: Extension) => Open,
+    settled: Settled,
+): Pick<Given, 'creation' | 'listed' | 'made' | 'publicOpen'> {
+    return {
+        made: reachedOf(() => settled.fleet).made,
+        publicOpen: (part) => async (context, name) =>
+            scoped(part, await open(part)(context, name)),
+        listed: namedOf(() => settled.fleet).listed,
+        creation: reachedOf(() => settled.fleet).creation,
     };
 }
 

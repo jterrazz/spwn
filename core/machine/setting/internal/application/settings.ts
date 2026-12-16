@@ -185,12 +185,19 @@ export class Settings {
         };
     }
 
-    // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store,
-    // whose value is accepted by the rule and kept.
+    // value: both declarations, including visibility even when an effect handles the setting.
+    async visible(raw: string): Promise<Found> {
+        return await this.#lookup(raw, true);
+    }
+
     async find(raw: string): Promise<Found> {
+        return await this.#lookup(raw, false);
+    }
+
+    async #lookup(raw: string, checkVisibility: boolean): Promise<Found> {
         const name = named(raw);
         const given = this.#given.find((one) => one.name === name);
-        if (given !== undefined) {
+        if (given !== undefined && !checkVisibility) {
             return [given, { name: '', values: [] }];
         }
         let found: readonly [Declared, boolean];
@@ -198,6 +205,9 @@ export class Settings {
             found = await this.#shelf.setting(name);
         } catch (error) {
             throw storeFailed.because(name, error);
+        }
+        if (given !== undefined) {
+            return [given, found[0]];
         }
         if (!found[1]) {
             throw unknownSetting.of(name);

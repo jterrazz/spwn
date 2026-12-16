@@ -86,6 +86,9 @@ function declaredIn(read: Uint8Array): readonly Declared[] {
         const values = at(map, 'values');
         const listed = values === undefined ? [] : shaped(values, 'sequence', `${path}.values`);
         return {
+            ...(at(map, 'hidden') === undefined && at(map, 'secret') === undefined
+                ? {}
+                : { hidden: true }),
             name: textOf(at(map, 'name'), `${path}.name`),
             values: listed.map((one, place) => textOf(one, `${path}.values[${String(place)}]`)),
         };
@@ -122,14 +125,15 @@ export class Store implements Shelf, Values {
         this.#folder = kept;
     }
 
-    readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
+    async #entries(): Promise<readonly Declared[]> {
+        const entries: Declared[] = [];
         const context = background();
         let plugins: readonly string[];
         try {
             plugins = await this.#files.list(context, 'store/plugins');
         } catch (error) {
             if (missing(error)) {
-                return [{ name: '', values: [] }, false];
+                return [];
             }
             throw error;
         }
@@ -147,12 +151,18 @@ export class Store implements Shelf, Values {
                 }
                 throw error;
             }
-            const found = declaredIn(read).find((one) => one.name === name);
-            if (found !== undefined) {
-                return [{ name, values: found.values }, true];
-            }
+            entries.push(...declaredIn(read));
         }
-        return [{ name: '', values: [] }, false];
+        return entries;
+    }
+    readonly names = async (): Promise<readonly string[]> => {
+        const entries = await this.#entries();
+        return entries.map((entry) => entry.name);
+    };
+    readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
+        const entries = await this.#entries();
+        const found = entries.find((entry) => entry.name === name);
+        return found === undefined ? [{ name: '', values: [] }, false] : [found, true];
     };
 
     readonly set = async (machine: string, name: string, value: string): Promise<void> => {

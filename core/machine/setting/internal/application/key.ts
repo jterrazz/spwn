@@ -113,7 +113,7 @@ export function named(wanted: Readonly<Record<string, unknown>>): readonly strin
 }
 
 // value: a text as it is, and a list or a map, which only an effect reads, as its JSON with its keys sorted.
-function valueOf(value: unknown): readonly [text: string, structured: boolean] {
+export function valueOf(value: unknown): readonly [text: string, structured: boolean] {
     return typeof value === 'string' ? [value, false] : [sortedJson(value), true];
 }
 
