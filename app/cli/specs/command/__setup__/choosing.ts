@@ -38,7 +38,7 @@ export async function choosing(
             on: (words) => {
                 const end = words.indexOf('--');
                 const flags = end === -1 ? words : words.slice(0, end);
-                return [flags[0] === 'plugins'||flags[0]==='settings', flags.includes('--on')];
+                return [flags[0] === 'plugins' || flags[0] === 'settings', flags.includes('--on')];
             },
             terminal: at,
             uses: choices,
