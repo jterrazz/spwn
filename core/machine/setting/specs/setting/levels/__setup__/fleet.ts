@@ -1,21 +1,31 @@
-import {Effect} from '../../../../../../plugin/plugin.ts';
 import { newMachine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { thisMac } from '../../../../../../extension/machine.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
+import { Effect } from '../../../../../../plugin/plugin.ts';
 import { composed } from '../../../../composition.ts';
 import { awake } from '../../__setup__/proofs.ts';
 import { Store } from '../../__setup__/shelf.adapter.ts';
 
-export function fleet(guest = 'dev',prior?:{readonly values:Store;readonly memory:ReturnType<typeof inProcess>}) {
-    const values = prior?.values??new Store(
-        { name: 'timezone', values: ['utc', 'paris'] },
-        { name: 'private', values: [], hidden: true },
-    );
-    const memory = prior?.memory??inProcess();
+export function fleet(
+    guest = 'dev',
+    prior?: { readonly values: Store; readonly memory: ReturnType<typeof inProcess> },
+) {
+    const values =
+        prior?.values ??
+        new Store(
+            { name: 'timezone', values: ['utc', 'paris'] },
+            { name: 'private', values: [], hidden: true },
+        );
+    const memory = prior?.memory ?? inProcess();
     const stopped = new Set<string>();
     const files = new Map<string, string>();
     const part = composed(values, values, undefined, {
-        given: [awake,...['private','public'].map(name=>new Effect({name,thisMac:true,set:()=>[]}))],
+        given: [
+            awake,
+            ...['private', 'public'].map(
+                (name) => new Effect({ name, thisMac: true, set: () => [] }),
+            ),
+        ],
         local: {
             memory,
             names: async () => await Promise.resolve([thisMac, guest, 'lab']),
