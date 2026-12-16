@@ -130,7 +130,7 @@ describe('build', () => {
 
         // Then - absent before, built from its base on its build guest with its plugin as root, here after, then current
         expect(before).toContain(
-            `{"name":"ubuntu-24.04","system":"","source":"${base}","state":"absent"}`,
+            `{"name":"ubuntu-24.04","system":"linux","source":"${base}","state":"absent"}`,
         );
         expect(updated).toBe('{"current":[],"fetched":["ubuntu-24.04"]}');
         expect(

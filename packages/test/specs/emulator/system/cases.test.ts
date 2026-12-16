@@ -46,7 +46,7 @@ const scenarios = [
     'ioreg -r -c IOBlockStorageDriver -k Statistics',
     'launchctl bootout <target>',
     'launchctl list',
-    'lsof -nP -iTCP -sTCP:LISTEN -Fn',
+    'lsof -nP -iTCP -sTCP:LISTEN -Fnc',
     'mkdir -p <path>',
     'nc -z -w 5 <host> <port>',
     'netstat -ib',

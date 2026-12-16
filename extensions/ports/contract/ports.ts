@@ -25,6 +25,7 @@ export const needsYou = 'needs-you';
 // value: one port a program of the machine listens on that is neither shared nor declared: who reaches it, the widest
 // of its addresses, and each address it listens at, `*` for every interface.
 export type Listening = {
+    readonly program?: string;
     readonly on: readonly string[];
     readonly port: number;
     readonly reach: string;
@@ -77,6 +78,7 @@ const listeningDocument = wire.document('', {
     port: wire.integer(),
     reach: wire.text(),
     on: addresses,
+    program: wire.sometimes(wire.text()),
 });
 
 export const portsDocument = wire.document('', {

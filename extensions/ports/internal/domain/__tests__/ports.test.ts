@@ -1,3 +1,4 @@
+import { listeners } from '../listeners.ts';
 import { target } from '../ports.ts';
 import { read } from '../tailnet.ts';
 
@@ -23,6 +24,18 @@ function refusal(output: string): string {
 }
 
 describe('ports', () => {
+    test('only ControlCenter on its two AirPlay ports is identified', () => {
+        // Given - a macOS process listing
+        const ports = listeners('macos', 'p12\ncControlCenter\nn*:5000\nn*:7000\nn*:7777\n');
+        // Then - only the AirPlay listeners are named
+        expect(ports.map((one) => one.program)).toStrictEqual([
+            'AirPlay (ControlCenter)',
+            'AirPlay (ControlCenter)',
+            undefined,
+        ]);
+        expect(listeners('macos', 'p13\ncOther\nn*:5000')[0]?.program).toBeUndefined();
+    });
+
     test.each([
         ['https on a plain listener', plain, false, false],
         ['http on an https listener', secure, true, false],

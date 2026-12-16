@@ -68,7 +68,7 @@ export const readsOnAMac: readonly (readonly string[])[] = [
     ['uname', '-s'],
     ['uname', '-m'],
     ['sw_vers', '-productVersion'],
-    ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'],
+    ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fnc'],
     ['sysctl', '-n', 'hw.ncpu'],
     ['sysctl', '-n', 'vm.loadavg'],
     [

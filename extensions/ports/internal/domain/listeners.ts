@@ -4,10 +4,14 @@ import { port } from './ports.ts';
 
 // value: one port a program of the machine listens on, and each address it listens at, `*` for every interface.
 export class Listener {
+    readonly program?: string;
     readonly port: number;
     readonly on: readonly string[];
 
-    constructor(listened: number, on: readonly string[]) {
+    constructor(listened: number, on: readonly string[], airPlay = false) {
+        if (airPlay) {
+            this.program = 'AirPlay (ControlCenter)';
+        }
         this.port = listened;
         this.on = on;
     }
@@ -19,10 +23,10 @@ export class Listener {
 }
 
 // value: what a machine prints of its listeners, by the program that lists them on its system: `ss -Hltn` on Linux,
-// `lsof -nP -iTCP -sTCP:LISTEN -Fn` on a Mac.
+// `lsof -nP -iTCP -sTCP:LISTEN -Fnc` on a Mac.
 export const lists: Readonly<Record<string, readonly string[]>> = {
     linux: ['ss', '-Hltn'],
-    macos: ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn'],
+    macos: ['lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fnc'],
 };
 
 // value: the address and port a line of a listing names, none for a line that names no listener.
@@ -68,12 +72,20 @@ function byBytes(one: string, other: string): number {
 // error, never a port that does not listen.
 export function listeners(system: string, output: string): readonly Listener[] {
     const at = new Map<number, string[]>();
+    const airPlay = new Set<number>();
+    let control = false;
     for (const line of output.split('\n').map((one) => one.trim())) {
+        if (system === 'macos' && (line.startsWith('p') || line.startsWith('c'))) {
+            control = line === 'cControlCenter';
+        }
         const local = localOf(system, line);
         if (local === undefined) {
             continue;
         }
         const [address, listened] = addressOf(local);
+        if (control && (listened === 5000 || listened === 7000)) {
+            airPlay.add(listened);
+        }
         const on = at.get(listened) ?? [];
         if (!on.includes(address)) {
             at.set(listened, [...on, address]);
@@ -81,5 +93,12 @@ export function listeners(system: string, output: string): readonly Listener[] {
     }
     return [...at.keys()]
         .toSorted((a, b) => a - b)
-        .map((listened) => new Listener(listened, (at.get(listened) ?? []).toSorted(byBytes)));
+        .map(
+            (listened) =>
+                new Listener(
+                    listened,
+                    (at.get(listened) ?? []).toSorted(byBytes),
+                    airPlay.has(listened),
+                ),
+        );
 }

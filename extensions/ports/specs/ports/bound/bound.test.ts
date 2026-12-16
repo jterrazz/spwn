@@ -35,7 +35,7 @@ async function hanging(context: Context): Promise<never> {
 // whose one command `hung` never ends until it is told to stop.
 function hungOn(hung: string): { readonly handle: Handle; readonly machine: Machine } {
     const machine = newMachine('box', ports(), 'macos')
-        .answer('', 1, 'lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fn')
+        .answer('', 1, 'lsof', '-nP', '-iTCP', '-sTCP:LISTEN', '-Fnc')
         .answer('', 0, 'tailscale', 'status')
         .answer('{}', 0, ...served)
         .answer('https://box.tail0.ts.net:3000/\n', 0, ...serve);
@@ -78,8 +78,8 @@ async function failure(promise: Promise<unknown>): Promise<string> {
 describe('bound', () => {
     test.each([
         [
-            'lsof -nP -iTCP -sTCP:LISTEN -Fn',
-            'ports.unreadable: box: `lsof -nP -iTCP -sTCP:LISTEN -Fn` did not answer within 50ms',
+            'lsof -nP -iTCP -sTCP:LISTEN -Fnc',
+            'ports.unreadable: box: `lsof -nP -iTCP -sTCP:LISTEN -Fnc` did not answer within 50ms',
         ],
         [
             'tailscale status',

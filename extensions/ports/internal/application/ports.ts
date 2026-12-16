@@ -51,11 +51,7 @@ export class Ports {
         await Promise.resolve();
     }
 
-    // invariant: the list says what Spwn shares and was told of, then every other port a program of the machine
-    // listens on, by who reaches it, the widest of its addresses; a port the machine alone reaches is listed only with
-    // `--all`. A guest behind its Mac's network reaches its Mac and the private network alone with what it listens on
-    // every interface, never the network around (the oracle's `BehindMac`); a guest bridged onto that network is
-    // reached by it (the oracle's `Bridged`). A machine whose listeners cannot be read lists nothing.
+    // invariant: label a listener without changing the reach of its widest address.
     async list(
         context: Context,
         machine: Machine,
@@ -76,6 +72,7 @@ export class Ports {
             .map((one) => ({
                 on: one.on,
                 port: one.port,
+                ...(one.program === undefined ? {} : { program: one.program }),
                 reach: reaches[Math.min(one.reach(), widest)] ?? needsYou,
             }));
         return { ...answer(machine.name(), table), listening };

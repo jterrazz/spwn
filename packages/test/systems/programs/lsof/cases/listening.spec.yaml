@@ -6,7 +6,7 @@ serve:
     - listening: { ADDRESS: 127.0.0.1, PORT: "5432" }
     - listening: { ADDRESS: "::1", PORT: "5432" }
 runs:
-    - command: -nP -iTCP -sTCP:LISTEN -Fn
+    - command: -nP -iTCP -sTCP:LISTEN -Fnc
       exit: 0
       stdout: |
           p400
