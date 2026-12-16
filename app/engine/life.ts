@@ -147,6 +147,14 @@ export class Life implements Process {
         return socket;
     }
 
+    bundled(): string {
+        const { executable } = this.#senses;
+        const folder = dirname(executable);
+        return isAbsolute(executable) && folder.endsWith('.app/Contents/Resources/bin')
+            ? join(folder, commandLine)
+            : '';
+    }
+
     // invariant: the program a folder of the search holds under the name is the first regular file there that someone
     // may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
     // this program's own when it is a program of its install, links followed: the file this process runs, or the

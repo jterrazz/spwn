@@ -1,3 +1,4 @@
+import { compose } from '@spwn/core/engine/engine';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -30,7 +31,26 @@ async function answered(home: string, words: readonly string[]): Promise<readonl
     return answers;
 }
 
+async function bundledRepair(): Promise<void> {
+    const path = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn';
+    const process = { answers: () => false, bundled: () => path };
+    const { calls } = compose({ process, started: { pid: 0, since: '', socket: '' } });
+    const program = new Program({ calls, name: 'spwn-next' });
+    const [exit, report] = await program.told(background(), [
+        'engine',
+        'doctor',
+        '--path',
+        '/nowhere',
+    ]);
+    expect(exit).toBe(0);
+    expect(report).toContain(
+        "link spwn-next into a folder on PATH with `ln -s '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn' ~/.local/bin/spwn-next`, then run doctor again",
+    );
+}
+
 describe('alone', () => {
+    test('the doctor links the command from the running copy of the app', bundledRepair);
+
     test('the command line answers alone the doctor, the log and the uninstall, and nothing else', async () => {
         // Given - a home of the proof's own
         const home = short();

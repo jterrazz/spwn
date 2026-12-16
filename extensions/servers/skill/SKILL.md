@@ -25,7 +25,6 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## servers enable
 
@@ -39,7 +38,7 @@ Usage: `spwn-next servers enable [--on <machine>] [--check <check>] [--confirm <
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--check`: what Spwn asks to know the server is healthy: an http or https URL, or host:port; given again, it replaces the check
-- `--confirm`: type `<machine>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `<machine>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
@@ -47,7 +46,6 @@ When it fails:
 - `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## servers disable
 
@@ -60,7 +58,7 @@ spwn-next servers disable --on mini-web --yes
 Usage: `spwn-next servers disable [--on <machine>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
@@ -68,4 +66,3 @@ When it fails:
 - `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
-- `extension.released` (refused, exit 2): the machine is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.

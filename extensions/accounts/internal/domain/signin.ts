@@ -86,3 +86,15 @@ export function read(
     }
     return [unread, ''];
 }
+
+// value: the exit a shell gives a command it finds no program for.
+const noProgram = 127;
+
+// invariant: an unread sign-in says why by the provider's command and its exit alone, never by what it printed, which
+// may hold a secret: the program is not on the machine, or it answered an exit its entry marks as no state.
+export function unreadWhy(command: readonly string[], exit: number): string {
+    if (exit === noProgram) {
+        return `\`${command[0] ?? ''}\` is not on this machine, so nobody can be read as signed in`;
+    }
+    return `\`${command.join(' ')}\` answered exit ${String(exit)}, which its entry reads as neither signed in nor out`;
+}

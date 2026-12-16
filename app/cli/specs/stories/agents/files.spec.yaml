@@ -79,8 +79,8 @@ runs:
     - command: agents delete neo-3
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: the agent neo-3 and all of its memory
-            repair: read what is lost, then run it again with --confirm and that name
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the agent neo-3 and all of its memory
+            repair: read what it does, then run it again with --confirm and that name
     - command: agents delete neo-3 --yes
       exit: 2
       stderr: |

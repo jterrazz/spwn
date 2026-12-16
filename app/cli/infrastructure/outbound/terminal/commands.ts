@@ -32,14 +32,21 @@ export function bare(extensions: readonly Extension[]): Readonly<Record<string, 
 
 // value: what the command line reads of its list of commands, `commands.yaml`: the commands whose call has another
 // name, by their words, a bare noun among them, which is the call of the command declared `bare`; the bare nouns the
-// extensions declare, handed in; and the commands declared `closed`, which answer with Spwn closed.
+// extensions declare, handed in; the commands declared `closed`, which answer with Spwn closed; and the words of the
+// exceptions, each the one way its call is typed.
 export function commands(
     declared: unknown,
     nouns: Readonly<Record<string, string>>,
-): readonly [excepted: Readonly<Record<string, string>>, closed: readonly string[]] {
+): readonly [
+    excepted: Readonly<Record<string, string>>,
+    closed: readonly string[],
+    alone: ReadonlySet<string>,
+] {
     const excepted: Record<string, string> = { ...nouns };
+    const alone = new Set<string>();
     for (const exception of entries(declared, 'exceptions')) {
         excepted[text(exception, 'command')] = text(exception, 'call');
+        alone.add(text(exception, 'command'));
     }
     const closed: string[] = [];
     for (const command of entries(declared, 'commands')) {
@@ -53,7 +60,7 @@ export function commands(
         }
         excepted[noun] = excepted[name] ?? `${noun}.${verb}`;
     }
-    return [excepted, closed];
+    return [excepted, closed, alone];
 }
 
 // value: the flags a call reads, as its usage writes them: its inputs but its arguments, the machine it acts on
@@ -103,4 +110,9 @@ export function typed(
         const flags = found ? flagsOf(program, name) : (given.get(said) ?? []);
         return { flags: [...flags, '--json', '--help'], words: said };
     });
+}
+
+// value: the calls `hidden` in `commands.yaml`, which a program asks and no list shows.
+export function hiddenOf(declared: unknown): ReadonlySet<string> {
+    return new Set(entries(declared, 'hidden').map((one) => text(one, 'call')));
 }

@@ -11,8 +11,8 @@ runs:
     - command: machinefile apply --on dev absent.yaml --remove
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: nothing yet: the plan of absent.yaml, what Spwn installed for it that it no longer lists taken back, is shown first, with its digest, and only that plan runs, given back with --seen
-            repair: read what is lost, then run it again with --confirm and that name
+          the project holds no file of that name: absent.yaml
+            repair: write the file, or name another
     - command: machinefile apply --on dev absent.yaml --remove --confirm lab
       exit: 2
       stderr: |

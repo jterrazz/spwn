@@ -6,8 +6,8 @@ runs:
     - command: devices forget phone
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: the pairing of phone, which reaches nothing of this Mac until it is paired again
-            repair: read what is lost, then run it again with --confirm and that name
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the pairing of phone, which reaches nothing of this Mac until it is paired again
+            repair: read what it does, then run it again with --confirm and that name
     - command: devices forget phone --confirm tablet
       exit: 2
       stderr: |
@@ -22,9 +22,9 @@ runs:
       exit: 2
       stderr: |
           this Mac paired no device of that name: phone
-            repair: run `spwn devices list` to read the name of each device
+            repair: run `spwn-next devices list` to read the name of each device
     - command: devices show phone
       exit: 2
       stderr: |
           this Mac paired no device of that name: phone
-            repair: run `spwn devices list` to read the name of each device
+            repair: run `spwn-next devices list` to read the name of each device

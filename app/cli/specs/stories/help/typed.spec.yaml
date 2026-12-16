@@ -1,0 +1,153 @@
+description: help lists each command as a person types it, and a noun asked its help lists every verb
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: help
+      exit: 0
+      stdout: |
+          spwn-next <brick> <verb> <inputs> [--json] [--help]
+
+            status: Say whether Spwn is open: the process of its engine, since when it runs, and the socket it answers on.
+            configuration show: Read how the program runs: every key each unit declares, and its value from its default or the file.
+            preferences show: Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.
+            quit: Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.
+            restart: Close and open Spwn again: every call it took answers first, then its engine starts again in the same process, and the machines that run keep running.
+            doctor: Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.
+            logs: Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.
+            notices: Watch what Spwn tells you: each long act as it ends, and each need as it appears, in the words a notification shows.
+            uninstall: Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
+            permissions list: List the permissions the program asks of this Mac: why each, whether it is required, how it stands.
+            permissions ask: Ask this Mac for a permission: open the place of System Settings where its owner gives it.
+            machines list: List the machines of this host, and the state of each.
+            machines show: Read one machine: its state, and every page this build shows for it.
+            machines create: Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.
+            machines start: Start a machine that is stopped.
+            machines stop: Stop a machine that runs, its disk kept.
+            machines delete: Delete a machine and its disk, for good.
+            machines edit: Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.
+            machines restart: Stop a machine by its own shutdown, then start it again.
+            machines cleanup: Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.
+            machines watch: Answer the fleet, then again each time a machine changes.
+            machines logs: Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.
+            machines ssh: Open a terminal session in a machine of this Mac, as its user, through your own ssh and the host key pinned for it.
+            machines exec: Run one command in a machine of this Mac and print its output; the exit code is the command's.
+            machines cp: Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.
+            images list: List the images this build knows, each with whether this Mac holds it.
+            images show: Read one image: its system, its source pinned by digest, and whether this Mac holds it.
+            images update: Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.
+            images build: Build the image a Machinefile declares, from the base its `vm.image.from` pins by digest; bare, every image built before whose guest is gone or whose Machinefile changed. Asks nothing.
+            images delete: Delete an image from this Mac; the machines made from it keep their own disks.
+            machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
+            machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
+            extensions on: Turn an extension on for one machine: its pages come back in that machine's navigation.
+            extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
+            extensions list: List the extensions this build holds, and what each one adds.
+            extensions show: Show one extension of this build, and what it adds.
+            hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
+            init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
+            setup own: Make this account the one whose engine runs machines of its own on this Mac, after your yes.
+            journal show: Print what the program did, one line per act, the oldest first.
+            library list: List the Library as a tree: each source, each kind, each file, with what it is.
+            library show: Show one file: what it names, which files name it, where it lives, and its text.
+            library new: Create a file of yours from the kind's starting text, and print its path; it never replaces a file.
+            library copy: Copy a file that ships or that a shared source gives to yours, so you can change it.
+            library edit: Answer the path of a file of yours, which your editor opens; one that is not yours is refused.
+            library validate: Check files or a source's folder: the layout, every key the Library reads, every name they give.
+            sources list: List the shared sources this Mac follows: name, address, folder, and the commit its copy stands at; a clone also its path and whether it moved, or the failure it cannot be read with.
+            sources add: Follow a shared repository under a name; its files are then @<name>/... The address is checked first.
+            sources remove: Stop following a shared source; nothing is deleted, and every file of yours that names it is said.
+            sources update: Take what changed in a shared source since your copy, and say it file by file; no machine is touched.
+            overview: Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.
+            settings set: Set a setting on a machine, and say what it did.
+            settings show: Read the value a setting has on a machine.
+            settings unset: Take a setting back from a machine, and say what was undone.
+            machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
+            machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
+            machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
+            machinefile diff: Say where a machine differs from its file, one row per key, and never act.
+            machinefile follow: Make a machine follow a file from now on, and apply nothing.
+            machinefile unfollow: Make a machine follow no file, and remove nothing it holds.
+            machinefile validate: Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+            machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
+            machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+            plugins list: List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.
+            plugins show: Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.
+            plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, and fetches no script, runs no step, touches none of the machine's lists and asks no root.
+            plugins install: Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
+            plugins update: Update the plugins that have a newer version; bare, all of them, on the machine named again.
+            plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
+            plugins move: Switch an installed plugin to another of its install methods, installing the new copy before removing the old.
+            plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+            accounts list: List the sign-ins a machine is offered, and who is signed in to each.
+            accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
+            accounts sign-out: Sign a machine out of a provider.
+            activity show: Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
+            awake show: Say whether a Mac is kept from sleeping, until when, and how it is powered.
+            awake keep: Keep a Mac from sleeping when idle, for a term from one minute to a day.
+            awake off: End the keep-awake of a Mac now, so it sleeps as it is set to.
+            automations list: List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.
+            automations remove: Remove a job of the machine's user: stop it, then delete its file.
+            ports list: List every listening port by who can reach it: needs you, public, private, this machine only.
+            ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
+            ports unshare: Stop sharing a port, and do not share it again until asked.
+            ports declare: Say that a port is made public by something outside Spwn, so it is listed as such.
+            ports undeclare: Take a declaration back.
+            ports https: Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.
+            servers list: List the machines marked as servers: whether each answers, and whether its health check does.
+            servers enable: Mark a machine as a server: Spwn starts it with its Mac, watches its health, and asks before anything stops it.
+            servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
+            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
+            storage free: Free what a machine can rebuild, and answer what is free after.
+            storage erase: Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.
+            storage move: Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.
+            needs list: List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.
+            needs show: Show one thing that needs the owner: where it was read, what it says and how it is fixed.
+            needs fix: Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.
+            needs clear: Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.
+            reset: Empty what the program can fill again by itself, and nothing only the owner can redo.
+            devices list: List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.
+            devices show: Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.
+            devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
+            devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
+            devices forget: Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.
+            vault list: List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.
+            vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.
+            vault remove: Remove a secret from the vault, with every grant made from it.
+            vault grant: Give one of this Mac's machines the use of a secret, until revoked; you are asked at this Mac every time.
+            vault revoke: End a machine's use of a secret; the secret stays in the vault.
+            completion: Print the script that makes Tab complete Spwn's commands and their options in your shell; add it to your shell yourself, since Spwn edits no file of yours.
+            open: Open Spwn: the app starts, and with it everything the command line needs.
+            use: Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.
+            preferences edit: Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).
+      stderr: ''
+    - command: machinefile --help
+      exit: 0
+      stdout: |
+          spwn-next machinefile <verb> <inputs> [--json] [--help]
+
+            machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
+            machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
+            machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
+            machinefile diff: Say where a machine differs from its file, one row per key, and never act.
+            machinefile follow: Make a machine follow a file from now on, and apply nothing.
+            machinefile unfollow: Make a machine follow no file, and remove nothing it holds.
+            machinefile validate: Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+            machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
+            machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+      stderr: ''
+    - command: hypervisor --help
+      exit: 0
+      stdout: |
+          spwn-next hypervisor <verb> <inputs> [--json] [--help]
+
+            hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
+      stderr: ''
+    - command: preferences --help
+      exit: 0
+      stdout: |
+          spwn-next preferences <verb> <inputs> [--json] [--help]
+
+            preferences show: Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.
+            preferences edit: Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).
+      stderr: ''

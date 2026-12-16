@@ -1,4 +1,5 @@
-import { Program } from '@spwn/core/kernel/command/command';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { helpWord, Program } from '@spwn/core/kernel/command/command';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import { remote } from '@spwn/core/kernel/command/wire';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -46,12 +47,21 @@ export async function reached(path: string, bound: Bound, dial: Dial = dialled):
     }
 }
 
+// invariant: words ask for the help when `--help` stands among the command's own words, before any `--`: what follows
+// `--` is a command handed on as it is, whose own `--help` is its own.
+export function asksHelp(words: readonly string[]): boolean {
+    const end = words.indexOf('--');
+    return (end === -1 ? words : words.slice(0, end)).includes('--help');
+}
+
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, the
 // socket the engine answers on, the dial that opens a connection to it, and how its socket and folder are looked at
-// for the user the command line runs as.
+// for the user the command line runs as. `listing` holds the calls the command line answers alone, which the list of every
+// command and the help name beside the engine's.
 export class Socket implements Engine {
     readonly bound: Bound;
     readonly dial: (path: string) => Promise<Dialled>;
+    readonly listing: readonly Handler[];
     readonly look: Look;
     readonly path: string;
     readonly program: Program;
@@ -61,6 +71,7 @@ export class Socket implements Engine {
         readonly bound: Bound;
         readonly dial?: (path: string) => Promise<Dialled>;
         readonly look: Look;
+        readonly listing?: readonly Handler[];
         readonly path: string;
         readonly program: Program;
         readonly uid: number;
@@ -68,6 +79,7 @@ export class Socket implements Engine {
         this.bound = socket.bound;
         this.dial = socket.dial ?? dialled;
         this.look = socket.look;
+        this.listing = socket.listing ?? [];
         this.path = socket.path;
         this.program = socket.program;
         this.uid = socket.uid;
@@ -93,7 +105,7 @@ export class Socket implements Engine {
     ): Promise<void> {
         if (
             words.length > 0 &&
-            !words.includes('--help') &&
+            !asksHelp(words) &&
             this.names(words) &&
             !(await reached(this.path, this.bound, async (path) => await this.guarded(path)))
         ) {
@@ -102,9 +114,13 @@ export class Socket implements Engine {
         const asked = this.program.calls.map((handler) =>
             remote(handler.meta(), async () => await this.guarded(this.path)),
         );
+        const listed =
+            words.length === 0 || words[0] === helpWord || asksHelp(words) ? this.listing : [];
         const program = new Program({
-            calls: asked,
+            alone: this.program.alone,
+            calls: [...asked, ...listed],
             excepted: this.program.excepted,
+            hidden: this.program.hidden,
             name: this.program.name,
         });
         await program.answer(context, words, each);
