@@ -214,7 +214,7 @@ export const setting: Type<Setting> = object(
         effect: defaulted(
             bool(),
             false,
-            'Whether setting it needs a procedure: the `effect.go` of the folder, which answers an `Effect` named after the setting.',
+            'Whether setting it needs a procedure: the `effect.ts` of the folder, which answers an `Effect` named after the setting.',
             effect,
         ),
         sudo: optional(
