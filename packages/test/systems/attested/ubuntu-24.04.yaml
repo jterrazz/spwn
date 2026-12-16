@@ -301,3 +301,10 @@
   host: Mac-001.lan
   runner: b11a4a97bcfb1d429d9f85bfe2594326169c4a59
   at: '2026-12-01T01:23:40Z'
+- case: programs/git/cases/replace-all.spec.yaml
+  hash: sha256:cb5e24b4c9ae6b58d489ae8acaec8537d74fda13706fda49bcb410b76d0e6092
+  image: ubuntu:24.04
+  release: Ubuntu 24.04.5 LTS
+  host: ubuntu
+  runner: f2994319968250a86c1e9600ed11a8e6944edbad
+  at: '2026-12-16T00:35:18Z'
