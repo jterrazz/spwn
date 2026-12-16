@@ -103,6 +103,23 @@ export class Plugins {
         };
     }
 
+    // invariant: a plugin no source of the Library holds is named before an install asks anything, its word or its
+    // yes (E2E-FIX-A #13): the first such name is `plugins.unknown`. A name whose plugin cannot be read, or a Library
+    // that cannot be listed, says nothing here, and the install reads it as it always did.
+    async known(context: Context, given: string): Promise<void> {
+        const { library } = this.#handed;
+        const wanted = await sourcedNames(context, library, given).catch(() => []);
+        for (const name of wanted) {
+            const found = await library.plugin(context, name).then(
+                ([, held]) => held,
+                () => true,
+            );
+            if (!found) {
+                throw await missingPlugin(context, library, name);
+            }
+        }
+    }
+
     // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
     // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,

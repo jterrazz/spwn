@@ -44,6 +44,8 @@ publishes:
     fans:
         - plugins.list
         - plugins.update
+    here:
+        - plugins.import
     inputs:
         plugins.list:
             - { name: all, as: switch }

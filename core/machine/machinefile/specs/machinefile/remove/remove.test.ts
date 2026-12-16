@@ -115,7 +115,11 @@ describe('remove', () => {
             surface.startsWith('confirmation.name-needed'),
             ranUnconfirmed,
         ]).toStrictEqual([0, 2, true, 2, true, true, []]);
-        expect(another).toStrictEqual([2, '', 'confirmation.mismatch: lab']);
+        expect(another).toStrictEqual([
+            2,
+            '',
+            'confirmation.mismatch: lab, where the command acts on dev',
+        ]);
 
         // When - the machine's name is typed again, its plan read and given back, then asked again
         const removing = ['--remove', '--confirm', 'dev'];
@@ -143,33 +147,10 @@ describe('remove', () => {
         expect([empty.endsWith('on lab: nothing to do'), lab.ran]).toStrictEqual([true, []]);
     });
 
-    test('testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, and no other', async () => {
-        // Given - This Mac, named macbook by its first run
-        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called(
-            'macbook',
-        );
-
-        // When - its removal is confirmed by another name, by This Mac, then by its name
-        const other = await applying(mac, '--remove', '--confirm', 'lab');
-        const itself = await applying(mac, '--remove', '--confirm', thisMac);
-        const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
-        const [ran] = await applying(
-            mac,
-            '--remove',
-            '--confirm',
-            'macbook',
-            '--seen',
-            shownDigest(shown),
-        );
-
-        // Then - only its name confirms it, and the plan then runs
-        expect([other, itself]).toStrictEqual([
-            [2, '', 'confirmation.mismatch: lab'],
-            [2, '', `confirmation.mismatch: ${thisMac}`],
-        ]);
-        expect([ran, mac.ran]).toStrictEqual([0, ['say hello']]);
-    });
+    test(
+        'testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, or This Mac, and no other (E2E-FIX-A #12)',
+        confirmRemoval,
+    );
 
     test('testAFailedStepStopsItsKeyAndTheRestGoesOn: the key that failed is not recorded, the others are', async () => {
         // Given - a file whose first key fails at its first step
@@ -239,3 +220,30 @@ describe('remove', () => {
         expect(dev.ran).toStrictEqual(['say crust']);
     });
 });
+
+async function confirmRemoval(): Promise<void> {
+    const project = await projectOf({ Machinefile: 'words: [hello]\n' });
+    const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called('macbook');
+
+    const missing = await applying(mac, '--remove');
+    const other = await applying(mac, '--remove', '--confirm', 'lab');
+    const itself = refusedOf(await applying(mac, '--remove', '--confirm', thisMac));
+    const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
+    const [ran] = await applying(
+        mac,
+        '--remove',
+        '--confirm',
+        'macbook',
+        '--seen',
+        shownDigest(shown),
+    );
+
+    expect(missing[2]).toBe(itself);
+    expect(itself).toContain(' on This Mac: ');
+    expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
+        [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
+        'machinefile.unseen',
+        'machinefile.unseen',
+    ]);
+    expect([ran, mac.ran]).toStrictEqual([0, ['say hello']]);
+}

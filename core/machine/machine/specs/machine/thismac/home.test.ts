@@ -1,17 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-
 import { thisMac } from '../../../../../extension/machine.ts';
 import type { Block, Cell, Document } from '../../../../../extension/page.ts';
 import { bind } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { listedFirst, marker } from '../../../composition.ts';
-import type { Home } from '../../../composition.ts';
+import { listedFirst } from '../../../composition.ts';
 import type { Ran } from '../../../contract/documents.ts';
 import { list } from '../../../contract/machines.ts';
-import { hostFailed, unmarked } from '../../../contract/modes.ts';
-import { cleaned, fresh } from '../__setup__/copying.ts';
+import { hostFailed } from '../../../contract/modes.ts';
 
 const context = background();
 
@@ -41,11 +36,6 @@ function answered(command: readonly string[]): Ran {
     return { exit: 0, output: command[0] === 'df' ? diskSaid : memorySaid };
 }
 
-// value: a home that cannot be opened, so it holds no marker.
-async function unopened(): Promise<Home> {
-    return await Promise.reject(new Error('no home here'));
-}
-
 // value: a place of the fleet never read by these tests.
 async function elsewhere(_context: Context, _machine: string): Promise<Document> {
     return await Promise.reject(new Error('not this machine'));
@@ -61,27 +51,30 @@ function laid(given: {
     readonly ran: string[][];
 } {
     const ran: string[][] = [];
-    const fleet = listedFirst({ mac: true }, unopened, {
-        calls: [
-            bind(list, async () => {
-                if (given.refused === true) {
-                    throw hostFailed.of('the hypervisor');
-                }
-                return await Promise.resolve({
-                    machines: [
-                        { id: 'dev', name: 'Dev Box', state: 'running' },
-                        { ephemeral: true, id: 'lab', name: 'lab', state: 'stopped' },
-                    ],
-                });
-            }),
-        ],
-        names: async (_context: Context) => await Promise.resolve(['dev', 'lab']),
-        place: elsewhere,
-        run: async (_context: Context, machine: string, command: readonly string[]) => {
-            ran.push([machine, ...command]);
-            return await Promise.resolve((given.answer ?? answered)(command));
+    const fleet = listedFirst(
+        { mac: true },
+        {
+            calls: [
+                bind(list, async () => {
+                    if (given.refused === true) {
+                        throw hostFailed.of('the hypervisor');
+                    }
+                    return await Promise.resolve({
+                        machines: [
+                            { id: 'dev', name: 'Dev Box', state: 'running' },
+                            { ephemeral: true, id: 'lab', name: 'lab', state: 'stopped' },
+                        ],
+                    });
+                }),
+            ],
+            names: async (_context: Context) => await Promise.resolve(['dev', 'lab']),
+            place: elsewhere,
+            run: async (_context: Context, machine: string, command: readonly string[]) => {
+                ran.push([machine, ...command]);
+                return await Promise.resolve((given.answer ?? answered)(command));
+            },
         },
-    });
+    );
     return { place: async (machine) => await fleet.place(context, machine), ran };
 }
 
@@ -116,8 +109,6 @@ function headOf(document: Document): string[][] {
 function byWords(one: readonly string[], other: readonly string[]): number {
     return one.join(' ').localeCompare(other.join(' '));
 }
-
-afterAll(cleaned);
 
 describe('home', () => {
     test('the place of This Mac opens on New machine and Open terminal, then its tiles, its machines, its facts, as the demo draws it (D3)', async () => {
@@ -261,74 +252,50 @@ describe('home', () => {
         ).toStrictEqual([notRead, notRead]);
     });
 
-    test('in a home whose machines could not be listed, the place of This Mac says what to do, and never draws an empty fleet', async () => {
-        // Given - a Mac whose fleet refuses to be listed, its home holding no marker
-        const fleet = laid({ refused: true });
+    test(
+        'in a home whose machines could not be listed, the place of This Mac says the refusal in its own words, and never draws an empty fleet',
+        unavailableFleet,
+    );
 
-        // When - the place of This Mac is read
-        const here = await fleet.place(thisMac);
+    test('this Mac with no machine says how one is made, beside New machine', emptyFleet);
+});
 
-        // Then - the Machines tile is not read, the cards are none and say the marker's sentence, New machine stays
-        expect(blockOf(here, 'tiles')?.tiles[1]).toStrictEqual({
-            line: 'not read',
-            reads: { figure: '?', kind: 'said', words: '' },
-            title: 'Machines',
-        });
-        const machines = blockOf(here, 'cards');
-        expect([machines?.cards, machines?.aside]).toStrictEqual([
-            [],
-            { kind: 'text', quiet: true, text: unmarked.of('x').mode.when },
-        ]);
-        expect(headOf(here).map(([call = '']) => call)).toStrictEqual([
-            'machines.create',
-            'machines.ssh',
-        ]);
+async function unavailableFleet(): Promise<void> {
+    const fleet = laid({ refused: true });
+
+    const here = await fleet.place(thisMac);
+
+    expect(blockOf(here, 'tiles')?.tiles[1]).toStrictEqual({
+        line: 'not read',
+        reads: { figure: '?', kind: 'said', words: '' },
+        title: 'Machines',
     });
+    const machines = blockOf(here, 'cards');
+    expect([machines?.cards, machines?.aside]).toStrictEqual([
+        [],
+        { kind: 'text', quiet: true, text: hostFailed.of('x').mode.when },
+    ]);
+    expect(headOf(here).map(([call = '']) => call)).toStrictEqual([
+        'machines.create',
+        'machines.ssh',
+    ]);
+}
 
-    test('in a marked home whose fleet refuses, the place of This Mac says the refusal in its own words', async () => {
-        // Given - a marked home on a Mac whose fleet refuses to be listed
-        const [files, path] = await fresh();
-        mkdirSync(dirname(join(path, marker)), { recursive: true });
-        writeFileSync(join(path, marker), '', { mode: 0o600 });
-        const fleet = listedFirst(
-            { mac: true },
-            async () => await Promise.resolve({ account: path, files, path }),
-            {
-                calls: [
-                    bind(list, async () => await Promise.reject(hostFailed.of('the hypervisor'))),
-                ],
-                names: async (_context: Context) => await Promise.resolve([]),
-                place: elsewhere,
-            },
-        );
-
-        // When - the place of This Mac is read
-        const here = await fleet.place(context, thisMac);
-
-        // Then - no card, and the aside is the refusal's sentence
-        const machines = blockOf(here, 'cards');
-        expect([machines?.cards, machines?.aside]).toStrictEqual([
-            [],
-            { kind: 'text', quiet: true, text: hostFailed.of('x').mode.when },
-        ]);
-    });
-
-    test('this Mac with no machine says how one is made, beside New machine', async () => {
-        // Given - a Mac whose fleet holds no machine
-        const empty = listedFirst({ mac: true }, unopened, {
+async function emptyFleet(): Promise<void> {
+    const empty = listedFirst(
+        { mac: true },
+        {
             calls: [bind(list, async () => await Promise.resolve({ machines: [] }))],
             names: async (_context: Context) => await Promise.resolve([]),
             place: elsewhere,
-        });
+        },
+    );
 
-        // When - the place of This Mac is read
-        const here = await empty.place(context, thisMac);
+    const here = await empty.place(context, thisMac);
 
-        // Then - no card, and the aside says New machine makes one
-        const machines = blockOf(here, 'cards');
-        expect([machines?.cards, machines?.aside]).toStrictEqual([
-            [],
-            { kind: 'text', quiet: true, text: 'none yet · New machine makes one' },
-        ]);
-    });
-});
+    const machines = blockOf(here, 'cards');
+    expect([machines?.cards, machines?.aside]).toStrictEqual([
+        [],
+        { kind: 'text', quiet: true, text: 'none yet · New machine makes one' },
+    ]);
+}

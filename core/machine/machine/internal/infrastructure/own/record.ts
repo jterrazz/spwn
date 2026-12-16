@@ -21,6 +21,7 @@ import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
+import { guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 
@@ -142,6 +143,20 @@ export function written(one: Record): Uint8Array {
 // value: the store of the machines the engine made, kept: a reset never reaches it, since a machine Spwn made is
 // known as such only by its record.
 export const store = declare('machine.machines', kept, document);
+
+// invariant: a rename changes the name on the record and leaves its key alone. Both still address the guest.
+export function takenOn(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+    const book = open(store, document, shelf);
+    return async (context, name) => {
+        const [rows] = await book.list(context);
+        return (
+            guestNamed(
+                rows.map((row) => row.document),
+                name,
+            ) !== undefined
+        );
+    };
+}
 
 // invariant: the creation of a machine the engine made, by its name or its id: its id, an `@`, then the digits of when
 // its record was written, which a machine made again under the same name never shares and a rename keeps (plan

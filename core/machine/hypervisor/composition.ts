@@ -1,7 +1,9 @@
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { held } from '../../kernel/failure/failure.ts';
 import type { Hypervisor as Contract } from './contract/hypervisor.ts';
+import { tartMissing } from './contract/modes.ts';
 import { show } from './contract/show.ts';
 import type { Technology } from './internal/application/gateway/technology.ts';
 import { Hypervisor } from './internal/application/hypervisor.ts';
@@ -49,6 +51,17 @@ export function opener(given: Opening): (context: Context) => Promise<Contract> 
             throw error;
         }
     };
+}
+
+// invariant: a host where the engine's own `tart` is not placed, any system but macOS (`owned`), runs no machine of its
+// own, so it names none; any other refusal of the names is said.
+export function noneUnplaced(error: unknown): readonly string[] {
+    for (let at = held(error); at !== undefined; at = held(at.unwrap())) {
+        if (at.mode.code === tartMissing.code) {
+            return [];
+        }
+    }
+    throw error;
 }
 
 // value: what the brick's one call reads the engine's own copy through: its folder of data, its system and its host.

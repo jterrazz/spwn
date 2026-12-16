@@ -109,7 +109,7 @@ describe('images', () => {
 
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],
-        ['a refusal', line({ failure: { code: 'machine.unmarked', when: 'no marker' } })],
+        ['a refusal', line({ failure: { code: 'machine.no-machine', when: 'no such machine' } })],
         [
             'a state no engine says',
             line({ answer: { images: [{ name: 'a', state: 'gone', system: 'linux' }] } }),

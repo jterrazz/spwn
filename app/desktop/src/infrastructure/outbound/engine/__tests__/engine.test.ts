@@ -4,6 +4,8 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
+import { LINE_EVERY, TREE_EVERY } from '../watch.ts';
+import { actsOf } from '../watched.ts';
 import type { Heard, Timer, Transport, Word } from '../watched.ts';
 
 // value: one call asked of the engine, with its word, held until a proof tells it what to say.
@@ -77,7 +79,7 @@ describe('nextEngine', () => {
         on.asked
             .find((each) => each.call === 'engine.judge')
             ?.tell(line({ answer: { compatible: true } }));
-        on.move(2000);
+        on.move(LINE_EVERY);
         status()?.tell({
             at: '/Users/you/.local/state/spwn-next/engine.sock',
             kind: 'absent',
@@ -152,7 +154,7 @@ describe('nextEngine', () => {
             trees.push(tree);
         });
         on.asked[0]?.tell(line({ answer: TREE }));
-        on.move(2000);
+        on.move(TREE_EVERY);
         on.asked[1]?.tell({ kind: 'lost', said: 'the connection was reset' });
 
         // When - a second less a tick, then the tick
@@ -184,7 +186,7 @@ describe('nextEngine', () => {
         const early = on.asked.length;
         on.move(1);
         on.asked[2]?.tell(line({ answer: { agent: [], machine: [], os: [] } }));
-        on.move(2000);
+        on.move(TREE_EVERY);
         on.asked[3]?.tell({ kind: 'ended' });
         on.move(1000);
 
@@ -328,7 +330,7 @@ describe('nextEngine', () => {
             trees.push(tree);
         });
         on.asked[0]?.tell(line({ answer: TREE }));
-        on.move(2000);
+        on.move(TREE_EVERY);
 
         // When - it is stopped
         stop();
@@ -338,4 +340,55 @@ describe('nextEngine', () => {
         expect(trees).toStrictEqual([TREE]);
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
+
+    // invariant: poll status every ten seconds and the tree once a minute or after an action.
+    test(
+        'the line is asked again every 10 s, the tree every minute and at once after an act answered',
+        refreshSchedule,
+    );
 });
+
+async function refreshSchedule(): Promise<void> {
+    const on = bench();
+    const acts = actsOf();
+    const engine = nextEngine(on.transport, on.timer, 'Spwn', acts);
+    engine.follow(() => undefined);
+    engine.navigate(() => undefined);
+    let told = 0;
+    const answerAll = (): void => {
+        for (const held of on.asked.slice(told)) {
+            held.tell(
+                line({
+                    answer:
+                        held.call === 'navigation.read'
+                            ? TREE
+                            : { compatible: true, open: true, pid: 1, version: '' },
+                }),
+            );
+        }
+        told = on.asked.length;
+    };
+    const count = (call: string): number => on.asked.filter((one) => one.call === call).length;
+    answerAll();
+
+    on.move(LINE_EVERY - 1);
+    const early = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    on.move(1);
+    answerAll();
+    const lined = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    on.move(TREE_EVERY - LINE_EVERY);
+    answerAll();
+    const minute = count('navigation.read');
+    const acted = engine.act({
+        arguments: {},
+        call: 'machines.stop',
+        confirmed: { kind: 'yes' },
+    });
+    answerAll();
+    await acted;
+    const after = count('navigation.read');
+
+    expect([LINE_EVERY >= 10_000, TREE_EVERY >= 60_000, early, lined, minute, after]).toStrictEqual(
+        [true, true, [1, 1, 1], [2, 2, 1], 2, 3],
+    );
+}

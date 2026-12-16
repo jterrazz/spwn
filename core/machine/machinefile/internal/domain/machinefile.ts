@@ -2,6 +2,7 @@ import { byBytes, items, keys, marshal } from '../../../../kernel/call/json.ts';
 import type { Given, Step } from '../../contract/documents.ts';
 import { libraryName } from '../../contract/machinefile.ts';
 import { badExtends, badFile, badPhase, unknownKey, waitsOnItself } from '../../contract/modes.ts';
+import { besideOf } from './beside.ts';
 import { alike, byLeaves, mergedByLeaves } from './leaves.ts';
 import type { Chain, Names } from './leaves.ts';
 
@@ -130,7 +131,7 @@ class Resolver {
             throw badExtends.of(`${file}: a chain of more than ${String(most)} files`);
         }
         const [own, named] = extending(file, await this.#read(file));
-        const parents = shared(file, named);
+        const parents = besideOf(file, shared(file, named));
         this.#done.set(file, undefined);
         const given = await this.#inherited(file, parents, path);
         const resolved = new Map<string, Given>();

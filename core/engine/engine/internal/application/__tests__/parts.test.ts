@@ -195,38 +195,10 @@ describe('parts', () => {
         expect(appended).toStrictEqual(['noter.notes/dev: {"n":1}']);
     });
 
-    test('the name This Mac has is read from the space, over the shelf of the memory, for a call confirmed on This Mac', async () => {
-        // Given - a part with one call, over a space that names This Mac `Studio` from the shelf it is handed
-        const shelves: unknown[] = [];
-        const handed = handing(unkept);
-        const composed = composeParts({
-            ...handed,
-            extensions: [],
-            spaces: {
-                fleet: () => ({
-                    locate: async (_context, machine) => await Promise.resolve(machine),
-                }),
-                here: (shelf) => {
-                    shelves.push(shelf);
-                    return async () => await Promise.resolve(['Studio', true] as const);
-                },
-                parts: () => [pinging()],
-            },
-        });
-        const ping = composed.calls.find((one) => one.meta().name === 'pinger.ping');
-
-        // When - the call is asked on This Mac under the name `Studio`, then under `This Mac`
-        const said = [
-            await refusal(async () => await ping?.invoke(typed(background(), 'Studio'), '{}')),
-            await refusal(async () => await ping?.invoke(typed(background(), thisMac), '{}')),
-        ];
-
-        // Then - the name the space read is the one that gives the word, and the space was handed one shelf
-        expect([said, shelves.length]).toStrictEqual([
-            ['', `confirmation.mismatch: ${thisMac}`],
-            1,
-        ]);
-    });
+    test(
+        'the name This Mac has is read from the space, over the shelf of the memory, and it or This Mac confirms a call on This Mac',
+        storedName,
+    );
 
     test('a check is read through the handle its part is scoped to: a part with no grant runs nothing on a machine', async () => {
         // Given - a part granted nothing whose check runs `id`, over a space whose machines run every command they are asked
@@ -294,3 +266,30 @@ describe('parts', () => {
         expect([applies, seen, asked.length]).toStrictEqual([[true, true, true], true, 2]);
     });
 });
+
+async function storedName(): Promise<void> {
+    const shelves: unknown[] = [];
+    const handed = handing(unkept);
+    const composed = composeParts({
+        ...handed,
+        extensions: [],
+        spaces: {
+            fleet: () => ({
+                locate: async (_context, machine) => await Promise.resolve(machine),
+            }),
+            here: (shelf) => {
+                shelves.push(shelf);
+                return async () => await Promise.resolve(['Studio', true] as const);
+            },
+            parts: () => [pinging()],
+        },
+    });
+    const ping = composed.calls.find((one) => one.meta().name === 'pinger.ping');
+
+    const said = [
+        await refusal(async () => await ping?.invoke(typed(background(), 'Studio'), '{}')),
+        await refusal(async () => await ping?.invoke(typed(background(), thisMac), '{}')),
+    ];
+
+    expect([said, shelves.length]).toStrictEqual([['', ''], 1]);
+}

@@ -1,7 +1,7 @@
 import { bind, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Program as Kept, Page, Ran } from '../../contract/documents.ts';
+import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
     cleanup,
     copy,
@@ -21,6 +21,7 @@ import {
 import { thisMacName } from '../../contract/modes.ts';
 import { unshared } from '../domain/machine.ts';
 import { folded } from '../domain/name.ts';
+import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
@@ -65,6 +66,9 @@ export type Fleet = {
     // value: whether the machine a word names is a build guest, as its record says.
     readonly building: (context: Context, name: string) => Promise<boolean>;
     readonly calls: readonly Handler[];
+    readonly watching: (
+        compose?: (context: Context, guests: Snapshot) => Promise<Snapshot>,
+    ) => Handler;
     // value: the id of the machine a word names, its name or its id in any case.
     readonly find: (context: Context, name: string) => Promise<string>;
     readonly guests: Guests;
@@ -155,6 +159,18 @@ function withKeep(keep: Keep | undefined): { readonly keep?: Keep } {
     return keep === undefined ? {} : { keep };
 }
 
+// invariant: compare the complete list once, after reading the guests and any local title on every tick.
+function watchOver(machines: Machines): Fleet['watching'] {
+    return (compose) =>
+        bindWatch(watch, async (context, input, each) => {
+            const tell = changedOnly(each);
+            await machines.watch(context, async () => {
+                const guests = await machines.list(context, input);
+                tell(compose === undefined ? guests : await compose(context, guests));
+            });
+        });
+}
+
 // invariant: the calls of the machines over a host, each page every part of the program shows on a machine answered
 // with a machine's detail; a start keeps the program this build ships, or, in a proof alone, the keep it is handed.
 function fleetOf(
@@ -172,8 +188,10 @@ function fleetOf(
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
         ...withKeep(proved ?? keeping(given, () => machines)),
     });
+    const watching = watchOver(machines);
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
+        watching,
         building: async (context, name) => {
             const record = await machines.machine(context, name, true);
             return record.build === true;
@@ -188,9 +206,7 @@ function fleetOf(
             editing(machines, given.thisMac),
             bind(restart, async (context, input) => await machines.restart(context, input)),
             bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
-            bindWatch(watch, async (context, input, each) => {
-                await machines.watch(context, input, each);
-            }),
+            watching(),
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),
             bind(executing, async (context, input) => await exec(machines, context, input)),

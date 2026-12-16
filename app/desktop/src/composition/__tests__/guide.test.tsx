@@ -6,11 +6,9 @@ import type { Granted, Reached, Shell } from '../../application/gateway/shell.ts
 import { working } from '../../application/gateway/work.ts';
 import { Guide } from '../../infrastructure/inbound/window/pages/guide/guide.tsx';
 import type { Walked } from '../../infrastructure/inbound/window/pages/guide/guiding.ts';
-import { EVERY } from '../../infrastructure/outbound/engine/watched.ts';
 import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
 import { networkOf } from '../../infrastructure/outbound/shell/macos.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
-import { questionsOf } from '../compose.ts';
 import { guiding } from '../guide.ts';
 import { guidedAt, keeping, launched, stepsOn } from '../launch.ts';
 
@@ -24,6 +22,9 @@ const FLEET: Pick<Fleet, 'hypervisor'> = {
     },
 };
 
+// value: the tree the engine that stands in answers: no machine, nothing to set up.
+const TREE = JSON.stringify({ answer: { agent: [], machine: [], os: [] } });
+
 type Stood = {
     readonly asked: (readonly [call: string, input: unknown, word: unknown])[];
     readonly pressed: string[];
@@ -32,9 +33,8 @@ type Stood = {
 };
 
 // value: a macOS and an engine that stand in: the shell remembers each press that reaches it and what it keeps, an ask
-// value: of Local Network finds what `found` says, each in turn and then the last, and the engine keeps the name it is given and, when `own` is set,
-// value: answers each read of the tree with its remedy for an account not set up, until it is asked to set it up.
-function stood(found: Reached | readonly Reached[], own = false): Stood {
+// value: of Local Network finds what `found` says, each in turn and then the last, and the engine keeps the name it is given.
+function stood(found: Reached | readonly Reached[]): Stood {
     const finds = typeof found === 'string' ? [found] : [...found];
     const pressed: string[] = [];
     const asked: Stood['asked'] = [];
@@ -44,30 +44,6 @@ function stood(found: Reached | readonly Reached[], own = false): Stood {
         notifications: 'not-asked',
         'touch-id': 'unavailable',
     };
-    let remedy = own;
-    const tree = (): string =>
-        JSON.stringify({
-            answer: {
-                agent: [],
-                machine: remedy
-                    ? [
-                          {
-                              entries: [],
-                              unread: {
-                                  remedy: {
-                                      asks: { kind: 'yes' },
-                                      call: 'setup.own',
-                                      kind: 'call',
-                                      label: 'Set up',
-                                      weight: 'primary',
-                                  },
-                              },
-                          },
-                      ]
-                    : [],
-                os: [],
-            },
-        });
     return {
         asked,
         pressed,
@@ -103,18 +79,14 @@ function stood(found: Reached | readonly Reached[], own = false): Stood {
             system: 'macos',
         },
         transport: (call, input, heard, word) => {
-            if (call === 'setup.init' || call === 'setup.own') {
+            if (call === 'setup.init') {
                 asked.push([call, input, word]);
             }
             if (call === 'setup.init') {
                 heard({ kind: 'line', line: JSON.stringify({ answer: { name: input.name } }) });
             }
-            if (call === 'setup.own') {
-                remedy = false;
-                heard({ kind: 'line', line: JSON.stringify({ answer: {} }) });
-            }
             if (call === 'navigation.read') {
-                heard({ kind: 'line', line: tree() });
+                heard({ kind: 'line', line: TREE });
             }
             return () => undefined;
         },
@@ -130,7 +102,7 @@ function launchedOn(on: Stood) {
         transport: on.transport,
         work,
     });
-    const guide = guiding(engine, on.shell, FLEET, questionsOf('Spwn'));
+    const guide = guiding(engine, on.shell, FLEET);
     const read: { last?: Walked } = {};
     const stop = guide.follow((walked) => {
         read.last = walked;
@@ -331,56 +303,5 @@ describe('guide', () => {
         expect(pressed.kind).toBe('refused');
         expect(on.pressed).toStrictEqual(['reach', 'reach']);
         expect(read.last).toMatchObject({ network: { found: 'allowed', said: ['ok', 'Allowed'] } });
-    });
-
-    test('an account not set up for machines adds its step, whose act is the remedy of the engine with the owner yes', async () => {
-        // Given - a release whose engine hands the remedy for an account not set up, on the window's clock
-        using scheduler = clock.run('2026-12-13T10:00:00Z');
-        const on = stood('allowed', true);
-        const { guide, read, stop, work } = launchedOn(on);
-        await work.settled();
-        const before = read.last?.machines;
-
-        // When - the step sets the account up with the owner's yes, and the tree is read again
-        await guide.own({ kind: 'yes' });
-        await clock.advance(EVERY);
-        await work.settled();
-        stop();
-
-        // Then - the step said the question the remedy asks, the engine was asked with the yes, and the step is made
-        expect(before).toStrictEqual({
-            asks: {
-                detail: 'Spwn runs machines of its own, on its own tart, in this account. Only one account of a Mac should say yes.',
-                kind: 'yes',
-                loses: 'Nothing: the file it makes stays until you remove it.',
-                title: 'Run machines in this account?',
-                verb: 'Set up',
-            },
-            made: false,
-            said: ['warn', 'Not set up'],
-        });
-        expect(on.asked).toStrictEqual([['setup.own', {}, { confirmed: true }]]);
-        expect(read.last?.machines).toStrictEqual({ made: true, said: ['ok', 'Set up'] });
-    });
-
-    test('the setup of the account is not made without the yes its remedy asks', async () => {
-        // Given - a release whose engine hands the remedy for an account not set up
-        const on = stood('allowed', true);
-        const { guide, stop, work } = launchedOn(on);
-        await work.settled();
-
-        // When - the setup is pressed with no answer, then with a name where a yes is asked
-        const alone = await guide.own();
-        const typed = await guide.own({ kind: 'typed', name: 'Studio' });
-        await work.settled();
-        stop();
-
-        // Then - both are refused, and the engine was never asked
-        expect(alone).toStrictEqual({
-            kind: 'refused',
-            said: 'Nothing was done: this asks your word first.',
-        });
-        expect(typed.kind).toBe('refused');
-        expect(on.asked).toStrictEqual([]);
     });
 });

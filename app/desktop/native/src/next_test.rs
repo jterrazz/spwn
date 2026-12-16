@@ -153,7 +153,6 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "settings.set",
             "settings.unset",
             "setup.init",
-            "setup.own",
             "storage.show",
             "vault.list",
         ]
@@ -210,13 +209,16 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }
 
-// invariant: this account is made the one whose engine runs machines of its own by `setup.own`, an act carrying the
-// owner's yes for the engine to judge; the machines are read, never with a word, and the acts that wake, unlock or
-// read the logs of one stay refused (QA-FIX-8 ruling).
+// invariant: there is no act that sets an account up for machines (DECISIONS 2026-12-15, "no marker"): `setup.own`
+// is refused as no call; the machines are read, never with a word, and the acts that wake, unlock or read the logs of
+// one stay refused.
 #[test]
-fn this_account_is_owned_as_an_act_and_the_machines_are_read_with_no_word() {
+fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
     let yes = Word { confirmed: true, target: None, typed: None };
-    assert_eq!(refusal("setup.own", &json!({}), &yes), None);
+    assert_eq!(
+        refusal("setup.own", &json!({}), &yes),
+        Some(String::from("setup.own is no call this desktop asks the engine"))
+    );
     assert_eq!(refusal("machines.watch", &json!({}), &Word::default()), None);
     assert_eq!(
         refusal("machines.wake", &json!({}), &Word::default()),

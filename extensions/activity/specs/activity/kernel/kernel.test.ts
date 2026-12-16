@@ -1,7 +1,9 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import { systemOf } from '@spwn/core/engine/extensiontest/systems';
+import { Mode } from '@spwn/core/extension';
 import { defineSystem, macos, settled, ubuntu } from '@spwn/test/double';
 
+import { activity } from '../../../extension.ts';
 import { kernels } from '../../../internal/domain/reading.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
 import { hardware, readEach, readings, reporting, silence } from '../__setup__/meter.ts';
@@ -38,6 +40,16 @@ describe('kernel', () => {
         // Then - it fails with the program that did not answer
         expect(why).toBe('`uname -s` did not answer: the machine does not answer');
     });
+
+    // invariant: a sample is held to a bound of its own, longer than the 5 s `netstat -ib` took on a Mac, never the 2 s
+    // of the beat that cut every sample of it (E2E-FIX-A #8).
+    test('a sample is bounded past the time a slow Mac takes to answer it', sampleLimit);
+
+    // invariant: a program that did not answer is said by the sentence of its failure, never its code (E2E-FIX-A #8).
+    test(
+        'a program cut by a failure of the machine is said in words, never by a code',
+        failedProgram,
+    );
 
     test('testEachSystemIsAskedByItsOwnPrograms: a Linux machine is never asked what only a Mac answers, and a Mac that has `nproc` on its path is still asked as a Mac', async () => {
         // Given - Ubuntu, a Mac, and a Mac with `nproc` on its path
@@ -106,3 +118,31 @@ describe('kernel', () => {
         });
     });
 });
+
+function sampleLimit(): void {
+    const [job] = activity().jobs ?? [];
+
+    expect([job?.name, (job?.acts?.bound ?? 0) > 5]).toStrictEqual(['sample', true]);
+}
+
+async function failedProgram(): Promise<void> {
+    const unreachable = new Mode({
+        code: 'extension.machine-unreachable',
+        repair: 'start it',
+        type: 'failed',
+        when: 'the machine did not answer in time',
+    });
+    const failing = (): never => {
+        throw unreachable.because('dev', new Error('system.interrupted'));
+    };
+    const machine = new Proxy(newMachine('dev', probe), {
+        get: (target, key): unknown => (key === 'run' ? failing : Reflect.get(target, key)),
+    });
+
+    const why = await kernel.read(background(), machine).then(
+        () => '',
+        (error: unknown) => (error instanceof Error ? error.message : ''),
+    );
+
+    expect(why).toBe('`uname -s` did not answer: the machine did not answer in time');
+}

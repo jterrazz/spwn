@@ -14,7 +14,16 @@ import {
 import { dirname, join } from 'node:path';
 
 import { inventory, moved } from '../specs/whole/__setup__/kept.ts';
-import { answered, endedWithin, entry, startedIn, stateOf, told } from './__setup__/entry.ts';
+import {
+    answered,
+    endedWithin,
+    entry,
+    fields,
+    fleetOpened,
+    startedIn,
+    stateOf,
+    told,
+} from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
 
 const homes: string[] = [];
@@ -79,16 +88,6 @@ function ranIn(home: string): Bun.SyncSubprocess<'pipe', 'pipe'> {
     });
 }
 
-// value: the fields of the status in the data the command line prints under `--json`.
-function fields(line: string): readonly unknown[] {
-    const read: unknown = JSON.parse(line);
-    const data: unknown =
-        typeof read === 'object' && read !== null ? Reflect.get(read, 'data') : undefined;
-    return ['open', 'pid', 'since', 'socket'].map((name): unknown =>
-        typeof data === 'object' && data !== null ? Reflect.get(data, name) : undefined,
-    );
-}
-
 describe('engine.bin', () => {
     test('with no home the engine has no place to answer on, says so with its repair, and ends', () => {
         // Given - the entry of the engine, run by the Bun that runs this test, with an empty environment
@@ -151,17 +150,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, moved(before, inventory(home))]).toStrictEqual([0, 0, []]);
     });
 
-    test('a call asked with Spwn closed says it is not open, and exits 3', () => {
-        // Given - a home where no engine answers
-        const said = told(homed(), ['status']);
-
-        // Then - the Go's sentence, and its exit
-        expect(said).toStrictEqual({
-            exit: 3,
-            stderr: 'Spwn Next is not open. Open it: spwn-next open\n',
-            stdout: '',
-        });
-    });
+    test('a call asked with Spwn closed says it is not open, and exits 3', closedRepair);
 
     test('a call asked of the engine is answered through its socket, and the engine ends when its stdin closes', async () => {
         // Given - the engine's entry started in a home, its stdin held, then the status asked by the command line
@@ -273,16 +262,19 @@ describe('engine.bin', () => {
         mkdirSync(blind, { mode: 0o700 });
         const opened = startedIn(home, blind);
         const said = await answered(home);
+        await fleetOpened(home);
         chmodSync(blind, 0o300);
         await opened.stdin.end();
         const ended = await endedWithin(opened);
 
         // Then - it ended well, its socket gone, and its place free: no engine answers there
-        expect([said.exit, ended, listed(home), told(home, ['status']).exit]).toStrictEqual([
+        const closed = told(home, ['status', '--json']);
+        expect([said.exit, ended, listed(home), closed.exit, fields(closed.stdout)]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'logs', 'memory.db'],
-            3,
+            ['door', 'engine.lock', 'logs', 'memory.db', 'ssh'],
+            0,
+            [false, 0, '', join(stateOf(home), 'engine.sock')],
         ]);
     }, 20_000);
 
@@ -396,3 +388,13 @@ describe('engine.bin', () => {
         ]);
     });
 });
+
+function closedRepair(): void {
+    const said = told(homed(), ['machines', 'list']);
+
+    expect(said).toStrictEqual({
+        exit: 3,
+        stderr: 'Spwn Next is not open\n  repair: open it: spwn-next open\n',
+        stdout: '',
+    });
+}

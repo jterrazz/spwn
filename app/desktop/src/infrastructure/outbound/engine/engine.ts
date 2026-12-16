@@ -15,7 +15,8 @@ import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
 import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { unreadTree } from './unread.ts';
-import { heardOnce, once, watched } from './watched.ts';
+import { LINE_EVERY, TREE_EVERY, watched } from './watch.ts';
+import { heardOnce, once } from './watched.ts';
 import type { Acts, Link, Timer, Told, Transport, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -113,11 +114,11 @@ function following(link: Link, heard: (line: EngineLine) => void): () => void {
     };
     say();
     const stops = [
-        watched(link, 'engine.judge', { mark }, (told) => {
+        watched(link, { call: 'engine.judge', every: LINE_EVERY, input: { mark } }, (told) => {
             verdict = verdictOf(told) ?? verdict;
             say();
         }),
-        watched(link, 'engine.status', {}, (told) => {
+        watched(link, { call: 'engine.status', every: LINE_EVERY, input: {} }, (told) => {
             status = lineOf(told);
             say();
         }),
@@ -214,7 +215,7 @@ export function nextEngine(transport: Transport, timer: Timer, app: string, acts
         list: () => nothing,
         navigate: (heard) => {
             let read = false;
-            return watched(link, 'navigation.read', {}, (told) => {
+            const tree = (told: Told): void => {
                 if (told.kind === 'answer' && isNavigation(told.answer)) {
                     read = true;
                     heard(told.answer);
@@ -233,7 +234,9 @@ export function nextEngine(transport: Transport, timer: Timer, app: string, acts
                         os: [],
                     });
                 }
-            });
+            };
+            const asked = { call: 'navigation.read', every: TREE_EVERY, input: {} };
+            return watched(link, acts === undefined ? asked : { ...asked, acts }, tree);
         },
         plan: async (call) => plannedOf(await once(transport, call.call, call.arguments, {})),
         read: (_page, _asked, heard) => {

@@ -1,3 +1,5 @@
+import { basename, dirname, isAbsolute } from 'node:path';
+
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
 import { marshalPlain } from '../../../../../kernel/call/plain.ts';
@@ -33,7 +35,35 @@ function keyed(read: Uint8Array): ReadonlyMap<string, string> {
     return new Map([...document].map(([key, value]) => [key, marshalPlain(value)]));
 }
 
-// value: the Machinefiles of a project, written as YAML, read through the door below the project's folder alone.
+function callable(value: unknown): value is (...args: readonly unknown[]) => unknown {
+    return typeof value === 'function';
+}
+
+// invariant: a Machinefile named by an absolute path, the one the command line makes of a path typed in the owner's
+// folder (E2E-FIX-A #1), is read through the door of the folder that holds it, opened as every folder is, and by its
+// own name alone; any other name is read below the project's folder, as before. Every other act of the door is the
+// project's.
+export function placed(door: Door, open: (root: string) => Promise<Door>): Door {
+    const read: Door['read'] = async (context, name, limit) => {
+        if (!isAbsolute(name)) {
+            return await door.read(context, name, limit);
+        }
+        const folder = await open(dirname(name));
+        return await folder.read(context, basename(name), limit);
+    };
+    return new Proxy(door, {
+        get: (target, key) => {
+            if (key === 'read') {
+                return read;
+            }
+            const value: unknown = Reflect.get(target, key);
+            return callable(value) ? value.bind(target) : value;
+        },
+    });
+}
+
+// value: the Machinefiles of a project, written as YAML, read through the door: a relative name below the project's
+// folder alone, an absolute one from the folder that holds it (`placed`).
 export function projectOf(door: Door): Files {
     return {
         read: async (context, name) => {

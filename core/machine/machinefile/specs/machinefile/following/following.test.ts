@@ -95,21 +95,20 @@ function following(): readonly Outcome[] {
 
 function validations(): readonly Outcome[] {
     return [
+        no(
+            'machinefile.invalid',
+            'validate --on fen Machinefile stranger.yaml wrong.yaml absent.yaml',
+            'machinefile.invalid: stranger.yaml: moat: nothing in this build owns that key, so the whole file is refused and nothing was planned; ' +
+                'wrong.yaml: greeting: json: the document holds a list, not a text; ' +
+                'absent.yaml: the project holds no file of that name: absent.yaml',
+        ),
+        no(
+            'machinefile.invalid, an unknown key near a key it owns',
+            'validate --on fen near.yaml',
+            'machinefile.invalid: near.yaml: greting: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `greeting`',
+        ),
         done(
             'done',
-            'validate --on fen Machinefile stranger.yaml wrong.yaml absent.yaml',
-            '{"valid":false,"files":[{"file":"Machinefile","refused":[]},' +
-                '{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner"}]},' +
-                '{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: the document holds a list, not a text","write":"read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares"}]},' +
-                '{"file":"absent.yaml","refused":[{"place":"","says":"the project holds no file of that name: absent.yaml","write":"write the file, or name another"}]}]}',
-        ),
-        done(
-            'done, an unknown key near a key it owns',
-            'validate --on fen near.yaml',
-            '{"valid":false,"files":[{"file":"near.yaml","refused":[{"place":"greting","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `greeting`","write":"a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner"}]}]}',
-        ),
-        done(
-            'done, every file valid',
             'validate --on fen Machinefile admin.yaml',
             '{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}',
         ),

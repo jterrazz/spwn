@@ -117,9 +117,9 @@ describe('stories', () => {
 
     test('a story whose every run answers not-open tells nothing, and one with a run that answers other tells', () => {
         // Given - the sentence of the message, and three stories as the command line writes them
-        const sentence = /Spwn is not open\. Open it: spwn-next open/u;
+        const sentence = /Spwn is not open/u;
         const closed =
-            'runs:\n  - command: status\n    exit: 3\n    stdout: ""\n    stderr: |\n      Spwn is not open. Open it: spwn-next open\n';
+            'runs:\n  - command: status\n    exit: 3\n    stdout: ""\n    stderr: |\n      Spwn is not open\n        repair: open it: spwn-next open\n';
         const mixed = `${closed}  - command: bare\n    exit: 0\n    stdout: |\n      spwn is the command line\n`;
 
         // Then - the closed one counts for nothing, the mixed one tells, and a story with no run tells nothing

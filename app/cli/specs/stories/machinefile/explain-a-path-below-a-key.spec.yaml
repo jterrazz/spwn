@@ -6,4 +6,4 @@ runs:
     - command: machinefile explain --on dev plugins.git --file Machinefile --json
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"Machinefile","values":[{"key":"plugins.git","value":"git","from":"Machinefile"}]},"citation":null,"machine":"dev"}
+          {"data":{"machine":"dev","file":"$PROJECT/Machinefile","values":[{"key":"plugins.git","value":"git","from":"$PROJECT/Machinefile"}]},"citation":null,"machine":"dev"}

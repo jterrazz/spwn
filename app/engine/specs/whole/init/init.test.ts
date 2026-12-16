@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { asked } from '../../../__tests__/__setup__/ground.ts';
@@ -128,49 +128,64 @@ describe('init', () => {
         ]).toStrictEqual([true, true, true, 0]);
     }, 60_000);
 
-    // invariant: a second account of a Mac that runs a plain `init` for its name never claims the engine's own tart: the
-    // marker is made by `setup.own` alone, which asks the owner's yes, and the machines are listed after it with no
-    // restart (QA-FIX-8 ruling, plan amendment 163).
-    test('the second account: init leaves no marker and tart unopened, the machines still machine.unmarked; setup.own with the yes lists them', async () => {
-        // Given - an engine configured for its own tart, in a home with no marker, its tart writing down every run
-        const place = placed();
-        const runs = join(place.home, 'runs');
-        ownTart(place, guests(runs));
-        const engine = opened(place.home, { SPWN_MACHINES_HYPERVISOR: 'tart' });
-        const opening = await soon(async () => await answers(place.socket));
-        const file = join(place.home, '.config', 'spwn-next', 'own-machines');
+    // invariant: an account whose engine was never set up lists its machines on its own tart at once: there is no marker
+    // to make first, and no call makes one (DECISIONS 2026-12-15, "no marker").
+    test(
+        'any account: init makes no marker, and machines.list answers from tart with nothing made first',
+        firstRun,
+        60_000,
+    );
 
-        // When - the first run is asked with a name, the machines listed, then setup.own with the yes, and listed again
-        const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
-        const marked = existsSync(file);
-        const before = await asked(place.socket, '{"call":"machines.list","input":{}}');
-        const ran = existsSync(runs);
-        const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
-        const after = await asked(place.socket, '{"call":"machines.list","input":{}}');
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - named with no marker, refused for it and tart never run; made by setup.own; listed after it
-        expect([
-            opening,
-            init.startsWith('{"answer":{"name":"ops",'),
-            marked,
-            before.includes('"code":"machine.unmarked"'),
-            ran,
-            own,
-            existsSync(file) ? [readFileSync(file, 'utf8'), lstatSync(file).mode % 0o1000] : [],
-            after.startsWith('{"answer":{"machines":['),
-            ended,
-        ]).toStrictEqual([
-            true,
-            true,
-            false,
-            true,
-            false,
-            '{"answer":{"marker":"~/.config/spwn-next/own-machines","made":true}}\n',
-            ['', 0o600],
-            true,
-            0,
-        ]);
-    }, 60_000);
+    // invariant: the name a first run kept is the name this Mac shows itself by: `devices show` of this Mac reads it from
+    // the memory of the setup, and none before any was kept (E2E-FIX-A #17).
+    test(
+        'devices show names this Mac by the name setup init kept, and by none before it',
+        namedDevice,
+        60_000,
+    );
 });
+
+async function firstRun(): Promise<void> {
+    const place = placed();
+    const runs = join(place.home, 'runs');
+    ownTart(place, guests(runs));
+    const engine = opened(place.home);
+    const opening = await soon(async () => await answers(place.socket));
+    const file = join(place.home, '.config', 'spwn-next', 'own-machines');
+
+    const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+    const listed = await asked(place.socket, '{"call":"machines.list","input":{}}');
+    const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([
+        opening,
+        init.startsWith('{"answer":{"name":"ops",'),
+        listed.startsWith('{"answer":{"machines":['),
+        existsSync(runs),
+        existsSync(file),
+        own.includes('"code":"call.unknown"'),
+        own.includes('machine.unmarked'),
+        ended,
+    ]).toStrictEqual([true, true, true, true, false, true, false, 0]);
+}
+
+async function namedDevice(): Promise<void> {
+    const place = placed();
+    const engine = opened(place.home);
+    const opening = await soon(async () => await answers(place.socket));
+
+    const before = await asked(place.socket, '{"call":"devices.show","input":{}}');
+    await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+    const after = await asked(place.socket, '{"call":"devices.show","input":{}}');
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([
+        opening,
+        before.startsWith('{"answer":{"name":"","this":true,'),
+        after.startsWith('{"answer":{"name":"ops","this":true,'),
+        ended,
+    ]).toStrictEqual([true, true, true, 0]);
+}

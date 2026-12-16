@@ -6,6 +6,8 @@ import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { badUsage, unknown } from './modes.ts';
+import { placedWords } from './placed.ts';
+import type { Place } from './placed.ts';
 import { help, index, on, typedOf, usage } from './usage.ts';
 import { worded } from './word.ts';
 import { input, last, parse } from './words.ts';
@@ -175,6 +177,15 @@ export class Program {
             return [false, false];
         }
         return [handler.meta().inputs.some((one) => one.on), flags.has(on)];
+    }
+
+    // value: the words with each value of an input their call declares `path` handed to `place` (`placedWords`).
+    placed(args: readonly string[], place: Place): readonly string[] {
+        const switches = this.switches();
+        const [said] = parse(args, switches);
+        const [handler, named] = said.length === 0 ? [undefined, 0] : this.lookup(said);
+        const meta = handler?.meta();
+        return meta === undefined ? args : placedWords(args, meta, { named, place, switches });
     }
 
     // value: the flags that hold no value: the three of the machinery, and every switch a call of the program takes,

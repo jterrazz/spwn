@@ -7,13 +7,13 @@ runs:
       exit: 0
       stdout: |
           machine	dev
-          file	first.yaml
+          file	$PROJECT/first.yaml
     - command: machinefile follow --on dev second.yaml
       exit: 0
       stdout: |
           machine	dev
-          file	second.yaml
-          was	first.yaml
+          file	$PROJECT/second.yaml
+          was	$PROJECT/first.yaml
     - command: machinefile apply --on dev --seen 56f8546ff48a3ae7 --yes
       exit: 2
       stderr: |

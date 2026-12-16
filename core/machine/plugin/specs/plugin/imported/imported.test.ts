@@ -2,7 +2,9 @@ import { settled } from '@spwn/test/double';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { bind } from '../../../../../kernel/call/call.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { importOf } from '../../../contract/plugins.ts';
 import { allOf } from '../../../internal/application/managed.ts';
 import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
@@ -91,7 +93,7 @@ describe('imported', () => {
         expect(tree(at)).toStrictEqual({
             ...before,
             'spwn-import/machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@fleet/rg'\n    - '@spwn/ghostty'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@fleet/rg'\n    - '@spwn/ghostty'\n",
             'spwn-import/to-sort.yaml':
                 '- { brew: ffmpeg }\n- { cask: brave-browser }\n- { cask: font-jetbrains-mono }\n- { bun: typescript } # 5.9.3\n',
         });
@@ -127,7 +129,7 @@ describe('imported', () => {
         });
         expect(tree(join(at, 'drafts'))).toStrictEqual({
             'ubuntu/machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
             'ubuntu/to-sort.yaml': '- { apt: htop }\n- { apt: tool }\n',
         });
     });
@@ -163,7 +165,7 @@ describe('imported', () => {
         });
         expect(tree(join(at, 'spwn-import'))).toStrictEqual({
             'machinefile.yaml':
-                "kind: machinefile\nsummary: 'A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.'\nplugins:\n    - '@spwn/node'\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
+                "# A draft, read from one machine as it is: the plugins of the Library its managers hold. Cross out what should not stay, then extend your own files with it.\nplugins:\n    - '@spwn/node'\n    - '@spwn/ripgrep'\n    - '@spwn/ruff'\n",
             'to-sort.yaml':
                 '- { apt: htop }\n- { apt: tool }\n- { mise: "npm:prettier" } # 3.4.2\n- { mise: python } # 3.12.8, 3.13.1\n',
         });
@@ -328,4 +330,19 @@ describe('imported', () => {
             ].join('\n'),
         );
     });
+
+    // invariant: the folder of an import is a path of the Mac that answers, so the command line names it from the
+    // folder it is typed in: `.`, `./imp` and `~/imp` alike reach the call whole (E2E-FIX-A #2, the guest pass).
+    test('the folder of an import is a path, placed from the folder it is typed in', importFolder);
 });
+
+function importFolder(): void {
+    const meta = bind(importOf, async () => {
+        await Promise.resolve();
+        throw new Error('never asked');
+    }).meta();
+
+    const { folder } = meta.declared;
+
+    expect([folder?.path, meta.here !== undefined]).toStrictEqual([true, true]);
+}

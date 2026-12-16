@@ -139,8 +139,7 @@ function at(entries: readonly string[], path: string): string {
 // on, which answers each run by the bin's own `tart` (`packages/test/specs/oracle/engine/__setup__/own-tart.ts`).
 const standIn = join(root, 'packages/test/specs/oracle/engine/__setup__/own-tart.ts');
 
-// value: the places in a home an engine reads its own fleet from, and the marker its owner makes.
-const marker = '.config/spwn-next/own-machines';
+// value: the places in a home an engine reads its own fleet from.
 const ownProgram = '.local/share/spwn-next/tart/tart.app/Contents/MacOS/tart';
 const ownSum = '.local/share/spwn-next/tart/tart.sum';
 
@@ -150,8 +149,8 @@ function laid(home: string, file: string, content: string | Uint8Array, bits: nu
     writeFileSync(path, content, { mode: bits });
 }
 
-// invariant: each home of a differential is a Mac whose engine runs machines of its own: it holds the owner's marker and
-// the engine's own `tart` already placed, the kit's stand-in built once with its sum at its place, so both engines
+// invariant: each home of a differential is a Mac whose engine runs machines of its own: it holds the engine's own `tart`
+// already placed, the kit's stand-in built once with its sum at its place, so both engines
 // reach the bin's `tart` alike and neither fetches a release.
 function owned(homes: readonly { readonly folder: string; readonly home: string }[]): void {
     const [first] = homes;
@@ -169,7 +168,6 @@ function owned(homes: readonly { readonly folder: string; readonly home: string 
     const bytes = readFileSync(built);
     const summed = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
     for (const { home } of homes) {
-        laid(home, marker, '', 0o600);
         laid(home, ownProgram, bytes, 0o700);
         laid(home, ownSum, summed, 0o600);
     }

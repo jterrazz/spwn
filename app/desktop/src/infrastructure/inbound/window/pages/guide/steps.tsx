@@ -204,7 +204,6 @@ function Summed({ drawn }: { readonly drawn: Drawn }): ReactElement {
 
 /** What a step draws under its question. */
 export function Middle({ drawn, guiding, save, step }: Stepped): ReactNode {
-    const { machines } = drawn.walked;
     switch (step) {
         case 'name': {
             return <Named drawn={drawn} save={save} />;
@@ -219,13 +218,6 @@ export function Middle({ drawn, guiding, save, step }: Stepped): ReactNode {
         }
         case 'close': {
             return <Picked drawn={drawn} guiding={guiding} />;
-        }
-        case 'machines': {
-            return (
-                <div className="gd-facts">
-                    {machines === undefined ? null : <Stated said={machines.said} />}
-                </div>
-            );
         }
         default: {
             return <Summed drawn={drawn} />;

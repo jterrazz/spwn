@@ -1,3 +1,4 @@
+import { Mode } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import type { Meter } from '../../application/gateway/meter.ts';
@@ -53,7 +54,12 @@ const asked: Readonly<Record<System, Programs>> = {
     },
 };
 
+// invariant: a failure is said by its sentence, never by its code nor the codes it carries, so what the overview and
+// the page say of a reading that did not answer is words a person reads (E2E-FIX-A #8).
 function said(error: unknown): string {
+    if (error instanceof Error && 'mode' in error && error.mode instanceof Mode) {
+        return error.mode.when;
+    }
     return error instanceof Error ? error.message : String(error);
 }
 

@@ -148,13 +148,6 @@ export const unreached = new Mode({
     when: "this Mac's key could not be put in for the machine's user admin, the machine could not be reached under the host key pinned for it by that key, or a step of its program's update did not answer; a start that meets it stops the machine",
 });
 
-export const unmarked = new Mode({
-    code: 'machine.unmarked',
-    repair: 'allow it in the account that should run them: choose Set up under Machines in the window, or run `spwn setup own`, which asks you once; only one account of a Mac should',
-    type: refused,
-    when: 'this account has not allowed Spwn to run machines of its own on this Mac, so none is listed or made here: an account allows it once, and Spwn keeps that as the file',
-});
-
 export const notMade = new Mode({
     code: 'machine.not-made',
     repair: 'nothing to do here: a machine made by hand keeps the program it has',

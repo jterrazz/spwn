@@ -42,7 +42,9 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
         return typedAs(context, said.typed);
     }
     if (said.typed !== matched) {
-        throw mismatch.of(said.typed);
+        throw mismatch.of(
+            erases ? `${said.typed}, where the command acts on ${matched}` : said.typed,
+        );
     }
     return named(context, said.typed);
 }

@@ -11,7 +11,7 @@ export type Flags = Map<string, string[]>;
 type Held = readonly string[] | string;
 
 // value: a flag by its name, or by its letter as `-<letter>`; none for a word.
-function flagOf(word: string): string | undefined {
+export function flagOf(word: string): string | undefined {
     if (word.startsWith('--')) {
         return word.slice(2);
     }

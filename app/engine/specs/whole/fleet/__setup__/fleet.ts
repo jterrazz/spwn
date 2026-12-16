@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { answers, homed, inTree, opened, placed, soon, told } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
-import { call, guests, marked, ownTart } from '../../__setup__/life.ts';
+import { call, guests, ownTart } from '../../__setup__/life.ts';
 
 // value: the files of studio-fleet's main at the commit whose object and tree are recorded beside them, copied as they
 // are, its READMEs left out: its Machinefiles, its packs and its plugins.
@@ -124,7 +124,6 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
     readonly state: string;
 }> {
     const place = placed();
-    marked(place.home);
     const runs = join(homed(), 'tart-runs');
     ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');

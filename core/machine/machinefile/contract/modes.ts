@@ -36,6 +36,13 @@ export const keyRefused = new Mode({
     when: 'the owner of the key did not accept what the file declares under it',
 });
 
+export const invalid = new Mode({
+    code: 'machinefile.invalid',
+    repair: 'write each key named as its owner reads it, then validate again',
+    type: refused,
+    when: 'a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused',
+});
+
 export const stepFailed = new Mode({
     code: 'machinefile.step-failed',
     repair: 'read what the step answered, repair it on the machine, then plan again: the plan holds only what is left',

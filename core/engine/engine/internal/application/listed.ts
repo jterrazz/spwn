@@ -9,6 +9,7 @@ import type { Vault } from '../../../vault/composition.ts';
 import type { Status } from '../../contract/status.ts';
 import { beatsOf } from './beats.ts';
 import type { Beats } from './beats.ts';
+import { kept } from './counted.ts';
 import type { Names } from './gateway/preferences.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
@@ -57,7 +58,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
             : composeNavigation({
                   here: held.here,
                   machines: held.listed,
-                  needs: needs.count,
+                  needs: kept(needs.count, () => world.life.clock.now()),
                   pages: held.pages,
                   ...(held.place === undefined ? {} : { place: held.place }),
                   remedy: held.remedy,

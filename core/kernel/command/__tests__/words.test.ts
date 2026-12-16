@@ -285,6 +285,9 @@ describe('words', () => {
 
         // Then - each word is kept as it was typed, never a flag
         const kept = told.map(([name, exit, answered]) => [name, exit, answered] as const);
+        expect(help('demo', run.meta())).toContain(
+            'demo specimen run <machine> <command...> [--lid] [--json]',
+        );
         expect(kept).toStrictEqual(
             ran.map(([name, , exit, answered]) => [name, exit, answered] as const),
         );

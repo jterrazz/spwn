@@ -77,13 +77,16 @@ export const explainInput = {
     file: {
         help: 'a file of the project to explain; the one the machine follows when left out',
         how: 'flag',
+        path: true,
     },
 } as const;
 
 export const validateInput = {
     machinefile: {
-        help: 'the files of the project to read, by their paths, separated by spaces',
+        help: 'the files to check, one path per argument',
+        held: 'list',
         how: 'words',
+        path: true,
     },
 } as const;
 

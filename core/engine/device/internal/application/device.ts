@@ -91,7 +91,7 @@ export class Devices {
         const { own, trusted } = await this.#trust.trusted(context);
         if (input.device === '') {
             return {
-                name: '',
+                name: await this.#given.named(context),
                 this: true,
                 fingerprint: own,
                 channels: this.#given.families().toSorted(byPoints),

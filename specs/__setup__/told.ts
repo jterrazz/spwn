@@ -82,10 +82,12 @@ export function notOpenSentence(messages: string): RegExp {
     if (typeof says !== 'string' || says === '') {
         throw new Error('the messages of the command line hold no sentence for `not-open`');
     }
+    // invariant: the sentence ends its line, so an answer that opens with the same words, a finding of the doctor
+    // that says Spwn is not open and why, is no not-open run (E2E-FIX-A #26).
     return new RegExp(
-        escaped(says)
+        `${escaped(says)
             .replace(String.raw`\{program\}`, '[a-z][a-z0-9-]*')
-            .replace(String.raw`\{app\}`, String.raw`Spwn[^.\n]*?`),
+            .replace(String.raw`\{app\}`, String.raw`Spwn[^.\n]*?`)}(?=\\n|$)`,
         'u',
     );
 }

@@ -43,6 +43,8 @@ publishes:
         - machinefile.update
         - machinefile.diff
         - machinefile.follow
+        - machinefile.explain
+        - machinefile.validate
     pages:
         - machinefile
     plans:
@@ -90,7 +92,7 @@ publishes:
                 machinefile.bad-extends,
                 machinefile.no-key,
             ]
-        machinefile.validate: []
+        machinefile.validate: [machinefile.invalid]
         machinefile.apply:
             [
                 machinefile.no-file,

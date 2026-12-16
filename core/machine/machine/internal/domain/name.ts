@@ -113,6 +113,12 @@ export function free(id: string, held: (one: string) => boolean): string {
 // value: what a word is judged against: each machine, or each record, by its id and its name.
 export type Named = Pick<Machine, 'id' | 'name'>;
 
+// invariant: resolve a current guest name first, then its stable id, with the same fold for stored and live guests.
+export function guestNamed<T extends Named>(fleet: readonly T[], wanted: string): T | undefined {
+    const fold = folded(wanted);
+    return fleet.find((one) => folded(one.name) === fold) ?? fleet.find((one) => one.id === fold);
+}
+
 // invariant: an id is held when a guest of the hypervisor holds it (an image or a build, tart's one namespace), or a
 // machine holds it as its id or as its folded name, so a word always names one machine.
 export function holding(

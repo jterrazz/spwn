@@ -159,24 +159,18 @@ function split(name: string, raw: string): readonly [string, string] {
     return [opened, rest];
 }
 
-// invariant: a name typed again for a call on This Mac gives the word only when it is the name This Mac's first run
-// gave it, or This Mac when it was given none; any other name is refused before the machine is opened.
+// invariant: a name typed again for a call on This Mac gives the word when it is the name This Mac's first run gave it,
+// or This Mac, the name `machines list` shows it by, whether a first run named it or not (E2E-FIX-A #12); any other name
+// is refused before the machine is opened, and the refusal names the word it waited for.
 async function namedHere(
     context: Context,
     here: Here | undefined,
     typed: string,
 ): Promise<Context> {
-    let name = thisMac;
-    let found = false;
-    if (here !== undefined) {
-        const [given, held] = await here(context);
-        if (held) {
-            name = given;
-            found = true;
-        }
-    }
-    if (typed !== name && (found || typed !== thisMac)) {
-        throw mismatch.of(typed);
+    const [given, held] = (await here?.(context)) ?? ['', false];
+    const name = held ? given : thisMac;
+    if (typed !== name && typed !== thisMac) {
+        throw mismatch.of(`${typed}, where the command acts on ${name}`);
     }
     return named(context, typed);
 }
@@ -276,6 +270,9 @@ function onMachine(
                 return await bound(scoped(e, opened)).invoke(asked, rest, each);
             } catch (error) {
                 const failure = failureOf(error);
+                if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {
+                    throw nameNeeded.of(`${failure.subject} on ${written}`);
+                }
                 if (
                     failure !== undefined &&
                     failure.mode.code === needed.code &&

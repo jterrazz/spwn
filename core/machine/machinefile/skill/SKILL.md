@@ -186,7 +186,7 @@ When it fails:
 
 ## machinefile validate
 
-Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+Check each file and its plan for the machine, without running any steps.
 
 ```sh
 spwn-next machinefile validate machines/laptop.yaml
@@ -195,10 +195,11 @@ spwn-next machinefile validate machines/laptop.yaml
 Usage: `spwn-next machinefile validate <machinefile...> [--on <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `<machinefile...>`: the files of the project to read, by their paths, separated by spaces
+- `<machinefile...>`: the files to check, one path per argument
 
 When it fails:
 
+- `machinefile.invalid` (refused, exit 2): a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused. Repair: write each key named as its owner reads it, then validate again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 

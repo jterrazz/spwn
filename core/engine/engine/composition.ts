@@ -175,11 +175,10 @@ export function over(
     const clock = world.clock ?? processClock;
     const keychain = keychainOf(world);
     const peers = new Router();
-    const forgetting = forgettingOf(keychain, () => secrets);
     const deliver: Deliver = async (...asked) => await secrets.deliver(...asked);
     const late: Late = {};
     const { held, remembered } = holding(world, spaces, extensions, {
-        forgetting,
+        forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
         reach: reachOf(world.home, clock, deliver, late),
@@ -189,6 +188,7 @@ export function over(
     const devices = composeDevice({
         clock,
         families: () => families,
+        named: held.called,
         shelf: remembered.shelf,
         ...doorsOf(world.devices),
     });

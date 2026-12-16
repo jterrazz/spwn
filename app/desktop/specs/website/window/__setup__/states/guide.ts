@@ -11,8 +11,6 @@ import type { Counted, Decided, Part, State } from '../state.ts';
 const MOCK = {
     close: 'g=a3&s=3',
     'close-set': 'g=a3&s=3&login=0&notif=granted',
-    machines: 'g=a3&s=4&own=1',
-    'machines-made': 'g=a3&s=4&own=made',
     name: 'g=a3',
     reach: 'g=a3&s=2',
     'reach-allowed': 'g=a3&s=2&ln=allowed',
@@ -68,16 +66,6 @@ const OVER = '#guide';
 // value: refused, shows 72.
 const SAID: Counted = { inside: OVER, most: 72 };
 
-// value: the mock draws the step that sets the account up with the plain Continue of its first variant, the one
-// value: button of A3 left without its arrow; the page says "Continue →" on every step, as A3 does on the others.
-const ARROWED: readonly Decided[] = [
-    [
-        'act',
-        'the pill says its arrow, as on every other step of A3: 20 px wider, so Skip sits 20 px left',
-    ],
-    ['text', 'the pill says "Continue →" where the mock left this one step "Continue"'],
-];
-
 function state(id: keyof typeof MOCK, decided: readonly Decided[] = []): State {
     const words = MOCK[id].replace(/^g=a3&?/u, '');
     return {
@@ -100,8 +88,6 @@ export const STATES: readonly State[] = [
     state('reach-allowed'),
     state('close'),
     state('close-set'),
-    state('machines'),
-    state('machines-made', ARROWED),
     state('ready-missing'),
     state('ready'),
 ];
