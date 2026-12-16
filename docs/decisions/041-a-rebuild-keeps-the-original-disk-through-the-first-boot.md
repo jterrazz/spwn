@@ -1,4 +1,4 @@
-# ADR-039: A rebuild keeps the original disk through the first boot
+# ADR-041: A rebuild keeps the original disk through the first boot
 
 **Status:** Proposed
 **Date:** 2026-12-16
