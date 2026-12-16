@@ -130,12 +130,10 @@ export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
     readonly acts: readonly string[];
     readonly agent: (context: Context, connection: Connection) => Promise<void>;
     readonly calls: readonly Handler[];
-    // value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
-    // it ran in milliseconds, and what it ended on, none when it answered; the engine judges which one to tell the
-    // owner of, through `engine.notices`.
+    readonly logSources: readonly string[];
+    // value: each ended act, timed in milliseconds, handed to the engine to judge which notices to send.
     readonly ended: (name: string, took: number, error: unknown) => void;
-    // value: what every part lets go as the engine ends, which the process that holds the engine runs once it took no
-    // more calls.
+    // value: what every part lets go once the engine takes no more calls.
     readonly end: (context: Context) => Promise<void>;
     readonly link: (
         build: Build,

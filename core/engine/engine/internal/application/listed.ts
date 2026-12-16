@@ -74,7 +74,15 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
 export function beaten(
     world: Listing,
     bricks: Bricks,
-): { readonly beats: Beats; readonly calls: readonly Handler[] } {
+): {
+    readonly beats: Beats;
+    readonly calls: readonly Handler[];
+    readonly logSources: readonly string[];
+} {
     const beats = beatsOf(bricks.held);
-    return { beats, calls: watching(listed(world, bricks), beats) };
+    return {
+        beats,
+        calls: watching(listed(world, bricks), beats),
+        logSources: bricks.held.parts.map((part) => part.name),
+    };
 }
