@@ -106,9 +106,9 @@ function spoken(verb: string, wanted: string, machine: Machine): readonly Step[]
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
 // Asked to update, it moves the word as far as it goes: it says it again.
-function greeter(verb: string): Key {
+export function greeter(verb: string, name = 'greeting'): Key {
     return defineKey({
-        name: 'greeting',
+        name,
         plan: async (_context, machine, wanted) =>
             await Promise.resolve(spoken(verb, wanted, machine)),
         wanted: wire.text(),

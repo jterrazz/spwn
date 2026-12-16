@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { composed } from '../../../composition.ts';
 import type { Judges } from '../../../composition.ts';
-import { greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
+import { greeter, greeting, machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: the rows the overview judged of a machine in the proofs: an app held, and a check that reads another value.
 const judged: Awaited<ReturnType<Judges>> = {
@@ -40,8 +40,34 @@ const inOrder: Judges = async () =>
 const key = (item: string): string =>
     `{"fix":"machinefile apply","item":"${item}","kind":"key","state":"changed","why":"its plan would change the machine"}`;
 
+async function mixedDrift(): Promise<void> {
+    const project = await projectOf({ Machinefile: 'plugins: hello\nsettings: a\n' });
+    const plugin = { item: '@spwn/ripgrep', kind: 'item', state: 'absent' };
+    const judges: Judges = async () =>
+        await Promise.resolve({
+            rows: [plugin],
+            verdict: { differ: 1, says: '1 differ', unread: 0 },
+        });
+    const keys = [greeter('say', 'plugins'), greeter('say', 'settings')];
+    const dev = machineOf(
+        'dev',
+        composed({ judges, keys, project: project.files, root: undefined }),
+    );
+    await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+    const listed = await dev.command('machinefile', 'list', '--on', 'dev');
+    expect(listed).toStrictEqual([
+        0,
+        `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +
+            `{"item":"@spwn/ripgrep","kind":"item","state":"absent"},${key('settings')}],` +
+            '"verdict":{"differ":2,"says":"2 differ","unread":0}}]}\n',
+        '',
+    ]);
+}
+
 describe('rowed', () => {
     afterEach(settled);
+
+    test('a differing plugin and a changed setting count once each', mixedDrift);
 
     // invariant: a file the machine does not match is never said in order (E2E-FIX-A #14): when no row the overview
     // reads differs, each key whose plan would change the machine is a row, and the verdict counts it.
@@ -123,7 +149,10 @@ describe('rowed', () => {
         expect([listed, asked]).toStrictEqual([
             [
                 0,
-                `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,${rows}}]}\n`,
+                `{"machine":"dev","files":[{"file":"Machinefile","source":"project","matches":false,"rows":[` +
+                    `{"item":"@spwn/ripgrep","kind":"item","manager":"brew","state":"present"},` +
+                    `{"fix":"Turn FileVault on.","have":"off","item":"filevault","kind":"check","state":"needs a look","want":"on"},` +
+                    `${key('greeting')},${key('words')}],"verdict":{"differ":3,"says":"3 differ","unread":0}}]}\n`,
                 '',
             ],
             ['dev'],
