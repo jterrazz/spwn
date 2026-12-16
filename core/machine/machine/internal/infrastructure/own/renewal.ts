@@ -1,18 +1,44 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Admin } from '../../../../../engine/system/contract/root.ts';
 import { value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { unpinned } from '../../../contract/modes.ts';
+import type { Record } from './record.ts';
 
-// value: the original disk's pin, scoped to the replacement's verification boot alone.
-const previous = Symbol('previous host key');
+// invariant: the claim stays on disk until verification succeeds. Only its own boot can use the candidate key.
+const pending = Symbol('replacement verification');
+const prefix = 'rebuild:';
 
-export function replacing(context: Context, pin: string | undefined): Context {
-    return withValue(context, previous, pin ?? '');
+export class Verification {
+    readonly operation: string;
+    readonly original: Record;
+    key = '';
+
+    constructor(original: Record) {
+        this.operation = prefix + randomUUID();
+        this.original = original;
+    }
+
+    boot(context: Context): Context {
+        return withValue(context, pending, this);
+    }
 }
 
-export function distinct(context: Context, key: string): void {
-    if (value(context, previous) === key) {
-        throw new Error('the replacement needs a new host key');
+export function verifying(context: Context): undefined | Verification {
+    const current = value(context, pending);
+    return current instanceof Verification ? current : undefined;
+}
+
+export function permitted(context: Context, kept: Record): undefined | Verification {
+    if (kept.operation?.startsWith(prefix) !== true) {
+        return undefined;
     }
+    const current = verifying(context);
+    if (!current || current.operation !== kept.operation || current.original.id !== kept.id) {
+        throw unpinned.of(`${kept.id}: unverified replacement`);
+    }
+    return current;
 }
 
 // invariant: the replacement alone gets a new Ed25519 host key through its guest root port before the first print.
@@ -43,7 +69,7 @@ const reload: Admin = {
 };
 
 export function renewal(context: Context, locked: boolean): readonly Admin[] {
-    if (value(context, previous) === undefined) {
+    if (verifying(context) === undefined) {
         return [];
     }
     return locked ? [rotate] : [rotate, reload];

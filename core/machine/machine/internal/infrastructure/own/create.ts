@@ -13,6 +13,7 @@ import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
+import { verifying } from './renewal.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
 import { shares } from './shares.ts';
 import type { Housing } from './shares.ts';
@@ -126,7 +127,7 @@ export async function created(
 ): Promise<string> {
     const phases = phased(context);
     const { image } = order;
-    const { token } = phases;
+    const token = verifying(context)?.operation ?? phases.token;
     await shares(context, host, order.mounts);
     const found: { source?: Guest } = {};
     const id = await phases.claimed(async () => {
@@ -197,7 +198,7 @@ async function sourced(
 
 // invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim
 // or one another make wrote after it, makes no guest and is left whole (plan amendment 179), and an image still absent
-// once its fetch ended is refused as no image, once, never fetched again. The record's token goes once it is made.
+// once its fetch ended is refused as no image, once, never fetched again. A replacement keeps its claim until verified.
 async function guestMade(
     context: Context,
     host: Making,
@@ -230,7 +231,7 @@ async function guestMade(
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            return written({ ...found, operation: '', system });
+            return written({ ...found, operation: verifying(context)?.operation ?? '', system });
         });
     } catch (error) {
         throw await forget(context, host, guest, error);

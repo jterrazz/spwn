@@ -9,7 +9,7 @@ import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdo
 import type { Keys } from './lockdown.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
-import { distinct, renewal } from './renewal.ts';
+import { permitted, renewal } from './renewal.ts';
 import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
 
@@ -47,15 +47,22 @@ export async function pin(
     if (said.exit !== 0 || words.length < 2 || !hostKey.test(key)) {
         throw unprinted;
     }
-    distinct(context, key);
     let first = false;
     await host.book.amend(context, guest, (kept, found) => {
         if (!found || kept === undefined) {
             throw notMade.of(guest);
         }
-        const before = kept.host_key ?? '';
+        const checking = permitted(context, kept);
+        if (checking?.original.host_key === key) {
+            throw new Error('the replacement needs a new host key');
+        }
+        const before = checking?.key ?? kept.host_key ?? '';
         if (before !== '' && before !== key) {
             throw new Error('it answers with a host key other than the one its first boot printed');
+        }
+        if (checking) {
+            checking.key = key;
+            return written(kept);
         }
         first = before === '';
         return written({ ...kept, host_key: key });
@@ -95,6 +102,9 @@ async function printedKey(
                 if (probing && answer.exit !== 0) {
                     throw new Error(`readiness probe answered exit ${String(answer.exit)}`);
                 }
+                if (probing && Date.now() >= deadline) {
+                    throw new Error('readiness probe timed out');
+                }
                 return answer;
             })
             .catch((error: unknown) => {
@@ -120,13 +130,25 @@ async function printedKey(
                 why = error;
             }
         }
-        const left = deadline - Date.now();
-        if (left <= 0) {
-            throw why;
-        }
-        if (!(await paused(context, Math.min(wait, left)))) {
-            throw joined(why, context.signal.reason);
-        }
+        await retry(context, wait, deadline, why);
+    }
+}
+
+async function retry(
+    context: Context,
+    wait: number,
+    deadline: number,
+    why: unknown,
+): Promise<void> {
+    const left = deadline - Date.now();
+    if (left <= 0) {
+        throw why;
+    }
+    if (!(await paused(context, Math.min(wait, left)))) {
+        throw joined(why, context.signal.reason);
+    }
+    if (wait >= left || Date.now() >= deadline) {
+        throw why;
     }
 }
 

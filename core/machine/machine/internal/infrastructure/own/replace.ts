@@ -11,7 +11,7 @@ import type { Host } from './host.ts';
 import { lockedFor } from './lockdown.ts';
 import { building, unread, written } from './record.ts';
 import type { Record } from './record.ts';
-import { replacing } from './renewal.ts';
+import { permitted, Verification } from './renewal.ts';
 import { withoutCancel, words } from './said.ts';
 import type { At } from './said.ts';
 
@@ -174,7 +174,10 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
     const old = await record(context, host, id);
     const opened = await host.open(context);
     const progress = progressOf(context);
-    const { fresh, network } = await replacement(context, host, old, asked);
+    permitted(context, old);
+    const check = new Verification(old);
+    const boot = check.boot(context);
+    const { fresh, network } = await replacement(boot, host, old, asked);
     const disks = { original: id, replacement: fresh };
     try {
         if (old.ephemeral === true) {
@@ -195,6 +198,7 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
         const switched = {
             ...old,
             image: made.image,
+            operation: check.operation,
             network,
             system: made.system,
             host_key: '',
@@ -205,8 +209,8 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
         await move(context, { opened, name: id }, disks, 'replacement');
         await host.book.delete(context, fresh);
         progress.step('Boot and verify the replacement');
-        await activate(replacing(context, old.host_key));
-        const current = await verified(context, host, old, spare);
+        await activate(boot);
+        const current = await verified(boot, host, old, spare);
         progress.step('Remove the original disk');
         await remove(context, host, { opened, name: spare }, disks);
         return await committed(withoutCancel(context), host, spare, { machine, current });
@@ -245,10 +249,14 @@ export function replace(
 
 async function verified(context: Context, host: Host, old: Record, spare: string): Promise<Record> {
     const { id } = old;
-    const current = await record(context, host, id);
-    if (current.host_key === undefined || current.host_key === old.host_key) {
+    const staged = await record(context, host, id);
+    const check = permitted(context, staged);
+    if (!check || check.key === '' || check.key === old.host_key) {
         throw new Error('the replacement needs a new host key');
     }
+    const current = { ...staged, operation: '', host_key: check.key };
+    await host.book.put(context, id, written(current));
+    await host.led(context).catch(() => undefined);
     await host.book.put(
         context,
         spare,

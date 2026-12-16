@@ -7,7 +7,7 @@ import { over } from '../../../composition.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { cleaned, fresh } from '../__setup__/copying.ts';
-import { another, owned, pinned, sudoer } from '../__setup__/owned.ts';
+import { another, code, owned, pinned, sudoer } from '../__setup__/owned.ts';
 
 afterAll(cleaned);
 
@@ -83,7 +83,7 @@ async function clone(power: string) {
     return { ...setup, key, calls, path };
 }
 
-function reopen({ shelf, technology, host }: ReturnType<typeof rebuilding>) {
+function reopen({ shelf, technology, host }: Awaited<ReturnType<typeof clone>>) {
     const again = owned(technology, shelf);
     again.keys = host.keys;
     again.locks = host.locks;
@@ -96,6 +96,35 @@ function reopen({ shelf, technology, host }: ReturnType<typeof rebuilding>) {
 }
 
 describe('identity', () => {
+    test('an unverified clone cannot publish a pin or dial after reopen', async () => {
+        // Given - the clone still holds its refused host key
+        const setup = await clone('bridged');
+        await setup.rebuild();
+        const { again, context } = reopen(setup);
+        const reached: string[] = [];
+        again.address = async () => await Promise.resolve('10.0.0.5');
+        again.reach = async () => {
+            reached.push('login');
+            return await Promise.reject(new Error('unexpected dial'));
+        };
+        const pinnedRead = await code(again.pinned(context, 'dev'));
+        const dial = await code(again.dial(context, 'dev', 'print'));
+        const publish = await code(
+            again.pin(context, 'dev', { exit: 0, errors: '', output: another }),
+        );
+        await again.spell(context);
+        // Then - every access refuses without reaching a guest or changing trust
+        expect([pinnedRead, dial, publish]).toStrictEqual([
+            'machine.unpinned',
+            'machine.unpinned',
+            'machine.unpinned',
+        ]);
+        expect(reached).toStrictEqual([]);
+        expect(readFileSync(join(setup.path, 'ssh/known_hosts'), 'utf8')).toBe(
+            `rebuild-old ${another}\n`,
+        );
+    });
+
     test.each(['running', 'stopped', 'bridged', 'moved', 'proof'])(
         'a %s failure stays unverified after reopen',
         async (step) => {

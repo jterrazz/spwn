@@ -41,6 +41,15 @@ describe('readiness', () => {
         ]);
     });
 
+    test('a late successful probe cannot authorize rotation past the deadline', async () => {
+        // Given - the first retry falls beyond the boot window
+        const { rebuild, seen } = waiting(1, 50);
+        const result = await rebuild();
+        // Then - only the first failed probe ran
+        expect(result[2]).toContain('readiness probe answered exit 1');
+        expect(seen).toStrictEqual(['probe 1']);
+    });
+
     test('a persistent nonzero exit times out without attempting renewal', async () => {
         // Given - an agent that never becomes ready
         const { rebuild, seen, technology } = waiting(Infinity, 50);
