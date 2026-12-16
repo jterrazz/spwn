@@ -265,12 +265,16 @@ describe('install', () => {
         // Then - it is refused, saying why, and leaves no app and no link of its own, theirs as it was
         expect(ran.exit).not.toBe(0);
         expect(ran.said).toContain(refusal.says);
-        if ('held' in refusal) {
-            expect(ran.said).toContain(join(mac.home, 'Applications', '.Spwn.app.install-lock'));
-            expect(ran.said).toContain('ls -la');
-            expect(ran.said).toContain('only after confirming no installer is running');
-            expect(ran.said).toContain('rmdir');
-        }
+        const guidance =
+            'held' in refusal
+                ? [
+                      join(mac.home, 'Applications', '.Spwn.app.install-lock'),
+                      'ls -la',
+                      'only after confirming no installer is running',
+                      'rmdir',
+                  ]
+                : [];
+        expect(guidance.filter((words) => !ran.said.includes(words))).toStrictEqual([]);
         checkHome();
         if ('blocked' in refusal) {
             taken.push('theirs');
