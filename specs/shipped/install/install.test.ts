@@ -47,6 +47,7 @@ function lay(path: string, body: string, mode: number): void {
 const others = ['other', 'tool'];
 
 type Mac = {
+    readonly bin: string;
     readonly env: Readonly<Record<string, string>>;
     readonly home: string;
     readonly page: string;
@@ -67,6 +68,7 @@ function macOf(system: string, user: string, arch = 'arm64'): Mac {
         symlinkSync(join(home, '.other', 'bin', name), join(home, '.local', 'bin', name));
     }
     return {
+        bin,
         env: { HOME: home, PAGE: page, PATH: `${bin}:/usr/bin:/bin`, TMPDIR: temporary },
         home,
         page,
@@ -75,11 +77,11 @@ function macOf(system: string, user: string, arch = 'arm64'): Mac {
 
 // value: the archive of a channel's release on the page: the app, whose command line answers its version and whose
 // engine answers nothing, and the sums the page names, the archive's own or the one given.
-function released(mac: Mac, channel: Channel, sum?: string): void {
+function released(mac: Mac, channel: Channel, sum?: string, action = 'echo 1.2.3'): void {
     const archive = `${channels[channel].leaf}_darwin_arm64.tar.gz`;
     const tree = folder();
     mkdirSync(join(tree, 'Contents', 'Resources', 'bin'), { recursive: true });
-    lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn'), '#!/bin/sh\necho 1.2.3\n', 0o755);
+    lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn'), `#!/bin/sh\n${action}\n`, 0o755);
     lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn-engine'), '#!/bin/sh\nexit 2\n', 0o755);
     const pack = fileURLToPath(new URL('../../../.github/release/pack.sh', import.meta.url));
     const packed = Bun.spawnSync(['/bin/sh', pack, tree, mac.page, channels[channel].leaf], {
@@ -93,6 +95,62 @@ function released(mac: Mac, channel: Channel, sum?: string): void {
         join(mac.page, 'checksums.txt'),
         `${sum ?? own}  ${archive}\n${'0'.repeat(64)}  ${channels[channel].leaf}_darwin_amd64.tar.gz\n`,
     );
+}
+
+function interrupted(mac: Mac, refusal: object): () => void {
+    const apps = join(mac.home, 'Applications');
+    const app = `${channels.release.app}.app`;
+    const sentinel = `.${app}.next`;
+    const lock = `.${app}.install-lock`;
+    const preserved = [sentinel];
+    const contents: string[] = [];
+    mkdirSync(join(apps, sentinel), { recursive: true });
+    writeFileSync(join(apps, sentinel, 'keep'), 'theirs');
+    if ('download' in refusal) {
+        rmSync(join(mac.page, 'checksums.txt'));
+    }
+    if ('missing' in refusal) {
+        writeFileSync(join(mac.page, 'checksums.txt'), '');
+    }
+    if ('unpack' in refusal) {
+        lay(join(mac.bin, 'tar'), '#!/bin/sh\nexit 1\n', 0o755);
+    }
+    if ('empty' in refusal) {
+        lay(join(mac.bin, 'tar'), '#!/bin/sh\nexit 0\n', 0o755);
+    }
+    if ('held' in refusal) {
+        mkdirSync(join(apps, lock));
+        preserved.push(lock);
+    }
+    if ('occupied' in refusal) {
+        released(
+            mac,
+            'release',
+            undefined,
+            `mkdir "$HOME/Applications/${app}" && echo theirs > "$HOME/Applications/${app}/keep"`,
+        );
+        preserved.push(app);
+        contents.push('keep');
+    }
+    if ('blocked' in refusal) {
+        released(
+            mac,
+            'release',
+            undefined,
+            `printf theirs > "$HOME/.local/bin/${channels.release.leaf}"`,
+        );
+    }
+    if ('broken' in refusal) {
+        released(mac, 'release', undefined, 'exit 1');
+    }
+    if ('move' in refusal) {
+        lay(join(mac.bin, 'mv'), '#!/bin/sh\nexit 1\n', 0o755);
+    }
+    return () => {
+        expect(readFileSync(join(apps, sentinel, 'keep'), 'utf8')).toBe('theirs');
+        expect(names(mac, join('Applications', app))).toStrictEqual(contents);
+        expect(names(mac, 'Applications')).toStrictEqual(preserved.toSorted());
+    };
 }
 
 function installed(
@@ -172,6 +230,15 @@ describe('install', () => {
             sum: '1'.repeat(64),
             what: 'an archive of another sum',
         },
+        { missing: true, says: 'names no sum', what: 'a missing checksum' },
+        { unpack: true, says: 'could not be unpacked', what: 'a failed unpack' },
+        { empty: true, says: 'holds no program', what: 'an empty archive' },
+        { broken: true, says: 'does not answer', what: 'a broken CLI' },
+        { move: true, says: 'could not be placed', what: 'a failed bundle move' },
+        { download: true, says: 'did not give checksums.txt', what: 'a failed download' },
+        { held: true, says: 'installation in progress', what: 'another installer' },
+        { occupied: true, says: 'already there', what: 'an app arriving during staging' },
+        { blocked: true, says: 'could not be made', what: 'a link arriving during staging' },
         { says: 'not yours to replace', taken: 'theirs', what: 'a file at the name of the link' },
         { says: 'runs on macOS alone', system: 'Linux', what: 'a system that is no Mac' },
         { arch: 'x86_64', says: 'no release is built for x86_64', what: 'an Intel Mac' },
@@ -186,6 +253,7 @@ describe('install', () => {
         );
         released(mac, 'release', 'sum' in refusal ? refusal.sum : undefined);
         const link = join(mac.home, '.local', 'bin', channels.release.leaf);
+        const checkHome = interrupted(mac, refusal);
         const taken = 'taken' in refusal ? [refusal.taken] : [];
         for (const body of taken) {
             lay(link, body, 0o755);
@@ -197,7 +265,10 @@ describe('install', () => {
         // Then - it is refused, saying why, and leaves no app and no link of its own, theirs as it was
         expect(ran.exit).not.toBe(0);
         expect(ran.said).toContain(refusal.says);
-        expect(names(mac, 'Applications')).toStrictEqual([]);
+        checkHome();
+        if ('blocked' in refusal) {
+            taken.push('theirs');
+        }
         expect(names(mac, '.local/bin')).toStrictEqual(
             [...taken.map(() => channels.release.leaf), ...others].toSorted(),
         );

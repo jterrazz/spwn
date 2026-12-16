@@ -44,9 +44,23 @@ link="$HOME/.local/bin/$program"
 [ ! -e "$apps/$app" ] && [ ! -L "$apps/$app" ] || refused "$apps/$app is already there: move it aside before installing again"
 [ ! -e "$link" ] && [ ! -L "$link" ] || refused "$link is already there, and it is not yours to replace: move it aside, then run this again"
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/$program-install.XXXXXX")"
-staged="$apps/.$app.next"
-trap 'rm -rf "$work" "$staged"' EXIT
+lock="$apps/.$app.install-lock"
+mkdir -m 700 "$lock" || refused "$app has an installation in progress"
+work=
+reserved=
+linked=
+cleanup() {
+    if [ -n "$linked" ] && [ "$(readlink "$link")" = "$apps/$app/$inside" ]; then
+        rm -f "$link"
+    fi
+    if [ -n "$reserved" ]; then rmdir "$apps/$app" 2>/dev/null || true; fi
+    if [ -n "$work" ]; then rm -rf "$work"; fi
+    rmdir "$lock"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+work="$(mktemp -d "$apps/.$app.XXXXXX")"
+staged="$work/bundle"
 
 fetched() {
     curl --fail --silent --show-error --location --proto =https --proto-redir =https --max-time 600 --output "$work/$1" -- "$releases/$1" || refused "the release page did not give $1"
@@ -59,17 +73,18 @@ expected="$(while read -r sum name; do [ "$name" = "$archive" ] && echo "$sum"; 
 actual="$(shasum -a 256 "$work/$archive")"
 [ "${actual%% *}" = "$expected" ] || refused "$archive is not what the release page names, so nothing of it was installed"
 
-rm -rf "$staged"
 mkdir "$staged"
 tar -xzf "$work/$archive" -C "$staged" || refused "$archive could not be unpacked"
 [ -x "$staged/$inside" ] || refused "$archive holds no program at $inside"
 "$staged/$inside" --version > /dev/null 2>&1 || refused "the program of $archive does not answer, so nothing of it was installed"
 
-mv "$staged" "$apps/$app"
-ln -s "$apps/$app/$inside" "$link" || {
-    rm -rf "$apps/$app"
-    refused "$link could not be made, so the app was taken away again"
-}
+mkdir "$apps/$app" || refused "$apps/$app is already there"
+reserved=yes
+[ ! -e "$link" ] && [ ! -L "$link" ] && ln -s "$apps/$app/$inside" "$link" || refused "$link could not be made"
+linked=yes
+mv "$staged/Contents" "$apps/$app/" || refused "$app could not be placed"
+linked=
+reserved=
 
 echo "${app%.app} is in $apps/$app, and \`$program\` runs it from $link."
 case ":$PATH:" in
