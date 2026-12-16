@@ -6,8 +6,8 @@ runs:
     - command: storage erase --on dev npm
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: what npm keeps in the home, which nothing rebuilds: .npm
-            repair: read what is lost, then run it again with --confirm and that name
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: what npm keeps in the home, which nothing rebuilds: .npm
+            repair: read what it does, then run it again with --confirm and that name
     - command: storage erase --on dev docker --confirm docker
       exit: 2
       stderr: |
@@ -21,8 +21,8 @@ runs:
     - command: storage move --on dev npm
       exit: 2
       stderr: |
-          the call destroys what is named above, and its name was not typed again to confirm it: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now
-            repair: read what is lost, then run it again with --confirm and that name
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now
+            repair: read what it does, then run it again with --confirm and that name
       files:
           .home/.npm/_cacache/index:
               equals: |

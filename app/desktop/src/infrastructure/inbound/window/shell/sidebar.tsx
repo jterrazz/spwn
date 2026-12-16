@@ -166,7 +166,7 @@ export function Sidebar({
     const at = path(route);
     return (
         <>
-            <div className="lights">
+            <div className="lights" data-tauri-drag-region="deep">
                 <span aria-hidden="true" className="lt">
                     <i />
                     <i />

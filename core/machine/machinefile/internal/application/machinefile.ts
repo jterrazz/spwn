@@ -69,6 +69,7 @@ export class Machinefiles {
             file,
             steps: shown(flat(keys)),
             digest: digest({ machine: machine.name(), file }, flat(keys), 'plan', pins),
+            ...(phaseOf(input.phase) === 'apply' ? {} : { phase: phaseOf(input.phase) }),
             ...noticesOf(keys),
         };
     }
@@ -104,7 +105,7 @@ export class Machinefiles {
     // it now, and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly
     // as an apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of
     // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
-    // update leaves it as it was.
+    // update leaves it as it was. An update with nothing to move asks no word and answers that nothing moved.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an update', async () => {
             const file = await followedOnly(context, machine, input.machinefile);

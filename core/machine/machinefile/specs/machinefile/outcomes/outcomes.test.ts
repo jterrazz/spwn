@@ -84,9 +84,9 @@ function applies(): readonly Outcome[] {
             `confirmation.needed: the machine is changed by the plan ${seen} of Machinefile, and by nothing else`,
         ),
         no(
-            'confirmation.needed, no plan named',
+            'machinefile.unseen, no yes',
             'apply --on dev Machinefile',
-            'confirmation.needed: nothing yet: the plan of Machinefile is shown first, with its digest, and only that plan runs, given back with --seen',
+            `machinefile.unseen: ${seen}, the plan of Machinefile on dev: greeting: say hello to dev (say hello)`,
         ),
         no(
             'machinefile.unseen',
@@ -159,6 +159,16 @@ function updates(): readonly Outcome[] {
             'confirmation.needed',
             `update --on dev Machinefile --seen ${move}`,
             `confirmation.needed: the machine is changed by the update ${move} of Machinefile, and by nothing else; the file is not written`,
+        ),
+        no(
+            'machinefile.unseen, no yes',
+            'update --on dev Machinefile',
+            `machinefile.unseen: ${move}, the update of Machinefile on dev: greeting: move hello on dev (say hello)`,
+        ),
+        done(
+            'done, with nothing that moves, no word asked',
+            'update --on dev quiet.yaml',
+            `{"machine":"dev","file":"quiet.yaml","steps":[],"digest":"${quiet}"}`,
         ),
         no(
             'machinefile.unseen',

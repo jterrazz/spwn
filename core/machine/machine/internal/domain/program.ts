@@ -71,7 +71,9 @@ export function summed(output: string): string {
     return /^[0-9a-fA-F]{64}$/u.test(first) ? first.toLowerCase() : '';
 }
 
-// value: whether a hello answered the version, written with or without its `v`.
+// value: whether a hello answered the version, written with or without its `v`, as its first word: what follows is the
+// build it was made from.
 export function answers(output: string, version: string): boolean {
-    return output.trim().replace(/^v/u, '') === version.replace(/^v/u, '');
+    const [said = ''] = output.trim().split(/\s+/u);
+    return said.replace(/^v/u, '') === version.replace(/^v/u, '');
 }

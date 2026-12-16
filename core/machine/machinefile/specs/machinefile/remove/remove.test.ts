@@ -111,7 +111,7 @@ describe('remove', () => {
             yesAlone[0],
             yesAlone[2].startsWith('command.bad-usage'),
             noWord[0],
-            noWord[2].startsWith('confirmation.name-needed: nothing yet'),
+            noWord[2].startsWith('machinefile.unseen: '),
             surface.startsWith('confirmation.name-needed'),
             ranUnconfirmed,
         ]).toStrictEqual([0, 2, true, 2, true, true, []]);
@@ -169,7 +169,8 @@ describe('remove', () => {
         );
 
         // Then - another name is refused naming the awaited one; This Mac and its name confirm, plan shown first
-        expect(missing[2].endsWith(' on This Mac')).toBe(true);
+        expect(missing[2]).toBe(itself);
+        expect(itself).toContain(' on This Mac: ');
         expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
             [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
             'machinefile.unseen',
@@ -199,11 +200,11 @@ describe('remove', () => {
     });
 
     test.each([
-        ['', [{ key: 'words', does: 'say hi', run: 'say hi' }]],
-        ['apply', [{ key: 'words', does: 'say hi', run: 'say hi' }]],
-        ['image', [{ key: 'baked', does: 'bake crust', run: 'say crust' }]],
-        ['boot', []],
-    ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want) => {
+        ['', [{ key: 'words', does: 'say hi', run: 'say hi' }], undefined],
+        ['apply', [{ key: 'words', does: 'say hi', run: 'say hi' }], undefined],
+        ['image', [{ key: 'baked', does: 'bake crust', run: 'say crust' }], 'image'],
+        ['boot', [], 'boot'],
+    ])('testAPlanReadsOnePhase: the plan of phase "%s"', async (phase, want, named) => {
         // Given - a file with a key baked in an image and a key of apply
         const project = await projectOf({ Machinefile: 'baked: crust\nwords: [hi]\n' });
         const dev = machineOf('dev', compose(project.files, [imaged, words], undefined));
@@ -219,7 +220,11 @@ describe('remove', () => {
         );
 
         // Then - it holds the keys of that phase alone
-        expect([exit, strict(answered, plan).steps]).toStrictEqual([0, want]);
+        expect([exit, strict(answered, plan).steps, strict(answered, plan).phase]).toStrictEqual([
+            0,
+            want,
+            named,
+        ]);
     });
 
     test('an image build carries out the image phase of a file at once: its plan read and run, nothing of another phase', async () => {

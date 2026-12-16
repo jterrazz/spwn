@@ -73,6 +73,7 @@ const files = {
     'loud.yaml': 'greeting: shout\n',
     'broken.yaml': 'greeting: [\n',
     'stranger.yaml': 'greeting: hello\nmoat: deep\n',
+    'near.yaml': 'greting: hello\n',
     'wrong.yaml': 'greeting: [hello]\n',
     'loops.yaml': 'loop: [a]\nring: [b]\n',
     'left.yaml': 'greeting: left\n',

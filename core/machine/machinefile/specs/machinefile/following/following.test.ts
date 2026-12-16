@@ -47,12 +47,12 @@ function following(): readonly Outcome[] {
         no(
             'machinefile.bad-nightly',
             'follow --on fen Machinefile --nightly 25:00',
-            'machinefile.bad-nightly: 25:00',
+            'machinefile.bad-nightly: 25:00 is no time of day as HH:MM',
         ),
         no(
             'machinefile.bad-nightly, both',
             'follow --on fen Machinefile --nightly 03:00 --no-nightly',
-            'machinefile.bad-nightly: --nightly 03:00 --no-nightly',
+            'machinefile.bad-nightly: --nightly 03:00 and --no-nightly were both given',
         ),
         done(
             'done, nightly',
@@ -100,7 +100,12 @@ function validations(): readonly Outcome[] {
             'validate --on fen Machinefile stranger.yaml wrong.yaml absent.yaml',
             'machinefile.invalid: stranger.yaml: moat: nothing in this build owns that key, so the whole file is refused and nothing was planned; ' +
                 'wrong.yaml: greeting: json: the document holds a list, not a text; ' +
-                'absent.yaml: machinefile.no-file: absent.yaml',
+                'absent.yaml: the project holds no file of that name: absent.yaml',
+        ),
+        no(
+            'machinefile.invalid, an unknown key near a key it owns',
+            'validate --on fen near.yaml',
+            'machinefile.invalid: near.yaml: greting: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `greeting`',
         ),
         done(
             'done',

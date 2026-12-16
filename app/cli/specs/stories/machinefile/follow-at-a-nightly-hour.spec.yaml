@@ -6,4 +6,6 @@ runs:
     - command: machinefile follow --on dev first.yaml --nightly 03:00
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"$PROJECT/first.yaml","was":"","nightly":"03:00"},"citation":null,"machine":"dev"}
+          machine	dev
+          file	$PROJECT/first.yaml
+          nightly	03:00

@@ -6,5 +6,6 @@ runs:
     - command: quit --yes
       exit: 0
       stdout: |
-          {"data":{"stopped":[]},"citation":null,"machine":null}
+          stopped
+          none
       stderr: ''

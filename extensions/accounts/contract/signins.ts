@@ -1,10 +1,12 @@
 import { failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
+// value: one sign-in a machine is offered, who is signed in to it, and, when it is unread, why.
 export const account = wire.document('', {
     provider: wire.text(),
     label: wire.text(),
     state: wire.text(),
     who: wire.text(),
+    why: wire.sometimes(wire.text()),
 });
 
 export const signIns = wire.document('', {

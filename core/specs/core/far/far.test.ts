@@ -43,7 +43,7 @@ const confirming: Readonly<Record<string, unknown>> = {
     'images.delete': { image: 'kit' },
     'machinefile.apply': { machine: 'dev', seen: '0000000000000000' },
     'machinefile.unfollow': { machine: 'dev' },
-    'machinefile.update': { machine: 'dev' },
+    'machinefile.update': { machine: 'dev', seen: '0000000000000000' },
     'machines.delete': { name: 'dev' },
     'settings.unset': { machine: 'dev', name: 'editor' },
 };

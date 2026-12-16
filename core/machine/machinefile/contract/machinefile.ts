@@ -100,6 +100,7 @@ export const apply: Confirms<typeof applyInput, Applied> = {
             removes += removes === '' ? '' : ',';
             return {
                 consequence: `nothing yet: the plan of ${named(input.machinefile)}${removes} is shown first, with its digest, and only that plan runs, given back with --seen`,
+                shows: true,
             };
         }
         return {
@@ -142,6 +143,7 @@ export const update: Confirms<typeof updateInput, Applied> = {
         input.seen === null
             ? {
                   consequence: `nothing yet: the update of ${named(input.machinefile)} is shown first, with its digest, and only those steps run, given back with --seen`,
+                  shows: true,
               }
             : {
                   consequence: `the machine is changed by the update ${input.seen} of ${named(input.machinefile)}, and by nothing else; the file is not written`,

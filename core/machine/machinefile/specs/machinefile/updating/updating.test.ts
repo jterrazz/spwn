@@ -243,12 +243,12 @@ describe('updating', () => {
         [
             '--nightly 05:00',
             ['--nightly', '05:00'],
-            'machinefile.bad-nightly: --nightly 05:00, while update-at of the file says 03:00',
+            'machinefile.bad-nightly: --nightly 05:00 was given, while update-at of the file sets the hour to 03:00',
         ],
         [
             '--no-nightly',
             ['--no-nightly'],
-            'machinefile.bad-nightly: --no-nightly, while update-at of the file says 03:00',
+            'machinefile.bad-nightly: --no-nightly was given, while update-at of the file sets the hour to 03:00',
         ],
     ] as const)('%s against update-at: 03:00 is refused', async (_does, flags, refused) => {
         // Given - a machine that follows a file whose update-at says 03:00

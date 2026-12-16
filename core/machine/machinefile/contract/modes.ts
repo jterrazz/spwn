@@ -24,14 +24,14 @@ export const unreadable = new Mode({
 
 export const unknownKey = new Mode({
     code: 'machinefile.unknown-key',
-    repair: 'run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner',
+    repair: 'a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner',
     type: refused,
     when: 'nothing in this build owns that key, so the whole file is refused and nothing was planned',
 });
 
 export const keyRefused = new Mode({
     code: 'machinefile.key-refused',
-    repair: 'write under the key the document its owner reads',
+    repair: 'read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares',
     type: refused,
     when: 'the owner of the key did not accept what the file declares under it',
 });
@@ -82,7 +82,7 @@ export const badNightly = new Mode({
     code: 'machinefile.bad-nightly',
     repair: 'give --nightly an hour as 03:00, or --no-nightly alone to stop it; for a file that declares update-at, change update-at instead',
     type: refused,
-    when: 'the hour of the nightly update is no time of day as HH:MM, or --nightly and --no-nightly were both given, or either was given to follow a file whose update-at sets the hour',
+    when: 'the hour of the nightly update was not taken',
 });
 
 export const nightRefused = new Mode({

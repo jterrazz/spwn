@@ -162,6 +162,9 @@ endif
 CHANNEL ?= next
 OWED = specs/architecture/channels/owed.txt
 BAKED = --define 'SPWN_CHANNEL="$(CHANNEL)"'
+# value: the commit and its day a program is built from, said by its --version; both are the commit's, so a build
+# made again from it is the same.
+BUILT = --define 'SPWN_BUILD="$(shell git rev-parse --short=10 HEAD 2>/dev/null) $(shell git log -1 --format=%cs 2>/dev/null)"'
 CHANNELED = case "$(CHANNEL)" in next) ;; release) if grep -q . $(OWED) 2>/dev/null; then echo "refused: a release is built once no file names a channel outside the table, and $(OWED) lists $$(grep -c . $(OWED))" >&2; exit 2; fi;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
 
 channeled: ## Refuse a word of no channel, and a release while a file still names a channel outside the table
@@ -177,7 +180,7 @@ NAMED = words=$$(bun specs/shipped/__setup__/words.ts $(CHANNEL)) && eval "$$wor
 define shipped
 @$(CHANNELED)
 rm -f $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
-bun build --compile $(SEALED) $(BAKED) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
+bun build --compile $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=$(2)/runtime --target=$(1) --metafile=$(2)/$(word 1,$(subst :, ,$(3))).json --outfile=$(2)/$(word 1,$(subst :, ,$(3))) $(word 2,$(subst :, ,$(3)))$(if $(strip $(4)), --asset-naming=[name].[ext] $(strip $(4)))
 $(SHIPPED) $(2)/$(word 1,$(subst :, ,$(3))) $(2)/$(word 1,$(subst :, ,$(3))).json
 
 endef
@@ -371,7 +374,7 @@ port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the po
 	$(STRIKE) host .artifacts/port/runtime
 	$(call door-signed,.artifacts/door/$(HOST_DOOR).door)
 	@$(CHANNELED)
-	bun build --compile $(SEALED) $(BAKED) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
+	bun build --compile $(SEALED) $(BAKED) $(BUILT) --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts
 	$(GUARD) .artifacts/door/$(HOST_DOOR).supervise .artifacts/port
 	$(call signed,.artifacts/port/engine)
 	bun test $(PORT_GUEST)

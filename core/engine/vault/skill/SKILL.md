@@ -56,7 +56,7 @@ Usage: `spwn-next vault remove <secret> [--plan] [--yes] [--json]`
 
 - `<secret>`: the name of a secret, as vault list says it
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
@@ -98,7 +98,7 @@ Usage: `spwn-next vault revoke <secret> [--from <from>] [--plan] [--yes] [--json
 - `<secret>`: the name of a secret, as vault list says it
 - `--from`: the machine of this Mac that loses it
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 

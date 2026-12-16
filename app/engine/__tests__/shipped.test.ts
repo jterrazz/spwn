@@ -119,8 +119,8 @@ async function uninstalled(
     );
 }
 
-// value: the words that make a plugin of the owner's own, `tools`.
-const newTools = ['library', 'new', 'plugin', 'tools'];
+// value: the words that make a plugin of the owner's own, `tools`, answered as data.
+const newTools = ['library', 'new', 'plugin', 'tools', '--json'];
 
 describe('shipped', () => {
     test("an engine started in the root of the computer keeps the owner's own Library in its data folder, made when a file of his is first made there", async () => {
@@ -132,10 +132,10 @@ describe('shipped', () => {
         // When - the engine's entry is started in `/`, his Library listed, a plugin of his made, then listed again
         const opened = startedIn(home, '/');
         await statusAnswered(home);
-        const listed = toldIn(home, ['library', 'list']);
+        const listed = toldIn(home, ['library', 'list', '--json']);
         const before = existsSync(library);
         const wrote = toldIn(home, newTools);
-        const again = toldIn(home, ['library', 'list']);
+        const again = toldIn(home, ['library', 'list', '--json']);
         await opened.stdin.end();
         const ended = await endedWithin(opened);
 

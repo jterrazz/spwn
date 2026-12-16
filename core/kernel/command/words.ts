@@ -115,14 +115,14 @@ function flagged(one: Input, flags: Flags, refused: () => FailureError): Held | 
 // it refuses every flag it does not read, and one that acts on a machine without it is answered for This Mac. The
 // input is written as Go writes the map it is built in, its keys sorted.
 export function input(
-    program: string,
+    said: { readonly program: string; readonly typed: string },
     meta: Meta,
     words: readonly string[],
     flags: Flags,
 ): readonly [raw: string, document: ReadonlyMap<string, Held>] {
     const document = new Map<string, Held>();
     const left = [...words];
-    const refused = (): FailureError => badUsage.of(usage(program, meta));
+    const refused = (): FailureError => badUsage.of(usage(said.program, meta, said.typed));
     for (const one of meta.inputs) {
         let held: Held | undefined;
         if (one.on) {
