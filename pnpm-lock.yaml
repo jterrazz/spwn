@@ -47,6 +47,9 @@ importers:
       '@spwn/extensions':
         specifier: workspace:*
         version: link:../../extensions
+      '@spwn/primitives':
+        specifier: workspace:*
+        version: link:../../primitives
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
