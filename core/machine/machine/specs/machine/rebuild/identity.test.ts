@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { over } from '../../../composition.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
 import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { cleaned, fresh } from '../__setup__/copying.ts';
-import { another, pinned, sudoer } from '../__setup__/owned.ts';
+import { another, owned, pinned, sudoer } from '../__setup__/owned.ts';
 
 afterAll(cleaned);
 
@@ -80,7 +83,87 @@ async function clone(power: string) {
     return { ...setup, key, calls, path };
 }
 
+function reopen({ shelf, technology, host }: ReturnType<typeof rebuilding>) {
+    const again = owned(technology, shelf);
+    again.keys = host.keys;
+    again.locks = host.locks;
+    again.ssh = host.ssh;
+    const { calls } = over(again, []);
+    const program = new Program({ calls, name: 'spwn' });
+    const context = background();
+    const start = async (id: string) => await program.told(context, ['machines', 'start', id]);
+    return { again, context, start };
+}
+
 describe('identity', () => {
+    test.each(['running', 'stopped', 'bridged', 'moved', 'proof'])(
+        'a %s failure stays unverified after reopen',
+        async (step) => {
+            // Given - the clone reuses a key, the second rename loses its reply, or proof fails after a fresh print
+            const setup = await clone(step === 'moved' || step === 'proof' ? 'bridged' : step);
+            const { technology, host, key, calls, path } = setup;
+            if (step === 'moved') {
+                const rename = technology.rename.bind(technology);
+                technology.rename = async (context, from, to) => {
+                    await rename(context, from, to);
+                    if (to === 'dev') {
+                        throw new Error('interrupted switch');
+                    }
+                };
+            }
+            if (step === 'proof') {
+                key.rotate = true;
+                host.keys = {
+                    install: async () => await Promise.resolve([]),
+                    prove: async () => {
+                        await Promise.reject(new Error('proof failed'));
+                    },
+                };
+            }
+            const failed = await setup.rebuild();
+            const { again, context, start } = reopen(setup);
+            const before = technology.asked();
+            const result = await start('dev');
+            await again.spell(context);
+            const [record] = await again.book.get(context, 'dev');
+            const fleet = await again.machines(context);
+            // Then - ordinary start cannot adopt either candidate, log in or bridge, and both disks remain recoverable
+            expect(failed[2]).toContain(
+                step === 'moved'
+                    ? 'interrupted switch'
+                    : step === 'proof'
+                      ? 'proof failed'
+                      : 'the replacement needs a new host key',
+            );
+            expect(result).toStrictEqual([2, '', 'machine.unpinned: dev: unverified replacement']);
+            expect([
+                technology.asked(),
+                calls.includes('login'),
+                technology.where('dev'),
+            ]).toStrictEqual([before, false, '']);
+            expect([
+                record?.host_key,
+                readFileSync(join(path, 'ssh/known_hosts'), 'utf8'),
+            ]).toStrictEqual([undefined, `rebuild-old ${another}\n`]);
+            expect(fleet.map((one) => [one.id, one.state, one.ephemeral])).toStrictEqual([
+                ['dev', 'stopped', false],
+                ['rebuild-old', 'stopped', false],
+            ]);
+        },
+    );
+
+    test('a verified replacement starts normally after reopen', async () => {
+        // Given - the stopped replacement finished verification
+        const setup = await clone('stopped');
+        setup.key.rotate = true;
+        const result = await setup.rebuild();
+        const { start } = reopen(setup);
+        const restarted = await start('dev');
+        // Then - the mark was cleared and the key is read without a second rotation
+        expect([result[2], restarted[2]]).toStrictEqual(['', '']);
+        expect(setup.calls).toStrictEqual(['rotate', 'try-restart ssh.service', 'read', 'read']);
+    });
+
     test.each(['running', 'bridged'])(
         'a failed renewal on a %s guest stops before pinning',
         async (power) => {
