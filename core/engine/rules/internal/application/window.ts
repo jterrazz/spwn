@@ -1,0 +1,42 @@
+import { hour } from '../../contract/rules.ts';
+
+export function override(raw: string): string | undefined {
+    if (raw === '' || raw === 'null') {
+        return undefined;
+    }
+    const invalid = new Error('Invalid update-at. Use HH:MM or never.');
+    let value: unknown;
+    try {
+        value = JSON.parse(raw);
+    } catch {
+        throw invalid;
+    }
+    if (typeof value !== 'string' || (value !== 'never' && !hour.test(value))) {
+        throw invalid;
+    }
+    return value;
+}
+
+export function windowOf(at: Date, scheduled: string) {
+    if (scheduled === 'never') {
+        return;
+    }
+    if (!hour.test(scheduled)) {
+        throw new Error('Invalid upkeep hour.');
+    }
+    const [h, m] = scheduled.split(':').map(Number);
+    const minutes = (at.getHours() - Number(h)) * 60 + at.getMinutes() - Number(m);
+    if (!Number.isFinite(minutes) || (minutes + 1440) % 1440 >= 5) {
+        return;
+    }
+    const start = new Date(
+        at.getFullYear(),
+        at.getMonth(),
+        at.getDate() - (minutes < 0 ? 1 : 0),
+        12,
+    );
+    return {
+        date: [start.getFullYear(), start.getMonth() + 1, start.getDate()].join('-'),
+        sunday: start.getDay() === 0,
+    };
+}

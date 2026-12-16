@@ -11,7 +11,15 @@ const day = 86_400_000;
 const origin = Date.parse('2026-12-01T04:00:00.900Z');
 const made = '2026-12-01T04:00:00Z';
 const completed = new Date(origin).toISOString();
-const old = { id: 'dev', name: 'Lab', image: 'base', system: 'linux', ephemeral: true, made, completed };
+const old = {
+    id: 'dev',
+    name: 'Lab',
+    image: 'base',
+    system: 'linux',
+    ephemeral: true,
+    made,
+    completed,
+};
 const stopped = { name: 'dev', running: false, disk: 40 };
 const running = { ...stopped, running: true };
 const held = { ...old, id: 'keep', name: '  DeV ', ephemeral: false };
@@ -30,15 +38,25 @@ function proof() {
         open: async () => await Promise.resolve(opened),
     });
     Object.assign(opened, { guests: async () => await Promise.resolve(state.guests) });
-    host.forget = { forget: async (_context, creation) => { seen.push(creation); } };
-    const plant = (one: typeof old) => shelf.plant(store.name, one.id, written(one));
+    host.forget = {
+        forget: async (_context, creation) => {
+            seen.push(creation);
+        },
+    };
+    const plant = (one: typeof old) => {
+        shelf.plant(store.name, one.id, written(one));
+    };
     const advance = (ms: number) => {
         clock.wall += ms;
         clock.elapsed += ms;
     };
     const inspect = async () => await host.benches.inspect(context);
+    const eligible = async () => {
+        const [one] = await inspect();
+        return one?.eligible;
+    };
     const removed = () => [technology.asked().includes('delete dev'), seen];
-    return { shelf, state, host, clock, advance, plant, inspect, removed };
+    return { shelf, state, host, clock, advance, plant, inspect, eligible, removed, opened };
 }
 
 async function ready() {
@@ -47,58 +65,186 @@ async function ready() {
     await given.inspect();
     given.advance(day + 1);
     const [row] = await given.inspect();
-    if (row === undefined) { throw new Error('missing bench'); }
-    return { ...given, remove: async () => await given.host.benches.remove(context, row) };
+    if (row === undefined) {
+        throw new Error('missing bench');
+    }
+    return {
+        ...given,
+        remove: async () => {
+            await given.host.benches.remove(context, row);
+        },
+    };
+}
+
+async function refused(work: Promise<unknown>): Promise<boolean> {
+    return await work.then(
+        () => false,
+        () => true,
+    );
 }
 
 async function collisions() {
-    for (const pair of [[held, old], [old, held]]) {
+    const results = [];
+    for (const reverse of [false, true]) {
         const { plant, shelf, remove, removed } = await ready();
-        for (const row of pair) { plant(row); }
-        await expect(inventory(shelf, context)).rejects.toThrow();
-        await expect(remove()).rejects.toThrow();
-        expect(removed()).toStrictEqual([false, []]);
+        plant(held);
+        const list = shelf.list.bind(shelf);
+        if (reverse) {
+            Object.assign(shelf, {
+                list: async (...args: Parameters<typeof list>) => {
+                    const rows = await list(...args);
+                    return rows.toReversed();
+                },
+            });
+        }
+        results.push([
+            await refused(inventory(shelf, context)),
+            await refused(remove()),
+            removed(),
+        ]);
     }
+    const untouched = [true, true, [false, []]];
+    expect(results).toStrictEqual([untouched, untouched]);
 }
 
 async function conflicts() {
-    for (const guests of [[running, stopped], [stopped, running], [stopped, stopped], [running], [], [{ ...stopped, name: 'DEV' }]]) {
+    const results = [];
+    const unknown = { ...stopped };
+    Reflect.deleteProperty(unknown, 'running');
+    for (const guests of [
+        [running, stopped],
+        [stopped, running],
+        [stopped, stopped],
+        [unknown],
+        [running],
+        [],
+        [{ ...stopped, name: 'DEV' }],
+    ]) {
         const { state, remove, removed } = await ready();
         state.guests = guests;
-        await expect(remove()).rejects.toThrow();
-        expect(removed()).toStrictEqual([false, []]);
+        results.push([await refused(remove()), removed()]);
     }
-    for (const change of [{ ephemeral: false }, { made: '2026-11-30T00:00:00Z' }, { completed: '2026-12-01T04:00:00.901Z' }, { system: 'unread' }]) {
+    for (const change of [
+        { ephemeral: false },
+        { made: '2026-11-30T00:00:00Z' },
+        { completed: '2026-12-01T04:00:00.901Z' },
+        { system: 'unread' },
+    ]) {
         const { plant, remove, removed } = await ready();
         plant({ ...old, ...change });
-        await expect(remove()).rejects.toThrow();
-        expect(removed()).toStrictEqual([false, []]);
+        results.push([await refused(remove()), removed()]);
     }
+    expect(results).toStrictEqual(Array.from({ length: 11 }, () => [true, [false, []]]));
     const { remove, removed } = await ready();
     await remove();
     expect(removed()).toStrictEqual([true, ['dev@20261201T040000Z']]);
 }
 
+async function replacement() {
+    const other = { ...old, made: '2026-12-01T04:00:01Z', completed: '2026-12-01T04:00:01.100Z' };
+    const prior = await ready();
+    prior.plant(other);
+    await prior.inspect();
+    prior.advance(day + 1);
+    expect([await prior.eligible(), await refused(prior.remove()), prior.removed()]).toStrictEqual([
+        true,
+        true,
+        [false, []],
+    ]);
+    const during = await ready();
+    const erase = during.opened.delete.bind(during.opened);
+    Object.assign(during.opened, {
+        delete: async (...args: Parameters<typeof erase>) => {
+            await erase(...args);
+            during.plant(other);
+        },
+    });
+    const guarded = await refused(during.remove());
+    const [remaining] = await during.host.book.get(context, old.id);
+    expect([guarded, remaining?.made, during.removed()]).toStrictEqual([
+        true,
+        other.made,
+        [true, []],
+    ]);
+}
+
 async function dates() {
-    for (const date of ['broken', '2026-12-01', '2026-11-31T04:00:00.000Z', '2026-12-01T04:00:00Z', '2027-01-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', '']) {
-        const { plant, advance, inspect } = proof();
+    const decisions = [];
+    for (const date of [
+        'broken',
+        '2026-12-01',
+        '2026-11-31T04:00:00.000Z',
+        '2026-12-01T04:00:00Z',
+        '2027-01-01T00:00:00.000Z',
+        '2026-11-01T00:00:00.000Z',
+        '',
+    ]) {
+        const { plant, advance, eligible } = proof();
         plant({ ...old, completed: date });
-        await inspect();
+        await eligible();
         advance(day + 10);
-        expect((await inspect())[0]?.eligible).toBe(false);
+        decisions.push(await eligible());
     }
-    const { plant, clock, advance, inspect } = proof();
+    expect(decisions).toStrictEqual([false, false, false, false, false, false, false]);
+    const { plant, clock, advance, eligible } = proof();
     plant(old);
-    await inspect();
+    await eligible();
     clock.wall += day * 8;
-    expect((await inspect())[0]?.eligible).toBe(false);
+    const jumped = await eligible();
     clock.wall = origin;
+    clock.elapsed = day + 1;
+    const slow = await eligible();
+    clock.elapsed = 0;
     advance(day - 1);
-    expect((await inspect())[0]?.eligible).toBe(false);
+    const before = await eligible();
     advance(1);
-    expect((await inspect())[0]?.eligible).toBe(false);
+    const exact = await eligible();
     advance(1);
-    expect((await inspect())[0]?.eligible).toBe(true);
+    expect([jumped, slow, before, exact, await eligible()]).toStrictEqual([
+        false,
+        false,
+        false,
+        false,
+        true,
+    ]);
+}
+
+async function uncertain() {
+    const { shelf, host, advance, eligible, plant, clock } = proof();
+    plant(old);
+    await eligible();
+    advance(day + 1);
+    const restarted = new Host({
+        shelf,
+        open: host.open,
+        clock: host.clock,
+        monotonic: () => clock.elapsed,
+    });
+    const [fresh] = await restarted.benches.inspect(context);
+    const missing = new Host({ shelf, open: host.open, clock: host.clock });
+    await missing.benches.inspect(context);
+    advance(day + 1);
+    const [unknown] = await missing.benches.inspect(context);
+    const [observed] = await restarted.benches.inspect(context);
+    clock.elapsed = Number.NaN;
+    expect([
+        fresh?.eligible,
+        unknown?.eligible,
+        observed?.eligible,
+        await eligible(),
+    ]).toStrictEqual([false, false, true, false]);
+}
+
+async function claims() {
+    const results = [];
+    for (const date of ['broken', '2026-11-30', '2026-11-31T04:00:00Z', '2027-01-01T04:00:00Z']) {
+        const { plant, advance, eligible } = proof();
+        plant({ ...old, made: date });
+        await eligible();
+        advance(day + 1);
+        results.push(await eligible());
+    }
+    expect(results).toStrictEqual([false, false, false, false]);
 }
 
 async function delayed() {
@@ -106,21 +252,48 @@ async function delayed() {
     const technology = new Technology({ name: 'base', disk: 40 });
     let time = 0;
     const host = new Host({
-        shelf, clock: () => new Date(origin + time), monotonic: () => time,
-        pressure: async () => { time += day + 500; return ''; },
+        shelf,
+        clock: () => new Date(origin + time),
+        monotonic: () => time,
+        pressure: async () => {
+            time += day + 500;
+            return '';
+        },
         open: async () => await Promise.resolve(fake(technology)),
     });
-    await host.create(context, { name: 'dev', id: 'dev', image: 'base', mounts: [], ephemeral: true, network: 'nat', size: { cpus: 0, disk: 40, memory: 0 } });
+    await host.create(context, {
+        name: 'dev',
+        id: 'dev',
+        image: 'base',
+        mounts: [],
+        ephemeral: true,
+        network: 'nat',
+        size: { cpus: 0, disk: 40, memory: 0 },
+    });
     const [one] = await host.book.get(context, 'dev');
-    expect([one?.made, one?.completed]).toStrictEqual([made, new Date(origin + time).toISOString()]);
-    expect((await host.benches.inspect(context))[0]?.eligible).toBe(false);
-    time += day + 1;
-    expect((await host.benches.inspect(context))[0]?.eligible).toBe(true);
+    expect([one?.made, one?.completed]).toStrictEqual([
+        made,
+        new Date(origin + time).toISOString(),
+    ]);
+    time += day - 1;
+    const [young] = await host.benches.inspect(context);
+    time += 2;
+    const [aged] = await host.benches.inspect(context);
+    expect([young?.eligible, aged?.eligible]).toStrictEqual([false, true]);
 }
 
 describe('benches', () => {
+    test('a different creation before or during removal is never forgotten', replacement);
+
+    test('a restarted host must observe a full day and a missing clock defers', uncertain);
+
+    test('malformed, partial and future claims cannot grant removal', claims);
+
     test('folded names cannot cross creation identities in either order', collisions);
+
     test('only an exact unchanged stopped throwaway is removed and forgotten', conflicts);
+
     test('canonical completion and independent elapsed time must both exceed a day', dates);
+
     test('the age starts after a slow creation with its claim identity intact', delayed);
 });

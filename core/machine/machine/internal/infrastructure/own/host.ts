@@ -16,6 +16,7 @@ import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
+import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
@@ -43,12 +44,12 @@ export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
+    readonly benches: Benches;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
     readonly grace: number;
     readonly look: number;
     readonly boot: number;
-    // value: the machines booted onto the network at their last start, each waited for within its window.
     readonly onNetwork: Window;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
@@ -62,15 +63,13 @@ export class Host {
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
-    // value: the shelf of the records.
     readonly shelf: Shelf;
-    // value: the files Spwn keeps for the owner's own ssh; none keeps none.
     ssh: SSH | undefined;
     readonly watch = watched;
-
     readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
 
     constructor(given: {
+        readonly monotonic?: () => number;
         readonly pressure?: (context: Context, disk: number) => Promise<string>;
         readonly boot?: number;
         readonly clock: () => Date;
@@ -91,6 +90,7 @@ export class Host {
         this.onNetwork = new Window(given.reached ?? 0);
         this.root = given.root;
         this.shelf = given.shelf;
+        this.benches = new Benches(this, given.monotonic);
     }
 
     // value: the print of the host key the record of the machine of that name pins; empty with no key or no record.

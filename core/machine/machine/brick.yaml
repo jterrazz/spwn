@@ -21,6 +21,7 @@ handed:
     - key
     - locks
     - machinefiles
+    - monotonic
     - open
     - pages
     - paired

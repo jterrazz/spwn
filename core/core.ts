@@ -243,6 +243,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         key: reach.own,
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
+        monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
         pressure: fleeted.builds.upkeep.pressure(grounds.system, grounds.home.path),
@@ -269,14 +270,13 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         shelf: reach.shelf,
     };
     const creation = creationOf(reach.shelf);
-    fleeted.builds.upkeep.connect(imageGrounds, owned.remove, reclaimable(imageGrounds), creation);
+    fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         address: async (context, name) => await leaseOf(open, context, name),
-        building: async (context, name) =>
-            name !== thisMac && (await fleet.building(context, name)),
+        building: async (context, id) => id !== thisMac && (await fleet.building(context, id)),
         calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),

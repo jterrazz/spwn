@@ -9,7 +9,7 @@ The owner permits unattended deletion. A machine may be asleep at the scheduled 
 
 ## Decision
 
-Start every rule off. Use the existing throwaway mark for a bench. Take one run during a five-minute local window, with a claim keyed by the machine creation and rule. Prefer a missed run over replaying a deletion. A reset can refill this schedule. The switches and hour survive. Keep the existing confirmation requirement for every user-requested deletion.
+Start every rule off. Use the existing throwaway mark for a bench. Preserve its claim as the creation id and stamp completion after resize. Require over a day by both completion time and a monotonic observation. Restart loses the observation. Older records have no completion proof. Neither case permits guessing. Reject ambiguous records and guest states and recheck the same creation under the cleanup locks. Take one run during a five-minute local window, with a claim keyed by the machine creation and rule. Prefer a missed run over replaying a deletion. A reset can refill this schedule. The switches and hour survive. Keep the existing confirmation requirement for every user-requested deletion.
 
 Use `machine.low-space` for a projected shortfall or unreadable capacity and `vault.bench-denied` for bench grants and delivery. Keep automatic installs within the rights the manager already has. Limit automatic image removal to fetched system images.
 

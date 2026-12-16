@@ -11,6 +11,11 @@ function night() {
     } = setup();
     const ran: string[] = [];
     const enable = async (rule: string) => await call('rules.enable', { rule });
+    const aged = {
+        made: '2020-01-01T00:00:00Z',
+        completed: '2020-01-01T00:00:00.001Z',
+        eligible: true,
+    };
     const target = {
         creation: async () => await Promise.resolve('this-mac'),
         host: true,
@@ -23,19 +28,21 @@ function night() {
         alone: () => () => undefined,
         machines: async () =>
             await Promise.resolve([
-                { id: 'keep', image: 'used', made: '2020-01-01', stopped: true, ephemeral: false },
-                { id: 'busy', image: 'busy', made: '2020-01-01', stopped: false, ephemeral: true },
+                { id: 'keep', image: 'used', ...aged, stopped: true, ephemeral: false },
+                { id: 'busy', image: 'busy', ...aged, stopped: false, ephemeral: true },
                 {
                     id: 'young',
                     image: 'young',
-                    made: new Date(2026, 11, 12, 3).toISOString(),
+                    ...aged,
+                    eligible: false,
+                    completed: new Date(2026, 11, 12, 3).toISOString(),
                     stopped: true,
                     ephemeral: true,
                 },
-                { id: 'old', image: 'old', made: '2020-01-01', stopped: true, ephemeral: true },
+                { id: 'old', image: 'old', ...aged, stopped: true, ephemeral: true },
             ]),
         images: async () => await Promise.resolve(['used', 'busy', 'young', 'idle']),
-        remove: async (id: string) => {
+        remove: async ({ id }: { id: string }) => {
             ran.push(id);
         },
         free: async (id: string) => {
@@ -112,18 +119,23 @@ async function failures(): Promise<void> {
     ]);
 }
 
+const hour = async () => await Promise.resolve('23:59');
+
+async function midnight() {
+    const { actions, enable, ran, target } = night();
+    await enable('images');
+
+    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 4) });
+    expect(ran).toStrictEqual([]);
+    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 3) });
+    expect(ran).toStrictEqual(['idle']);
+    await actions.night(context, { ...target, hour, at: new Date(2026, 11, 13, 23, 59) });
+    expect(ran).toStrictEqual(['idle']);
+}
+
 describe('run', () => {
-    test('Sunday at 23:59 includes Monday until 00:04 and claims Sunday once', async () => {
-        const { actions, enable, ran, target } = night();
-        await enable('images');
-        const hour = async () => await Promise.resolve('23:59');
-        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 4) });
-        expect(ran).toStrictEqual([]);
-        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 3) });
-        expect(ran).toStrictEqual(['idle']);
-        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 13, 23, 59) });
-        expect(ran).toStrictEqual(['idle']);
-    });
+    test('sunday at 23:59 includes Monday until 00:04 and claims Sunday once', midnight);
+
     test('a failed attempt in the window is recorded once', failures);
 
     test('nothing runs while off or before the overriding hour, and a night is taken once', first);

@@ -5,9 +5,10 @@ import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
 import { day, nights } from '../../contract/rules.ts';
 import type { Id } from '../../contract/rules.ts';
-import { expired, pressure, windowOf } from '../domain/policy.ts';
+import { expired, pressure } from '../domain/policy.ts';
 import type { Bench } from '../domain/policy.ts';
 import type { Rules } from './rules.ts';
+import { windowOf } from './window.ts';
 
 type Probe = () => Promise<boolean>;
 type Space = () => Promise<{ readonly total: number; readonly free: number }>;
@@ -21,7 +22,7 @@ export type Target = {
     readonly alone: () => (() => void) | undefined;
     readonly machines: () => Promise<readonly Bench[]>;
     readonly images: () => Promise<readonly string[]>;
-    readonly remove: (id: string) => Promise<void>;
+    readonly remove: (one: Bench) => Promise<void>;
     readonly free: (image: string) => Promise<void>;
 };
 
@@ -54,12 +55,20 @@ export class Actions {
             ended = error;
             throw error;
         } finally {
+            await this.#write(context, id, start, ended);
+        }
+    }
+
+    async #write(context: Context, id: Id, start: number, ended: unknown): Promise<void> {
+        try {
             const elapsed = this.#now() - start;
             await this.#rules.journal.keep(context, calls[id], ended, {
                 actor: 'upkeep',
                 rule: id,
                 took: Math.max(0, Math.round(elapsed)),
             });
+        } catch {
+            throw new Error(`Could not record the ${id} rule in the journal.`);
         }
     }
 
@@ -104,25 +113,23 @@ export class Actions {
         const context = withheld(parent);
         const ids: Id[] = ['difference', 'security'];
         if (target.host) {
-            ids.push('old-benches');
-            if (target.at.getDay() === 0) {
-                ids.push('images');
-            }
+            ids.push('old-benches', 'images');
         }
-        let date: string | undefined;
-        const window = async (): Promise<string> => {
-            const fallback = await this.#rules.show(context);
-            return windowOf(target.at, (await target.hour()) ?? fallback.at);
-        };
+        let window: ReturnType<typeof windowOf>;
         for (const id of ids) {
             if (context.signal.aborted || !(await this.#rules.on(context, id))) {
                 continue;
             }
-            date ??= await window();
-            if (date === '') {
-                return;
+            if (!window) {
+                const fallback = await this.#rules.show(context);
+                window = windowOf(target.at, (await target.hour()) ?? fallback.at);
+                if (!window) {
+                    return;
+                }
             }
-            await this.#run(context, target, id, date);
+            if (id !== 'images' || window.sunday) {
+                await this.#run(context, target, id, window.date);
+            }
         }
     }
 
@@ -137,9 +144,11 @@ export class Actions {
                 (await this.#take(context, `${await target.creation(context)}/${id}`, date)) &&
                 (await this.#rules.on(context, id))
             ) {
-                await this.#record(context, id, async () => {
-                    await run(context, target, id);
-                }).catch(() => undefined);
+                const start = this.#now();
+                const ended: unknown = await run(context, target, id).catch(
+                    (error: unknown) => error,
+                );
+                await this.#write(context, id, start, ended);
             }
         } finally {
             release?.();
@@ -156,11 +165,8 @@ async function run(context: Context, target: Target, id: Id): Promise<void> {
         const machines = await target.machines();
         if (id === 'old-benches') {
             for (const one of machines) {
-                if (
-                    expired(one, target.at.getTime() - Date.parse(one.made)) &&
-                    !context.signal.aborted
-                ) {
-                    await target.remove(one.id);
+                if (expired(one) && !context.signal.aborted) {
+                    await target.remove(one);
                 }
             }
         } else if (id === 'images') {

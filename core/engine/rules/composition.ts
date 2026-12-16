@@ -13,6 +13,7 @@ import { Actions } from './internal/application/actions.ts';
 import { Rules } from './internal/application/rules.ts';
 import type { Journal } from './internal/application/rules.ts';
 import { security } from './internal/application/security.ts';
+import { override } from './internal/application/window.ts';
 
 export { security } from './internal/application/security.ts';
 export type { Journal } from './internal/application/rules.ts';
@@ -54,14 +55,6 @@ type Inventory = (
         readonly bench: boolean;
     }[]
 >;
-type Host = {
-    readonly shelf: Shelf;
-    readonly open: (context: Context) => Promise<{
-        readonly guests: (
-            context: Context,
-        ) => Promise<readonly { readonly name: string; readonly running: boolean }[]>;
-    }>;
-};
 type Reclaim = {
     readonly candidates: (context: Context) => Promise<readonly string[]>;
     readonly free: (context: Context, image: string) => Promise<void>;
@@ -121,28 +114,25 @@ export class Upkeep {
     };
 
     connect(
-        imageGrounds: Host,
-        remove: (context: Context, id: string) => Promise<void>,
+        benches: {
+            readonly inspect: (context: Context) => ReturnType<Jobs['machines']>;
+            readonly remove: (
+                context: Context,
+                one: Parameters<Jobs['remove']>[0],
+            ) => Promise<void>;
+        },
         reclaim: Reclaim,
         creation: Creation,
     ): void {
         this.creation = creation;
         this.jobs = (context) => ({
-            machines: async () => {
-                const rows = await this.#inventory(imageGrounds.shelf, context);
-                const host = await imageGrounds.open(context);
-                const guests = await host.guests(context);
-                return rows.map((row) => ({
-                    ...row,
-                    stopped: guests.some((guest) => guest.name === row.id && !guest.running),
-                }));
-            },
+            machines: async () => await benches.inspect(context),
             images: async () => await reclaim.candidates(context),
             free: async (image) => {
                 await reclaim.free(context, image);
             },
-            remove: async (id) => {
-                await remove(context, id);
+            remove: async (one) => {
+                await benches.remove(context, one);
             },
         });
     }
@@ -219,8 +209,7 @@ function upkeep(
                         differs: async () => await differs(context, machine),
                         hour: async () => {
                             const [, raw] = await declared(context, name, 'update-at');
-                            const value: unknown = raw === '' ? undefined : JSON.parse(raw);
-                            return typeof value === 'string' ? value : undefined;
+                            return override(raw);
                         },
                         security: async () => {
                             if (machine.facts().system === 'linux') {

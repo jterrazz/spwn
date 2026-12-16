@@ -4,20 +4,14 @@ export type Bench = {
     readonly id: string;
     readonly image: string;
     readonly made: string;
+    readonly completed: string;
+    readonly eligible: boolean;
     readonly stopped: boolean;
     readonly ephemeral: boolean;
 };
 
-export function expired(one: Bench, age: number): boolean {
-    return one.ephemeral && one.stopped && age > 86_400_000;
-}
-
-export function windowOf(at: Date, hour: string): string {
-    const [h, m] = hour.split(':').map(Number);
-    const minutes = (at.getHours() - Number(h)) * 60 + at.getMinutes() - Number(m);
-    return minutes >= 0 && minutes < 5
-        ? [at.getFullYear(), at.getMonth() + 1, at.getDate()].join('-')
-        : '';
+export function expired(one: Bench): boolean {
+    return one.ephemeral && one.stopped && one.eligible;
 }
 
 export function pressure(free: number, total: number, wanted: number): string {

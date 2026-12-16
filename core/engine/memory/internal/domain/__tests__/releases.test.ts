@@ -19,17 +19,28 @@ function upgradeJournal(): void {
         { release: '0.1', stamp: 458_718_312 },
         { release: '0.2', stamp: 200_704_365 },
         { release: '0.3', stamp: 1_405_154_838 },
+        { release: '0.4', stamp: 220_679_002 },
     ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
     expect([
         typeof releases[2]?.step,
-        verdict(formed(458_718_312), 1_405_154_838, releases),
-        verdict(formed(200_704_365), 1_405_154_838, releases),
+        verdict(formed(458_718_312), 1_405_154_838, releases.slice(0, 3)),
+        verdict(formed(200_704_365), 1_405_154_838, releases.slice(0, 3)),
     ]).toStrictEqual(['function', 'migrated', 'migrated']);
     expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
 }
 
+function completion() {
+    const opened = [458_718_312, 200_704_365, 1_405_154_838].map((stamp) =>
+        verdict(formed(stamp), 220_679_002, releases),
+    );
+    expect(releases[3]?.step).toBeTypeOf('function');
+    expect(opened).toStrictEqual(['migrated', 'migrated', 'migrated']);
+}
+
 describe('releases', () => {
+    test('each previous memory opens without inventing a completion date', completion);
+
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
         // Given - memories of each kind, judged by the last release and by a build of development
 

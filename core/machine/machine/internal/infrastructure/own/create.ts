@@ -22,6 +22,7 @@ import type { Housing } from './shares.ts';
 export type Making = Housing & {
     readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly book: Book<Record>;
+    readonly benches?: { readonly started: (one: Record) => void };
     readonly clock: () => Date;
     readonly forget?: Forgetting | undefined;
 };
@@ -237,12 +238,23 @@ async function guestMade(
             disk: given,
             memory: order.size.memory,
         });
+        let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            return written({ ...found, operation: '', system });
+            const completed = found.ephemeral === true ? host.clock().toJSON() : null;
+            finished = {
+                ...found,
+                operation: '',
+                system,
+                ...(completed === null ? {} : { completed }),
+            };
+            return written(finished);
         });
+        if (finished !== undefined) {
+            host.benches?.started(finished);
+        }
     } catch (error) {
         throw await forget(context, host, guest, error);
     }

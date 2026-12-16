@@ -144,6 +144,7 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
+    readonly monotonic?: () => number;
     readonly pressure?: (context: Context, disk: number) => Promise<string>;
     readonly clock: () => Date;
     readonly forget?: (context: Context, creation: string) => Promise<void>;
@@ -168,7 +169,7 @@ export type Owned = {
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
 // build guest written down as Spwn's, sealed, and forgotten.
 export type OwnFleet = Fleet & {
-    readonly remove: (context: Context, id: string) => Promise<void>;
+    readonly benches: OwnHost['benches'];
     readonly mark: (context: Context, name: string, image: string) => Promise<void>;
     readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
     readonly seal: (context: Context, name: string, system: string) => Promise<void>;
@@ -230,7 +231,7 @@ export function own(given: Owned): OwnFleet {
         mark: async (context, name, image) => {
             await host.mark(context, name, image);
         },
-        remove: host.delete.bind(host),
+        benches: host.benches,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: async (context, name, system) => {
             await host.seal(context, name, system);

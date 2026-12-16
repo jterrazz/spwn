@@ -21,7 +21,7 @@ import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { noMachine } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
-import { guestNamed } from '../../domain/name.ts';
+import { folded, guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
 
@@ -61,6 +61,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     image: required(filled, 'the image it was made from', label),
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
+    completed: optional(
+        filled,
+        'UTC instant when throwaway creation finished, absent on earlier records',
+        label,
+    ),
     ephemeral: optional(
         bool(),
         'a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out',
@@ -102,6 +107,7 @@ export const document = new Document({
 // value: a record as a step of the host or a proof hands it to be written: its id, name, image, system and when it was
 // made, then what it holds beside them, each left out when it holds nothing.
 export type Record = {
+    readonly completed?: string;
     readonly ephemeral?: boolean;
     readonly host_key?: string;
     readonly id: string;
@@ -131,6 +137,7 @@ export function written(one: Record): Uint8Array {
             image: one.image,
             system: one.system,
             made: one.made,
+            ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('network', one.network, false),
@@ -229,7 +236,17 @@ export async function inventory(shelf: Shelf, context: Context) {
     if (damaged.length > 0 || rows.some((row) => row.key !== row.document.id)) {
         throw new Error('The machine inventory is damaged.');
     }
+    const names = new Set<string>();
+    for (const { document: one } of rows) {
+        const name = folded(one.name);
+        if (!name || names.has(name) || names.has(one.id)) {
+            throw new Error('The machine inventory is ambiguous.');
+        }
+        names.add(name);
+        names.add(one.id);
+    }
     return rows.map(({ document: one }) => ({
+        completed: one.completed ?? '',
         id: one.id,
         name: one.name,
         made: one.made,
