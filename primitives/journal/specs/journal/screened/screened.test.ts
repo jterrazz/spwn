@@ -15,7 +15,7 @@ async function screenedOutput(): Promise<void> {
     await journal.keep(act, 'plugins.install', undefined);
     const rows = await shelf.all(context);
     const stored = new TextDecoder().decode(rows[0]?.document);
-    expect(stored).toContain(String.raw`first\nsecond\nwarning withheld`);
+    expect(stored).toContain(String.raw`first\u000asecond\u000awarning withheld`);
     expect(stored).not.toContain(token);
     expect(stored).toContain('…');
     expect(stored.length).toBeLessThan(16_600);

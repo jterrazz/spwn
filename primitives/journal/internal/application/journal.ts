@@ -3,7 +3,7 @@ import { recordedOutput } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
-import { kept, screen } from '@spwn/core/kernel/secret/screen';
+import { managerText, screen, withheldOutput } from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
 import type { Line, ShowInput, Shown } from '../../contract/journal.ts';
@@ -20,18 +20,54 @@ function endedAt(line: Line): number {
     return Date.parse(line.at.replace(/(?<millis>\.\d{3})\d+/u, '$<millis>'));
 }
 
+const shortEscapes: Readonly<Record<string, string>> = {
+    b: '0008',
+    t: '0009',
+    n: '000a',
+    f: '000c',
+    r: '000d',
+};
+
+// invariant: encode JSON escapes as units so a literal backslash stays literal. The record reader also
+// invariant: treats raw C1 and Unicode breaks specially. A lone surrogate remains escaped until validation.
+function encoded(line: Line): string {
+    const { at, call, outcome, failure, output } = line;
+    return JSON.stringify({ kind: document.kind, at, call, outcome, failure, output }).replaceAll(
+        /\\.|[\p{Cc}\uFFFE\uFFFF\u2028\u2029<>&]/gu,
+        (word) => {
+            if (word.startsWith('\\')) {
+                const short = shortEscapes[word.charAt(1)];
+                return short === undefined ? word : String.raw`\u` + short;
+            }
+            return String.raw`\u` + (word.codePointAt(0) ?? 0).toString(16).padStart(4, '0');
+        },
+    );
+}
+
+function readable(text: string, line: Line): boolean {
+    const [read, , refusals] = document.parse(lines.name, new TextEncoder().encode(text));
+    return (
+        refusals.length === 0 &&
+        read?.output === line.output &&
+        read?.at === line.at &&
+        read.call === line.call &&
+        read.outcome === line.outcome &&
+        read.failure === line.failure
+    );
+}
+
 function written(line: Line, raw: string): string {
-    const metadata = { kind: document.kind, ...line };
-    const text = marshal(metadata);
+    const text = encoded(line);
     if (screen(text)[1]) {
         throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
     }
     if (raw === '') {
         return text;
     }
-    const withOutput = marshal({ ...metadata, output: kept(raw) });
-    return screen(withOutput)[1]
-        ? marshal({ ...metadata, output: 'Manager output withheld for safety.' })
+    const candidate = { ...line, output: managerText(raw) };
+    const withOutput = encoded(candidate);
+    return screen(withOutput)[1] || !readable(withOutput, candidate)
+        ? encoded({ ...line, output: withheldOutput })
         : withOutput;
 }
 
@@ -105,9 +141,7 @@ export class Journal {
             let taken = false;
             await this.#book.amend(context, keyOf(now, from + tried), (current, found) => {
                 taken = found;
-                return found
-                    ? new TextEncoder().encode(marshal({ kind: document.kind, ...current }))
-                    : bytes;
+                return current === undefined ? bytes : new TextEncoder().encode(encoded(current));
             });
             if (!taken) {
                 return;
