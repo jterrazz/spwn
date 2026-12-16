@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 import { defineModel } from '../../define.ts';
 import { refused, said } from '../../program.ts';
 import type { Answer, Condition, Respond } from '../../program.ts';
-import { at, get, global, keys, placed, removed } from './file.ts';
+import { at, get, global, keys, placed, removed, replacedAll } from './file.ts';
 
 function listed(state: Condition, said1: readonly string[]): readonly [Answer, Condition] {
     return [
@@ -155,6 +155,15 @@ export const program = defineModel({
                     value: words.value ?? '',
                 }),
             shape: 'config --global --add <key> <value>',
+        },
+        {
+            respond: (state, words) =>
+                replacedAll(state, {
+                    key: words.key ?? '',
+                    pattern: words.pattern ?? '',
+                    value: words.value ?? '',
+                }),
+            shape: 'config --global --fixed-value --replace-all <key> <value> <pattern>',
         },
         { respond: set, shape: 'config --global <key> <value>' },
         { respond: setIn, shape: 'config --file <path> <key> <value>' },

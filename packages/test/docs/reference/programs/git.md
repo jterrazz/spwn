@@ -15,6 +15,7 @@ Runs on ubuntu-24.04 and macos.
 - `git config --global --unset-all <key>`: attested on ubuntu-24.04, attested on macos
 - `git config --global --fixed-value --unset-all <key> <value>`: attested on ubuntu-24.04, attested on macos
 - `git config --global --add <key> <value>`: attested on ubuntu-24.04, attested on macos
+- `git config --global --fixed-value --replace-all <key> <value> <pattern>`: attested on ubuntu-24.04, attested on macos
 - `git config --global <key> <value>`: attested on ubuntu-24.04, attested on macos
 - `git config --file <path> <key> <value>`: attested on ubuntu-24.04, attested on macos
 
@@ -339,6 +340,64 @@ Status:
 
 - ubuntu-24.04: attested by runner `b11a4a97` on Ubuntu 24.04.5 LTS, git version 2.43.0, at 2026-12-01T01:23:40Z
 - macos: attested by runner `0d777542` on macOS 26.6.2, git version 2.50.1 (Apple Git-155), at 2026-12-02T10:31:09Z
+
+### replace-all
+
+a reset moves the identity after the user's paths in order and cleans up old duplicates
+
+Case file: `programs/git/cases/replace-all.spec.yaml`
+
+- Runs on ubuntu-24.04 and macos.
+- Environment: `HOME=$WORKDIR`.
+
+Run 1: `git config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 2: `git config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 3: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 4: `git config --global --add includeIf.gitdir:/.path ~/other`, which answers exit 0.
+
+Run 5: `git config --global --add includeIf.gitdir:/.path ~/later`, which answers exit 0.
+
+Run 6: `git config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 7: `git config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 8: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 9: `git config --global --list`, which answers exit 0.
+
+Standard output:
+
+```text
+includeif.gitdir:/.path=~/other
+includeif.gitdir:/.path=~/later
+includeif.gitdir:/.path=~/.config/git/spwn-identity
+```
+
+Run 10: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 11: `git config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 12: `git config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 13: `git config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity`, which answers exit 0.
+
+Run 14: `git config --global --list`, which answers exit 0.
+
+Standard output:
+
+```text
+includeif.gitdir:/.path=~/other
+includeif.gitdir:/.path=~/later
+includeif.gitdir:/.path=~/.config/git/spwn-identity
+```
+
+Status:
+
+- ubuntu-24.04: attested by runner `9dcbd7c8` on Ubuntu 24.04.5 LTS, at 2026-12-16T01:31:56Z
+- macos: attested by runner `9dcbd7c8` on macOS 26.6.2, at 2026-12-16T01:19:45Z
 
 ### set-replaces
 

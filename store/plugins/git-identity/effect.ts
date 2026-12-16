@@ -37,12 +37,24 @@ export function effect(): Effect {
     });
 }
 
+// invariant: fixed-value replacement ensures there is a match even on first set, when unset alone would fail.
+// Removing that match before appending moves the identity past paths added since the previous set.
 function identity(value: string): readonly Step[] {
     const [name, address] = parsed(value);
     return [
         writes('make the folder the identity is written in', ['mkdir', '-p', dirname(own)]),
         writes('write user.name', ['git', 'config', '--file', own, 'user.name', name], own),
         writes('write user.email', ['git', 'config', '--file', own, 'user.email', address], own),
+        writes(
+            'ensure the identity has one include',
+            ['git', 'config', '--global', '--fixed-value', '--replace-all', reads, named, named],
+            configuration,
+        ),
+        writes(
+            'remove the identity from its previous position',
+            ['git', 'config', '--global', '--fixed-value', '--unset-all', reads, named],
+            configuration,
+        ),
         writes(
             "read the identity after the user's own keys",
             ['git', 'config', '--global', '--add', reads, named],

@@ -1,4 +1,4 @@
-import { artefact, replaced } from './tree.ts';
+import { artefact } from './tree.ts';
 import type { Tree } from './tree.ts';
 
 // value: the zone of the vocabulary and the machinery, whose bricks are flat; the API of extensions; the suite every
@@ -54,7 +54,7 @@ export function walk(
     const found: string[] = [];
     for (const entry of tree.files.list(folder)) {
         const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
-        if (artefact(entry.name) || replaced(tree.origins, path)) {
+        if (artefact(entry.name)) {
             continue;
         }
         if (entry.folder) {
@@ -76,9 +76,6 @@ export function brickPaths(tree: Tree): readonly string[] {
 
 // value: the zone a path from the root is in, the folder of the laws standing for its own; empty outside the skeleton.
 export function zoneOf(tree: Tree, path: string): string {
-    if (replaced(tree.origins, path)) {
-        return '';
-    }
     if (tree.laws !== '' && `${path}/`.startsWith(`${tree.laws}/`)) {
         return tree.laws;
     }
