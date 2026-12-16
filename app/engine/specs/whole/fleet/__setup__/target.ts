@@ -5,6 +5,7 @@ import { endedWithin, homed, unmade } from '../../__setup__/homes.ts';
 import type { Place } from '../../__setup__/homes.ts';
 import { cloned, doesOf, openedOver, said, started } from './fleet.ts';
 import type { Said } from './fleet.ts';
+import { repeats } from './restated.ts';
 import { committed, fleetPinned, folders, namesIn, probesOf, served, targets } from './targets.ts';
 import type { Target } from './targets.ts';
 
@@ -190,11 +191,11 @@ function peeled({ clone, place, system, target }: Judging, given: Peel): void {
 // invariant: validate plans the file it reads, so a file it refuses is refused again by the first follow or plan of
 // it, and that refusal is counted once, by the follow or the plan; a validate refusal the first follow and plan do not
 // restate is counted on its own.
-function restated(system: string, file: string, ran: Said): void {
-    if (ran.exit === 0) {
+function restated(system: string, file: string, checked: Said, ran: Said): void {
+    if (!repeats(file, checked, ran)) {
         refused += 1;
         process.stdout.write(
-            `${system}\tvalidate refused ${file}, which its plan accepts: counted\n`,
+            `${system}\tvalidate refused ${file}, no matching follow or plan diagnostic: counted\n`,
         );
         return;
     }
@@ -239,7 +240,7 @@ async function judged(target: Target, system: 'linux' | 'macos'): Promise<void> 
             const ran =
                 followed.exit === 0 ? ask(['machinefile', 'plan', '--on', 'dev']) : followed;
             if (round === 0 && checked.exit !== 0) {
-                restated(system, file, ran);
+                restated(system, file, checked, ran);
             }
             const peel = ran.exit === 0 ? undefined : refusedWord(ran);
             if (peel === undefined) {
