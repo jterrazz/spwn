@@ -11,6 +11,8 @@ async function checkResult(): Promise<void> {
     expect(result2[2]).toContain('setting.level-unwatched');
     const result3 = await mac.command('settings', 'levels', 'timezone');
     expect(result3[1]).not.toContain('"all":');
+    const local = await mac.command('settings', 'set', 'timezone', 'utc');
+    expect(local[0]).toBe(0);
 }
 
 describe('night', () => {

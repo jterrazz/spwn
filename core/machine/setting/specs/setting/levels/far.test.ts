@@ -100,6 +100,41 @@ async function unwatched(): Promise<void> {
     ]);
 }
 
+async function inherited(): Promise<void> {
+    const { here, there, peer, wire } = await independent();
+    const call = { name: 'settings.set', answers: anything };
+    const input = { name: 'timezone', value: 'utc' };
+    await here.door.link.ask(background(), peer, call, { ...input, all: 'true' });
+    const before = await there.memory.all(background());
+    const frames = wire.sent();
+    let code = '';
+    try {
+        await here.door.link.ask(withheld(background()), peer, call, input);
+    } catch (error) {
+        code = held(error)?.mode.code ?? '';
+    }
+    const after = await there.memory.all(background());
+    const sent = wire.sent();
+    const values = await Promise.all(
+        ['This Mac', 'other', 'lab'].map(
+            async (machine) => await there.values.get(machine, 'timezone'),
+        ),
+    );
+    await here.door.link.ask(background(), peer, call, { ...input, value: 'paris', all: 'true' });
+    const later = await there.values.get('This Mac', 'timezone');
+    expect([code, sent, after, values, later]).toStrictEqual([
+        'setting.level-unwatched',
+        frames,
+        before,
+        [
+            ['utc', true],
+            ['utc', true],
+            ['utc', true],
+        ],
+        ['paris', true],
+    ]);
+}
+
 async function remoteYes(): Promise<void> {
     const { here, there, peer } = await independent();
     await there.mac.command('settings', 'set', 'timezone', 'utc', '--all');
@@ -123,6 +158,8 @@ async function remoteYes(): Promise<void> {
 
 describe('far', () => {
     test('withheld changes never send a frame to an independently watched door', unwatched);
+
+    test('a withheld equal bare set cannot pin an inheriting remote machine', inherited);
 
     test('a local yes does not confirm removal on another engine', remoteYes);
 
