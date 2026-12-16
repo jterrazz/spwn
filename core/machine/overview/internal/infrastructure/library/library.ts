@@ -52,7 +52,9 @@ export class Library implements Shelf {
         return (name) => {
             const givers = checks.get(name) ?? [];
             if (givers.length === 0 && first !== undefined) {
-                throw new TypeError(`a plugin of the Library does not fit the plugin API: ${first}`);
+                throw new TypeError(
+                    `a plugin of the Library does not fit the plugin API: ${first}`,
+                );
             }
             return givers.toSorted((one, other) => byBytes(one.plugin, other.plugin));
         };

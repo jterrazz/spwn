@@ -55,6 +55,8 @@ function aMac(dev: Machine): Machine {
         )
         .answer('\t"com.openssh.sshd" => enabled\n', 0, 'launchctl', 'print-disabled', 'system')
         .answer('screenLock delay is 900 seconds\n', 0, 'sysadminctl', '-screenLock', 'status')
+        .answer('AC Power:\n', 0, 'pmset', '-g', 'custom')
+        .answer(' displaysleep 10\n', 0, 'pmset', '-g')
         .answer('System Integrity Protection status: enabled.\n', 0, 'csrutil', 'status')
         .answer('present\n', 0, ...key);
 }
@@ -64,7 +66,7 @@ function checked(more: Partial<Checked> = {}): Checked {
 }
 
 const lockFix =
-    'Set the delay in System Settings, Lock Screen, under Require password after the screen saver begins or the display is turned off.';
+    'On a laptop check the display sleep timer too. Set the delay in System Settings, Lock Screen, under Require password after the screen saver begins or the display is turned off.';
 
 const loginFix = 'Turn Remote Login on or off in System Settings, General, Sharing.';
 
@@ -80,22 +82,6 @@ function check(item: string, want: string, have: string): Row {
 
 describe('checks', () => {
     afterEach(settled);
-
-    test('every read shares one scan across checks and the next read scans again', async () => {
-        const store = library();
-        let scans = 0;
-        const given = checked({
-            plugins: async (scope) => {
-                scans += 1;
-                return await store.plugins(scope);
-            },
-        });
-        const dev = aMac(newMachine('dev', compose(undefined, [], undefined, { checked: given })));
-        const read = judging(given);
-        await read(context, dev);
-        await read(context, dev);
-        expect(scans).toBe(2);
-    });
 
     test('testOneReadAnswersARowPerAppAndPerCheckAndTheirVerdict: the apps first, then the checks by name, then the count of those that differ', async () => {
         // Given - a Mac that follows a file expecting its Security and Identity checks, with two apps the plugin brick knows
@@ -163,11 +149,19 @@ describe('checks', () => {
 
     test('testAReadRunsReadsAloneAsTheUser: every word the machine ran is a read of a check, each once', async () => {
         // Given - the same Mac, with no app
-        const given = checked();
+        const store = library();
+        let scans = 0;
+        const given = checked({
+            plugins: async (scope) => {
+                scans += 1;
+                return (await store.plugins?.(scope)) ?? [];
+            },
+        });
         const dev = aMac(newMachine('dev', compose(undefined, [], undefined, { checked: given })));
 
         // When - its rows are read
-        await judging(given)(context, dev);
+        const read = judging(given);
+        await read(context, dev);
 
         // Then - the machine ran the reads of its checks, by name, and nothing else
         expect(dev.ran).toStrictEqual(
@@ -180,10 +174,15 @@ describe('checks', () => {
                 ['systemsetup', '-getremotelogin'],
                 ['launchctl', 'print-disabled', 'system'],
                 ['sysadminctl', '-screenLock', 'status'],
+                ['pmset', '-g', 'custom'],
+                ['pmset', '-g'],
                 ['csrutil', 'status'],
                 key,
             ].map((words) => words.join(' ')),
         );
+        expect(scans).toBe(1);
+        await read(context, dev);
+        expect(scans).toBe(2);
     });
 
     test('testOneCheckIsReadAloneByItsName: only the check named runs its words and is its row, with no app', async () => {
@@ -202,7 +201,7 @@ describe('checks', () => {
 
         // Then - the machine ran the read of the screen lock and nothing else, and its row is the answer's one row
         expect([dev.ran, judged, unexpected]).toStrictEqual([
-            ['sysadminctl -screenLock status'],
+            ['sysadminctl -screenLock status', 'pmset -g custom', 'pmset -g'],
             {
                 rows: [
                     {

@@ -72,7 +72,12 @@ export class Judging {
         }
     }
 
-    async #check(context: Context, machine: Machine, name: string, want: string, scan: Promise<Givers> | undefined): Promise<Row> {
+    async #check(
+        context: Context,
+        machine: Machine,
+        [name, want]: readonly [string, string],
+        scan: Promise<Givers> | undefined,
+    ): Promise<Row> {
         const head = { item: name, kind: check, state: unknown, want };
         try {
             const given = givenBy(name, (await scan)?.(name) ?? []);
@@ -98,7 +103,7 @@ export class Judging {
         const names = Object.keys(wanted).filter((name) => only === undefined || name === only);
         const scan = names.length === 0 ? undefined : this.#given.shelf?.scan();
         for (const name of names.toSorted(byBytes)) {
-            rows.push(await this.#check(context, machine, name, wanted[name] ?? '', scan));
+            rows.push(await this.#check(context, machine, [name, wanted[name] ?? ''], scan));
         }
         return rows;
     }
