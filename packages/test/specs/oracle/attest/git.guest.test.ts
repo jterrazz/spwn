@@ -59,39 +59,38 @@ function read(command: string): string {
     return answer.stdout.trim();
 }
 
+function realIdentity(): void {
+    const home = read('mktemp -d');
+    const release = read('. /etc/os-release && echo "$PRETTY_NAME"');
+    const runner = Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim();
+    const path = 'programs/git/cases/replace-all.spec.yaml';
+
+    const done = attest(
+        packageData(),
+        path,
+        (program, words, stdin) => {
+            const args = words
+                .map((word) => `'${word.replaceAll("'", String.raw`'\''`)}'`)
+                .join(' ');
+            return remote(`cd '${home}' && HOME='${home}' LC_ALL=C ${program} ${args}`, stdin);
+        },
+        {
+            at: read('date -u +%Y-%m-%dT%H:%M:%SZ'),
+            host: hostname(),
+            image: 'ubuntu:24.04',
+            release,
+            runner,
+        },
+    );
+
+    expect(release).toStartWith('Ubuntu 24.04');
+    expect(runner).toMatch(/^[a-f0-9]{40}$/u);
+    expect(done.findings).toStrictEqual([]);
+    writeFileSync('.artifacts/attest/ubuntu-24.04.yaml', done.row);
+}
+
 describe('git.guest', () => {
     afterEach(settled);
 
-    test('real git agrees with every run of the identity case', () => {
-        // Given - an empty home on the Ubuntu guest
-        const home = read('mktemp -d');
-        const release = read('. /etc/os-release && echo "$PRETTY_NAME"');
-        const runner = Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim();
-        const path = 'programs/git/cases/replace-all.spec.yaml';
-
-        // When - git is asked the case in order, preserving literal tildes in the paths
-        const done = attest(
-            packageData(),
-            path,
-            (program, words, stdin) => {
-                const args = words
-                    .map((word) => `'${word.replaceAll("'", String.raw`'\''`)}'`)
-                    .join(' ');
-                return remote(`cd '${home}' && HOME='${home}' LC_ALL=C ${program} ${args}`, stdin);
-            },
-            {
-                at: read('date -u +%Y-%m-%dT%H:%M:%SZ'),
-                host: hostname(),
-                image: 'ubuntu:24.04',
-                release,
-                runner,
-            },
-        );
-
-        // Then - only the matching case earns a row
-        expect(release).toStartWith('Ubuntu 24.04');
-        expect(runner).toMatch(/^[a-f0-9]{40}$/u);
-        expect(done.findings).toStrictEqual([]);
-        writeFileSync('.artifacts/attest/ubuntu-24.04.yaml', done.row);
-    }, 30_000);
+    test('real git agrees with every run of the identity case', realIdentity, 30_000);
 });
