@@ -1338,6 +1338,7 @@ export type Meta = {
     readonly acts: boolean;
     readonly answers: Wired<unknown>;
     readonly confirms: boolean;
+    readonly shows?: () => boolean;
     readonly declared: Inputs;
     readonly erases: string;
     readonly errors: readonly Mode[];

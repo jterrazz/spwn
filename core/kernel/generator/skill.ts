@@ -74,13 +74,17 @@ export function skill(
     program: string,
     name: string,
     purpose: string,
-    calls: readonly Meta[],
+    calls: readonly (Meta & { readonly note?: string })[],
 ): string {
     let text = `---\nname: ${name}\ndescription: ${purpose}\n---\n\n# ${name}\n\n${purpose}\n\n`;
     text +=
         'Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n';
     for (const meta of calls) {
         text += section(program, meta);
+        const { note } = meta;
+        if (note !== undefined) {
+            text += `\n${note}\n`;
+        }
     }
     return text;
 }
