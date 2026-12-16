@@ -15,11 +15,22 @@ const id = 'macos';
 const day = 86_400_001;
 const made = '2026-12-01T04:00:00Z';
 const completed = '2026-12-01T04:00:00.500Z';
-const bench = { id, made, completed, image: 'base', name: id, system: 'linux', ephemeral: true };
+const bench = {
+    guest: 'original',
+    id,
+    made,
+    completed,
+    image: 'base',
+    name: id,
+    system: 'linux',
+    ephemeral: true,
+};
 
 async function setup(present = true) {
     const { shelf } = await fleet([]);
-    const technology = new Technology(...(present ? [{ name: id, running: false }] : []));
+    const technology = new Technology(
+        ...(present ? [{ name: id, running: false, identity: bench.guest }] : []),
+    );
     technology.registry(pinned, 'macos');
     const opened = fake(technology);
     let elapsed = 0;
@@ -75,23 +86,34 @@ async function setup(present = true) {
     const manual = async () => {
         await host.delete(context, id);
     };
-    return { list: async () => await host.machines(context), advance, inspect, state, images, opened, remove, restart, given, manual };
+    return {
+        list: async () => await host.machines(context),
+        advance,
+        inspect,
+        state,
+        images,
+        opened,
+        remove,
+        restart,
+        given,
+        manual,
+    };
 }
 
 async function replaced() {
     const proof = await setup();
     await proof.inspect();
-    await proof.opened.delete(context,id);
+    await proof.opened.delete(context, id);
     const gap = await proof.list();
     proof.advance();
-    await proof.opened.fetch(context,id,pinned);
-    const first = [await proof.inspect(),await proof.remove(),await proof.state()];
+    await proof.opened.fetch(context, id, pinned);
+    const first = [await proof.inspect(), await proof.remove(), await proof.state()];
     proof.restart();
     await proof.inspect();
     proof.advance();
-    const later = [await proof.inspect(),await proof.remove(),await proof.state()];
-    const kept = [false,false,[[id],made,undefined,[]]];
-    expect([gap,first,later]).toStrictEqual([[],kept,kept]);
+    const later = [await proof.inspect(), await proof.remove(), await proof.state()];
+    const kept = [false, false, [[id], made, undefined, []]];
+    expect([gap, first, later]).toStrictEqual([[], kept, kept]);
 }
 
 async function missing() {
@@ -244,7 +266,11 @@ async function competing() {
 afterEach(settled);
 describe('ownership', () => {
     afterEach(released);
-    test('a guest missing only during ordinary listing confers no age on its replacement',replaced);
+
+    test(
+        'a guest missing only during ordinary listing confers no age on its replacement',
+        replaced,
+    );
 
     test('damaged or mismatched image records stop inspection and removal', damaged);
 

@@ -14,6 +14,7 @@ const made = '2026-12-01T04:00:00Z';
 const completed = new Date(origin).toISOString();
 const old = {
     id: 'dev',
+    guest: 'original',
     name: 'Lab',
     image: 'base',
     system: 'linux',
@@ -30,7 +31,7 @@ function proof() {
     const seen: string[] = [];
     const clock = { wall: origin, elapsed: 0 };
     const state: { guests: readonly Guest[] } = { guests: [stopped] };
-    const technology = new Technology(stopped);
+    const technology = new Technology({ ...stopped, identity: old.guest });
     const opened = fake(technology);
     const host = new Host({
         shelf,

@@ -3,6 +3,7 @@ import { stopping } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken as guestTaken, missing } from '../../../../hypervisor/contract/modes.ts';
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
@@ -238,6 +239,7 @@ async function guestMade(
             disk: given,
             memory: order.size.memory,
         });
+        const identity = order.ephemeral ? await identityOf(opened, context, id, true) : '';
         let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
@@ -248,7 +250,7 @@ async function guestMade(
                 ...found,
                 operation: '',
                 system,
-                ...(completed === null ? {} : { completed }),
+                ...(completed === null ? {} : { completed, guest: identity }),
             };
             return written(finished);
         });

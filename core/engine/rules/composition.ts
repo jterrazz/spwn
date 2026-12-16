@@ -14,6 +14,7 @@ import { Rules } from './internal/application/rules.ts';
 import type { Journal } from './internal/application/rules.ts';
 import { security } from './internal/application/security.ts';
 import { override } from './internal/application/window.ts';
+import type { Candidate } from './internal/domain/policy.ts';
 
 export { security } from './internal/application/security.ts';
 export type { Journal } from './internal/application/rules.ts';
@@ -57,8 +58,8 @@ type Inventory = (
 >;
 type Reclaim = {
     readonly claims: (context: Context) => Promise<ReadonlySet<string>>;
-    readonly candidates: (context: Context) => Promise<readonly string[]>;
-    readonly free: (context: Context, image: string) => Promise<void>;
+    readonly candidates: (context: Context) => Promise<readonly Candidate[]>;
+    readonly free: (context: Context, image: Candidate) => Promise<void>;
 };
 type Configured = ReturnType<typeof compose>;
 type Creation = (context: Context, machine: string) => Promise<string>;

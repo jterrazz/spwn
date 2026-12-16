@@ -23,6 +23,7 @@ export const releases: readonly Release[] = [
     { release: '0.2', stamp: 200_704_365, step: () => undefined },
     { release: '0.3', stamp: 1_405_154_838, step: () => undefined },
     { release: '0.4', stamp: 220_679_002, step: () => undefined },
+    { release: '0.5', stamp: 303_869_782, step: () => undefined },
 ];
 
 // value: what a memory says of itself before it is read: the stamp it carries, how many objects its schema holds, and

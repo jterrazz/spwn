@@ -41,11 +41,14 @@ function night() {
                 },
                 { id: 'old', image: 'old', ...aged, stopped: true, ephemeral: true },
             ]),
-        images: async () => await Promise.resolve(['used', 'busy', 'young', 'idle']),
+        images: async () =>
+            await Promise.resolve(
+                ['used', 'busy', 'young', 'idle'].map((name) => ({ name, guest: name })),
+            ),
         remove: async ({ id }: { id: string }) => {
             ran.push(id);
         },
-        free: async (id: string) => {
+        free: async ({ name: id }: { name: string }) => {
             ran.push(id);
         },
     };

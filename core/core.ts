@@ -17,17 +17,12 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import {
-    compose as checks,
-    listing,
-    store as seen,
-    sources,
-} from './machine/checks/composition.ts';
+import { compose as checks, listing, sources, store } from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
-    store as imgs,
+    store as images,
     keyOf,
     locks,
     own as ownImages,
@@ -106,7 +101,7 @@ export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
-const stores = [machines, imgs, installs, setups, seen, ...ruleStores];
+const stores = [machines, images, installs, setups, store, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
@@ -208,14 +203,11 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             });
             const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
             const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
                 ...defaultKeys(),
-                ...(plugins.keys ?? []),
-                ...(settings.keys ?? []),
-                ...(read.keys ?? []),
+                ...[plugins, settings, read].flatMap((part) => part.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const judges = judging(reads.checked);

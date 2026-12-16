@@ -1,5 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
+import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { forgetOf } from './forget.ts';
 import type { Host } from './host.ts';
@@ -7,12 +8,17 @@ import { building, inventory, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 
 type Claims = (context: Context) => Promise<ReadonlySet<string>>;
-type Identity = Pick<Record, 'completed' | 'id' | 'made'>;
+type Identity = Pick<Record, 'completed' | 'guest' | 'id' | 'made'>;
 type Observation = Identity & { readonly start: number };
 type Entry = Awaited<ReturnType<typeof inventory>>[number];
 
 function same(left: Identity, right: Identity): boolean {
-    return left.id === right.id && left.made === right.made && left.completed === right.completed;
+    return (
+        (left.guest ?? '') === (right.guest ?? '') &&
+        left.id === right.id &&
+        left.made === right.made &&
+        left.completed === right.completed
+    );
 }
 
 function instant(value: string, claim: boolean): number {
@@ -22,6 +28,13 @@ function instant(value: string, claim: boolean): number {
     }
     const iso = new Date(time).toISOString();
     return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
+}
+
+async function matches(opened: Hypervisor, context: Context, row: Entry) {
+    return (
+        !row.ephemeral ||
+        (row.guest !== '' && (await identityOf(opened, context, row.id)) === row.guest)
+    );
 }
 
 function byId(guests: readonly Guest[]) {
@@ -61,8 +74,9 @@ export class Benches {
     started(one: Record): void {
         this.#seen.delete(one.id);
         const tick = this.#elapsed();
-        if (one.completed !== undefined && Number.isFinite(tick)) {
+        if (one.guest !== undefined && one.completed !== undefined && Number.isFinite(tick)) {
             this.#seen.set(one.id, {
+                guest: one.guest,
                 id: one.id,
                 made: one.made,
                 completed: one.completed,
@@ -83,6 +97,7 @@ export class Benches {
         const held = this.#seen.get(one.id);
         if (!held || !same(held, one) || tick < held.start) {
             this.#seen.set(one.id, {
+                guest: one.guest,
                 id: one.id,
                 made: one.made,
                 completed: one.completed,
@@ -111,7 +126,7 @@ export class Benches {
             ) {
                 throw new Error('The bench changed before deletion.');
             }
-            return written({ ...kept, completed: '' });
+            return written({ ...kept, guest: '', completed: '' });
         });
     }
 
@@ -122,26 +137,39 @@ export class Benches {
         }
     }
 
+    #discardMissing(rows: readonly Entry[]) {
+        const present = new Set(rows.map((row) => row.id));
+        for (const id of this.#seen.keys()) {
+            if (!present.has(id)) {
+                this.#seen.delete(id);
+            }
+        }
+    }
+
     async #observed(context: Context, claims: Claims) {
         const host = this.#host;
         const opened = await host.open(context);
         const rows = await inventory(host.shelf, context);
         const images = await claims(context);
         const { ambiguous, unique } = byId(await opened.guests(context));
-        for (const id of this.#seen.keys()) {
-            if (!rows.some((row) => row.id === id)) {
-                this.#seen.delete(id);
-            }
-        }
+        this.#discardMissing(rows);
         const checked = [];
         for (const row of rows) {
             const guest = unique.get(row.id);
-            const exact = guest?.name === row.id && !images.has(row.id);
+            const exact =
+                guest?.name === row.id &&
+                !images.has(row.id) &&
+                (await matches(opened, context, row));
             if (!exact && row.ephemeral) {
                 await this.#retire(context, row);
             }
             const stopped = exact && !guest.running;
-            checked.push({ ...row, stopped, eligible: exact && this.#old(row) && stopped });
+            checked.push({
+                ...row,
+                manual: row.ephemeral && !exact,
+                stopped,
+                eligible: exact && this.#old(row) && stopped,
+            });
         }
         if (ambiguous) {
             throw new Error('The local guest inventory is ambiguous.');
@@ -163,13 +191,14 @@ export class Benches {
             throw new Error('The bench is no longer safe to delete.');
         }
         await this.#retire(context, one);
-        await opened.delete(context, one.id);
+        await opened.delete(context, one.id, one.guest);
         const [kept] = await host.book.get(context, one.id);
         if (
             !kept ||
             kept.id !== one.id ||
             kept.made !== one.made ||
             kept.completed !== undefined ||
+            kept.guest !== undefined ||
             kept.ephemeral !== true
         ) {
             throw new Error('The bench record changed during deletion.');

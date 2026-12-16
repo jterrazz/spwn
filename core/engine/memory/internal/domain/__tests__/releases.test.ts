@@ -20,6 +20,7 @@ function upgradeJournal(): void {
         { release: '0.2', stamp: 200_704_365 },
         { release: '0.3', stamp: 1_405_154_838 },
         { release: '0.4', stamp: 220_679_002 },
+        { release: '0.5', stamp: 303_869_782 },
     ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
     expect([
@@ -32,8 +33,14 @@ function upgradeJournal(): void {
 
 function completion() {
     const opened = [458_718_312, 200_704_365, 1_405_154_838].map((stamp) =>
-        verdict(formed(stamp), 220_679_002, releases),
+        verdict(formed(stamp), 220_679_002, releases.slice(0, 4)),
     );
+    expect(releases[4]?.step).toBeTypeOf('function');
+    expect(
+        [458_718_312, 200_704_365, 1_405_154_838, 220_679_002].map((stamp) =>
+            verdict(formed(stamp), 303_869_782, releases),
+        ),
+    ).toStrictEqual(['migrated', 'migrated', 'migrated', 'migrated']);
     expect(releases[3]?.step).toBeTypeOf('function');
     expect(opened).toStrictEqual(['migrated', 'migrated', 'migrated']);
 }

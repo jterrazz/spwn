@@ -14,8 +14,9 @@ function runner() {
             security: async () => undefined,
             alone: () => () => undefined,
             machines: async () => await Promise.resolve([]),
-            images: async () => await Promise.resolve([candidate]),
-            free: async (name) => {
+            images: async () =>
+                await Promise.resolve([candidate].map((name) => ({ name, guest: name }))),
+            free: async ({ name }) => {
                 freed.push(name);
             },
             remove: async () => {

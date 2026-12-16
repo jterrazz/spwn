@@ -1,6 +1,9 @@
 import type { Id, Last } from '../../contract/rules.ts';
 
+export type Candidate = { readonly name: string; readonly guest: string };
 export type Bench = {
+    readonly guest?: string;
+    readonly manual?: boolean;
     readonly id: string;
     readonly image: string;
     readonly made: string;

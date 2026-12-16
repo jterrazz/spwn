@@ -6,7 +6,7 @@ import type { Shelf } from '../../../../kernel/record/record.ts';
 import { day, nights } from '../../contract/rules.ts';
 import type { Id } from '../../contract/rules.ts';
 import { expired, pressure } from '../domain/policy.ts';
-import type { Bench } from '../domain/policy.ts';
+import type { Bench, Candidate } from '../domain/policy.ts';
 import type { Rules } from './rules.ts';
 import { calendar, windowOf } from './window.ts';
 
@@ -21,9 +21,9 @@ export type Target = {
     readonly security: () => Promise<void>;
     readonly alone: () => (() => void) | undefined;
     readonly machines: () => Promise<readonly Bench[]>;
-    readonly images: () => Promise<readonly string[]>;
+    readonly images: () => Promise<readonly Candidate[]>;
     readonly remove: (one: Bench) => Promise<void>;
-    readonly free: (image: string) => Promise<void>;
+    readonly free: (image: Candidate) => Promise<void>;
 };
 
 const calls = {
@@ -125,6 +125,7 @@ export class Actions {
             ids.push('old-benches', 'images');
         }
         let window: ReturnType<typeof windowOf>;
+        const failed: Id[] = [];
         for (const id of ids) {
             if (context.signal.aborted || !(await this.#rules.on(context, id))) {
                 continue;
@@ -133,20 +134,28 @@ export class Actions {
                 const fallback = await this.#rules.show(context);
                 window = windowOf(target.at, (await target.hour()) ?? fallback.at);
                 if (!window) {
-                    return;
+                    break;
                 }
             }
-            if (id !== 'images' || window.sunday) {
-                await this.#run(context, target, id, window.date);
+            if (
+                (id !== 'images' || window.sunday) &&
+                (await this.#run(context, target, id, window.date))
+            ) {
+                failed.push(id);
             }
+        }
+        if (failed.length) {
+            throw new Error(
+                `Review ${failed.join(', ')} manually. Upkeep could not verify or remove every guest.`,
+            );
         }
     }
 
-    async #run(context: Context, target: Target, id: Id, date: string): Promise<void> {
+    async #run(context: Context, target: Target, id: Id, date: string): Promise<boolean> {
         const exclusive = id === 'images' || id === 'old-benches';
         const release = exclusive ? target.alone() : undefined;
         if (exclusive && release === undefined) {
-            return;
+            return false;
         }
         try {
             if (
@@ -158,7 +167,9 @@ export class Actions {
                     (error: unknown) => error,
                 );
                 await this.#write(context, id, start, ended);
+                return exclusive && ended !== undefined;
             }
+            return false;
         } finally {
             release?.();
         }
@@ -178,13 +189,27 @@ async function run(context: Context, target: Target, id: Id): Promise<void> {
                     await target.remove(one);
                 }
             }
+            if (machines.some((one) => one.manual === true)) {
+                throw new Error('Review bench ownership manually.');
+            }
         } else if (id === 'images') {
-            const used = new Set(machines.flatMap((one) => [one.id, one.image]));
-            for (const image of await target.images()) {
-                if (!used.has(image) && !context.signal.aborted) {
-                    await target.free(image);
-                }
+            await reclaim(context, target, machines);
+        }
+    }
+}
+
+async function reclaim(context: Context, target: Target, machines: readonly Bench[]) {
+    const used = new Set(machines.flatMap((one) => [one.id, one.image]));
+    const images = await target.images();
+    for (const image of images) {
+        if (image.guest && !used.has(image.name) && !context.signal.aborted) {
+            const latest = await target.machines();
+            if (!latest.some((one) => one.id === image.name || one.image === image.name)) {
+                await target.free(image);
             }
         }
+    }
+    if (images.some((one) => !one.guest)) {
+        throw new Error('Review image ownership manually.');
     }
 }

@@ -43,8 +43,8 @@ async function extension(source: string, broken = false, shelf: Shelf = inProces
     upkeep.creation = async () => await Promise.resolve('this-mac');
     upkeep.jobs = () => ({
         machines: async () => await Promise.resolve([]),
-        images: async () => await Promise.resolve(['idle']),
-        free: async (id) => {
+        images: async () => await Promise.resolve(['idle'].map((name) => ({ name, guest: name }))),
+        free: async ({ name: id }) => {
             freed.push(id);
         },
         remove: async () => {

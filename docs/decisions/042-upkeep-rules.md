@@ -13,6 +13,8 @@ Start every rule off. Use the existing throwaway mark for a bench. Preserve its 
 
 Use `machine.low-space` for a projected shortfall or unreadable capacity and `vault.bench-denied` for bench grants and delivery. Keep automatic installs within the rights the manager already has. Limit automatic image removal to fetched system images.
 
+At completion or successful fetch, the engine writes a random marker beside the guest configuration and records its digest with the device and inode of the guest folder and disk. Cloning the marker alone cannot transfer permission. Automatic deletion requires a unique stopped guest with this identity at inspection and again immediately before removal. A missing or mismatched identity leaves the guest for manual review and reports the failed rule. Removal first withdraws permission from the record so an interruption cannot authorize a later deletion. Older records gain no identity on migration.
+
 ## Consequences
 
 The journal can count evaluations without storing a machine identifier. A busy host may miss its window. Enabling security updates alone grants no administrator rights.

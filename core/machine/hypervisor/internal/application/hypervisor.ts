@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, bridged } from '../../contract/hypervisor.ts';
+import { behind, bridged, current, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Guest,
@@ -49,6 +49,8 @@ export class Hypervisor implements Contract {
         this.technology = technology;
     }
 
+    readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
+        await identityOf(this.technology, context, name, issue);
     async guests(context: Context): Promise<readonly Guest[]> {
         return await this.technology.guests(context);
     }
@@ -165,27 +167,25 @@ export class Hypervisor implements Contract {
         await this.#drop(context, name);
         await this.#halt(context, name);
     }
-
-    // invariant: a guest made under a name holds no proof, whatever a guest of that name once held.
     async create(context: Context, name: string, from: string): Promise<Made> {
         await this.#drop(context, name);
         return await this.technology.create(context, name, from);
     }
-
-    // invariant: a guest deleted holds no proof, so a guest made again under its name is locked again.
-    async delete(context: Context, name: string): Promise<void> {
+    async delete(context: Context, name: string, expected?: string): Promise<void> {
         await this.#drop(context, name);
+        if (expected !== undefined) {
+            const guest = await current(this, context, name, expected);
+            if (guest?.running !== false || context.signal.aborted) {
+                throw new Error('The guest changed before removal.');
+            }
+        }
         await this.technology.delete(context, name);
     }
-
-    // invariant: a guest renamed holds no proof, under the name it leaves or the one it takes, so it is locked again at
-    // its next start onto the network.
     async rename(context: Context, from: string, to: string): Promise<void> {
         await this.#drop(context, from);
         await this.#drop(context, to);
         await this.technology.rename(context, from, to);
     }
-
     async resize(context: Context, name: string, size: Size): Promise<void> {
         await this.technology.resize(context, name, size);
     }
