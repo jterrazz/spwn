@@ -1,3 +1,4 @@
+import { kept } from '../secret/screen.ts';
 // value: what a call is asked in, handed by hand where Go hands a `context.Context`: the signal that ends it, and the
 // values the kernel's bricks put in it, each under a key of its own brick. A context is never changed: each value
 // added is a new context.
@@ -44,4 +45,38 @@ export function asReading(context: Context, within: number = readingTime): Conte
 export function readingWithin(context: Context): number | undefined {
     const within = value(context, readingKey);
     return typeof within === 'number' ? within : undefined;
+}
+
+const transcript = Symbol('manager output');
+const limit = 16_384;
+
+class Transcript {
+    text = '';
+}
+
+export function recording(context: Context): Context {
+    return withValue(context, transcript, new Transcript());
+}
+
+export function managerOutput(
+    context: Context,
+    ran: { readonly output: string; readonly errors?: string },
+): void {
+    const held = value(context, transcript);
+    if (!(held instanceof Transcript) || held.text.length >= limit) {
+        return;
+    }
+    const lines = [ran.output, ran.errors ?? '']
+        .filter((line) => line !== '')
+        .map((line) => kept(line));
+    if (lines.length === 0) {
+        return;
+    }
+    const combined = [held.text, ...lines].filter((line) => line !== '').join('\n');
+    held.text = combined.length > limit ? `${combined.slice(0, limit - 1)}…` : combined;
+}
+
+export function recordedOutput(context: Context): string {
+    const held = value(context, transcript);
+    return held instanceof Transcript ? held.text : '';
 }

@@ -8,7 +8,7 @@ import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { answered, askedOnce, heardAt } from './asked.ts';
+import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
@@ -46,7 +46,7 @@ function operationsFollowed(link: Link): Follow<readonly Operation[]> {
 function imagesFollowed(link: Link): Follow<readonly Image[]> {
     return (heard) => {
         heard({ kind: 'waiting' });
-        return imagesOf(link.transport)((images) => {
+        return imagesOf(link)((images) => {
             heard(
                 images === undefined
                     ? {
@@ -118,6 +118,34 @@ function exposedOf<T>(
 }
 
 // value: the reads of what an extension exposes on a place, each over its one call of the engine.
+function journalOf(link: Link): Fleet['journal'] {
+    return askedOnce(link, {
+        call: 'journal.show',
+        what: 'the journal',
+        read: (answer) =>
+            isObject(answer)
+                ? everyOf(answer.lines, (item) => {
+                      const at = Date.parse(textOf(item, 'at') ?? '');
+                      const who = textOf(item, 'call');
+                      const what = textOf(item, 'failure') ?? textOf(item, 'outcome');
+                      const output = textOf(item, 'output');
+                      if (!Number.isFinite(at) || who === undefined || what === undefined) {
+                          return;
+                      }
+                      return {
+                          at,
+                          who,
+                          what,
+                          night: false,
+                          where: '',
+                          duration: 0,
+                          ...(output === undefined ? {} : { output }),
+                      };
+                  })
+                : undefined,
+    });
+}
+
 function exposed(
     link: Link,
     known: Known,
@@ -192,7 +220,7 @@ export function engineFleet(link: Link): Fleet {
             what: 'the hypervisor',
         }),
         images: imagesFollowed(link),
-        journal: answered(link, UNSERVED),
+        journal: journalOf(link),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => machinefileFollowed(link, machine),

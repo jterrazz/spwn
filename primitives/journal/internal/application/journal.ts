@@ -1,4 +1,5 @@
 import { marshal } from '@spwn/core/kernel/call/json';
+import { recordedOutput } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
@@ -42,7 +43,12 @@ export class Journal {
         if (line === undefined) {
             return;
         }
-        const text = marshal({ kind: document.kind, ...line });
+        const output = recordedOutput(context);
+        const text = marshal({
+            kind: document.kind,
+            ...line,
+            ...(output === '' ? {} : { output }),
+        });
         if (screen(text)[1]) {
             throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
         }

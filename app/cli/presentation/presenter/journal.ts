@@ -17,6 +17,7 @@ export function shown(document: unknown): View {
             cell(text(line, 'call'), 'strong'),
             cell(outcome, '', outcomes[outcome] ?? ''),
             plain(text(line, 'failure')),
+            plain(text(line, 'output')),
         ];
     });
     const damaged = list(document, 'damaged').map((key) => [
@@ -24,7 +25,7 @@ export function shown(document: unknown): View {
     ]);
     return {
         blocks: [
-            { columns: ['at', 'call', 'outcome', 'failure'], kind: 'table', rows: lines },
+            { columns: ['at', 'call', 'outcome', 'failure', 'output'], kind: 'table', rows: lines },
             { columns: ['damaged'], kind: 'table', rows: damaged },
         ],
     };

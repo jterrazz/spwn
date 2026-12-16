@@ -1,5 +1,6 @@
 import { isPanic } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { recording } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { within } from './bounded.ts';
@@ -96,7 +97,8 @@ async function journal(
 // longer than the grace it is handed.
 export function journaled(handler: Handler, kept: Journal): Handler {
     return {
-        invoke: async (context, input, each) => {
+        invoke: async (parent, input, each) => {
+            const context = recording(parent);
             const { name } = handler.meta();
             let out: unknown;
             try {

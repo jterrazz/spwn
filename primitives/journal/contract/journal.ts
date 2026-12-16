@@ -33,6 +33,7 @@ export type Line = {
     readonly at: string;
     readonly call: string;
     readonly failure?: string;
+    readonly output?: string;
     readonly outcome: Outcome;
 };
 
@@ -54,6 +55,7 @@ const line = wire.document('Line', {
     call: wire.text(),
     outcome: wire.words(done, refusedThen, failedThen),
     failure: wire.sometimes(wire.text()),
+    output: wire.sometimes(wire.text()),
 });
 
 // value: the lines kept, the oldest first, and the keys of the lines that no longer read, which are skipped.
@@ -121,6 +123,7 @@ const coded = string(
 );
 
 // value: a line as the memory keeps it, judged by this description before it is written and when it is read.
+const transcript = string();
 export const document = new Document<Line>({
     address: 'primitives/journal/README.md',
     kind: 'journal-line',
@@ -128,6 +131,7 @@ export const document = new Document<Line>({
         at: required(instant, 'when the act ended', label),
         call: required(named, 'the call it was', label),
         outcome: required(outcomes, 'how it ended', label),
+        output: optional(transcript, 'screened output of package managers', label),
         failure: optional(coded, 'the code of the failure it ended on', label),
     }),
 });

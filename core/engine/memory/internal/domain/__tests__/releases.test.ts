@@ -74,11 +74,16 @@ describe('releases', () => {
         expect(said.slice(1).every((one) => one.includes('append a release'))).toBe(true);
     });
 
-    test('the ledger of the program is one release, 0.1, with no step', () => {
+    test('the journal adds an optional field without rewriting earlier lines', () => {
         // Given - the ledger of the program
 
-        // Then - it holds the one release, stamped with a whole number of a memory, and nothing brings a memory to it
-        expect(releases).toStrictEqual([{ release: '0.1', stamp: 458_718_312 }]);
+        // Then - the new head brings forward the old stamp
+        expect(releases[1]?.step).toBeTypeOf('function');
+        expect(releases.map(({ release, stamp }) => ({ release, stamp }))).toStrictEqual([
+            { release: '0.1', stamp: 458_718_312 },
+            { release: '0.2', stamp: 200_704_365 },
+        ]);
+        expect(verdict(formed(458_718_312), 200_704_365, releases)).toBe('migrated');
         expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
     });
 

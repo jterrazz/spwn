@@ -28,7 +28,7 @@ function line(value: unknown): Heard {
 
 function heardBy(transport: Transport): (readonly Image[] | undefined)[] {
     const heard: (readonly Image[] | undefined)[] = [];
-    imagesOf(transport)((images) => {
+    imagesOf({ transport, timer: { after: () => () => undefined } })((images) => {
         heard.push(images);
     });
     return heard;

@@ -26,7 +26,12 @@ const documents: Readonly<Record<string, unknown>> = {
     'journal.show': {
         damaged: ['2026-11-30T09:02:00.000000000Z/000002'],
         lines: [
-            { at: '2026-11-30T09:00:00Z', call: 'machine.start', outcome: 'done' },
+            {
+                at: '2026-11-30T09:00:00Z',
+                call: 'plugins.install',
+                outcome: 'done',
+                output: 'manager stdout and stderr',
+            },
             {
                 at: '2026-11-30T09:01:00Z',
                 call: 'machine.delete',

@@ -1,6 +1,6 @@
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
-import { heardOnce } from '../watched.ts';
+import { heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 
 // value: the instant a read was heard, on the clock of the link.
@@ -45,11 +45,33 @@ export type Asked<T> = {
 // invariant: a read asked once per subscription and never again in a loop (needs.list takes 106 s, machinefile.list
 // 17 s; state-and-latency.md section 1): waiting until the engine answers, then the value it answered, or unread, with
 // why, when it refused, broke or answered what this desktop cannot read.
+export function whenAvailable(
+    link: Link,
+    asked: Parameters<typeof heardOnce>[1],
+    heard: (told: Told) => void,
+): () => void {
+    let wait: (() => void) | undefined;
+    let hang: (() => void) | undefined;
+    const ask = (): void => {
+        hang = heardOnce(link.transport, asked, (told) => {
+            if (told.kind === 'absent') {
+                wait = link.timer.after(NEXT_BREAK, ask);
+            }
+            heard(told);
+        });
+    };
+    ask();
+    return () => {
+        wait?.();
+        hang?.();
+    };
+}
+
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
     const { call, input = {}, read, what } = asked;
     return (heard) => {
         heard({ kind: 'waiting' });
-        return heardOnce(link.transport, { call, input, word: {} }, (told) => {
+        return whenAvailable(link, { call, input, word: {} }, (told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
             const said: Read<T> =
                 value === undefined

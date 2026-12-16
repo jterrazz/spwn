@@ -82,3 +82,14 @@
         display: none;
     }
 }
+
+.hl .what details {
+    flex-basis: 100%;
+    min-width: 0;
+}
+.hl .what pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 20rem;
+    overflow: auto;
+}

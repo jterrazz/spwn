@@ -31,7 +31,10 @@ export const journalPage = {
                         text({ quiet: true, text: line.at }),
                         text({ text: line.call }),
                         ends[line.outcome] ?? badge({ text: 'Failed', tone: 'bad' }),
-                        text({ quiet: true, text: line.failure ?? '' }),
+                        text({
+                            quiet: true,
+                            text: [line.failure, line.output].filter(Boolean).join('\n'),
+                        }),
                     ]),
                     title: 'Journal',
                 }),

@@ -1,6 +1,6 @@
 import type { Image, ImagesRead } from '../../../application/gateway/engine.ts';
-import { heardOnce } from './watched.ts';
-import type { Told, Transport } from './watched.ts';
+import { whenAvailable } from './fleet/asked.ts';
+import type { Link, Told } from './watched.ts';
 
 // value: the words an image's state on this Mac is said in, as `images.list` says them.
 const STATES = ['absent', 'fetching', 'here', 'older'] as const;
@@ -42,9 +42,9 @@ function imagesIn(told: Told): readonly Image[] | undefined {
 }
 
 /** The images the engine knows, the store's included, asked once per read by `images.list`, a read with no word. */
-export function imagesOf(transport: Transport): ImagesRead {
+export function imagesOf(link: Link): ImagesRead {
     return (heard) =>
-        heardOnce(transport, { call: 'images.list', input: {}, word: {} }, (told) => {
+        whenAvailable(link, { call: 'images.list', input: {}, word: {} }, (told) => {
             heard(imagesIn(told));
         });
 }

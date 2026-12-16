@@ -1,8 +1,7 @@
 import type { MachineMachinefile } from '../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
-import { heardOnce } from '../watched.ts';
 import type { Link } from '../watched.ts';
-import { heardAt, unreadOf } from './asked.ts';
+import { heardAt, unreadOf, whenAvailable } from './asked.ts';
 import { machinefileOf, planOf } from './documents.ts';
 
 // invariant: a machine's Machinefile is read once per subscription, never in a loop: machinefile.list first, then, for
@@ -12,8 +11,8 @@ export function machinefileFollowed(link: Link, machine: string): Follow<Machine
     return (heard) => {
         let planned: (() => void) | undefined;
         heard({ kind: 'waiting' });
-        const listed = heardOnce(
-            link.transport,
+        const listed = whenAvailable(
+            link,
             { call: 'machinefile.list', input: { machine }, word: {} },
             (told) => {
                 const value =
@@ -26,8 +25,8 @@ export function machinefileFollowed(link: Link, machine: string): Follow<Machine
                 if (value.refused !== undefined) {
                     return;
                 }
-                planned = heardOnce(
-                    link.transport,
+                planned = whenAvailable(
+                    link,
                     { call: 'machinefile.plan', input: { machine }, word: {} },
                     (read) => {
                         const plan = read.kind === 'answer' ? planOf(read.answer) : undefined;

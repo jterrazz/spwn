@@ -6,6 +6,7 @@ import type { Step, Values } from './vocabulary.ts';
 export const thisMac = 'This Mac';
 
 export type Ran = {
+    readonly errors?: string;
     readonly output: string;
     readonly exit: number;
 };

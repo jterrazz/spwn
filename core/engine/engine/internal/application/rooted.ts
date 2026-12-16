@@ -59,7 +59,7 @@ export function rooted(root: Root, askpass: string): (made: Made) => Port {
         const spwns = await made(context, name);
         return root.guest(name, spwns, async (running, argv) => {
             const ran = await machine.run(running, ...argv);
-            return { errors: '', exit: ran.exit, output: ran.output };
+            return { errors: ran.errors ?? '', exit: ran.exit, output: ran.output };
         });
     };
 }
