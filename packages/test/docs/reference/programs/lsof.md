@@ -6,8 +6,7 @@ Runs on macos.
 
 ## Scenarios
 
-- `lsof -nP -iTCP -sTCP:LISTEN -Fn`: unattested on macos
-- `lsof -nP -iTCP -sTCP:LISTEN -Fnc`: unattested on macos
+- `lsof -nP -iTCP -sTCP:LISTEN <fields:-Fn|-Fnc>`: unattested on macos
 
 ## Cases
 

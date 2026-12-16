@@ -151,8 +151,26 @@ export function name(scenario: Scenario, program: string): string {
     return scenario.as === asRoot ? `sudo -n ${named}` : named;
 }
 
-// invariant: a run matches a shape word for word: a literal is the same word, a word in angle brackets is any word
-// that does not open with a dash, and the counts are equal.
+function matchesPart(part: string, given: string, words: Record<string, string>): boolean {
+    const choice = /^<(?<name>\w+):(?<choices>[^<>|]+(?:\|[^<>|]+)+)>$/u.exec(part)?.groups;
+    if (choice?.name !== undefined && choice.choices !== undefined) {
+        if (!choice.choices.split('|').includes(given)) {
+            return false;
+        }
+        words[choice.name] = given;
+        return true;
+    }
+    const word = part.startsWith('<') && part.endsWith('>');
+    if ((word && given.startsWith('-')) || (!word && part !== given)) {
+        return false;
+    }
+    if (word) {
+        words[part.slice(1, -1)] = given;
+    }
+    return true;
+}
+
+// invariant: each argument matches its literal, a non-option placeholder, or one exact choice in <name:a|b>.
 
 export function match(
     scenario: Scenario,
@@ -165,12 +183,8 @@ export function match(
     const words: Record<string, string> = {};
     for (const [at, part] of shape.entries()) {
         const given = args[at] ?? '';
-        const word = part.startsWith('<') && part.endsWith('>');
-        if ((word && given.startsWith('-')) || (!word && part !== given)) {
+        if (!matchesPart(part, given, words)) {
             return undefined;
-        }
-        if (word) {
-            words[part.slice(1, -1)] = given;
         }
     }
     return words;
