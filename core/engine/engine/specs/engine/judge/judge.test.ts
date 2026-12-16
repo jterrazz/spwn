@@ -31,7 +31,11 @@ describe('judge', () => {
             [0, twoBuilds, ''],
             [0, twoBuilds, ''],
             [0, twoBuilds, ''],
-            [0, twoBuilds, ''],
+            [
+                0,
+                `${JSON.stringify({ compatible: false, says: 'No build mark was supplied. Run engine judge --mark with the extension surface mark of the app to check compatibility.' })}\n`,
+                '',
+            ],
         ]);
     });
 });

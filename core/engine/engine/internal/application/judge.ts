@@ -8,5 +8,11 @@ const twoBuilds =
 
 // invariant: a face is of this build by its mark, to the letter, or of another: no mark is older, and none is refused.
 export function judge(input: { readonly mark: string }): Verdict {
+    if (input.mark === '') {
+        return {
+            compatible: false,
+            says: 'No build mark was supplied. Run engine judge --mark with the extension surface mark of the app to check compatibility.',
+        };
+    }
     return input.mark === mark ? { compatible: true } : { compatible: false, says: twoBuilds };
 }

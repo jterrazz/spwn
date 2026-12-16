@@ -43,6 +43,7 @@ export function listed(world: Listing, bricks: Bricks): readonly Handler[] {
     return [
         ...own(world.started, world.spaced, held.configuration, world.names),
         ...lifeCalls(world.life, {
+            extensions: held.parts.map((part) => part.name),
             jobs: held.jobs,
             machines: { ...held.reached, names: held.machines },
         }),

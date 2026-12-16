@@ -95,6 +95,7 @@ export { fileConfiguration } from './internal/infrastructure/process/configurati
 // program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
 // by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
 export type World = {
+    readonly logSources?: readonly string[];
     readonly clock?: { readonly now: () => Date };
     readonly configuration?: Sections;
     readonly devices?: Doors;

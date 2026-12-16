@@ -309,8 +309,9 @@ describe('life', () => {
             { at: '2026-12-03T10:04:00Z', from: 'engine', says: 'quit' },
         ];
         const world = { log: holding(lines) };
+        const bad = await failureOf(world, {}, 'engine', 'logs', '--extension', 'missing');
+        expect(bad?.subject).toBe('missing. Known names: engine, example');
 
-        // When - it is read whole, by the example's lines, and its last two
         const read = await Promise.all([
             told(world, {}, 'engine', 'logs'),
             told(world, {}, 'engine', 'logs', '--extension', 'example'),

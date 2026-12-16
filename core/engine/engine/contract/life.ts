@@ -3,6 +3,7 @@ import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../host/host.ts';
+import { noExtension } from './extensions.ts';
 import { busy } from './status.ts';
 
 // value: one line the engine wrote while it ran: when, the part of the program it is about, `engine` for its own life,
@@ -108,7 +109,7 @@ const line = wire.document('Line', { at: wire.text(), from: wire.text(), says: w
 
 export const logsOf: Reads<typeof logsInput, Logs> = {
     answers: wire.document('Logs', { lines: wire.list(line) }),
-    errors: [badLines, badSince, logsUnread],
+    errors: [noExtension, badLines, badSince, logsUnread],
     example: 'logs --since 1h --lines 20 --follow',
     inputs: logsInput,
     mark: 'reads',

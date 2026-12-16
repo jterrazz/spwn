@@ -8,6 +8,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
+import { extensions } from './extensions.ts';
 import { Life } from './life.ts';
 import { Log, logFile, logFolder } from './log.ts';
 import { foreign } from './modes.ts';
@@ -105,6 +106,7 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
     const core = composeEngine({
         ...made.world,
         ...(install === undefined ? {} : { install }),
+        logSources: extensions.map((part) => part.name),
         log: closedLog(given, made, state),
         process: life,
     });
