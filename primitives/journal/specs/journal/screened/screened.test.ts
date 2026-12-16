@@ -1,8 +1,9 @@
+import { Program } from '@spwn/core/kernel/command/command';
 import { managerOutput, recording } from '@spwn/core/kernel/confirmation/context';
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { from, Mode } from '@spwn/core/kernel/failure/mode';
 
-import { clocked, context } from '../__setup__/acts.ts';
+import { brokeAct, clocked, context } from '../__setup__/acts.ts';
 
 const token = ['sk', 'ant-api03-abcdefghijklmnopqrstuv'].join('-');
 
@@ -20,7 +21,81 @@ async function screenedOutput(): Promise<void> {
     expect(stored.length).toBeLessThan(16_600);
 }
 
+async function multiline(): Promise<void> {
+    const { journal, shelf } = clocked();
+    const act = recording(context);
+    managerOutput(act, {
+        output: `Authorization: Bearer ${token}\nnext diagnostic`,
+        errors: `?token=${token}\nlast diagnostic`,
+    });
+    await journal.keep(act, 'machine.start', brokeAct.of('dev'));
+    const stored = await shelf.all(context);
+    const bytes = new TextDecoder().decode(stored[0]?.document);
+    const [exit, shown] = await new Program({ calls: journal.calls, name: 'spwn' }).told(context, [
+        'journal',
+        'show',
+    ]);
+    expect(exit).toBe(0);
+    expect([bytes, shown].some((text) => text.includes(token))).toBe(false);
+    expect(JSON.parse(bytes)).toStrictEqual({
+        kind: 'journal-line',
+        at: '2026-11-30T12:00:00Z',
+        call: 'machine.start',
+        outcome: 'failed',
+        failure: 'machine.start-failed',
+        output: 'Manager output withheld for safety.',
+    });
+    expect(JSON.parse(shown)).toStrictEqual({
+        damaged: [],
+        lines: [
+            {
+                at: '2026-11-30T12:00:00Z',
+                call: 'machine.start',
+                outcome: 'failed',
+                failure: 'machine.start-failed',
+                output: 'Manager output withheld for safety.',
+            },
+        ],
+    });
+}
+
+async function largeJournal(): Promise<void> {
+    const { journal, shelf } = clocked();
+    const output = '\u0001'.repeat(16_384);
+    const act = recording(context);
+    managerOutput(act, { output });
+    for (let i = 0; i < 100; i += 1) {
+        await journal.keep(act, i === 0 ? 'machine.start' : 'machine.stop', undefined);
+    }
+    const [exit, shown] = await new Program({ calls: journal.calls, name: 'spwn' }).told(context, [
+        'journal',
+        'show',
+    ]);
+    const stored = await shelf.all(context);
+    const first = new TextDecoder().decode(stored[0]?.document);
+    const read: unknown = JSON.parse(shown);
+    expect(read).toMatchObject({ damaged: [] });
+    expect(new TextEncoder().encode(shown).length).toBeLessThan(8 * 1024 * 1024);
+    expect([
+        exit,
+        shown.match(/"outcome":"done"/gu)?.length,
+        first.includes(JSON.stringify(output)),
+        shown.endsWith(`${JSON.stringify(output)}}],"damaged":[]}\n`),
+    ]).toStrictEqual([0, 100, true, true]);
+    expect(shown).toContain(
+        '"call":"machine.start","outcome":"done","output":"Manager output omitted to fit this reply."',
+    );
+}
+
 describe('screened', () => {
+    test('a screened header followed by another line never loses the failed act', multiline);
+
+    test(
+        'large replies keep all acts and identify omitted output without changing storage',
+        largeJournal,
+        30_000,
+    );
+
     test('manager streams are screened before storage and bounded per act', screenedOutput);
 
     test('a word that holds a secret is refused before it is written, and nothing is kept', async () => {

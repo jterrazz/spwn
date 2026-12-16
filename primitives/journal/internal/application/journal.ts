@@ -3,7 +3,7 @@ import { recordedOutput } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
-import { screen } from '@spwn/core/kernel/secret/screen';
+import { kept, screen } from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
 import type { Line, ShowInput, Shown } from '../../contract/journal.ts';
@@ -18,6 +18,52 @@ const ranks = 1_000_000;
 // value: the time a line holds, read back: its fraction cut to the milliseconds a date holds.
 function endedAt(line: Line): number {
     return Date.parse(line.at.replace(/(?<millis>\.\d{3})\d+/u, '$<millis>'));
+}
+
+function written(line: Line, raw: string): string {
+    const metadata = { kind: document.kind, ...line };
+    const text = marshal(metadata);
+    if (screen(text)[1]) {
+        throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
+    }
+    if (raw === '') {
+        return text;
+    }
+    const withOutput = marshal({ ...metadata, output: kept(raw) });
+    return screen(withOutput)[1]
+        ? marshal({ ...metadata, output: 'Manager output withheld for safety.' })
+        : withOutput;
+}
+
+const omitted = 'Manager output omitted to fit this reply.';
+const encodedSize = (value: unknown): number => new TextEncoder().encode(marshal(value)).length;
+
+// invariant: reserve space for every act and damaged key before including whole transcripts, newest first.
+// invariant: the six MiB budget leaves room for the reply envelope on an eight MiB socket.
+function bounded(acts: readonly Line[], damaged: readonly string[]): Shown {
+    const summaries = acts.map((line) =>
+        line.output === undefined ? line : { ...line, output: omitted },
+    );
+    let left = 6 * 1024 * 1024 - encodedSize({ lines: summaries, damaged });
+    if (left < 0) {
+        throw unread.of(
+            'the journal metadata exceeds the reply limit. Narrow the period with --since',
+        );
+    }
+    const marker = encodedSize(omitted);
+    for (let i = acts.length - 1; i >= 0; i -= 1) {
+        const act = acts[i];
+        if (act?.output === undefined) {
+            continue;
+        }
+        const extra = encodedSize(act.output) - marker;
+        if (extra > left) {
+            break;
+        }
+        summaries[i] = act;
+        left -= extra;
+    }
+    return { lines: summaries, damaged };
 }
 
 // value: the journal on the store it is handed, read on the clock it is handed.
@@ -43,15 +89,7 @@ export class Journal {
         if (line === undefined) {
             return;
         }
-        const output = recordedOutput(context);
-        const text = marshal({
-            kind: document.kind,
-            ...line,
-            ...(output === '' ? {} : { output }),
-        });
-        if (screen(text)[1]) {
-            throw unfit.of(`${lines.name}: a line holds the shape of a secret`);
-        }
+        const text = written(line, recordedOutput(context));
         const pass = this.#appended;
         this.#appended += 1;
         await this.#added(context, now, pass, new TextEncoder().encode(text));
@@ -92,11 +130,11 @@ export class Journal {
             throw unread.because('the journal', error);
         });
         const [entries, damaged] = read;
-        return {
-            lines: entries
+        return bounded(
+            entries
                 .filter((entry) => !(endedAt(entry.document) < from.getTime()))
                 .map((entry) => entry.document),
             damaged,
-        };
+        );
     }
 }
