@@ -120,6 +120,50 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
+## machines keep
+
+Keep a throwaway machine through cleanups.
+
+```sh
+spwn-next machines keep dev
+```
+
+Usage: `spwn-next machines keep <machine> [--json]`
+
+- `<machine>`: the machine, by its id or its name
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines rebuild
+
+Replace a machine’s disk from the Machinefile it follows.
+
+```sh
+spwn-next machines rebuild dev --confirm dev
+```
+
+Usage: `spwn-next machines rebuild <machine> [--confirm <machine>] [--json]`
+
+- `<machine>`: the machine, by its id or its name
+- `--confirm`: type `<machine>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
+- `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
+- `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: stop one of the two named, then start it again.
+- `machine.crowded` (refused, exit 2): the Mac reaches its network by Wi-Fi, whose bridge leases one guest at a time, and another machine already runs on that network, so nothing was started. Repair: stop the machine named above first, or connect the Mac to its network by Ethernet, then start it again.
+- `machine.no-image` (not-found, exit 2): this Mac has no image of that name to make the machine from. Repair: name an image of this Mac.
+- `machine.bad-machinefile` (refused, exit 2): the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made. Repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+- `machine.no-room` (refused, exit 2): the new disk must fit beside the current disk. Repair: free the missing space on this device before rebuilding.
+
 ## machines delete
 
 Delete a machine and its disk, for good.

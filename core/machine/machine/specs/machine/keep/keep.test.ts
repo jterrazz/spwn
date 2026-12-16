@@ -1,16 +1,33 @@
-import { rebuilding } from '../__setup__/rebuilding.ts';
+import { rebuilding } from '../../__setup__/rebuilding.ts';
+import { another } from '../__setup__/owned.ts';
 
-describe('keep',()=>{
-test('only the mark goes, twice, and cleanup can no longer delete the machine',async()=>{
-const {ask,host,context,technology}=rebuilding();
-const [before]=await host.book.get(context,'dev');
-const kept=await ask('keep','Workshop');
-expect(kept).toStrictEqual([0,'{"id":"dev","name":"Workshop","state":"stopped","disk":40}\n','']);
-expect(await ask('keep','dev')).toStrictEqual(kept);
-expect({...before,ephemeral:undefined}).toEqual((await host.book.get(context,'dev'))[0]);
-expect((await ask('cleanup','--yes'))[1]).toContain('"deleted":[]');
-expect((await ask('cleanup','dev','--yes'))[2]).toContain('machine.kept');
-expect((await ask('keep','gone'))[2]).toBe('machine.no-machine: gone');
-expect(technology.asked()).toStrictEqual([]);
-});
+describe('keep', () => {
+    test('only the mark goes, twice, and cleanup can no longer delete the machine', async () => {
+        // Given - a stopped throwaway with a pin
+        const { ask, host, context, technology } = rebuilding(false, another);
+        const [before] = await host.book.get(context, 'dev');
+        const first = await ask('keep', 'Workshop');
+        const again = await ask('keep', 'dev');
+        const [after] = await host.book.get(context, 'dev');
+        const clean = await ask('cleanup', '--yes');
+        const only = await ask('cleanup', 'dev', '--yes');
+        const missing = await ask('keep', 'gone');
+        // Then - the record keeps every other field and neither cleanup deletes it
+        const expected: typeof first = [
+            0,
+            '{"id":"dev","name":"Workshop","state":"stopped","disk":40}\n',
+            '',
+        ];
+        expect([first, again]).toStrictEqual([expected, expected]);
+        expect({ ...before }).toStrictEqual({ ...after, ephemeral: true });
+        expect([after?.ephemeral, clean[1], only[2], missing[2], technology.asked()]).toStrictEqual(
+            [
+                undefined,
+                '{"deleted":[],"running":[]}\n',
+                'machine.kept: Workshop',
+                'machine.no-machine: gone',
+                [],
+            ],
+        );
+    });
 });

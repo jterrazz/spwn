@@ -50,9 +50,7 @@ import { forgetting, lead, compose as setting } from './machine/setting/composit
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for; and
-// what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is built in,
-// and the images fetched alone, which no clash of a make's id may name.
+// value: guest programs and machine names used by the engine and its lock table.
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
 export { libraryName } from './machine/machinefile/contract/machinefile.ts';
@@ -65,10 +63,7 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly library?: Parameters<typeof resolved>[1];
 };
 
-// value: what only the composition root has: the kernel root is made over, the system it made, the program's data and
-// state, the program, the home, the project, a folder opened through the door, how `tart` waits and on which system,
-// the guests this build ships (none for a build of the sources), the program's besides, stores, and Machine space pages
-// (the Library and the journal: QA-REAL part 3, R6, R17), and whether this computer is a Mac, then This Mac.
+// value: the kernel, system, folders and services the composition root hands the core.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
     readonly lists?: Spaces['lists'];
@@ -145,6 +140,7 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
 
 // value: what the parts compose once for the fleet composed after them: what bakes an image and makes an instance.
 type Builds = {
+    declared?: ReturnType<typeof followed>;
     by?: ReturnType<typeof forFleet>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
@@ -191,6 +187,7 @@ function spaced(grounds: Grounds): Spaces {
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
             const declared = followed(project, given.open, library);
+            builds.declared = declared;
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -203,7 +200,6 @@ function spaced(grounds: Grounds): Spaces {
             });
             const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
             const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
@@ -241,6 +237,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         key: reach.own,
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
+        declared: fleeted.builds.declared,
+        volume: { path: grounds.data, runner: grounds.system.programs },
         open,
         pages: reach.pages,
         programs: shipped(grounds.guests),
@@ -265,10 +263,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         recipes: fleeted.builds.recipes,
         shelf: reach.shelf,
     });
-    const { find: located, run: ranOn } = thisMacBeside(grounds, {
-        find: fleet.find,
-        run: fleet.run,
-    });
+    const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,

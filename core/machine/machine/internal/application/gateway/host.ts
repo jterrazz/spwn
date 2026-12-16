@@ -10,12 +10,25 @@ export type Sized = { readonly cpus?: number; readonly memory?: number };
 // value: what a create from a Machinefile is handed (ADR-029, I1): each key the file declares, its chain resolved with
 // no machine in mind, and the follow of that file by the machine just made, by its id, as `machinefile follow` does.
 export type Machinefiles = {
+    readonly declared?: (
+        context: Context,
+        id: string,
+        key: string,
+    ) => Promise<readonly [string, string, boolean]>;
     readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
     readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
 };
 
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
+    readonly retain?: (context: Context, id: string) => Promise<void>;
+    readonly available?: (context: Context) => Promise<number>;
+    readonly replace?: (
+        context: Context,
+        machine: Machine,
+        image: string,
+        activate: () => Promise<void>,
+    ) => Promise<void>;
     // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
     // invariant: it returns once the machine is running.

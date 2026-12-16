@@ -6,9 +6,17 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { copy } from '../../../contract/machines.ts';
-import { badMount, crowded, noMachine, unpinned, unreached } from '../../../contract/modes.ts';
+import {
+    badMount,
+    crowded,
+    noMachine,
+    twoMacs,
+    unpinned,
+    unreached,
+} from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
+import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
@@ -90,7 +98,32 @@ function hosts() {
             await Promise.reject(new Error(`${machine} could not be opened`)),
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
+    const kept = rebuilding();
+    const unfollowed = rebuilding();
+    unfollowed.answers.file = '';
+    const small = rebuilding();
+    small.answers.free = 38_000_000_000;
+    const absent = rebuilding();
+    absent.answers.image = 'gone';
+    const invalid = rebuilding();
+    invalid.answers.invalid = true;
+    const busy = rebuilding(true);
+    busy.host.start = async () => {
+        await Promise.reject(crowded.of('dev'));
+    };
+    const full = rebuilding(true);
+    full.host.replace = async () => {
+        await Promise.reject(twoMacs.of('dev'));
+    };
     return {
+        retained: kept.calls,
+        rebuilt: rebuilding().calls,
+        noFile: unfollowed.calls,
+        noSpace: small.calls,
+        noBase: absent.calls,
+        badFile: invalid.calls,
+        busy: busy.calls,
+        full: full.calls,
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
         onLost: over(lost, pages).calls,
@@ -113,6 +146,22 @@ const long = 'x'.repeat(65);
 // value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`. A word
 // finds a machine by its id or its name in any case, so a bad name is one no machine could be called by.
 const lines = [
+    'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40} | ',
+    'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
+    `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
+    'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',
+    'machines.rebuild | confirmation.needed | rebuilt | machines rebuild dev | 2 |  | confirmation.name-needed: everything on the disk of dev; it is made again from the file it follows',
+    'machines.rebuild | done | rebuilt | machines rebuild dev --confirm dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40,"ephemeral":true} | ',
+    'machines.rebuild | machine.no-machine | onHost | machines rebuild gone --confirm gone | 2 |  | machine.no-machine: gone',
+    `machines.rebuild | machine.bad-name | onHost | machines rebuild ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
+    'machines.rebuild | machine.this-mac | onHost | machines rebuild this-mac --confirm this-mac | 2 |  | machine.this-mac: this-mac',
+    'machines.rebuild | machine.host-failed | offHost | machines rebuild dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',
+    'machines.rebuild | machine.unfollowed | noFile | machines rebuild dev --confirm dev | 1 |  | machine.unfollowed: dev',
+    'machines.rebuild | machine.no-room | noSpace | machines rebuild dev --confirm dev | 2 |  | machine.no-room: Workshop: 2000000000 bytes missing',
+    'machines.rebuild | machine.no-image | noBase | machines rebuild dev --confirm dev | 2 |  | machine.no-image: gone',
+    'machines.rebuild | machine.bad-machinefile | badFile | machines rebuild dev --confirm dev | 2 |  | machine.bad-machinefile: dev.yaml: invalid file',
+    'machines.rebuild | machine.crowded | busy | machines rebuild dev --confirm dev | 2 |  | machine.crowded: Workshop: original rebuild-old, replacement dev: machine.crowded: dev',
+    'machines.rebuild | machine.two-macs | full | machines rebuild dev --confirm dev | 2 |  | machine.two-macs: dev',
     'machines.logs | done | onHost | machines logs dev | 0 | {"id":"dev","name":"dev","lines":["boot 1","boot 2","login: ready"]} | ',
     'machines.logs | done, its last lines | onHost | machines logs dev --lines 1 | 0 | {"id":"dev","name":"dev","lines":["login: ready"]} | ',
     'machines.logs | done, a machine that never ran | onHost | machines logs LAB | 0 | {"id":"lab","name":"lab","lines":[]} | ',

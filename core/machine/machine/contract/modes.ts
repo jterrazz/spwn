@@ -231,3 +231,10 @@ export const hostFailed = new Mode({
     type: failed,
     when: 'what runs the machines on this host did not answer as expected',
 });
+
+export const noRoom = new Mode({
+    code: 'machine.no-room',
+    repair: 'free the missing space on this device before rebuilding',
+    type: refused,
+    when: 'the new disk must fit beside the current disk',
+});

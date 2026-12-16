@@ -144,6 +144,8 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
+    readonly declared?: Machinefiles['declared'];
+    readonly volume?: NonNullable<OwnHost['volume']>;
     readonly clock: () => Date;
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
@@ -218,7 +220,7 @@ export function own(given: Owned): OwnFleet {
         },
         made: async (context, name) => await host.made(context, name),
         ...(given.home && { home: given.home }),
-        ...(given.machinefiles && { machinefiles: given.machinefiles }),
+        ...reading(given),
         ...(given.programs && { programs: given.programs }),
         ...(reaching && { reaching }),
         ...(given.thisMac && { thisMac: given.thisMac }),
@@ -250,4 +252,16 @@ export function macCalls(macs: Macs): readonly Handler[] {
         bind(unlocking, async (context, input) => await unlock(macs, context, input)),
         bind(waking, async (context, input) => await wake(macs, context, input)),
     ];
+}
+
+function reading(given: Owned): Pick<Given, 'machinefiles'> {
+    if (!given.machinefiles) {
+        return {};
+    }
+    return {
+        machinefiles: {
+            ...given.machinefiles,
+            ...(given.declared && { declared: given.declared }),
+        },
+    };
 }
