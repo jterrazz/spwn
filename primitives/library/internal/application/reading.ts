@@ -121,8 +121,6 @@ export async function textOf(
     }
 }
 
-// value: a file the name says, found in its source by its base, whatever its kind.
-
 async function entriesOf(
     context: Context,
     tree: Filesystem,
@@ -141,6 +139,7 @@ async function entriesOf(
     }
 }
 
+// value: a file the name says, found in its source by its base, whatever its kind.
 export async function found(sources: Sources, context: Context, written: string): Promise<Found> {
     const name = named(written);
     const tree = await treeOf(sources, context, name);

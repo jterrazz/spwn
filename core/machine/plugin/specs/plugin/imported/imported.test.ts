@@ -17,31 +17,31 @@ import {
     ubuntuWithMise,
 } from './__setup__/imported.ts';
 
+async function batchReads(): Promise<void> {
+    let reading = 0;
+    let peak = 0;
+    await allOf(background(), {
+        plugins: async () =>
+            await Promise.resolve(Array.from({ length: 40 }, (_, at) => String(at))),
+        pack: async () => {
+            await Promise.resolve();
+            return;
+        },
+        plugin: async () => {
+            reading += 1;
+            peak = Math.max(peak, reading);
+            await Promise.resolve();
+            reading -= 1;
+            return [undefined, false, ''];
+        },
+    });
+    expect(peak).toBe(8);
+}
+
 describe('imported', () => {
     afterEach(settled);
 
-    test('the Library reads overlap within a bounded batch', async () => {
-        // Given - forty plugins
-        let reading = 0;
-        let peak = 0;
-        await allOf(background(), {
-            plugins: async () =>
-                await Promise.resolve(Array.from({ length: 40 }, (_, at) => String(at))),
-            pack: async () => {
-                await Promise.resolve();
-                return;
-            },
-            plugin: async () => {
-                reading += 1;
-                peak = Math.max(peak, reading);
-                await Promise.resolve();
-                reading -= 1;
-                return [undefined, false, ''];
-            },
-        });
-        // Then - only eight reads overlap
-        expect(peak).toBe(8);
-    });
+    test('the Library reads overlap within a bounded batch', batchReads);
 
     // invariant: the words a manager is asked what it holds by are these and no others: each one reads, as the user,
     // and writes no file (`--file=-` is Homebrew's output). A provider given a `dump` is listed here before it ships.

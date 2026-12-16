@@ -3,10 +3,6 @@ import { editDistance } from '../../../../kernel/schema/schema.ts';
 import { notInstalled, unknown } from '../../contract/modes.ts';
 import type { Library } from './gateway/gateway.ts';
 
-// invariant: a plugin a machine carries is named as its record holds it, or by the bare last word of that name when one
-// record alone holds a plugin of it (LA-L9 read finding 3): after `install git` recorded `@spwn/git`, `remove git`,
-// `update git` and `move git` act on it. A bare name two records hold, or none, stays as typed, and is refused as not
-// installed. The Library's names are read the same way.
 export async function missingPlugin(
     context: Context,
     library: Library,
@@ -35,6 +31,10 @@ export async function missingPlugin(
     return unknown.of(`${subject}. Did you mean ${suggested}?`, suggested);
 }
 
+// invariant: a plugin a machine carries is named as its record holds it, or by the bare last word of that name when one
+// record alone holds a plugin of it (LA-L9 read finding 3): after `install git` recorded `@spwn/git`, `remove git`,
+// `update git` and `move git` act on it. A bare name two records hold, or none, stays as typed, and is refused as not
+// installed. The Library's names are read the same way.
 export function namedIn(held: readonly string[], given: readonly string[]): string[] {
     return given.map((one) => {
         if (one.includes('/') || held.includes(one)) {

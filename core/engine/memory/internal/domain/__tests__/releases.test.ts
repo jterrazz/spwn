@@ -13,6 +13,16 @@ const ledger: readonly Release[] = [
 
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
 
+function upgradeJournal(): void {
+    expect(releases[1]?.step).toBeTypeOf('function');
+    expect(releases.map(({ release, stamp }) => ({ release, stamp }))).toStrictEqual([
+        { release: '0.1', stamp: 458_718_312 },
+        { release: '0.2', stamp: 200_704_365 },
+    ]);
+    expect(verdict(formed(458_718_312), 200_704_365, releases)).toBe('migrated');
+    expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
+}
+
 describe('releases', () => {
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
         // Given - memories of each kind, judged by the last release and by a build of development
@@ -74,18 +84,7 @@ describe('releases', () => {
         expect(said.slice(1).every((one) => one.includes('append a release'))).toBe(true);
     });
 
-    test('the journal adds an optional field without rewriting earlier lines', () => {
-        // Given - the ledger of the program
-
-        // Then - the new head brings forward the old stamp
-        expect(releases[1]?.step).toBeTypeOf('function');
-        expect(releases.map(({ release, stamp }) => ({ release, stamp }))).toStrictEqual([
-            { release: '0.1', stamp: 458_718_312 },
-            { release: '0.2', stamp: 200_704_365 },
-        ]);
-        expect(verdict(formed(458_718_312), 200_704_365, releases)).toBe('migrated');
-        expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
-    });
+    test('the journal adds an optional field without rewriting earlier lines', upgradeJournal);
 
     // invariant: under a ledger of one release no memory is brought forward: the head's stamp is opened, a file that
     // holds nothing is made, and a memory of any other stamp, a formed one too, is refused with no step owed.
