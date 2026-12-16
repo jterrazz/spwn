@@ -6,7 +6,8 @@ function runner() {
     const tick = async (at: Date, candidate: string) => {
         const { rules } = setup(shelf);
         await rules.actions.night(context, {
-            at, host: true,
+            at,
+            host: true,
             hour: async () => undefined,
             creation: async () => await Promise.resolve('this-mac'),
             differs: async () => false,
@@ -14,8 +15,12 @@ function runner() {
             alone: () => () => undefined,
             machines: async () => await Promise.resolve([]),
             images: async () => await Promise.resolve([candidate]),
-            free: async (name) => { freed.push(name); },
-            remove: async () => { throw new Error('unexpected removal'); },
+            free: async (name) => {
+                freed.push(name);
+            },
+            remove: async () => {
+                throw new Error('unexpected removal');
+            },
         });
     };
     return { shelf, tick, freed, call };
@@ -34,10 +39,25 @@ async function correction() {
     expect(freed).toStrictEqual(['first', 'second', 'third']);
 }
 
+async function concurrent() {
+    const { call, tick, freed, shelf } = runner();
+    await call('rules.enable', { rule: 'images' });
+    const date = new Date(2026, 11, 20, 3);
+    await Promise.all([tick(date, 'available'), tick(date, 'available')]);
+    const before = await shelf.list(context, 'rules.nights');
+    await tick(new Date(2026, 11, 13, 3), 'replacement');
+    const after = await shelf.list(context, 'rules.nights');
+    expect([freed, after]).toStrictEqual([['available'], before]);
+}
+
 async function months() {
     const { call, tick, freed, shelf } = runner();
     await call('rules.enable', { rule: 'images' });
-    shelf.plant('rules.nights', 'this-mac/images', new TextEncoder().encode('{"kind":"rule-night","date":"2026-9-27"}'));
+    shelf.plant(
+        'rules.nights',
+        'this-mac/images',
+        new TextEncoder().encode('{"kind":"rule-night","date":"2026-9-27"}'),
+    );
     await tick(new Date(2026, 8, 6, 3), 'september');
     await tick(new Date(2026, 9, 4, 3), 'october');
     await tick(new Date(2026, 8, 27, 3), 'again');
@@ -49,6 +69,9 @@ async function months() {
 }
 
 describe('claims', () => {
+    test('simultaneous jobs take one claim and rollback preserves the stored bytes', concurrent);
+
     test('a reopened shelf never replays a Sunday after a clock correction', correction);
+
     test('calendar order holds across unpadded dates, months and years', months);
 });

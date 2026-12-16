@@ -7,6 +7,7 @@ import { Host } from '../../../internal/infrastructure/own/host.ts';
 import { inventory, store, written } from '../../../internal/infrastructure/own/record.ts';
 
 const context = background();
+const empty = async () => await Promise.resolve(new Set<string>());
 const day = 86_400_000;
 const origin = Date.parse('2026-12-01T04:00:00.900Z');
 const made = '2026-12-01T04:00:00Z';
@@ -50,7 +51,7 @@ function proof() {
         clock.wall += ms;
         clock.elapsed += ms;
     };
-    const inspect = async () => await host.benches.inspect(context);
+    const inspect = async () => await host.benches.inspect(context, empty);
     const eligible = async () => {
         const [one] = await inspect();
         return one?.eligible;
@@ -71,7 +72,7 @@ async function ready() {
     return {
         ...given,
         remove: async () => {
-            await given.host.benches.remove(context, row);
+            await given.host.benches.remove(context, row, empty);
         },
     };
 }
@@ -220,12 +221,12 @@ async function uncertain() {
         clock: host.clock,
         monotonic: () => clock.elapsed,
     });
-    const [fresh] = await restarted.benches.inspect(context);
+    const [fresh] = await restarted.benches.inspect(context, empty);
     const missing = new Host({ shelf, open: host.open, clock: host.clock });
-    await missing.benches.inspect(context);
+    await missing.benches.inspect(context, empty);
     advance(day + 1);
-    const [unknown] = await missing.benches.inspect(context);
-    const [observed] = await restarted.benches.inspect(context);
+    const [unknown] = await missing.benches.inspect(context, empty);
+    const [observed] = await restarted.benches.inspect(context, empty);
     clock.elapsed = Number.NaN;
     expect([
         fresh?.eligible,
@@ -276,9 +277,9 @@ async function delayed() {
         new Date(origin + time).toISOString(),
     ]);
     time += day - 1;
-    const [young] = await host.benches.inspect(context);
+    const [young] = await host.benches.inspect(context, empty);
     time += 2;
-    const [aged] = await host.benches.inspect(context);
+    const [aged] = await host.benches.inspect(context, empty);
     expect([young?.eligible, aged?.eligible]).toStrictEqual([false, true]);
 }
 

@@ -93,7 +93,6 @@ export class Host {
         this.benches = new Benches(this, given.monotonic);
     }
 
-    // value: the print of the host key the record of the machine of that name pins; empty with no key or no record.
     async pinned(context: Context, name: string): Promise<string> {
         const [kept] = await this.book.get(context, name);
         const key = kept?.host_key ?? '';
@@ -217,6 +216,7 @@ export class Host {
             await unclaimed(context, this.book, machine.id);
         } else {
             const opened = await this.open(context);
+            await this.benches.beforeDelete(context, name);
             await opened.delete(context, name).catch((error: unknown) => {
                 throw is(error, guestRunning) ? running.of(name) : error;
             });

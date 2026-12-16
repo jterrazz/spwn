@@ -8,7 +8,7 @@ import type { Id } from '../../contract/rules.ts';
 import { expired, pressure } from '../domain/policy.ts';
 import type { Bench } from '../domain/policy.ts';
 import type { Rules } from './rules.ts';
-import { windowOf } from './window.ts';
+import { calendar, windowOf } from './window.ts';
 
 type Probe = () => Promise<boolean>;
 type Space = () => Promise<{ readonly total: number; readonly free: number }>;
@@ -101,12 +101,21 @@ export class Actions {
     }
 
     async #take(context: Context, key: string, date: string): Promise<boolean> {
-        let taken = false;
-        await this.#book.amend(context, key, (last) => {
-            taken = last?.date !== date;
-            return new TextEncoder().encode(marshal({ kind: day.kind, date }));
-        });
-        return taken;
+        const deferred = new Error('This night or a later one was already claimed.');
+        try {
+            await this.#book.amend(context, key, (last) => {
+                if (last !== undefined && !(calendar(date) > calendar(last.date))) {
+                    throw deferred;
+                }
+                return new TextEncoder().encode(marshal({ kind: day.kind, date }));
+            });
+            return true;
+        } catch (error) {
+            if (error === deferred) {
+                return false;
+            }
+            throw error;
+        }
     }
 
     async night(parent: Context, target: Target): Promise<void> {

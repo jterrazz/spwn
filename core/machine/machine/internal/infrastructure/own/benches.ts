@@ -3,9 +3,10 @@ import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { forgetOf } from './forget.ts';
 import type { Host } from './host.ts';
-import { inventory } from './record.ts';
+import { building, inventory, unread, written } from './record.ts';
 import type { Record } from './record.ts';
 
+type Claims = (context: Context) => Promise<ReadonlySet<string>>;
 type Identity = Pick<Record, 'completed' | 'id' | 'made'>;
 type Observation = Identity & { readonly start: number };
 type Entry = Awaited<ReturnType<typeof inventory>>[number];
@@ -23,16 +24,19 @@ function instant(value: string, claim: boolean): number {
     return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
 }
 
-function byId(guests: readonly Guest[]): ReadonlyMap<string, Guest> {
-    const unique = new Map<string, Guest>();
+function byId(guests: readonly Guest[]) {
+    const unique = new Map<string, Guest | undefined>();
+    let ambiguous = false;
     for (const guest of guests) {
         const name = folded(guest.name);
         if (!name || unique.has(name) || typeof guest.running !== 'boolean') {
-            throw new Error('The local guest inventory is ambiguous.');
+            ambiguous = true;
+            unique.set(name, undefined);
+            continue;
         }
         unique.set(name, guest);
     }
-    return unique;
+    return { ambiguous, unique };
 }
 
 // invariant: the claim identifies the creation forever. Only an observed completed creation starts a
@@ -89,48 +93,88 @@ export class Benches {
         return Math.min(now - end, Math.floor(tick) - held.start) > 86_400_000;
     }
 
-    async inspect(context: Context) {
+    // invariant: once the original guest is lost, its name cannot prove the identity of a replacement.
+    // Withdraw only this creation's completion evidence. Keep its record and creation id across restarts.
+    async #retire(context: Context, one: Identity): Promise<void> {
+        this.#seen.delete(one.id);
+        if ((one.completed ?? '') === '') {
+            return;
+        }
+        await this.#host.book.amend(context, one.id, (kept) => {
+            if (
+                !kept ||
+                !same(kept, one) ||
+                kept.ephemeral !== true ||
+                building(kept) ||
+                kept.system === unread ||
+                (kept.operation ?? '') !== ''
+            ) {
+                throw new Error('The bench changed before deletion.');
+            }
+            return written({ ...kept, completed: '' });
+        });
+    }
+
+    async beforeDelete(context: Context, id: string): Promise<void> {
+        const [one] = await this.#host.book.get(context, id);
+        if (one?.ephemeral === true && one.id === id) {
+            await this.#retire(context, one);
+        }
+    }
+
+    async #observed(context: Context, claims: Claims) {
         const host = this.#host;
         const opened = await host.open(context);
-        const guests = byId(await opened.guests(context));
         const rows = await inventory(host.shelf, context);
+        const images = await claims(context);
+        const { ambiguous, unique } = byId(await opened.guests(context));
         for (const id of this.#seen.keys()) {
             if (!rows.some((row) => row.id === id)) {
                 this.#seen.delete(id);
             }
         }
-        return rows.map((row) => {
-            const guest = guests.get(row.id);
-            const stopped = guest?.name === row.id && !guest.running;
-            return { ...row, stopped, eligible: this.#old(row) && stopped };
-        });
+        const checked = [];
+        for (const row of rows) {
+            const guest = unique.get(row.id);
+            const exact = guest?.name === row.id && !images.has(row.id);
+            if (!exact && row.ephemeral) {
+                await this.#retire(context, row);
+            }
+            const stopped = exact && !guest.running;
+            checked.push({ ...row, stopped, eligible: exact && this.#old(row) && stopped });
+        }
+        if (ambiguous) {
+            throw new Error('The local guest inventory is ambiguous.');
+        }
+        return { opened, checked };
+    }
+
+    async inspect(context: Context, claims: Claims) {
+        const { checked } = await this.#observed(context, claims);
+        return checked;
     }
 
     // invariant: the caller holds the turn and images exclusively. No name lookup may redirect a deletion.
-    async remove(context: Context, expected: Identity): Promise<void> {
+    async remove(context: Context, expected: Identity, claims: Claims): Promise<void> {
         const host = this.#host;
-        const opened = await host.open(context);
-        const guests = byId(await opened.guests(context));
-        const rows = await inventory(host.shelf, context);
-        const one = rows.find((row) => row.id === expected.id);
-        const guest = guests.get(expected.id);
-        if (
-            !one ||
-            !same(one, expected) ||
-            !this.#old(one) ||
-            guest?.name !== one.id ||
-            guest.running ||
-            context.signal.aborted
-        ) {
+        const { opened, checked } = await this.#observed(context, claims);
+        const one = checked.find((row) => row.id === expected.id);
+        if (one?.eligible !== true || !same(one, expected) || context.signal.aborted) {
             throw new Error('The bench is no longer safe to delete.');
         }
+        await this.#retire(context, one);
         await opened.delete(context, one.id);
         const [kept] = await host.book.get(context, one.id);
-        if (!kept || !same(kept, one) || kept.ephemeral !== true) {
+        if (
+            !kept ||
+            kept.id !== one.id ||
+            kept.made !== one.made ||
+            kept.completed !== undefined ||
+            kept.ephemeral !== true
+        ) {
             throw new Error('The bench record changed during deletion.');
         }
         await host.book.delete(context, one.id);
-        this.#seen.delete(one.id);
         await forgetOf(context, kept, host.forget);
     }
 }

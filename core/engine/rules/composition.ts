@@ -56,6 +56,7 @@ type Inventory = (
     }[]
 >;
 type Reclaim = {
+    readonly claims: (context: Context) => Promise<ReadonlySet<string>>;
     readonly candidates: (context: Context) => Promise<readonly string[]>;
     readonly free: (context: Context, image: string) => Promise<void>;
 };
@@ -115,10 +116,14 @@ export class Upkeep {
 
     connect(
         benches: {
-            readonly inspect: (context: Context) => ReturnType<Jobs['machines']>;
+            readonly inspect: (
+                context: Context,
+                claims: Reclaim['claims'],
+            ) => ReturnType<Jobs['machines']>;
             readonly remove: (
                 context: Context,
                 one: Parameters<Jobs['remove']>[0],
+                claims: Reclaim['claims'],
             ) => Promise<void>;
         },
         reclaim: Reclaim,
@@ -126,13 +131,13 @@ export class Upkeep {
     ): void {
         this.creation = creation;
         this.jobs = (context) => ({
-            machines: async () => await benches.inspect(context),
+            machines: async () => await benches.inspect(context, reclaim.claims),
             images: async () => await reclaim.candidates(context),
             free: async (image) => {
                 await reclaim.free(context, image);
             },
             remove: async (one) => {
-                await benches.remove(context, one);
+                await benches.remove(context, one, reclaim.claims);
             },
         });
     }

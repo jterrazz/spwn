@@ -139,9 +139,18 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
 
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
-    const held = new Own({ ...given, book: opened(kept, document, given.shelf) });
+    const book = opened(kept, document, given.shelf);
+    const held = new Own({ ...given, book });
     const images = new Images({ known: fetched, store: held });
     return {
+        // invariant: even a fetch or build without a completion time already owns its guest name.
+        claims: async (context: Context): Promise<ReadonlySet<string>> => {
+            const [entries, damaged] = await book.list(context);
+            if (damaged.length > 0 || entries.some((entry) => entry.key !== entry.document.name)) {
+                throw new Error('The image inventory is damaged.');
+            }
+            return new Set(entries.map((entry) => entry.key));
+        },
         candidates: async (context: Context): Promise<string[]> => {
             const found: string[] = [];
             for (const name of pinned) {

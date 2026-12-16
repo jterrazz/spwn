@@ -17,6 +17,15 @@ export function override(raw: string): string | undefined {
     return value;
 }
 
+// invariant: previous claims used unpadded local dates. A malformed claim cannot permit replay.
+export function calendar(date: string): number {
+    if (!/^\d{4}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])$/u.test(date)) {
+        return Number.NaN;
+    }
+    const [year, month, day] = date.split('-').map(Number);
+    return Number(year) * 10_000 + Number(month) * 100 + Number(day);
+}
+
 export function windowOf(at: Date, scheduled: string) {
     if (scheduled === 'never') {
         return;
