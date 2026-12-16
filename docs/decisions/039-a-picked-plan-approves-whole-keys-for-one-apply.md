@@ -1,4 +1,4 @@
-# ADR-044: A picked plan approves whole keys for one apply
+# ADR-039: A picked plan approves whole keys for one apply
 
 **Status:** Proposed
 **Date:** 2026-12-16
