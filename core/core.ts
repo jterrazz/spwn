@@ -15,6 +15,12 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
+import {
+    compose as checks,
+    listing,
+    store as observations,
+    sources,
+} from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
@@ -50,9 +56,7 @@ import { forgetting, lead, compose as setting } from './machine/setting/composit
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for; and
-// what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is built in,
-// and the images fetched alone, which no clash of a make's id may name.
+// value: the guest programs and machine identities shared with the faces.
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
 export { libraryName } from './machine/machinefile/contract/machinefile.ts';
@@ -65,10 +69,7 @@ export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly library?: Parameters<typeof resolved>[1];
 };
 
-// value: what only the composition root has: the kernel root is made over, the system it made, the program's data and
-// state, the program, the home, the project, a folder opened through the door, how `tart` waits and on which system,
-// the guests this build ships (none for a build of the sources), the program's besides, stores, and Machine space pages
-// (the Library and the journal: QA-REAL part 3, R6, R17), and whether this computer is a Mac, then This Mac.
+// value: the system, files and services handed to the core at composition.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
     readonly lists?: Spaces['lists'];
@@ -94,8 +95,6 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-// value: the questions a face may ask a person, named here since this file alone names the bricks of the spaces:
-// `init` on a Mac that has no name asks its name, as `core/machine/setup` says.
 export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
@@ -109,10 +108,7 @@ function tartOf(grounds: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
-// invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
-// state, opened by its path each time they are written, and through one block led in his ssh configuration, written
-// as a setting writes its block, marked by the program's leaf, so each channel keeps its own block in the one file and
-// names its machines by its own hosts; with no state folder or no program to carry a session, it reaches none.
+// invariant: each channel leads its own block in the owner's ssh configuration and keeps its hosts apart.
 function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     if (grounds.state === '' || grounds.self === '') {
         return {};
@@ -159,26 +155,25 @@ function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<type
     };
 }
 
-// invariant: root is made once, here, over the kernel the composition root hands. The parts, the Machinefile and the
-// plugins reach it through the one port that refuses every far call (`rooted`); the machines reach the guest's raw port
-// for the fleet's two fixed step lists alone, the admin key at a boot and the poweroff, none read from an input.
+function setupOf(grounds: Grounds, { shelf }: Given) {
+    const { data, folder: open, home } = grounds;
+    return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
+}
+
+// invariant: one root serves all parts. Only the fleet receives its raw guest port.
 function spaced(grounds: Grounds): Spaces {
     const root = createRoot(grounds.kernel);
     const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
     const builds: Builds = {};
+    const observing = (given: Given) =>
+        sources(given, given.open(machinefile({ keys: [], project, root: undefined })));
     return {
         calls: (given) => [
+            listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
-            ...setup({
-                data: grounds.data,
-                home: grounds.home.path,
-                judge: computerNamed,
-                open: grounds.folder,
-                shelf: given.shelf,
-                taken: takenOn(given.shelf),
-            }),
+            ...setup(setupOf(grounds, given)),
             ...(besides(given).calls ?? []),
         ],
         declared: (given) => followed(project, given.open, besides(given).library),
@@ -216,10 +211,12 @@ function spaced(grounds: Grounds): Spaces {
             const judges = judging(reads.checked);
             const files = machinefile({ judges, keys, library, project, root: ported });
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
-            return [read, settings, files, plugins];
+            const inspect = judging({ ...besides(given), declared, clock: given.now });
+            const checked = checks({ ...observing(given), judges: inspect });
+            return [read, settings, files, plugins, checked];
         },
         root: port,
-        stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
+        stores: [machines, images, installs, setups, observations, ...(grounds.stores ?? [])],
     };
 }
 

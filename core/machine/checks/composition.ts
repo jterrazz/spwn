@@ -1,0 +1,72 @@
+import { defineCall, historyOf } from '../../extension/bind.ts';
+import { runOnMachine } from '../../extension/extension.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { thisMac } from '../../extension/machine.ts';
+import type { Machine } from '../../extension/machine.ts';
+import { bind } from '../../kernel/call/call.ts';
+import type { Handler } from '../../kernel/call/call.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Shelf } from '../../kernel/record/record.ts';
+import { followed, follows } from '../machinefile/contract/documents.ts';
+import { list, run } from './contract/checks.ts';
+import { checked, listed } from './internal/application/checks.ts';
+import type { Listing, Reader } from './internal/application/checks.ts';
+import { Results } from './internal/infrastructure/results/results.ts';
+
+export { store } from './internal/infrastructure/results/results.ts';
+
+export function compose(given: Omit<Reader, 'amend'> & { readonly shelf: Shelf }): Extension {
+    const results = new Results(given.shelf);
+    const reader: Reader = {
+        ...given,
+        amend: async (context, key, change) => {
+            await results.amend(context, key, change);
+        },
+    };
+    return {
+        name: 'checks',
+        summary: 'The last checks of each machine, read on demand.',
+        grants: [runOnMachine],
+        calls: [
+            defineCall({
+                declaration: run,
+                run: async (context, machine, input) =>
+                    await checked(reader, context, machine, input.only),
+            }),
+        ],
+    };
+}
+
+export function listing(given: Omit<Listing, 'get'> & { readonly shelf: Shelf }): Handler {
+    const results = new Results(given.shelf);
+    const reads: Listing = {
+        ...given,
+        get: async (context, key) => await results.get(context, key),
+    };
+    return bind(list, async (context) => await listed(reads, context));
+}
+
+type Sources = Pick<Reader, 'creation'> & {
+    readonly shelf: Shelf;
+    readonly called: Listing['device'];
+    readonly listed: Listing['names'];
+    readonly now: Reader['clock'];
+};
+
+export function sources(
+    given: Sources,
+    open: (context: Context, machine: string) => Promise<Machine>,
+) {
+    return {
+        clock: given.now,
+        creation: given.creation,
+        shelf: given.shelf,
+        names: given.listed,
+        device: async (context: Context) => (await given.called(context)) || thisMac,
+        file: async (context: Context, machine: string) => {
+            const handle = await open(context, machine);
+            const files = await historyOf(followed, context, handle, follows);
+            return files.at(-1)?.file ?? '';
+        },
+    };
+}
