@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -27,6 +27,36 @@ import {
     set,
     tilesize,
 } from './__setup__/macos.ts';
+
+async function oldMark(): Promise<string> {
+    const at = mac();
+    set(at, ['com.apple.dock', 'tilesize', 'int', '36']);
+    await applied(at, manifestOf([tilesize]));
+    const [name = ''] = markNames(at);
+    const file = join(at, marks, name);
+    const [head = '', , ...before] = readFileSync(file, 'utf8').split('\n');
+    writeFileSync(file, [head, ...before].join('\n'));
+    return at;
+}
+
+async function undoOldMark(): Promise<void> {
+    const at = await oldMark();
+    const taken = await removed(at);
+    expect([taken, held(at, 'com.apple.dock', 'tilesize'), markNames(at)]).toStrictEqual([
+        [0],
+        'int 36',
+        [],
+    ]);
+}
+
+async function overwriteOldMark(): Promise<void> {
+    const at = await oldMark();
+    const over = await applied(at, manifestOf([{ ...tilesize, value: '64' }]));
+    const written = held(at, 'com.apple.dock', 'tilesize');
+    const taken = await removed(at);
+    expect([over.exits, written, taken]).toStrictEqual([[0, 0], 'int 64', [0, 0]]);
+    expect([held(at, 'com.apple.dock', 'tilesize'), markNames(at)]).toStrictEqual(['int 36', []]);
+}
 
 describe('defaults', () => {
     afterEach(() => {
@@ -186,6 +216,10 @@ describe('defaults', () => {
             'string a',
         ]);
     });
+
+    test('an old mark restores the original size directly', undoOldMark);
+
+    test('an old mark keeps the original size through another write', overwriteOldMark);
 
     // invariant: a machine with no `defaults` is no Mac: the plan says so and writes nothing.
     test('a machine with no defaults is said to be no Mac', async () => {

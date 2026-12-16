@@ -51,7 +51,6 @@ export type Tree = {
     readonly files: Files;
     readonly laws: string;
     readonly members: readonly Member[];
-    readonly origins: readonly string[];
     readonly zones: ReadonlyMap<string, Zone>;
 };
 
@@ -103,30 +102,17 @@ function brickOf(path: string, zone: string, fields: Fields, declaration: string
     };
 }
 
-const row = /^\| `(?<path>[^`]+)` +\| `[^`]+` +\|/gmu;
-
-// value: the paths the migration map gives a row: what the skeleton replaces.
-function originsOf(files: Files): readonly string[] {
-    return [...(files.read('__legacy__/MIGRATION.md') ?? '').matchAll(row)].map(
-        (cells) => cells.groups?.path ?? '',
-    );
-}
-
-export function replaced(origins: readonly string[], path: string): boolean {
-    return origins.some((origin) => `${path}/`.startsWith(`${origin}/`));
-}
-
 // value: a folder is artefact of a run, never judged: a dot name, a `node_modules`, a build's `dist`.
 export function artefact(name: string): boolean {
     const base = name.slice(name.lastIndexOf('/') + 1);
     return base.startsWith('.') || base === 'node_modules' || base === 'dist';
 }
 
-function bricksOfZone(files: Files, zone: Zone, origins: readonly string[]): readonly Brick[] {
+function bricksOfZone(files: Files, zone: Zone): readonly Brick[] {
     const bricks: Brick[] = [];
     for (const entry of files.list(zone.path)) {
         const path = `${zone.path}/${entry.name}`;
-        if (!entry.folder || artefact(entry.name) || replaced(origins, path)) {
+        if (!entry.folder || artefact(entry.name)) {
             continue;
         }
         const declaration = zone.extensions ? 'extension.yaml' : 'brick.yaml';
@@ -138,13 +124,11 @@ function bricksOfZone(files: Files, zone: Zone, origins: readonly string[]): rea
     return bricks;
 }
 
-// invariant: the tree is read from its declarations alone, as the oracle reads it: `product.yaml` lists the zones, a
+// invariant: the tree is read from its declarations alone: `product.yaml` lists the zones, a
 // zone's `zone.yaml` declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of the
 // zone of extensions is one. The one program is a zone and its only brick at once: its folder holds a `program.yaml`.
-// What the skeleton replaces is known from the migration map alone.
 export function load(files: Files): Tree {
     const product = parsed(files.read('product.yaml')) ?? {};
-    const origins = originsOf(files);
     const zones = new Map<string, Zone>();
     const bricks = new Map<string, Brick>();
     for (const path of listOf(product.zones)) {
@@ -152,7 +136,7 @@ export function load(files: Files): Tree {
         if (declared !== undefined) {
             const zone = zoneOf(path, declared, false);
             zones.set(path, zone);
-            for (const brick of bricksOfZone(files, zone, origins)) {
+            for (const brick of bricksOfZone(files, zone)) {
                 bricks.set(brick.path, brick);
             }
             continue;
@@ -163,5 +147,5 @@ export function load(files: Files): Tree {
             bricks.set(path, brickOf(path, path, program, 'program.yaml'));
         }
     }
-    return { bricks, files, laws: textOf(product.laws), members: membersOf(files), origins, zones };
+    return { bricks, files, laws: textOf(product.laws), members: membersOf(files), zones };
 }

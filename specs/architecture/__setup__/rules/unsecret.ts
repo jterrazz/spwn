@@ -46,8 +46,7 @@ function judgedFile(path: string): boolean {
     );
 }
 
-// value: every script under a folder, none left out because the migration map lists it: what it lists is still code
-// the toolchain reads.
+// value: every script under a folder, including those outside the product zones.
 function scriptsUnder(tree: Tree, folder: string): readonly string[] {
     return tree.files.list(folder).flatMap((entry) => {
         const path = folder === '' ? entry.name : `${folder}/${entry.name}`;

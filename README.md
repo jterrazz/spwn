@@ -37,13 +37,11 @@ make skeleton                  # the TypeScript: its toolchain's gates, the prog
 
 The program was ported from Go to TypeScript on Bun: the Go oracle the port was held to is deleted, and the tag `legacy-go` keeps it. The borders below are the TypeScript rules' to hold, `specs/architecture/` (`specs/port/divergences.md`).
 
-Nothing that exists only for tests sits unmarked among product code. In Go the mark is a folder named `specs`; a TypeScript member keeps `__tests__/`.
+Nothing that exists only for tests sits unmarked among product code.
 
-1. The test of a file is `x_test.go` beside it; the outcomes of a unit are in its `specs/` folder.
-2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data, which the Go oracle reads through a copy, lives beside it in `packages/test/systems/`.
+1. A member keeps its unit tests in `__tests__/` and its shared proofs in `specs/`.
+2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data lives beside it in `packages/test/systems/`.
 3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of `specs/architecture/` hold it.
-
-Go cannot take `__tests__`: its tools skip every folder whose name begins with `_` or `.` ([what `./...` matches](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)), so a test under it would never run.
 
 ## Known security limits
 

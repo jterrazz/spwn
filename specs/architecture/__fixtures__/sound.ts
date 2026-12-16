@@ -380,8 +380,6 @@ export function sound(): Record<string, string> {
         'product.yaml': `${product}parts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n`,
         'package.json': member('spwn'),
         'pnpm-workspace.yaml': workspace,
-        '__legacy__/MIGRATION.md':
-            "| Path | Destination | Because |\n| --- | --- | --- |\n| `__legacy__/machines` | `core/machine/machine` | |\n| `__legacy__/apps/cli` | `deleted` | one program replaces it |\n",
         '__legacy__/machines/x.ts': "import 'commander';\n",
         'laws/README.md': '# the laws\n',
         ...core,

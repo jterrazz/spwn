@@ -11,7 +11,7 @@ A plugin is a document, described once, by `plugin.Document`, with the schema of
 | `settings`         | named values of a machine, and the values each takes                      | the brick that owns settings      |
 | `files`            | files of its folder put in the home: whole, loaded by a block, or merged  | the brick that owns apps          |
 | `defaults`         | defaults of macOS it writes in the user's domains, each value its own     | the brick that owns apps          |
-| `settings.effect`  | that a setting needs a procedure: the `effect.go` of its folder           | the brick that owns settings      |
+| `settings.effect`  | that a setting needs a procedure: the `effect.ts` of its folder           | the brick that owns settings      |
 | `skills`           | files read to use what the plugin installs                                | the brick that owns skills        |
 | `service`          | one service of the host shown as a command on a machine: what starts it   | the extension that relays it      |
 | `service.cookies`  | the cookies of a browser session the host keeps for it: domains and names | the extension that keeps secrets  |

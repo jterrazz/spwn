@@ -180,3 +180,41 @@ export function keys(state: Condition, file: string, follows: readonly string[] 
             return [listed, ...keys(state, followed)];
         });
 }
+
+// value: the global file with every line of a key whose value is the pattern replaced by one: the last such line takes
+// the value in its place, every earlier one leaves, with the section it was the last key of; with none, the key is added
+// as `--add` adds it (git 2.43, `--fixed-value --replace-all`).
+
+export function replacedAll(
+    state: Condition,
+    entry: { readonly key: string; readonly value: string; readonly pattern: string },
+): readonly [Answer, Condition] {
+    const wanted = split(entry.key);
+    if (wanted === undefined) {
+        return [refused, state];
+    }
+    const lines = read(state, global);
+    const matches = (l: Line): boolean =>
+        l.key !== '' &&
+        l.section === wanted.section &&
+        l.key === wanted.key &&
+        l.value === entry.pattern;
+    const last = lines.findLastIndex(matches);
+    if (last === -1) {
+        return placed(state, global, { key: entry.key, replaces: false, value: entry.value });
+    }
+    const blocks: Line[][] = [];
+    for (const [index, l] of lines.entries()) {
+        if (l.key === '' || blocks.length === 0) {
+            blocks.push([]);
+        }
+        const kept = index === last ? { ...l, value: entry.value } : l;
+        blocks.at(-1)?.push(index !== last && matches(l) ? { ...l, key: '\u0000' } : kept);
+    }
+    const kept = blocks.flatMap((block) => {
+        const emptied = block.some((l) => l.key === '\u0000');
+        const left = block.filter((l) => l.key !== '\u0000');
+        return emptied && !left.some((l) => l.key !== '') ? [] : left;
+    });
+    return [said({}), write(state, global, kept)];
+}
