@@ -3,12 +3,14 @@ import { background } from '../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../kernel/record/process.ts';
 import { fake } from '../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { base, plant } from '../../../image/specs/image/__setup__/images.ts';
 import { over } from '../../composition.ts';
 import { Host } from '../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../internal/infrastructure/own/record.ts';
 
 export function rebuilding(running = false, pin = '', disk = 40) {
     const shelf = inProcess();
+    plant(shelf, { name: 'base', source: base, fetched: '2026-01-01T00:00:00Z' });
     const technology = new Technology({ name: 'base', disk: 10 }, { name: 'dev', disk, running });
     shelf.plant(
         store.name,
