@@ -85,3 +85,13 @@ When it fails:
 - `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.
 - `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
+
+## devices link
+
+Set `device-target` in the file named by `preferences show` to the LAN or tailnet host your SSH client already trusts. With Spwn open there, run `spwn-next devices link mini`. The argument is a local label. A successful attempt adds a name and target to `devices list` under `linked`. It grants no inbound access. To remove the route use `spwn-next devices forget mini --confirm mini`.
+
+A missing preference closes the route (`device.door-closed`). Check the host name for `device.bad-target`, the local label for `device.bad-name` or `device.duplicate`, and SSH access and the running app for `device.unreached`. Run it yourself for `device.unattended`. A rollback stops both SSH calls as it stops the book.
+
+## devices reach
+
+Run `spwn-next devices reach mini` to try the linked Mac once. Check `answers` and `at` in the JSON reply. Success includes the build mark. An offline reply includes a safe explanation. No history is saved. Check `devices list` for `device.unknown` or `device.unaddressed`. The same target preference must still authorize this route.

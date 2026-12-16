@@ -7,6 +7,7 @@ import { unshaped } from '../../contract/memory.ts';
 // its name, with the print of its description. A memory made by this build carries the stamp of this table, and a
 // memory of any other stamp is refused, so a change of a line here starts the owner's memory fresh.
 export const shapes: ReadonlyMap<string, string> = new Map([
+    ['device.addresses', 'e7f666180f3ebe75'],
     ['device.book', 'a4459e1519e5737f'],
     ['extensions.switches', '576b7bc137905e75'],
     ['findings.cleared', 'd2df2731e6c292f8'],

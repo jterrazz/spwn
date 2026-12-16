@@ -11,6 +11,8 @@ import {
     unique,
     wire,
 } from '../../../kernel/schema/schema.ts';
+import { address } from './address.ts';
+import type { Address } from './address.ts';
 import {
     badChannels,
     badKey,
@@ -82,9 +84,11 @@ const listing = wire.document('Listing', {
     unchecked: wire.bool(),
     devices: wire.list(row),
     broken: wire.list(row),
+    linked: wire.sometimes(wire.list(address)),
 });
 
 export type Listing = {
+    readonly linked?: readonly Address[];
     readonly broken: readonly Row[];
     readonly changed: boolean;
     readonly devices: readonly Row[];

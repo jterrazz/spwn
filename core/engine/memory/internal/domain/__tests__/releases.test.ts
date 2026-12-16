@@ -18,8 +18,10 @@ function upgradeJournal(): void {
     expect(releases.map(({ release, stamp }) => ({ release, stamp }))).toStrictEqual([
         { release: '0.1', stamp: 458_718_312 },
         { release: '0.2', stamp: 200_704_365 },
+        { release: '0.3', stamp: 683_341_625 },
     ]);
-    expect(verdict(formed(458_718_312), 200_704_365, releases)).toBe('migrated');
+    expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
+    expect(verdict(formed(200_704_365), 683_341_625, releases)).toBe('migrated');
     expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
 }
 

@@ -8,6 +8,7 @@ import { exit, FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
 import { asking, askpassOf } from './asking.ts';
+import { connected } from './connected.ts';
 import { dialled, trusted } from './dialled.ts';
 import type { Look } from './dialled.ts';
 import { Process } from './engine.ts';
@@ -92,7 +93,11 @@ async function served(): Promise<FailureError | undefined> {
         const core = await composing(
             shipping,
             made,
-            { ...made.world, log: life.log(), process: life },
+            {
+                ...made.world,
+                log: life.log(),
+                process: life,
+            },
             shippedOnce,
         );
         return core instanceof FailureError
@@ -148,6 +153,25 @@ async function answering(path: string): Promise<boolean> {
         return true;
     }
     return false;
+}
+
+if (first === 'connect' && second === undefined) {
+    const path = join(place.state, socket);
+    try {
+        const answer = await connected(process.stdin, async () => {
+            if (!place.state || !(await trusted(path, looked, kernel.self.uid))) {
+                throw new Error('untrusted engine socket');
+            }
+            return await dialled(path);
+        });
+        if (answer !== '') {
+            process.stdout.write(answer);
+            kernel.self.exit(0);
+        }
+    } catch {
+        kernel.self.exit(1);
+    }
+    kernel.self.exit(1);
 }
 
 // invariant: started as `internal pipe <machine>`, this program is the ProxyCommand Spwn's own ssh configuration names

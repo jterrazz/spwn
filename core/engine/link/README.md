@@ -43,7 +43,13 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 ## What is a seed here
 
-- Nothing opens the door yet: `Open` and `Reach` listen and dial on the network, proved between two throwaway guests, but no configuration names the address this Mac listens on or the one each paired Mac is reached at, and nothing of the engine calls either, so no Mac is linked before the swap (S5).
+- Nothing opens the door yet: `Open` and `Reach` listen and dial on the network, proved between two throwaway guests, but no configuration names the address this Mac listens on or the one each paired Mac is reached at, and nothing of the engine calls either, so the device-key transport stays closed.
 - What a far Mac reports is read again at each listing, never kept: a mirror kept between readings comes with the window's need of it.
 - The lock's revision does not cross the wire: a reference crosses as the name the owner wrote, and the Mac that holds the machine resolves it with its own sources and its own lock. The Library channel's mark does not differ for it, since a mark is derived from descriptions and two Macs on one build at two commits of a source have the same mark; a line computed from the two Macs' source rows says where one name stands at two commits.
 - The bound on a far Mac's answer in a fan-out is unknown until it is measured on two real Macs.
+
+## The owner’s SSH connection
+
+A local link or Try now uses the system SSH client in batch mode, with strict host checking and forwarding disabled. The user’s SSH configuration must work without interactive prompts or an inherited agent environment. The command runs the matching app’s bundled engine with `connect` in the other account. It accepts one build request on stdin and checks the existing engine socket’s owner and folder. Only a successful local `engine.judge` for that helper’s surface mark returns the mark on stdout. A failed exit or extra output fails the probe. No general engine request crosses this bridge.
+
+This route never calls the network door, adds a daemon or changes SSH or Tailscale. Each attempt is bounded and closes its socket. Remote diagnostics stay out of device answers.

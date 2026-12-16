@@ -8,7 +8,7 @@ import { preferences } from '../../kernel/configuration/place.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Store } from '../../kernel/record/record.ts';
 import type { Effect } from '../../plugin/plugin.ts';
-import { compose as composeDevice, store as deviceStore } from '../device/composition.ts';
+import { compose as composeDevice, stores as deviceStores } from '../device/composition.ts';
 import {
     clearedStore,
     compose as composeFindings,
@@ -23,7 +23,6 @@ import { compose as composeVault, store as vaultStore } from '../vault/compositi
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
-import { doorsOf } from './internal/application/doors.ts';
 import type { Doors } from './internal/application/doors.ts';
 import type { Sections } from './internal/application/gateway/configuration.ts';
 import type { Histories } from './internal/application/gateway/histories.ts';
@@ -48,7 +47,7 @@ import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { extensionStores } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
-import { linked } from './internal/infrastructure/link/linked.ts';
+import { linked, outbound } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
 
@@ -146,7 +145,7 @@ export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
 
 // value: the stores of the memory the engine's own bricks keep, and the record of the shared sources it keeps for the
 // Library a program lists beside it.
-const stores = [deviceStore, vaultStore, findingsStore, clearedStore, ...extensionStores, followed];
+const stores = [vaultStore, findingsStore, clearedStore, ...extensionStores, followed];
 
 // value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
 function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
@@ -186,11 +185,11 @@ export function over(
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
+        ...outbound(world),
         clock,
         families: () => families,
         named: held.called,
         shelf: remembered.shelf,
-        ...doorsOf(world.devices),
     });
     const secrets = composeVault({
         clock,
@@ -265,7 +264,7 @@ function holding(
         shelf,
         spaces,
     });
-    const owned = [...stores, ...(spaces?.stores ?? [])];
+    const owned = [...deviceStores, ...stores, ...(spaces?.stores ?? [])];
     const kept = historyStores(held.parts, owned);
     memory.stores = [...owned, ...kept];
     const remembered = composeMemory({ driver: disk, stores: memory.stores, ...given.forgetting });
