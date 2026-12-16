@@ -14,15 +14,41 @@ import { settled } from '../../../double/src/settle.ts';
 function remote(command: string, stdin = ''): Said {
     const scratch = process.env.SPWN_TEST_SSH;
     const port = process.env.SPWN_TEST_PORT;
-    if (process.platform !== 'linux' || !guest(guestMarker) || !scratch || !port) {
+    if (
+        process.platform !== 'linux' ||
+        !guest(guestMarker) ||
+        scratch === undefined ||
+        port === undefined
+    ) {
         throw new Error('run make systems-real on a marked Linux guest');
     }
-    const result = Bun.spawnSync([
-        '/usr/bin/ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
-        '-o', 'GlobalKnownHostsFile=/dev/null', '-o', `UserKnownHostsFile=${scratch}/known_hosts`,
-        '-i', join(scratch, 'ts.pem'), '-p', port, 'guest@127.0.0.1', command,
-    ], { stdin: Buffer.from(stdin) });
-    return { exit: result.exitCode, stderr: result.stderr.toString(), stdout: result.stdout.toString() };
+    const result = Bun.spawnSync(
+        [
+            '/usr/bin/ssh',
+            '-F',
+            '/dev/null',
+            '-o',
+            'BatchMode=yes',
+            '-o',
+            'StrictHostKeyChecking=yes',
+            '-o',
+            'GlobalKnownHostsFile=/dev/null',
+            '-o',
+            `UserKnownHostsFile=${scratch}/known_hosts`,
+            '-i',
+            join(scratch, 'ts.pem'),
+            '-p',
+            port,
+            'guest@127.0.0.1',
+            command,
+        ],
+        { stdin: Buffer.from(stdin) },
+    );
+    return {
+        exit: result.exitCode,
+        stderr: result.stderr.toString(),
+        stdout: result.stdout.toString(),
+    };
 }
 
 function read(command: string): string {
@@ -33,7 +59,7 @@ function read(command: string): string {
     return answer.stdout.trim();
 }
 
-describe('git', () => {
+describe('git.guest', () => {
     afterEach(settled);
 
     test('real git agrees with every run of the identity case', () => {
@@ -44,21 +70,28 @@ describe('git', () => {
         const path = 'programs/git/cases/replace-all.spec.yaml';
 
         // When - git is asked the case in order, preserving literal tildes in the paths
-        const done = attest(packageData(), path, (program, words, stdin) => {
-            const args = words.map((word) => `'${word.replaceAll("'", "'\\''")}'`).join(' ');
-            return remote(`cd '${home}' && HOME='${home}' LC_ALL=C ${program} ${args}`, stdin);
-        }, {
-            at: new Date().toISOString().replace(/\.\d+Z$/u, 'Z'),
-            host: hostname(),
-            image: 'ubuntu:24.04',
-            release,
-            runner,
-        });
+        const done = attest(
+            packageData(),
+            path,
+            (program, words, stdin) => {
+                const args = words
+                    .map((word) => `'${word.replaceAll("'", String.raw`'\''`)}'`)
+                    .join(' ');
+                return remote(`cd '${home}' && HOME='${home}' LC_ALL=C ${program} ${args}`, stdin);
+            },
+            {
+                at: read('date -u +%Y-%m-%dT%H:%M:%SZ'),
+                host: hostname(),
+                image: 'ubuntu:24.04',
+                release,
+                runner,
+            },
+        );
 
         // Then - only the matching case earns a row
         expect(release).toStartWith('Ubuntu 24.04');
         expect(runner).toMatch(/^[a-f0-9]{40}$/u);
         expect(done.findings).toStrictEqual([]);
         writeFileSync('.artifacts/attest/ubuntu-24.04.yaml', done.row);
-    }, 30000);
+    }, 30_000);
 });
