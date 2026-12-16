@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { atHome } from '../__setup__/proofs.ts';
 import { confirmed, fleet } from './__setup__/fleet.ts';
 
 type Local = ReturnType<typeof fleet>;
@@ -100,7 +101,37 @@ async function previous(): Promise<void> {
     ]);
 }
 
+async function refusedEqual(): Promise<void> {
+    const first = fleet();
+    const blue = atHome('paint', 'blue');
+    const red = atHome('paint', 'red');
+    await first.mac.command('settings', 'set', 'wallpaper', 'blue', '--all');
+    const before = await first.memory.all(background());
+    first.dev.answer('', 70, ...blue);
+    const failed = await first.dev.command('settings', 'set', 'wallpaper', 'blue', '--on', 'dev');
+    const after = await first.memory.all(background());
+    const { mac, dev, values } = fleet('dev', first);
+    const retry = await dev.command('settings', 'refresh', 'wallpaper', '--on', 'dev');
+    const refreshed = [...dev.ran];
+    await mac.command('settings', 'set', 'wallpaper', 'red', '--all');
+    const current = await values.get('dev', 'wallpaper');
+    expect(failed[2]).toContain('settings.not-applied: wallpaper: paint the wall blue (exit 70');
+    expect(first.dev.ran).toStrictEqual([blue.join(' '), blue.join(' ')]);
+    expect([retry[0], refreshed, dev.ran, current]).toStrictEqual([
+        0,
+        [],
+        [red.join(' ')],
+        ['red', true],
+    ]);
+    expect(after).toStrictEqual(before);
+}
+
 describe('recovery', () => {
+    test(
+        'a refused equal override leaves the reopened guest inheriting through refresh and change',
+        refusedEqual,
+    );
+
     test('a refused intent stops the machine write', beforeEffect);
 
     test('the previous inherited value stays inherited when the effect fails', previous);
