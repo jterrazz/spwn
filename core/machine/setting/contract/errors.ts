@@ -90,10 +90,11 @@ export const levelUnwatched = new Watched(
     {
         code: 'setting.level-unwatched',
         type: refused,
-        when: 'a level cannot change machines in an unwatched run',
+        when: 'a level change or a paired settings set requires a watched run',
         repair: 'run the change while watching its result',
     },
     (name, raw) =>
+        name === 'settings.set' ||
         name === 'settings.refresh' ||
         field(raw, 'all') === 'true' ||
         field(raw, 'with-machines') === 'true',
