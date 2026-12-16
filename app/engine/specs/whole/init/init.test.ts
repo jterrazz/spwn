@@ -130,56 +130,62 @@ describe('init', () => {
 
     // invariant: an account whose engine was never set up lists its machines on its own tart at once: there is no marker
     // to make first, and no call makes one (DECISIONS 2026-12-15, "no marker").
-    test('any account: init makes no marker, and machines.list answers from tart with nothing made first', async () => {
-        // Given - an engine in a fresh home, its tart writing down every run
-        const place = placed();
-        const runs = join(place.home, 'runs');
-        ownTart(place, guests(runs));
-        const engine = opened(place.home);
-        const opening = await soon(async () => await answers(place.socket));
-        const file = join(place.home, '.config', 'spwn-next', 'own-machines');
-
-        // When - the first run is asked with a name, then the machines listed, then setup.own asked
-        const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
-        const listed = await asked(place.socket, '{"call":"machines.list","input":{}}');
-        const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - named, the machines listed from tart, no marker anywhere, and setup.own a call no brick answers
-        expect([
-            opening,
-            init.startsWith('{"answer":{"name":"ops",'),
-            listed.startsWith('{"answer":{"machines":['),
-            existsSync(runs),
-            existsSync(file),
-            own.includes('"code":"call.unknown"'),
-            own.includes('machine.unmarked'),
-            ended,
-        ]).toStrictEqual([true, true, true, true, false, true, false, 0]);
-    }, 60_000);
+    test(
+        'any account: init makes no marker, and machines.list answers from tart with nothing made first',
+        firstRun,
+        60_000,
+    );
 
     // invariant: the name a first run kept is the name this Mac shows itself by: `devices show` of this Mac reads it from
     // the memory of the setup, and none before any was kept (E2E-FIX-A #17).
-    test('devices show names this Mac by the name setup init kept, and by none before it', async () => {
-        // Given - an engine in a fresh home
-        const place = placed();
-        const engine = opened(place.home);
-        const opening = await soon(async () => await answers(place.socket));
-
-        // When - this Mac is shown, then named by its first run, then shown again
-        const before = await asked(place.socket, '{"call":"devices.show","input":{}}');
-        await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
-        const after = await asked(place.socket, '{"call":"devices.show","input":{}}');
-        await engine.stdin.end();
-        const ended = await endedWithin(engine);
-
-        // Then - no name before, the kept one after
-        expect([
-            opening,
-            before.startsWith('{"answer":{"name":"","this":true,'),
-            after.startsWith('{"answer":{"name":"ops","this":true,'),
-            ended,
-        ]).toStrictEqual([true, true, true, 0]);
-    }, 60_000);
+    test(
+        'devices show names this Mac by the name setup init kept, and by none before it',
+        namedDevice,
+        60_000,
+    );
 });
+
+async function firstRun(): Promise<void> {
+    const place = placed();
+    const runs = join(place.home, 'runs');
+    ownTart(place, guests(runs));
+    const engine = opened(place.home);
+    const opening = await soon(async () => await answers(place.socket));
+    const file = join(place.home, '.config', 'spwn-next', 'own-machines');
+
+    const init = await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+    const listed = await asked(place.socket, '{"call":"machines.list","input":{}}');
+    const own = await asked(place.socket, '{"call":"setup.own","input":{},"confirmed":true}');
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([
+        opening,
+        init.startsWith('{"answer":{"name":"ops",'),
+        listed.startsWith('{"answer":{"machines":['),
+        existsSync(runs),
+        existsSync(file),
+        own.includes('"code":"call.unknown"'),
+        own.includes('machine.unmarked'),
+        ended,
+    ]).toStrictEqual([true, true, true, true, false, true, false, 0]);
+}
+
+async function namedDevice(): Promise<void> {
+    const place = placed();
+    const engine = opened(place.home);
+    const opening = await soon(async () => await answers(place.socket));
+
+    const before = await asked(place.socket, '{"call":"devices.show","input":{}}');
+    await asked(place.socket, '{"call":"setup.init","input":{"name":"ops"}}');
+    const after = await asked(place.socket, '{"call":"devices.show","input":{}}');
+    await engine.stdin.end();
+    const ended = await endedWithin(engine);
+
+    expect([
+        opening,
+        before.startsWith('{"answer":{"name":"","this":true,'),
+        after.startsWith('{"answer":{"name":"ops","this":true,'),
+        ended,
+    ]).toStrictEqual([true, true, true, 0]);
+}

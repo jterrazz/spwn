@@ -147,37 +147,10 @@ describe('remove', () => {
         expect([empty.endsWith('on lab: nothing to do'), lab.ran]).toStrictEqual([true, []]);
     });
 
-    test('testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, or This Mac, and no other (E2E-FIX-A #12)', async () => {
-        // Given - This Mac, named macbook by its first run
-        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called(
-            'macbook',
-        );
-
-        // When - its removal is confirmed by another name, by This Mac, then by its name
-        const missing = await applying(mac, '--remove');
-        const other = await applying(mac, '--remove', '--confirm', 'lab');
-        const itself = refusedOf(await applying(mac, '--remove', '--confirm', thisMac));
-        const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
-        const [ran] = await applying(
-            mac,
-            '--remove',
-            '--confirm',
-            'macbook',
-            '--seen',
-            shownDigest(shown),
-        );
-
-        // Then - another name is refused naming the awaited one; This Mac and its name confirm, plan shown first
-        expect(missing[2]).toBe(itself);
-        expect(itself).toContain(' on This Mac: ');
-        expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
-            [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
-            'machinefile.unseen',
-            'machinefile.unseen',
-        ]);
-        expect([ran, mac.ran]).toStrictEqual([0, ['say hello']]);
-    });
+    test(
+        'testARemovalOnThisMacIsConfirmedByItsName: the name its first run gave it, or This Mac, and no other (E2E-FIX-A #12)',
+        confirmRemoval,
+    );
 
     test('testAFailedStepStopsItsKeyAndTheRestGoesOn: the key that failed is not recorded, the others are', async () => {
         // Given - a file whose first key fails at its first step
@@ -247,3 +220,30 @@ describe('remove', () => {
         expect(dev.ran).toStrictEqual(['say crust']);
     });
 });
+
+async function confirmRemoval(): Promise<void> {
+    const project = await projectOf({ Machinefile: 'words: [hello]\n' });
+    const mac = machineOf(thisMac, compose(project.files, [words], undefined)).called('macbook');
+
+    const missing = await applying(mac, '--remove');
+    const other = await applying(mac, '--remove', '--confirm', 'lab');
+    const itself = refusedOf(await applying(mac, '--remove', '--confirm', thisMac));
+    const shown = refusedOf(await applying(mac, '--remove', '--confirm', 'macbook'));
+    const [ran] = await applying(
+        mac,
+        '--remove',
+        '--confirm',
+        'macbook',
+        '--seen',
+        shownDigest(shown),
+    );
+
+    expect(missing[2]).toBe(itself);
+    expect(itself).toContain(' on This Mac: ');
+    expect([other, itself.split(':')[0], shown.split(':')[0]]).toStrictEqual([
+        [2, '', 'confirmation.mismatch: lab, where the command acts on macbook'],
+        'machinefile.unseen',
+        'machinefile.unseen',
+    ]);
+    expect([ran, mac.ran]).toStrictEqual([0, ['say hello']]);
+}

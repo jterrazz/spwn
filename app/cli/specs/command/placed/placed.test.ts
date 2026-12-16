@@ -19,25 +19,23 @@ describe('placed', () => {
         ['laptop', 'laptop'],
         ['dev:/tmp/x', 'dev:/tmp/x'],
         ['', ''],
-    ])('%s is sent as %s', (typed, sent) => {
-        // Given - the owner in /u/p, his home /home/o
-        const place = placing('/u/p', '/home/o', libraryName);
+    ])('%s is sent as %s', relativePath);
 
-        // When - the word is placed
-        const placed = place(typed);
-
-        // Then - it is the path he meant
-        expect(placed).toBe(sent);
-    });
-
-    test('with no home, ~ is sent as typed', () => {
-        // Given - no home
-        const place = placing('/u/p', undefined, libraryName);
-
-        // When - ~/x is placed
-        const placed = place('~/x');
-
-        // Then - it is kept
-        expect(placed).toBe('~/x');
-    });
+    test('with no home, ~ is sent as typed', missingHome);
 });
+
+function relativePath(typed: string, sent: string): void {
+    const place = placing('/u/p', '/home/o', libraryName);
+
+    const placed = place(typed);
+
+    expect(placed).toBe(sent);
+}
+
+function missingHome(): void {
+    const place = placing('/u/p', undefined, libraryName);
+
+    const placed = place('~/x');
+
+    expect(placed).toBe('~/x');
+}

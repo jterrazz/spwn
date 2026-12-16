@@ -51,39 +51,17 @@ async function bundledRepair(): Promise<void> {
 describe('alone', () => {
     test('the doctor links the command from the running copy of the app', bundledRepair);
 
-    test('the command line answers alone the doctor, the log, the status and the uninstall, and nothing else', async () => {
-        // Given - a home of the proof's own
-        const home = short();
-
-        // When - the calls answered with no engine are composed
-        const calls = await aloneIn(home);
-
-        // Then - they are the three the oracle's command line answers unheld, and the status (E2E-FIX-A #6)
-        expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
-            ['engine.doctor', 'engine.logs', 'engine.status', 'engine.uninstall'],
-            ['engine.doctor', 'engine.logs', 'engine.uninstall', 'engine.status'],
-        ]);
-    });
+    test(
+        'the command line answers alone the doctor, the log, the status and the uninstall, and nothing else',
+        standaloneCalls,
+    );
 
     // invariant: with no engine the status answers that Spwn is not open, as its document, never as a refusal
     // (E2E-FIX-A #6).
-    test('a status with no engine answers it is not open, and the socket it would answer on', async () => {
-        // Given - a home of the proof's own
-        const home = short();
-
-        // When - the status is asked
-        const answers = await answered(home, ['engine', 'status']);
-
-        // Then - not open, no process, and the socket of the home's state
-        expect(answers).toStrictEqual([
-            {
-                open: false,
-                pid: 0,
-                since: '',
-                socket: join(home, '.local', 'state', 'spwn-next', 'engine.sock'),
-            },
-        ]);
-    });
+    test(
+        'a status with no engine answers it is not open, and the socket it would answer on',
+        closedStatus,
+    );
 
     test('a log read with no engine and no folder of state answers no line and makes nothing', async () => {
         // Given - a home with no folder of the program's state
@@ -152,3 +130,29 @@ describe('alone', () => {
         ]);
     });
 });
+
+async function standaloneCalls(): Promise<void> {
+    const home = short();
+
+    const calls = await aloneIn(home);
+
+    expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
+        ['engine.doctor', 'engine.logs', 'engine.status', 'engine.uninstall'],
+        ['engine.doctor', 'engine.logs', 'engine.uninstall', 'engine.status'],
+    ]);
+}
+
+async function closedStatus(): Promise<void> {
+    const home = short();
+
+    const answers = await answered(home, ['engine', 'status']);
+
+    expect(answers).toStrictEqual([
+        {
+            open: false,
+            pid: 0,
+            since: '',
+            socket: join(home, '.local', 'state', 'spwn-next', 'engine.sock'),
+        },
+    ]);
+}

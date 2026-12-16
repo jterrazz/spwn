@@ -210,34 +210,29 @@ describe('composed', () => {
 
     // invariant: the command line dials the engine's socket only when it is a socket of its user, not a link, in a
     // folder closed to others: a link to a listening socket, or a socket in a folder others may enter, is never dialled.
-    test('a socket that is a link, or in a folder open to others, is never dialled', async () => {
-        // Given - a link to a socket elsewhere, a socket in an open folder, and one the engine would leave
-        const outside = homeOf();
-        const elsewhere = listening(join(outside, 'elsewhere.sock'));
-        const linked = homeOf();
-        symlinkSync(join(outside, 'elsewhere.sock'), join(stateOf(linked), 'engine.sock'));
-        const open = homeOf();
-        const openState = stateOf(open);
-        chmodSync(openState, 0o755);
-        const inOpen = listening(join(openState, 'engine.sock'));
-        const sound = homeOf();
-        const inSound = listening(join(stateOf(sound), 'engine.sock'));
-
-        // When - the machines are listed in each home
-        const byLink = await told(linked, ['machines', 'list']);
-        const inOpenFolder = await told(open, ['machines', 'list']);
-        const exits = [byLink.exit, inOpenFolder.exit];
-        await told(sound, ['machines', 'list']);
-        elsewhere.stop();
-        inOpen.stop();
-        inSound.stop();
-
-        // Then - the link and the open folder were never dialled and found Spwn closed; the sound socket was
-        expect([exits, elsewhere.connections(), inOpen.connections()]).toStrictEqual([
-            [3, 3],
-            0,
-            0,
-        ]);
-        expect(inSound.connections()).toBeGreaterThan(0);
-    });
+    test('a socket that is a link, or in a folder open to others, is never dialled', secureSocket);
 });
+
+async function secureSocket(): Promise<void> {
+    const outside = homeOf();
+    const elsewhere = listening(join(outside, 'elsewhere.sock'));
+    const linked = homeOf();
+    symlinkSync(join(outside, 'elsewhere.sock'), join(stateOf(linked), 'engine.sock'));
+    const open = homeOf();
+    const openState = stateOf(open);
+    chmodSync(openState, 0o755);
+    const inOpen = listening(join(openState, 'engine.sock'));
+    const sound = homeOf();
+    const inSound = listening(join(stateOf(sound), 'engine.sock'));
+
+    const byLink = await told(linked, ['machines', 'list']);
+    const inOpenFolder = await told(open, ['machines', 'list']);
+    const exits = [byLink.exit, inOpenFolder.exit];
+    await told(sound, ['machines', 'list']);
+    elsewhere.stop();
+    inOpen.stop();
+    inSound.stop();
+
+    expect([exits, elsewhere.connections(), inOpen.connections()]).toStrictEqual([[3, 3], 0, 0]);
+    expect(inSound.connections()).toBeGreaterThan(0);
+}

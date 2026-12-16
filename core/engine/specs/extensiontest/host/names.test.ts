@@ -106,30 +106,10 @@ describe('names', () => {
         expect(plain.meta().names).toBe('');
     });
 
-    test('a name typed again for a call on This Mac is the one This Mac was given, or This Mac, and a wrong one names the word it waited for (E2E-FIX-A #12)', async () => {
-        // Given - a shelf asked on This Mac, whose first run gave it a name, and one whose run gave none
-        const opened: string[] = [];
-        const e = shelf(true);
-        const first = callOf(gave, e, opened);
-        const second = callOf(none, e, opened);
-
-        // When - each is asked with a name typed, right and wrong
-        const right = await said(first.invoke(confirmed('studio'), '{}'));
-        const words = await said(first.invoke(confirmed(thisMac), '{}'));
-        const wrong = await said(first.invoke(confirmed('lab'), '{}'));
-        const unnamed = await said(second.invoke(confirmed(thisMac), '{}'));
-        const other = await said(second.invoke(confirmed('studio'), '{}'));
-
-        // Then - its name and This Mac answer This Mac, and a wrong name is a mismatch naming the awaited word
-        expect([right, words, wrong, unnamed, other]).toStrictEqual([
-            'answered',
-            'answered',
-            `${mismatch.code}: lab, where the command acts on studio`,
-            'answered',
-            `${mismatch.code}: studio, where the command acts on ${thisMac}`,
-        ]);
-        expect(opened).toStrictEqual([thisMac, thisMac, thisMac]);
-    });
+    test(
+        'a name typed again for a call on This Mac is the one This Mac was given, or This Mac, and a wrong one names the word it waited for (E2E-FIX-A #12)',
+        confirmTitle,
+    );
 
     test('a call on the machine named as This Mac was named is a call on This Mac, and its name typed again is that name (LA-L8 F7)', async () => {
         // Given - a shelf on a host whose first run named This Mac studio
@@ -214,3 +194,25 @@ describe('names', () => {
         expect(commanded?.meta().far).toBe(true);
     });
 });
+
+async function confirmTitle(): Promise<void> {
+    const opened: string[] = [];
+    const e = shelf(true);
+    const first = callOf(gave, e, opened);
+    const second = callOf(none, e, opened);
+
+    const right = await said(first.invoke(confirmed('studio'), '{}'));
+    const words = await said(first.invoke(confirmed(thisMac), '{}'));
+    const wrong = await said(first.invoke(confirmed('lab'), '{}'));
+    const unnamed = await said(second.invoke(confirmed(thisMac), '{}'));
+    const other = await said(second.invoke(confirmed('studio'), '{}'));
+
+    expect([right, words, wrong, unnamed, other]).toStrictEqual([
+        'answered',
+        'answered',
+        `${mismatch.code}: lab, where the command acts on studio`,
+        'answered',
+        `${mismatch.code}: studio, where the command acts on ${thisMac}`,
+    ]);
+    expect(opened).toStrictEqual([thisMac, thisMac, thisMac]);
+}

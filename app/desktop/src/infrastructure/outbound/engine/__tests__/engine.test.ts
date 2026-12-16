@@ -341,59 +341,54 @@ describe('nextEngine', () => {
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
 
-    // invariant: the window asks the engine's line, its status and its verdict, again every LINE_EVERY, and its tree
-    // every TREE_EVERY, at once after an act it ran was answered: never every two seconds, so the reads the tree makes
-    // on This Mac, `gh api` among them, run once a minute (E2E-FIX-A #25).
-    test('the line is asked again every 10 s, the tree every minute and at once after an act answered', async () => {
-        // Given - an engine whose line and tree are followed, each answered as it is asked
-        const on = bench();
-        const acts = actsOf();
-        const engine = nextEngine(on.transport, on.timer, 'Spwn', acts);
-        engine.follow(() => undefined);
-        engine.navigate(() => undefined);
-        let told = 0;
-        const answerAll = (): void => {
-            for (const held of on.asked.slice(told)) {
-                held.tell(
-                    line({
-                        answer:
-                            held.call === 'navigation.read'
-                                ? TREE
-                                : { compatible: true, open: true, pid: 1, version: '' },
-                    }),
-                );
-            }
-            told = on.asked.length;
-        };
-        const count = (call: string): number => on.asked.filter((one) => one.call === call).length;
-        answerAll();
-
-        // When - a little less than the line's wait, then the rest of it, then the minute, then an act answered
-        on.move(LINE_EVERY - 1);
-        const early = [count('engine.status'), count('engine.judge'), count('navigation.read')];
-        on.move(1);
-        answerAll();
-        const lined = [count('engine.status'), count('engine.judge'), count('navigation.read')];
-        on.move(TREE_EVERY - LINE_EVERY);
-        answerAll();
-        const minute = count('navigation.read');
-        const acted = engine.act({
-            arguments: {},
-            call: 'machines.stop',
-            confirmed: { kind: 'yes' },
-        });
-        answerAll();
-        await acted;
-        const after = count('navigation.read');
-
-        // Then - one each at first, the line again at 10 s, the tree again at the minute and once more after the act
-        expect([
-            LINE_EVERY >= 10_000,
-            TREE_EVERY >= 60_000,
-            early,
-            lined,
-            minute,
-            after,
-        ]).toStrictEqual([true, true, [1, 1, 1], [2, 2, 1], 2, 3]);
-    });
+    // invariant: poll status every ten seconds and the tree once a minute or after an action.
+    test(
+        'the line is asked again every 10 s, the tree every minute and at once after an act answered',
+        refreshSchedule,
+    );
 });
+
+async function refreshSchedule(): Promise<void> {
+    const on = bench();
+    const acts = actsOf();
+    const engine = nextEngine(on.transport, on.timer, 'Spwn', acts);
+    engine.follow(() => undefined);
+    engine.navigate(() => undefined);
+    let told = 0;
+    const answerAll = (): void => {
+        for (const held of on.asked.slice(told)) {
+            held.tell(
+                line({
+                    answer:
+                        held.call === 'navigation.read'
+                            ? TREE
+                            : { compatible: true, open: true, pid: 1, version: '' },
+                }),
+            );
+        }
+        told = on.asked.length;
+    };
+    const count = (call: string): number => on.asked.filter((one) => one.call === call).length;
+    answerAll();
+
+    on.move(LINE_EVERY - 1);
+    const early = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    on.move(1);
+    answerAll();
+    const lined = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    on.move(TREE_EVERY - LINE_EVERY);
+    answerAll();
+    const minute = count('navigation.read');
+    const acted = engine.act({
+        arguments: {},
+        call: 'machines.stop',
+        confirmed: { kind: 'yes' },
+    });
+    answerAll();
+    await acted;
+    const after = count('navigation.read');
+
+    expect([LINE_EVERY >= 10_000, TREE_EVERY >= 60_000, early, lined, minute, after]).toStrictEqual(
+        [true, true, [1, 1, 1], [2, 2, 1], 2, 3],
+    );
+}

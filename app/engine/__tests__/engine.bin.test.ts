@@ -150,17 +150,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, moved(before, inventory(home))]).toStrictEqual([0, 0, []]);
     });
 
-    test('a call asked with Spwn closed says it is not open, and exits 3', () => {
-        // Given - a home where no engine answers
-        const said = told(homed(), ['machines', 'list']);
-
-        // Then - the sentence and its repair, and its exit (E2E-FIX-A #26)
-        expect(said).toStrictEqual({
-            exit: 3,
-            stderr: 'Spwn Next is not open\n  repair: open it: spwn-next open\n',
-            stdout: '',
-        });
-    });
+    test('a call asked with Spwn closed says it is not open, and exits 3', closedRepair);
 
     test('a call asked of the engine is answered through its socket, and the engine ends when its stdin closes', async () => {
         // Given - the engine's entry started in a home, its stdin held, then the status asked by the command line
@@ -398,3 +388,13 @@ describe('engine.bin', () => {
         ]);
     });
 });
+
+function closedRepair(): void {
+    const said = told(homed(), ['machines', 'list']);
+
+    expect(said).toStrictEqual({
+        exit: 3,
+        stderr: 'Spwn Next is not open\n  repair: open it: spwn-next open\n',
+        stdout: '',
+    });
+}

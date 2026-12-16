@@ -71,13 +71,11 @@ describe('placed', () => {
             ['specimen', 'greet', 'ada'],
         ],
         ['words that name no call', ['nothing', 'here'], ['nothing', 'here']],
-    ])('%s', (_case, typed, sent) => {
-        // Given - the words typed
-
-        // When - they are placed
-        const placed = program.placed(typed, place);
-
-        // Then - each path is placed, and every other word kept
-        expect(placed).toStrictEqual(sent);
-    });
+    ])('%s', placedWords);
 });
+
+function placedWords(_case: string, typed: string[], sent: string[]): void {
+    const placed = program.placed(typed, place);
+
+    expect(placed).toStrictEqual(sent);
+}

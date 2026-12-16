@@ -41,45 +41,15 @@ describe('seams', () => {
         expect(/\bkeep\b/u.test(source)).toBe(false);
     });
 
-    test('the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds (DECISIONS 2026-12-15, "no marker")', async () => {
-        // Given - the composed core over a fresh home, whose tart holds a running guest
-        const on = await fleet([{ name: 'dev', running: true }]);
+    test(
+        'the hypervisor is opened in every account, with no marker to make first: a home that holds nothing of Spwn lists the guest tart holds (DECISIONS 2026-12-15, "no marker")',
+        openFleet,
+    );
 
-        // When - the machines are listed
-        const [exit, listed] = await on.run('machines', 'list');
-
-        // Then - the guest is listed, and nothing of a marker was made
-        expect([
-            exit,
-            listed.includes('"name":"dev"'),
-            existsSync(join(on.home, '.config', leaf, 'own-machines')),
-        ]).toStrictEqual([0, true, false]);
-    });
-
-    test("the name the first run keeps is the one a call confirmed on This Mac is matched against: the core hands the engine setup's `here`", async () => {
-        // Given - the composed core, This Mac named `studio` by its first run
-        const on = await fleet([{ name: 'dev', running: true }]);
-        const [named] = await on.run('setup', 'init', '--name', 'studio', '--yes');
-
-        // When - an apply on This Mac that removes is confirmed by that name, then by This Mac's own words
-        const apply = [
-            'machinefile',
-            'apply',
-            '--seen',
-            '0000000000000000',
-            '--remove',
-            '--confirm',
-        ];
-        const byName = await on.run(...apply, 'studio');
-        const byWords = await on.run(...apply, thisMac);
-
-        // Then - the name and This Mac's words both pass the confirmation, to a fleet that holds no This Mac
-        expect([named, byName, byWords]).toStrictEqual([
-            0,
-            [2, '', `extension.no-machine: ${thisMac}`],
-            [2, '', `extension.no-machine: ${thisMac}`],
-        ]);
-    });
+    test(
+        "the name the first run keeps is the one a call confirmed on This Mac is matched against: the core hands the engine setup's `here`",
+        confirmHere,
+    );
 
     test("the first run makes the folders of data below the account's home, never below /, through the door the grounds open on that home alone, and keeps the name", async () => {
         // Given - the composed core
@@ -107,23 +77,10 @@ describe('seams', () => {
         ]);
     });
 
-    test('there is no setup own, and no tree nor page carries a remedy for the machines (DECISIONS 2026-12-15, "no marker")', async () => {
-        // Given - the composed core on a Mac
-        const on = await fleet([{ name: 'dev', running: true }], { mac: true });
-
-        // When - setup own is asked, and the tree and the page of a machine are read
-        const [owned, , refused] = await on.run('setup', 'own', '--yes');
-        const [, tree] = await on.run('navigation', 'read');
-        const [, page] = await on.run('pages', 'read', 'machine/dev');
-
-        // Then - the command is unknown, and neither the tree nor the page names a remedy
-        expect([
-            owned,
-            refused.length > 0,
-            tree.includes('setup.own'),
-            page.includes('setup.own'),
-        ]).toStrictEqual([2, true, false, false]);
-    });
+    test(
+        'there is no setup own, and no tree nor page carries a remedy for the machines (DECISIONS 2026-12-15, "no marker")',
+        setupRemoved,
+    );
 
     test('on a Mac its first run named, This Mac is listed, put in the tree and in the Overview by that name, This Mac kept as its address and kind (F3)', async () => {
         // Given - the composed core on a Mac, beside dev, This Mac named `studio` by its first run
@@ -148,38 +105,84 @@ describe('seams', () => {
         ]).toStrictEqual([true, true, true, true]);
     });
 
-    test("every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin", async () => {
-        // Given - the composed core over lab, which a Debian guest boots, and the file that composes it
-        const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });
-        const source = readFileSync(join(core, 'core.ts'), 'utf8');
+    test(
+        "every machine is reached as its user admin, never as root: the owner's ssh files name admin, and the core's dial of a guest's sshd logs in as admin",
+        guestUser,
+    );
 
-        // When - lab is started, pinning its host key, then the core opens, spelling the owner's ssh files
-        await on.run('machines', 'start', 'lab');
-        await on.core.open(background());
-        const config = readFileSync(join(on.state, 'ssh', 'config'), 'utf8');
-
-        // Then - the user of every machine is admin, and the one login the core dials guests with is admin
-        expect([
-            /^\s*User admin$/mu.test(config),
-            /\bUser root\b/u.test(config),
-            /const guestLogin = \{ most: \d[\d_]*, user: 'admin' \};/u.test(source),
-            /\broot\b.*user|user:\s*'root'/u.test(source),
-        ]).toStrictEqual([true, false, true, false]);
-    });
-
-    test('the core opens by spelling the ssh files of this Mac in the state folder, before any part opens', async () => {
-        // Given - the composed core over a state folder that holds no ssh files
-        const on = await fleet([{ name: 'dev', running: true }]);
-
-        // When - the core opens
-        await on.core.open(background());
-
-        // Then - the state folder holds the ssh files the owner's ssh reaches the machines through
-        expect(readdirSync(join(on.state, 'ssh')).toSorted()).toStrictEqual([
-            'config',
-            'device.pub',
-            'included',
-            'known_hosts',
-        ]);
-    });
+    test(
+        'the core opens by spelling the ssh files of this Mac in the state folder, before any part opens',
+        sshFiles,
+    );
 });
+
+async function openFleet(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+
+    const [exit, listed] = await on.run('machines', 'list');
+
+    expect([
+        exit,
+        listed.includes('"name":"dev"'),
+        existsSync(join(on.home, '.config', leaf, 'own-machines')),
+    ]).toStrictEqual([0, true, false]);
+}
+
+async function confirmHere(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+    const [named] = await on.run('setup', 'init', '--name', 'studio', '--yes');
+
+    const apply = ['machinefile', 'apply', '--seen', '0000000000000000', '--remove', '--confirm'];
+    const byName = await on.run(...apply, 'studio');
+    const byWords = await on.run(...apply, thisMac);
+
+    expect([named, byName, byWords]).toStrictEqual([
+        0,
+        [2, '', `extension.no-machine: ${thisMac}`],
+        [2, '', `extension.no-machine: ${thisMac}`],
+    ]);
+}
+
+async function setupRemoved(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }], { mac: true });
+
+    const [owned, , refused] = await on.run('setup', 'own', '--yes');
+    const [, tree] = await on.run('navigation', 'read');
+    const [, page] = await on.run('pages', 'read', 'machine/dev');
+
+    expect([
+        owned,
+        refused.length > 0,
+        tree.includes('setup.own'),
+        page.includes('setup.own'),
+    ]).toStrictEqual([2, true, false, false]);
+}
+
+async function guestUser(): Promise<void> {
+    const on = await fleet([{ name: 'lab', running: false }], { guests: debian([]) });
+    const source = readFileSync(join(core, 'core.ts'), 'utf8');
+
+    await on.run('machines', 'start', 'lab');
+    await on.core.open(background());
+    const config = readFileSync(join(on.state, 'ssh', 'config'), 'utf8');
+
+    expect([
+        /^\s*User admin$/mu.test(config),
+        /\bUser root\b/u.test(config),
+        /const guestLogin = \{ most: \d[\d_]*, user: 'admin' \};/u.test(source),
+        /\broot\b.*user|user:\s*'root'/u.test(source),
+    ]).toStrictEqual([true, false, true, false]);
+}
+
+async function sshFiles(): Promise<void> {
+    const on = await fleet([{ name: 'dev', running: true }]);
+
+    await on.core.open(background());
+
+    expect(readdirSync(join(on.state, 'ssh')).toSorted()).toStrictEqual([
+        'config',
+        'device.pub',
+        'included',
+        'known_hosts',
+    ]);
+}

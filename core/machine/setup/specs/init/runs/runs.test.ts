@@ -163,23 +163,10 @@ describe('runs', () => {
 
     // invariant: a name a machine of the fleet holds is refused, since show and logs by it would answer This Mac and
     // hide that machine (E2E-FIX-A #4).
-    test('a name a machine of the fleet holds is refused setup.name-taken, before anything is written', async () => {
-        // Given - a fresh home, an empty memory, and a fleet that holds dev
-        const shelf = inProcess();
-        const [home, run] = program(shelf);
-
-        // When - this Mac is named dev, then the plan of it is asked
-        const answer = await run('init', '--name', 'dev');
-        const planned = await run('init', '--name', 'dev', '--plan');
-
-        // Then - both refused, nothing kept, and the home holds what it held
-        expect([answer, planned, await rows(shelf), listed(home)]).toStrictEqual([
-            [2, '', 'setup.name-taken: dev'],
-            [2, '', 'setup.name-taken: dev'],
-            [],
-            ['. folder'],
-        ]);
-    });
+    test(
+        'a name a machine of the fleet holds is refused setup.name-taken, before anything is written',
+        takenName,
+    );
 
     test('testThePlanOfInitKeepsAndMakesNothing: the plan says the name and the folders, and keeps and makes nothing', async () => {
         // Given - a fresh home and an empty memory
@@ -201,43 +188,15 @@ describe('runs', () => {
         expect(received).toStrictEqual([0, true, true, [], ['. folder']]);
     });
 
-    test('there is no marker to make: a run writes nothing of the owner, and `setup own` is no command (DECISIONS 2026-12-15, "no marker")', async () => {
-        // Given - a fresh home and an empty memory
-        const shelf = inProcess();
-        const [home, run] = program(shelf);
+    test(
+        'there is no marker to make: a run writes nothing of the owner, and `setup own` is no command (DECISIONS 2026-12-15, "no marker")',
+        firstRunFiles,
+    );
 
-        // When - it is named, then `setup own` is asked
-        const named = await run('init', '--name', 'macbook');
-        const [exit, answered, refused] = await run('setup', 'own', '--yes');
-
-        // Then - nothing but the data folder is made, and `setup own` is unknown
-        expect([
-            named[0],
-            existsSync(join(home, '.config')),
-            exit,
-            answered,
-            String(refused).startsWith('command.unknown') || String(refused).includes('unknown'),
-        ]).toStrictEqual([0, false, 2, '', true]);
-    });
-
-    test('the plan of a first run with no name, on a Mac that has none yet, says what it would do and keeps nothing (E2E-FIX-A #17)', async () => {
-        // Given - a fresh home and an empty memory
-        const shelf = inProcess();
-        const [home, run] = program(shelf);
-
-        // When - the plan is asked with no name
-        const [exit, answered] = await run('init', '--plan');
-        const said = String(answered);
-
-        // Then - it answers, saying the name is the one given with --name, and nothing is kept or made
-        expect([
-            exit,
-            said.includes('keep the name given with --name in the memory of the engine'),
-            said.includes('"~/.local/share/spwn-next/vms"'),
-            await rows(shelf),
-            listed(home),
-        ]).toStrictEqual([0, true, true, [], ['. folder']]);
-    });
+    test(
+        'the plan of a first run with no name, on a Mac that has none yet, says what it would do and keeps nothing (E2E-FIX-A #17)',
+        unnamedPlan,
+    );
 
     test('testAFolderOfDataOutsideTheHomeIsRefused: a folder of data that is not below the home refuses the run', async () => {
         // Given - a home whose data is its parent, and a memory that keeps this Mac's name
@@ -281,3 +240,50 @@ describe('runs', () => {
         ]);
     });
 });
+
+async function takenName(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const answer = await run('init', '--name', 'dev');
+    const planned = await run('init', '--name', 'dev', '--plan');
+
+    expect([answer, planned, await rows(shelf), listed(home)]).toStrictEqual([
+        [2, '', 'setup.name-taken: dev'],
+        [2, '', 'setup.name-taken: dev'],
+        [],
+        ['. folder'],
+    ]);
+}
+
+async function firstRunFiles(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const named = await run('init', '--name', 'macbook');
+    const [exit, answered, refused] = await run('setup', 'own', '--yes');
+
+    expect([
+        named[0],
+        existsSync(join(home, '.config')),
+        exit,
+        answered,
+        String(refused).startsWith('command.unknown') || String(refused).includes('unknown'),
+    ]).toStrictEqual([0, false, 2, '', true]);
+}
+
+async function unnamedPlan(): Promise<void> {
+    const shelf = inProcess();
+    const [home, run] = program(shelf);
+
+    const [exit, answered] = await run('init', '--plan');
+    const said = String(answered);
+
+    expect([
+        exit,
+        said.includes('keep the name given with --name in the memory of the engine'),
+        said.includes('"~/.local/share/spwn-next/vms"'),
+        await rows(shelf),
+        listed(home),
+    ]).toStrictEqual([0, true, true, [], ['. folder']]);
+}

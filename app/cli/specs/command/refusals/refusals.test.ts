@@ -158,19 +158,7 @@ describe('refusals', () => {
     // invariant: the sentences the command line says of its app name that app as its channel names it, and its command
     // by the channel's program: the release says Spwn and `spwn`, next says Spwn Next and `spwn-next` (plan amendment
     // 191).
-    test.each(all)('%s: the command line names its channel’s app and its program', (channel) => {
-        // Given - the sentences of the command line built as the channel
-        const said = sayings(channel);
-        const { app, leaf } = channels[channel];
-
-        // Then - the three name the app, and not-open's repair names its command by its leaf (E2E-FIX-A #26)
-        expect(said['not-open']?.repair).toBe(`open it: ${leaf} open`);
-        expect(['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says)).toStrictEqual([
-            `${app} is not open`,
-            `${app} is opening. ${leaf} status says when it is open.`,
-            `${app} could not be opened`,
-        ]);
-    });
+    test.each(all)('%s: the command line names its channel’s app and its program', channelWords);
 
     // invariant: the words the command line prints of a refusal are screened wherever they came from: a failure whose
     // subject was written whole, and what refused to start the desktop app.
@@ -249,3 +237,15 @@ describe('refusals', () => {
 
     test('testOnlyTheProgramsOwnWordsNameThisChannelsProgram', programWords);
 });
+
+function channelWords(channel: Channel): void {
+    const said = sayings(channel);
+    const { app, leaf } = channels[channel];
+
+    expect(said['not-open']?.repair).toBe(`open it: ${leaf} open`);
+    expect(['not-open', 'opening', 'not-opened'].map((id) => said[id]?.says)).toStrictEqual([
+        `${app} is not open`,
+        `${app} is opening. ${leaf} status says when it is open.`,
+        `${app} could not be opened`,
+    ]);
+}
