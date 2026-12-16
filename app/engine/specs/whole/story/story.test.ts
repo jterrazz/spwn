@@ -54,7 +54,8 @@ const inside: Readonly<Record<string, string>> = {
 const configured = ['activity:', '    every: 0', 'storage:', '    nearly-full: 8', ''].join('\n');
 
 // value: what one beat of the clock answers, on a call no presenter of its own draws: its document key by key.
-const beat = 'machine\tdev\njobs\nmachinefile.nightly\nactivity.sample\nports.tailnet\n';
+const beat =
+    'machine\tdev\njobs\nmachinefile.upkeep\nmachinefile.nightly\nactivity.sample\nports.tailnet\n';
 
 // value: the line of every page that says one, as the menu bar reads it.
 const lines =

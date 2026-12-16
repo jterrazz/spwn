@@ -229,6 +229,10 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
+function imageCalls(given: Parameters<typeof ownImages>[0]) {
+    const { builds, clock, open, recipes, shelf } = given;
+    return ownImages({ builds, clock, open, recipes, shelf });
+}
 
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = opener(tartOf(grounds));
@@ -273,7 +277,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         address: async (context, name) => await leaseOf(open, context, name),
         building: async (context, name) =>
             name !== thisMac && (await fleet.building(context, name)),
-        calls: [...fleet.calls, ...ownImages(imageGrounds), ...macCalls(macs)],
+        calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
