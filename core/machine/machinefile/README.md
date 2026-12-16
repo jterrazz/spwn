@@ -13,6 +13,19 @@ It is the example of a core concept whose every word comes from outside: the fil
 .artifacts/go/spwn machinefile unfollow --on dev --yes               # follows nothing; nothing installed is removed
 ```
 
+## Apply selected rows once
+
+Read `machinefile plan` and take the distinct `key` values of its steps. Each key is one row. A row can include several programs or admin steps. Use the same comma-separated list on both calls.
+
+```sh
+spwn-next machinefile plan --on dev --only settings,plugins
+spwn-next machinefile apply --on dev --only settings,plugins --seen <picked-digest> --yes
+```
+
+The plan retains its execution order. Each name must match a row exactly and appear once. If a notice says another row is needed, include it and read the plan again. Changing the list, even its order, or the total number of rows invalidates the digest. For removals, preview with `apply --remove --only <keys>` and give that digest back with the same options and `--confirm <machine>`.
+
+To keep a row for this apply, leave it out of both lists. If no rows remain, skip the apply. Omitting `--only` selects everything. Spwn leaves the omitted rows’ records alone. Edit the Machinefile yourself for a lasting change.
+
 ## Read it in five minutes
 
 1. `contract/machinefile.ts`, with its documents in `documents.ts`, its inputs in `inputs.ts` and its modes in `modes.ts`: nine calls, their documents, the ways they fail. `apply`, `update` and `unfollow` ask first.
