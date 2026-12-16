@@ -21,6 +21,7 @@ handed:
     - forget
     - home
     - holds
+    - imageNames
     - key
     - locks
     - machinefiles

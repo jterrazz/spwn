@@ -45,6 +45,7 @@ export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
+    imageNames: ((context: Context) => Promise<readonly string[]>) | undefined;
     holds: ((context: Context, image: string) => Promise<boolean>) | undefined;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.

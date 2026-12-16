@@ -150,6 +150,7 @@ export type Owned = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
+    readonly imageNames?: (context: Context) => Promise<readonly string[]>;
     readonly holds?: (context: Context, image: string) => Promise<boolean>;
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
@@ -188,11 +189,11 @@ export { creationOf, store, takenOn } from './internal/infrastructure/own/record
 // files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
-    const host = new OwnHost(given);
-    Object.assign(host, {
+    const host = Object.assign(new OwnHost(given), {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
         holds: given.holds,
+        imageNames: given.imageNames,
         locks: given.locks,
         ssh: files,
         unshared,

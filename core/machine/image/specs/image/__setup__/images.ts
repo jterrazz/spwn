@@ -13,7 +13,7 @@ import { document, store, written } from '../../../internal/infrastructure/own/r
 import type { ImageRecord } from '../../../internal/infrastructure/own/record.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
 
-export { holds } from '../../../composition.ts';
+export { forRebuild } from '../../../composition.ts';
 
 export const pinned =
     'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd';

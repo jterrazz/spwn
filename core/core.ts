@@ -24,7 +24,7 @@ import {
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
-import { holds, keyOf, locks, own as ownImages, store } from './machine/image/composition.ts';
+import { forRebuild, keyOf, locks, own as ownImages, store } from './machine/image/composition.ts';
 import {
     computerNamed,
     creationOf,
@@ -239,7 +239,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
-        holds: holds(reach.shelf, open),
+        ...forRebuild(reach.shelf, open),
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
         declared: fleeted.builds.declared,

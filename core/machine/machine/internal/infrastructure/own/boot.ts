@@ -83,18 +83,25 @@ async function printedKey(
     const print = [printed.command.program, ...(printed.command.args ?? [])];
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
+        const probing = pending;
         const ran = await at.opened
             .exec(
                 context,
                 at.name,
-                pending ? ['/usr/bin/true'] : print,
+                probing ? ['/usr/bin/true'] : print,
                 Math.max(deadline - Date.now(), 1),
             )
+            .then((answer) => {
+                if (probing && answer.exit !== 0) {
+                    throw new Error(`readiness probe answered exit ${String(answer.exit)}`);
+                }
+                return answer;
+            })
             .catch((error: unknown) => {
                 why = error;
             });
         if (ran !== undefined) {
-            if (pending) {
+            if (probing) {
                 await rooted(context, host, at, steps);
                 pending = false;
                 continue;

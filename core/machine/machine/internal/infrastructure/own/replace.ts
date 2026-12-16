@@ -46,14 +46,18 @@ async function record(context: Context, host: Host, id: string): Promise<Record>
 }
 
 async function vacant(context: Context, host: Host, base: string): Promise<string> {
-    const [rows] = await host.book.list(context);
+    if (!host.imageNames) {
+        throw new Error('cannot reserve image names');
+    }
+    const images = await host.imageNames(context);
+    const [rows, damaged] = await host.book.list(context);
     const opened = await host.open(context);
     const guests = await opened.guests(context);
     return free(
         base,
         holding(
             rows.map((row) => row.document),
-            guests.map((g) => g.name),
+            [...guests.map((g) => g.name), ...images, ...damaged, ...rows.map((row) => row.key)],
         ),
     );
 }

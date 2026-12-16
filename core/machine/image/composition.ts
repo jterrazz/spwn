@@ -138,18 +138,22 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
 }
 
 // invariant: a completed record matching a local guest is the only source a rebuild can clone.
-export function holds(
-    shelf: Shelf,
-    open: (context: Context) => Promise<Hypervisor>,
-): (context: Context, name: string) => Promise<boolean> {
+export function forRebuild(shelf: Shelf, open: (context: Context) => Promise<Hypervisor>) {
+    const book = opened(kept, document, shelf);
     const images = new Own({
-        book: opened(kept, document, shelf),
+        book,
         builds: {},
         clock: () => new Date(0),
         open,
     });
-    return async (context, name) => {
-        const [, found] = await images.held(context, name);
-        return found;
+    return {
+        holds: async (context: Context, name: string) => {
+            const [, found] = await images.held(context, name);
+            return found;
+        },
+        imageNames: async (context: Context) => {
+            const [rows, damaged] = await book.list(context);
+            return [...damaged, ...rows.flatMap((row) => [row.key, row.document.name])];
+        },
     };
 }
