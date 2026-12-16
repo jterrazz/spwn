@@ -13,7 +13,6 @@ import { doorsOf } from '../../application/doors.ts';
 import type { Doors } from '../../application/doors.ts';
 import type { Home } from '../../application/installed.ts';
 import type { Pinned } from '../../application/spaces.ts';
-import { preferenceTarget } from '../process/preferences.ts';
 
 // value: the link of this Mac as the engine holds it: its ssh agent over one connection, and its one join.
 export type Linked = {
@@ -61,11 +60,17 @@ export function linked(
     };
 }
 
-export function outbound(world: {
-    readonly home?: Home;
-    readonly programs?: Runner;
-    readonly devices?: Doors;
-}) {
+export function outbound(
+    world: {
+        readonly home?: Home;
+        readonly programs?: Runner;
+        readonly devices?: Doors;
+    },
+    preferenceTarget: (
+        files: Home['files'],
+        path: string,
+    ) => (context: Context) => Promise<unknown>,
+) {
     const { home, programs } = world;
     const doors = doorsOf(world.devices);
     if (home === undefined || !clean(home.path) || programs === undefined) {

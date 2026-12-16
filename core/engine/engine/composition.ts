@@ -49,7 +49,10 @@ import { extensionStores } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { linked, outbound } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
-import { preferenceNames } from './internal/infrastructure/process/preferences.ts';
+import {
+    preferenceNames,
+    preferenceTarget,
+} from './internal/infrastructure/process/preferences.ts';
 
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
@@ -185,7 +188,7 @@ export function over(
     });
     let families: readonly string[] = [];
     const devices = composeDevice({
-        ...outbound(world),
+        ...outbound(world, preferenceTarget),
         clock,
         families: () => families,
         named: held.called,
