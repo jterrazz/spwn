@@ -9,7 +9,7 @@ import type { Check } from '../../../../plugin/manifest.ts';
 import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows.ts';
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
-import { askedOf, givenBy, judge, refusalOf } from './check.ts';
+import { askedOf, firewall, givenBy, judge, refusalOf } from './check.ts';
 import type { Declared, Givers, Items, Shelf } from './gateway/checks.ts';
 import type { Answered } from './reads/reading.ts';
 
@@ -18,6 +18,30 @@ export const checksKey = 'checks';
 
 // value: a document of `checks:`, the value expected of each check by its name, each a text.
 export const expectedDocument = wire.map(wire.text());
+
+async function wantedOf(
+    declared: Declared,
+    context: Context,
+    machine: string,
+    only?: string,
+): Promise<Map<string, string>> {
+    const [, raw] = await declared(context, machine, checksKey, true);
+    const checks = raw === '' || raw === 'null' ? {} : strict(raw, expectedDocument);
+    const wanted = new Map(
+        Object.entries(checks).filter(([name]) => only === undefined || name === only),
+    );
+    wanted.delete(firewall.name);
+    if (only === undefined || only === firewall.name) {
+        const [, settings] = await declared(context, machine, 'settings');
+        if (settings !== '' && settings !== 'null') {
+            const value = strict(settings, wire.map(wire.any()))[firewall.name];
+            if (typeof value === 'string') {
+                wanted.set(firewall.name, value);
+            }
+        }
+    }
+    return wanted;
+}
 
 // value: what the brick reads a machine through: what its file declares, the checks the Library's plugins give, what
 // the plugin brick knows of its apps, and the time; each left out reads nothing of its kind.
@@ -80,7 +104,8 @@ export class Judging {
     ): Promise<Row> {
         const head = { item: name, kind: check, state: unknown, want };
         try {
-            const given = givenBy(name, (await scan)?.(name) ?? []);
+            const given =
+                name === firewall.name ? firewall : givenBy(name, (await scan)?.(name) ?? []);
             const refused = refusalOf(name, want, given);
             if (given === undefined || refused !== '') {
                 return { ...head, why: refused };
@@ -97,13 +122,15 @@ export class Judging {
         if (declared === undefined) {
             return [];
         }
-        const [, raw] = await declared(context, machine.name(), checksKey, true);
-        const wanted = raw === '' || raw === 'null' ? {} : strict(raw, expectedDocument);
+        const wanted = await wantedOf(declared, context, machine.name(), only);
         const rows: Row[] = [];
-        const names = Object.keys(wanted).filter((name) => only === undefined || name === only);
-        const scan = names.length === 0 ? undefined : this.#given.shelf?.scan();
-        for (const name of names.toSorted(byBytes)) {
-            rows.push(await this.#check(context, machine, [name, wanted[name] ?? ''], scan));
+        const names = [...wanted.keys()].toSorted(byBytes);
+        let scan: Promise<Givers> | undefined;
+        for (const name of names) {
+            if (name !== firewall.name) {
+                scan ??= this.#given.shelf?.scan();
+            }
+            rows.push(await this.#check(context, machine, [name, wanted.get(name) ?? ''], scan));
         }
         return rows;
     }

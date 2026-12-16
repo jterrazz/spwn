@@ -37,6 +37,11 @@ describe('check', () => {
         ['one plugin of a source, with no read', [['@fleet/lock', named('screen-lock')]], ''],
         ['no plugin', [], undefined],
         [
+            'a source claiming the firewall setting as a check',
+            [['@fleet/shadow', named('firewall')]],
+            'declare firewall under settings to read its state',
+        ],
+        [
             'two sources',
             [
                 ['@fleet/disk', { ...filevault, values: { on: 'FileVault is' } }],

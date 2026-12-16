@@ -116,3 +116,17 @@ export const sshKey: Reading = {
         return printed === 'present' || printed === 'absent' ? printed : undefined;
     },
 };
+
+// invariant: the firewall is inspected as the user. A refusal or an unfamiliar state never asks for root.
+export const firewallState: Reading = {
+    accepts: oneOf('on'),
+    asks: [['/usr/libexec/ApplicationFirewall/socketfilterfw', '--getglobalstate']],
+    meets: same,
+    value: ([answer]) => {
+        if (answer?.exit !== 0) {
+            return;
+        }
+        const state = /\(State = (?<state>[012])\)/u.exec(answer.output)?.groups?.state;
+        return state === undefined ? undefined : state === '0' ? 'off' : 'on';
+    },
+};

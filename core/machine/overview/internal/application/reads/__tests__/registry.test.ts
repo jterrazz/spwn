@@ -300,6 +300,7 @@ describe('registry', () => {
         // Then - each is a reader of the system, and the shell, named from the root and never the one the PATH finds first, runs only reads
         expect(listed).toStrictEqual([
             '/bin/sh',
+            '/usr/libexec/ApplicationFirewall/socketfilterfw',
             'launchctl',
             'plutil',
             'pmset',
