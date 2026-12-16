@@ -52,12 +52,12 @@ type Mac = {
     readonly page: string;
 };
 
-function macOf(system: string, user: string): Mac {
+function macOf(system: string, user: string, arch = 'arm64'): Mac {
     const [home, page, bin, temporary] = [folder(), folder(), folder(), folder()];
     const programs: Readonly<Record<string, string>> = {
         curl: 'for word in "$@"; do last="$word"; done\nwhile [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done\n[ -f "$PAGE/$(basename "$last")" ] || exit 22\ncp "$PAGE/$(basename "$last")" "$out"',
         id: `echo ${user}`,
-        uname: `case "$1" in -s) echo ${system} ;; -m) echo arm64 ;; esac`,
+        uname: `case "$1" in -s) echo ${system} ;; -m) echo ${arch} ;; esac`,
     };
     for (const [name, body] of Object.entries(programs)) {
         lay(join(bin, name), `#!/bin/sh\n${body}\n`, 0o755);
@@ -81,7 +81,10 @@ function released(mac: Mac, channel: Channel, sum?: string): void {
     mkdirSync(join(tree, 'Contents', 'Resources', 'bin'), { recursive: true });
     lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn'), '#!/bin/sh\necho 1.2.3\n', 0o755);
     lay(join(tree, 'Contents', 'Resources', 'bin', 'spwn-engine'), '#!/bin/sh\nexit 2\n', 0o755);
-    const packed = Bun.spawnSync(['tar', '-czf', join(mac.page, archive), '-C', tree, 'Contents']);
+    const pack = fileURLToPath(new URL('../../../.github/release/pack.sh', import.meta.url));
+    const packed = Bun.spawnSync(['/bin/sh', pack, tree, mac.page, channels[channel].leaf], {
+        env: { ...mac.env },
+    });
     expect(packed.exitCode).toBe(0);
     const own = createHash('sha256')
         .update(readFileSync(join(mac.page, archive)))
@@ -171,6 +174,7 @@ describe('install', () => {
         },
         { says: 'not yours to replace', taken: 'theirs', what: 'a file at the name of the link' },
         { says: 'runs on macOS alone', system: 'Linux', what: 'a system that is no Mac' },
+        { arch: 'x86_64', says: 'no release is built for x86_64', what: 'an Intel Mac' },
         { says: 'never with sudo', user: '0', what: 'a run with sudo' },
         { says: 'is no channel', what: 'a word of no channel', words: ['beta'] },
     ] as const)('testTheInstallerRefusesAndLeavesNothing: $what', (refusal) => {
@@ -178,6 +182,7 @@ describe('install', () => {
         const mac = macOf(
             'system' in refusal ? refusal.system : 'Darwin',
             'user' in refusal ? refusal.user : '501',
+            'arch' in refusal ? refusal.arch : 'arm64',
         );
         released(mac, 'release', 'sum' in refusal ? refusal.sum : undefined);
         const link = join(mac.home, '.local', 'bin', channels.release.leaf);

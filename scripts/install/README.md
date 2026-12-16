@@ -16,4 +16,4 @@ The script that puts the program on a Mac, and checks the release it fetched bef
 
 ## Proved
 
-`specs/shipped/install/install.test.ts` runs the script on a home of its own, for each channel,, with stand-ins for `uname`, `id` and `curl`, so nothing is fetched and no real home is reached.
+`specs/shipped/install/install.test.ts` runs the script on a home of its own, for each channel, using the release packer, with stand-ins for `uname`, `id` and `curl`, so nothing is fetched and no real home is reached.

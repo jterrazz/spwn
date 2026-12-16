@@ -34,7 +34,6 @@ case "${HOME:-}" in
 esac
 case "$(uname -m)" in
     arm64 | aarch64) arch=arm64 ;;
-    x86_64) arch=amd64 ;;
     *) refused "no release is built for $(uname -m)" ;;
 esac
 archive="${program}_darwin_${arch}.tar.gz"
@@ -42,7 +41,7 @@ archive="${program}_darwin_${arch}.tar.gz"
 mkdir -p "$HOME/Applications" "$HOME/.local/bin"
 apps="$(cd "$HOME/Applications" && pwd -P)"
 link="$HOME/.local/bin/$program"
-[ ! -e "$apps/$app" ] && [ ! -L "$apps/$app" ] || refused "$apps/$app is already there: run \`$program upgrade\` to bring it to the newest version"
+[ ! -e "$apps/$app" ] && [ ! -L "$apps/$app" ] || refused "$apps/$app is already there: move it aside before installing again"
 [ ! -e "$link" ] && [ ! -L "$link" ] || refused "$link is already there, and it is not yours to replace: move it aside, then run this again"
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/$program-install.XXXXXX")"
