@@ -39,116 +39,117 @@ async function answering(path: string) {
 async function* bytes(line: string) {
     yield await Promise.resolve(new TextEncoder().encode(line));
 }
-describe('connected', () => {
-    test('the helper accepts only the build question and a compatible engine answer', async () => {
-        // Given - a socket that refuses compatibility
-        const asked: string[] = [];
-        let closes = 0;
-        const dial = async () =>
-            await Promise.resolve({
-                write: (chunk: Uint8Array) => {
-                    asked.push(new TextDecoder().decode(chunk));
-                },
-                close: () => {
-                    closes += 1;
-                },
-                read: async () =>
-                    await Promise.resolve(
-                        new TextEncoder().encode('{"answer":{"compatible":false}}\n'),
-                    ),
-            });
-        // When - a partial question, a second request and the exact question arrive
-        const wrong = await connected(bytes('other\n'), dial);
-        const short = await connected(bytes('build'), dial);
-        const extra = await connected(bytes('build\n{}'), dial);
-        const mismatch = await connected(bytes('build\n'), dial);
-        // Then - one fixed call reached the socket, which closed without sharing the reply
-        expect([short, extra, wrong, mismatch, closes]).toStrictEqual(['', '', '', '', 1]);
-        expect(asked).toStrictEqual([
-            `${JSON.stringify({ call: 'engine.judge', input: { mark } })}\n`,
-        ]);
-    });
 
-    test('two engines exchange the build mark over a fake SSH process', async () => {
-        // Given - an engine in each private home and a runner that starts only the peer helper
-        const home = homed();
-        const away = homed();
-        const remote = startedIn(away, away);
-        const shipping = { cwd: home, home, executable: entry, kernel, mac: false };
-        const made = anew(shipping);
-        const commands: string[][] = [];
-        const programs: Runner = {
-            run: async (_context, command) => {
-                commands.push([command.program, ...(command.args ?? [])]);
-                const child = Bun.spawnSync([process.execPath, entry, 'connect'], {
-                    cwd: away,
-                    env: { HOME: away },
-                    stdin: command.input?.reveal() ?? new Uint8Array(),
-                    timeout: 5000,
-                });
-                return await Promise.resolve({
-                    output: child.stdout.toString(),
-                    errors: '',
-                    exit: child.exitCode,
-                });
+async function compatibleAnswer(): Promise<void> {
+    const asked: string[] = [];
+    let closes = 0;
+    const dial = async () =>
+        await Promise.resolve({
+            write: (chunk: Uint8Array) => {
+                asked.push(new TextDecoder().decode(chunk));
             },
-        };
-        try {
-            const ready = await answering(join(stateOf(away), 'engine.sock'));
-            const core = await composing(
-                shipping,
-                made,
-                { ...made.world, programs },
-                Promise.resolve([]),
-            );
-            if (core instanceof FailureError) {
-                throw core;
-            }
-            const opened = await made.system.opened(stateOf(home), home);
-            if ('refused' in opened) {
-                throw new Error(opened.refused);
-            }
-            const folder = await opened.local.held(stateOf(home));
-            if (typeof folder === 'string') {
-                throw new TypeError(folder);
-            }
-            const close = await core.remember(folder, opened.local.uid);
-            try {
-                const program = new Program({ calls: core.calls, name: 'spwn' });
-                const run = async (verb: string) =>
-                    await program.told(background(), ['devices', verb, 'mini']);
-                // When - the owner supplies the preference, links and asks Try now
-                const closed = await run('link');
-                const config = join(home, '.config', 'spwn-next');
-                mkdirSync(config, { recursive: true });
-                writeFileSync(join(config, 'preferences.yaml'), 'device-target: mini.local\n');
-                const linked = await run('link');
-                const [exit, answer] = await run('reach');
-                // Then - both requests use SSH and the running engine verifies the helper mark
-                expect([ready, linked[0], linked[2], exit]).toStrictEqual([true, 0, '', 0]);
-                expect(closed[2]).toContain('device.door-closed');
-                expect(answer).toContain(mark);
-                expect(commands).toHaveLength(2);
-                expect(commands[0]?.slice(0, -1)).toStrictEqual([
-                    '/usr/bin/ssh',
-                    '-T',
-                    '-a',
-                    '-oBatchMode=yes',
-                    '-oStrictHostKeyChecking=yes',
-                    '-oUpdateHostKeys=no',
-                    '-oClearAllForwardings=yes',
-                    '-oControlPath=none',
-                    '-oConnectTimeout=5',
-                    '--',
-                    'mini.local',
-                ]);
-            } finally {
-                await close();
-                await folder.close();
-            }
-        } finally {
-            await remote.stdin.end();
-            await endedWithin(remote);
+            close: () => {
+                closes += 1;
+            },
+            read: async () =>
+                await Promise.resolve(
+                    new TextEncoder().encode('{"answer":{"compatible":false}}\n'),
+                ),
+        });
+    const wrong = await connected(bytes('other\n'), dial);
+    const short = await connected(bytes('build'), dial);
+    const extra = await connected(bytes('build\n{}'), dial);
+    const mismatch = await connected(bytes('build\n'), dial);
+    expect([short, extra, wrong, mismatch, closes]).toStrictEqual(['', '', '', '', 1]);
+    expect(asked).toStrictEqual([
+        `${JSON.stringify({ call: 'engine.judge', input: { mark } })}\n`,
+    ]);
+}
+
+async function twoEngines(): Promise<void> {
+    const home = homed();
+    const away = homed();
+    const remote = startedIn(away, away);
+    const shipping = { cwd: home, home, executable: entry, kernel, mac: false };
+    const made = anew(shipping);
+    const commands: string[][] = [];
+    const programs: Runner = {
+        run: async (_context, command) => {
+            commands.push([command.program, ...(command.args ?? [])]);
+            const child = Bun.spawnSync([process.execPath, entry, 'connect'], {
+                cwd: away,
+                env: { HOME: away },
+                stdin: command.input?.reveal() ?? new Uint8Array(),
+                timeout: 5000,
+            });
+            return await Promise.resolve({
+                output: child.stdout.toString(),
+                errors: '',
+                exit: child.exitCode,
+            });
+        },
+    };
+    try {
+        const ready = await answering(join(stateOf(away), 'engine.sock'));
+        const core = await composing(
+            shipping,
+            made,
+            { ...made.world, programs },
+            Promise.resolve([]),
+        );
+        if (core instanceof FailureError) {
+            throw core;
         }
-    }, 20_000);
+        const opened = await made.system.opened(stateOf(home), home);
+        if ('refused' in opened) {
+            throw new Error(opened.refused);
+        }
+        const folder = await opened.local.held(stateOf(home));
+        if (typeof folder === 'string') {
+            throw new TypeError(folder);
+        }
+        const close = await core.remember(folder, opened.local.uid);
+        try {
+            const program = new Program({ calls: core.calls, name: 'spwn' });
+            const run = async (verb: string) =>
+                await program.told(background(), ['devices', verb, 'mini']);
+            const closed = await run('link');
+            const config = join(home, '.config', 'spwn-next');
+            mkdirSync(config, { recursive: true });
+            writeFileSync(join(config, 'preferences.yaml'), 'device-target: mini.local\n');
+            const linked = await run('link');
+            const [exit, answer] = await run('reach');
+            expect([ready, linked[0], linked[2], exit]).toStrictEqual([true, 0, '', 0]);
+            expect(closed[2]).toContain('device.door-closed');
+            expect(answer).toContain(mark);
+            const expected = [
+                '/usr/bin/ssh',
+                '-T',
+                '-a',
+                '-oBatchMode=yes',
+                '-oStrictHostKeyChecking=yes',
+                '-oUpdateHostKeys=no',
+                '-oClearAllForwardings=yes',
+                '-oControlPath=none',
+                '-oConnectTimeout=5',
+                '--',
+                'mini.local',
+                'if test -x "$HOME/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine"; then exec "$HOME/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine" connect; else exec "/Applications/Spwn Next.app/Contents/Resources/bin/spwn-engine" connect; fi',
+            ];
+            expect(commands).toHaveLength(2);
+            expect(commands).toStrictEqual([expected, expected]);
+        } finally {
+            await close();
+            await folder.close();
+        }
+    } finally {
+        await remote.stdin.end();
+        await endedWithin(remote);
+    }
+}
+
+describe('connected', () => {
+    test('the helper accepts only the build question and a compatible engine answer', compatibleAnswer);
+
+    test('two engines exchange the build mark over a fake SSH process', twoEngines, 20_000);
 });
