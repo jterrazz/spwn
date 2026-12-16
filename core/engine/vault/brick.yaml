@@ -61,6 +61,7 @@ publishes:
             [
                 vault.unknown,
                 vault.unknown-machine,
+                vault.bench-denied,
                 vault.already-granted,
                 vault.presence-refused,
                 vault.no-presence,

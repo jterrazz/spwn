@@ -128,6 +128,9 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
 
 // value: every other act the program declares, each holding the turn alone, as the oracle's one mutex held it.
 export const turned: readonly string[] = [
+    'rules.enable',
+    'rules.disable',
+    'upkeep.set',
     'accounts.sign-in',
     'accounts.sign-out',
     'automations.remove',

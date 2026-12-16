@@ -116,10 +116,7 @@ export function placesOf(home: string): {
     };
 }
 
-// value: what one run of the engine makes for itself: the system, its door opened once for the run, the home, the
-// keychain and the device key read through it, the world they are composed in, the effects of the store's plugins
-// among it (Go `program.go:142`), the time the run opened, and the keep of the run's journal, which keeps nothing
-// until the composition hands it the journal's (`kept`).
+// value: one run's system, clock, identity and journal handoff.
 export function anew(given: Shipping) {
     const { home, kernel, mac } = given;
     const place = placesOf(home);
@@ -138,8 +135,8 @@ export function anew(given: Shipping) {
     let operated: Kept | undefined;
     return {
         homed,
-        keep: (async (context, name, ended) => {
-            await journaled?.(context, name, ended);
+        keep: (async (context, name, ended, detail) => {
+            await journaled?.(context, name, ended, detail);
         }) satisfies Keep,
         kept: (keep: Keep, operations: Kept) => {
             journaled = keep;
@@ -148,6 +145,7 @@ export function anew(given: Shipping) {
         operations: deferred(() => operated),
         system,
         world: {
+            clock: { now: () => new Date(kernel.clock.now()) },
             effects,
             faces,
             home: homed,

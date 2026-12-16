@@ -1,4 +1,4 @@
-import { isPanic } from '@spwn/core/kernel/call/call';
+import { isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { recording, value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -11,7 +11,12 @@ import type { Bound } from './bounded.ts';
 export type Ended = (name: string, took: number, error: unknown) => void;
 
 // value: what keeps a line of the journal for an act that ended, by the name of its call and what it ended on.
-export type Keep = (context: Context, name: string, error: unknown, took: number) => Promise<void>;
+export type Keep = (
+    context: Context,
+    name: string,
+    error: unknown,
+    detail?: { readonly actor: 'need-fix' | 'you'; readonly took: number },
+) => Promise<void>;
 
 // value: what the engine does with every act that ended: the clock it is timed on, none reading the log's, what is
 // handed it, and what keeps its line of the journal, none handing or keeping nothing.
@@ -96,7 +101,10 @@ async function journal(
     const keeping = async (): Promise<void> => {
         try {
             const held = value(context, timing);
-            await kept.keep(unended(context), name, error, held instanceof Timing ? held.took : 0);
+            await kept.keep(unended(context), name, error, {
+                actor: name === 'needs.fix' ? 'need-fix' : 'you',
+                took: held instanceof Timing ? held.took : 0,
+            });
         } catch {
             return;
         }
@@ -113,6 +121,9 @@ async function journal(
 export function journaled(handler: Handler, kept: Journal): Handler {
     return {
         invoke: async (parent, input, each) => {
+            if (isPlanning(parent)) {
+                return await handler.invoke(parent, input, each);
+            }
             const context = withValue(recording(parent), timing, new Timing());
             const { name } = handler.meta();
             let out: unknown;

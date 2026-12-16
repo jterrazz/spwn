@@ -37,16 +37,23 @@ const shortEscapes: Readonly<Record<string, string>> = {
 // invariant: treats raw C1 and Unicode breaks specially. A lone surrogate remains escaped until validation.
 function encoded(line: Stored): string {
     const { at, call, outcome, failure, output, actor, rule, took } = line;
-    return JSON.stringify({ kind: document.kind, at, call, outcome, failure, output, actor, rule, took }).replaceAll(
-        /\\.|[\p{Cc}\uFFFE\uFFFF\u2028\u2029<>&]/gu,
-        (word) => {
-            if (word.startsWith('\\')) {
-                const short = shortEscapes[word.charAt(1)];
-                return short === undefined ? word : String.raw`\u` + short;
-            }
-            return String.raw`\u` + (word.codePointAt(0) ?? 0).toString(16).padStart(4, '0');
-        },
-    );
+    return JSON.stringify({
+        kind: document.kind,
+        at,
+        call,
+        outcome,
+        failure,
+        output,
+        actor,
+        rule,
+        took,
+    }).replaceAll(/\\.|[\p{Cc}\uFFFE\uFFFF\u2028\u2029<>&]/gu, (word) => {
+        if (word.startsWith('\\')) {
+            const short = shortEscapes[word.charAt(1)];
+            return short === undefined ? word : String.raw`\u` + short;
+        }
+        return String.raw`\u` + (word.codePointAt(0) ?? 0).toString(16).padStart(4, '0');
+    });
 }
 
 function readable(text: string, line: Stored): boolean {
@@ -134,7 +141,9 @@ export class Journal {
             return;
         }
         const stored: Stored = {
-            at: line.at, call: line.call, outcome: line.outcome,
+            at: line.at,
+            call: line.call,
+            outcome: line.outcome,
             ...(line.failure === undefined ? {} : { failure: line.failure }),
             ...(detail === undefined ? {} : { actor: detail.actor, took: String(detail.took) }),
             ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
@@ -174,7 +183,9 @@ export class Journal {
 
     async runs(context: Context): Promise<readonly Line[]> {
         const [entries] = await this.#book.list(context);
-        return entries.filter((entry) => entry.document.rule !== undefined).map(({ document: row }) => shown(row));
+        return entries
+            .filter((entry) => entry.document.rule !== undefined)
+            .map(({ document: row }) => shown(row));
     }
 
     async show(context: Context, input: ShowInput): Promise<Shown> {

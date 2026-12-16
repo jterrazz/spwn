@@ -136,3 +136,24 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
     });
     return async (context, name) => await images.locks(context, name);
 }
+
+// invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
+export function reclaimable(given: Parameters<typeof own>[0]) {
+    const held = new Own({ ...given, book: opened(kept, document, given.shelf) });
+    const images = new Images({ known: fetched, store: held });
+    return {
+        candidates: async (context: Context): Promise<string[]> => {
+            const found: string[] = [];
+            for (const name of pinned) {
+                const [record, there] = await held.held(context, name);
+                if (there && record.machinefile === '') {
+                    found.push(name);
+                }
+            }
+            return found;
+        },
+        free: async (context: Context, image: string) => {
+            await images.delete(context, { image });
+        },
+    };
+}

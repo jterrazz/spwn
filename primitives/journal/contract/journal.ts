@@ -33,8 +33,8 @@ export const closed = [wordsOf('Outcome', done, refusedThen, failedThen)] as con
 const actors = ['you', 'upkeep', 'need-fix'] as const;
 const ids = ['difference', 'security', 'old-benches', 'disk', 'accounts', 'images'] as const;
 export type Detail = {
-    readonly actor: typeof actors[number];
-    readonly rule?: typeof ids[number];
+    readonly actor: (typeof actors)[number];
+    readonly rule?: (typeof ids)[number];
     readonly took: number;
 };
 
@@ -139,13 +139,15 @@ const coded = string(
 const transcript = string();
 export type Stored = Omit<Line, 'took'> & { readonly took?: string };
 
+const actorType = enumOf(...actors.map((value) => ({ value, says: value })));
+const ruleType = enumOf(...ids.map((value) => ({ value, says: value })));
 const elapsed = string(pattern('^(0|[1-9][0-9]{0,14})$', 'a whole number of milliseconds'));
 export const document = new Document<Stored>({
     address: 'primitives/journal/README.md',
     kind: 'journal-line',
     root: object('a line of the journal', 'One act the program did, and how it ended.', {
-        actor: optional(enumOf(...actors.map((value) => ({ value, says: value }))), 'who acted', label),
-        rule: optional(enumOf(...ids.map((value) => ({ value, says: value }))), 'the rule that ran', label),
+        actor: optional(actorType, 'who acted', label),
+        rule: optional(ruleType, 'the rule that ran', label),
         took: optional(elapsed, 'elapsed milliseconds', label),
         at: required(instant, 'when the act ended', label),
         call: required(named, 'the call it was', label),

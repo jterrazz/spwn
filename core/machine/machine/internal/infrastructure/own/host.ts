@@ -68,7 +68,10 @@ export class Host {
     ssh: SSH | undefined;
     readonly watch = watched;
 
+    readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
+
     constructor(given: {
+        readonly pressure?: (context: Context, disk: number) => Promise<string>;
         readonly boot?: number;
         readonly clock: () => Date;
         readonly grace?: number;
@@ -78,6 +81,7 @@ export class Host {
         readonly root?: Root;
         readonly shelf: Shelf;
     }) {
+        this.pressure = given.pressure;
         this.open = given.open;
         this.book = open(store, document, given.shelf);
         this.clock = given.clock;
@@ -273,7 +277,6 @@ export class Host {
         });
     }
 
-    // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
     async made(context: Context, name: string): Promise<boolean> {
         const [, found] = await this.book.get(context, name);
         return found;

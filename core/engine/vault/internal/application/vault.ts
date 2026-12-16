@@ -6,6 +6,7 @@ import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
 import {
+    benchDenied,
     blank,
     duplicate,
     far,
@@ -37,6 +38,7 @@ import { bookKey, rfc3339, rowOf, written } from './store.ts';
 // value: what the vault is handed: its book, its clock, the doors to this Mac, and the names of the machines of this
 // Mac, the one fleet a secret of this Mac may reach.
 export type Given = {
+    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly book: Stored<BookDocument>;
     readonly clock: Clock;
     readonly field: Field;
@@ -191,6 +193,9 @@ export class Vault {
         if (!names.includes(machine)) {
             throw unknownMachine.of(machine);
         }
+        if ((await this.#given.denied?.(context, machine)) === true) {
+            throw benchDenied.of(machine);
+        }
     }
 
     async #granting(context: Context, input: GrantInput): Promise<Book> {
@@ -240,7 +245,6 @@ export class Vault {
         };
     }
 
-    // invariant: a revoked grant stops the next delivery: the book is read again at every delivery, never held.
     async revoke(context: Context, input: RevokeInput): Promise<Revoked> {
         return await this.#alone(async () => {
             const book = await this.#read(context);
@@ -277,10 +281,6 @@ export class Vault {
         return await this.#alone(async () => await unnamedIn(naming, context, creation));
     }
 
-    // invariant: a secret is delivered to a machine of this Mac alone, asked by this Mac's own engine, and only while the
-    // book grants it there: a delivery asked through the link, by any device, is refused before the book is read; a
-    // machine no longer of this Mac, or whose grant was revoked, receives nothing. The value is opened from the keychain
-    // at each delivery and handed as a value, which prints as its name alone.
     async deliver(context: Context, machine: string, name: string): Promise<Value> {
         if (presentedBy(context) !== undefined) {
             throw far.of(`${name} to ${machine}`);

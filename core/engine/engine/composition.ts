@@ -193,6 +193,7 @@ export function over(
         ...doorsOf(world.devices),
     });
     const secrets = composeVault({
+        denied: spaces?.denied,
         clock,
         machines: held.machines,
         shelf: remembered.shelf,
@@ -206,9 +207,8 @@ export function over(
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
     });
-    const notices = composeNotices(peers);
-    Object.assign(late, { devices, needs, notices });
-    const bricks = { devices, held, needs, notices, remembered, secrets };
+    const bricks = { devices, held, needs, notices: composeNotices(peers), remembered, secrets };
+    Object.assign(late, { devices, needs, notices: bricks.notices });
     const program = beaten(listing(world, spaces), bricks);
     families = judged(held.parts, program.calls);
     peers.list(...program.calls.map(peered));
@@ -222,7 +222,7 @@ export function over(
         acts: actsOf(held.parts, spaces?.lists),
         ...program,
         end: held.ends,
-        ended: notices.ended,
+        ended: bricks.notices.ended,
         open: held.opens,
         remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
     };

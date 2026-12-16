@@ -1,0 +1,18 @@
+# ADR-040: Opt in to upkeep and admission checks
+
+**Status:** Proposed
+**Date:** 2026-12-16
+
+## Context
+
+The owner permits unattended deletion. A machine may be asleep at the scheduled hour and an engine may restart during a run. A rule must never turn itself on or reuse permission intended for a different machine.
+
+## Decision
+
+Start every rule off. Use the existing throwaway mark for a bench. Take one run during a five-minute local window, with a claim keyed by the machine creation and rule. Prefer a missed run over replaying a deletion. A reset can refill this schedule. The switches and hour survive. Keep the existing confirmation requirement for every user-requested deletion.
+
+Use `machine.low-space` for a projected shortfall or unreadable capacity and `vault.bench-denied` for bench grants and delivery. Keep automatic installs within the rights the manager already has. Limit automatic image removal to fetched system images.
+
+## Consequences
+
+The journal can count evaluations without storing a machine identifier. A busy host may miss its window. Enabling security updates alone grants no administrator rights.

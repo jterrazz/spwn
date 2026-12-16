@@ -222,3 +222,23 @@ export function seen(guest: Guest, one: Record): Machine {
         system: systemOf(one),
     };
 }
+
+// invariant: destructive upkeep and vault admission require an intact inventory, including incomplete creates.
+export async function inventory(shelf: Shelf, context: Context) {
+    const [rows, damaged] = await open(store, document, shelf).list(context);
+    if (damaged.length > 0 || rows.some((row) => row.key !== row.document.id)) {
+        throw new Error('The machine inventory is damaged.');
+    }
+    return rows.map(({ document: one }) => ({
+        id: one.id,
+        name: one.name,
+        made: one.made,
+        image: one.image,
+        bench: building(one) || one.ephemeral === true,
+        ephemeral:
+            one.ephemeral === true &&
+            !building(one) &&
+            one.system !== unread &&
+            (one.operation ?? '') === '',
+    }));
+}

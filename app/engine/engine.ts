@@ -11,7 +11,7 @@ import { beating } from './beating.ts';
 import { endGrace, turnWait, within } from './bounded.ts';
 import type { Acts } from './ended.ts';
 import { forgotten } from './forgetting.ts';
-import { guarded } from './guarded.ts';
+import { guarded, maintenance } from './guarded.ts';
 import { tableOf } from './held.ts';
 import { unheld, watched } from './holding.ts';
 import { housing } from './housing.ts';
@@ -34,22 +34,18 @@ import type { Bound } from './unbound.ts';
 // whose end closes it, the system it opens, the agent it serves, the reader of a connection's peer, and its log.
 export type Fields = Acts & {
     readonly agent?: Agent | undefined;
-    // value: the engine's own beat of its jobs, ticked on the clock of the system it opens; none ticks nothing.
     readonly beats?: Parameters<typeof beating>[1];
     readonly calls: readonly Handler[];
     readonly data?: string | undefined;
-    // value: what the parts let go as the engine ends; none lets go nothing.
     readonly end?: Parameters<typeof letGo>[0];
     // value: what gives back the administrator's rights a plan's child killed early may have left; none gives none.
     readonly forget?: (() => Promise<void>) | undefined;
     // value: the ms the engine waits at its end for what it took, and an act for its journal line; none is `endGrace`.
     readonly grace?: number | undefined;
-    // value: the stream the engine is held by, taken once it holds its place, so an engine refused before reads none.
     readonly held?: (() => Hold) | undefined;
     readonly home: string;
     readonly life?: Parameters<typeof living>[0];
     readonly log?: Log | undefined;
-    // value: the core's names the lock table keys its acts by; none keeps every act on the turn.
     readonly named?: Parameters<typeof tableOf>[0];
     readonly open?: Parameters<typeof setRight>[0];
     // value: the memory's store of the operations, which an engine reopened reads back; none keeps them for the run alone.
@@ -215,7 +211,8 @@ export class Process {
         const ending = signalledEnd(local, lived.letGo, grace.grace);
         const holder = (this.fields.held ?? unheld)();
         const watching = watched(holder, lived.letGo);
-        const beaten = beating(lived.watching, this.fields.beats, local, log);
+        const jobs = maintenance(lived.watching, lived.one);
+        const beaten = beating(jobs, this.fields.beats, local, log);
         try {
             await setRight(this.fields.open, lived.serving, { log, now, pid: local.pid });
             await besideAgent(lived.serving, folder, bound.listener, {

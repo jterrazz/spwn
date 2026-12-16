@@ -11,7 +11,11 @@ export function setup(shelf = inProcess()) {
     const rules = compose(shelf, {
         lines: async () => await Promise.resolve(lines),
         keep: async (_context, _name, ended, detail) => {
-            lines.push({ at: '2026-12-13T03:00:00Z', rule: detail.rule, outcome: ended === undefined ? 'done' : 'failed' });
+            lines.push({
+                at: '2026-12-13T03:00:00Z',
+                rule: detail.rule,
+                outcome: ended === undefined ? 'done' : 'failed',
+            });
         },
     });
     const call = async (name: string, input = {}, yes = false): Promise<unknown> => {

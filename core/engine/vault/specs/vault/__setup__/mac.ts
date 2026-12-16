@@ -37,13 +37,14 @@ export type Mac = {
     readonly vault: Vault;
 };
 
-export function newMac(): Mac {
+export function newMac(denied?: () => Promise<boolean>): Mac {
     const shelf = inProcess();
     const keychain = new Keychain();
     const field = new Field(typed);
     const presence = new Presence();
     const fleet: { machines: readonly string[] } = { machines: ['build', 'web'] };
     const vault = compose({
+        denied,
         clock,
         field,
         keychain,

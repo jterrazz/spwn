@@ -90,7 +90,7 @@ describe('ended', () => {
             clock,
             ended,
             keep: async (_context, _name, _error, took) => {
-                elapsed.push(took);
+                elapsed.push(took?.took ?? -1);
                 await Promise.resolve();
             },
         });

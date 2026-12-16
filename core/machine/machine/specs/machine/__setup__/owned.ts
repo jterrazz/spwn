@@ -41,8 +41,13 @@ export function sudoer(name: string, spwns: boolean, run: GuestRun): RootPort {
 
 // value: the engine's own machines over a technology held in memory, through the hypervisor's own sequence, and a
 // memory that keeps a record of each machine Spwn made.
-export function owned(technology: Technology, shelf: Process): Host {
+export function owned(
+    technology: Technology,
+    shelf: Process,
+    pressure?: () => Promise<string>,
+): Host {
     return new Host({
+        ...(pressure === undefined ? {} : { pressure }),
         boot: 50,
         clock: () => made,
         grace: 50,

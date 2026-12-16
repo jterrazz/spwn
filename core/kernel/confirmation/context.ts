@@ -80,3 +80,20 @@ export function recordedOutput(context: Context): string {
     const held = value(context, transcript);
     return held instanceof Transcript ? held.text : '';
 }
+
+const maintenance = Symbol('maintenance');
+
+type Acquire = () => (() => void) | undefined;
+
+export function withMaintenance(context: Context, acquire: Acquire): Context {
+    return withValue(context, maintenance, acquire);
+}
+
+function supplied(held: unknown): held is Acquire {
+    return typeof held === 'function';
+}
+
+export function exclusiveMaintenance(context: Context): (() => void) | undefined {
+    const held = value(context, maintenance);
+    return supplied(held) ? held() : undefined;
+}

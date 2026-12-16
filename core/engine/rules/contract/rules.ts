@@ -1,0 +1,173 @@
+import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+import { declare, kept, refillable } from '../../../kernel/record/record.ts';
+import {
+    bool,
+    Document,
+    label,
+    object,
+    pattern,
+    required,
+    string,
+    wire,
+} from '../../../kernel/schema/schema.ts';
+
+export const catalogue = [
+    {
+        id: 'difference',
+        kind: 'reports',
+        sentence: 'A machine that differs from its Machinefile raises a need.',
+    },
+    {
+        id: 'security',
+        kind: 'acts',
+        sentence:
+            'Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.',
+    },
+    {
+        id: 'old-benches',
+        kind: 'acts',
+        sentence: 'Delete stopped throwaway benches older than a day.',
+    },
+    {
+        id: 'disk',
+        kind: 'blocks',
+        sentence: 'Block a new machine if its disk would leave less than 15% free.',
+    },
+    { id: 'accounts', kind: 'blocks', sentence: 'Keep vault accounts off throwaway benches.' },
+    { id: 'images', kind: 'acts', sentence: 'Free unused system images on Sunday.' },
+] as const;
+export type Id = (typeof catalogue)[number]['id'];
+export type Last = {
+    readonly at: string;
+    readonly machines: number;
+    readonly retried: number;
+    readonly failed: number;
+};
+export type Rule = {
+    readonly id: Id;
+    readonly sentence: string;
+    readonly kind: (typeof catalogue)[number]['kind'];
+    readonly on: boolean;
+    readonly last?: Last;
+};
+export type Upkeep = { readonly at: string };
+type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
+const last = wire.document('Last', {
+    at: wire.text(),
+    machines: wire.integer(),
+    retried: wire.integer(),
+    failed: wire.integer(),
+});
+const words = catalogue.map((one) => one.id);
+const rule = wire.document('Rule', {
+    id: wire.words(...words),
+    sentence: wire.text(),
+    kind: wire.words('reports', 'acts', 'blocks'),
+    on: wire.bool(),
+    last: wire.sometimes(last),
+});
+const upkeep = wire.document('Upkeep', { at: wire.text() });
+const input = { rule: { how: 'argument', help: 'the rule id from rules list' } } as const;
+const time = { at: { how: 'flag', help: 'local time as HH:MM' } } as const;
+export const unknown = new Mode({
+    code: 'rules.unknown',
+    type: refused,
+    when: 'the rule id is unknown',
+    repair: 'choose an id from rules list',
+});
+export const badHour = new Mode({
+    code: 'upkeep.bad-hour',
+    type: refused,
+    when: 'the hour is outside 00:00 through 23:59',
+    repair: 'give --at a local time as HH:MM',
+});
+export function named(id: string): (typeof catalogue)[number] {
+    const found = catalogue.find((one) => one.id === id);
+    if (found === undefined) {
+        throw unknown.of(id);
+    }
+    return found;
+}
+export const list: Reads<Record<never, never>, Rules> = {
+    answers: wire.document('Rules', { rules: wire.list(rule), upkeep: wire.text() }),
+    errors: [],
+    example: 'rules list',
+    far: true,
+    inputs: {},
+    mark: 'reads',
+    name: 'rules.list',
+    summary: 'List the rules, their latest runs and the upkeep hour.',
+};
+export const enable: Acts<typeof input, Rule> = {
+    answers: rule,
+    errors: [unknown],
+    example: 'rules enable difference',
+    inputs: input,
+    mark: 'acts',
+    name: 'rules.enable',
+    summary: 'Turn on a rule by id.',
+};
+export const disable: Confirms<typeof input, Rule> = {
+    answers: rule,
+    errors: [unknown],
+    example: 'rules disable difference --yes',
+    inputs: input,
+    mark: 'confirm',
+    name: 'rules.disable',
+    summary: 'Turn off a rule by id.',
+    confirm: ({ rule: id }) => ({
+        consequence: id === '' ? 'Turn off this rule' : named(id).sentence,
+    }),
+};
+export const show: Reads<Record<never, never>, Upkeep> = {
+    answers: upkeep,
+    errors: [],
+    example: 'upkeep show',
+    far: true,
+    inputs: {},
+    mark: 'reads',
+    name: 'upkeep.show',
+    summary: 'Show the default local hour for upkeep.',
+};
+export const set: Acts<typeof time, Upkeep> = {
+    answers: upkeep,
+    errors: [badHour],
+    example: 'upkeep set --at 03:00',
+    inputs: time,
+    mark: 'acts',
+    name: 'upkeep.set',
+    summary: 'Set the default local hour for upkeep.',
+};
+
+export const hour = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+const local = string(pattern(hour.source, 'a time as HH:MM'));
+const enabled = bool();
+const date = string();
+export const schedule = new Document<Upkeep>({
+    address: 'core/engine/rules/README.md',
+    kind: 'upkeep',
+    root: object('upkeep', 'The fleet default.', {
+        at: required(local, 'the local hour', label),
+    }),
+});
+export const choice = new Document<{ readonly on: boolean }>({
+    address: 'core/engine/rules/README.md',
+    kind: 'rule-switch',
+    root: object('a switch', 'Whether the rule runs.', {
+        on: required(enabled, 'the owner enabled it', label),
+    }),
+});
+export const switches = declare('rules.switches', kept, choice);
+export const day = new Document<{ readonly date: string }>({
+    address: 'core/engine/rules/README.md',
+    kind: 'rule-night',
+    root: object('a night', 'Local date already taken.', {
+        date: required(date, 'local date', label),
+    }),
+});
+export const nights = declare('rules.nights', refillable, day, (key) =>
+    key.slice(0, Math.max(0, key.indexOf('/'))),
+);
+export const hours = declare('rules.upkeep', kept, schedule);

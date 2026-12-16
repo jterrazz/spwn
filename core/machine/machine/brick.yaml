@@ -152,6 +152,7 @@ publishes:
                 machine.bad-name,
                 machine.this-mac,
                 machine.bad-size,
+                machine.low-space,
                 machine.small-disk,
                 machine.bad-mount,
                 machine.bad-network,

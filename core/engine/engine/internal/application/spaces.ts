@@ -138,6 +138,7 @@ export type Shown = {
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
 // machine, no machine that follows a file, and every plan of admin steps refused before anything runs.
 export type Spaces = {
+    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly calls?: (given: Given) => readonly Handler[];
     readonly declared?: (given: Given) => Declared;
     readonly fleet?: (reach: Reach) => Fleet;

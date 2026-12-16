@@ -6,7 +6,14 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
 import { copy } from '../../../contract/machines.ts';
-import { badMount, crowded, noMachine, unpinned, unreached } from '../../../contract/modes.ts';
+import {
+    badMount,
+    crowded,
+    lowSpace,
+    noMachine,
+    unpinned,
+    unreached,
+} from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
@@ -80,6 +87,8 @@ function hosts() {
         ['crowd', crowded],
         ['swapped', badMount],
     ]);
+    const full = new Host({ name: 'dev', state: 'stopped' });
+    full.create = async () => await Promise.reject(lowSpace.of('14% free'));
     const lost = new Host({ name: 'dev', state: 'stopped' });
     lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
     const unfollowing = new Host();
@@ -93,6 +102,7 @@ function hosts() {
     return {
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
+        onFull: over(full, pages).calls,
         onLost: over(lost, pages).calls,
         onMacs: over(macs, pages).calls,
         onUnkept: over(unkept, pages).calls,
@@ -168,6 +178,7 @@ const lines = [
     'machines.create | machine.bad-size | onHost | machines create box --image base --memory 8X | 2 |  | machine.bad-size: 8X',
     'machines.create | machine.bad-mount | onHost | machines create box --image base --mount .ssh | 2 |  | machine.bad-mount: .ssh',
     'machines.create | machine.bad-network | onHost | machines create box --image base --network wifi | 2 |  | machine.bad-network: wifi',
+    'machines.create | machine.low-space | onFull | machines create box --image base | 2 |  | machine.low-space: 14% free',
     'machines.create | machine.small-disk | onHost | machines create box --image base --disk 10G | 2 |  | machine.small-disk: box: 10G asked, 50G at least',
     'machines.create | done, a throwaway | onHost | machines create tmp --image base --ephemeral | 0 | {"id":"tmp","name":"tmp","state":"stopped","disk":50,"ephemeral":true} | ',
     'machines.edit | done | onHost | machines edit dev --disk 60G | 0 | {"id":"dev","name":"dev","state":"stopped","disk":60} | ',

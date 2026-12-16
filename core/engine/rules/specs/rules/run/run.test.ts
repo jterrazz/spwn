@@ -1,0 +1,123 @@
+import { context, setup } from '../__setup__/calls.ts';
+
+const disk = async () => await Promise.resolve({ free: 20, total: 100 });
+const bench = async () => await Promise.resolve(true);
+
+function night() {
+    const {
+        call,
+        lines,
+        rules: { actions },
+    } = setup();
+    const ran: string[] = [];
+    const enable = async (rule: string) => await call('rules.enable', { rule });
+    const target = {
+        creation: async () => await Promise.resolve('this-mac'),
+        host: true,
+        at: new Date(2026, 11, 13, 3),
+        hour: async (): Promise<string | undefined> => undefined,
+        differs: async () => await Promise.resolve(true),
+        security: async () => {
+            ran.push('secure');
+        },
+        alone: () => () => undefined,
+        machines: async () =>
+            await Promise.resolve([
+                { id: 'keep', image: 'used', made: '2020-01-01', stopped: true, ephemeral: false },
+                { id: 'busy', image: 'busy', made: '2020-01-01', stopped: false, ephemeral: true },
+                {
+                    id: 'young',
+                    image: 'young',
+                    made: new Date(2026, 11, 12, 3).toISOString(),
+                    stopped: true,
+                    ephemeral: true,
+                },
+                { id: 'old', image: 'old', made: '2020-01-01', stopped: true, ephemeral: true },
+            ]),
+        images: async () => await Promise.resolve(['used', 'busy', 'young', 'idle']),
+        remove: async (id: string) => {
+            ran.push(id);
+        },
+        free: async (id: string) => {
+            ran.push(id);
+        },
+    };
+    return { actions, enable, lines, ran, target };
+}
+
+async function first(): Promise<void> {
+    const { actions, enable, lines, ran, target } = night();
+    await actions.night(context, target);
+    expect([lines, ran]).toStrictEqual([[], []]);
+    for (const id of ['security', 'old-benches', 'images', 'difference']) {
+        await enable(id);
+    }
+    await actions.night(context, { ...target, hour: async () => await Promise.resolve('04:00') });
+    await actions.night(context, { ...target, hour: async () => await Promise.resolve('never') });
+    await actions.night(context, { ...target, at: new Date(2026, 11, 13, 4) });
+    expect([lines, ran]).toStrictEqual([[], []]);
+    await actions.night(context, target);
+    await actions.night(context, target);
+    expect(ran).toStrictEqual(['secure', 'old', 'idle']);
+    expect(lines.map((line) => line.rule)).toStrictEqual([
+        'difference',
+        'security',
+        'old-benches',
+        'images',
+    ]);
+    const difference = await actions.findings(context, target.differs);
+    const matches = await actions.findings(context, async () => await Promise.resolve(false));
+    expect([difference.length, matches]).toStrictEqual([1, []]);
+}
+
+async function second(): Promise<void> {
+    const { actions, enable, ran, target } = night();
+    await enable('images');
+    await actions.night(context, { ...target, at: new Date(2026, 11, 14, 3) });
+    await actions.night(context, { ...target, host: false });
+    await actions.night(context, { ...target, alone: () => undefined });
+    expect(ran).toStrictEqual([]);
+}
+
+async function third(): Promise<void> {
+    const { actions, enable, lines } = night();
+    const off = [await actions.disk(context, 6, disk), await actions.denied(context, bench), lines];
+    expect(off).toStrictEqual(['', false, []]);
+    await enable('disk');
+    await enable('accounts');
+    const result1 = await actions.disk(context, 5, disk);
+    expect(result1).toBe('');
+    const result2 = await actions.disk(context, 6, disk);
+    expect(result2).toContain('14');
+    const refused = await actions.denied(context, bench);
+    const allowed = await actions.denied(context, async () => await Promise.resolve(false));
+    expect([refused, allowed]).toStrictEqual([true, false]);
+}
+
+async function failures(): Promise<void> {
+    const { actions, enable, lines, target } = night();
+    await enable('security');
+    const failing = {
+        ...target,
+        security: async () => {
+            throw new Error('manager failed');
+        },
+    };
+    await actions.night(context, { ...failing, at: new Date(2026, 11, 13, 3, 5) });
+    expect(lines).toStrictEqual([]);
+    await actions.night(context, { ...failing, at: new Date(2026, 11, 13, 3, 4) });
+    await actions.night(context, failing);
+    expect(lines).toStrictEqual([
+        { at: '2026-12-13T03:00:00Z', rule: 'security', outcome: 'failed' },
+    ]);
+}
+
+describe('run', () => {
+    test('a failed attempt in the window is recorded once', failures);
+
+    test('nothing runs while off or before the overriding hour, and a night is taken once', first);
+
+    test('only Sunday and only a host holding the turn can reclaim images', second);
+
+    test('disk and account checks are opt-in and retain the exact 15 percent boundary', third);
+});

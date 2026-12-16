@@ -18,7 +18,12 @@ export const closed = words;
 export type Journal = {
     readonly calls: readonly Handler[];
     // invariant: keep one act with its declared metadata and any screened manager output.
-    readonly keep: (context: Context, name: string, ended: unknown, detail?: Detail) => Promise<void>;
+    readonly keep: (
+        context: Context,
+        name: string,
+        ended: unknown,
+        detail?: Detail,
+    ) => Promise<void>;
     readonly runs: (context: Context) => Promise<readonly Line[]>;
 };
 
