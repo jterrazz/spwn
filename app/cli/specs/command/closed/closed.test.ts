@@ -84,6 +84,8 @@ async function importProgress(): Promise<void> {
 }
 
 describe('closed', () => {
+    test('import announces its reads before asking and leaves JSON quiet', importProgress);
+
     // invariant: the list of commands is what the command line reads of them: each exception names its call, a bare
     // noun the call of its command declared `bare`, and the commands declared `closed` are the ones that answer with
     // Spwn closed.
@@ -228,8 +230,6 @@ describe('closed', () => {
 
     // invariant: a destructive command asks for its typed word: the command line hands `--yes` and `--confirm` to the
     // program unchanged, and a `--yes` given to a call that names its word is refused, its words said back.
-    test('import announces its reads before asking and leaves JSON quiet', importProgress);
-
     test('a yes is handed to the program unchanged, which refuses it for its typed word', async () => {
         // Given - an engine that refuses `--yes` as a bad usage
         const said = sayings();

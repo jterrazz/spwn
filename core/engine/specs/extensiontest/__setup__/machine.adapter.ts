@@ -38,11 +38,11 @@ export interface System {
 
 type Booted = ReturnType<System['boot']>;
 
-// value: a machine held in memory, for the specs of an extension: it answers the commands it was told, or those its
-// system's models answer once it is on one, and shelves the entries the extension ships. `ran` is every command asked
-// of it, in order.
+// value: a machine in memory answers commands as told or through its system's models, shelves extension entries
+// and records each command in order.
 export class Machine implements Handle {
     readonly ran: string[] = [];
+    commandContext?: Context;
     readonly #name: string;
     readonly #of: Extension;
     readonly #answers = new Map<string, Ran>();
@@ -250,7 +250,7 @@ export class Machine implements Handle {
         ...args: readonly string[]
     ): Promise<readonly [exit: Exit, answered: string, refused: string]> {
         const program = new Program({ calls: this.#calls(), name: 'spwn' });
-        return await program.told(background(), args);
+        return await program.told(this.commandContext ?? background(), args);
     }
 
     // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
