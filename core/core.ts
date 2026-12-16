@@ -167,8 +167,9 @@ function spaced(grounds: Grounds): Spaces {
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
     const builds: Builds = {};
-    const observing = (given: Given) =>
-        sources(given, given.open(machinefile({ keys: [], project, root: undefined })));
+    const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
+    const historyPart = machinefile({ keys: [], project, root: undefined });
+    const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
         calls: (given) => [
             listing(observing(given)),
@@ -176,7 +177,7 @@ function spaced(grounds: Grounds): Spaces {
             ...setup(setupOf(grounds, given)),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => followed(project, given.open, besides(given).library),
+        declared: declaredBy,
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
         here: (shelf) => here(shelf),
         lists: grounds.lists ?? [],
@@ -185,7 +186,7 @@ function spaced(grounds: Grounds): Spaces {
             const { library } = besides(given);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const settings = setting(project, given.effects, besides(given));
-            const declared = followed(project, given.open, library);
+            const declared = declaredBy(given);
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,

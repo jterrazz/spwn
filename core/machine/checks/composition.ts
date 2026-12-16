@@ -11,6 +11,8 @@ import { followed, follows } from '../machinefile/contract/documents.ts';
 import { list, run } from './contract/checks.ts';
 import { checked, listed } from './internal/application/checks.ts';
 import type { Listing, Reader } from './internal/application/checks.ts';
+import { expectations } from './internal/application/expectations.ts';
+import type { Declared } from './internal/application/expectations.ts';
 import { Results } from './internal/infrastructure/results/results.ts';
 
 export { store } from './internal/infrastructure/results/results.ts';
@@ -56,9 +58,11 @@ type Sources = Pick<Reader, 'creation'> & {
 export function sources(
     given: Sources,
     open: (context: Context, machine: string) => Promise<Machine>,
+    declared: Declared,
 ) {
     return {
         clock: given.now,
+        expected: expectations(declared),
         creation: given.creation,
         shelf: given.shelf,
         names: given.listed,

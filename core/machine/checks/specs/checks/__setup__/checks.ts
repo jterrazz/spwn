@@ -35,10 +35,19 @@ export function ground() {
     const shelf = inProcess();
     let at = first;
     let file = 'dev.yaml';
+    let created = first;
     const given = {
         shelf,
         clock: () => new Date(at),
-        creation: async (_context: unknown, name: string) => await Promise.resolve(name),
+        creation: async (_context: unknown, name: string) =>
+            await Promise.resolve(`${name}@${created}`),
+        expected: async () =>
+            await Promise.resolve(
+                new Map([
+                    ['filevault', 'on'],
+                    ['sip', 'on'],
+                ]),
+            ),
         file: async () => await Promise.resolve(file),
     };
     const part = compose({ ...given, judges });
@@ -58,6 +67,9 @@ export function ground() {
         dev,
         away,
         part,
+        recreate: () => {
+            created = later;
+        },
         follow: (next: string) => {
             file = next;
         },

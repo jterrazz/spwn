@@ -11,8 +11,8 @@ Health needs the last observations even when a machine is asleep. A new machine 
 
 Declare `checks.last` refillable and key each record by machine creation. A run can reconstruct every observation. Reset empties these records and leaves the kept memory stamp alone.
 
-Keep the Machinefile name and UTC observation times alongside the overview rows. Publish each time under its check name in `observed`. A partial run replaces one row atomically. An undeclared name refuses with `checks.no-check` and leaves the last result intact.
+Keep the Machinefile name and UTC observation times alongside the overview rows. Publish each time under its check name in `observed`. The effective declaration of a check is its name and expected value. Resolve inherited `checks` by leaf and take the firewall expectation only from the effective `settings.firewall`. Compare those values with the overview row's `item` and `want` on each listing and partial run. A partial run discards removed and changed observations and replaces the requested row in one atomic amendment. Unchanged rows retain their dates. An undeclared name refuses with `checks.no-check` and leaves the last result intact.
 
 ## Consequences
 
-Health reads one list per device. A machine without a result for the followed file has no run time. A full run refreshes the set after edits to the same file. Until then the rows describe earlier observations.
+Health reads one list per device. A machine without a result for the followed file has no run time. A listing reads declarations without running checks or writing results. If the file cannot be resolved, the listing shows no observations for it. Changing a declaration back before another run can reveal the original observation with its original date. After a partial run discards a row, restoring the declaration alone cannot restore the observation. The verdict counts only the rows shown. A full run reads every current expectation.

@@ -70,6 +70,26 @@ describe('kept', () => {
         ]);
     });
 
+    test('a reused name cannot read or merge a previous creation still on the shelf', async () => {
+        // value: both machines use the same name and file.
+        // Given - the previous record is still present when the second machine appears
+
+        const kit = ground();
+        await kit.run();
+        kit.advance();
+        kit.recreate();
+        const before = await kit.list();
+        await kit.run('sip');
+        const after = await kit.list();
+
+        // invariant: both the lookup and the atomic amendment use creation keys.
+        // Then - only the new machine's single observation is visible
+
+        expect(before.machines[0]).not.toHaveProperty('at');
+        expect(before.machines[0]?.rows).toStrictEqual([]);
+        expect(after.machines[0]?.observed).toStrictEqual({ sip: later });
+    });
+
     test('a different file inherits no rows even after a partial run', async () => {
         // value: the second file also expects sip.
         // Given - a complete read followed by a change of Machinefile

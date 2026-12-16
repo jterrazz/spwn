@@ -103,27 +103,58 @@ describe('declarations', () => {
         // value: both declarations initially yield unread rows.
         // Given - an in-place edit to the followed file itself
 
-        const on = await fleet([{name:'dev',running:false}],{besides:()=>library()});
-        const file = join(on.project,'dev.yaml');
-        lay(join(on.project,'base.yaml'),setting);
-        lay(file,dev);
-        await ask(on,'machinefile','follow','--on','dev','dev.yaml');
-        const full=await read(on);
-        lay(file,'extends: ./base.yaml\n');
-        const before=await current(on);
-        await read(on,'--only','firewall');
-        const after=await current(on);
-        lay(file,dev);
-        const restored=await current(on);
+        const on = await fleet([{ name: 'dev', running: false }], { besides: () => library() });
+        const file = join(on.project, 'dev.yaml');
+        lay(join(on.project, 'base.yaml'), setting);
+        lay(file, dev);
+        await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
+        const full = await read(on);
+        lay(file, 'extends: ./base.yaml\n');
+        const before = await current(on);
+        await read(on, '--only', 'firewall');
+        const after = await current(on);
+        lay(file, dev);
+        const restored = await current(on);
 
         // invariant: counts and dates are based on the same surviving rows.
         // Then - only the inherited firewall observation counts, including after the file is restored
 
         expect(full.verdict.unread).toBe(2);
-        const machines=[before,after,restored];
-        const verdict={differ:0,says:'1 not read',unread:1};
-        expect(machines.map(machine=>machine?.verdict)).toStrictEqual([verdict,verdict,verdict]);
-        expect(machines.map(machine=>machine?.rows.map(row=>row.item))).toStrictEqual([['firewall'],['firewall'],['firewall']]);
+        const machines = [before, after, restored];
+        const verdict = { differ: 0, says: '1 not read', unread: 1 };
+        expect(machines.map((machine) => machine?.verdict)).toStrictEqual([
+            verdict,
+            verdict,
+            verdict,
+        ]);
+        expect(machines.map((machine) => machine?.rows.map((row) => row.item))).toStrictEqual([
+            ['firewall'],
+            ['firewall'],
+            ['firewall'],
+        ]);
+    });
+
+    test('an unresolved file and one with no remaining checks show no observations', async () => {
+        // value: the first result is complete.
+        // Given - the file becomes unreadable, then stops expecting any checks
+
+        const on = await fleet([{ name: 'dev', running: false }], { besides: () => library() });
+        const file = join(on.project, 'dev.yaml');
+        lay(file, base);
+        await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
+        await read(on);
+        lay(file, 'extends: ./missing.yaml\n');
+        const unavailable = await current(on);
+        lay(file, 'checks: {}\n');
+        const empty = await current(on);
+        lay(file, base);
+        const restored = await current(on);
+
+        // invariant: a listing cannot mutate the observations it filters.
+        // Then - only the restored declarations match
+
+        expect([unavailable?.at, empty?.at]).toStrictEqual([undefined, undefined]);
+        expect([unavailable?.rows, empty?.rows, restored?.rows.length]).toStrictEqual([[], [], 2]);
     });
 
     test('a recreated machine starts empty even when it follows the same file', async () => {

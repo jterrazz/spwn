@@ -4,10 +4,12 @@ import { verdictOf } from '../../../overview/contract/rows.ts';
 import type { Judged } from '../../../overview/contract/rows.ts';
 import { noCheck } from '../../contract/checks.ts';
 import type { Checked, Fleet, Last } from '../../contract/checks.ts';
-import { merged } from '../domain/results.ts';
+import { matching, merged } from '../domain/results.ts';
 import type { Saved } from '../domain/results.ts';
+import type { Expected } from './expectations.ts';
 
 type Common = {
+    readonly expected: Expected;
     readonly clock: () => Date;
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly file: (context: Context, machine: string) => Promise<string>;
@@ -40,7 +42,12 @@ export async function checked(
         throw noCheck.of(only);
     }
     const answer = { ...judged, machine, at: given.clock().toISOString() };
-    await given.amend(context, key, (current) => merged(current, answer, machinefile, only));
+    const expected =
+        only === null ? undefined : await given.expected(context, machine, machinefile);
+    await given.amend(context, key, (current) => {
+        const kept = expected === undefined ? undefined : matching(current, machinefile, expected);
+        return merged(kept, answer, machinefile, only);
+    });
     return answer;
 }
 
@@ -52,7 +59,13 @@ async function last(
 ): Promise<Last> {
     const machinefile = await given.file(context, machine);
     const saved = await given.get(context, await given.creation(context, machine));
-    const known = saved?.machinefile === machinefile ? saved : undefined;
+    let known: Saved | undefined;
+    if (saved?.machinefile === machinefile) {
+        const expected = await given.expected(context, machine, machinefile).catch(() => undefined);
+        if (expected !== undefined) {
+            known = matching(saved, machinefile, expected);
+        }
+    }
     const rows = known?.rows ?? [];
     return {
         machine,
