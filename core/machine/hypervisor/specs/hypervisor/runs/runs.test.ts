@@ -92,6 +92,15 @@ describe('runs', () => {
         ).toStrictEqual([]);
     });
 
+    test('a local guest without an explicit running state cannot be listed as stopped', async () => {
+        for (const Running of [undefined, null, 0, 'false']) {
+            const [technology] = told(() => ({
+                errors: '', exit: 0, output: JSON.stringify([{ Name: 'dev', Source: 'local', Running }]),
+            }));
+            await expect(technology.guests(context)).rejects.toThrow();
+        }
+    });
+
     test('testAnImageTartCachedFromARegistryIsNoGuest', async () => {
         // Given - a `tart` that lists an image it cached and a guest
         const [technology] = told(() => ({

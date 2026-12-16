@@ -113,6 +113,17 @@ async function failures(): Promise<void> {
 }
 
 describe('run', () => {
+    test('Sunday at 23:59 includes Monday until 00:04 and claims Sunday once', async () => {
+        const { actions, enable, ran, target } = night();
+        await enable('images');
+        const hour = async () => await Promise.resolve('23:59');
+        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 4) });
+        expect(ran).toStrictEqual([]);
+        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 14, 0, 3) });
+        expect(ran).toStrictEqual(['idle']);
+        await actions.night(context, { ...target, hour, at: new Date(2026, 11, 13, 23, 59) });
+        expect(ran).toStrictEqual(['idle']);
+    });
     test('a failed attempt in the window is recorded once', failures);
 
     test('nothing runs while off or before the overriding hour, and a night is taken once', first);
