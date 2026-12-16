@@ -6,13 +6,16 @@ runs:
     - command: machinefile follow --on dev first.yaml
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"first.yaml","was":""},"citation":null,"machine":"dev"}
+          machine	dev
+          file	first.yaml
     - command: machinefile follow --on dev second.yaml
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"second.yaml","was":"first.yaml"},"citation":null,"machine":"dev"}
+          machine	dev
+          file	second.yaml
+          was	first.yaml
     - command: machinefile apply --on dev --seen 56f8546ff48a3ae7 --yes
       exit: 2
       stderr: |
           the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
-            repair: read the plan again with `spwn machinefile plan`, then apply it with the digest it answers
+            repair: read the plan again with `spwn-next machinefile plan`, then apply it with the digest it answers

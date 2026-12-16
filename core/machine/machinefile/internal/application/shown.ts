@@ -36,7 +36,8 @@ export type Read = {
 };
 
 // invariant: what runs is the plan of the digest given, or nothing: none given shows the plan with its digest, and a
-// digest that is no longer the plan's is refused, before any step and before the rights are asked.
+// digest that is no longer the plan's is refused, before any step and before the rights are asked. An update with
+// nothing to move needs no digest: it runs nothing either way, and answers so.
 export function seenOf(
     machine: Machine,
     read: Pick<Read, 'file' | 'keys'> & { readonly pins: readonly Pin[] },
@@ -46,12 +47,12 @@ export function seenOf(
     const every = flat(read.keys);
     const said = shown(every);
     const named = digest({ machine: machine.name(), file: read.file }, every, what, read.pins);
-    if (seen === null) {
+    if (seen === null && (what === 'plan' || every.length > 0)) {
         throw unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
         );
     }
-    if (seen !== named) {
+    if (seen !== null && seen !== named) {
         throw planChanged.of(seen);
     }
     return { ...read, digest: named, said };

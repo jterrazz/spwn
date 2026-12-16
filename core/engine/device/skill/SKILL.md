@@ -78,7 +78,7 @@ spwn-next devices forget phone --confirm phone
 Usage: `spwn-next devices forget <device> [--confirm <device>] [--json]`
 
 - `<device>`: the name of a paired device, as devices list says it
-- `--confirm`: type `<device>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `<device>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 

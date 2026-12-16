@@ -6,6 +6,7 @@ import { declared, declaredActs } from '../declared.ts';
 import { anew, composing } from '../shipped.ts';
 import { actsFile, emitActs } from './__setup__/acts.ts';
 import { entry } from './__setup__/entry.ts';
+import { emitSkill, skillPages, skillText } from './__setup__/skills.ts';
 import {
     contributionsFile,
     emitContributions,
@@ -61,15 +62,32 @@ async function shippedIn(): Promise<readonly string[]> {
     return core.calls.map((handler) => handler.meta().name).toSorted();
 }
 
+function generatedPages(): void {
+    const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
+    const pages = skillPages();
+
+    expect(
+        pages.filter((page) => skillText(page) !== emitSkill(skillText(page), metas)),
+    ).toStrictEqual([]);
+    expect(pages.length).toBeGreaterThan(0);
+}
+
 describe('declared', () => {
     test('the calls the program declares are the ones the shipped engine composes in a project, each once', async () => {
         // Given - the calls the shipped composition composes in a project
         const shipped = await shippedIn();
 
         // When - the program's calls are declared, nothing opened
-        const names = declared(kernel).map((handler) => handler.meta().name);
+        const metas = declared(kernel).map((handler) => handler.meta());
+        const names = metas.map((meta) => meta.name);
+        const digests = metas.filter((meta) => meta.confirms && 'seen' in meta.declared);
 
         // Then - the same calls, none twice, the program's beside the core's and the extensions'
+        expect(digests.map((meta) => meta.name).toSorted()).toStrictEqual([
+            'machinefile.apply',
+            'machinefile.update',
+            'plugins.install',
+        ]);
         expect(names.toSorted()).toStrictEqual([...shipped]);
         expect(new Set(names).size).toBe(names.length);
         expect(
@@ -144,6 +162,11 @@ describe('declared', () => {
             ].join('\n'),
         );
     });
+
+    test(
+        'the page each brick gives an agent says its calls as the program declares them, as generated',
+        generatedPages,
+    );
 
     test('the questions the window says are the ones the program declares, as generated', () => {
         // Given - the file the window imports, and what the program's declarations generate

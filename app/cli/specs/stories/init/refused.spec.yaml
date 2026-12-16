@@ -18,4 +18,4 @@ runs:
       stdout: ''
       stderr: |
           this Mac has no name yet, and none was given
-            repair: give it one with spwn init --name <name>
+            repair: give it one with spwn-next init --name <name>

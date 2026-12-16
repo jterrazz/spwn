@@ -9,6 +9,7 @@ const outcomes: Readonly<Record<string, Mark>> = {
     refused: 'degraded',
 };
 
+// invariant: an empty journal says so, and never prints nothing.
 export function shown(document: unknown): View {
     const lines = list(document, 'lines').map((line) => {
         const outcome = text(line, 'outcome');
@@ -25,7 +26,9 @@ export function shown(document: unknown): View {
     ]);
     return {
         blocks: [
-            { columns: ['at', 'call', 'outcome', 'failure', 'output'], kind: 'table', rows: lines },
+            lines.length === 0
+                ? { kind: 'lines', lines: [cell('the journal holds no line yet', 'muted')] }
+                : { columns: ['at', 'call', 'outcome', 'failure', 'output'], kind: 'table', rows: lines },
             { columns: ['damaged'], kind: 'table', rows: damaged },
         ],
     };

@@ -1392,6 +1392,7 @@ export type Values = ReadonlyMap<string, string>;
 file core/kernel/confirmation/confirmation.ts
 export type Action = {
     readonly consequence: string;
+    readonly shows?: true;
 };
 
 file core/kernel/confirmation/context.ts

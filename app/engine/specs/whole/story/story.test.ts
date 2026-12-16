@@ -53,13 +53,12 @@ const inside: Readonly<Record<string, string>> = {
 // 8% free, as the oracle's story set them by `SPWN_ACTIVITY_EVERY` and `SPWN_STORAGE_NEARLY_FULL`.
 const configured = ['activity:', '    every: 0', 'storage:', '    nearly-full: 8', ''].join('\n');
 
-// value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
-const beat =
-    '{"data":{"machine":"dev","jobs":["machinefile.nightly","activity.sample","ports.tailnet"]},"citation":null,"machine":null}\n';
+// value: what one beat of the clock answers, on a call no presenter of its own draws: its document key by key.
+const beat = 'machine\tdev\njobs\nmachinefile.nightly\nactivity.sample\nports.tailnet\n';
 
 // value: the line of every page that says one, as the menu bar reads it.
 const lines =
-    '"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"},{"page":"ports","title":"Ports","says":"Nothing shared"}]';
+    'lines\nactivity\tActivity\t200% busy\nawake\tAwake\tFollows its Mac\nports\tPorts\tNothing shared\n';
 
 // value: one step of the story: what it shows, the words typed, and what the command line ends with and prints.
 type Step = {
@@ -116,7 +115,7 @@ const story: readonly Step[] = [
         does: 'the menu bar reads the line of every page that says one',
         exit: 0,
         stderr: '',
-        stdout: `{"data":{"machine":"dev",${lines}},"citation":null,"machine":"dev"}\n`,
+        stdout: `machine\tdev\n${lines}`,
     },
     {
         args: ['storage', 'show', '--on', 'ghost'],
@@ -129,7 +128,7 @@ const story: readonly Step[] = [
         args: ['machines', 'delete', 'dev'],
         does: 'deleting the machine lists the loss and stops',
         exit: 2,
-        stderr: 'the call destroys what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --confirm and that name\n',
+        stderr: 'nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine dev, its disk and everything on it\n  repair: read what it does, then run it again with --confirm and that name\n',
         stdout: '',
     },
 ];

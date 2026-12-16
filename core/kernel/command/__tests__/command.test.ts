@@ -81,12 +81,10 @@ Burn something.
 
 Inputs
   <name>: what is burnt
-  --yes: confirm what the call destroys; without it the call lists the loss and stops
+  --yes: confirm what the call does; without it the call says what it would do and stops
 
 Example
   demo specimen burn letter --yes
-
-Errors
 `;
 
 const destroying: readonly Case[] = [
@@ -350,7 +348,7 @@ describe('command', () => {
         expect(told).toStrictEqual(wanted(placed));
         expect(acts).toStrictEqual([...acting]);
         expect(read).toBe(
-            'demo specimen read [<key>] [--on <machine>] [--json]\n\nRead.\n\nInputs\n  --on <machine>: the machine it acts on\n  <key>: one key\n\nExample\n  demo specimen read --on dev\n\nErrors\n',
+            'demo specimen read [<key>] [--on <machine>] [--json]\n\nRead.\n\nInputs\n  --on <machine>: the machine it acts on\n  <key>: one key\n\nExample\n  demo specimen read --on dev\n',
         );
     });
 });

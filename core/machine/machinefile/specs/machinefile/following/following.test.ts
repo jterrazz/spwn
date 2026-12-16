@@ -47,12 +47,12 @@ function following(): readonly Outcome[] {
         no(
             'machinefile.bad-nightly',
             'follow --on fen Machinefile --nightly 25:00',
-            'machinefile.bad-nightly: 25:00',
+            'machinefile.bad-nightly: 25:00 is no time of day as HH:MM',
         ),
         no(
             'machinefile.bad-nightly, both',
             'follow --on fen Machinefile --nightly 03:00 --no-nightly',
-            'machinefile.bad-nightly: --nightly 03:00 --no-nightly',
+            'machinefile.bad-nightly: --nightly 03:00 and --no-nightly were both given',
         ),
         done(
             'done, nightly',
@@ -99,9 +99,14 @@ function validations(): readonly Outcome[] {
             'done',
             'validate --on fen Machinefile stranger.yaml wrong.yaml absent.yaml',
             '{"valid":false,"files":[{"file":"Machinefile","refused":[]},' +
-                '{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner"}]},' +
-                '{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: the document holds a list, not a text","write":"write under the key the document its owner reads"}]},' +
-                '{"file":"absent.yaml","refused":[{"place":"","says":"machinefile.no-file: absent.yaml","write":"write the file, or name another"}]}]}',
+                '{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner"}]},' +
+                '{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: the document holds a list, not a text","write":"read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares"}]},' +
+                '{"file":"absent.yaml","refused":[{"place":"","says":"the project holds no file of that name: absent.yaml","write":"write the file, or name another"}]}]}',
+        ),
+        done(
+            'done, an unknown key near a key it owns',
+            'validate --on fen near.yaml',
+            '{"valid":false,"files":[{"file":"near.yaml","refused":[{"place":"greting","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `greeting`","write":"a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner"}]}]}',
         ),
         done(
             'done, every file valid',

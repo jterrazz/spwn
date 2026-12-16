@@ -22,13 +22,14 @@ export const step = wire.document('Step', {
 });
 
 // value: what would bring a machine to its file, and the digest that names this plan alone: an apply handed it runs
-// only this plan. What a key's plan says with no step, each sentence by its key, is shown beside it (`notices`) and
-// never digested.
+// only this plan. A plan of another part of the machine's life than apply names it (`phase`), as the apply of it must.
+// What a key's plan says with no step, each sentence by its key, is shown beside it (`notices`) and never digested.
 export type Plan = {
     readonly machine: string;
     readonly file: string;
     readonly steps: readonly Step[];
     readonly digest: string;
+    readonly phase?: string;
     readonly notices?: readonly Notice[];
 };
 
@@ -42,6 +43,7 @@ export const plan = wire.document('Plan', {
     file: wire.text(),
     steps: wire.list(step),
     digest: wire.text(),
+    phase: wire.sometimes(wire.text()),
     notices: wire.sometimes(wire.list(notice)),
 });
 

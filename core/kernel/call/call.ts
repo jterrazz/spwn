@@ -76,10 +76,11 @@ function erases(meta: Meta, raw: string): boolean {
     return meta.erases !== '' && field(raw, meta.erases) === 'true';
 }
 
+// invariant: a call asks its word before it runs, unless what it is asked runs nothing and only shows what it would run.
 function asked(bound: Bound, context: Context, raw: string, document: Document): void {
     const { confirm, meta } = bound;
     const word = worded(meta, raw);
-    if (confirm === undefined || (meta.when !== '' && !word)) {
+    if (confirm === undefined || (meta.when !== '' && !word) || confirm(document).shows === true) {
         return;
     }
     if (word && !isNamed(context)) {

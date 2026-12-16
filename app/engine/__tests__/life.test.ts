@@ -360,6 +360,12 @@ describe('life', () => {
         ]);
 
         // Then - the third folder's each time, this program's own only when it runs from it, and none in a relative one
+        const bin = '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin';
+        expect([
+            life(`${bin}/spwn-engine`).bundled(),
+            life(`${bin}/spwn`).bundled(),
+            life('/tmp/spwn').bundled(),
+        ]).toStrictEqual([`${bin}/spwn`, `${bin}/spwn`, '']);
         expect(found).toStrictEqual([
             { own: false, path: join(folders[2] ?? '', 'spwn-next') },
             { own: false, path: join(folders[2] ?? '', 'spwn-next') },

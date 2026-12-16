@@ -88,6 +88,43 @@ const STATE = STATES.find((state) => state.lot === 'shell' && state.id === 'over
 
 afterAll(closed);
 
+function dragPermissions(): void {
+    const capability: unknown = JSON.parse(
+        readFileSync(new URL('../../../native/capabilities/default.json', import.meta.url), 'utf8'),
+    );
+    expect(capability).toMatchObject({
+        permissions: expect.arrayContaining([
+            'core:window:allow-start-dragging',
+            'core:window:allow-internal-toggle-maximize',
+        ]) as unknown,
+        windows: ['main'],
+    });
+}
+
+async function dragRegions(engine: 'cr' | 'wk'): Promise<void> {
+    if (STATE === undefined) {
+        throw new Error('the shell has no overview state');
+    }
+    const { page } = await opened(await browserOf(engine), 1440);
+    await builtAt(page, await originOf(website), STATE);
+    const strips = page.locator('.top, .nav .lights');
+    const controls = page.locator('.top button, .nav button');
+    const regions = await strips.evaluateAll((elements) =>
+        elements.map((element) => element.dataset.tauriDragRegion),
+    );
+    const draggable = await controls.evaluateAll(
+        (buttons) =>
+            buttons.filter(
+                (button) =>
+                    button.dataset.tauriDragRegion !== undefined ||
+                    button.querySelector('[data-tauri-drag-region]') !== null,
+            ).length,
+    );
+    await page.context().close();
+    expect(regions).toStrictEqual(['deep', 'deep']);
+    expect(draggable).toBe(0);
+}
+
 describe('policy', () => {
     test.each(['cr', 'wk'] as const)(
         'the window draws its sheets under the policy of the app in %s',
@@ -119,53 +156,10 @@ describe('policy', () => {
         },
     );
 
-    test('the main window allows dragging and double-click zoom', () => {
-        // Given - the main capability
-        const capability: unknown = JSON.parse(
-            readFileSync(
-                new URL('../../../native/capabilities/default.json', import.meta.url),
-                'utf8',
-            ),
-        );
-        // Then - both gestures are allowed
-        expect(capability).toMatchObject({
-            permissions: expect.arrayContaining([
-                'core:window:allow-start-dragging',
-                'core:window:allow-internal-toggle-maximize',
-            ]) as unknown,
-            windows: ['main'],
-        });
-    });
+    test('the main window allows dragging and double-click zoom', dragPermissions);
 
     test.each(['cr', 'wk'] as const)(
         'the toolbar and sidebar strip offer native drag targets around the controls in %s',
-        async (engine) => {
-            if (STATE === undefined) {
-                throw new Error('the shell has no overview state');
-            }
-            const { page } = await opened(await browserOf(engine), 1440);
-            await builtAt(page, await originOf(website), STATE);
-            // Given - the rendered title strips and controls
-            const strips = page.locator('.top, .nav .lights');
-            const controls = page.locator('.top button, .nav button');
-            const regions = await strips.evaluateAll((elements) =>
-                elements.map(
-                    (element) => element instanceof HTMLElement && element.dataset.tauriDragRegion,
-                ),
-            );
-            const draggable = await controls.evaluateAll(
-                (buttons) =>
-                    buttons.filter(
-                        (button) =>
-                            (button instanceof HTMLElement &&
-                                button.dataset.tauriDragRegion !== undefined) ||
-                            button.querySelector('[data-tauri-drag-region]') !== null,
-                    ).length,
-            );
-            await page.context().close();
-            // Then - only the strips request dragging
-            expect(regions).toStrictEqual(['deep', 'deep']);
-            expect(draggable).toBe(0);
-        },
+        dragRegions,
     );
 });
