@@ -22,3 +22,17 @@ export function resolve(choices: Choices): {
     }
     return { resolved: undefined, from: 'none' };
 }
+
+type Resolution = { readonly from: string; readonly resolved?: string };
+
+// invariant: removing a level changes only its own inheritors, and only when the fallback value differs.
+export function afterRemoval(
+    row: Resolution,
+    removeAll: boolean,
+    all: string | undefined,
+): string | undefined {
+    if (row.from !== (removeAll ? 'all' : 'device-with')) {
+        return row.resolved;
+    }
+    return removeAll ? undefined : all;
+}

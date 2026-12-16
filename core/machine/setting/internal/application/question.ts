@@ -2,6 +2,7 @@ import type { Call } from '../../../../extension/command.ts';
 import { decode } from '../../../../kernel/call/inputs.ts';
 import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { afterRemoval } from '../domain/level.ts';
 import type { Inheritance } from './levels.ts';
 
 export function counted(bound: Call, inheritance: Inheritance): Call {
@@ -30,9 +31,10 @@ export function counted(bound: Call, inheritance: Inheritance): Call {
                     const result = await inheritance.serial(
                         async () => await inheritance.read(context, name),
                     );
+                    const [setting] = result.settings;
                     const total =
-                        result.settings[0]?.machines.filter(
-                            (row) => row.from === (all ? 'all' : 'device-with'),
+                        setting?.machines.filter(
+                            (row) => afterRemoval(row, all, setting.all) !== row.resolved,
                         ).length ?? 0;
                     throw needed.of(`${total.toString()} machines affected. ${failure.subject}`);
                 }

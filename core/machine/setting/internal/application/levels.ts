@@ -5,7 +5,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import { adminStep, badLevel, badValue, notSet } from '../../contract/errors.ts';
 import type { Changes, Levels } from '../../contract/levels.ts';
 import type { Applied, Cleared, Scope, SetInput } from '../../contract/settings.ts';
-import { resolve } from '../domain/level.ts';
+import { afterRemoval, resolve } from '../domain/level.ts';
 import { accept } from '../domain/setting.ts';
 import type { Born, Shelf } from './gateway/contract.ts';
 import { inspect, tracked } from './inheritance.ts';
@@ -151,11 +151,21 @@ export class Inheritance {
         return { settings };
     }
 
-    async #apply(context: Context, place: Place, upper: Upper): Promise<Change> {
+    async #apply(
+        context: Context,
+        place: Place,
+        upper: Upper,
+        removeAll?: boolean,
+    ): Promise<Change> {
         const { machine, name } = place;
         const { settings, stopped, open } = this.#over;
         const { state, row, file } = await this.#row(context, place, upper);
-        if (file !== undefined || state.current === row.resolved) {
+        const value =
+            removeAll === undefined ? row.resolved : afterRemoval(row, removeAll, upper.all);
+        if (removeAll !== undefined && value === row.resolved) {
+            return { machine, status: 'unchanged' };
+        }
+        if (file !== undefined || state.current === value) {
             await state.repair();
             return { machine, status: 'unchanged' };
         }
@@ -166,7 +176,6 @@ export class Inheritance {
         if (handle.name() !== machine) {
             throw badLevel.of(name);
         }
-        const value = row.resolved;
         await state.write(value, true, async () =>
             value === undefined
                 ? await settings.unset(context, handle, { name })
@@ -205,11 +214,12 @@ export class Inheritance {
         }
         const names = await this.#over.names(context);
         await this.#over.choices.keep(context, key, value);
-        const upper = await this.#upper(context, name);
+        const removeAll = value === undefined ? scope === 'all' : undefined;
+        const upper = value === undefined ? before : await this.#upper(context, name);
         const results: Change[] = [];
         for (const machine of names) {
             try {
-                results.push(await this.#apply(context, { machine, name }, upper));
+                results.push(await this.#apply(context, { machine, name }, upper, removeAll));
             } catch (error) {
                 results.push({
                     machine,
