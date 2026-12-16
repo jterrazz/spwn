@@ -1,15 +1,17 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
+import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { badLevel, notSet } from '../../contract/errors.ts';
 import type { Changes, Levels } from '../../contract/levels.ts';
-import type { Applied, Cleared, Scope, SetInput } from '../../contract/settings.ts';
+import type { Applied, Cleared, Removal, Scope, SetInput } from '../../contract/settings.ts';
 import { decide, replacing } from '../domain/level.ts';
 import type { Shared as Upper } from '../domain/level.ts';
 import type { Born, Shelf } from './gateway/contract.ts';
 import { inspect, tracked } from './inheritance.ts';
 import type { Choices } from './inheritance.ts';
-import { perform, Review } from './review.ts';
+import { release } from './release.ts';
+import { perform, shared } from './review.ts';
 import type { Step } from './review.ts';
 import { checkPublic, scopeOf, wanted, watched } from './scope.ts';
 import type { Settings } from './settings.ts';
@@ -36,7 +38,6 @@ async function publicNames(shelf: Shelf, effects: readonly string[]): Promise<st
 }
 export class Inheritance {
     readonly #over: Inputs;
-    readonly #review = new Review();
     #last: Promise<void> = Promise.resolve();
 
     constructor(over: Inputs) {
@@ -69,11 +70,8 @@ export class Inheritance {
         const host = machine === thisMac;
         const file = wanted(await this.#over.wanted(context, machine), name);
         const local = file ?? state.local;
-        const { resolved, from, changed } = decide(
-            { host, device: local, machine: local },
-            before,
-            upper,
-        );
+        const decision = decide({ host, device: local, machine: local }, before, upper);
+        const { resolved, from, changed } = decision;
         const pending = state.interrupted || (file === undefined && resolved !== state.current);
         const row: Row = {
             machine,
@@ -83,7 +81,7 @@ export class Inheritance {
             ...(resolved === undefined ? {} : { resolved }),
             ...(pending ? { pending: true } : {}),
         };
-        return { state, row, file, changed };
+        return { state, row, file, changed, snapshot: [state.identity, file, decision] };
     }
 
     async read(context: Context, only: string): Promise<Levels> {
@@ -135,7 +133,12 @@ export class Inheritance {
     async #step(context: Context, place: Place, upper: Upper, before?: Upper): Promise<Step> {
         const { machine, name } = place;
         const { settings, stopped, open } = this.#over;
-        const { state, row, file, changed } = await this.#row(context, place, upper, before);
+        const { state, row, file, changed, snapshot } = await this.#row(
+            context,
+            place,
+            upper,
+            before,
+        );
         const value = row.resolved;
         const apply = async (): Promise<Change> => {
             if (before !== undefined && !changed) {
@@ -159,7 +162,7 @@ export class Inheritance {
             );
             return { machine, status: 'set' };
         };
-        return { machine, changed, apply };
+        return { machine, changed, apply, snapshot };
     }
 
     async #plan(context: Context, name: string, before: Upper, after: Upper): Promise<Step[]> {
@@ -171,6 +174,7 @@ export class Inheritance {
                 steps.push({
                     machine,
                     changed: undefined,
+                    snapshot: ['unknown'],
                     apply: async () => {
                         throw error;
                     },
@@ -180,11 +184,23 @@ export class Inheritance {
         return steps;
     }
 
-    async question(context: Context, name: string, scope: string): Promise<string> {
-        await checkPublic(this.#over.settings, name);
+    async question(
+        context: Context,
+        machine: Machine,
+        name: string,
+        scope?: string,
+    ): Promise<string | undefined> {
         const before = await this.#upper(context, name);
+        if (scope === undefined) {
+            if (before.all === undefined && before.withMachines === undefined) {
+                return undefined;
+            }
+            const plan = await release(this.#over, context, { machine, name }, before);
+            return plan.question;
+        }
+        await checkPublic(this.#over.settings, name);
         const steps = await this.#plan(context, name, before, replacing(before, scope));
-        return this.#review.ask(`${scope}:${name}`, steps);
+        return shared(`${scope}:${name}`, before, steps).question;
     }
 
     async refresh(
@@ -202,7 +218,13 @@ export class Inheritance {
         return { machines: [await step.apply()] };
     }
 
-    async #change(context: Context, name: string, scope: string, value?: string): Promise<Changes> {
+    async #change(
+        context: Context,
+        name: string,
+        scope: string,
+        change: { readonly seen: null | string } | { readonly value: string },
+    ): Promise<Changes> {
+        const value = 'value' in change ? change.value : undefined;
         await checkPublic(this.#over.settings, name, value);
         const before = await this.#upper(context, name);
         const key = `${scope}:${name}`;
@@ -213,13 +235,10 @@ export class Inheritance {
             throw notSet.of(name);
         }
         const steps = await this.#plan(context, name, before, replacing(before, scope, value));
-        if (value === undefined) {
-            this.#review.check(key, steps);
+        if ('seen' in change) {
+            shared(key, before, steps).check(change.seen);
         }
         await this.#over.choices.keep(context, key, value);
-        if (value === undefined) {
-            this.#review.done(key);
-        }
         return await perform(steps);
     }
 
@@ -227,7 +246,7 @@ export class Inheritance {
         const scope = scopeOf(context, machine, input);
         const { name, value } = input;
         if (scope !== undefined) {
-            const machines = await this.#change(context, name, scope, value);
+            const machines = await this.#change(context, name, scope, { value });
             return { name, value, machine: machine.name(), effect: 'kept', machines };
         }
         const run = async () => await this.#over.settings.set(context, machine, input);
@@ -241,34 +260,21 @@ export class Inheritance {
         return await state.write(value, false, run);
     }
 
-    async unset(context: Context, machine: Machine, input: Scope): Promise<Cleared> {
+    async unset(context: Context, machine: Machine, input: Removal): Promise<Cleared> {
         const scope = scopeOf(context, machine, input);
         const { name } = input;
         if (scope !== undefined) {
-            const machines = await this.#change(context, name, scope);
+            const machines = await this.#change(context, name, scope, { seen: input.seen });
             return { name, machine: machine.name(), effect: 'forgotten', machines };
         }
         const upper = await this.#upper(context, name);
         if (upper.all !== undefined || upper.withMachines !== undefined) {
             watched(context);
-            await checkPublic(this.#over.settings, name);
-            const { row, file, state } = await this.#row(
-                context,
-                { machine: machine.name(), name },
-                upper,
-            );
-            if (file !== undefined || row.value === undefined) {
-                throw notSet.of(name);
-            }
-            const value = upper.withMachines ?? upper.all;
-            if (value !== undefined) {
-                const applied = await state.write(
-                    value,
-                    true,
-                    async () => await this.#over.settings.set(context, machine, { name, value }),
-                );
-                return { name, machine: machine.name(), effect: applied.effect };
-            }
+            const plan = await release(this.#over, context, { machine, name }, upper);
+            return await plan.apply(input.seen);
+        }
+        if (input.seen !== null) {
+            throw needed.of('The inherited choice is gone. Review the local removal again.');
         }
         const run = async () => await this.#over.settings.unset(context, machine, input);
         const place = { name, machine: machine.name() };

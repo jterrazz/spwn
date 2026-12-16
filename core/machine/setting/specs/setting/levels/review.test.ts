@@ -1,5 +1,6 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { atHome } from '../__setup__/proofs.ts';
 import { fleet, seen } from './__setup__/fleet.ts';
 
 async function equal(): Promise<void> {
@@ -13,12 +14,15 @@ async function equal(): Promise<void> {
     const after = [...dev.ran];
     await mac.command('settings', 'set', 'wallpaper', 'red', '--all');
     const later = await values.get('dev', 'wallpaper');
-    expect(before).toStrictEqual(['paint blue', 'paint blue']);
+    expect(before).toStrictEqual([
+        atHome('paint', 'blue').join(' '),
+        atHome('paint', 'blue').join(' '),
+    ]);
     expect([answer[0], after, later, dev.ran]).toStrictEqual([
         0,
         before,
         ['red', true],
-        [...before, 'paint red'],
+        [...before, atHome('paint', 'red').join(' ')],
     ]);
 }
 
@@ -34,7 +38,11 @@ async function different(): Promise<void> {
     expect([answer[0], result, dev.ran]).toStrictEqual([
         0,
         ['blue', true],
-        ['paint blue', 'paint red', 'paint blue'],
+        [
+            atHome('paint', 'blue').join(' '),
+            atHome('paint', 'red').join(' '),
+            atHome('paint', 'blue').join(' '),
+        ],
     ]);
 }
 
@@ -51,9 +59,15 @@ async function terminals(): Promise<void> {
     const writes: string[] = [];
     const put = memory.put.bind(memory);
     const remove = memory.delete.bind(memory);
-    Object.assign(memory,{
-        put:async (...input: Parameters<typeof put>)=>{writes.push(input[2]);await put(...input);},
-        delete:async (...input: Parameters<typeof remove>)=>{writes.push(input[2]);await remove(...input);},
+    Object.assign(memory, {
+        put: async (...input: Parameters<typeof put>) => {
+            writes.push(input[2]);
+            await put(...input);
+        },
+        delete: async (...input: Parameters<typeof remove>) => {
+            writes.push(input[2]);
+            await remove(...input);
+        },
     });
     const { unset, set } = values;
     Object.assign(values, {
@@ -69,7 +83,7 @@ async function terminals(): Promise<void> {
     const answer = await mac.command(...args, '--yes', '--seen', seen(a[2]));
     const after = await memory.all(background());
     const retained = await values.get('dev', 'timezone');
-    expect([a[2].includes('dev'), b[2].includes('dev')]).toStrictEqual([false,true]);
+    expect([a[2].includes('dev'), b[2].includes('dev')]).toStrictEqual([false, true]);
     expect(seen(a[2])).not.toBe(seen(b[2]));
     expect(answer[2]).toContain('confirmation.needed');
     expect(seen(answer[2])).toBe(seen(b[2]));
@@ -101,7 +115,32 @@ async function staleValue(): Promise<void> {
     expect(after).toStrictEqual(['paris', true]);
 }
 
+async function staleShared(): Promise<void> {
+    const { mac, dev, memory } = fleet();
+    const args = ['settings', 'unset', 'timezone', '--with-machines'];
+    await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    await mac.command('settings', 'set', 'timezone', 'paris', '--with-machines');
+    const initial = await mac.command(...args);
+    await mac.command('settings', 'set', 'timezone', 'paris', '--all');
+    const updated = await mac.command(...args, '--yes', '--seen', seen(initial[2]));
+    await dev.command('settings', 'set', 'timezone', 'paris', '--on', 'dev');
+    const before = await memory.all(background());
+    const changed = await mac.command(...args, '--yes', '--seen', seen(updated[2]));
+    const unsigned = await mac.command(...args, '--seen', seen(changed[2]));
+    const after = await memory.all(background());
+    expect(
+        [updated[2], changed[2], unsigned[2]].map((text) => text.includes('confirmation.needed')),
+    ).toStrictEqual([true, true, true]);
+    expect(seen(updated[2])).not.toBe(seen(changed[2]));
+    expect(after).toStrictEqual(before);
+}
+
 describe('review', () => {
+    test(
+        'a shared review binds both values and equal override ownership and still needs yes',
+        staleShared,
+    );
+
     test('an equal fallback changes ownership without running an effect', equal);
 
     test('a different fallback applies exactly the inherited value shown', different);

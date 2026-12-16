@@ -123,12 +123,13 @@ Take a setting back from a machine, and say what was undone.
 spwn-next settings unset timezone --on dev --yes
 ```
 
-Usage: `spwn-next settings unset <name> [--on <machine>] [--all] [--with-machines] [--yes] [--json]`
+Usage: `spwn-next settings unset <name> [--on <machine>] [--all] [--with-machines] [--seen <seen>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the setting
 - `--all`: change the level for all machines of the answering engine
 - `--with-machines`: change the level for the device and its machines
+- `--seen`: the digest shown for this level removal, required with --yes
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

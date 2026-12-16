@@ -30,9 +30,9 @@ export function replacing(before: Shared, scope: string, value?: string): Shared
     return scope === 'all' ? { ...before, all: value } : { ...before, withMachines: value };
 }
 
-// invariant: the same local snapshot decides both resolutions. The last machine write belongs to refresh alone.
-export function decide(local: Local, before: Shared, after: Shared) {
+// invariant: only the choice being changed differs between resolutions. A pending machine write belongs to refresh.
+export function decide(local: Local, before: Shared, after: Shared, nextLocal: Local = local) {
     const previous = resolve({ ...local, ...before });
-    const next = resolve({ ...local, ...after });
-    return { ...next, changed: previous.resolved !== next.resolved };
+    const next = resolve({ ...nextLocal, ...after });
+    return { ...next, previous, changed: previous.resolved !== next.resolved };
 }

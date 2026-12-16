@@ -62,6 +62,7 @@ publishes:
             - { name: name, as: argument, of: settings, required: true, subject: true }
             - { name: all, as: switch }
             - { name: with-machines, as: switch }
+            - { name: seen, as: option, takes: text, grammar: name }
         settings.list:
             - { name: all, as: switch }
         settings.diff:

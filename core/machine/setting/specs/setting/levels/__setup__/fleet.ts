@@ -3,7 +3,7 @@ import { thisMac } from '../../../../../../extension/machine.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import { Effect } from '../../../../../../plugin/plugin.ts';
 import { composed } from '../../../../composition.ts';
-import { awake, wallpaper } from '../../__setup__/proofs.ts';
+import { atHome, awake, wallpaper } from '../../__setup__/proofs.ts';
 import { Store } from '../../__setup__/shelf.adapter.ts';
 
 export function fleet(
@@ -39,8 +39,8 @@ export function fleet(
     });
     const mac = newMachine(thisMac, part);
     const dev = newMachine(guest, part)
-        .answer('', 0, 'paint', 'blue')
-        .answer('', 0, 'paint', 'red');
+        .answer('', 0, ...atHome('paint', 'blue'))
+        .answer('', 0, ...atHome('paint', 'red'));
     return { part, mac, dev, values, stopped, files, memory };
 }
 

@@ -138,8 +138,8 @@ async function inherited(): Promise<void> {
 async function remoteYes(): Promise<void> {
     const { here, there, peer } = await independent();
     await there.mac.command('settings', 'set', 'timezone', 'utc', '--all');
-    there.files.set('other','{"timezone":"paris"}');
-    const question = await there.mac.command('settings','unset','timezone','--all');
+    there.files.set('other', '{"timezone":"paris"}');
+    const question = await there.mac.command('settings', 'unset', 'timezone', '--all');
     there.files.clear();
     const before = await there.memory.all(background());
     let refusal = '';
@@ -153,7 +153,15 @@ async function remoteYes(): Promise<void> {
     } catch (error) {
         refusal = String(error);
     }
-    const reply = await there.mac.command('settings','unset','timezone','--all','--yes','--seen',seen(question[2]));
+    const reply = await there.mac.command(
+        'settings',
+        'unset',
+        'timezone',
+        '--all',
+        '--yes',
+        '--seen',
+        seen(question[2]),
+    );
     const after = await there.memory.all(background());
     expect(reply[2]).toContain('confirmation.needed');
     expect(reply[2]).toContain('other');

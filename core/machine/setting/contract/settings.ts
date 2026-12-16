@@ -115,8 +115,17 @@ export const singleUnset: Confirms<typeof nameInput, Cleared> = {
 };
 
 const settingInputs = { ...setInput, ...switches };
-const takingInputs = { ...nameInput, ...switches };
-export type Scope = InputOf<typeof takingInputs>;
+const takingInputs = {
+    ...nameInput,
+    ...switches,
+    seen: {
+        how: 'flag',
+        held: 'optional',
+        help: 'the digest shown for this level removal, required with --yes',
+    },
+} as const;
+export type Scope = Omit<InputOf<typeof takingInputs>, 'seen'>;
+export type Removal = InputOf<typeof takingInputs>;
 export const set: Acts<typeof settingInputs, Applied> = {
     ...singleSet,
     inputs: settingInputs,

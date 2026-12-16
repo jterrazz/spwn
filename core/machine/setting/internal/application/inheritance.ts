@@ -80,7 +80,15 @@ export async function inspect(ports: Ports, context: Context, place: Place) {
         await finish(inherit ? next : undefined);
         return result;
     };
-    return { current, local, applied, interrupted: raw !== undefined, repair, write };
+    return {
+        identity: [key, marker, raw, current, local, applied],
+        current,
+        local,
+        applied,
+        interrupted: raw !== undefined,
+        repair,
+        write,
+    };
 }
 
 export async function tracked(ports: Ports, context: Context, place: Place): Promise<boolean> {
