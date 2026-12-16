@@ -11,8 +11,11 @@ import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
 
 // value: whether a word asks for the help of the command, which needs no person.
-export function helps(word: string): boolean {
-    return word === '--help' || word === '-h';
+export function asksHelp(words: readonly string[]): boolean {
+    const end = words.indexOf('--');
+    return (end === -1 ? words : words.slice(0, end)).some(
+        (word) => word === '--help' || word === '-h',
+    );
 }
 
 // value: whether the words give an option, as two words or as one.
@@ -94,7 +97,7 @@ export async function local(
     if (!found) {
         return undefined;
     }
-    if (named === editOf.name && !args.some(helps) && seat?.here() !== true) {
+    if (named === editOf.name && !asksHelp(args) && seat?.here() !== true) {
         return say(out, needsTerminal, 'refused');
     }
     const answered = await answeredHere(program, context, out, args);

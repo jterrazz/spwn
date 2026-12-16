@@ -103,6 +103,8 @@ describe('choices', () => {
         const refusedHere = await typed(undefined, 'use', 'build', '--json');
 
         // Then - each terminal runs on its own machine, no terminal on This Mac, and its machine is refused
+        const forwarded = await typed(first, 'plugins', 'list', '--', '--help');
+        expect(forwarded.asked).toBe('plugins list --on build -- --help');
         expect(ran).toStrictEqual([
             [0, 'plugins list --on build', 'on build (spwn-next use)\n'],
             [0, 'plugins list --on build', 'on build (spwn-next use)\n'],

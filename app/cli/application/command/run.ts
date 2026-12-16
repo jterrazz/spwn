@@ -10,7 +10,7 @@ import type { Message, Output } from '../gateway/output.ts';
 import type { Header, Question, Seat, Shells } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asked, local } from './local.ts';
+import { asked, asksHelp, local } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
@@ -140,7 +140,7 @@ export class Run {
             if (
                 out === this.composed.drawn &&
                 this.composed.named?.(sent)[0] === 'plugins.import' &&
-                !sent.includes('--help')
+                !asksHelp(sent)
             ) {
                 this.composed.importing?.();
             }
@@ -195,7 +195,7 @@ export class Run {
         args: readonly string[],
     ): Promise<readonly [args: readonly string[], machine: string]> {
         const { on } = this.composed;
-        if (on === undefined || args.includes('--help')) {
+        if (on === undefined || asksHelp(args)) {
             return [args, ''];
         }
         const [acts, given] = on(args);
@@ -219,7 +219,9 @@ export class Run {
     // value: the choice this terminal keeps, none for words that give `--all-machines` or a terminal with no name.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal = '', uses } = this.composed;
-        return uses === undefined || args.includes('--all-machines') || !terminalName.test(terminal)
+        return uses === undefined ||
+            flagged(args)[0].includes('--all-machines') ||
+            !terminalName.test(terminal)
             ? undefined
             : await uses.read(context, terminal);
     }

@@ -28,7 +28,11 @@ export function shown(document: unknown): View {
         blocks: [
             lines.length === 0
                 ? { kind: 'lines', lines: [cell('the journal holds no line yet', 'muted')] }
-                : { columns: ['at', 'call', 'outcome', 'failure', 'output'], kind: 'table', rows: lines },
+                : {
+                      columns: ['at', 'call', 'outcome', 'failure', 'output'],
+                      kind: 'table',
+                      rows: lines,
+                  },
             { columns: ['damaged'], kind: 'table', rows: damaged },
         ],
     };
