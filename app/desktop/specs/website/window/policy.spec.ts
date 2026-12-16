@@ -118,21 +118,21 @@ describe('policy', () => {
             expect(errors).toStrictEqual([]);
         },
     );
-});
 
-describe('native title bar', () => {
     test('the main window allows dragging and double-click zoom', () => {
+        // Given - the main capability
         const capability: unknown = JSON.parse(
             readFileSync(
                 new URL('../../../native/capabilities/default.json', import.meta.url),
                 'utf8',
             ),
         );
+        // Then - both gestures are allowed
         expect(capability).toMatchObject({
             permissions: expect.arrayContaining([
                 'core:window:allow-start-dragging',
                 'core:window:allow-internal-toggle-maximize',
-            ]),
+            ]) as unknown,
             windows: ['main'],
         });
     });
@@ -145,20 +145,25 @@ describe('native title bar', () => {
             }
             const { page } = await opened(await browserOf(engine), 1440);
             await builtAt(page, await originOf(website), STATE);
+            // Given - the rendered title strips and controls
             const strips = page.locator('.top, .nav .lights');
             const controls = page.locator('.top button, .nav button');
             const regions = await strips.evaluateAll((elements) =>
-                elements.map((element) => element.getAttribute('data-tauri-drag-region')),
+                elements.map(
+                    (element) => element instanceof HTMLElement && element.dataset.tauriDragRegion,
+                ),
             );
             const draggable = await controls.evaluateAll(
                 (buttons) =>
                     buttons.filter(
                         (button) =>
-                            button.hasAttribute('data-tauri-drag-region') ||
+                            (button instanceof HTMLElement &&
+                                button.dataset.tauriDragRegion !== undefined) ||
                             button.querySelector('[data-tauri-drag-region]') !== null,
                     ).length,
             );
             await page.context().close();
+            // Then - only the strips request dragging
             expect(regions).toStrictEqual(['deep', 'deep']);
             expect(draggable).toBe(0);
         },
