@@ -58,9 +58,11 @@ publishes:
     inputs:
         machinefile.plan:
             - { name: machinefile, as: argument, of: machinefile }
+            - { name: only, as: option, takes: text, grammar: free }
             - { name: phase, as: option, takes: text, grammar: name }
         machinefile.apply:
             - { name: machinefile, as: argument, of: machinefile }
+            - { name: only, as: option, takes: text, grammar: free }
             - { name: phase, as: option, takes: text, grammar: name }
             - { name: remove, as: switch }
             - { name: seen, as: option, takes: text, grammar: name }
@@ -95,6 +97,8 @@ publishes:
         machinefile.validate: [machinefile.invalid]
         machinefile.apply:
             [
+                machinefile.no-row,
+                machinefile.needs-row,
                 machinefile.no-file,
                 machinefile.bad-file,
                 machinefile.unreadable,
@@ -136,6 +140,7 @@ publishes:
             ]
         machinefile.plan:
             [
+                machinefile.no-row,
                 machinefile.no-file,
                 machinefile.bad-file,
                 machinefile.unreadable,

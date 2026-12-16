@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto';
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
 import { changed, present } from '../../contract/documents.ts';
-import type { Given, Row, Step as Shown, Value } from '../../contract/documents.ts';
+import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
 import { planChanged, unseen } from '../../contract/modes.ts';
-import { digested, told, under } from '../domain/machinefile.ts';
+import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
-import { flat, shown, summed } from './planning.ts';
+import type { Selection } from './picking.ts';
+import { flat, noticesOf, shown, summed } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
@@ -15,15 +16,44 @@ import type { Keyed, Planned } from './planning.ts';
 // differ in any word or in where a word ends never share it, and an apply's digest is never an update's. Each shared
 // source the chain read is summed by the commit it was read at.
 export function digest(
-    of: { readonly machine: string; readonly file: string },
+    of: {
+        readonly machine: string;
+        readonly file: string;
+        readonly selection?: Selection | undefined;
+    },
     steps: readonly Planned[],
     what: 'plan' | 'update',
     pins: readonly Pin[] = [],
 ): string {
-    return createHash('sha256')
-        .update(digested({ ...of, what }, summed(steps), pins))
-        .digest('hex')
-        .slice(0, 16);
+    const { machine, file, selection } = of;
+    const bytes = digested({ machine, file, what }, summed(steps), pins);
+    const hash = createHash('sha256');
+    if (selection === undefined) {
+        return hash.update(bytes).digest('hex').slice(0, 16);
+    }
+    const picked = JSON.stringify([selection.total, selection.only, bytes]);
+    return `${String(selection.total)}-${hash.update(picked).digest('hex').slice(0, 16)}`;
+}
+
+export function planDocument(
+    machine: string,
+    file: string,
+    phase: string,
+    read: {
+        readonly keys: readonly Keyed[];
+        readonly selection?: Selection;
+        readonly pins: readonly Pin[];
+    },
+): Plan {
+    const steps = flat(read.keys);
+    return {
+        machine,
+        file,
+        steps: shown(steps),
+        digest: digest({ machine, file, selection: read.selection }, steps, 'plan', read.pins),
+        ...(phaseOf(phase) === 'apply' ? {} : { phase: phaseOf(phase) }),
+        ...noticesOf(read.keys),
+    };
 }
 
 // value: what an apply or an update shows, digests and runs: the file, its keys in the order of the plan, and the
@@ -40,13 +70,21 @@ export type Read = {
 // nothing to move needs no digest: it runs nothing either way, and answers so.
 export function seenOf(
     machine: Machine,
-    read: Pick<Read, 'file' | 'keys'> & { readonly pins: readonly Pin[] },
+    read: Pick<Read, 'file' | 'keys'> & {
+        readonly pins: readonly Pin[];
+        readonly selection?: Selection;
+    },
     seen: null | string,
     what: 'plan' | 'update',
 ): Read {
     const every = flat(read.keys);
     const said = shown(every);
-    const named = digest({ machine: machine.name(), file: read.file }, every, what, read.pins);
+    const named = digest(
+        { machine: machine.name(), file: read.file, selection: read.selection },
+        every,
+        what,
+        read.pins,
+    );
     if (seen === null && (what === 'plan' || every.length > 0)) {
         throw unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,

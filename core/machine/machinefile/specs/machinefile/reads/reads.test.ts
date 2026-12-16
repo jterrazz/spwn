@@ -33,6 +33,7 @@ function plans(): readonly Outcome[] {
             'plan --on dev quiet.yaml',
             `{"machine":"dev","file":"quiet.yaml","steps":[],"digest":"${quiet}"}`,
         ),
+        no('machinefile.no-row', 'plan --on lab --only absent', 'machinefile.no-row: absent'),
         no('machinefile.follows-none', 'plan --on dev', 'machinefile.follows-none: dev'),
         ...unreadables('plan --on dev'),
         no('machinefile.key-refused', 'plan --on dev wrong.yaml', refusedKey),
