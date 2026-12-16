@@ -7,12 +7,9 @@ import { over } from '../../composition.ts';
 import { Host } from '../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../internal/infrastructure/own/record.ts';
 
-export function rebuilding(running = false, pin = '') {
+export function rebuilding(running = false, pin = '', disk = 40) {
     const shelf = inProcess();
-    const technology = new Technology(
-        { name: 'base', disk: 10 },
-        { name: 'dev', disk: 40, running },
-    );
+    const technology = new Technology({ name: 'base', disk: 10 }, { name: 'dev', disk, running });
     shelf.plant(
         store.name,
         'dev',
@@ -57,10 +54,11 @@ export function rebuilding(running = false, pin = '') {
         },
     });
     const program = new Program({ calls, name: 'spwn' });
-    const context = background();
+    const controller = new AbortController();
+    const context = { ...background(), signal: controller.signal };
     const ask = async (...words: string[]) => await program.told(context, ['machines', ...words]);
     const rebuild = async (name = 'dev') => await ask('rebuild', name, '--confirm', name);
-    return { answers, ask, calls, context, host, rebuild, shelf, technology };
+    return { answers, ask, calls, context, controller, host, rebuild, shelf, technology };
 }
 
 function volume(answers: { free: number }) {
