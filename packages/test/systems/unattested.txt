@@ -4,6 +4,7 @@ macos: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
 macos: gh api user --jq .login
 macos: ioreg -r -c IOBlockStorageDriver -k Statistics
 macos: launchctl list
+macos: lsof -nP -iTCP -sTCP:LISTEN -Fn
 macos: lsof -nP -iTCP -sTCP:LISTEN -Fnc
 macos: netstat -ib
 macos: npm config get cache
