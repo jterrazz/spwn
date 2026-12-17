@@ -9,12 +9,14 @@ import { Book, fromDocument, maxGeneration, sealed } from '../domain/book.ts';
 import type { Head } from '../domain/book.ts';
 import { publicOf } from '../domain/key.ts';
 import type { Crypto, Fingerprint } from '../domain/key.ts';
+import type { routes } from './addresses.ts';
 import type { Anchor, Clock, Key, Presence } from './gateway/gateway.ts';
 
 // value: what the brick is made of: its book, the cipher its key is judged by, its doors to this Mac, its clock, the
 // families of the calls the program answers, each a channel a device may be paired for, and the name this Mac's first
 // run kept, '' while none is.
 export type Given = {
+    readonly routes: ReturnType<typeof routes>;
     readonly anchor: Anchor;
     readonly book: Stored<BookDocument>;
     readonly clock: Clock;

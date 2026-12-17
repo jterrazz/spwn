@@ -65,8 +65,10 @@ describe('composed', () => {
         expect(names.toSorted()).toStrictEqual([
             'devices.forget',
             'devices.key',
+            'devices.link',
             'devices.list',
             'devices.pair',
+            'devices.reach',
             'devices.show',
             'engine.beat',
             'engine.doctor',

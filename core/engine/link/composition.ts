@@ -252,3 +252,5 @@ export function compose(given: Given): Link {
             }),
     };
 }
+
+export { overSSH } from './internal/infrastructure/door/owner.ts';

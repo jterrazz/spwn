@@ -1,10 +1,9 @@
 import { marshal } from '../../../../kernel/call/json.ts';
+import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { declare, kept, open } from '../../../../kernel/record/record.ts';
-import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
+import type { Address, Reached } from '../../contract/address.ts';
 import { bookOf } from '../../contract/device.ts';
 import type {
-    BookDocument,
     Entry,
     ForgetInput,
     Forgot,
@@ -16,10 +15,13 @@ import type {
     Shown,
 } from '../../contract/device.ts';
 import {
+    ambiguous,
     channelOff,
+    duplicate,
     noKey,
     noPresence,
     presenceRefused,
+    unattended,
     unchecked,
     unknown,
     unpaired,
@@ -31,16 +33,7 @@ import { accepted, declined } from './gateway/gateway.ts';
 import { bookKey, rowOf, rows, Trust } from './trust.ts';
 import type { Given, Standing } from './trust.ts';
 
-// value: the store of the book, one document under one key, so a pairing and a forgetting each write it whole. Only
-// the owner can pair a device again, so a reset never reaches it.
-export const store = declare('device.book', kept, bookOf);
-
 const encoder = new TextEncoder();
-
-export function openBook(shelf: Shelf): Stored<BookDocument> {
-    return open(store, bookOf, shelf);
-}
-
 // value: a moment as Go's `time.RFC3339` writes it in UTC, truncated to the second.
 function rfc3339(moment: Date): string {
     return `${moment.toISOString().slice(0, 19)}Z`;
@@ -76,9 +69,23 @@ export class Devices {
         }
     }
 
+    async link(context: Context, name: string): Promise<Address> {
+        if (isWithheld(context)) {
+            throw unattended.of('devices.link');
+        }
+        named(name);
+        return await this.#alone(
+            async () => await this.#given.routes.add(context, name, await this.list(context)),
+        );
+    }
+    async reach(context: Context, name: string): Promise<Reached> {
+        return await this.#given.routes.reach(context, name, await this.list(context));
+    }
     async list(context: Context): Promise<Listing> {
         const { broken, own, standing, trusted } = await this.#trust.trusted(context);
+        const linked = await this.#given.routes.list(context);
         return {
+            ...(linked.length ? { linked } : {}),
             fingerprint: own,
             changed: standing.changed,
             unchecked: standing.unchecked,
@@ -145,6 +152,9 @@ export class Devices {
             if (standing.unchecked) {
                 throw unchecked.of(input.name);
             }
+            if (await this.#given.routes.has(context, input.name)) {
+                throw duplicate.of(input.name);
+            }
             const base = standing.changed ? new Book(this.#given.crypto) : standing.book;
             const entry: Entry = {
                 name: input.name,
@@ -169,11 +179,18 @@ export class Devices {
         });
     }
 
-    // invariant: a forgotten device reaches nothing from the write on: its entry leaves the book, and the head moves, so
-    // a copy of the book from before the forgetting, written back, is anchored by no head and trusted nowhere.
+    // invariant: forgetting a paired device advances the head so an older copy cannot restore admission.
+    // A route grants no admission. A shared name cannot identify which record to remove.
     async forget(context: Context, input: ForgetInput): Promise<Forgot> {
         return await this.#alone(async () => {
             const standing = await this.#trust.stand(context);
+            if (await this.#given.routes.has(context, input.device)) {
+                if (standing.book.devices.some((row) => row.name === input.device)) {
+                    throw ambiguous.of(input.device);
+                }
+                await this.#given.routes.book.delete(context, input.device);
+                return { name: input.device };
+            }
             if (standing.unchecked) {
                 throw unchecked.of(input.device);
             }

@@ -13,8 +13,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this automation?',
     },
     'devices.forget': {
-        detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.',
-        loses: 'Its access to this Mac, until it is paired again.',
+        detail: 'For a linked Mac, remove the outbound route. For a paired device, revoke its access to this Mac through Spwn.',
+        loses: 'Only the route or the pairing is removed. SSH access is unchanged.',
         title: 'Forget this device?',
     },
     'engine.quit': {

@@ -111,11 +111,13 @@ runs:
             needs fix: Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.
             needs clear: Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.
             reset: Empty what the program can fill again by itself, and nothing only the owner can redo.
+            devices link: Reach the Mac named by device-target over SSH and remember it here.
+            devices reach: Try a linked Mac now and show whether its engine answers.
             devices list: List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.
             devices show: Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
-            devices forget: Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.
+            devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
             vault list: List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.
             vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.
             vault remove: Remove a secret from the vault, with every grant made from it.

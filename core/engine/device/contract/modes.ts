@@ -22,6 +22,13 @@ export const badChannels = new Mode({
     when: '--channels names a channel this program does not have, or one twice',
 });
 
+export const ambiguous = new Mode({
+    code: 'device.ambiguous',
+    repair: 'check both records in `spwn devices list` and resolve the name conflict before forgetting either',
+    type: refused,
+    when: 'a paired device and an outbound route share this name, so both were kept',
+});
+
 export const duplicate = new Mode({
     code: 'device.duplicate',
     repair: 'forget the device named after the colon first, or pair this one under another name',
@@ -97,4 +104,35 @@ export const hereOnly = new Mode({
     repair: 'run it at this Mac itself',
     type: refused,
     when: 'the call reads or changes what this Mac trusts, or its input names a path of the Mac that answers, so it is answered at this Mac alone and never to a device',
+});
+
+export const doorClosed = new Mode({
+    code: 'device.door-closed',
+    type: refused,
+    when: 'the SSH target is missing or no longer matches this Mac',
+    repair: 'set device-target in preferences.yaml to the other Mac’s LAN or tailnet name',
+});
+export const badTarget = new Mode({
+    code: 'device.bad-target',
+    type: refused,
+    when: 'device-target is not a host name',
+    repair: 'write a LAN or tailnet name without a user, port or options',
+});
+export const unattended = new Mode({
+    code: 'device.unattended',
+    type: refused,
+    when: 'a run nobody watches cannot link a Mac',
+    repair: 'link the Mac yourself',
+});
+export const unreached = new Mode({
+    code: 'device.unreached',
+    type: failed,
+    when: 'the other engine did not answer over SSH',
+    repair: 'open Spwn on the other Mac and check SSH access',
+});
+export const unaddressed = new Mode({
+    code: 'device.unaddressed',
+    type: refused,
+    when: 'the device has no SSH target',
+    repair: 'use the name of a Mac linked over SSH',
 });

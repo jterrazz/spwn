@@ -135,6 +135,7 @@ export const turned: readonly string[] = [
     'awake.keep',
     'awake.off',
     'devices.forget',
+    'devices.link',
     'devices.pair',
     'engine.beat',
     'engine.open',
