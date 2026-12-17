@@ -1,7 +1,10 @@
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Device, Machine, MachineChecks, Need, Operation } from './model.ts';
+import type { Device, LibraryEntry, Machine, MachineChecks, Need, Operation } from './model.ts';
 import { isUnserved, servedOf } from './read.ts';
 import { day, plural } from './said.ts';
+
+export const creationSource = (entry: LibraryEntry): boolean =>
+    entry.kind === 'machinefile' || entry.kind === 'image';
 
 export type Tone = 'busy' | 'off' | 'ok' | 'warn';
 

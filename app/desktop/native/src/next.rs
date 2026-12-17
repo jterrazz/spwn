@@ -85,8 +85,8 @@ mod acts;
 pub use acts::ACTS;
 
 // value: the acts the pages of the program declare that the window forms: an account signed in on a machine, a
-// Machinefile applied, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
-pub const WINDOW_ACTS: [&str; 3] = ["accounts.sign-in", "machinefile.apply", "needs.fix"];
+// Machinefile applied, a machine created, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
+pub const WINDOW_ACTS: [&str; 4] = ["accounts.sign-in", "machinefile.apply", "machines.create", "needs.fix"];
 
 // value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
 // word, which the engine holds against it. A read carries none.
@@ -164,6 +164,14 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
+    }
+    if call == "machines.create" {
+        if !word.confirmed {
+            return Some(String::from("machines.create requires confirmation"));
+        }
+        if word.target.is_some() {
+            return Some(String::from("machines.create takes no target"));
+        }
     }
     if FLEET_ACTS.contains(&call) && !word.given() {
         return Some(format!("{call} is an act of the window, and it leaves only with the owner's word"));

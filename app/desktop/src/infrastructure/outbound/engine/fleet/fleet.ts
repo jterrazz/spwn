@@ -12,7 +12,7 @@ import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
-import { mineOf, placedOf } from './placed.ts';
+import { placedOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
@@ -197,11 +197,10 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known: Known = { devices: undefined };
-    const mine = mineOf(known);
     return {
         ...exposed(link, known),
         built: (name: string, call?: Call) =>
-            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, mine) !== undefined,
+            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: remembered(devicesFollowed(link), known),
         engine: (heard) =>
@@ -233,7 +232,7 @@ export function engineFleet(link: Link): Fleet {
         }),
         rules: answered(link, UNSERVED),
         run: async (call, answer) => {
-            const ran = await run(link, mine, call, answer);
+            const ran = await run(link, known, call, answer);
             link.acts?.answered();
             return ran;
         },

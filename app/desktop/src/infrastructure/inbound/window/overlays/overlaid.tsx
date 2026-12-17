@@ -107,12 +107,16 @@ function useCopy(toast: (said: string) => void, begin: Begin): (line: string) =>
     );
 }
 
-function usePaletted(
-    opener: RefObject<HTMLElement | null>,
-    remember: () => void,
-): readonly [boolean, () => void, () => void] {
+function usePaletted({
+    blocked,
+    opener,
+    remember,
+}: Layering): readonly [boolean, () => void, () => void] {
     const [paletted, setPaletted] = useState(false);
     const toggle = useCallback((): void => {
+        if (blocked()) {
+            return;
+        }
         setPaletted((open) => {
             if (open) {
                 returned(opener.current);
@@ -121,7 +125,7 @@ function usePaletted(
             remember();
             return true;
         });
-    }, [opener, remember]);
+    }, [blocked, opener, remember]);
     const shut = useCallback((): void => {
         setPaletted(false);
     }, []);
@@ -216,7 +220,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn)
     const [toasts, toast] = useToasts();
     const voice = useVoice();
     const acting = useActing(fleet, latest, layering, voice.announce);
-    const [paletted, palette, shut] = usePaletted(layering.opener, layering.remember);
+    const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
     const openers = useOpeners(overlays, voice.announce);

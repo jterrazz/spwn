@@ -1,11 +1,24 @@
 import type { Grounds } from '@spwn/core';
 import type { Extension } from '@spwn/core/extension';
+import { unfollowed } from '@spwn/core/machine/machine/contract/modes';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { declared } from '../../declared.ts';
 import { extensions } from '../../extensions.ts';
+
+// value: the engine code the window needs to distinguish an existing machine from a failed create.
+export const createFile = fileURLToPath(
+    new URL(
+        '../../../desktop/src/infrastructure/outbound/engine/fleet/create.generated.json',
+        import.meta.url,
+    ),
+);
+
+export function emitCreate(): string {
+    return `${JSON.stringify({ unfollowed: unfollowed.code }, null, 4)}\n`;
+}
 
 // value: the two modules the window imports in place of a read of the program, which `make generate` writes.
 export const questionsFile = fileURLToPath(
