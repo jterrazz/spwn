@@ -8,8 +8,10 @@ import {
     freshName,
     normalName,
     planOf,
+    refusedSpawn,
     spawnable,
     spawnCall,
+    submitting,
     weighed,
 } from '../spawning.ts';
 import { aroundIn, fleetOf } from './world.ts';
@@ -27,13 +29,25 @@ function entryOf(id: string): LibraryEntry {
 const BASE: Spawn = {
     count: 1,
     device: 'mac-mini',
-    going: false,
+    request: undefined,
     machinefile: 'webdev',
     name: '',
     who: 'you',
 };
 
+function remaining(): void {
+    const file = entryOf('webdev');
+    const first = submitting(view, file, { ...BASE, name: 'lab-7', count: 3 });
+    const retry = refusedSpawn(first, 'Disk full', 1);
+    expect(spawnCall(view, file, retry, 'engine').inputs.names).toStrictEqual(['lab-8', 'lab-9']);
+    const last = refusedSpawn(submitting(view, file, retry), 'Disk full', 1);
+    expect(last.refusal).toBe('Created lab-7, lab-8. Disk full');
+    expect(spawnCall(view, file, last, 'engine').inputs.names).toStrictEqual(['lab-9']);
+}
+
 describe('spawning', () => {
+    test('a numbered batch preserves the failed and unattempted names across retries', remaining);
+
     test('the files a device follows are not offered to spawn', () => {
         // Given - the fleet of the demo
         // Then - no Machinefile a device itself follows is listed

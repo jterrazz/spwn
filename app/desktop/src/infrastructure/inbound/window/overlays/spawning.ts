@@ -8,9 +8,12 @@ import { machinesOf } from './read.ts';
 // value: what the spawn sheet holds while the owner fills it: the Machinefile, the device, the name typed (empty for
 // value: the one proposed), for whom, how many, and whether it is spawning.
 export type Spawn = {
+    readonly batch?:
+        | undefined
+        | { readonly created: readonly string[]; readonly remaining: readonly string[] };
     readonly count: number;
     readonly device: string;
-    readonly going: boolean;
+    readonly request: symbol | undefined;
     readonly machinefile: string;
     readonly name: string;
     readonly refusal?: string;
@@ -63,6 +66,9 @@ export function normalName(typed: string): string {
 }
 
 export function namesOf(view: View, entry: LibraryEntry, spawn: Spawn): readonly string[] {
+    if (spawn.batch !== undefined) {
+        return spawn.batch.remaining;
+    }
     const base = spawn.name === '' ? freshName(view, entry) : spawn.name;
     if (spawn.count === 1) {
         return [base];
@@ -71,6 +77,43 @@ export function namesOf(view: View, entry: LibraryEntry, spawn: Spawn): readonly
     const stem = numbered?.stem ?? base;
     const start = Number(numbered?.at ?? 1);
     return Array.from({ length: spawn.count }, (_, at) => `${stem}-${String(start + at)}`);
+}
+
+// invariant: a watch update never renumbers a submitted batch. A retry drops only the successful prefix.
+export function submitting(view: View, entry: LibraryEntry, spawn: Spawn) {
+    const remaining = namesOf(view, entry, spawn);
+    const batch = spawn.batch ?? { created: [], remaining };
+    return { ...spawn, batch, name: remaining[0] ?? '', refusal: '', request: Symbol('spawn') };
+}
+
+export function refusedSpawn(pending: ReturnType<typeof submitting>, said: string, completed = 0) {
+    const names = pending.batch.remaining;
+    const made = [...pending.batch.created, ...names.slice(0, completed)];
+    const remaining = names.slice(completed);
+    return {
+        ...pending,
+        batch: { created: made, remaining },
+        count: remaining.length,
+        name: remaining[0] ?? '',
+        refusal: made.length === 0 ? said : `Created ${made.join(', ')}. ${said}`,
+        request: undefined,
+    };
+}
+
+export function editedSpawn(before: Spawn, next: Spawn): Spawn {
+    const same =
+        before.name === next.name &&
+        before.count === next.count &&
+        before.machinefile === next.machinefile;
+    return { ...next, batch: same ? before.batch : undefined, refusal: '' };
+}
+
+export function spawnLabel(spawn: Spawn): string {
+    const many = `${String(spawn.count)} machines`;
+    if ((spawn.batch?.created.length ?? 0) > 0) {
+        return `Retry ${spawn.count === 1 ? spawn.name : many}`;
+    }
+    return `Spawn ${spawn.count === 1 ? 'it' : many}`;
 }
 
 // value: what the sheet says of what it would spawn: the names, the first one that exists and the next free one,
@@ -102,7 +145,7 @@ function needOf(entry: LibraryEntry, count: number): number | undefined {
 export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed {
     const names = namesOf(view, entry, spawn);
     const existing = taken(view);
-    const clash = names.find((one) => existing.has(one));
+    const clash = spawn.request === undefined ? names.find((one) => existing.has(one)) : undefined;
     const device = view.devices.find((one) => one.id === spawn.device);
     const free = device === undefined ? undefined : freeOn(view, device);
     const need = needOf(entry, spawn.count);

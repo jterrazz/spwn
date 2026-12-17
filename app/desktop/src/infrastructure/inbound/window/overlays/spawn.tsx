@@ -13,7 +13,7 @@ import { spawnOf } from './held.ts';
 import { iconOf, Listed, Plan } from './listing.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import { fitOf, freeOn, planOf, spawnable, spawnCall, spawnLabel, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly built: (name: string) => boolean;
@@ -59,6 +59,7 @@ function Foot({
     readonly go: () => void;
     readonly spawn: Spawn;
 }): ReactElement {
+    const going = spawn.request !== undefined;
     const ticks = (
         <span className="ticks">
             <i />
@@ -69,16 +70,15 @@ function Foot({
     );
     return (
         <div className="ft bar">
-            <button className="btn" disabled={spawn.going} onClick={close} type="button">
+            <button className="btn" disabled={going} onClick={close} type="button">
                 Cancel
             </button>
             <button className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
-                {spawn.going ? (
+                {going ? (
                     <>{ticks}Spawning…</>
                 ) : (
                     <>
-                        <Icon name="plus" /> Spawn{' '}
-                        {spawn.count > 1 ? `${String(spawn.count)} machines` : 'it'}
+                        <Icon name="plus" /> {spawnLabel(spawn)}
                     </>
                 )}
             </button>
@@ -228,7 +228,7 @@ function Nothing({
 // value: the sheet's root, focused on its first verb once drawn, and the sheet kept on what it re-picked once read.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
-    const { going } = spawn;
+    const going = spawn.request !== undefined;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
@@ -253,7 +253,8 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
         return <Nothing close={close} root={root} view={view} />;
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
-    const closed = weighed(view, entry, spawn).bad || spawn.going || 'waits' in command;
+    const going = spawn.request !== undefined;
+    const closed = weighed(view, entry, spawn).bad || going || 'waits' in command;
     const go = (): void => {
         if (!closed) {
             sheet.go();
@@ -267,12 +268,12 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                 className="sheet xl enter"
                 ref={root}
                 role="dialog"
-                tabIndex={spawn.going ? -1 : undefined}
+                tabIndex={going ? -1 : undefined}
             >
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <div className="spw" inert={spawn.going}>
+                <div className="spw" inert={going}>
                     <Listed
                         choose={(id) => {
                             change(picked(view, spawn, device, id));

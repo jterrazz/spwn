@@ -109,9 +109,9 @@ function choices(): void {
     ]);
 }
 
-async function retrySpawn(): Promise<void> {
+function libraryEngine(name: string) {
     const engine = holding();
-    const files = [{ name: 'webdev', summary: 'Web' }];
+    const files = [{ name, summary: 'Web' }];
     const sources = [{ source: 'yours', kinds: [{ kind: 'machinefile', files }] }];
     const fleet = engineFleet({
         timer: clock(),
@@ -126,6 +126,11 @@ async function retrySpawn(): Promise<void> {
             return engine.transport(call, input, tell, word);
         },
     });
+    return { engine, fleet };
+}
+
+async function retrySpawn(): Promise<void> {
+    const { engine, fleet } = libraryEngine('webdev');
     let refusedAt = '';
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
@@ -140,6 +145,8 @@ async function retrySpawn(): Promise<void> {
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'first');
             await visitor.click(spawnButton);
+            await visitor.press('Meta>}k{/Meta');
+            await visitor.gone(dialog('Find or do'));
             await visitor.press('Escape');
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
@@ -161,7 +168,49 @@ async function retrySpawn(): Promise<void> {
     expect(globalThis.location.hash).toBe('#/machines');
 }
 
+async function retryBatch(): Promise<void> {
+    const { engine, fleet } = libraryEngine('web');
+    const create = () => engine.of('machines.create');
+    const when =
+        'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    globalThis.history.replaceState(null, '', '#/library/gallery');
+    await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        async (visitor) => {
+            const sheet = dialog('web');
+            await visitor.hover(content('web'));
+            await visitor.click(button('Spawn'));
+            await visitor.click(button('2'));
+            await visitor.see(content('Creates web-1, web-2'));
+            await visitor.click(button('Spawn 2 machines', { exact: false }));
+            const made = { id: 'web-1', name: 'web-1', state: 'stopped' };
+            create()[0]?.tell(line({ answer: made }));
+            for (const watch of engine.of('machines.watch')) {
+                watch.tell(line({ each: { machines: [made] } }));
+            }
+            await visitor.see(disabled(button('Spawning…', { exact: false })));
+            create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
+            await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
+            await visitor.see(content('spwn machines create web-2 --from web'));
+            await visitor.click(button('Retry web-2', { exact: false }));
+            create()[2]?.tell(line({ answer: {} }));
+            await visitor.gone(sheet);
+        },
+    );
+    expect(create().map((one) => one.input)).toStrictEqual([
+        { from: 'web', name: 'web-1' },
+        { from: 'web', name: 'web-2' },
+        { from: 'web', name: 'web-2' },
+    ]);
+    expect(globalThis.location.hash).toBe('#/machines');
+}
+
 describe('spawn', () => {
+    test(
+        'a partial batch retries only the second machine after the watch reports the first',
+        retryBatch,
+    );
+
     test(
         'a low-space refusal stays visible in the sheet until an edited retry succeeds',
         retrySpawn,

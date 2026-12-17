@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
@@ -9,13 +9,13 @@ import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { Confirmation } from './confirm.tsx';
 import { opened, returned } from './focus.ts';
-import type { Layer } from './held.ts';
+import type { Layer, Layering } from './held.ts';
 import { Pairing } from './pairing.tsx';
 import type { Quit } from './quitting.tsx';
 import { Quitting } from './quitting.tsx';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
-import { spawnable, spawnCall } from './spawning.ts';
+import { editedSpawn, refusedSpawn, spawnable, spawnCall, submitting } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 import { Upkeep } from './upkeep.tsx';
 
@@ -27,7 +27,7 @@ export type Around = {
     readonly fleet: Fleet;
     readonly perform: (call: Call) => void;
     readonly quit: Quit | undefined;
-    readonly shown: (next: Layer | null) => void;
+    readonly shown: Layering['shown'];
     readonly toast: (said: string) => void;
     readonly view: View;
 };
@@ -39,39 +39,36 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
         if (entry === undefined) {
             return;
         }
-        const call = spawnCall(view, entry, spawn, fleet.source);
-        shown({ kind: 'spawn', spawn: { ...spawn, going: true, refusal: '' } });
-        const refused = (said: string): void => {
-            shown({ kind: 'spawn', spawn: { ...spawn, going: false, refusal: said } });
-            announce(said);
-        };
+        const pending = submitting(view, entry, spawn);
+        if (!shown({ kind: 'spawn', spawn: pending })) {
+            return;
+        }
+        const call = spawnCall(view, entry, pending, fleet.source);
         begin(async () => {
-            const ran = await fleet.run(call, { kind: 'yes' }).catch((error: unknown) => ({
+            const ran: Ran = await fleet.run(call, { kind: 'yes' }).catch((error: unknown) => ({
                 kind: 'refused' as const,
                 said: error instanceof Error ? error.message : String(error),
             }));
             if (ran.kind === 'refused') {
-                refused(ran.said);
+                const retry = refusedSpawn(pending, ran.said, ran.completed);
+                if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+                    announce(retry.refusal);
+                }
                 return;
             }
-            shown(null);
-            opened('machines');
-            returned(null);
+            if (shown(null, pending.request)) {
+                opened('machines');
+                returned(null);
+            }
         });
     };
     return (
         <SpawnSheet
             built={fleet.built}
             change={(next) => {
-                if (!spawn.going) {
-                    shown({ kind: 'spawn', spawn: { ...next, refusal: '' } });
-                }
+                shown({ kind: 'spawn', spawn: editedSpawn(spawn, next) });
             }}
-            close={() => {
-                if (!spawn.going) {
-                    close();
-                }
-            }}
+            close={close}
             copy={copy}
             go={go}
             source={fleet.source}
@@ -168,8 +165,9 @@ export function Layered({
     if (layer.kind === 'confirm') {
         const meet = (consequence: Consequence): void => {
             if (consequence.route !== undefined) {
-                shown(null);
-                opened(consequence.route);
+                if (shown(null)) {
+                    opened(consequence.route);
+                }
             } else if (consequence.call !== undefined) {
                 perform(consequence.call);
             }
