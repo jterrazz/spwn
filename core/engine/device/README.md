@@ -48,3 +48,11 @@ The TypeScript engine is handed the three by its root, through `native/door`, an
 Until the program is signed with a Developer ID, what a program running as the owner can do to the device key and the sheet is written with the program's other limits, in [Known security limits](../../../README.md#known-security-limits).
 
 The Go's proofs run on fakes behind the three gateways, `__legacy__/go/core/engine/device/specs/fake`, and the keychain's head passes `__legacy__/go/core/engine/device/specs/gatewaytest`; the real adapters are acceptance cases, `specs/acceptance/device/`, each a line of `specs/acceptance/pending.txt`, run by hand on a real Mac.
+
+## Linking a Mac over SSH
+
+The local-only act `devices link mini` uses the owner’s `device-target: studio.local` preference. A tailnet DNS name works too. Open Spwn on the destination and establish ordinary noninteractive SSH access first. Only the exact destination named now can be tried. Removing the preference closes outbound access even to remembered targets. The engine never writes this preference or starts a listener for it.
+
+After a successful probe, `device.addresses` keeps the local label and SSH target. They appear in `devices list` under `linked`. `devices reach mini` tries once and saves nothing. `devices forget mini --confirm mini` removes the route. SSH authorization stays with the owner. Set up each direction independently.
+
+Routes never admit a key to the sealed book. Every name in the book stays reserved even when the keychain head is unreadable. If a route and a book entry already share a name, forgetting it returns `device.ambiguous` and keeps both records. The existing public-key pairing, presence sheet and channel rules still govern admission to the book.
