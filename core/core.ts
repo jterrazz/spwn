@@ -239,7 +239,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
-        ...forRebuild(reach.shelf, open),
+        rebuildImages: forRebuild(reach.shelf, open),
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
         declared: fleeted.builds.declared,

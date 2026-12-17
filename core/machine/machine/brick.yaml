@@ -20,8 +20,7 @@ handed:
     - declared
     - forget
     - home
-    - holds
-    - imageNames
+    - rebuildImages
     - key
     - locks
     - machinefiles

@@ -150,8 +150,10 @@ export type Owned = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
-    readonly imageNames?: (context: Context) => Promise<readonly string[]>;
-    readonly holds?: (context: Context, image: string) => Promise<boolean>;
+    readonly rebuildImages?: {
+        readonly imageNames: (context: Context) => Promise<readonly string[]>;
+        readonly holds: (context: Context, image: string) => Promise<boolean>;
+    };
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
@@ -192,8 +194,7 @@ export function own(given: Owned): OwnFleet {
     const host = Object.assign(new OwnHost(given), {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
-        holds: given.holds,
-        imageNames: given.imageNames,
+        ...given.rebuildImages,
         locks: given.locks,
         ssh: files,
         unshared,
