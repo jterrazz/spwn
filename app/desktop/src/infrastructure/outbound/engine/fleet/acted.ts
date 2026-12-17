@@ -26,13 +26,26 @@ export async function run(link: Link, known: Known, call: Call, answer: Answer):
         return { kind: 'refused', said: 'not built yet' };
     }
     const done: string[] = [];
+    const refused = (said: string): Ran => ({
+        ...(call.name === 'machines.create' && done.length > 0 ? { completed: done.length } : {}),
+        kind: 'refused',
+        said,
+    });
     for (const asking of askings) {
-        const told = await once(link.transport, asking.call, asking.input, wordOf(answer, asking));
-        if (told.kind !== 'answer') {
-            return {
-                kind: 'refused',
-                said: told.kind === 'failure' ? told.failure.when : unreadOf(told, 'an answer'),
-            };
+        try {
+            const told = await once(
+                link.transport,
+                asking.call,
+                asking.input,
+                wordOf(answer, asking),
+            );
+            if (told.kind !== 'answer') {
+                return refused(
+                    told.kind === 'failure' ? told.failure.when : unreadOf(told, 'an answer'),
+                );
+            }
+        } catch (error) {
+            return refused(error instanceof Error ? error.message : String(error));
         }
         done.push(asking.whole ?? `${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
     }
