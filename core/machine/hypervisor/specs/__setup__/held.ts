@@ -4,7 +4,7 @@ import type { Guest, Ran, Share, Size, System } from '../../contract/hypervisor.
 import type { Boot, Neighbour } from '../../internal/domain/fresh.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
-export type Held = { onto: string; running: boolean; size: Size; system: System };
+export type Held = { identity: string; onto: string; running: boolean; size: Size; system: System };
 
 // value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot, unless a proof tells
 // `/bin/cat` to answer otherwise.
@@ -31,8 +31,9 @@ export function sized(disk: number): Size {
 }
 
 // value: a guest of the fake as a proof hands it: running or not, of the disk given, behind the Mac, on Linux.
-export function heldOf(guest: Partial<Guest>): Held {
+export function heldOf(guest: Partial<Guest> & { identity?: string }): Held {
     return {
+        identity: guest.identity ?? crypto.randomUUID(),
         onto: '',
         running: guest.running === true,
         size: sized(guest.disk ?? 0),

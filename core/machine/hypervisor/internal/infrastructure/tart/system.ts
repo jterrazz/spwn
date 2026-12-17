@@ -19,11 +19,16 @@ export function listed(output: string): readonly Guest[] {
     return parsed
         .filter((one): one is Record<string, unknown> => typeof one === 'object' && one !== null)
         .filter((one) => one.Source === 'local')
-        .map((one) => ({
-            disk: typeof one.Disk === 'number' ? one.Disk : 0,
-            name: typeof one.Name === 'string' ? one.Name : '',
-            running: one.Running === true,
-        }))
+        .map((one) => {
+            if (typeof one.Running !== 'boolean') {
+                throw new TypeError('tart list: unknown local guest state');
+            }
+            return {
+                disk: typeof one.Disk === 'number' ? one.Disk : 0,
+                name: typeof one.Name === 'string' ? one.Name : '',
+                running: one.Running,
+            };
+        })
         .toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 

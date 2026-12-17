@@ -17,7 +17,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { heldOf, hostKey, keeping, moved, Neighbourhood, resized, shared, sized } from './held.ts';
+import { heldOf, hostKey, keeping, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -45,7 +45,7 @@ export class Technology implements Port {
     #onto = 'en0';
     inside: Inside | undefined;
 
-    constructor(...guests: readonly Partial<Guest>[]) {
+    constructor(...guests: readonly (Partial<Guest> & { identity?: string })[]) {
         for (const guest of guests) {
             this.#guests.set(guest.name ?? '', heldOf(guest));
         }
@@ -58,13 +58,11 @@ export class Technology implements Port {
         return this;
     }
 
-    // value: a guest that runs macOS, as a create from it makes one.
     mac(name: string): this {
         this.#found(name).system = 'macos';
         return this;
     }
 
-    // value: a guest that ends its run by itself, as one its own shutdown powered off.
     halt(name: string): void {
         const guest = this.#found(name);
         guest.running = false;
@@ -77,7 +75,6 @@ export class Technology implements Port {
         return this;
     }
 
-    // value: a guest whose every stop is asked and leaves it running.
     unstoppable(name: string): this {
         this.#refuses.add(name);
         return this;
@@ -127,6 +124,9 @@ export class Technology implements Port {
         return guest.onto === '' ? 'behind' : guest.onto;
     }
 
+    async identity(_context: Context, name: string) {
+        return await Promise.resolve(this.#found(name).identity);
+    }
     async guests(): Promise<readonly Guest[]> {
         return await Promise.resolve(
             [...this.#guests.keys()].toSorted().map((name) => {
@@ -180,7 +180,7 @@ export class Technology implements Port {
             throw taken.of(name);
         }
         this.#asked.push(`fetch ${name} ${source}`);
-        this.#guests.set(name, { onto: '', running: false, size: sized(50), system });
+        this.#guests.set(name, { ...heldOf({ disk: 50 }), system });
         return await Promise.resolve({ system });
     }
 
@@ -226,8 +226,7 @@ export class Technology implements Port {
             throw taken.of(name);
         }
         this.#guests.set(name, {
-            onto: '',
-            running: false,
+            ...heldOf({}),
             size: source.size,
             system: source.system,
         });

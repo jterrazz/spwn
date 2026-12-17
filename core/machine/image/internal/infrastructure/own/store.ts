@@ -1,12 +1,13 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { anImage } from '../../../../hypervisor/contract/hypervisor.ts';
+import { anImage, identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, running } from '../../../contract/modes.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
+import { withdraw } from './reclaim.ts';
 import { heldOf, noneHeld, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt, is, joined, refused, uncancelled } from './undo.ts';
@@ -30,6 +31,7 @@ function complete(builds: Builds): Handed | undefined {
 async function replaced(
     context: Context,
     opened: Hypervisor,
+    book: Book<ImageRecord>,
     standing: { readonly found: boolean; readonly guest: Guest },
 ): Promise<void> {
     const { found, guest } = standing;
@@ -39,6 +41,7 @@ async function replaced(
     if (guest.running) {
         throw running.of(guest.name);
     }
+    await withdraw(context, book, guest.name);
     const thrown = await attempt(opened.delete(context, guest.name));
     if (thrown !== undefined) {
         throw refused(guest.name, thrown);
@@ -81,8 +84,14 @@ export class Images {
     }
 
     async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
-        const [, guest] = await this.#guest(context, name);
         const kept = await this.#record(context, name);
+        const [opened, guest] = await this.#guest(context, name);
+        if (
+            kept?.guest !== undefined &&
+            (!guest || (await identityOf(opened, context, name)) !== kept.guest)
+        ) {
+            await withdraw(context, this.#book, name, kept.guest);
+        }
         if (kept === undefined || guest === undefined || kept.fetched === '') {
             return [noneHeld, false];
         }
@@ -159,7 +168,7 @@ export class Images {
         const [opened, guest] = await this.#guest(context, image.name);
         const found = (await this.#record(context, image.name)) !== undefined;
         if (guest !== undefined) {
-            await replaced(context, opened, { found, guest });
+            await replaced(context, opened, this.#book, { found, guest });
         }
         await this.#book.amend(context, image.name, () =>
             written({ fetched: '', name: image.name, source: image.source }),
@@ -168,9 +177,11 @@ export class Images {
         if (thrown !== undefined) {
             throw await this.#unfetched(context, opened, { name: image.name, thrown });
         }
+        const identity = await identityOf(opened, context, image.name, true);
         await this.#book.amend(context, image.name, (was) =>
             written({
                 ...(was ?? { name: image.name, source: image.source }),
+                guest: identity,
                 fetched: stamped(this.#clock()),
             }),
         );
@@ -198,6 +209,7 @@ export class Images {
     async delete(context: Context, name: string): Promise<void> {
         const [opened, guest] = await this.#guest(context, name);
         if (guest !== undefined) {
+            await withdraw(context, this.#book, name);
             const thrown = await attempt(opened.delete(context, name));
             if (thrown !== undefined) {
                 throw refused(name, thrown);

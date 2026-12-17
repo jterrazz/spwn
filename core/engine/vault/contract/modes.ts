@@ -77,6 +77,13 @@ export const keychainUntrusted = new Mode({
     when: 'this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change',
 });
 
+export const benchDenied = new Mode({
+    code: 'vault.bench-denied',
+    type: refused,
+    when: 'the rule for benches prevents this grant or delivery',
+    repair: 'choose a kept machine for this account',
+});
+
 export const unknownMachine = new Mode({
     code: 'vault.unknown-machine',
     repair: 'run `spwn machines list` to read the name of each machine of this Mac',

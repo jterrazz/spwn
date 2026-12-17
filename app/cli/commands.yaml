@@ -63,6 +63,11 @@ commands:
     - { name: needs clear, group: spwn }
     - { name: permissions list, group: spwn, bare: true }
     - { name: permissions ask, group: spwn }
+    - { name: rules list, group: spwn, bare: true }
+    - { name: rules enable, group: spwn }
+    - { name: rules disable, group: spwn }
+    - { name: upkeep show, group: spwn, bare: true }
+    - { name: upkeep set, group: spwn }
     - { name: journal show, group: spwn, bare: true }
     - { name: devices link, group: spwn }
     - { name: devices reach, group: spwn }

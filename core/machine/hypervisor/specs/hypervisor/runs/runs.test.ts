@@ -17,6 +17,24 @@ const macSource =
 
 const devStopped = '[{"Name":"dev","Source":"local","Running":false}]';
 
+async function unknownStates() {
+    const results: boolean[] = [];
+    for (const Running of [undefined, null, 0, 'false']) {
+        const [technology] = told(() => ({
+            errors: '',
+            exit: 0,
+            output: JSON.stringify([{ Name: 'dev', Source: 'local', Running }]),
+        }));
+        results.push(
+            await technology.guests(context).then(
+                () => false,
+                () => true,
+            ),
+        );
+    }
+    expect(results).toStrictEqual([true, true, true, true]);
+}
+
 async function quiet(act: Promise<unknown>): Promise<void> {
     try {
         await act;
@@ -91,6 +109,11 @@ describe('runs', () => {
             ].filter((run) => !runs.has(run)),
         ).toStrictEqual([]);
     });
+
+    test(
+        'a local guest without an explicit running state cannot be listed as stopped',
+        unknownStates,
+    );
 
     test('testAnImageTartCachedFromARegistryIsNoGuest', async () => {
         // Given - a `tart` that lists an image it cached and a guest

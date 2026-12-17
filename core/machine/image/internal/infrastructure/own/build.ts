@@ -6,6 +6,7 @@ import type { Guest, Hypervisor, System } from '../../../../hypervisor/contract/
 import { unpinned as guestUnpinned, taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
+import { withdraw } from './reclaim.ts';
 import { stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt, is, joined, refused, uncancelled } from './undo.ts';
@@ -131,6 +132,7 @@ export async function build(building: Building): Promise<void> {
     const system = await baked(building);
     if (building.heldBefore) {
         await stepped(building, 'deleting the image held before', async () => {
+            await withdraw(context, book, recipe.name);
             const thrown = await attempt(opened.delete(context, recipe.name));
             if (thrown !== undefined) {
                 throw refused(recipe.name, thrown);

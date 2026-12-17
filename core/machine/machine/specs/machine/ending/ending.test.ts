@@ -67,7 +67,17 @@ const ordered = (name: string, image: string, disk: number, ephemeral = false): 
     size: { cpus: 0, disk, memory: 0 },
 });
 
+async function lowSpace(): Promise<void> {
+    const technology = new Technology({ disk: 50, name: 'noble' });
+    const host = owned(technology, inProcess(), async () => await Promise.resolve('14%'));
+    const failure = await code(host.create(context, ordered('small', 'noble', 50)));
+    const fleet = await host.machines(context);
+    expect([failure, fleet]).toStrictEqual(['machine.low-space', []]);
+}
+
 describe('ending', () => {
+    test('a refused disk leaves no guest or claim', lowSpace);
+
     test.each(
         (
             [

@@ -81,6 +81,23 @@ export function recordedOutput(context: Context): string {
     return held instanceof Transcript ? held.text : '';
 }
 
+const maintenance = Symbol('maintenance');
+
+type Acquire = () => (() => void) | undefined;
+
+export function withMaintenance(context: Context, acquire: Acquire): Context {
+    return withValue(context, maintenance, acquire);
+}
+
+function supplied(held: unknown): held is Acquire {
+    return typeof held === 'function';
+}
+
+export function exclusiveMaintenance(context: Context): (() => void) | undefined {
+    const held = value(context, maintenance);
+    return supplied(held) ? held() : undefined;
+}
+
 const explicit = Symbol('explicit machine');
 export function targeting(context: Context): Context {
     return withValue(context, explicit, true);
