@@ -155,6 +155,13 @@
     color: var(--t2);
 }
 
+.spawn-refusal {
+    flex: none;
+    max-height: 25vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: var(--sp3) var(--sp5);
+}
 .spw {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);

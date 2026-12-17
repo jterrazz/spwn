@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
-// belongs to the next question, which already displays its words.
+// belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(source: Fleet): readonly [Fleet, null | ReactElement] {
     const [said, show] = useState('');
     const fleet = useMemo<Fleet>(
@@ -12,7 +12,10 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
             ...source,
             run: async (call, answer) => {
                 const ran = await source.run(call, answer);
-                if (ran.kind === 'done' || ran.seen === undefined) {
+                if (
+                    ran.kind === 'done' ||
+                    (ran.seen === undefined && call.name !== 'machines.create')
+                ) {
                     show(ran.said);
                 }
                 return ran;

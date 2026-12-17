@@ -48,42 +48,69 @@ export type Layer =
 export type MenuAt = { readonly target: string; readonly x: number; readonly y: number };
 
 export type Layering = {
+    readonly blocked: () => boolean;
     readonly close: () => void;
     readonly layer: Layer | null;
     readonly menued: MenuAt | null;
     readonly opener: RefObject<HTMLElement | null>;
     readonly remember: (trigger?: HTMLElement) => void;
     readonly setMenued: (menued: MenuAt | null) => void;
-    readonly shown: (next: Layer | null) => void;
+    readonly shown: (next: Layer | null, owner?: symbol) => boolean;
 };
 
-// invariant: one sheet is open at a time; a sheet that replaces a confirmation answers that one as cancelled, and a
-// invariant: closed sheet gives the focus back to what opened it.
+function ownerOf(layer: Layer | null): symbol | undefined {
+    return layer?.kind === 'spawn' ? layer.spawn.request : undefined;
+}
+
+// invariant: the pending request alone may replace or close its sheet, even before React renders the change.
 export function useLayering(): Layering {
     const [layer, setLayer] = useState<Layer | null>(null);
-    const [menued, setMenued] = useState<MenuAt | null>(null);
+    const [menued, setMenu] = useState<MenuAt | null>(null);
     const opener = useRef<HTMLElement | null>(null);
     const showing = useRef<Layer | null>(null);
-    const remember = useCallback((trigger?: HTMLElement): void => {
-        const now = trigger ?? openerNow();
-        if (now !== null) {
-            opener.current = now;
-        }
-    }, []);
-    const shown = useCallback((next: Layer | null): void => {
+    const blocked = useCallback(() => ownerOf(showing.current) !== undefined, []);
+    const setMenued = useCallback(
+        (menu: MenuAt | null) => {
+            if (!blocked()) {
+                setMenu(menu);
+            }
+        },
+        [blocked],
+    );
+    const remember = useCallback(
+        (trigger?: HTMLElement): void => {
+            if (blocked()) {
+                return;
+            }
+            const now = trigger ?? openerNow();
+            if (now !== null) {
+                opener.current = now;
+            }
+        },
+        [blocked],
+    );
+    const shown = useCallback((next: Layer | null, owner?: symbol): boolean => {
         const before = showing.current;
+        if (ownerOf(before) !== owner) {
+            if (next?.kind === 'confirm') {
+                next.settle(undefined);
+            }
+            return false;
+        }
         if (before?.kind === 'confirm' && before !== next) {
             before.settle(undefined);
         }
         showing.current = next;
         setLayer(next);
-        setMenued(null);
+        setMenu(null);
+        return true;
     }, []);
     const close = useCallback((): void => {
-        shown(null);
-        returned(opener.current);
+        if (shown(null)) {
+            returned(opener.current);
+        }
     }, [shown]);
-    return { close, layer, menued, opener, remember, setMenued, shown };
+    return { blocked, close, layer, menued, opener, remember, setMenued, shown };
 }
 
 export type Acting = {
@@ -169,11 +196,16 @@ export function spawnOf(around: Pick<Around, 'view'>, from?: Opening): Spawn {
     return {
         count: 1,
         device: deviceOf(view, entry, from?.on),
-        going: false,
+        request: undefined,
         machinefile: entry?.id ?? '',
         name: '',
         who: 'you',
     };
+}
+
+function menuPosition(target: string, trigger: HTMLElement): MenuAt {
+    const box = trigger.getBoundingClientRect();
+    return { target, x: Math.max(8, box.right - MENU_WIDTH), y: box.bottom + 4 };
 }
 
 export type Opener = { readonly doing: (what: Doing) => void; readonly overlays: Overlays };
@@ -197,8 +229,7 @@ export function useOpener(
             },
             menu: (target, trigger) => {
                 remember(trigger);
-                const box = trigger.getBoundingClientRect();
-                setMenued({ target, x: Math.max(8, box.right - MENU_WIDTH), y: box.bottom + 4 });
+                setMenued(menuPosition(target, trigger));
             },
             pair: () => {
                 remember();
@@ -226,8 +257,9 @@ export function useOpener(
             if (what.kind === 'act') {
                 acting.perform(what.call);
             } else if (what.kind === 'go') {
-                shown(null);
-                opened(what.route);
+                if (shown(null)) {
+                    opened(what.route);
+                }
             } else if (what.kind === 'pair') {
                 overlays.pair();
             } else {

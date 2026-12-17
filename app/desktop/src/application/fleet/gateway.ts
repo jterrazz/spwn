@@ -26,10 +26,17 @@ import type { Follow, Served } from './read.ts';
 // value: what the owner answered a confirmation: the yes, or the name typed for an act that asks one.
 export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
 
-// value: what an act became once it ran: done, with the live line that says it; or refused, in a sentence.
+// value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
+// value: of machines already created when part of a batch succeeded.
 export type Ran =
     | { readonly kind: 'done'; readonly said: string }
-    | { readonly kind: 'refused'; readonly said: string; readonly seen?: string };
+    | {
+          readonly seen?: string;
+          readonly completed?: number;
+          readonly unfollowed?: true;
+          readonly kind: 'refused';
+          readonly said: string;
+      };
 
 export type Choice = {
     readonly name: string;

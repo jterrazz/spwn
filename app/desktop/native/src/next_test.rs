@@ -87,7 +87,9 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in WINDOW_ACTS {
-        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &yes), None);
+        let local = Word { confirmed: true, target: None, typed: None };
+        let word = if act == "machines.create" { &local } else { &yes };
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), word), None);
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
@@ -98,7 +100,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the twenty-nine reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the ten acts of the window, and the three acts the pages of the program
+// invariant: the tell of the permissions, the ten acts of the window, and the four acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -139,6 +141,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
+            "machines.create",
             "machines.delete",
             "machines.restart",
             "machines.show",
@@ -250,14 +253,28 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
     }
 }
 
-// invariant: a machine made and a Mac paired are no acts of this window: the window draws both closed until their
-// calls carry what its sheets ask, so neither leaves, whatever word it carries.
 #[test]
-fn a_machine_made_and_a_mac_paired_never_leave() {
+fn creation_refuses_a_typed_name_alone() {
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
-    for call in ["machines.create", "devices.pair"] {
-        assert_eq!(refusal(call, &json!({ "name": "dev" }), &typed), Some(format!("{call} is no call this desktop asks the engine")));
-    }
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), Some(String::from("machines.create requires confirmation")));
+}
+
+#[test]
+fn creation_refuses_even_a_confirmed_target() {
+    let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &aimed), Some(String::from("machines.create takes no target")));
+}
+
+// invariant: creation needs explicit local confirmation. Pairing stays closed.
+#[test]
+fn creation_needs_a_word_and_pairing_never_leaves() {
+    let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(refusal("machines.create", &input, &yes), None);
+    assert!(refusal("machines.create", &input, &Word { typed: Some("dev".into()), ..yes.clone() }).is_some());
+    assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
@@ -492,7 +509,7 @@ fn window_acts_enforce_their_word() {
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
         let named = matches!(act, "devices.forget" | "machines.delete");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
-        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named, "{act}");
+        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
         assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
         for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
             assert!(refusal(act, &input, word).is_some(), "{act} {word:?}");

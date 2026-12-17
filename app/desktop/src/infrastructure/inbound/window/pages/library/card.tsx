@@ -3,6 +3,7 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { creationSource } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { iconNamed } from './acted.ts';
@@ -132,7 +133,7 @@ export function Card({
                     ))}
                 </span>
             ) : null}
-            <Foot fit={fit} spawn={spawn} />
+            {creationSource(entry) ? <Foot fit={fit} spawn={spawn} /> : null}
         </div>
     );
 }

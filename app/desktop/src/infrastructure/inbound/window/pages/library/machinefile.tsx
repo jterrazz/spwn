@@ -2,6 +2,7 @@ import { PageHead } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
+import { creationSource } from '../../../../../application/fleet/rules.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Checks, Meta, Plan, What } from './about.tsx';
 import { iconNamed } from './acted.ts';
@@ -18,7 +19,7 @@ export function Machinefile(every: Opened): ReactElement {
         <>
             <PageHead
                 actions={
-                    kind === 'device' ? undefined : (
+                    kind === 'device' || !creationSource(every.entry) ? undefined : (
                         <button
                             className="btn pri"
                             onClick={() => {

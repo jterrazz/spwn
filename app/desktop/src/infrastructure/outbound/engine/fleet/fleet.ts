@@ -221,7 +221,7 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known: Known = { devices: undefined };
-    const { local, forCall } = targetsOf(known);
+    const { local } = targetsOf(known);
     return {
         ...exposed(link, known),
         ...reports(link),
@@ -232,7 +232,7 @@ export function engineFleet(link: Link): Fleet {
         canReview: local,
         preview: previewOf(link, local),
         built: (name: string, call?: Call) =>
-            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, forCall(call)) !== undefined,
+            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: remembered(devicesFollowed(link), known),
         engine: (heard) =>
@@ -262,7 +262,7 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         run: async (call, answer) => {
-            const ran = await run(link, forCall(call), call, answer);
+            const ran = await run(link, known, call, answer);
             link.acts?.answered();
             return ran;
         },

@@ -10,7 +10,9 @@ import { emitRefusals, refusalsFile } from './__setup__/refusals.ts';
 import { emitSkill, skillPages, skillText } from './__setup__/skills.ts';
 import {
     contributionsFile,
+    createFile,
     emitContributions,
+    emitCreate,
     emitQuestions,
     programContributions,
     programQuestions,
@@ -185,6 +187,14 @@ describe('declared', () => {
     );
 
     test('the window recognizes the failure codes the program declares', refusals);
+
+    test('the window recognises the kept machine by the generated contract code', () => {
+        // Given - the create outcome the desktop reads
+        const written = readFileSync(createFile, 'utf8');
+
+        // Then - it matches the failure mode declared by the engine
+        expect(written).toBe(emitCreate());
+    });
 
     test('the questions the window says are the ones the program declares, as generated', () => {
         // Given - the file the window imports, and what the program's declarations generate

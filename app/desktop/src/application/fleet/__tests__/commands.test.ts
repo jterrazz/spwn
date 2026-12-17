@@ -11,7 +11,7 @@ const oneMachine = (name: string, asked: Call): boolean =>
 
 // value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
-const CLOSED = ['machines.create', 'machines.keep', 'machines.rebuild', 'storage.free'];
+const CLOSED = ['machines.keep', 'machines.rebuild', 'storage.free'];
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 

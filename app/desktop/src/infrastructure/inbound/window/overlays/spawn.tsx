@@ -13,7 +13,7 @@ import { spawnOf } from './held.ts';
 import { iconOf, Listed, Plan } from './listing.tsx';
 import { Over } from './over.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import { fitOf, freeOn, planOf, spawnable, spawnCall, spawnLabel, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly built: (name: string) => boolean;
@@ -21,6 +21,7 @@ export type Spawning = {
     readonly close: () => void;
     readonly copy: (line: string) => void;
     readonly go: () => void;
+    readonly source: 'engine' | 'fixture';
     readonly spawn: Spawn;
     readonly view: View;
 };
@@ -58,6 +59,7 @@ function Foot({
     readonly go: () => void;
     readonly spawn: Spawn;
 }): ReactElement {
+    const going = spawn.request !== undefined;
     const ticks = (
         <span className="ticks">
             <i />
@@ -68,16 +70,15 @@ function Foot({
     );
     return (
         <div className="ft bar">
-            <button className="btn" onClick={close} type="button">
+            <button className="btn" disabled={going} onClick={close} type="button">
                 Cancel
             </button>
             <button className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
-                {spawn.going ? (
+                {going ? (
                     <>{ticks}Spawning…</>
                 ) : (
                     <>
-                        <Icon name="plus" /> Spawn{' '}
-                        {spawn.count > 1 ? `${String(spawn.count)} machines` : 'it'}
+                        <Icon name="plus" /> {spawnLabel(spawn)}
                     </>
                 )}
             </button>
@@ -174,28 +175,27 @@ function pickedOf(view: View, spawn: Spawn): Spawn {
         : { ...spawn, device: opened.device, machinefile: opened.machinefile };
 }
 
-// value: why nothing can be spawned yet, in words: the Library not read, every Machinefile followed, no device that
+// value: why nothing can be spawned yet, in words: the Library not read, no creation source, no device that
 // value: answers.
 export function nothingOf(view: View): string {
     if (view.library.length === 0) {
         return 'The Library is not read yet, so there is no Machinefile to spawn from. It is asked again now.';
     }
     if (spawnable(view).length === 0) {
-        return 'Every Machinefile of the Library is followed by a device, so none is left to spawn from.';
+        return 'The Library has no image or available Machinefile to spawn from.';
     }
     return 'No device answers, so there is nowhere to spawn a machine.';
 }
 
-// invariant: a spawn opened while nothing can be spawned still opens its sheet, and says why in words; it never
-// invariant: opens nothing.
-function Nothing({
+// value: the sheet when there is nothing left to create.
+function Notice({
     close,
     root,
-    view,
+    message,
 }: {
     readonly close: () => void;
     readonly root: RefObject<HTMLDivElement | null>;
-    readonly view: View;
+    readonly message: string;
 }): ReactElement {
     return (
         <Over close={close}>
@@ -210,10 +210,10 @@ function Nothing({
                     <h2 id="sh-t">Spawn a computer</h2>
                 </div>
                 <div className="sbody">
-                    <p>{nothingOf(view)}</p>
+                    <p>{message}</p>
                 </div>
                 <div className="ft bar">
-                    <button className="btn" onClick={close} type="button">
+                    <button className="btn" data-spawn="" onClick={close} type="button">
                         Close
                     </button>
                 </div>
@@ -224,14 +224,15 @@ function Nothing({
 
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
-// value: the sheet's root, focused on its first verb once drawn, and the sheet kept on what it re-picked once read.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
+    const going = spawn.request !== undefined;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
-        (button ?? root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]'))?.focus();
-    }, []);
+        const selected = root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]');
+        (going ? root.current : (button ?? selected))?.focus();
+    }, [going]);
     useEffect(() => {
         if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
             change(spawn);
@@ -242,15 +243,18 @@ function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | n
 
 export function SpawnSheet(sheet: Spawning): ReactNode {
     const { built, change, close, copy, view } = sheet;
-    const spawn = pickedOf(view, sheet.spawn);
+    const finished = sheet.spawn.count === 0;
+    const spawn = finished ? sheet.spawn : pickedOf(view, sheet.spawn);
     const root = useSettled(sheet, spawn);
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
-    if (entry === undefined || device === undefined) {
-        return <Nothing close={close} root={root} view={view} />;
+    if (finished || entry === undefined || device === undefined) {
+        const message = finished ? spawn.refusal : undefined;
+        return <Notice close={close} message={message ?? nothingOf(view)} root={root} />;
     }
-    const command = commandOf(spawnCall(view, entry, spawn), built);
-    const closed = weighed(view, entry, spawn).bad || spawn.going || 'waits' in command;
+    const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
+    const going = spawn.request !== undefined;
+    const closed = weighed(view, entry, spawn).bad || going || 'waits' in command;
     const go = (): void => {
         if (!closed) {
             sheet.go();
@@ -264,11 +268,12 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                 className="sheet xl enter"
                 ref={root}
                 role="dialog"
+                tabIndex={going ? -1 : undefined}
             >
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <div className="spw">
+                <div className="spw" inert={going}>
                     <Listed
                         choose={(id) => {
                             change(picked(view, spawn, device, id));
@@ -285,6 +290,9 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                         sheet={sheet}
                     />
                 </div>
+                {spawn.refusal !== undefined && spawn.refusal !== '' ? (
+                    <div className="spawn-refusal warnline">{spawn.refusal}</div>
+                ) : null}
                 <Foot close={close} closed={closed} go={go} spawn={spawn} />
             </div>
         </Over>
