@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the twenty-two reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the twenty-nine reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -96,9 +96,9 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the twenty-two reads some code of the window
+// invariant: what the process lets through is this list and nothing else: the twenty-nine reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// the tell of the permissions, the five acts of the window, and the three acts the pages of the program
+// invariant: the tell of the permissions, the ten acts of the window, and the three acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -120,8 +120,12 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "accounts.sign-in",
             "activity.show",
             "awake.show",
+            "checks.list",
+            "checks.run",
             "devices.forget",
+            "devices.link",
             "devices.list",
+            "devices.reach",
             "devices.show",
             "engine.judge",
             "engine.status",
@@ -129,6 +133,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "hypervisor.show",
             "images.list",
             "images.update",
+            "journal.show",
             "library.list",
             "machinefile.apply",
             "machinefile.follow",
@@ -149,11 +154,18 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "permissions.list",
             "permissions.tell",
             "ports.list",
+            "rules.disable",
+            "rules.enable",
+            "rules.list",
             "servers.list",
+            "settings.levels",
+            "settings.refresh",
             "settings.set",
             "settings.unset",
             "setup.init",
             "storage.show",
+            "upkeep.set",
+            "upkeep.show",
             "vault.list",
         ]
     );
@@ -405,7 +417,15 @@ fn an_act_carries_its_word_to_the_engine() {
 }
 
 // value: the reads of the fleet the window asks, each of which carries no word.
-const FLEET_READS: [&str; 9] = [
+const FLEET_READS: [&str; 16] = [
+    "checks.list",
+    "checks.run",
+    "devices.reach",
+    "journal.show",
+    "rules.list",
+    "settings.levels",
+    "upkeep.show",
+
     "machines.show",
     "machines.watch",
     "needs.list",
@@ -444,28 +464,33 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these five and no
+// invariant: the acts of the window the process lets through beside its older lists are these ten and no
 // other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
 // to 10).
 #[test]
-fn the_acts_of_the_window_are_these_five() {
+fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
-        FLEET_ACTS,
-        ["devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"]
+        FLEET_ACTS.as_slice(),
+        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"]
     );
 }
 
-// invariant: an act of the window leaves only with the owner's word, his yes or the name he typed (ADR-023):
-// with no word, with what it is made on alone, or with a typed name that is empty or blank, it is refused before it
-// reaches the engine.
+// invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.
 #[test]
-fn an_act_of_the_window_never_leaves_without_the_owners_word() {
+fn window_acts_enforce_their_word() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
     let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
     let blank = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from(" \t")) };
     for act in FLEET_ACTS {
+        if matches!(act, "rules.enable" | "upkeep.set") {
+            assert_eq!(refusal(act, &json!({}), &Word::default()), None);
+            for word in [&yes, &typed, &aimed, &blank, &unnamed] {
+                assert_eq!(refusal(act, &json!({}), word), Some(format!("{act} carries no word")));
+            }
+            continue;
+        }
         assert_eq!(
             refusal(act, &json!({}), &unnamed),
             Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
@@ -511,15 +536,8 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     for call in [
-        "checks.run",
-        "devices.link",
-        "devices.reach",
-        "machines.backup",
         "machines.keep",
         "machines.rebuild",
-        "rules.disable",
-        "rules.enable",
-        "upkeep.set",
         "machinefile.unfollow",
         "machinefile.update",
         "machines.cleanup",

@@ -13,16 +13,17 @@ use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
 
-// value: the calls the window may read of the engine of this tree, each one some code of the window asks: the engine's
-// line and its verdict on the mark of its build, the tree the Guide learns this account's setup from, the
-// hypervisor and the images, the fleet reads the window draws its pages from (the machines followed and each one shown,
-// the needs, the devices and this one, the Library, a machine's Machinefile and the plan an apply's confirmation shows
-// before the owner's word, the extensions and the permissions), and the seven reads its extension tabs draw what an
-// extension exposes from (a place's accounts, activity, keep-awake, ports, servers and storage, and the vault's list,
-// which answers names and never a value), each a read of the engine that changes nothing.
+// value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 22] = [
+pub const ASKED: [&str; 29] = [
+    "checks.list",
+    "checks.run",
+    "devices.reach",
+    "journal.show",
+    "rules.list",
+    "settings.levels",
+    "upkeep.show",
     "accounts.list",
     "activity.show",
     "awake.show",
@@ -61,12 +62,9 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 // hands the cancel on with the word it carries, and the engine alone holds it to the yes and judges each one.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
-// value: the acts of the window whose call the engine has and no older list names: a paired device forgotten,
-// a machine made to follow another Machinefile, a machine restarted, and a setting set on a machine or taken back from
-// it. Each one is confirmed in the window before it is asked (ADR-023), so none leaves without the owner's word; the
-// engine judges each one, and asks of each the word its command line asks.
-pub const FLEET_ACTS: [&str; 5] =
-    ["devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"];
+// value: window acts outside the older lists. Enabling a rule and setting the upkeep hour take no word.
+pub const FLEET_ACTS: [&str; 10] =
+    ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
@@ -143,8 +141,7 @@ pub fn socket_path() -> PathBuf {
 
 // invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
 // `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
-// carry no word, so nothing read or told is ever confirmed, and an act of `FLEET_ACTS` leaves only with the owner's yes
-// or the name he typed.
+// invariant: carry no word. Window acts take only the form of approval their contract permits.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
@@ -164,6 +161,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
+    }
+    if matches!(call, "rules.enable" | "upkeep.set") {
+        return word.carried().then(|| format!("{call} carries no word"));
     }
     if FLEET_ACTS.contains(&call) && !word.given() {
         return Some(format!("{call} is an act of the window, and it leaves only with the owner's word"));
