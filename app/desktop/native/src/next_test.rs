@@ -483,33 +483,50 @@ fn window_acts_enforce_their_word() {
     let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
     let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
     let blank = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from(" \t")) };
-    for act in FLEET_ACTS {
-        if matches!(act, "rules.enable" | "upkeep.set") {
-            assert_eq!(refusal(act, &json!({}), &Word::default()), None);
-            for word in [&yes, &typed, &aimed, &blank, &unnamed] {
-                assert_eq!(refusal(act, &json!({}), word), Some(format!("{act} carries no word")));
-            }
-            continue;
+    let mixed = Word { confirmed: true, ..typed.clone() };
+    let wrong = Word { typed: Some(String::from("other")), ..typed.clone() };
+    let missing = Word { target: None, ..typed.clone() };
+    let none = Word::default();
+    for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
+        let input = json!({ "seen": "6f5f" });
+        let wordless = matches!(act, "rules.enable" | "upkeep.set");
+        let named = matches!(act, "devices.forget" | "machines.delete");
+        assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
+        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named, "{act}");
+        assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
+        for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
+            assert!(refusal(act, &input, word).is_some(), "{act} {word:?}");
         }
-        assert_eq!(
-            refusal(act, &json!({}), &unnamed),
-            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
-        );
-        assert_eq!(
-            refusal(act, &json!({}), &blank),
-            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
-        );
-        assert_eq!(refusal(act, &json!({}), &yes), None);
-        assert_eq!(refusal(act, &json!({}), &typed), None);
-        assert_eq!(
-            refusal(act, &json!({}), &Word::default()),
-            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
-        );
-        assert_eq!(
-            refusal(act, &json!({}), &aimed),
-            Some(format!("{act} is an act of the window, and it leaves only with the owner's word"))
-        );
         assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
+    }
+    assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
+}
+
+#[test]
+fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
+    let act = "machinefile.apply";
+    let none = Word::default();
+    let preview = json!({"remove":"true","machine":"dev"});
+    let apply = json!({"remove":"true","seen":"1234567890abcdef"});
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    assert_eq!(refusal(act, &preview, &none), None);
+    assert_eq!(refusal(act, &apply, &typed), None);
+    assert!(refusal(act, &preview, &typed).is_some());
+    assert!(refusal(act, &json!({"remove":"true","seen":""}), &typed).is_some());
+    assert!(refusal(act, &json!({"remove":"true","machine":"other","seen":"123"}), &typed).is_some());
+    for word in [
+        Word::default(),
+        Word { confirmed: true, ..Word::default() },
+        Word { confirmed: true, ..typed.clone() },
+        Word { typed: Some("other".into()), ..typed.clone() },
+        Word { typed: None, ..typed.clone() },
+        Word { target: None, ..typed.clone() },
+        Word { target: Some(" ".into()), typed: Some(" ".into()), ..Word::default() },
+    ] {
+        assert!(refusal(act, &apply, &word).is_some(), "{word:?}");
+        if word != none {
+            assert!(refusal(act, &preview, &word).is_some(), "{word:?}");
+        }
     }
 }
 

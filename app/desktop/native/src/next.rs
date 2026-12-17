@@ -58,8 +58,7 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 
 // value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
 // and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window
-// sends with the owner's plain yes. This process refuses a word on the two reads and checks none on the cancel: it
-// hands the cancel on with the word it carries, and the engine alone holds it to the yes and judges each one.
+// value: sends with the owner's plain yes. The two reads carry no word.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts outside the older lists. Enabling a rule and setting the upkeep hour take no word.
@@ -100,10 +99,12 @@ impl Word {
         self.confirmed || self.target.is_some() || self.typed.is_some()
     }
 
-    // value: whether the owner gave his word: his yes, or the name he typed, which is never empty nor blank. What a
-    // call is made on is no word.
-    fn given(&self) -> bool {
-        self.confirmed || self.typed.as_deref().is_some_and(|name| !name.trim().is_empty())
+    fn names(&self, input: &Value, key: &str) -> bool {
+        !self.confirmed && self.target.as_deref().is_some_and(|target| {
+            !target.trim().is_empty()
+                && self.typed.as_deref() == Some(target)
+                && input.get(key).is_none_or(|value| value.as_str() == Some(target))
+        })
     }
 }
 
@@ -165,10 +166,23 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if matches!(call, "rules.enable" | "upkeep.set") {
         return word.carried().then(|| format!("{call} carries no word"));
     }
-    if FLEET_ACTS.contains(&call) && !word.given() {
-        return Some(format!("{call} is an act of the window, and it leaves only with the owner's word"));
-    }
-    None
+    let valid = match call {
+        "devices.forget" => word.names(input, "device"),
+        "machines.delete" => word.names(input, "name"),
+        "machinefile.apply" if input.get("remove").is_some() => {
+            if input["remove"] != "true" {
+                false
+            } else if let Some(seen) = input.get("seen") {
+                seen.as_str().is_some_and(|digest| !digest.trim().is_empty()) && word.names(input, "machine")
+            } else {
+                !word.carried() && input["machine"].as_str().is_some_and(|name| !name.trim().is_empty())
+            }
+        }
+        "machines.stop" | "operations.cancel" => word.confirmed && word.typed.is_none(),
+        _ if FLEET_ACTS.contains(&call) || WINDOW_ACTS.contains(&call) => word.confirmed && word.typed.is_none(),
+        _ => true,
+    };
+    (!valid).then(|| format!("{call} requires the matching approval"))
 }
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
