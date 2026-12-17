@@ -6,15 +6,31 @@ import { alive, answers, endedWithin, homed, inTree, opened, pidOf, soon } from 
 import type { Place } from './homes.ts';
 import { ownPath } from './kept.ts';
 
-// invariant: the engine's own `tart` of a proof is a program of the system the proof runs on, built by the Bun that
-// runs it from the source handed, laid where the engine finds its own copy, closed to others, with the sum its place
-// records beside it, so the engine runs it as it runs the one it placed.
+// invariant: the engine verifies the entire native program before every guest command. A small launcher keeps
+// the Bun runtime out of that repeated hash while running the same script with the same arguments.
+function launcher(script: string): string {
+    return [
+        '#include <unistd.h>',
+        'int main(int argc, char **argv) {',
+        '    char *args[argc + 2];',
+        `    args[0] = ${JSON.stringify(process.execPath)};`,
+        `    args[1] = ${JSON.stringify(script)};`,
+        '    for (int i = 1; i <= argc; i++) args[i + 1] = argv[i];',
+        '    execv(args[0], args);',
+        '    return 127;',
+        '}',
+        '',
+    ].join('\n');
+}
+
 export function ownTart(place: Place, source: string): void {
     const work = homed();
     const script = join(work, 'tart.ts');
     const built = join(work, 'tart');
     writeFileSync(script, source);
-    const build = inTree(['bun', 'build', '--compile', script, '--outfile', built]);
+    const main = join(work, 'tart.c');
+    writeFileSync(main, launcher(script));
+    const build = inTree(['cc', main, '-o', built]);
     if (build.exit !== 0) {
         throw new Error(`the engine's own tart of the proof was not built: ${build.stderr}`);
     }

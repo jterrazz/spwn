@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +42,17 @@ export async function fleetOpened(home: string): Promise<void> {
     for (let tries = 0; tries < 100 && !existsSync(folder); tries += 1) {
         await Bun.sleep(50);
     }
+}
+
+// value: the exact state after the fleet opens and shuts down, including the enclave's wrapped key on macOS.
+export const closedState =
+    process.platform === 'darwin'
+        ? ['device.key', 'door', 'engine.lock', 'logs', 'memory.db', 'ssh']
+        : ['door', 'engine.lock', 'logs', 'memory.db', 'ssh'];
+
+// value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
+export function listed(home: string): readonly string[] {
+    return readdirSync(stateOf(home)).toSorted();
 }
 
 export function field(of: unknown, key: string): unknown {
