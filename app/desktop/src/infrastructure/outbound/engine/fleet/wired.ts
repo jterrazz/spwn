@@ -146,6 +146,15 @@ function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
         : undefined;
 }
 
+function single(key: 'machine' | 'name', word: 'typed' | 'yes') {
+    return (call: Call, mine: Mine) => {
+        const id = call.inputs[key];
+        return given(call, [key]) && typeof id === 'string' && mine(id)
+            ? on(call.name, id, word)
+            : undefined;
+    };
+}
+
 // value: each act the window forms that a contract of the engine carries, mapped from the window's inputs to
 // value: that contract's (cited by its file under core/ and extensions/). A `confirm` contract that names what it
 // value: destroys takes that name typed; every other takes the yes.
@@ -181,21 +190,11 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   machinefile: text(call, 'machinefile'),
               })
             : undefined,
-    // value: core/machine/machine/contract/machines.ts, `remove` (confirm, names `name`): {name}.
-    'machines.delete': (call, mine) =>
-        given(call, ['name']) && mine(text(call, 'name'))
-            ? on('machines.delete', text(call, 'name'), 'typed')
-            : undefined,
-    // value: core/machine/machine/contract/machines.ts, `restart` (confirm): {machine}.
-    'machines.restart': (call, mine) =>
-        given(call, ['name']) && mine(text(call, 'name'))
-            ? on('machines.restart', text(call, 'name'), 'yes')
-            : undefined,
-    // value: core/machine/machine/contract/machines.ts, `start` (acts): {name}.
-    'machines.start': (call, mine) =>
-        given(call, ['name']) && mine(text(call, 'name'))
-            ? on('machines.start', text(call, 'name'), 'yes')
-            : undefined,
+    'machines.delete': single('name', 'typed'),
+    'machines.keep': single('machine', 'yes'),
+    'machines.rebuild': single('machine', 'typed'),
+    'machines.restart': single('name', 'yes'),
+    'machines.start': single('name', 'yes'),
     // value: core/machine/machine/contract/machines.ts, `stop` (confirm): {machine}, one asking per machine.
     'machines.stop': (call, mine) =>
         given(call, ['names']) && list(call, 'names').every(mine)

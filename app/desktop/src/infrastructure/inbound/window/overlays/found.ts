@@ -82,7 +82,7 @@ function machineActs(view: View, id: string): readonly Row[] {
     return [
         ...poweredActs(key, id),
         ...apply,
-        { doing: acting('machines.rebuild', { name: id }), label: `Rebuild ${id}…` },
+        { doing: acting('machines.rebuild', { machine: id }), label: `Rebuild ${id}…` },
         { doing: acting('machines.delete', { name: id }), label: `Delete ${id}…` },
     ];
 }

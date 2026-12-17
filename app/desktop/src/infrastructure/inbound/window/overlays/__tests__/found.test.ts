@@ -16,7 +16,7 @@ const CONFIRMED: readonly Call[] = [
     { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
     { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
     { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
-    { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+    { inputs: { machine: 'development-macos' }, name: 'machines.rebuild' },
     { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
     { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
     { inputs: { device: 'mac-mini-old' }, name: 'devices.reach' },
@@ -67,7 +67,12 @@ describe('found', () => {
     test('a stopped machine offers no Stop nor Restart', () => {
         // Given - the fleet of the demo
         // Then - it holds
+        expect(menuOf(view, 'tmp-bench4', 'engine')[0]?.doing).toStrictEqual({
+            kind: 'act',
+            call: { name: 'machines.keep', inputs: { machine: 'tmp-bench4' } },
+        });
         expect(labels('tmp-bench4')).toStrictEqual([
+            'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -78,6 +83,7 @@ describe('found', () => {
         // Given - the fleet of the demo, whose tmp-desktop1-build runs and does not answer
         // Then - it holds
         expect(labels('tmp-desktop1-build')).toStrictEqual([
+            'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -138,7 +144,7 @@ describe('found', () => {
 
         // When - its rebuild is said
         const act = actOf(
-            { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+            { inputs: { machine: 'development-macos' }, name: 'machines.rebuild' },
             open,
             fleet.built,
         );

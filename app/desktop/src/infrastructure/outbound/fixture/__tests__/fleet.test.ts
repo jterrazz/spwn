@@ -230,12 +230,12 @@ describe('fleet', () => {
             fixtureFleet({ timer: clock() }),
         ];
 
-        // Then - a rebuild is not built on it, a stop is, and the drawn fixture builds both
+        // Then - both support rebuilding and the engine supports stopping
         expect([
             unserved.built('machines.rebuild'),
             unserved.built('machines.stop'),
             drawn.built('machines.rebuild'),
-        ]).toStrictEqual([false, true, true]);
+        ]).toStrictEqual([true, true, true]);
     });
 
     test('the hypervisor and this device answer in the shapes of hypervisor.show and devices.show, on every variant', () => {

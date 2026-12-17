@@ -147,7 +147,7 @@ function fixOf(row: Row, joinedIn: Joined): Verb {
             return act('Free space…', freeOf(needs, machine));
         }
         case 'Rebuild': {
-            return act('Rebuild…', { inputs: { name: machine }, name: 'machines.rebuild' });
+            return act('Rebuild…', { inputs: { machine }, name: 'machines.rebuild' });
         }
         case 'Sign in': {
             const account = row.id.replace(/^acct:/u, '');

@@ -62,7 +62,7 @@ export async function stopped(run: Running): Promise<Ran> {
 }
 
 export async function rebuilt(run: Running): Promise<Ran> {
-    const id = text(run.call, 'name');
+    const id = text(run.call, 'machine');
     const running = poweredTo(run, id, 'running', true);
     const done = (): void => {
         run.state.fixedProg[id] = fileOf(run.state.machines[id]?.mf ?? '').progs.map(

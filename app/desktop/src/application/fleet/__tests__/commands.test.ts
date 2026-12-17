@@ -196,7 +196,9 @@ describe('commands', () => {
     test('a call no engine has is drawn closed on the engine, never with a line', () => {
         // Given - the calls this proof names
         // Then - rebuild, rules and check wait; stop has its line
-        expect(commandOf(call('machines.rebuild', { machine: 'dev' }), engine)).toStrictEqual({line:'spwn machines rebuild dev --confirm dev'});
+        expect(commandOf(call('machines.rebuild', { machine: 'dev' }), engine)).toStrictEqual({
+            line: 'spwn machines rebuild dev --confirm dev',
+        });
         expect(commandOf(call('storage.free', { device: 'dev' }), engine)).toStrictEqual({
             waits: 'not built yet',
         });

@@ -91,8 +91,18 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
     const busy = operation === undefined ? {} : { disabled: true as const };
     return [
         ...powered,
+        ...(device.local && servedOf(machine.life) === 'temporary'
+            ? [
+                  {
+                      doing: acting('machines.keep', { machine: id }),
+                      icon: 'check' as const,
+                      label: 'Keep it…',
+                      ...busy,
+                  },
+              ]
+            : []),
         {
-            doing: acting('machines.rebuild', { name: id }),
+            doing: acting('machines.rebuild', { machine: id }),
             icon: 'redo',
             label: 'Rebuild from its Machinefile…',
             ...busy,

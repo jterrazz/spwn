@@ -30,7 +30,7 @@ async function checked(run: Running): Promise<Ran> {
 }
 
 function kept(run: Running): Ran {
-    const id = text(run.call, 'name');
+    const id = text(run.call, 'machine');
     const raw = run.state.machines[id];
     if (raw !== undefined) {
         raw.life = 'kept';

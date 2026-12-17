@@ -193,7 +193,9 @@ describe('acts', () => {
         // Then - its name guards the operation
         expect(act.title).toBe('Rebuild development-linux?');
         expect(act.typed).toBe('development-linux');
-        expect(act.command).toStrictEqual({ line: 'spwn machines rebuild development-linux --confirm development-linux' });
+        expect(act.command).toStrictEqual({
+            line: 'spwn machines rebuild development-linux --confirm development-linux',
+        });
     });
 
     test('a call no builder knows is still confirmed, by its verb and target', () => {

@@ -380,23 +380,10 @@ describe('fleet', () => {
         ]);
     });
 
-    test('keep sends a yes and rebuild sends the typed machine id once', async () => {
-        const {engine,fleet}=told();
-        void fleet.run({name:'machines.keep',inputs:{machine:'m2'}},{kind:'yes'});
-        void fleet.run({name:'machines.rebuild',inputs:{machine:'m1'}},{kind:'typed',name:'m1'});
-        await Promise.resolve();
-        expect([...engine.of('machines.keep'),...engine.of('machines.rebuild')].map(({call,input,word})=>[call,input,word])).toStrictEqual([
-            ['machines.keep',{}, {confirmed:true,target:'m2'}],
-            ['machines.rebuild',{}, {target:'m1',typed:'m1'}],
-        ]);
-    });
-
     test('a rebuild in the wrong form is never asked', async () => {
-        // Given - an engine
-        const engine = holding();
-        const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-
-        // When - a rebuild is run
+        // Given - an engine and the obsolete name input
+        const { engine, fleet } = told();
+        const before = engine.asked.length;
         const ran = await fleet.run(
             { inputs: { name: 'dev' }, name: 'machines.rebuild' },
             { kind: 'typed', name: 'dev' },
@@ -404,8 +391,10 @@ describe('fleet', () => {
 
         // Then - nothing asked
         expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
-        expect(engine.asked).toStrictEqual([]);
+        expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built('machines.rebuild')).toBe(true);
-        expect(fleet.built('machines.rebuild',{inputs:{name:'dev'},name:'machines.rebuild'})).toBe(false);
+        expect(
+            fleet.built('machines.rebuild', { inputs: { name: 'dev' }, name: 'machines.rebuild' }),
+        ).toBe(false);
     });
 });

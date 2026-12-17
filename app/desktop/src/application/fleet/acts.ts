@@ -216,12 +216,12 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
     'machines.keep': (call) =>
-        simple(text(call, 'name'), [
-            `Keep ${text(call, 'name')} past tonight?`,
+        simple(text(call, 'machine'), [
+            `Keep ${text(call, 'machine')} past tonight?`,
             'Keep it',
             'Nightly upkeep will not delete it; it becomes Kept. The rule stays on for every other bench.',
         ]),
-    'machines.rebuild': (call, view) => rebuilt(view, text(call, 'name')),
+    'machines.rebuild': (call, view) => rebuilt(view, text(call, 'machine')),
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
