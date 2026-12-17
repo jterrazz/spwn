@@ -67,6 +67,7 @@ export type Technology = {
     readonly delete: (context: Context, name: string) => Promise<void>;
     readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
     readonly wireless: (context: Context, onto: string) => Promise<boolean>;

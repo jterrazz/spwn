@@ -46,6 +46,11 @@ runs:
             extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
             extensions list: List the extensions this build holds, and what each one adds.
             extensions show: Show one extension of this build, and what it adds.
+            rules list: List the rules, their latest runs and the upkeep hour.
+            rules enable: Turn on a rule by id.
+            rules disable: Turn off a rule by id.
+            upkeep show: Show the default local hour for upkeep.
+            upkeep set: Set the default local hour for upkeep.
             checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.

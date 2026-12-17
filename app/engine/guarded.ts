@@ -2,6 +2,7 @@ import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
+import { withMaintenance } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
@@ -10,7 +11,7 @@ import type { Bound } from './bounded.ts';
 import { journaled, timed } from './ended.ts';
 import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
-import { beaten, turn, unnamed } from './held.ts';
+import { beaten, images, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
@@ -171,6 +172,11 @@ export function beat(one: One, machine: string): (() => void) | undefined {
     return one.tried(beaten(machine), 'engine.beat');
 }
 
+export function maintenance(context: Context, one: One): Context {
+    const keys = [turn, images].map((name) => ({ name, shared: false }));
+    return withMaintenance(context, () => one.tried(keys, 'engine.beat'));
+}
+
 function waited(holder: Holder | undefined, grace: number): string {
     const held =
         holder === undefined
@@ -214,10 +220,15 @@ function beside(handler: Handler, one: One): Handler {
     };
 }
 
-// value: the calls that ask no word and are journaled all the same, an image built or fetched and a machine made (plan
-// amendment 108 (d), LA-L8 F10); every other call that asks none, the engine's beat among them, is no line (amendment
-// 109).
-const journaledUnasked = new Set(['images.build', 'images.update', 'machines.create']);
+// value: these calls also change state without a confirmation.
+const journaledUnasked = new Set([
+    'images.build',
+    'images.update',
+    'machines.create',
+    'needs.fix',
+    'rules.enable',
+    'upkeep.set',
+]);
 
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked
 // `reads` answers beside them too, never waiting for the turn; every other call runs alone, to its end, and an act, a
@@ -238,8 +249,11 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
     });
     answered.all = calls.map((handler) => {
         const meta = handler.meta();
+        const writing = (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined;
         const acting =
-            meta.confirms && ended !== undefined ? timed(handler, ended, clock) : handler;
+            writing || (meta.confirms && ended !== undefined)
+                ? timed(handler, meta.confirms ? ended : undefined, clock)
+                : handler;
         const answering =
             meta.watch || meta.follows
                 ? logging(watched(handler, watching), asked)
@@ -249,7 +263,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                           : acted(acting, one, { ...asked, fetches }, watching),
                       asked,
                   );
-        return (meta.confirms || journaledUnasked.has(meta.name)) && keep !== undefined
+        return writing && keep !== undefined
             ? journaled(answering, {
                   bound: asked.bound,
                   keep,

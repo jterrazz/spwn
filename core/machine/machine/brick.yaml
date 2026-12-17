@@ -24,9 +24,11 @@ handed:
     - key
     - locks
     - machinefiles
+    - monotonic
     - open
     - pages
     - paired
+    - pressure
     - programs
     - reach
     - root
@@ -181,6 +183,7 @@ publishes:
                 machine.bad-name,
                 machine.this-mac,
                 machine.bad-size,
+                machine.low-space,
                 machine.small-disk,
                 machine.bad-mount,
                 machine.bad-network,

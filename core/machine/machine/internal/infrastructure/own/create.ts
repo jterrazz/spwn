@@ -3,9 +3,10 @@ import { stopping } from '../../../../../kernel/call/stopped.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken as guestTaken, missing } from '../../../../hypervisor/contract/modes.ts';
-import { noImage, noMachine, taken } from '../../../contract/modes.ts';
+import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { free, holding, unheld } from '../../domain/name.ts';
@@ -21,7 +22,9 @@ import type { Housing } from './shares.ts';
 // value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, and the
 // forgetting of a creation whose record a failed make takes back.
 export type Making = Housing & {
+    readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly book: Book<Record>;
+    readonly benches?: { readonly started: (one: Record) => void };
     readonly clock: () => Date;
     readonly forget?: Forgetting | undefined;
 };
@@ -189,7 +192,11 @@ async function sourced(
                 ? noImage.of(image)
                 : noImage.because(image, asked.failed);
         }
-        disk(name, '', source.disk, size.disk);
+        const requested = disk(name, '', source.disk, size.disk) || source.disk;
+        const reason = await host.pressure?.(context, requested);
+        if (reason !== undefined && reason !== '') {
+            throw lowSpace.of(reason);
+        }
         return source;
     } catch (error) {
         throw await forget(context, host, asked.claim, error);
@@ -222,17 +229,35 @@ async function guestMade(
     const guest = { ...claim, opened };
     try {
         const given = disk(name, system, source.disk, order.size.disk);
+        if (given > (order.size.disk || source.disk)) {
+            const reason = await host.pressure?.(context, given);
+            if (reason !== undefined && reason !== '') {
+                throw lowSpace.of(reason);
+            }
+        }
         await opened.resize(context, id, {
             cpus: order.size.cpus,
             disk: given,
             memory: order.size.memory,
         });
+        const identity = order.ephemeral ? await identityOf(opened, context, id, true) : '';
+        let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            return written({ ...found, operation: verifying(context)?.operation ?? '', system });
+            const completed = found.ephemeral === true ? host.clock().toJSON() : null;
+            finished = {
+                ...found,
+                operation: verifying(context)?.operation ?? '',
+                system,
+                ...(completed === null ? {} : { completed, guest: identity }),
+            };
+            return written(finished);
         });
+        if (finished !== undefined) {
+            host.benches?.started(finished);
+        }
     } catch (error) {
         throw await forget(context, host, guest, error);
     }

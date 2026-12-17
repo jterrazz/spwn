@@ -11,6 +11,7 @@ import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
+import { identity } from './identity.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
@@ -29,7 +30,6 @@ export class Tart implements Technology {
     readonly #consoles: Consoles;
     readonly #names = new Names();
 
-    // value: how often a boot looks whether its guest runs yet, in milliseconds.
     poll = 100;
 
     readonly keep: Technology['keep'] = async (context, name, boot) => {
@@ -43,18 +43,18 @@ export class Tart implements Technology {
         this.#consoles = new Consoles(data);
     }
 
-    // value: the same guests, run by the file the door read, held to it and to its sum before each run.
     holding(own: Own): this {
         this.#runs.holding(own);
         return this;
     }
 
-    // value: the same guests, their configuration and consoles read through files, the engine's own folder of data.
     reads(files: Files): this {
         this.#consoles.files = files;
         return this;
     }
 
+    readonly identity: NonNullable<Technology['identity']> = async (context, name, issue) =>
+        await identity(context, this.#consoles.files, name, issue);
     async guests(context: Context): Promise<readonly Guest[]> {
         const ran = await this.#runs.ask(context, '', ['list', '--format', 'json']);
         return listed(ran.output);

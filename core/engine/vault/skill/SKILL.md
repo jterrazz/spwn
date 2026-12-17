@@ -81,6 +81,7 @@ When it fails:
 
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and a secret of this Mac goes to its own machines alone. Repair: run `spwn machines list` to read the name of each machine of this Mac.
+- `vault.bench-denied` (refused, exit 2): the rule for benches prevents this grant or delivery. Repair: choose a kept machine for this account.
 - `vault.already-granted` (refused, exit 2): the machine already has the use of that secret. Repair: nothing to do: run `spwn vault list` to read every grant.
 - `vault.presence-refused` (refused, exit 2): you declined at this Mac, so the machine was not given the secret. Repair: grant it again and accept at this Mac.
 - `vault.no-presence` (failed, exit 1): this Mac could not ask you to accept, so the machine was not given the secret. Repair: grant it again at this Mac, where it can ask you.

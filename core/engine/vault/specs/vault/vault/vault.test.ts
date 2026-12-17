@@ -12,7 +12,25 @@ const context = background();
 const decoder = new TextDecoder();
 const clear = decoder.decode(typed);
 
+async function excluded(): Promise<void> {
+    let denied = false;
+    const mac = newMac(async () => await Promise.resolve(denied));
+    await must(mac, 'vault.add', { name: 'deploy-token' });
+    await must(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
+    denied = true;
+    const grant = await asked(mac, 'vault.grant', { secret: 'deploy-token', to: 'build' });
+    const delivery = await thrown(
+        async () => await mac.vault.deliver(context, 'build', 'deploy-token'),
+    );
+    expect([code(grant.error), delivery]).toStrictEqual([
+        'vault.bench-denied',
+        'vault.bench-denied',
+    ]);
+}
+
 describe('vault', () => {
+    test('the bench rule denies grants and delivery on an existing grant', excluded);
+
     test('testTheVaultStartsEmpty', async () => {
         // Given - a Mac whose vault keeps nothing yet
         const mac = newMac();

@@ -20,19 +20,64 @@ function upgradeJournal(): void {
         { release: '0.2', stamp: 200_704_365 },
         { release: '0.3', stamp: 484_085_861 },
         { release: '0.4', stamp: 157_050_867 },
+        { release: '0.5', stamp: 1_405_154_838 },
+        { release: '0.6', stamp: 220_679_002 },
+        { release: '0.7', stamp: 303_869_782 },
+        { release: '0.8', stamp: 108_223_761 },
+        { release: '0.9', stamp: 74_867_634 },
     ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
-    expect(verdict(formed(200_704_365), 484_085_861, releases.slice(0, 3))).toBe('migrated');
+    expect([
+        typeof releases[4]?.step,
+        verdict(formed(458_718_312), 1_405_154_838, releases.slice(0, 5)),
+        verdict(formed(200_704_365), 1_405_154_838, releases.slice(0, 5)),
+    ]).toStrictEqual(['function', 'migrated', 'migrated']);
     expect(releases.every((one) => one.stamp > 0 && one.stamp < 2 ** 31)).toBe(true);
+}
+
+function completion() {
+    const opened = [458_718_312, 200_704_365, 1_405_154_838].map((stamp) =>
+        verdict(formed(stamp), 220_679_002, releases.slice(0, 6)),
+    );
+    expect(releases[6]?.step).toBeTypeOf('function');
+    expect(
+        [458_718_312, 200_704_365, 1_405_154_838, 220_679_002].map((stamp) =>
+            verdict(formed(stamp), 303_869_782, releases.slice(0, 7)),
+        ),
+    ).toStrictEqual(['migrated', 'migrated', 'migrated', 'migrated']);
+    expect(releases[5]?.step).toBeTypeOf('function');
+    expect(opened).toStrictEqual(['migrated', 'migrated', 'migrated']);
+}
+
+function integrated() {
+    expect(verdict(formed(200_704_365), 484_085_861, releases.slice(0, 3))).toBe('migrated');
+    const migrations = releases.slice(1).map((next, index) => {
+        const previous = releases.slice(0, index + 1);
+        const ledgerAtRelease = releases.slice(0, index + 2);
+        return (
+            typeof next.step === 'function' &&
+            previous.every(
+                (one) => verdict(formed(one.stamp), next.stamp, ledgerAtRelease) === 'migrated',
+            )
+        );
+    });
+    expect(migrations).toStrictEqual([true, true, true, true, true, true, true, true]);
 }
 
 function upgradeAddresses(): void {
     expect(releases[3]?.step).toBeTypeOf('function');
-    expect(verdict(formed(484_085_861), 157_050_867, releases)).toBe('migrated');
+    expect(verdict(formed(484_085_861), 157_050_867, releases.slice(0, 4))).toBe('migrated');
 }
 
 describe('releases', () => {
     test('adding device addresses preserves the previous release', upgradeAddresses);
+
+    test(
+        'every earlier shape migrates to each subsequent head including levels and upkeep',
+        integrated,
+    );
+
+    test('each previous memory opens without inventing a completion date', completion);
 
     test('the verdict: open the build stamp, make an empty file, bring an earlier release forward, refuse the rest', () => {
         // Given - memories of each kind, judged by the last release and by a build of development

@@ -6,16 +6,14 @@ import { silent } from '../../../../../kernel/failure/mode.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import {
-    silent as agentSilent,
-    running as guestRunning,
-} from '../../../../hypervisor/contract/modes.ts';
+import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
+import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
@@ -48,6 +46,7 @@ export class Host {
     readonly book: Book<Record>;
     imageNames: ((context: Context) => Promise<readonly string[]>) | undefined;
     holds: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    readonly benches: Benches;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
     readonly grace: number;
@@ -67,6 +66,7 @@ export class Host {
     readonly shelf: Shelf;
     ssh: SSH | undefined;
     readonly watch = watched;
+    readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly volume: undefined | Volume;
     available = available(this);
     readonly retain = retain(this);
@@ -74,6 +74,8 @@ export class Host {
 
     constructor(given: {
         readonly volume?: Volume;
+        readonly monotonic?: () => number;
+        readonly pressure?: (context: Context, disk: number) => Promise<string>;
         readonly boot?: number;
         readonly clock: () => Date;
         readonly grace?: number;
@@ -84,6 +86,7 @@ export class Host {
         readonly shelf: Shelf;
     }) {
         this.volume = given.volume;
+        this.pressure = given.pressure;
         this.open = given.open;
         this.book = open(store, document, given.shelf);
         this.clock = given.clock;
@@ -93,6 +96,7 @@ export class Host {
         this.onNetwork = new Window(given.reached ?? 0);
         this.root = given.root;
         this.shelf = given.shelf;
+        this.benches = new Benches(this, given.monotonic);
     }
 
     async pinned(context: Context, name: string): Promise<string> {
@@ -197,7 +201,7 @@ export class Host {
     async resize(context: Context, name: string, size: Size): Promise<void> {
         const opened = await this.open(context);
         await opened.resize(context, name, size).catch((error: unknown) => {
-            throw is(error, guestRunning) ? running.of(name) : error;
+            throw is(error, active) ? running.of(name) : error;
         });
     }
 
@@ -215,8 +219,9 @@ export class Host {
             await unclaimed(context, this.book, machine.id);
         } else {
             const opened = await this.open(context);
+            await this.benches.beforeDelete(context, name);
             await opened.delete(context, name).catch((error: unknown) => {
-                throw is(error, guestRunning) ? running.of(name) : error;
+                throw is(error, active) ? running.of(name) : error;
             });
             await this.book.delete(context, name);
         }
@@ -230,7 +235,7 @@ export class Host {
         const ran = await opened
             .exec(context, name, command, readingWithin(context))
             .catch((error: unknown) => {
-                throw is(error, agentSilent) ? silent.because(name, error) : error;
+                throw is(error, quiet) ? silent.because(name, error) : error;
             });
         return ran;
     }
@@ -262,11 +267,8 @@ export class Host {
     // keeps of it under the id stay as they are. Every other record is judged, its guest made or not.
     async rename(context: Context, id: string, name: string): Promise<void> {
         const [records] = await this.book.list(context);
-        unheld(
-            records.map((row) => row.document),
-            name,
-            id,
-        );
+        const machines = records.map((row) => row.document);
+        unheld(machines, name, id);
         await this.book.amend(context, id, (kept, found) => {
             if (!found || kept === undefined) {
                 throw noMachine.of(id);

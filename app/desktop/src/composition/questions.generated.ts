@@ -97,6 +97,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },
+    'rules.disable': {
+        detail: 'The rule stops running.',
+        loses: 'Its protection until you enable it again.',
+        title: 'Turn off this rule?',
+    },
     'servers.disable': {
         detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
         loses: 'Being started again and watched; its check is kept for the next enable.',

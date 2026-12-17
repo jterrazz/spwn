@@ -85,6 +85,13 @@ export const badSize = new Mode({
     when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
 });
 
+export const lowSpace = new Mode({
+    code: 'machine.low-space',
+    type: refused,
+    when: 'the new disk would leave less than 15% free on the host or its capacity is unreadable',
+    repair: 'check the host disk and free space before creating this machine',
+});
+
 export const smallDisk = new Mode({
     code: 'machine.small-disk',
     repair: 'ask for a disk at least as large as the one named',

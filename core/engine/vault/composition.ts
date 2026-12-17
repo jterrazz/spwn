@@ -61,6 +61,7 @@ export function sheet(programs: Runner): Presence {
 // value: what the engine hands the vault: the shelf of its memory, its clock, the names of the machines of this Mac,
 // and the doors to this Mac; a door left out is the one of a Mac that reaches none.
 export type Given = {
+    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly clock: Clock;
     readonly field?: Field;
     readonly keychain?: Keychain;
@@ -89,6 +90,7 @@ export function compose(given: Given): Vault {
         clock: given.clock,
         field: given.field ?? noField,
         keychain: given.keychain ?? noKeychain,
+        denied: given.denied,
         machines: given.machines,
         presence: given.presence ?? noPresence,
         shelf: given.shelf,
