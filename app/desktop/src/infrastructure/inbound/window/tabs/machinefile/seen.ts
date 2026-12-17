@@ -176,6 +176,7 @@ function checked(
     const entry = joinedIn.library.find((one) => one.id === place.machinefile);
     const lines = entry === undefined ? undefined : yamlOf(entry, checks);
     const formed: Formed = {
+        canRetry: listed.checked !== undefined,
         drift: servedOf(listed.drift) ?? [],
         ...(entry === undefined ? {} : { entry }),
         joinedIn,

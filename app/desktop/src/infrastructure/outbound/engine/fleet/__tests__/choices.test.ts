@@ -228,7 +228,45 @@ async function batch() {
     ).resolves.toBeUndefined();
 }
 
+async function whole() {
+    const { fleet, engine } = told();
+    const preview = fleet.preview?.(machine, undefined, true);
+    const request = engine.of('machinefile.apply')[0];
+    expect([request?.input, request?.word]).toStrictEqual([{ machine, remove: 'true' }, {}]);
+    const subject = `${digest}, the plan of file on ${machine}: old, taken back: remove old (rm old)`;
+    request?.tell(line({ failure: { code: 'machinefile.unseen', when: 'Review', subject } }));
+    await expect(preview).resolves.toStrictEqual({ digest, steps: [subject] });
+    const result = fleet.run(
+        {
+            name: 'machinefile.apply',
+            inputs: { machines: [machine], remove: 'true', seen: [digest] },
+        },
+        { kind: 'typed', name: machine },
+    );
+    const apply = engine.of('machinefile.apply')[1];
+    expect([apply?.input, apply?.word]).toStrictEqual([
+        { remove: 'true', seen: digest },
+        { target: machine, typed: machine },
+    ]);
+    apply?.tell(line({ answer: {} }));
+    await expect(result).resolves.toMatchObject({ kind: 'done' });
+}
+
+async function empty() {
+    const { fleet, engine } = told();
+    const preview = fleet.preview?.(machine, undefined, true);
+    const subject = `${digest}, the plan of file on ${machine}: nothing to do`;
+    engine
+        .of('machinefile.apply')[0]
+        ?.tell(line({ failure: { code: 'machinefile.unseen', when: 'Review', subject } }));
+    await expect(preview).resolves.toStrictEqual({ digest, steps: [] });
+}
+
 describe('choices', () => {
+    test('a whole cleanup has no filter in either request', whole);
+
+    test('a plan with nothing to do offers nothing to approve', empty);
+
     test('reads the default hour', upkeep);
 
     test('binds the digest only to machines with work', batch);

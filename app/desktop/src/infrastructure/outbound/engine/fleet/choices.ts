@@ -78,7 +78,7 @@ function removal(told: Told) {
         const subject = told.failure.subject ?? '';
         const digest = /^(?<digest>(?:[1-9][0-9]*-)?[a-f0-9]{16}), /u.exec(subject)?.groups?.digest;
         if (digest !== undefined) {
-            return { digest, steps: [subject] };
+            return { digest, steps: subject.endsWith(': nothing to do') ? [] : [subject] };
         }
     }
     return;

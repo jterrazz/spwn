@@ -7,24 +7,28 @@ import { commandOf } from '../../../../../application/fleet/commands.ts';
 import type { Call, Plan } from '../../../../../application/fleet/model.ts';
 import { usePage } from '../../shell/context.tsx';
 
+function description(kept: readonly string[]): string {
+    return kept.length === 0
+        ? 'Keep skips a group once. Include removals reviews the whole file, including groups with no other changes.'
+        : 'Only the selected groups and their removals will be reviewed.';
+}
+
 export function Selection({
     machine,
     plan,
 }: {
     readonly machine: string;
     readonly plan: Plan;
-}): null | ReactElement {
+}): ReactElement {
     const [kept, keep] = useState<readonly string[]>([]);
     const keys = plan.keys ?? [];
     const only = keys.filter((key) => !kept.includes(key)).join(',');
-    const review = useReview(machine, only, () => {
+    const removal = kept.length === 0 ? undefined : only;
+    const review = useReview(machine, () => {
         keep([]);
     });
-    if (keys.length === 0) {
-        return null;
-    }
     return (
-        <Section description="Keep skips a group for this apply only." title="Planned changes">
+        <Section description={description(kept)} title="Planned changes">
             {keys.map((key) => (
                 <label className="row" key={key}>
                     <input
@@ -46,7 +50,7 @@ export function Selection({
                     className="btn sm"
                     disabled={only === ''}
                     onClick={() => {
-                        review(false);
+                        review(only, false);
                     }}
                     type="button"
                 >
@@ -54,9 +58,9 @@ export function Selection({
                 </button>
                 <button
                     className="btn sm"
-                    disabled={only === ''}
+                    disabled={removal === ''}
                     onClick={() => {
-                        review(true);
+                        review(removal, true);
                     }}
                     type="button"
                 >
@@ -66,12 +70,12 @@ export function Selection({
         </Section>
     );
 }
-function useReview(machine: string, only: string, reset: () => void) {
+function useReview(machine: string, reset: () => void) {
     const { announce, ask, begin, clock, fleet } = usePage();
 
     const { preview } = fleet;
 
-    return (remove: boolean): void => {
+    return (only: string | undefined, remove: boolean): void => {
         if (preview === undefined || only === '') {
             return;
         }
@@ -85,7 +89,7 @@ function useReview(machine: string, only: string, reset: () => void) {
                 name: 'machinefile.apply',
                 inputs: {
                     machines: [machine],
-                    only,
+                    ...(only === undefined ? {} : { only }),
                     seen: [picked.digest],
                     ...(remove ? { remove: 'true' } : {}),
                 },
