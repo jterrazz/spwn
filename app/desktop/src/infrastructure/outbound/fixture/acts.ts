@@ -113,7 +113,10 @@ export async function ran(run: Running): Promise<Ran> {
     if (act === undefined) {
         return { kind: 'refused', said: 'not built yet' };
     }
-    const target = text(run.call, 'name') || text(run.call, 'device');
+    const target =
+        run.call.name === 'machines.rebuild'
+            ? text(run.call, 'machine')
+            : text(run.call, 'name') || text(run.call, 'device');
     if (run.answer.kind === 'typed' && run.answer.name !== target) {
         return { kind: 'refused', said: `The name typed is not ${target}` };
     }
