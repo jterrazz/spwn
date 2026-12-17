@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 
 import { declared, declaredActs } from '../../declared.ts';
 import { actsFile, emitActs } from './acts.ts';
+import { emitRefusals, refusalsFile } from './refusals.ts';
 import { emitSkill, skillFile, skillPages, skillText } from './skills.ts';
 import { emit, generated } from './stored.ts';
 import {
@@ -24,6 +25,7 @@ const kernel = realKernel((code) => {
 // declares, and nothing else.
 writeFileSync(generated, emit());
 writeFileSync(actsFile, emitActs(declaredActs(kernel)));
+writeFileSync(refusalsFile, emitRefusals());
 writeFileSync(questionsFile, emitQuestions(programQuestions(kernel)));
 writeFileSync(contributionsFile, emitContributions(programContributions()));
 const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
