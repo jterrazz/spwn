@@ -62,6 +62,7 @@ const aboutMachines: readonly Store[] = [
 
 // value: the stores whose key names no machine, each with why.
 const aboutNone: Readonly<Record<string, string>> = {
+    'device.addresses': 'outbound SSH targets keyed by local label',
     'device.book': 'the Macs and devices paired with this Mac',
     'engine.operations': 'the acts the engine runs, by their token',
     'findings.tried': 'the repairs tried, by the id of the need',

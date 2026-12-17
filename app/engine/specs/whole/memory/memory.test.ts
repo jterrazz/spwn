@@ -99,7 +99,7 @@ async function upgradedJournal(stamp: number): Promise<void> {
     }
     const db = new Database(join(place.state, 'memory.db'), { readonly: true });
     try {
-        expect(db.query('PRAGMA user_version').get()).toStrictEqual({ user_version: 108_223_761 });
+        expect(db.query('PRAGMA user_version').get()).toStrictEqual({ user_version: 74_867_634 });
         const rows = db
             .query<{ document: Uint8Array }, []>(
                 "SELECT document FROM row WHERE store = 'journal.lines' ORDER BY key",
@@ -113,7 +113,10 @@ async function upgradedJournal(stamp: number): Promise<void> {
 }
 
 describe('memory', () => {
-    test.each([458_718_312, 200_704_365, 484_085_861, 1_405_154_838, 220_679_002, 303_869_782])(
+    test.each([
+        458_718_312, 200_704_365, 484_085_861, 157_050_867, 1_405_154_838, 220_679_002, 303_869_782,
+        108_223_761,
+    ])(
         'a journal at stamp %i survives the real SQLite upgrade byte for byte',
         upgradedJournal,
         60_000,

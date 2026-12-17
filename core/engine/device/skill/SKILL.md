@@ -69,7 +69,7 @@ When it fails:
 
 ## devices forget
 
-Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.
+Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
 
 ```sh
 spwn-next devices forget phone --confirm phone
@@ -77,11 +77,54 @@ spwn-next devices forget phone --confirm phone
 
 Usage: `spwn-next devices forget <device> [--confirm <device>] [--json]`
 
-- `<device>`: the name of a paired device, as devices list says it
+- `<device>`: the name of a linked Mac or paired device in devices list
 - `--confirm`: type `<device>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
+- `device.ambiguous` (refused, exit 2): a paired device and an outbound route share this name, so both were kept. Repair: check both records in `spwn devices list` and resolve the name conflict before forgetting either.
 - `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.
+- `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
+
+## devices link
+
+Reach the Mac named by device-target over SSH and remember it here.
+
+```sh
+spwn-next devices link mini
+```
+
+Usage: `spwn-next devices link <name> [--json]`
+
+- `<name>`: the name this Mac gives the other Mac
+
+When it fails:
+
+- `device.bad-name` (refused, exit 2): a device is named with small letters, digits and dashes, a letter first, 63 at most. Repair: name the device again, as `phone` or `mini`.
+- `device.duplicate` (refused, exit 2): a device of that name or with that key is already paired. Repair: forget the device named after the colon first, or pair this one under another name.
+- `device.door-closed` (refused, exit 2): the SSH target is missing or no longer matches this Mac. Repair: set device-target in preferences.yaml to the other Mac’s LAN or tailnet name.
+- `device.bad-target` (refused, exit 2): device-target is not a host name. Repair: write a LAN or tailnet name without a user, port or options.
+- `device.unattended` (refused, exit 2): a run nobody watches cannot link a Mac. Repair: link the Mac yourself.
+- `device.unreached` (failed, exit 1): the other engine did not answer over SSH. Repair: open Spwn on the other Mac and check SSH access.
+- `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.
+
+## devices reach
+
+Try a linked Mac now and show whether its engine answers.
+
+```sh
+spwn-next devices reach mini
+```
+
+Usage: `spwn-next devices reach <device> [--json]`
+
+- `<device>`: the name of a linked Mac
+
+When it fails:
+
+- `device.unknown` (not-found, exit 2): this Mac paired no device of that name. Repair: run `spwn devices list` to read the name of each device.
+- `device.unaddressed` (refused, exit 2): the device has no SSH target. Repair: use the name of a Mac linked over SSH.
+- `device.door-closed` (refused, exit 2): the SSH target is missing or no longer matches this Mac. Repair: set device-target in preferences.yaml to the other Mac’s LAN or tailnet name.
+- `device.bad-target` (refused, exit 2): device-target is not a host name. Repair: write a LAN or tailnet name without a user, port or options.
 - `device.rolled-back` (failed, exit 1): the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted. Repair: quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since.

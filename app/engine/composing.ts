@@ -4,7 +4,9 @@ import type { Core, Sections } from '@spwn/core/engine/engine';
 import { noFolder } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Local } from '@spwn/core/engine/system/contract';
+import { build } from '@spwn/core/kernel/configuration/channels';
 import { refused as unread } from '@spwn/core/kernel/configuration/configuration';
+import { version } from '@spwn/core/kernel/configuration/place';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError, held } from '@spwn/core/kernel/failure/failure';
@@ -83,7 +85,7 @@ export function joined<Composed extends Pick<Core, 'calls' | 'link'>>(
         return core;
     }
     return composedOr(() => {
-        core.link({ commit: '', version: '' }, channels(core.calls), core.calls);
+        core.link({ commit: build, version }, channels(core.calls), core.calls);
         return core;
     });
 }

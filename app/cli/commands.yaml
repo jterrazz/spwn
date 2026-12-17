@@ -69,6 +69,8 @@ commands:
     - { name: upkeep show, group: spwn, bare: true }
     - { name: upkeep set, group: spwn }
     - { name: journal show, group: spwn, bare: true }
+    - { name: devices link, group: spwn }
+    - { name: devices reach, group: spwn }
     - { name: devices list, group: spwn, bare: true }
     - { name: devices show, group: spwn }
     - { name: devices pair, group: spwn }
