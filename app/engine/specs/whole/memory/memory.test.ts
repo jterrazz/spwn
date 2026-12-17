@@ -1,4 +1,4 @@
-import { Database } from 'bun:sqlite';
+import { constants, Database } from 'bun:sqlite';
 import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,6 +32,8 @@ function defaults(home: string): Readonly<Record<string, string>> {
 
 // value: a home seeded with what another program keeps in it: its state, its data and its settings.
 function seeded(place: Place): void {
+    // invariant: an occupied tart slot prevents a first-run download during the memory proof.
+    mkdirSync(join(place.data, 'tart'), { mode: 0o700, recursive: true });
     theirs(join(place.root, 'other'));
     for (const [name, content] of [
         ['.local/share/other/machines.json', '[]\n'],
@@ -97,7 +99,10 @@ async function upgradedJournal(stamp: number): Promise<void> {
         await engine.stdin.end();
         await endedWithin(engine);
     }
-    const db = new Database(join(place.state, 'memory.db'), { readonly: true });
+    const db = new Database(
+        `file:${join(place.state, 'memory.db')}?mode=ro&immutable=1`,
+        constants.SQLITE_OPEN_READONLY + constants.SQLITE_OPEN_URI,
+    );
     try {
         expect(db.query('PRAGMA user_version').get()).toStrictEqual({ user_version: 74_867_634 });
         const rows = db
