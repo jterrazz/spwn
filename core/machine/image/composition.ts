@@ -6,6 +6,7 @@ import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
+import { identityOf } from '../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
@@ -161,16 +162,22 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
 // invariant: a completed record matching a local guest is the only source a rebuild can clone.
 export function forRebuild(shelf: Shelf, open: (context: Context) => Promise<Hypervisor>) {
     const book = opened(kept, document, shelf);
-    const images = new Own({
-        book,
-        builds: {},
-        clock: () => new Date(0),
-        open,
-    });
     return {
         holds: async (context: Context, name: string) => {
-            const [, found] = await images.held(context, name);
-            return found;
+            const [record, found] = await book.get(context, name);
+            if (!found || record?.name !== name || record.fetched === '') {
+                return false;
+            }
+            const hypervisor = await open(context);
+            const guests = await hypervisor.guests(context);
+            if (!guests.some((guest) => guest.name === name)) {
+                return false;
+            }
+            return (
+                record.guest === undefined ||
+                (record.guest !== '' &&
+                    (await identityOf(hypervisor, context, name)) === record.guest)
+            );
         },
         imageNames: async (context: Context) => {
             const [rows, damaged] = await book.list(context);

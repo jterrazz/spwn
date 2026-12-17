@@ -147,6 +147,12 @@ async function committed(
             `The unused record ${spare} could not be removed.`,
         );
     });
+    await host.led(context).catch((error: unknown) => {
+        host.forget?.warn?.('Original disk removed', words(error));
+    });
+    await host.spell(context).catch((error: unknown) => {
+        host.forget?.warn?.('Original disk removed', words(error));
+    });
     if (machine.ephemeral === true) {
         try {
             await host.book.put(context, current.id, written({ ...current, ephemeral: true }));
@@ -210,7 +216,7 @@ async function replaced(context: Context, host: Host, asked: Replacement): Promi
         await host.book.delete(context, fresh);
         progress.step('Boot and verify the replacement');
         await activate(boot);
-        const current = await verified(boot, host, old, spare);
+        const current = await verified(boot, host, old);
         progress.step('Remove the original disk');
         await remove(context, host, { opened, name: spare }, disks);
         return await committed(withoutCancel(context), host, spare, { machine, current });
@@ -247,7 +253,7 @@ export function replace(
         await replaced(context, host, { machine, image, activate });
 }
 
-async function verified(context: Context, host: Host, old: Record, spare: string): Promise<Record> {
+async function verified(context: Context, host: Host, old: Record): Promise<Record> {
     const { id } = old;
     const staged = await record(context, host, id);
     const check = permitted(context, staged);
@@ -256,12 +262,5 @@ async function verified(context: Context, host: Host, old: Record, spare: string
     }
     const current = { ...staged, operation: '', host_key: check.key };
     await host.book.put(context, id, written(current));
-    await host.led(context).catch(() => undefined);
-    await host.book.put(
-        context,
-        spare,
-        written({ ...old, id: spare, name: spare, ephemeral: false, host_key: '' }),
-    );
-    await host.spell(context);
     return current;
 }
