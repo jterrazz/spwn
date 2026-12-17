@@ -57,11 +57,6 @@ export function accountsOf(around: Around, resolved: Resolved): Body {
     return { kind: 'said', line: ORIGIN[resolved.from](around.seat), text: resolved.value, tone };
 }
 
-// invariant: a backup's time and size have no read yet: the widget draws them unmeasured, its level's value below.
-export function backupOf(_: Around, resolved: Resolved): Body {
-    return { kind: 'figure', line: resolved.value };
-}
-
 const UNTIL = /^(?<until>Until [^,]+), (?<then>.+)$/u;
 
 export function awakeOf(around: Around, resolved: Resolved): Body {

@@ -49,7 +49,7 @@ describe('page', () => {
             [...result.html.text.matchAll(/data-tab="(?<id>[^"]+)"/gu)]
                 .map((one) => String(one.groups?.id))
                 .toSorted((a, b) => a.localeCompare(b)),
-        ).toStrictEqual(['backups', 'network', 'overview', 'servers', 'storage', 'usage']);
+        ).toStrictEqual(['network', 'overview', 'servers', 'storage', 'usage']);
         expect(
             result.html.text.match(/aria-label="(?:CPU|Memory|Disk|Accounts|Last backup)"/gu),
         ).toStrictEqual([
@@ -57,7 +57,6 @@ describe('page', () => {
             'aria-label="Memory"',
             'aria-label="Disk"',
             'aria-label="Accounts"',
-            'aria-label="Last backup"',
         ]);
         expect(result.content.text).toMatch(
             /Its history[\s\S]*Since last night[\s\S]*Opened a terminal/u,

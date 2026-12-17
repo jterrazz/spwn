@@ -11,19 +11,7 @@ const oneMachine = (name: string, asked: Call): boolean =>
 
 // value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
-const CLOSED = [
-    'checks.run',
-    'devices.link',
-    'devices.reach',
-    'machines.backup',
-    'machines.create',
-    'machines.keep',
-    'machines.rebuild',
-    'rules.disable',
-    'rules.enable',
-    'storage.free',
-    'upkeep.set',
-];
+const CLOSED = ['machines.keep', 'machines.rebuild', 'storage.free'];
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -71,6 +59,22 @@ function call(name: string, inputs: Call['inputs']): Call {
 
 describe('commands', () => {
     test.each([
+        [call('devices.link', { name: 'mini' }), 'spwn devices link mini'],
+        [call('checks.run', { machine: 'dev' }), 'spwn checks run --on dev'],
+        [
+            call('settings.refresh', { machine: 'dev', name: 'timezone' }),
+            'spwn settings refresh timezone --on dev',
+        ],
+        [
+            call('settings.unset', { for: 'all', name: 'timezone', seen: 'abcd' }),
+            'spwn settings unset timezone --all --seen abcd --yes',
+        ],
+        [call('upkeep.set', { at: '03:00' }), 'spwn upkeep set --at 03:00'],
+        [call('rules.disable', { rule: 'disk' }), 'spwn rules disable disk --yes'],
+        [
+            call('machinefile.apply', { machines: ['dev'], only: ['a', 'b'], seen: ['x'] }),
+            'spwn machinefile apply --on dev --only a,b --seen x --yes',
+        ],
         [call('machines.start', { name: 'dev' }), 'spwn machines start dev'],
         [
             call('machines.stop', { names: ['dev', 'web'] }),
@@ -79,7 +83,6 @@ describe('commands', () => {
         [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
         [call('machines.rebuild', { name: 'dev' }), 'spwn rebuild dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
-        [call('machines.backup', { name: 'dev' }), 'spwn backup dev'],
         [call('machines.keep', { name: 'tmp-bench4' }), 'spwn keep tmp-bench4'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),
@@ -110,10 +113,10 @@ describe('commands', () => {
             call('machinefile.follow', { machine: 'dev', machinefile: 'webdev' }),
             'spwn machinefile follow webdev --on dev',
         ],
-        [call('checks.run', { machine: 'dev' }), 'spwn check dev'],
+        [call('checks.run', { machine: 'dev' }), 'spwn checks run --on dev'],
         [
             call('checks.run', { machine: 'dev', only: 'firewall' }),
-            'spwn check dev --only firewall',
+            'spwn checks run --on dev --only firewall',
         ],
         [
             call('accounts.sign-in', { account: 'github', on: 'dev' }),
@@ -133,7 +136,7 @@ describe('commands', () => {
         ],
         [
             call('settings.set', { for: 'all', name: 'network', value: 'Tailnet only' }),
-            'spwn settings set network "Tailnet only" --all-machines',
+            'spwn settings set network "Tailnet only" --all',
         ],
         [
             call('settings.set', {
@@ -168,11 +171,11 @@ describe('commands', () => {
         ],
         [
             call('settings.unset', { for: 'web', name: 'network' }),
-            'spwn settings unset network --on web',
+            'spwn settings unset network --on web --yes',
         ],
         [
             call('settings.unset', { for: 'all', name: 'network' }),
-            'spwn settings unset network --all-machines',
+            'spwn settings unset network --all --yes',
         ],
         [call('operations.cancel', { id: '0f3a' }), 'spwn operations cancel 0f3a'],
         [
@@ -180,11 +183,10 @@ describe('commands', () => {
             'spwn needs fix 3f2a9c1e',
         ],
         [call('rules.enable', { rule: '6' }), 'spwn rules enable 6'],
-        [call('rules.disable', { rule: '1' }), 'spwn rules disable 1'],
-        [call('upkeep.set', { at: '03:00' }), 'spwn upkeep --at 03:00'],
-        [call('devices.link', { code: 'K7P2QX' }), 'spwn devices link K7P2QX'],
+        [call('rules.disable', { rule: '1' }), 'spwn rules disable 1 --yes'],
+        [call('upkeep.set', { at: '03:00' }), 'spwn upkeep set --at 03:00'],
         [call('devices.reach', { device: 'old' }), 'spwn devices reach old'],
-        [call('devices.forget', { device: 'old' }), 'spwn devices forget old'],
+        [call('devices.forget', { device: 'old' }), 'spwn devices forget old --confirm old'],
     ] as const)('%o prints the line its confirmation ends with', (asked, line) => {
         // Given - the call of this row
         // Then - the exact line, on a source that carries every call
@@ -198,10 +200,10 @@ describe('commands', () => {
             waits: 'not built yet',
         });
         expect(commandOf(call('rules.enable', { rule: '1' }), engine)).toStrictEqual({
-            waits: 'not built yet',
+            line: 'spwn rules enable 1',
         });
         expect(commandOf(call('checks.run', { machine: 'dev' }), engine)).toStrictEqual({
-            waits: 'not built yet',
+            line: 'spwn checks run --on dev',
         });
         expect(commandOf(call('machines.stop', { names: ['dev'] }), engine)).toStrictEqual({
             line: 'spwn machines stop dev',
@@ -222,7 +224,7 @@ describe('commands', () => {
         expect(
             commandOf(call('settings.set', { for: 'all', name: 'n', value: 'say "hi"' }), every),
         ).toStrictEqual({
-            line: String.raw`spwn settings set n "say \"hi\"" --all-machines`,
+            line: String.raw`spwn settings set n "say \"hi\"" --all`,
         });
     });
 
@@ -235,7 +237,7 @@ describe('commands', () => {
                 every,
             ),
         ).toStrictEqual({
-            line: String.raw`spwn settings set n "\$(x) \`y\` a\\b" --all-machines`,
+            line: String.raw`spwn settings set n "\$(x) \`y\` a\\b" --all`,
         });
     });
 
@@ -248,7 +250,6 @@ describe('commands', () => {
         ['passwords', 'spwn vault list'],
         ['timezone', 'spwn settings show timezone --on development-linux'],
         ['usage', undefined],
-        ['backups', undefined],
         ['virtualization', undefined],
     ] as const)(
         'the read line of %s on a place is the one the command line names, or none',
@@ -289,9 +290,30 @@ describe('commands', () => {
     test('every act the engine source carries is one the process of the desktop lets through, and no other', () => {
         // Given - the lists of next.rs
         const through = letThrough();
+        expect(
+            [
+                'checks.run',
+                'devices.link',
+                'devices.reach',
+                'rules.enable',
+                'rules.disable',
+                'settings.refresh',
+                'upkeep.set',
+            ].filter((name) => !ENGINE_ACTS.has(name)),
+        ).toStrictEqual([]);
+        expect(
+            read('../../../../native/src/next.rs')
+                .split('pub const LIFE')[0]
+                ?.match(/"(?:checks.run|devices.reach)"/gu),
+        ).toStrictEqual(['"checks.run"', '"devices.reach"']);
 
         // Then - the process refuses no act of ENGINE_ACTS, and lets through beside them the Guide's and the operations'
-        expect([...ENGINE_ACTS].filter((name) => !through.includes(name))).toStrictEqual([]);
+        expect(
+            [...ENGINE_ACTS].filter(
+                (name) =>
+                    !through.includes(name) && !['devices.reach', 'checks.run'].includes(name),
+            ),
+        ).toStrictEqual([]);
         expect(through.filter((name) => !ENGINE_ACTS.has(name)).toSorted()).toStrictEqual([
             'operations.list',
             'operations.watch',

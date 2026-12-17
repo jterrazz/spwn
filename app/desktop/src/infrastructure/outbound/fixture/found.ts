@@ -73,17 +73,6 @@ export const EXTENSIONS: readonly RawExtension[] = [
         },
     },
     {
-        id: 'backups',
-        name: 'Backups',
-        ic: 'save',
-        here: {
-            'mac-mini': 'Time Machine, every hour',
-            'development-linux': 'Every night at 03:00, 7 kept',
-            'web-server': 'Every hour, 24 kept',
-        },
-        tab: 'backups',
-    },
-    {
         id: 'servers',
         name: 'Servers',
         ic: 'server',

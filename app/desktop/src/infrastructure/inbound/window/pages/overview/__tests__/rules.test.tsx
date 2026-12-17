@@ -68,7 +68,7 @@ describe('rules', () => {
 
         // Then - the act said and its command line formed by fleet, then the journal filtered to the rule
         expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
-            ['Turn off this rule?', { line: 'spwn rules disable 1' }],
+            ['Turn off this rule?', { line: 'spwn rules disable 1 --yes' }],
         ]);
         expect(globalThis.location.hash).toBe('#/journal?rule=0');
         expect(result.errors.text).toBe('');

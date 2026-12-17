@@ -46,10 +46,7 @@ export function Upkeep({
             foot={foot}
         >
             <h2 id="sh-t">When Nightly upkeep runs</h2>
-            <p>
-                It deletes old benches, installs security updates and checks every Machinefile,
-                while nobody works.
-            </p>
+            <p>Only enabled rules run at this time. A machine can have its own update hour.</p>
             <div aria-label="Time" className="seg" role="group">
                 {HOURS.map((hour) => (
                     <button

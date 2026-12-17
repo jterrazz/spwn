@@ -74,6 +74,7 @@ export const STATES: readonly State[] = [
         decided: [],
         demo: '/machine/mac-mini/machines',
         id: 'device-tab',
+        source: 'built',
         lot: 'machines',
         parts: TAB_PARTS,
         route: '#/machine/mac-mini/machines',

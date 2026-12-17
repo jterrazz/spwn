@@ -323,7 +323,7 @@ mac-host:
 	@test "$$(uname -s)" = Darwin || { echo "refused: make mac runs on macOS, and this host is $$(uname -s)" >&2; exit 2; }
 	@test "$$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 || { echo "refused: make mac runs in a virtual Mac, and this Mac is no virtual machine" >&2; exit 2; }
 
-mac-test: mac-host bun door ## On a Mac: bun test of the members on Bun, through the door built there
+mac-test: mac-host darwin ## On a Mac: bun test of the members on Bun, through the door built there
 	$(ROUTE) test $(VITEST_ONLY) $(BUN_TESTS)
 
 mac-door: mac-host bun door ## On a Mac: the system brick's bun test through the door that ships, linked on a Linux bench and copied to .artifacts/door/shipped

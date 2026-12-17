@@ -1,10 +1,102 @@
 import { button, component, content, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import {
+    heard,
+    last,
+    line,
+    valueOf,
+} from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { rulesTile } from '../../overview/post.ts';
+import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
-import { flat, hosted } from './hosted.tsx';
+import { fixture, flat, hosted, NOW } from './hosted.tsx';
+
+function historyOf() {
+    const { engine, fleet } = told();
+    const reads = heard(fleet.journal);
+    engine.of('journal.show')[0]?.tell(
+        line({
+            answer: {
+                lines: [
+                    { at: '2026-12-13T03:12:00Z', actor: 'upkeep', call: 'new', outcome: 'done' },
+                    {
+                        at: '2026-12-12T03:00:00Z',
+                        actor: 'upkeep',
+                        call: 'old',
+                        outcome: 'refused',
+                        failure: 'not.allowed',
+                    },
+                    {
+                        at: '2026-12-11T03:00:00Z',
+                        call: 'legacy',
+                        outcome: 'failed',
+                        failure: 'plugin.failed',
+                    },
+                    { at: '2026-12-13T08:00:00Z', actor: 'upkeep', call: 'day', outcome: 'done' },
+                ],
+            },
+        }),
+    );
+    const entries = valueOf(last(reads));
+    if ('unserved' in entries) {
+        throw new Error('No journal');
+    }
+    return entries;
+}
+
+function bounded() {
+    const entries = historyOf();
+    expect(
+        grouped(entries, NOW).map((group) => [group.title, group.lines.map((row) => row.who)]),
+    ).toStrictEqual([
+        ['Since last night', ['day']],
+        ['Last night', ['new']],
+        ['Earlier', ['old', 'legacy']],
+    ]);
+    expect(entries.filter(matching({ night: '1' }, NOW)).map((row) => row.who)).toStrictEqual([
+        'new',
+    ]);
+    expect(rulesTile({ rules: [], upkeep: '03:00' }, entries, NOW)).toMatchObject({
+        line: 'Last night 1 action',
+    });
+}
+
+async function filtered({ result, words }: { result: string; words: string[] }) {
+    const entries = historyOf();
+    const fleet = fixture('drawn');
+    const page = await component.render(
+        hosted(module, `#/journal?result=${result}`, {
+            fleet: {
+                ...fleet,
+                source: 'engine',
+                journal: (read) => {
+                    read({ kind: 'read', at: NOW, kept: false, value: entries });
+                    return () => undefined;
+                },
+            },
+        }),
+        async (visitor) => {
+            await visitor.see(heading('Journal'));
+        },
+    );
+    expect(entries.filter(matching({ result }, NOW)).map((row) => row.what)).toStrictEqual(words);
+    expect(page.html.text).toContain('Result: Failed');
+    expect(page.html.text).toContain('Result: Refused');
+    expect(page.html.text).not.toContain('Result: Retried');
+    expect(page.content.text).toContain(words[0]);
+}
 
 describe('page', () => {
+    test('only the last night in retained history groups, filters and counts', bounded);
+
+    test.each([
+        { result: 'done', words: ['done', 'done'] },
+        { result: 'failed', words: ['plugin.failed'] },
+        { result: 'refused', words: ['not.allowed'] },
+    ])('filters $result independently of failure and actor', filtered);
+
     test('says the last action, then the lines in their three groups with the machine a link', async () => {
         // Given - the Journal of the demo
         const result = await component.render(hosted(module, '#/journal'), async (visitor) => {

@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
@@ -9,18 +9,15 @@ import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { Confirmation } from './confirm.tsx';
 import { opened, returned } from './focus.ts';
-import type { Layer } from './held.ts';
+import type { Layer, Layering } from './held.ts';
 import { Pairing } from './pairing.tsx';
 import type { Quit } from './quitting.tsx';
 import { Quitting } from './quitting.tsx';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
-import { spawnable, spawnCall } from './spawning.ts';
+import { editedSpawn, refusedSpawn, spawnable, spawnCall, submitting } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 import { Upkeep } from './upkeep.tsx';
-
-// value: how long "Spawning…" shows before the sheet closes and Machines opens (UI-SPEC §6).
-export const SPAWN_CLOSE_MS = 300;
 
 export type Around = {
     readonly announce: (said: string) => void;
@@ -30,7 +27,7 @@ export type Around = {
     readonly fleet: Fleet;
     readonly perform: (call: Call) => void;
     readonly quit: Quit | undefined;
-    readonly shown: (next: Layer | null) => void;
+    readonly shown: Layering['shown'];
     readonly toast: (said: string) => void;
     readonly view: View;
 };
@@ -42,29 +39,39 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
         if (entry === undefined) {
             return;
         }
-        const call = spawnCall(view, entry, spawn);
-        shown({ kind: 'spawn', spawn: { ...spawn, going: true } });
-        globalThis.setTimeout(() => {
-            shown(null);
-            opened('machines');
-            returned(null);
-            begin(async () => {
-                const ran = await fleet.run(call, { kind: 'yes' });
-                if (ran.kind === 'refused') {
-                    announce(ran.said);
+        const pending = submitting(view, entry, spawn);
+        if (!shown({ kind: 'spawn', spawn: pending })) {
+            return;
+        }
+        const call = spawnCall(view, entry, pending, fleet.source);
+        begin(async () => {
+            const ran: Ran = await fleet.run(call, { kind: 'yes' }).catch((error: unknown) => ({
+                kind: 'refused' as const,
+                said: error instanceof Error ? error.message : String(error),
+            }));
+            if (ran.kind === 'refused') {
+                const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
+                if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+                    announce(retry.refusal);
                 }
-            });
-        }, SPAWN_CLOSE_MS);
+                return;
+            }
+            if (shown(null, pending.request)) {
+                opened('machines');
+                returned(null);
+            }
+        });
     };
     return (
         <SpawnSheet
             built={fleet.built}
             change={(next) => {
-                shown({ kind: 'spawn', spawn: next });
+                shown({ kind: 'spawn', spawn: editedSpawn(spawn, next) });
             }}
             close={close}
             copy={copy}
             go={go}
+            source={fleet.source}
             spawn={spawn}
             view={view}
         />
@@ -154,12 +161,13 @@ export function Layered({
     readonly around: Around;
     readonly layer: Layer;
 }): ReactNode {
-    const { close, copy, fleet, perform, shown, view } = around;
+    const { close, copy, perform, shown, view } = around;
     if (layer.kind === 'confirm') {
         const meet = (consequence: Consequence): void => {
             if (consequence.route !== undefined) {
-                shown(null);
-                opened(consequence.route);
+                if (shown(null)) {
+                    opened(consequence.route);
+                }
             } else if (consequence.call !== undefined) {
                 perform(consequence.call);
             }
@@ -192,9 +200,5 @@ export function Layered({
             <Quitting close={close} quit={around.quit} running={layer.running} />
         );
     }
-    const command = commandOf(
-        { inputs: { code: layer.code ?? '' }, name: 'devices.link' },
-        fleet.built,
-    );
-    return <Pairing close={close} code={layer.code} command={command} copy={copy} />;
+    return <Pairing close={close} perform={perform} />;
 }

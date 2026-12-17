@@ -176,7 +176,9 @@ describe('acts', () => {
             tone: 'warn',
             verb: 'Move or delete it',
         });
-        expect(act.command).toStrictEqual({ line: 'spwn devices forget mac-mini-old' });
+        expect(act.command).toStrictEqual({
+            line: 'spwn devices forget mac-mini-old --confirm mac-mini-old',
+        });
     });
 
     test('an act whose call no engine has is still said, and drawn closed on the engine', () => {

@@ -30,6 +30,7 @@ const PARTS: readonly Part[] = [
 // invariant: frame's words and every part, its body's words too, are the demo's.
 const state = (id: string, machine: string, press?: readonly string[]): State => ({
     budget: 90,
+    source: 'built',
     decided: [],
     demo: `/machine/${machine}/machinefile`,
     id,

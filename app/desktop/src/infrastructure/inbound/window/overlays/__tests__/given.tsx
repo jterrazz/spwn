@@ -13,8 +13,8 @@ export function overlaysSeen(seen: string[]): Overlays {
         menu: (target) => {
             seen.push(`menu ${target}`);
         },
-        pair: (code) => {
-            seen.push(code === undefined ? 'pair' : `pair ${code}`);
+        pair: () => {
+            seen.push('pair');
         },
         palette: () => {
             seen.push('palette');

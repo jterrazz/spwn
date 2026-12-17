@@ -18,12 +18,12 @@ export function heard(): Heard {
     return { asked: [], failed: [], opened: [], said: [] };
 }
 
-// invariant: a test answers every act it is asked with yes, so what runs after a confirmation is seen.
+// invariant: the fake answers with the name when asked to type it, otherwise with yes.
 export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Route): ReactElement {
     const ask: Ask = async (act) => {
         got.asked.push(act);
         await Promise.resolve();
-        return { kind: 'yes' };
+        return act.typed === undefined ? { kind: 'yes' } : { kind: 'typed', name: act.typed };
     };
     const routed = (to: Route): void => {
         got.opened.push(to);

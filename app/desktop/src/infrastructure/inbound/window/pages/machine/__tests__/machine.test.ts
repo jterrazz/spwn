@@ -152,7 +152,6 @@ describe('machine', () => {
             'usage',
             'storage',
             'network',
-            'backups',
             'servers-',
         ]);
         expect(tabs('mac-mini')).toStrictEqual([
@@ -166,10 +165,9 @@ describe('machine', () => {
             'network',
             'awake',
             'virtual',
-            'backups',
             'servers-',
         ]);
-        expect(tabs('studio-infrastructure').slice(-2)).toStrictEqual(['servers', 'backups-']);
+        expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);
         expect(
             tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
         ).toStrictEqual(['overview', ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id)]);

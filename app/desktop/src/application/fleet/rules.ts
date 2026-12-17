@@ -1,7 +1,10 @@
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Device, Machine, MachineChecks, Need, Operation } from './model.ts';
+import type { Device, LibraryEntry, Machine, MachineChecks, Need, Operation } from './model.ts';
 import { isUnserved, servedOf } from './read.ts';
 import { day, plural } from './said.ts';
+
+export const creationSource = (entry: LibraryEntry): boolean =>
+    entry.kind === 'machinefile' || entry.kind === 'image';
 
 export type Tone = 'busy' | 'off' | 'ok' | 'warn';
 
@@ -154,7 +157,9 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
     const said =
         fail > 0
             ? `${plural(fail, 'check')} fail${fail > 1 ? '' : 's'} on ${plural(failingOn.size, 'machine')}`
-            : 'Every check passes';
+            : pass === 0
+              ? 'No checks read yet'
+              : 'Every check passes';
     return {
         fail,
         failing: failingOn.size,

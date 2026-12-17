@@ -64,16 +64,12 @@ export type Said = {
     readonly verb: string;
 };
 
-// value: a machine's last backup: when it was made, and for how many days it is kept.
-export type Backup = { readonly at: number; readonly days: Served<number> };
-
 // value: what an act is said from: the fleet as it was last read, and how long each act usually takes as the source
 // value: says (the fixture alone says it).
 export type View = {
     readonly devices: readonly Device[];
     readonly extensions?: readonly Extension[];
     readonly images?: readonly Image[];
-    readonly lastBackup?: Readonly<Record<string, Backup>>;
     readonly leftovers?: Served<readonly Leftover[]>;
     readonly library: readonly LibraryEntry[];
     readonly machinefiles?: Readonly<Record<string, MachineMachinefile>>;

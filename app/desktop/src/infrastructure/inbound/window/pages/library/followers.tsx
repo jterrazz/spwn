@@ -4,7 +4,11 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { MachineChecks } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { deviceState, machineState } from '../../../../../application/fleet/rules.ts';
+import {
+    creationSource,
+    deviceState,
+    machineState,
+} from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
@@ -135,11 +139,15 @@ export function Followers({
     return (
         <Section title="Machines that follow it">
             <EmptyState
-                command={file === undefined ? undefined : `spwn spawn ${jobOf(file)}`}
+                command={
+                    every.source === 'engine' || file === undefined
+                        ? undefined
+                        : `spwn spawn ${jobOf(file)}`
+                }
                 docs={every.docs}
                 sentence="None yet."
                 verb={
-                    kind === 'device' ? undefined : (
+                    kind === 'device' || !creationSource(every.entry) ? undefined : (
                         <button
                             className="btn sm"
                             onClick={() => {

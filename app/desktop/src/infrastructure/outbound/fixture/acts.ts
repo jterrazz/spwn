@@ -60,7 +60,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
         }),
     'checks.run': checked,
     'devices.forget': forgotten,
-    'devices.link': () => said('Paired a new device'),
+    'devices.link': () => said('Linked a new device'),
     'devices.reach': async (run) =>
         await operate(run, {
             label: `Reaching ${nameOf(run.state, text(run.call, 'device'))}…`,
@@ -81,16 +81,6 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
         }),
     'machinefile.apply': applied,
     'machinefile.follow': followed,
-    'machines.backup': async (run) =>
-        await operate(run, {
-            label: `Backing up ${text(run.call, 'name')}…`,
-            past: 'Backed up',
-            steps: [
-                ['Copying its data', 2600],
-                ['Checking the copy', 1400],
-            ],
-            target: text(run.call, 'name'),
-        }),
     'machines.create': spawned,
     'machines.delete': deleted,
     'machines.keep': kept,

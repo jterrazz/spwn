@@ -10,6 +10,19 @@ const every = (): boolean => true;
 // value: a source that carries an apply only by the digest its call holds.
 const digested = (_: string, asked: Call): boolean => asked.inputs.seen !== undefined;
 
+function removedAt() {
+    const titles = ['development-linux', 'mac-mini', 'all'].map(
+        (level) =>
+            actOf(call('settings.unset', { for: level, name: 'timezone' }), engine, every).title,
+    );
+
+    expect(titles).toStrictEqual([
+        'Remove timezone for development-linux?',
+        'Remove timezone for Mac mini?',
+        'Remove timezone for All machines?',
+    ]);
+}
+
 describe('applied', () => {
     test('an apply whose plan the engine read says that plan, step by step, and nothing of its own', () => {
         // Given - the engine's fleet, with the plan of development-linux read
@@ -47,7 +60,7 @@ describe('applied', () => {
             'Its plan holds no step: nothing changes.',
         ]);
         expect(act.command).toStrictEqual({
-            line: 'spwn machinefile apply --on development-linux',
+            line: 'spwn machinefile apply --on development-linux --seen 6f5f --yes',
         });
     });
 
@@ -85,7 +98,7 @@ describe('applied', () => {
             seen: ['6f5f'],
         });
         expect(shown.command).toStrictEqual({
-            line: 'spwn machinefile apply --on development-linux',
+            line: 'spwn machinefile apply --on development-linux --seen 6f5f --yes',
         });
         expect(
             [unread, forged, picked].map((closed) => [closed.call.inputs.seen, closed.command]),
@@ -144,21 +157,7 @@ describe('applied', () => {
         expect(closed.command).toStrictEqual({ waits: 'not built yet' });
     });
 
-    test('a setting removed at a machine names the machine, and at a device the device', () => {
-        // Given - the engine's fleet
-        // When - backups are removed for a machine, for its device, and for every machine
-        const titles = ['development-linux', 'mac-mini', 'all'].map(
-            (level) =>
-                actOf(call('settings.unset', { for: level, name: 'backups' }), engine, every).title,
-        );
-
-        // Then - each level by its own name
-        expect(titles).toStrictEqual([
-            'Remove backups for development-linux?',
-            'Remove backups for Mac mini?',
-            'Remove backups for All machines?',
-        ]);
-    });
+    test('a setting removed at a machine names the machine, and at a device the device', removedAt);
 
     test("a call that meets a need is said in its act's own words, and its line fixes the need by its id", () => {
         // Given - the engine's fleet, and the calls two needs read on this Mac carry

@@ -28,10 +28,18 @@ function tests(folder: string): string[] {
 
 // value: a source with its comments taken out, so a line a comment holds is no code.
 
+const sources = new Map<string, string>();
+
 function code(file: string): string {
-    return readFileSync(file, 'utf8')
+    const known = sources.get(file);
+    if (known !== undefined) {
+        return known;
+    }
+    const source = readFileSync(file, 'utf8')
         .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
         .replaceAll(/(?<kept>^|[^:])\/\/[^\n]*/gu, '$<kept>');
+    sources.set(file, source);
+    return source;
 }
 
 const packaged =
@@ -78,12 +86,14 @@ function chained(file: string): boolean {
     return existsSync(specification) && servicesImport.test(code(specification));
 }
 
-function unsettled(root: string): string[] {
-    return tests(root)
-        .filter(
-            (file) =>
-                reaches(root, file) && !chained(file) && !code(file).includes('afterEach(settled)'),
-        )
+function readersOf(root: string): string[] {
+    sources.clear();
+    return tests(root).filter((file) => reaches(root, file));
+}
+
+function unsettled(root: string, readers = readersOf(root)): string[] {
+    return readers
+        .filter((file) => !chained(file) && !code(file).includes('afterEach(settled)'))
         .map((file) => relative(root, file));
 }
 
@@ -92,10 +102,10 @@ describe('settled', () => {
 
     test('every test file that reads the system settles its refusals and its bins after each test', () => {
         // Given - every test file of the tree that reaches the system's setup
-        const readers = tests(tree).filter((file) => reaches(tree, file));
+        const readers = readersOf(tree);
 
         // Then - each hands settled to afterEach, and the system's own files are among them
-        expect([unsettled(tree), readers.length > 10]).toStrictEqual([[], true]);
+        expect([unsettled(tree, readers), readers.length > 10]).toStrictEqual([[], true]);
     });
 
     test('a test file that reaches the system through a wrapper, or settles in a comment alone, is named', () => {

@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module as awake } from '../../awake/tab.tsx';
-import { module as backups } from '../../backups/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
 import { module as servers } from '../../servers/tab.tsx';
 import { module as storage } from '../../storage/tab.tsx';
@@ -39,18 +38,46 @@ function memoryUnserved(): Fleet {
     };
 }
 
+async function storageHere() {
+    const got = heard();
+    const { Tab } = storage;
+
+    const result = await component.render(
+        drawn(
+            <Tab machine="development-linux" />,
+            {
+                ...fixture(),
+                storage: () => (heardRow) => {
+                    heardRow({ kind: 'read', at: 0, kept: false, value: UNSERVED });
+                    return () => undefined;
+                },
+            },
+            got,
+        ),
+        async (visitor) => {
+            await visitor.see(heading('Setting'));
+        },
+    );
+
+    expect(result.content.text).toContain(
+        'is not read yet: no engine call serves what its disk holds',
+    );
+    expect(result.content.text).not.toContain('spwn storage free');
+    expect(result.content.text).toContain('Read every 5 min');
+    expect(result.content.text).not.toContain('03:22');
+}
+
 describe('extension', () => {
     test('one tab per extension, each by its id; Keep awake and Virtualization on devices alone', () => {
         // Given - the tabs of the extensions
         // Then - their ids, and where each applies
-        expect([
-            usage.id,
-            usage.kind,
-            storage.id,
-            network.id,
-            backups.id,
-            servers.id,
-        ]).toStrictEqual(['usage', 'extension', 'storage', 'network', 'backups', 'servers']);
+        expect([usage.id, usage.kind, storage.id, network.id, servers.id]).toStrictEqual([
+            'usage',
+            'extension',
+            'storage',
+            'network',
+            'servers',
+        ]);
         expect(
             [awake, virtual, usage].map((one) => [one.applies(DEVICE), one.applies(MACHINE)]),
         ).toStrictEqual([
@@ -173,25 +200,10 @@ describe('extension', () => {
         expect(got.failed).toStrictEqual([]);
     });
 
-    test('a body no read serves draws its empty state, never figures of the fixture, and no command of its own', async () => {
-        // Given - Backups on development-linux
-        const got = heard();
-        const { Tab } = backups;
-
-        // When - the tab is drawn
-        const result = await component.render(
-            drawn(<Tab machine="development-linux" />, fixture(), got),
-            async (visitor) => {
-                await visitor.see(heading('Setting'));
-            },
-        );
-
-        // Then - the empty state and the setting, no backup time, no command no call forms
-        expect(result.content.text).toContain('is not read yet: no engine call serves its backups');
-        expect(result.content.text).not.toContain('spwn backups');
-        expect(result.content.text).toContain('Every night at 03:00, 7 kept');
-        expect(result.content.text).not.toContain('03:22');
-    });
+    test(
+        'a body no read serves draws its empty state, never figures of the fixture, and no command of its own',
+        storageHere,
+    );
 
     test('on the engine, Usage draws no chart and its setting is a dash', async () => {
         // Given - the fleet as the engine serves it

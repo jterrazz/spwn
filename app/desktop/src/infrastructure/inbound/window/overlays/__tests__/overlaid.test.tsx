@@ -28,6 +28,7 @@ const CALLS: Readonly<Record<string, Call>> = {
     'Open Delete': { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
     'Open Remove': { inputs: { for: 'all', name: 'awake' }, name: 'settings.unset' },
     'Open Check now': { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
+    'Open Free': { inputs: { device: 'mac-mini', leftovers: 'yes' }, name: 'storage.free' },
     'Open Stop': { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
     'Open Unlink': { inputs: { device: 'mac-mini' }, name: 'devices.forget' },
 };
@@ -209,7 +210,7 @@ describe('Overlaid', () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Open Check now'));
-            await visitor.see(content('spwn check mac-mini'));
+            await visitor.see(content('spwn checks run --on mac-mini'));
         });
 
         // Then - it holds
@@ -219,13 +220,13 @@ describe('Overlaid', () => {
     test('an act the source does not carry is drawn closed, with no command invented', async () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn('unserved'), async (visitor) => {
-            await visitor.click(button('Open Check now'));
+            await visitor.click(button('Open Free'));
             await visitor.see(content('Not built yet'));
-            await visitor.see(disabled(button('Check now', { exact: true })));
+            await visitor.see(disabled(button('Free space', { exact: true })));
         });
 
         // Then - its line is marked closed, and no command is said
-        expect(result.html.text).not.toContain('spwn check mac-mini');
+        expect(result.html.text).not.toContain('spwn storage free --on mac-mini');
         expect(result.html.text).toContain('<div class="cmdline" data-closed=""');
     });
 
@@ -375,7 +376,7 @@ describe('Overlaid', () => {
         );
 
         // Then - the command names the hour picked
-        expect(result.html.text).toContain('spwn upkeep --at 03:00');
+        expect(result.html.text).toContain('spwn upkeep set --at 03:00');
     });
 
     test('a new hour runs and is said in a toast', async () => {

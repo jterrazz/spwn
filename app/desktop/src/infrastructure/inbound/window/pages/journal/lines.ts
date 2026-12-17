@@ -1,4 +1,6 @@
-import type { JournalEntry } from '../../../../../application/fleet/model.ts';
+import type { Device, JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
+import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
 
 const HOUR = 3_600_000;
@@ -15,37 +17,73 @@ export function nightOf(now: number): number {
 
 export type Group = { readonly lines: readonly JournalEntry[]; readonly title: string };
 
-// invariant: a line is of the night when it says so, since last night when it is newer than an hour past 03:00, and
-// invariant: earlier otherwise; each group lists newest first, and a group with no line is not drawn.
+// invariant: the window dates the night by the last completed 21:00–05:00 UTC interval.
+// The demo supplies its own explicit group membership.
+export function lastNight(now: number): (entry: JournalEntry) => boolean {
+    const end = nightOf(now) + 2 * HOUR;
+    return (entry) => entry.night ?? (entry.at >= end - 8 * HOUR && entry.at < end);
+}
+
 export function grouped(entries: readonly JournalEntry[], now: number): readonly Group[] {
-    const night = nightOf(now) + HOUR;
+    const night = lastNight(now);
+    const end = nightOf(now) + 2 * HOUR;
     const newest = entries.toSorted((a, b) => b.at - a.at);
     const groups: readonly Group[] = [
         {
-            lines: newest.filter((one) => one.at > night && !one.night),
+            lines: newest.filter((one) => one.at >= end && !night(one)),
             title: 'Since last night',
         },
-        { lines: newest.filter((one) => one.night), title: 'Last night' },
+        { lines: newest.filter(night), title: 'Last night' },
         {
-            lines: newest.filter((one) => one.at <= night && !one.night),
+            lines: newest.filter((one) => one.at < end && !night(one)),
             title: 'Earlier',
         },
     ];
     return groups.filter((group) => group.lines.length > 0);
 }
 
-// invariant: a filter of the address keeps a line when it names its machine, its rule, its result (retried, or done
-// invariant: when it was not) and, for the night, when the line is of it; an absent or empty filter keeps all.
-export function matching(query: Query): (line: JournalEntry) => boolean {
+export function matching(query: Query, now: number): (line: JournalEntry) => boolean {
+    const within = lastNight(now);
     const [machine, rule, result, night] = [query.machine, query.rule, query.result, query.night];
     return (line) =>
         (machine === undefined || line.where === machine) &&
-        (rule === undefined || line.rule === Number(rule)) &&
-        (result === undefined ||
-            (result === 'retried' ? line.result === 'retried' : line.result === undefined)) &&
-        (night === undefined || line.night);
+        (rule === undefined || String(line.rule) === rule) &&
+        (result === undefined || result === (line.result ?? 'done')) &&
+        (night === undefined || within(line));
 }
 
 export function without(query: Query, key: string): Query {
     return Object.fromEntries(Object.entries(query).filter(([name]) => name !== key));
 }
+
+export function rulesOf(read: Read<Served<Rules>>): readonly (readonly [string, string])[] {
+    if (read.kind !== 'read' || isUnserved(read.value)) {
+        return [];
+    }
+    return read.value.rules.map((rule, at): readonly [string, string] => [
+        rule.id ?? String(at),
+        rule.sentence.replace(/\.$/u, ''),
+    ]);
+}
+
+export function knownOf(devices: Read<readonly Device[]>): ReadonlySet<string> {
+    return new Set(
+        devices.kind === 'read'
+            ? devices.value.flatMap((device) => [
+                  device.id,
+                  ...(isUnserved(device.machines) ? [] : device.machines.map((one) => one.id)),
+              ])
+            : [],
+    );
+}
+
+export const RESULTS: readonly (readonly [string, string])[] = [
+    ['done', 'Done'],
+    ['retried', 'Retried'],
+];
+
+export const ENGINE_RESULTS: readonly (readonly [string, string])[] = [
+    ['done', 'Done'],
+    ['refused', 'Refused'],
+    ['failed', 'Failed'],
+];

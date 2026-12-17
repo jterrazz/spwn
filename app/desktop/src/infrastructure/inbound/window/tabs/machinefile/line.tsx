@@ -16,13 +16,19 @@ function RingFacts({
     return (
         <div className="tt">
             <Ring failing={line.failing} pass={line.pass} total={line.total} />
-            <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
-            <span className="t3">
-                checked{' '}
-                <time dateTime={line.iso} title={line.title}>
-                    {line.at}
-                </time>
-            </span>
+            {line.iso === '' ? (
+                <span className="t3">Not checked yet</span>
+            ) : (
+                <>
+                    <span className="mono">{`${String(line.pass)}/${String(line.total)}`}</span>
+                    <span className="t3">
+                        checked{' '}
+                        <time dateTime={line.iso} title={line.title}>
+                            {line.at}
+                        </time>
+                    </span>
+                </>
+            )}
             {stamped}
         </div>
     );

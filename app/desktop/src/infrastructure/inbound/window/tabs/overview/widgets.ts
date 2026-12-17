@@ -3,7 +3,7 @@ import { resolvedOn } from '../../pages/machine/machine.ts';
 import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
-import { accountsOf, awakeOf, backupOf, roomOf } from './levelled.ts';
+import { accountsOf, awakeOf, roomOf } from './levelled.ts';
 import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 
 export type { Around, Body } from './body.ts';
@@ -43,14 +43,6 @@ const KINDS: Readonly<Record<string, Kind>> = {
         title: 'Awake',
         vital: false,
     },
-    backup: {
-        body: backupOf,
-        extension: 'backups',
-        figure: false,
-        sizes: ['s', 'm', 'l'],
-        title: 'Last backup',
-        vital: false,
-    },
     capacity: {
         body: roomOf,
         extension: 'virtual',
@@ -87,8 +79,8 @@ const KINDS: Readonly<Record<string, Kind>> = {
 
 // value: the widgets of each kind of place, in their order on the grid.
 const ORDER = {
-    device: ['cpu', 'disk', 'capacity', 'accounts', 'backup', 'awake'],
-    machine: ['cpu', 'memory', 'disk', 'accounts', 'backup'],
+    device: ['cpu', 'disk', 'capacity', 'accounts', 'awake'],
+    machine: ['cpu', 'memory', 'disk', 'accounts'],
 } as const;
 
 // invariant: a widget shows only when the extension that exposes it is set on the place; its title opens that

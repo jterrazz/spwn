@@ -9,6 +9,46 @@ import { module } from '../page.tsx';
 const { Page } = module;
 const SAID = 'The engine does not answer.';
 
+async function listedCards() {
+    const got = heard();
+    const route = { id: 'network', page: 'extension' } as const;
+
+    const result = await component.render(
+        drawn(<Page route={route} />, fixture(), got, route),
+        async (visitor) => {
+            await visitor.see(heading('Extensions'));
+        },
+    );
+
+    expect(result.content.text).toContain(
+        '8 installed · each one is also a tab on the machines it applies to',
+    );
+    expect(result.html.text.match(/class="ecard/gu)?.length).toBe(8);
+    expect(result.html.text).toMatch(
+        /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
+    );
+    expect(result.content.text).toMatch(
+        /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
+    );
+    expect([
+        result.content.text.includes('Mac mini, MacBook Pro, Mac mini (old) · devices only'),
+        result.errors.text,
+    ]).toStrictEqual([true, '']);
+}
+
+async function openCard() {
+    const got = heard();
+
+    await component.render(
+        drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
+        async (visitor) => {
+            await visitor.click(button('Servers Only on web-server, studio-infrastructure'));
+        },
+    );
+
+    expect(got.opened).toStrictEqual([{ id: 'servers', page: 'extension' }]);
+}
+
 describe('page', () => {
     test('is registered for the Extensions page and for one extension', () => {
         // Given - the module of the page
@@ -16,35 +56,10 @@ describe('page', () => {
         expect(module.routes).toStrictEqual(['extensions', 'extension']);
     });
 
-    test('draws one card per extension with its sentence, and the open one levels below', async () => {
-        // Given - the demo's fleet, Network open
-        const got = heard();
-        const route = { id: 'network', page: 'extension' } as const;
-
-        // When - the page is drawn
-        const result = await component.render(
-            drawn(<Page route={route} />, fixture(), got, route),
-            async (visitor) => {
-                await visitor.see(heading('Extensions'));
-            },
-        );
-
-        // Then - nine cards, Network pressed, its levels from All machines down
-        expect(result.content.text).toContain(
-            '9 installed · each one is also a tab on the machines it applies to',
-        );
-        expect(result.html.text.match(/class="ecard/gu)?.length).toBe(9);
-        expect(result.html.text).toMatch(
-            /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
-        );
-        expect(result.content.text).toMatch(
-            /All machines\s+Tailnet only, no public port[\s\S]*Port 8080 shared on the tailnet/u,
-        );
-        expect([
-            result.content.text.includes('Mac mini, MacBook Pro, Mac mini (old) · devices only'),
-            result.errors.text,
-        ]).toStrictEqual([true, '']);
-    });
+    test(
+        'draws one card per extension with its sentence, and the open one levels below',
+        listedCards,
+    );
 
     test('an extensions list not read yet counts a dash, never zero installed', async () => {
         // Given - a fleet whose extensions never answer
@@ -67,23 +82,7 @@ describe('page', () => {
         ]).toStrictEqual([false, true, false]);
     });
 
-    test('a card opens its extension in place of the open one', async () => {
-        // Given - the Extensions page
-        const got = heard();
-
-        // When - the Backups card is pressed
-        await component.render(
-            drawn(<Page route={{ page: 'extensions' }} />, fixture(), got),
-            async (visitor) => {
-                await visitor.click(
-                    button('Backups Only on Mac mini, development-linux, web-server'),
-                );
-            },
-        );
-
-        // Then - the route names Backups
-        expect(got.opened).toStrictEqual([{ id: 'backups', page: 'extension' }]);
-    });
+    test('a card opens its extension in place of the open one', openCard);
 
     test('the Change… button opens the sheet: the inherited value as placeholder, who it reaches, the command, then Ask', async () => {
         // Given - Network open

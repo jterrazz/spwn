@@ -1,4 +1,4 @@
-import type { Decided, Part, State } from '../state.ts';
+import type { Part, State } from '../state.ts';
 
 // value: the Extensions page, each part drawn by the same selector on both sides.
 const PAGE_PARTS: readonly Part[] = [
@@ -18,27 +18,6 @@ const TAB_PARTS: readonly Part[] = [
     ['origin', '.sx .og', '.sx .og'],
 ];
 
-// value: the two parts of the Usage tab no read of the fleet serves: "What uses it", the programs that keep a machine
-// value: busy, which activity.show does not answer, and "Its history", which the tab does not draw from the journal.
-// value: Each later part moves by their height. Still false until a read serves the programs; every other part of
-// value: every tab is measured.
-const UNSERVED =
-    'no read of the fleet serves what uses a machine (activity.show answers its samples, not its programs), and the tab draws no history, so the Usage tab ends after its two charts; still false until a read serves them';
-
-// value: the words of the Usage tab differ by those two sections, and only those.
-const WORDS: Decided = [
-    'text',
-    "the Usage tab says neither what uses the machine nor its history, which no read of the fleet serves; the demo's words for both are missing",
-];
-
-const USAGE_DECIDED: readonly Decided[] = [
-    WORDS,
-    ['section03', UNSERVED],
-    ['section04', UNSERVED],
-    ['section05', UNSERVED],
-    ['origin01', UNSERVED],
-];
-
 // value: the tabs measured inside a machine's page, each on development-linux: the ones whose body a read of the fleet
 // value: serves.
 const TABS = ['usage', 'network', 'storage', 'accounts', 'passwords'] as const;
@@ -51,12 +30,12 @@ const IDS = [
     'network',
     'awake',
     'virtual',
-    'backups',
     'servers',
 ] as const;
 
 export const STATES: readonly State[] = [
     {
+        source: 'built',
         decided: [],
         demo: '/extensions',
         id: 'extensions',
@@ -66,6 +45,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     ...IDS.map((id): State => ({
+        source: 'built',
         decided: [],
         demo: `/extensions/${id}`,
         id: `extension-${id}`,
@@ -75,7 +55,8 @@ export const STATES: readonly State[] = [
         widths: id === 'network' ? [1440, 390] : [1440],
     })),
     ...TABS.map((id): State => ({
-        decided: id === 'usage' ? USAGE_DECIDED : [],
+        source: 'built',
+        decided: [],
         demo: `/machine/development-linux/${id}`,
         id: `tab-${id}`,
         lot: 'extensions',
