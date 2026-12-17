@@ -149,7 +149,7 @@ function Menued({
                 setMenued(null);
                 returned(opener.current);
             }}
-            items={menuOf(around.view, menued.target)}
+            items={menuOf(around.view, menued.target, around.source)}
             name={target.machine?.name ?? target.device?.name ?? menued.target}
             x={menued.x}
             y={menued.y}

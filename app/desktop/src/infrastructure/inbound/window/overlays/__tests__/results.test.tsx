@@ -65,6 +65,7 @@ async function visible({ verb, said }: { verb: string; said: string }) {
                 await visitor.click(button('Continue →'));
             } else if (verb === 'Try now') {
                 await visitor.click(button('Menu'));
+                await visitor.see(content('Open full Journal'));
                 await visitor.click(content('Try again now…'));
             } else if (verb === 'Set') {
                 const level = document.querySelector<HTMLSelectElement>(

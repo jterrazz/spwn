@@ -111,10 +111,22 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
 // invariant: the ⋯ menu holds the row actions' rules: during an operation Rebuild is closed and Delete becomes "Stop and
 // invariant: delete"; Restart and Stop are offered only while it runs, never while it does not answer; a machine whose
 // invariant: device is unreachable offers only its history.
-export function menuOf(view: View, id: string): readonly MenuItem[] {
+export function menuOf(
+    view: View,
+    id: string,
+    source: 'engine' | 'fixture' = 'fixture',
+): readonly MenuItem[] {
     const { device, machine } = placed(view, id);
     if (device === undefined) {
         return [];
     }
-    return machine === undefined ? deviceItems(device) : machineItems(view, device, machine);
+    const items = machine === undefined ? deviceItems(device) : machineItems(view, device, machine);
+    if (source === 'fixture') {
+        return items;
+    }
+    return items.map((item) =>
+        item.doing.kind === 'go' && item.doing.route.startsWith('journal?')
+            ? { ...item, label: 'Open full Journal', doing: { kind: 'go', route: 'journal' } }
+            : item,
+    );
 }
