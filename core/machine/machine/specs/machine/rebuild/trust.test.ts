@@ -44,7 +44,7 @@ describe('trust', () => {
                 return await Promise.resolve(kind === 'missing' ? '' : 'different');
             };
             const before = await records(setup);
-            const refused = [2, '', 'machine.no-image: base'];
+            const refused = [2, '', 'machine.no-image: base'] as const;
             // Then - both attempts refuse and leave the records untouched
             const first = await rebuild();
             const after = await records(setup);
