@@ -1,4 +1,13 @@
-import { button, component, enabled } from '@jterrazz/test';
+import {
+    button,
+    component,
+    content,
+    dialog,
+    disabled,
+    enabled,
+    field,
+    within,
+} from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -10,8 +19,11 @@ import {
     valueOf,
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { module as libraryPage } from '../../pages/library/page.tsx';
+import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { foundIn } from '../found.ts';
 import { spawnOf } from '../held.ts';
+import { Overlaid } from '../overlaid.tsx';
 import { SpawnSheet } from '../spawn.tsx';
 import { spawnable, spawnCall } from '../spawning.ts';
 
@@ -97,7 +109,64 @@ function choices(): void {
     ]);
 }
 
+async function retrySpawn(): Promise<void> {
+    const engine = holding();
+    const files = [{ name: 'webdev', summary: 'Web' }];
+    const sources = [{ source: 'yours', kinds: [{ kind: 'machinefile', files }] }];
+    const fleet = engineFleet({
+        timer: clock(),
+        transport: (call, input, tell, word) => {
+            if (call === 'machines.watch') {
+                tell(line({ each: { machines: [] } }));
+            } else if (call === 'devices.list') {
+                tell(line({ answer: { devices: [] } }));
+            } else if (call === 'library.list') {
+                tell(line({ answer: { sources } }));
+            }
+            return engine.transport(call, input, tell, word);
+        },
+    });
+    let refusedAt = '';
+    const when =
+        'the new disk would leave less than 15% free on the host or its capacity is unreadable';
+    const create = () => engine.of('machines.create');
+    globalThis.history.replaceState(null, '', '#/library/gallery');
+    const result = await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        async (visitor) => {
+            const spawnButton = button('Spawn it', { exact: false });
+            const sheet = dialog('webdev');
+            await visitor.hover(content('webdev'));
+            await visitor.click(button('Spawn'));
+            await visitor.fill(field('Name', { exact: false }), 'first');
+            await visitor.click(spawnButton);
+            await visitor.press('Escape');
+            await visitor.see(disabled(button('Spawning…', { exact: false })));
+            create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
+            await visitor.see(within(sheet, content(when)));
+            refusedAt = globalThis.location.hash;
+            await visitor.see(enabled(spawnButton));
+            await visitor.fill(field('Name', { exact: false }), 'retry');
+            await visitor.click(spawnButton);
+            create()[1]?.tell(line({ answer: {} }));
+            await visitor.gone(sheet);
+        },
+    );
+    expect(refusedAt).toBe('#/library/gallery');
+    expect(create().map((one) => one.input)).toStrictEqual([
+        { from: 'webdev', name: 'first' },
+        { from: 'webdev', name: 'retry' },
+    ]);
+    expect(result.html.text).toContain(`id="live" role="status">${when}`);
+    expect(globalThis.location.hash).toBe('#/machines');
+}
+
 describe('spawn', () => {
+    test(
+        'a low-space refusal stays visible in the sheet until an edited retry succeeds',
+        retrySpawn,
+    );
+
     test.each([
         ['@spwn/ubuntu-24.04', { image: 'ubuntu-24.04', name: 'ubuntu-24-04-1' }],
         ['@spwn/web', { from: '@spwn/web', name: 'web-1' }],

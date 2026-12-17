@@ -69,7 +69,7 @@ function Foot({
     );
     return (
         <div className="ft bar">
-            <button className="btn" onClick={close} type="button">
+            <button className="btn" disabled={spawn.going} onClick={close} type="button">
                 Cancel
             </button>
             <button className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
@@ -228,11 +228,13 @@ function Nothing({
 // value: the sheet's root, focused on its first verb once drawn, and the sheet kept on what it re-picked once read.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
+    const { going } = spawn;
     const root = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const button = root.current?.querySelector<HTMLElement>('[data-spawn]:not(:disabled)');
-        (button ?? root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]'))?.focus();
-    }, []);
+        const selected = root.current?.querySelector<HTMLElement>('.lst [aria-selected=true]');
+        (going ? root.current : (button ?? selected))?.focus();
+    }, [going]);
     useEffect(() => {
         if (spawn.machinefile !== sheet.spawn.machinefile || spawn.device !== sheet.spawn.device) {
             change(spawn);
@@ -265,11 +267,12 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                 className="sheet xl enter"
                 ref={root}
                 role="dialog"
+                tabIndex={spawn.going ? -1 : undefined}
             >
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <div className="spw">
+                <div className="spw" inert={spawn.going}>
                     <Listed
                         choose={(id) => {
                             change(picked(view, spawn, device, id));
@@ -286,6 +289,9 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                         sheet={sheet}
                     />
                 </div>
+                {spawn.refusal !== undefined && spawn.refusal !== '' ? (
+                    <div className="spawn-refusal warnline">{spawn.refusal}</div>
+                ) : null}
                 <Foot close={close} closed={closed} go={go} spawn={spawn} />
             </div>
         </Over>

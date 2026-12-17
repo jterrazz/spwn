@@ -13,6 +13,7 @@ export type Spawn = {
     readonly going: boolean;
     readonly machinefile: string;
     readonly name: string;
+    readonly refusal?: string;
     readonly who: string;
 };
 

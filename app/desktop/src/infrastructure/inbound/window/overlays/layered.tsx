@@ -19,9 +19,6 @@ import { spawnable, spawnCall } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 import { Upkeep } from './upkeep.tsx';
 
-// value: how long "Spawning…" shows before the sheet closes and Machines opens (UI-SPEC §6).
-export const SPAWN_CLOSE_MS = 300;
-
 export type Around = {
     readonly announce: (said: string) => void;
     readonly begin: Begin;
@@ -43,26 +40,38 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
             return;
         }
         const call = spawnCall(view, entry, spawn, fleet.source);
-        shown({ kind: 'spawn', spawn: { ...spawn, going: true } });
-        globalThis.setTimeout(() => {
+        shown({ kind: 'spawn', spawn: { ...spawn, going: true, refusal: '' } });
+        const refused = (said: string): void => {
+            shown({ kind: 'spawn', spawn: { ...spawn, going: false, refusal: said } });
+            announce(said);
+        };
+        begin(async () => {
+            const ran = await fleet.run(call, { kind: 'yes' }).catch((error: unknown) => ({
+                kind: 'refused' as const,
+                said: error instanceof Error ? error.message : String(error),
+            }));
+            if (ran.kind === 'refused') {
+                refused(ran.said);
+                return;
+            }
             shown(null);
             opened('machines');
             returned(null);
-            begin(async () => {
-                const ran = await fleet.run(call, { kind: 'yes' });
-                if (ran.kind === 'refused') {
-                    announce(ran.said);
-                }
-            });
-        }, SPAWN_CLOSE_MS);
+        });
     };
     return (
         <SpawnSheet
             built={fleet.built}
             change={(next) => {
-                shown({ kind: 'spawn', spawn: next });
+                if (!spawn.going) {
+                    shown({ kind: 'spawn', spawn: { ...next, refusal: '' } });
+                }
             }}
-            close={close}
+            close={() => {
+                if (!spawn.going) {
+                    close();
+                }
+            }}
             copy={copy}
             go={go}
             source={fleet.source}
