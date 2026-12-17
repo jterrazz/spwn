@@ -227,7 +227,7 @@ describe('defaults', () => {
         const at = home();
 
         // When - the plugin is planned
-        const steps = await planned(at, manifestOf([autohide]), owner, '/usr/bin:/bin');
+        const steps = await planned(at, manifestOf([autohide]), owner, at);
 
         // Then - one sentence, and nothing to run
         expect(steps.map((one) => [isSaid(one.step), one.step.does()])).toStrictEqual([
