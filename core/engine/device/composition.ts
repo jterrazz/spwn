@@ -2,11 +2,15 @@ import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
+import { link, reach } from './contract/address.ts';
 import { forget, key, list, pair, show } from './contract/device.ts';
 import type { Row } from './contract/device.ts';
-import { Devices, openBook } from './internal/application/device.ts';
+import { addresses, routes } from './internal/application/addresses.ts';
+import type { Route } from './internal/application/addresses.ts';
+import { Devices } from './internal/application/device.ts';
 import { door } from './internal/application/door.ts';
 import type { Anchor, Clock, Key, Presence } from './internal/application/gateway/gateway.ts';
+import { openBook, store } from './internal/application/stores.ts';
 import { proves } from './internal/domain/key.ts';
 import {
     anchor as noAnchor,
@@ -29,12 +33,12 @@ export type { Head } from './internal/domain/book.ts';
 export { absent, accepted, declined } from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
-export { store } from './internal/application/device.ts';
+export const stores = [store, addresses];
 
 // value: what the engine hands the brick: the shelf of its memory, its clock, the families of the calls the program
 // answers, the name this Mac's first run kept, and the doors to this Mac; a door left out is the one of a Mac that
 // reaches none, and a Mac handed no name shows itself by none.
-export type Given = {
+export type Given = Route & {
     readonly anchor?: Anchor;
     readonly clock: Clock;
     readonly families?: () => readonly string[];
@@ -80,6 +84,7 @@ async function unanswered(): Promise<never> {
 // and pairs no device. It reaches no key but the one it is handed, and never the owner's own keys or his agent.
 export function compose(given: Given): Device {
     const devices = new Devices({
+        routes: routes(given.shelf, given.clock, given),
         anchor: given.anchor ?? noAnchor,
         book: openBook(given.shelf),
         clock: given.clock,
@@ -92,6 +97,8 @@ export function compose(given: Given): Device {
     return {
         admit: async (context, line, channel) => await devices.admit(context, line, channel),
         calls: [
+            bind(link, async (context, input) => await devices.link(context, input.name)),
+            bind(reach, async (context, input) => await devices.reach(context, input.device)),
             bind(list, async (context) => await devices.list(context)),
             bind(show, async (context, input) => await devices.show(context, input)),
             bind(key, async (context) => await devices.key(context)),

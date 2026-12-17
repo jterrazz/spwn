@@ -165,6 +165,7 @@ export function program(grounds: Grounds): Program {
             });
             return {
                 calls: [...journal.calls, ...library.calls],
+                journal: { keep: journal.keep, lines: journal.runs },
                 file: storeFile(store, library.files),
                 images: async (context) => await library.names(context, 'image'),
                 library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
@@ -173,8 +174,8 @@ export function program(grounds: Grounds): Program {
                 plugins: async (context) => await library.names(context, 'plugin'),
             };
         },
-        keep: async (context, name, ended) => {
-            await journal?.keep(context, name, ended);
+        keep: async (context, name, ended, detail) => {
+            await journal?.keep(context, name, ended, detail);
         },
         lists: [libraryPage, journalPage],
         operations: deferred(() => operations),

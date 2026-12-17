@@ -75,6 +75,11 @@ export type Fleet = Partial<Reached> & {
 // through the handle of who gave it; what needs the owner on one machine, as the needs read it; and the shelf of the
 // memory, which refuses every read and write until the engine opened it.
 export type Given = {
+    readonly publicOpen: Given['open'];
+    readonly creation: (context: Context, machine: string) => Promise<string>;
+    readonly called: (context: Context) => Promise<string>;
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly now: () => Date;
     readonly briefs: readonly Page[];
     readonly effects: readonly Effect[];
     readonly keys: readonly Key[];
@@ -138,6 +143,7 @@ export type Shown = {
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
 // machine, no machine that follows a file, and every plan of admin steps refused before anything runs.
 export type Spaces = {
+    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly calls?: (given: Given) => readonly Handler[];
     readonly declared?: (given: Given) => Declared;
     readonly fleet?: (reach: Reach) => Fleet;

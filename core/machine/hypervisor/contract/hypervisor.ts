@@ -109,7 +109,7 @@ export type Start = {
 export type Hypervisor = {
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
     readonly create: (context: Context, name: string, from: string) => Promise<Made>;
-    readonly delete: (context: Context, name: string) => Promise<void>;
+    readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
     readonly exec: (
         context: Context,
         name: string,
@@ -117,6 +117,7 @@ export type Hypervisor = {
         within?: number,
     ) => Promise<Ran>;
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;
     readonly located: (context: Context, name: string) => Promise<string>;
@@ -145,4 +146,38 @@ export async function leaseOf(
     return await open(context)
         .then(async (opened) => await opened.leased(context, name))
         .catch(() => '');
+}
+
+export async function identityOf(
+    opened: Pick<Hypervisor, 'identity'>,
+    context: Context,
+    name: string,
+    issue = false,
+): Promise<string> {
+    try {
+        return (await opened.identity?.(context, name, issue)) ?? '';
+    } catch {
+        return '';
+    }
+}
+
+export async function current(
+    opened: Hypervisor,
+    context: Context,
+    name: string,
+    expected: string,
+): Promise<Guest | undefined> {
+    const all = await opened.guests(context);
+    const guests = all.filter((one) => one.name.trim().toLowerCase().normalize('NFC') === name);
+    const [guest] = guests;
+    if (
+        !expected ||
+        guests.length !== 1 ||
+        guest?.name !== name ||
+        typeof guest.running !== 'boolean' ||
+        (await identityOf(opened, context, name)) !== expected
+    ) {
+        return undefined;
+    }
+    return guest;
 }

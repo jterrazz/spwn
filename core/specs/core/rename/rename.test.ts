@@ -116,7 +116,11 @@ describe('rename', () => {
         expect([off[0], back[0], beat, written]).toStrictEqual([
             0,
             0,
-            [0, '{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}', ''],
+            [
+                0,
+                '{"machine":"dev","jobs":["machinefile.upkeep","machinefile.nightly","example.greet"]}',
+                '',
+            ],
             [
                 'example.greetings/dev@20261130T000000Z',
                 'extensions.switches/dev@20261130T000000Z/example',
@@ -143,7 +147,7 @@ describe('rename', () => {
         // Then - refused and not beaten while off for dev, then answering for dev; no page lives at a word but the id
         expect([refused, beat, answered, homes]).toStrictEqual([
             [2, '', 'engine.off: example on Build Box'],
-            [0, '{"machine":"dev","jobs":["machinefile.nightly"]}', ''],
+            [0, '{"machine":"dev","jobs":["machinefile.upkeep","machinefile.nightly"]}', ''],
             [0, '{"machine":"dev","greeting":"hello","answer":"","word":"welcome"}', ''],
             [
                 [0, '{"state":"absent"}', ''],

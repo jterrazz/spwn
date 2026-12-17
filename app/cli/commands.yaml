@@ -63,7 +63,14 @@ commands:
     - { name: needs clear, group: spwn }
     - { name: permissions list, group: spwn, bare: true }
     - { name: permissions ask, group: spwn }
+    - { name: rules list, group: spwn, bare: true }
+    - { name: rules enable, group: spwn }
+    - { name: rules disable, group: spwn }
+    - { name: upkeep show, group: spwn, bare: true }
+    - { name: upkeep set, group: spwn }
     - { name: journal show, group: spwn, bare: true }
+    - { name: devices link, group: spwn }
+    - { name: devices reach, group: spwn }
     - { name: devices list, group: spwn, bare: true }
     - { name: devices show, group: spwn }
     - { name: devices pair, group: spwn }
@@ -97,6 +104,8 @@ commands:
     - { name: machines logs, group: machine }
     - { name: machines unlock, group: machine }
     - { name: machines wake, group: machine }
+    - { name: checks run, group: machine }
+    - { name: checks list, group: machine }
     - { name: machinefile list, group: machine, bare: true }
     - { name: machinefile plan, group: machine }
     - { name: machinefile apply, group: machine }
@@ -116,6 +125,8 @@ commands:
     - { name: settings list, group: machine, bare: true }
     - { name: settings show, group: machine }
     - { name: settings diff, group: machine }
+    - { name: settings levels, group: machine }
+    - { name: settings refresh, group: machine }
     - { name: settings set, group: machine }
     - { name: settings unset, group: machine }
     - { name: images list, group: machine, bare: true }

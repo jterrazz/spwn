@@ -18,6 +18,7 @@ import type { Held } from '../../domain/image.ts';
 // built from, the digest of that file as it was read, and the system its guest runs. Go names it `Record`, which here
 // would hide the language's own.
 export type ImageRecord = {
+    readonly guest?: string;
     readonly fetched: string;
     readonly machinefile?: string;
     readonly name: string;
@@ -39,6 +40,7 @@ const fields = {
         'where it was fetched from, or the base it was built from, pinned by its digest',
         label,
     ),
+    guest: optional(string(nonEmpty()), 'identity of the guest at successful fetch', label),
     fetched: required(
         string(),
         'when it was fetched or built, in UTC; empty while its fetch or its build runs',
@@ -75,6 +77,7 @@ export function written(kept: ImageRecord): Uint8Array {
             kind: document.kind,
             name: kept.name,
             source: kept.source,
+            ...(kept.guest !== undefined && kept.guest !== '' ? { guest: kept.guest } : {}),
             fetched: kept.fetched,
             ...(machinefile === '' ? {} : { machinefile }),
             ...(recipe === '' ? {} : { recipe }),

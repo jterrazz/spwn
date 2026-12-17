@@ -5,9 +5,12 @@ import { store as facts } from '../../../core/engine/engine/internal/application
 import { unnamings } from '../../../core/engine/engine/internal/application/reach.ts';
 import { store as switches } from '../../../core/engine/engine/internal/application/switches.ts';
 import { store as history } from '../../../core/engine/engine/internal/infrastructure/books/histories.ts';
+import { nights } from '../../../core/engine/rules/contract/rules.ts';
 import { isCreation } from '../../../core/kernel/record/forgotten.ts';
 import type { Store } from '../../../core/kernel/record/record.ts';
+import { store as observations } from '../../../core/machine/checks/composition.ts';
 import { store as installs } from '../../../core/machine/plugin/composition.ts';
+import { levelStore } from '../../../core/machine/setting/composition.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
 
@@ -52,16 +55,22 @@ const aboutMachines: readonly Store[] = [
     switches,
     facts,
     history('probe.history', 'a probe'),
+    nights,
+    levelStore,
+    observations,
 ];
 
 // value: the stores whose key names no machine, each with why.
 const aboutNone: Readonly<Record<string, string>> = {
+    'device.addresses': 'outbound SSH targets keyed by local label',
     'device.book': 'the Macs and devices paired with this Mac',
     'engine.operations': 'the acts the engine runs, by their token',
     'findings.tried': 'the repairs tried, by the id of the need',
     'journal.lines': 'the lines of the journal, by their time',
     'machine.images': 'the images, by their name',
     'machine.machines': 'the record of each machine itself, which its delete takes',
+    'rules.switches': 'the switches by rule id',
+    'rules.upkeep': 'the fleet default',
     'setup.name': "This Mac's own name",
     'sources.followed': 'the shared sources of the Library',
 };
@@ -125,10 +134,13 @@ describe('forgotten', () => {
     test('every store about a machine names the creation of the machine its key is about, never its name', () => {
         // Given - the keys each store about a machine writes for `dev` made at 14:51:31, and for the word `dev` alone
         const keyed: readonly (readonly [Store, string, string])[] = [
+            [nights, 'dev@20261207T145131Z/security', 'dev/security'],
+            [levelStore, 'timezone/dev@20261207T145131Z', 'timezone/dev'],
             [installs, '@spwn/zed on dev@20261207T145131Z', '@spwn/zed on dev'],
             [switches, 'dev@20261207T145131Z/ports', 'dev/ports'],
             [facts, 'dev@20261207T145131Z', 'dev'],
             [aboutMachines[3] ?? facts, 'dev@20261207T145131Z', 'dev'],
+            [observations, 'dev@20261207T145131Z', 'dev'],
         ];
 
         // When - each store says what its keys are about

@@ -2,6 +2,8 @@ import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/c
 import { hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
+import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
+import type { Journal } from './engine/rules/composition.ts';
 import { confined, createRoot, escalates } from './engine/system/composition.ts';
 import type { Files } from './engine/system/contract/files.ts';
 import type { Kernel } from './engine/system/contract/kernel.ts';
@@ -15,15 +17,23 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
+import { compose as checks, listing, sources, store } from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
-import { store as images, keyOf, locks, own as ownImages } from './machine/image/composition.ts';
+import {
+    store as images,
+    keyOf,
+    locks,
+    own as ownImages,
+    reclaimable,
+} from './machine/image/composition.ts';
 import {
     computerNamed,
     creationOf,
     keys as defaultKeys,
     homeOf,
+    inventory,
     listedFirst,
     macCalls,
     store as machines,
@@ -43,32 +53,25 @@ import {
     placed,
     resolved,
 } from './machine/machinefile/composition.ts';
+import { list } from './machine/machinefile/contract/machinefile.ts';
 import { judging, compose as overview } from './machine/overview/composition.ts';
 import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
-import { forgetting, lead, compose as setting } from './machine/setting/composition.ts';
+import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
 import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
-// value: a guest program this build ships, a machine's login and its name judged, the calls a face runs ssh for; and
-// what the engine's lock table keys an act by: the id a make derives from a name, and the guest an image is built in,
-// and the images fetched alone, which no clash of a make's id may name.
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
 export { libraryName } from './machine/machinefile/contract/machinefile.ts';
 
-// value: what the program composes beside the core and hands its bricks: the calls of the Library, its sources and the
-// journal; the readers of the plugins, the packs, the store's files, the Library's files and its images' names (amendment 112).
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
+    readonly journal?: Journal;
     readonly images?: NonNullable<Parameters<typeof ownImages>[0]['recipes']>['images'];
     readonly library?: Parameters<typeof resolved>[1];
 };
 
-// value: what only the composition root has: the kernel root is made over, the system it made, the program's data and
-// state, the program, the home, the project, a folder opened through the door, how `tart` waits and on which system,
-// the guests this build ships (none for a build of the sources), the program's besides, stores, and Machine space pages
-// (the Library and the journal: QA-REAL part 3, R6, R17), and whether this computer is a Mac, then This Mac.
 export type Grounds = {
     readonly beside?: (given: Given) => Besides;
     readonly lists?: Spaces['lists'];
@@ -94,13 +97,11 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-// value: the questions a face may ask a person, named here since this file alone names the bricks of the spaces:
-// `init` on a Mac that has no name asks its name, as `core/machine/setup` says.
 export const questions: readonly Question[] = [
     { call: initOf.name, input: 'name', refused: unnamed },
 ];
 
-// value: the user every machine Spwn made is reached as, and the most kept of each stream of a command run by sshd.
+const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
@@ -109,10 +110,7 @@ function tartOf(grounds: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
-// invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
-// state, opened by its path each time they are written, and through one block led in his ssh configuration, written
-// as a setting writes its block, marked by the program's leaf, so each channel keeps its own block in the one file and
-// names its machines by its own hosts; with no state folder or no program to carry a session, it reaches none.
+// invariant: each channel writes only its own block in the shared ssh configuration.
 function spelled(grounds: Grounds, reach: Reach): { readonly ssh?: SSH } {
     if (grounds.state === '' || grounds.self === '') {
         return {};
@@ -143,13 +141,12 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
-// value: what the parts compose once for the fleet composed after them: what bakes an image and makes an instance.
 type Builds = {
+    readonly upkeep: Upkeep;
     by?: ReturnType<typeof forFleet>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
-// invariant: the program's besides are asked once, with what every part gave, and what the setting brick keeps by.
 function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<typeof setting>[2] {
     let held: ReturnType<ReturnType<typeof besideOf>> | undefined;
     return (given) => {
@@ -159,38 +156,42 @@ function besideOf(grounds: Grounds): (given: Given) => Besides & Parameters<type
     };
 }
 
-// invariant: root is made once, here, over the kernel the composition root hands. The parts, the Machinefile and the
-// plugins reach it through the one port that refuses every far call (`rooted`); the machines reach the guest's raw port
-// for the fleet's two fixed step lists alone, the admin key at a boot and the poweroff, none read from an input.
-function spaced(grounds: Grounds): Spaces {
+function setupOf(grounds: Grounds, { shelf }: Given) {
+    const { data, folder: open, home } = grounds;
+    return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
+}
+
+// invariant: one root serves all parts. Only the fleet receives its raw guest port.
+function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const root = createRoot(grounds.kernel);
     const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
-    const builds: Builds = {};
+    const upkeep = new Upkeep(inventory, list, clock);
+    const builds: Builds = { upkeep };
+    const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
+    const historyPart = machinefile({ keys: [], project, root: undefined });
+    const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
+        denied: upkeep.denied,
         calls: (given) => [
+            ...(upkeep.rules?.calls ?? []),
+            listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
-            ...setup({
-                data: grounds.data,
-                home: grounds.home.path,
-                judge: computerNamed,
-                open: grounds.folder,
-                shelf: given.shelf,
-                taken: takenOn(given.shelf),
-            }),
+            ...setup(setupOf(grounds, given)),
             ...(besides(given).calls ?? []),
         ],
-        declared: (given) => followed(project, given.open, besides(given).library),
+        declared: declaredBy,
         fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
-        here: (shelf) => here(shelf),
+        here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { library } = besides(given);
+            const { library, journal } = besides(given);
+            upkeep.setup(given, journal);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
-            const settings = setting(project, given.effects, besides(given));
-            const declared = followed(project, given.open, library);
+            const declared = declaredBy(given);
+            const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
@@ -203,23 +204,22 @@ function spaced(grounds: Grounds): Spaces {
             });
             const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            // invariant: what an image bakes is installed by the plugin brick's key `plugins` alone.
             const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
                 ...defaultKeys(),
-                ...(plugins.keys ?? []),
-                ...(settings.keys ?? []),
-                ...(read.keys ?? []),
+                ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
             const judges = judging(reads.checked);
             const files = machinefile({ judges, keys, library, project, root: ported });
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
-            return [read, settings, files, plugins];
+            const inspect = judging({ ...besides(given), declared, clock: given.now });
+            const checked = checks({ ...observing(given), judges: inspect });
+            return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
         },
         root: port,
-        stores: [machines, images, installs, setups, ...(grounds.stores ?? [])],
+        stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
 
@@ -227,11 +227,12 @@ type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
-// value: what the fleet is composed with beside the engine's reach: the parts' builds and the guest's raw port of root.
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
+function imageCalls(given: Parameters<typeof ownImages>[0]) {
+    const { builds, clock, open, recipes, shelf } = given;
+    return ownImages({ builds, clock, open, recipes, shelf });
+}
 
-// invariant: every account uses the engine's tart without a marker. This Mac carries its setup title.
-// invariant: only this Mac seals a build guest. Paired devices use the raw port for its boot key and poweroff.
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = opener(tartOf(grounds));
     const owned = own({
@@ -241,8 +242,10 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         key: reach.own,
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
+        monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
+        pressure: fleeted.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
         ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
@@ -253,7 +256,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const built = ownImages({
+    const imageGrounds = {
         builds: {
             ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
             mark: owned.mark,
@@ -264,19 +267,17 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         open,
         recipes: fleeted.builds.recipes,
         shelf: reach.shelf,
-    });
-    const { find: located, run: ranOn } = thisMacBeside(grounds, {
-        find: fleet.find,
-        run: fleet.run,
-    });
+    };
+    const creation = creationOf(reach.shelf);
+    fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
+    const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         address: async (context, name) => await leaseOf(open, context, name),
-        building: async (context, name) =>
-            name !== thisMac && (await fleet.building(context, name)),
-        calls: [...fleet.calls, ...built, ...macCalls(macs)],
-        creation: creationOf(reach.shelf),
+        building: async (context, id) => id !== thisMac && (await fleet.building(context, id)),
+        calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
+        creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
         names: async (context) => await fleet.names(context).catch(noneUnplaced),
@@ -293,8 +294,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     });
 }
 
-// invariant: the core is the engine with the bricks of the Machine space standing on it; it holds whatever extensions
-// it is handed, none by name, and the empty list included.
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, spaced(grounds), ...extensions);
+    return over(world, spaced(grounds, world.clock), ...extensions);
 }

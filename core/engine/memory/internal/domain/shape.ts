@@ -7,14 +7,18 @@ import { unshaped } from '../../contract/memory.ts';
 // its name, with the print of its description. A memory made by this build carries the stamp of this table, and a
 // memory of any other stamp is refused, so a change of a line here starts the owner's memory fresh.
 export const shapes: ReadonlyMap<string, string> = new Map([
+    ['device.addresses', 'e7f666180f3ebe75'],
     ['device.book', 'a4459e1519e5737f'],
     ['extensions.switches', '576b7bc137905e75'],
     ['findings.cleared', 'd2df2731e6c292f8'],
     ['findings.tried', '858df6d66f7bb583'],
-    ['journal.lines', '912101354ccb337c'],
-    ['machine.images', 'be7b5aaf62451c84'],
-    ['machine.machines', '26119464f86d1d91'],
+    ['journal.lines', '219671dcc7b8d37a'],
+    ['machine.images', '4bc85d1a9ecc0b1f'],
+    ['machine.machines', 'e1e509afe9b842a6'],
     ['plugins.installs', '05cdec661ad41e08'],
+    ['rules.switches', '10695ad0d0f76eb6'],
+    ['rules.upkeep', '370e65c96d2d170c'],
+    ['setting.levels', '187b2f975b5bede1'],
     ['setup.name', 'a745579dd5ffe8f3'],
     ['sources.followed', 'e447e6cb9d84cff9'],
     ['vault.book', '30f99555e48e447d'],

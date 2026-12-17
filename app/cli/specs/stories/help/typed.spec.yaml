@@ -44,6 +44,12 @@ runs:
             extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
             extensions list: List the extensions this build holds, and what each one adds.
             extensions show: Show one extension of this build, and what it adds.
+            rules list: List the rules, their latest runs and the upkeep hour.
+            rules enable: Turn on a rule by id.
+            rules disable: Turn off a rule by id.
+            upkeep show: Show the default local hour for upkeep.
+            upkeep set: Set the default local hour for upkeep.
+            checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
             journal show: Print what the program did, one line per act, the oldest first.
@@ -61,6 +67,8 @@ runs:
             settings set: Set a setting on a machine, and say what it did.
             settings show: Read the value a setting has on a machine.
             settings unset: Take a setting back from a machine, and say what was undone.
+            settings levels: Show each public choice, the level it comes from and pending changes.
+            settings refresh: Read a machine’s setting and apply its pending level while you watch.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
@@ -78,6 +86,7 @@ runs:
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
             plugins move: Switch an installed plugin to another of its install methods, installing the new copy before removing the old.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
+            checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
             accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
             accounts sign-out: Sign a machine out of a provider.
@@ -105,11 +114,13 @@ runs:
             needs fix: Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.
             needs clear: Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.
             reset: Empty what the program can fill again by itself, and nothing only the owner can redo.
+            devices link: Reach the Mac named by device-target over SSH and remember it here.
+            devices reach: Try a linked Mac now and show whether its engine answers.
             devices list: List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.
             devices show: Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
-            devices forget: Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.
+            devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
             vault list: List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.
             vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.
             vault remove: Remove a secret from the vault, with every grant made from it.

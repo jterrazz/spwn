@@ -12,6 +12,7 @@ import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, read } from './internal/domain/image.ts';
+import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
@@ -135,4 +136,24 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
         }),
     });
     return async (context, name) => await images.locks(context, name);
+}
+
+// invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
+export function reclaimable(given: Parameters<typeof own>[0]) {
+    const book = opened(kept, document, given.shelf);
+    return {
+        // invariant: even a fetch or build without a completion time already owns its guest name.
+        claims: async (context: Context): Promise<ReadonlySet<string>> => {
+            const [entries, damaged] = await book.list(context);
+            if (damaged.length > 0 || entries.some((entry) => entry.key !== entry.document.name)) {
+                throw new Error('The image inventory is damaged.');
+            }
+            return new Set(entries.map((entry) => entry.key));
+        },
+        candidates: async (context: Context) =>
+            await candidates(context, book, await given.open(context), pinned),
+        free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
+            await reclaim(context, book, await given.open(context), image);
+        },
+    };
 }

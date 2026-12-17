@@ -13,8 +13,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this automation?',
     },
     'devices.forget': {
-        detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.',
-        loses: 'Its access to this Mac, until it is paired again.',
+        detail: 'For a linked Mac, remove the outbound route. For a paired device, revoke its access to this Mac through Spwn.',
+        loses: 'Only the route or the pairing is removed. SSH access is unchanged.',
         title: 'Forget this device?',
     },
     'engine.quit': {
@@ -91,6 +91,11 @@ export const questions: Readonly<Record<string, Question>> = {
         detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
+    },
+    'rules.disable': {
+        detail: 'The rule stops running.',
+        loses: 'Its protection until you enable it again.',
+        title: 'Turn off this rule?',
     },
     'servers.disable': {
         detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',

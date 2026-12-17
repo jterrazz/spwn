@@ -6,7 +6,7 @@ runs:
     - command: devices forget phone
       exit: 2
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the pairing of phone, which reaches nothing of this Mac until it is paired again
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: remove the outbound route to phone if linked, or revoke its access to this Mac through Spwn if paired. SSH access is unchanged.
             repair: read what it does, then run it again with --confirm and that name
     - command: devices forget phone --confirm tablet
       exit: 2

@@ -1,0 +1,48 @@
+brick: rules
+purpose: 'The rules the owner enables and the local hour for upkeep.'
+status: living
+language: go
+needs:
+    - core/engine/device
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+publishes:
+    calls:
+        - rules.list
+        - rules.enable
+        - rules.disable
+        - upkeep.show
+        - upkeep.set
+    far:
+        - rules.list
+        - upkeep.show
+    plans:
+        - rules.disable
+    inputs:
+        rules.list: []
+        rules.enable:
+            - { name: rule, as: argument, of: rules, required: true, subject: true }
+        rules.disable:
+            - { name: rule, as: argument, of: rules, required: true, subject: true }
+        upkeep.show: []
+        upkeep.set:
+            - { name: at, as: option, takes: time, required: true }
+    records:
+        - rules.nights
+        - rules.switches
+        - rules.upkeep
+    refuses:
+        rules.list: []
+        rules.enable: [rules.unknown]
+        rules.disable: [rules.unknown]
+        upkeep.show: []
+        upkeep.set: [upkeep.bad-hour]
+    questions:
+        rules.disable:
+            title: 'Turn off this rule?'
+            detail: 'The rule stops running.'
+            loses: 'Its protection until you enable it again.'

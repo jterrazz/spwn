@@ -16,6 +16,7 @@ import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
+import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
@@ -43,12 +44,12 @@ export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
+    readonly benches: Benches;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
     readonly grace: number;
     readonly look: number;
     readonly boot: number;
-    // value: the machines booted onto the network at their last start, each waited for within its window.
     readonly onNetwork: Window;
     // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
@@ -62,13 +63,14 @@ export class Host {
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
-    // value: the shelf of the records.
     readonly shelf: Shelf;
-    // value: the files Spwn keeps for the owner's own ssh; none keeps none.
     ssh: SSH | undefined;
     readonly watch = watched;
+    readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
 
     constructor(given: {
+        readonly monotonic?: () => number;
+        readonly pressure?: (context: Context, disk: number) => Promise<string>;
         readonly boot?: number;
         readonly clock: () => Date;
         readonly grace?: number;
@@ -78,6 +80,7 @@ export class Host {
         readonly root?: Root;
         readonly shelf: Shelf;
     }) {
+        this.pressure = given.pressure;
         this.open = given.open;
         this.book = open(store, document, given.shelf);
         this.clock = given.clock;
@@ -87,9 +90,9 @@ export class Host {
         this.onNetwork = new Window(given.reached ?? 0);
         this.root = given.root;
         this.shelf = given.shelf;
+        this.benches = new Benches(this, given.monotonic);
     }
 
-    // value: the print of the host key the record of the machine of that name pins; empty with no key or no record.
     async pinned(context: Context, name: string): Promise<string> {
         const [kept] = await this.book.get(context, name);
         const key = kept?.host_key ?? '';
@@ -213,6 +216,7 @@ export class Host {
             await unclaimed(context, this.book, machine.id);
         } else {
             const opened = await this.open(context);
+            await this.benches.beforeDelete(context, name);
             await opened.delete(context, name).catch((error: unknown) => {
                 throw is(error, guestRunning) ? running.of(name) : error;
             });
@@ -273,7 +277,6 @@ export class Host {
         });
     }
 
-    // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
     async made(context: Context, name: string): Promise<boolean> {
         const [, found] = await this.book.get(context, name);
         return found;

@@ -1,5 +1,6 @@
 import { badInput } from '../../../../kernel/call/call.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
+import { beforeSending } from '../../../../kernel/call/watched.ts';
 import {
     compare,
     format,
@@ -167,6 +168,7 @@ export class Link {
         } catch (error) {
             throw badInput.because(name, error);
         }
+        beforeSending(context, this.#composed.calls, name, written);
         let raw: Uint8Array;
         try {
             raw = await send(context, holding, name, written);
