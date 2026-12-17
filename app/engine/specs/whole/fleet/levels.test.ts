@@ -24,6 +24,9 @@ async function choices(): Promise<void> {
                     {
                         name: 'timezone',
                         machines: [
+                            ...(process.platform === 'darwin'
+                                ? [{ machine: 'This Mac', device: 'This Mac', from: 'none' }]
+                                : []),
                             { machine: 'dev', value: 'utc', resolved: 'utc', from: 'machine' },
                         ],
                     },

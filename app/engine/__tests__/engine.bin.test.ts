@@ -16,10 +16,12 @@ import { dirname, join } from 'node:path';
 import { inventory, moved } from '../specs/whole/__setup__/kept.ts';
 import {
     answered,
+    closedState,
     endedWithin,
     entry,
     fields,
     fleetOpened,
+    listed,
     startedIn,
     stateOf,
     told,
@@ -42,11 +44,6 @@ function homed(): string {
     const home = realpathSync(mkdtempSync('/tmp/c'));
     homes.push(home);
     return home;
-}
-
-// value: the names in the engine's folder of state, sorted: the order a folder lists them in is its file system's.
-function listed(home: string): readonly string[] {
-    return readdirSync(stateOf(home)).toSorted();
 }
 
 // value: whether a socket at that path takes a connection, which is closed at once.
@@ -272,7 +269,7 @@ describe('engine.bin', () => {
         expect([said.exit, ended, listed(home), closed.exit, fields(closed.stdout)]).toStrictEqual([
             0,
             0,
-            ['door', 'engine.lock', 'logs', 'memory.db', 'ssh'],
+            closedState,
             0,
             [false, 0, '', join(stateOf(home), 'engine.sock')],
         ]);

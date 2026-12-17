@@ -29,6 +29,11 @@ describe('footprint', () => {
         // Given - a seeded home, another program's socket answering, and a `tart` first on the PATH that writes its runs
         const place = placed(homed());
         seeded(place.home);
+        for (const name of ['gh', 'npm']) {
+            writeFileSync(join(place.home, '.local', 'bin', name), '#!/bin/sh\nexit 127\n', {
+                mode: 0o755,
+            });
+        }
         const socket = join(place.home, '.local', 'state', 'other', 'engine.sock');
         const answering = listening(socket);
         const hypervisor = join(homed(), 'tart');
