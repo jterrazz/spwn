@@ -69,6 +69,7 @@ export type Band = 'now' | 'wait' | 'will';
 
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
+    readonly windowDevice?: string;
     readonly level?: SettingLevel;
     readonly inputs: Readonly<Record<string, readonly string[] | string>>;
     readonly name: string;

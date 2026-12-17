@@ -194,7 +194,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             "A browser opens to sign in. The token goes to the vault, never to the machine's disk.",
         ]),
     'checks.run': checked,
-    'devices.forget': (call, view) => unlinked(view, text(call, 'device')),
+    'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
     'devices.link': (call) =>
         simple(text(call, 'name'), [
             `Link ${text(call, 'name')}?`,
@@ -202,8 +202,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Spwn connects over SSH to device-target in preferences.yaml and saves the outbound route here.',
         ]),
     'devices.reach': (call, view) =>
-        simple(text(call, 'device'), [
-            `Try to reach ${deviceName(view, text(call, 'device'))} now?`,
+        simple(call.windowDevice ?? text(call, 'device'), [
+            `Try to reach ${deviceName(view, call.windowDevice ?? text(call, 'device'))} now?`,
             'Try now',
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),

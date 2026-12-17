@@ -88,9 +88,9 @@ function leaving(view: View, id: string): readonly Consequence[] {
 }
 
 // value: an unlink, blocked while machines run on the device.
-export function unlinked(view: View, id: string): Said {
+export function unlinked(view: View, name: string, id = name): Said {
     const { device } = placed(view, id);
-    const ambiguous = view.devices.filter((one) => !one.local && one.name === id).length > 1;
+    const ambiguous = view.devices.filter((one) => !one.local && one.name === name).length > 1;
     return plain(
         id,
         {
@@ -106,7 +106,7 @@ export function unlinked(view: View, id: string): Said {
             blocked: ambiguous || (servedOf(device?.machines) ?? []).length > 0,
             consequences: servedOf(device?.machines) === undefined ? [] : leaving(view, id),
             danger: true,
-            typed: id,
+            typed: name,
         },
     );
 }

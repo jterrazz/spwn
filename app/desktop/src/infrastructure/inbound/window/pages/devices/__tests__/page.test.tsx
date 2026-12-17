@@ -1,10 +1,122 @@
 import { button, component, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { actOf } from '../../../../../../application/fleet/acts.ts';
+import {
+    FLEET,
+    heard,
+    last,
+    line,
+    valueOf,
+} from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { aroundIn, fleetOf } from '../../../overlays/__tests__/world.ts';
+import { foundIn } from '../../../overlays/found.ts';
+import { menuOf } from '../../../overlays/items.ts';
 import { flat, hosted } from '../../journal/__tests__/hosted.tsx';
+import { seatOf } from '../../machine/machine.ts';
+import { matrixOf } from '../../overview/matrix.ts';
 import { module } from '../page.tsx';
 
+function collision() {
+    const { engine, fleet } = told();
+    const reads = heard(fleet.devices);
+    engine
+        .of('machines.watch')
+        .at(-1)
+        ?.tell(
+            line({
+                each: {
+                    machines: [FLEET.machines[0], { id: 'dev', name: 'dev', state: 'running' }],
+                },
+            }),
+        );
+    engine
+        .of('devices.list')
+        .at(-1)
+        ?.tell(line({ answer: { devices: [{ name: 'lab' }], linked: [{ name: 'dev' }] } }));
+    return valueOf(last(reads));
+}
+
+async function opened() {
+    const devices = collision();
+    const fleet: ReturnType<typeof fleetOf> = {
+        ...fleetOf(),
+        devices: (read) => {
+            read({ kind: 'read', at: 1, kept: false, value: devices });
+            return () => undefined;
+        },
+    };
+    await component.render(hosted(module, '#/devices', { fleet }), async (visitor) => {
+        await visitor.see(heading('Devices'));
+        document.querySelector<HTMLButtonElement>('tr.go button[title="dev"]')?.click();
+    });
+    expect(globalThis.location.hash).toBe('#/machine/linked%3Adev/overview');
+    expect(seatOf(devices, 'linked:dev')).toMatchObject({
+        kind: 'device',
+        device: { name: 'dev', linked: true },
+    });
+    expect(seatOf(devices, 'dev')?.kind).toBe('machine');
+    expect(devices.map((one) => one.id)).toStrictEqual(['this-mac', 'paired:lab', 'linked:dev']);
+}
+
+function actions() {
+    const devices = collision();
+    const fleet = fleetOf();
+    const view = { ...aroundIn(fleet).view, devices };
+    expect(
+        foundIn(view, [], 'dev')
+            .filter((row) => row.label === 'dev')
+            .map((row) => row.doing),
+    ).toStrictEqual([
+        { kind: 'go', route: 'machine/linked:dev/overview' },
+        { kind: 'go', route: 'machine/dev/overview' },
+    ]);
+    const menu = menuOf(view, 'linked:dev');
+    expect(menu.map((item) => item.label)).toStrictEqual([
+        'Try again now…',
+        'Its history',
+        'Unlink this device…',
+    ]);
+    const acts = [...menu, ...foundIn(view, [], 'unlink dev')].flatMap(({ doing }) =>
+        doing.kind === 'act' ? [actOf(doing.call, view, () => true)] : [],
+    );
+    expect(
+        acts.map((act) => [act.call.name, act.call.inputs, act.target, act.blocked, act.typed]),
+    ).toStrictEqual([
+        ['devices.reach', { device: 'dev' }, 'linked:dev', false, undefined],
+        ['devices.forget', { device: 'dev' }, 'linked:dev', false, 'dev'],
+        ['devices.forget', { device: 'dev' }, 'linked:dev', false, 'dev'],
+    ]);
+    expect(acts[1]?.body).toContain('outbound route');
+    expect(acts[2]?.command).toStrictEqual({ line: 'spwn devices forget dev --confirm dev' });
+}
+
+function health() {
+    const check = {
+        area: 'disk',
+        at: 1,
+        check: 'space',
+        fix: { verb: 'free' },
+        have: '1',
+        id: 'disk',
+        name: 'disk',
+        state: 'fail' as const,
+        want: '2',
+    };
+    const matrix = matrixOf(collision(), [
+        { device: 'this-mac', machine: 'dev', machinefile: 'base', checks: [check] },
+    ]);
+    expect(matrix.rows[0]?.cells).toStrictEqual(['empty', 'fail', 'empty', 'empty']);
+}
+
 describe('page', () => {
+    test('opens the linked dev row separately from its namesake guest', opened);
+
+    test('targets the route in the menu and palette and approves its engine name', actions);
+
+    test('the health matrix leaves the remote columns empty for the guest reading', health);
+
     test('lists each device with its state, hardware, machines, free memory and engine version', async () => {
         // Given - the Devices page of the demo
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {

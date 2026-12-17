@@ -74,9 +74,12 @@ function devicesOf(
         .map((one) => machineOf(one, id, shown.get(one.id)));
     return [
         deviceOf(id, here?.title ?? here?.name ?? 'This device', true, machines),
-        ...paired.map((name) => deviceOf(name, name, false, UNSERVED)),
+        ...paired.map((name) => ({
+            ...deviceOf(`paired:${name}`, name, false, UNSERVED),
+            linked: false,
+        })),
         ...linked.map((name) => ({
-            ...deviceOf(paired.includes(name) ? `linked:${name}` : name, name, false, UNSERVED),
+            ...deviceOf(`linked:${name}`, name, false, UNSERVED),
             linked: true,
         })),
     ];
