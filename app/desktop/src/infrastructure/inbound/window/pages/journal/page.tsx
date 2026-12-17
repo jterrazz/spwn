@@ -11,7 +11,7 @@ import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { grouped, knownOf, matching, rulesOf, without } from './lines.ts';
+import { ENGINE_RESULTS, grouped, knownOf, matching, RESULTS, rulesOf, without } from './lines.ts';
 import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
@@ -19,11 +19,6 @@ import sheet from './journal.css?inline';
 const KEYS = ['machine', 'rule', 'result', 'night'] as const;
 
 const DOCS = 'The docs open in your browser';
-
-const RESULTS: readonly Option[] = [
-    ['done', 'Done'],
-    ['retried', 'Retried'],
-];
 
 type Option = readonly [value: string, label: string];
 
@@ -141,7 +136,12 @@ function Bar({
                 />
             ) : null}
             <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
-            <Filter label="Result" name="result" options={RESULTS} query={query} />
+            <Filter
+                label="Result"
+                name="result"
+                options={fleet.source === 'engine' ? ENGINE_RESULTS : RESULTS}
+                query={query}
+            />
             {query.night === undefined ? null : (
                 <Chip
                     press={() => {
@@ -181,7 +181,7 @@ function Lines({
     readonly query: Query;
 }): ReactElement {
     const { announce, filter } = usePage();
-    const shown = entries.filter(matching(query));
+    const shown = entries.filter(matching(query, now));
     if (shown.length === 0) {
         return (
             <EmptyState

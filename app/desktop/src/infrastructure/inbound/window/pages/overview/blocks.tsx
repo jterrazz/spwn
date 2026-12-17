@@ -78,12 +78,14 @@ function JobCard({
 }
 
 export function Summary({
+    now,
     health,
     journal,
     open,
     rules,
 }: {
     readonly health: Served<readonly MachineChecks[]> | undefined;
+    readonly now: number;
     readonly journal: readonly JournalEntry[] | undefined;
     readonly open: (route: Route) => void;
     readonly rules: Served<Rules> | undefined;
@@ -102,7 +104,7 @@ export function Summary({
                     open={() => {
                         open({ page: 'rules' });
                     }}
-                    tile={rulesTile(rules, journal)}
+                    tile={rulesTile(rules, journal, now)}
                     title="Rules"
                 />
             </div>

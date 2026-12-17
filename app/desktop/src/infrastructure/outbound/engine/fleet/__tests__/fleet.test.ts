@@ -37,7 +37,9 @@ function journalRecovery(): void {
     expect(engine.of('journal.show')).toHaveLength(2);
     expect(last(reads)).toMatchObject({
         kind: 'read',
-        value: [{ output: 'both streams', actor: 'upkeep', rule: 'disk', night: true, took: 21 }],
+        value: [
+            { output: 'both streams', actor: 'upkeep', rule: 'disk', result: 'done', took: 21 },
+        ],
     });
 }
 

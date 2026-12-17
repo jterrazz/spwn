@@ -39,7 +39,7 @@ describe('history', () => {
                 what: j.what,
                 where: j.where,
                 who: j.who,
-                ...(j.night ? { night: 1 } : {}),
+                ...(j.night === true ? { night: 1 } : {}),
                 ...(j.rule === undefined ? {} : { rule: j.rule }),
                 ...(j.result === undefined ? {} : { res: j.result }),
             })),

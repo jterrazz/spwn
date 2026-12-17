@@ -178,8 +178,8 @@ export type JournalEntry = {
     readonly output?: string;
     readonly at: number;
     readonly duration: number;
-    readonly night: boolean;
-    readonly result?: 'retried';
+    readonly night?: boolean;
+    readonly result?: string;
     readonly rule?: number | string;
     readonly what: string;
     readonly where: string;

@@ -143,21 +143,21 @@ function journalOf(link: Link): Fleet['journal'] {
                 ? everyOf(answer.lines, (item) => {
                       const at = Date.parse(textOf(item, 'at') ?? '');
                       const who = textOf(item, 'call');
-                      const what = textOf(item, 'failure') ?? textOf(item, 'outcome');
+                      const result = textOf(item, 'outcome');
                       const output = textOf(item, 'output');
                       if (
                           !isObject(item) ||
                           !Number.isFinite(at) ||
                           who === undefined ||
-                          what === undefined
+                          result === undefined
                       ) {
                           return;
                       }
                       return {
                           at,
                           who,
-                          what,
-                          night: item.actor === 'upkeep',
+                          what: textOf(item, 'failure') ?? result,
+                          result,
                           ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
                           ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
                           ...(typeof item.took === 'number' ? { took: item.took } : {}),
