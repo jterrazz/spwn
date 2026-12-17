@@ -181,18 +181,19 @@ describe('acts', () => {
         });
     });
 
-    test('an act whose call no engine has is still said, and drawn closed on the engine', () => {
+    test('a rebuild requires its exact machine name', () => {
         // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls
         const act = actOf(
-            { inputs: { name: 'development-linux' }, name: 'machines.rebuild' },
+            { inputs: { machine: 'development-linux' }, name: 'machines.rebuild' },
             view,
             (name) => ENGINE_ACTS.has(name),
         );
 
-        // Then - its words stand, its command waits
+        // Then - its name guards the operation
         expect(act.title).toBe('Rebuild development-linux?');
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
+        expect(act.typed).toBe('development-linux');
+        expect(act.command).toStrictEqual({ line: 'spwn machines rebuild development-linux --confirm development-linux' });
     });
 
     test('a call no builder knows is still confirmed, by its verb and target', () => {

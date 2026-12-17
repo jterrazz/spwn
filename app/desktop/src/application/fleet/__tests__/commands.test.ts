@@ -11,7 +11,7 @@ const oneMachine = (name: string, asked: Call): boolean =>
 
 // value: the acts the window draws that no contract of the engine carries in any form the window gives them
 // value: (UI-LOTS, the act table, rows 5, 14 and 15 to 23): each waits for an engine lot, drawn closed on the engine.
-const CLOSED = ['machines.keep', 'machines.rebuild', 'storage.free'];
+const CLOSED = ['storage.free'];
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -81,9 +81,9 @@ describe('commands', () => {
             'spwn machines stop dev && spwn machines stop web',
         ],
         [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
-        [call('machines.rebuild', { name: 'dev' }), 'spwn rebuild dev'],
+        [call('machines.rebuild', { machine: 'dev' }), 'spwn machines rebuild dev --confirm dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
-        [call('machines.keep', { name: 'tmp-bench4' }), 'spwn keep tmp-bench4'],
+        [call('machines.keep', { machine: 'tmp-bench4' }), 'spwn machines keep tmp-bench4'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),
             'spwn machines create dev-2 --from webdev --on mac-mini',
@@ -196,7 +196,8 @@ describe('commands', () => {
     test('a call no engine has is drawn closed on the engine, never with a line', () => {
         // Given - the calls this proof names
         // Then - rebuild, rules and check wait; stop has its line
-        expect(commandOf(call('machines.rebuild', { name: 'dev' }), engine)).toStrictEqual({
+        expect(commandOf(call('machines.rebuild', { machine: 'dev' }), engine)).toStrictEqual({line:'spwn machines rebuild dev --confirm dev'});
+        expect(commandOf(call('storage.free', { device: 'dev' }), engine)).toStrictEqual({
             waits: 'not built yet',
         });
         expect(commandOf(call('rules.enable', { rule: '1' }), engine)).toStrictEqual({
@@ -281,7 +282,7 @@ describe('commands', () => {
                 call('accounts.sign-in', { account: 'github', on: 'x' }),
                 call('storage.free', { device: 'x' }),
                 call('images.update', { image: 'x' }),
-                call('machines.keep', { name: 'x' }),
+                call('machines.keep', { machine: 'x' }),
                 call('ports.share', {}),
             ].map((one) => verbOf(one)),
         ).toStrictEqual(['Restart…', 'Sign in…', 'Free space…', 'Update…', 'Keep it…', undefined]);
@@ -292,6 +293,8 @@ describe('commands', () => {
         const through = letThrough();
         expect(
             [
+                'machines.keep',
+                'machines.rebuild',
                 'checks.run',
                 'devices.link',
                 'devices.reach',

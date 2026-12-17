@@ -143,6 +143,8 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "machinefile.plan",
             "machines.create",
             "machines.delete",
+            "machines.keep",
+            "machines.rebuild",
             "machines.restart",
             "machines.show",
             "machines.start",
@@ -488,7 +490,7 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.restart", "settings.set", "settings.unset"]
+        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.rebuild", "machines.restart", "settings.set", "settings.unset"]
     );
 }
 
@@ -507,7 +509,7 @@ fn window_acts_enforce_their_word() {
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
         let input = json!({ "seen": "6f5f" });
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
-        let named = matches!(act, "devices.forget" | "machines.delete");
+        let named = matches!(act, "devices.forget" | "machines.delete" | "machines.rebuild");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
         assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
         assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
@@ -517,6 +519,20 @@ fn window_acts_enforce_their_word() {
         assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
+}
+
+#[test]
+fn keep_and_rebuild_require_their_exact_word() {
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    for (act, right, wrong) in [("machines.keep", &yes, &typed), ("machines.rebuild", &typed, &yes)] {
+        assert!(FLEET_ACTS.contains(&act));
+        assert_eq!(refusal(act, &json!({}), right), None);
+        assert!(refusal(act, &json!({}), wrong).is_some());
+        assert!(refusal(act, &json!({"machine":"other"}), right).is_some());
+        assert!(refusal(act, &json!({}), &Word { target: None, ..right.clone() }).is_some());
+        assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..right.clone() }).is_some());
+    }
 }
 
 #[test]
@@ -570,8 +586,6 @@ fn the_plan_of_a_machinefile_is_asked_as_a_read() {
 fn an_act_no_call_of_the_engine_carries_never_leaves() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     for call in [
-        "machines.keep",
-        "machines.rebuild",
         "machinefile.unfollow",
         "machinefile.update",
         "machines.cleanup",

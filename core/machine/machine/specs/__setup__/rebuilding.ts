@@ -4,6 +4,7 @@ import { inProcess } from '../../../../kernel/record/process.ts';
 import { fake } from '../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { base, forRebuild, plant } from '../../../image/specs/image/__setup__/images.ts';
+import type { Given } from '../../composition.ts';
 import { over } from '../../composition.ts';
 import { Host } from '../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../internal/infrastructure/own/record.ts';
@@ -37,7 +38,7 @@ export function rebuilding(running = false, pin = '', disk = 40, boot = 50) {
         volume: volume(answers),
     });
     Object.assign(host, forRebuild(shelf, host.open));
-    const { calls } = over(host, [], {
+    const given: Given = {
         machinefiles: {
             declared: async (_context, id) =>
                 await Promise.resolve([
@@ -55,13 +56,14 @@ export function rebuilding(running = false, pin = '', disk = 40, boot = 50) {
                 await Promise.reject(new Error('the existing follow must stay'));
             },
         },
-    });
+    };
+    const { calls } = over(host, [], given);
     const program = new Program({ calls, name: 'spwn' });
     const controller = new AbortController();
     const context = { ...background(), signal: controller.signal };
     const ask = async (...words: string[]) => await program.told(context, ['machines', ...words]);
     const rebuild = async (name = 'dev') => await ask('rebuild', name, '--confirm', name);
-    return { answers, ask, calls, context, controller, host, rebuild, shelf, technology };
+    return { answers, ask, calls, context, controller, given, host, rebuild, shelf, technology };
 }
 
 function volume(answers: { free: number }) {

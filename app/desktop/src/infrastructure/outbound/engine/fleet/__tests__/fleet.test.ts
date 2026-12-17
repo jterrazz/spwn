@@ -318,6 +318,9 @@ describe('fleet', () => {
         },
         { inputs: { name: '' }, name: 'machines.start' },
         { inputs: { name: DEV, force: 'yes' }, name: 'machines.restart' },
+        { inputs: { machine: FAR }, name: 'machines.rebuild' },
+        { inputs: { machine: PAIRED }, name: 'machines.keep' },
+        { inputs: { machine: 'm1', extra: 'x' }, name: 'machines.keep' },
         { inputs: { name: DEV }, name: 'machines.rebuild' },
         { inputs: { name: DEV }, name: 'machines.keep' },
         { inputs: { rule: '1' }, name: 'rules.enable' },
@@ -377,7 +380,18 @@ describe('fleet', () => {
         ]);
     });
 
-    test('a call no engine has is never asked, and is refused as not built', async () => {
+    test('keep sends a yes and rebuild sends the typed machine id once', async () => {
+        const {engine,fleet}=told();
+        void fleet.run({name:'machines.keep',inputs:{machine:'m2'}},{kind:'yes'});
+        void fleet.run({name:'machines.rebuild',inputs:{machine:'m1'}},{kind:'typed',name:'m1'});
+        await Promise.resolve();
+        expect([...engine.of('machines.keep'),...engine.of('machines.rebuild')].map(({call,input,word})=>[call,input,word])).toStrictEqual([
+            ['machines.keep',{}, {confirmed:true,target:'m2'}],
+            ['machines.rebuild',{}, {target:'m1',typed:'m1'}],
+        ]);
+    });
+
+    test('a rebuild in the wrong form is never asked', async () => {
         // Given - an engine
         const engine = holding();
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
@@ -391,6 +405,7 @@ describe('fleet', () => {
         // Then - nothing asked
         expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
         expect(engine.asked).toStrictEqual([]);
-        expect(fleet.built('machines.rebuild')).toBe(false);
+        expect(fleet.built('machines.rebuild')).toBe(true);
+        expect(fleet.built('machines.rebuild',{inputs:{name:'dev'},name:'machines.rebuild'})).toBe(false);
     });
 });
