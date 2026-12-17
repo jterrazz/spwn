@@ -77,6 +77,10 @@ function creating(call: Call): string {
         : each(names.map((name) => `machines create ${name}${from}`));
 }
 
+export function followWords(file: string, machine: string): string {
+    return `machinefile follow ${shell(file)} --on ${shell(machine)}`;
+}
+
 // value: each act's words, as the target command line writes them (cli-target COMMANDS.md, G2: noun, then verb; G6:
 // value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
 // value: UI-SPEC's confirmations print (demo v9, src/js/main.js `A`): COMMANDS.md names none for it, and it is drawn
@@ -90,8 +94,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'devices.reach': (call) => `devices reach ${one(call, 'device')}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
     'machinefile.apply': applying,
-    'machinefile.follow': (call) =>
-        `machinefile follow ${one(call, 'machinefile')} --on ${one(call, 'machine')}`,
+    'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.backup': (call) => `backup ${one(call, 'name')}`,
     'machines.create': creating,
     'machines.delete': (call) => `machines delete ${one(call, 'name')}`,

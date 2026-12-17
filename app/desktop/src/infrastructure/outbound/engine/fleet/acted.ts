@@ -4,6 +4,7 @@ import type { Call } from '../../../../application/fleet/model.ts';
 import { once } from '../watched.ts';
 import type { Link, Word } from '../watched.ts';
 import { unreadOf } from './asked.ts';
+import create from './create.generated.json' with { type: 'json' };
 import type { Known } from './placed.ts';
 import { wiredOf } from './wired.ts';
 import type { Asking } from './wired.ts';
@@ -16,6 +17,10 @@ const wordOf = (answer: Answer, asking: Asking): Word => ({
         : { confirmed: true as const }),
     ...(asking.target === '' ? {} : { target: asking.target }),
 });
+
+function keptMachine(asking: Asking, code: string): boolean {
+    return asking.call === 'machines.create' && code === create.unfollowed;
+}
 
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
@@ -39,6 +44,14 @@ export async function run(link: Link, known: Known, call: Call, answer: Answer):
                 asking.input,
                 wordOf(answer, asking),
             );
+            if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
+                return {
+                    kind: 'refused',
+                    said: told.failure.when,
+                    completed: done.length + 1,
+                    unfollowed: true,
+                };
+            }
             if (told.kind !== 'answer') {
                 return refused(
                     told.kind === 'failure' ? told.failure.when : unreadOf(told, 'an answer'),

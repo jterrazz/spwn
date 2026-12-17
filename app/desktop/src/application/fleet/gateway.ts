@@ -28,7 +28,12 @@ export type Answer = { readonly kind: 'typed'; readonly name: string } | { reado
 // value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
 // value: of machines already created when part of a batch succeeded.
 export type Ran =
-    | { readonly completed?: number; readonly kind: 'refused'; readonly said: string }
+    | {
+          readonly completed?: number;
+          readonly unfollowed?: true;
+          readonly kind: 'refused';
+          readonly said: string;
+      }
     | { readonly kind: 'done'; readonly said: string };
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine

@@ -1,3 +1,4 @@
+import { followWords } from '../../../../application/fleet/commands.ts';
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { creationSource, freeMemory } from '../../../../application/fleet/rules.ts';
@@ -86,16 +87,26 @@ export function submitting(view: View, entry: LibraryEntry, spawn: Spawn) {
     return { ...spawn, batch, name: remaining[0] ?? '', refusal: '', request: Symbol('spawn') };
 }
 
-export function refusedSpawn(pending: ReturnType<typeof submitting>, said: string, completed = 0) {
+export function refusedSpawn(
+    pending: ReturnType<typeof submitting>,
+    said: string,
+    completed = 0,
+    unfollowed = false,
+) {
     const names = pending.batch.remaining;
     const made = [...pending.batch.created, ...names.slice(0, completed)];
     const remaining = names.slice(completed);
+    const kept = unfollowed ? made.at(-1) : undefined;
+    const recovery =
+        kept === undefined
+            ? ''
+            : `. To make ${kept} follow its Machinefile, run spwn ${followWords(pending.machinefile, kept)}`;
     return {
         ...pending,
         batch: { created: made, remaining },
         count: remaining.length,
         name: remaining[0] ?? '',
-        refusal: made.length === 0 ? said : `Created ${made.join(', ')}. ${said}`,
+        refusal: made.length === 0 ? said : `Created ${made.join(', ')}. ${said}${recovery}`,
         request: undefined,
     };
 }

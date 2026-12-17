@@ -205,7 +205,75 @@ async function retryBatch(): Promise<void> {
     expect(globalThis.location.hash).toBe('#/machines');
 }
 
+const unfollowed = {
+    code: 'machine.unfollowed',
+    when: 'the machine was made from a Machinefile, then could not follow it, so it follows none',
+};
+
+async function continueBatch(): Promise<void> {
+    const { engine, fleet } = libraryEngine('web');
+    const create = () => engine.of('machines.create');
+    globalThis.history.replaceState(null, '', '#/library/gallery');
+    await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        async (visitor) => {
+            await visitor.hover(content('web'));
+            await visitor.click(button('Spawn'));
+            await visitor.click(button('3'));
+            await visitor.click(button('Spawn 3 machines', { exact: false }));
+            const machines = ['web-1', 'web-2'].map((name) => ({
+                id: name,
+                name,
+                state: 'stopped',
+            }));
+            create()[0]?.tell(line({ answer: machines[0] }));
+            await visitor.see(disabled(button('Spawning…', { exact: false })));
+            create()[1]?.tell(line({ failure: unfollowed }));
+            for (const watch of engine.of('machines.watch')) {
+                watch.tell(line({ each: { machines } }));
+            }
+            const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn machinefile follow web --on web-2`;
+            await visitor.see(within(dialog('web'), content(words)));
+            await visitor.see(content('spwn machines create web-3 --from web'));
+            await visitor.click(button('Retry web-3', { exact: false }));
+            create()[2]?.tell(line({ answer: {} }));
+            await visitor.gone(dialog('web'));
+        },
+    );
+    expect(create().map((one) => one.input)).toStrictEqual([
+        { from: 'web', name: 'web-1' },
+        { from: 'web', name: 'web-2' },
+        { from: 'web', name: 'web-3' },
+    ]);
+}
+
+async function keptMachine(): Promise<void> {
+    const { engine, fleet } = libraryEngine('web');
+    globalThis.history.replaceState(null, '', '#/library/gallery');
+    const words = `Created web-1. ${unfollowed.when}. To make web-1 follow its Machinefile, run spwn machinefile follow web --on web-1`;
+    const result = await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
+        async (visitor) => {
+            await visitor.hover(content('web'));
+            await visitor.click(button('Spawn'));
+            await visitor.click(button('Spawn it', { exact: false }));
+            engine.of('machines.create')[0]?.tell(line({ failure: unfollowed }));
+            await visitor.see(within(dialog('Spawn a computer'), content(words)));
+            await visitor.gone(button('Retry', { exact: false }));
+            await visitor.gone(button('Spawn it', { exact: false }));
+            await visitor.click(button('Close'));
+            await visitor.gone(dialog('Spawn a computer'));
+        },
+    );
+    expect(result.html.text).toContain(`id="live" role="status">${words}`);
+    expect(engine.of('machines.create')).toHaveLength(1);
+}
+
 describe('spawn', () => {
+    test('a machine made without its follow leaves only the unattempted suffix', continueBatch);
+
+    test('a single machine made without its follow offers recovery and no create', keptMachine);
+
     test(
         'a partial batch retries only the second machine after the watch reports the first',
         retryBatch,

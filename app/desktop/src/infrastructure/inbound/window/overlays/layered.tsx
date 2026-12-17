@@ -50,7 +50,7 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
                 said: error instanceof Error ? error.message : String(error),
             }));
             if (ran.kind === 'refused') {
-                const retry = refusedSpawn(pending, ran.said, ran.completed);
+                const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
                 if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
                     announce(retry.refusal);
                 }

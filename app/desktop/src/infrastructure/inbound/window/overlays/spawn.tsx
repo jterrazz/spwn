@@ -187,16 +187,15 @@ export function nothingOf(view: View): string {
     return 'No device answers, so there is nowhere to spawn a machine.';
 }
 
-// invariant: a spawn opened while nothing can be spawned still opens its sheet, and says why in words; it never
-// invariant: opens nothing.
-function Nothing({
+// value: the sheet when there is nothing left to create.
+function Notice({
     close,
     root,
-    view,
+    message,
 }: {
     readonly close: () => void;
     readonly root: RefObject<HTMLDivElement | null>;
-    readonly view: View;
+    readonly message: string;
 }): ReactElement {
     return (
         <Over close={close}>
@@ -211,10 +210,10 @@ function Nothing({
                     <h2 id="sh-t">Spawn a computer</h2>
                 </div>
                 <div className="sbody">
-                    <p>{nothingOf(view)}</p>
+                    <p>{message}</p>
                 </div>
                 <div className="ft bar">
-                    <button className="btn" onClick={close} type="button">
+                    <button className="btn" data-spawn="" onClick={close} type="button">
                         Close
                     </button>
                 </div>
@@ -225,7 +224,6 @@ function Nothing({
 
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
 // invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
-// value: the sheet's root, focused on its first verb once drawn, and the sheet kept on what it re-picked once read.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
     const going = spawn.request !== undefined;
@@ -245,12 +243,14 @@ function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | n
 
 export function SpawnSheet(sheet: Spawning): ReactNode {
     const { built, change, close, copy, view } = sheet;
-    const spawn = pickedOf(view, sheet.spawn);
+    const finished = sheet.spawn.count === 0;
+    const spawn = finished ? sheet.spawn : pickedOf(view, sheet.spawn);
     const root = useSettled(sheet, spawn);
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
-    if (entry === undefined || device === undefined) {
-        return <Nothing close={close} root={root} view={view} />;
+    if (finished || entry === undefined || device === undefined) {
+        const message = finished ? spawn.refusal : undefined;
+        return <Notice close={close} message={message ?? nothingOf(view)} root={root} />;
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
     const going = spawn.request !== undefined;
