@@ -93,12 +93,11 @@ const UNREAD: Follow<MachineMachinefile> = () => () => undefined;
 // invariant: the Library is asked again each time `asked` grows: a spawn opened while it is not read asks for it, so
 // invariant: a read that failed before the engine answered is not the sheet's last word.
 export function useAround(fleet: Fleet, clock: () => number, open?: string, asked = 0): Around {
-    const opened = useMemo(
-        () => (open === undefined ? UNREAD : fleet.machinefile(open)),
-        [fleet, open],
-    );
-    const machinefile = useFollowed(opened);
     const devices = useFollowed(fleet.devices);
+    const ready =
+        devices.kind === 'read' && open !== undefined && fleet.canReview?.(open) !== false;
+    const opened = useMemo(() => (ready ? fleet.machinefile(open) : UNREAD), [fleet, open, ready]);
+    const machinefile = useFollowed(opened);
     const extensions = useFollowed(fleet.extensions);
     const images = useFollowed(fleet.images);
     const leftovers = useFollowed(fleet.leftovers);

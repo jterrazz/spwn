@@ -3,10 +3,11 @@ import { describe, expect, test } from 'vitest';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { heard, last, line, valueOf } from './bench.ts';
+import { engineFleet } from '../fleet.ts';
+import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const DEV = 'development-linux';
+const DEV = 'm1';
 const APPLY = { inputs: { machines: [DEV] }, name: 'machinefile.apply' };
 const LISTED = line({
     answer: { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
@@ -32,7 +33,41 @@ const viewOf = (file: MachineMachinefile): View => ({
     operations: [],
 });
 
+function disappeared(stage: string) {
+    const engine = holding();
+    const timer = clock();
+    const fleet = engineFleet({ timer, transport: engine.transport });
+    heard(fleet.devices);
+    const watch = engine.of('machines.watch')[0];
+    watch?.tell(line({ each: FLEET }));
+    const reads = heard(fleet.machinefile(DEV));
+    const list = engine.of('machinefile.list')[0];
+    if (stage === 'plan') {
+        list?.tell(LISTED);
+        engine.of('machinefile.plan')[0]?.tell(ABSENT);
+    }
+    if (stage === 'list') {
+        list?.tell(ABSENT);
+    }
+    watch?.tell(line({ each: { machines: [FLEET.machines[0]] } }));
+    if (stage === 'between') {
+        list?.tell(LISTED);
+    }
+    timer.pass(3000);
+    expect(engine.of('machinefile.list')).toHaveLength(1);
+    expect(engine.of('machinefile.plan')).toHaveLength(stage === 'plan' ? 1 : 0);
+    expect(last(reads)).toMatchObject({
+        kind: 'unread',
+        said: 'Machinefiles are available only on This Mac and its local guests.',
+    });
+}
+
 describe('planned', () => {
+    test.each(['list', 'plan', 'between'])(
+        'checks the seat again after it disappears at %s',
+        disappeared,
+    );
+
     test('an apply pressed between the list and the plan is closed, and never asked once the plan lands', async () => {
         // Given - the Machinefile of development-linux being read: its list answered, its plan not yet
         const { engine, fleet } = told();
@@ -114,7 +149,7 @@ describe('planned', () => {
         // Given - an engine whose plan fails for development-linux and has no digest for tmp-bench4
         const { engine, fleet } = told();
         const dev = heard(fleet.machinefile(DEV));
-        const bench = heard(fleet.machinefile('tmp-bench4'));
+        const bench = heard(fleet.machinefile('m2'));
 
         // When - both lists answer, then the plans
         engine.of('machinefile.list')[0]?.tell(LISTED);
@@ -127,8 +162,8 @@ describe('planned', () => {
         engine.of('machinefile.plan')[1]?.tell(line({ answer: { digest: '', steps: [] } }));
         const files = [valueOf(last(dev)), valueOf(last(bench))] as const;
         const act = actOf(
-            { inputs: { machines: [DEV, 'tmp-bench4'] }, name: 'machinefile.apply' },
-            { ...viewOf(files[0]), machinefiles: { [DEV]: files[0], 'tmp-bench4': files[1] } },
+            { inputs: { machines: [DEV, 'm2'] }, name: 'machinefile.apply' },
+            { ...viewOf(files[0]), machinefiles: { [DEV]: files[0], m2: files[1] } },
             fleet.built,
         );
 

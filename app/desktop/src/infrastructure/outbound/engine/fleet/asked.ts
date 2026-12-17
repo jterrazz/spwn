@@ -48,10 +48,14 @@ export function whenAvailable(
     link: Link,
     asked: Parameters<typeof heardOnce>[1],
     heard: (told: Told) => void,
+    ready?: () => boolean,
 ): () => void {
     let wait: (() => void) | undefined;
     let hang: (() => void) | undefined;
     const ask = (): void => {
+        if (ready?.() === false) {
+            return;
+        }
         hang = heardOnce(link.transport, asked, (told) => {
             if (told.kind === 'absent') {
                 wait = link.timer.after(NEXT_BREAK, ask);

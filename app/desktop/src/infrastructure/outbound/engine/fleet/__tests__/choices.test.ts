@@ -6,12 +6,12 @@ import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import { heard, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
-const machine = 'development-linux';
 const at = '2026-12-01T10:00:00Z';
 const observed = '2026-12-01T09:00:00Z';
 const digest = '0123456789abcdef';
 
 function checks() {
+    const displayed = 'development-linux';
     const { fleet, engine } = told();
     const reads = heard(fleet.health);
     engine.of('checks.list')[0]?.tell(
@@ -20,7 +20,7 @@ function checks() {
                 at,
                 machines: [
                     {
-                        machine,
+                        machine: displayed,
                         device: 'Mac',
                         machinefile: 'dev',
                         at: observed,
@@ -45,7 +45,7 @@ function checks() {
     const rows = servedOf(valueOf(read));
     expect(read?.kind === 'read' ? read.at : undefined).toBe(Date.parse(at));
     expect(rows?.map((row) => [row.machine, row.at])).toStrictEqual([
-        [machine, Date.parse(observed)],
+        [displayed, Date.parse(observed)],
         ['This Mac', undefined],
     ]);
     expect(rows?.[0]?.checks.map((row) => [row.id, row.state, row.at])).toStrictEqual([
@@ -96,12 +96,13 @@ function rules() {
 }
 
 async function levels() {
+    const displayed = 'development-linux';
     const { fleet, engine } = told();
     if (fleet.choices === undefined) {
         throw new Error('Missing levels');
     }
     const reads = heard(fleet.choices);
-    const row = { machine, from: 'none', unknown: true, pending: true };
+    const row = { machine: displayed, from: 'none', unknown: true, pending: true };
     engine.of('settings.levels')[0]?.tell(
         line({
             answer: {
@@ -145,6 +146,7 @@ async function levels() {
     await expect(retried).resolves.toMatchObject({ kind: 'refused', seen: 'aaaaaaaaaaaaaaaa' });
 }
 
+const machine = 'm1';
 async function picks() {
     const { fleet, engine } = told();
     const only = 'b,a';

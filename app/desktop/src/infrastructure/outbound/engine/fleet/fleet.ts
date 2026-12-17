@@ -14,7 +14,7 @@ import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { mineOf, placedOf } from './placed.ts';
+import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
@@ -221,7 +221,7 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known: Known = { devices: undefined };
-    const mine = mineOf(known);
+    const { local, forCall } = targetsOf(known);
     return {
         ...exposed(link, known),
         ...reports(link),
@@ -229,9 +229,10 @@ export function engineFleet(link: Link): Fleet {
             link,
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
         ),
-        preview: previewOf(link, mine),
+        canReview: local,
+        preview: previewOf(link, local),
         built: (name: string, call?: Call) =>
-            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, mine) !== undefined,
+            call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, forCall(call)) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: remembered(devicesFollowed(link), known),
         engine: (heard) =>
@@ -252,7 +253,7 @@ export function engineFleet(link: Link): Fleet {
         journal: journalOf(link),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: (machine) => renewed(link, machinefileFollowed(link, machine)),
+        machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: operationsFollowed(link),
         permissions: askedOnce(link, {
@@ -261,7 +262,7 @@ export function engineFleet(link: Link): Fleet {
             what: 'permissions',
         }),
         run: async (call, answer) => {
-            const ran = await run(link, mine, call, answer);
+            const ran = await run(link, forCall(call), call, answer);
             link.acts?.answered();
             return ran;
         },

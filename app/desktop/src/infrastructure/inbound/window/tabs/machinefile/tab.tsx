@@ -153,6 +153,15 @@ function pressedOf(pressing: Pressing): Pressed {
 // invariant: machinefile.list is asked once each time the tab opens (17 s measured) and never polled; the tab draws
 // "Checking…" until it answers.
 function MachinefileTab({ machine }: { readonly machine: string }): ReactElement {
+    const { fleet } = usePage();
+    return fleet.canReview?.(machine) === false ? (
+        <p className="empty">Machinefiles are available only on This Mac and its local guests.</p>
+    ) : (
+        <LocalTab key={machine} machine={machine} />
+    );
+}
+
+function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, clock, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);

@@ -64,6 +64,7 @@ export type Fleet = {
     readonly journal: Follow<Served<readonly JournalEntry[]>>;
     readonly leftovers: Follow<Served<readonly Leftover[]>>;
     readonly library: Follow<readonly LibraryEntry[]>;
+    readonly canReview?: (id: string) => boolean;
     readonly machinefile: (machine: string) => Follow<MachineMachinefile>;
     readonly needs: Follow<readonly Need[]>;
     readonly network: (place: string) => Follow<Served<Network>>;

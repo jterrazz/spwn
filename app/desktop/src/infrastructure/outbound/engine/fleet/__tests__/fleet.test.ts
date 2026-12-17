@@ -195,10 +195,10 @@ describe('fleet', () => {
         ],
         [
             {
-                inputs: { machines: [DEV], only: ['a', 'b'], seen: ['x'] },
+                inputs: { machines: ['m1'], only: ['a', 'b'], seen: ['x'] },
                 name: 'machinefile.apply',
             },
-            ['machinefile.apply', { only: 'a,b', seen: 'x' }, { target: DEV, confirmed: true }],
+            ['machinefile.apply', { only: 'a,b', seen: 'x' }, { target: 'm1', confirmed: true }],
         ],
         [
             { inputs: { name: DEV }, name: 'machines.start' },
@@ -213,8 +213,8 @@ describe('fleet', () => {
             ['devices.forget', {}, { target: 'old-mac', typed: 'old-mac' }],
         ],
         [
-            { inputs: { machine: DEV, machinefile: 'webdev' }, name: 'machinefile.follow' },
-            ['machinefile.follow', { machinefile: 'webdev' }, { confirmed: true, target: DEV }],
+            { inputs: { machine: 'm1', machinefile: 'webdev' }, name: 'machinefile.follow' },
+            ['machinefile.follow', { machinefile: 'webdev' }, { confirmed: true, target: 'm1' }],
         ],
         [
             {
@@ -288,8 +288,8 @@ describe('fleet', () => {
         { inputs: { account: 'github', on: FAR }, name: 'accounts.sign-in' },
         { inputs: { machines: ['this-mac'], seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machines: [PAIRED], seen: ['6f5f'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV, FAR], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV, 'tmp-bench4'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1', FAR], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1', 'm2'], seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machine: PAIRED, machinefile: 'webdev' }, name: 'machinefile.follow' },
         { inputs: { name: FAR }, name: 'machines.start' },
         { inputs: { name: 'this-mac' }, name: 'machines.restart' },
@@ -297,11 +297,11 @@ describe('fleet', () => {
         { inputs: { names: [DEV, FAR] }, name: 'machines.stop' },
         { inputs: { device: 'mac-mini', leftovers: 'yes' }, name: 'storage.free' },
         { inputs: { device: 'mac-mini', image: 'an-image' }, name: 'storage.free' },
-        { inputs: { machines: [DEV] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], seen: [] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
-        { inputs: { keep: 'htop', machines: [DEV], seen: ['6f5f'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], remove: 'htop', seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], seen: [] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
+        { inputs: { keep: 'htop', machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], remove: 'htop', seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machinefile: 'webdev' }, name: 'machinefile.apply' },
         { inputs: { code: 'obsolete' }, name: 'devices.link' },
         { inputs: {}, name: 'devices.link' },
