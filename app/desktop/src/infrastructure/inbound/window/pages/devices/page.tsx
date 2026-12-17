@@ -56,7 +56,7 @@ function Version({
 }): ReactElement {
     const version = servedOf(device.version);
     if (version === undefined) {
-        return device.linked === true ? <>Linked Mac</> : <>Paired device</>;
+        return NONE;
     }
     return (
         <>

@@ -33,7 +33,7 @@ const history = (id: string): MenuItem => ({
     label: 'Its history',
 });
 
-function unlinkOf(device: Device): MenuItem {
+export function unlinkOf(device: Device): MenuItem {
     return {
         danger: true,
         doing: acting('devices.forget', {

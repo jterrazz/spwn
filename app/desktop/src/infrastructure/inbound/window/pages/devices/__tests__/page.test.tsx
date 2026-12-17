@@ -67,6 +67,7 @@ describe('page', () => {
 
         // Then - no model of the demo is drawn
         expect(result.content.text).not.toContain('M4 Pro');
+        expect(result.content.text.match(/Paired device/gu) ?? []).toHaveLength(2);
         expect(result.html.text).toContain('class="none"');
     });
 });

@@ -28,7 +28,30 @@ function visibleWords(call: Call): number {
     return `${act.title} ${shown}`.split(/\s+/u).filter(Boolean).length;
 }
 
+function ambiguous() {
+    const remote = view.devices.find((device) => !device.local);
+    if (remote === undefined) {
+        throw new Error('Missing device');
+    }
+    const paired = { ...remote, id: 'desk', name: 'desk' };
+    const route = { ...paired, id: 'linked:desk', linked: true };
+    const both = { ...view, devices: [paired, route] };
+    const rows = foundIn(both, [], 'unlink desk');
+    expect(rows).toHaveLength(2);
+    const actions = rows.map(({ doing }) =>
+        doing.kind === 'act'
+            ? [doing.call.inputs, actOf(doing.call, both, fleet.built).blocked]
+            : undefined,
+    );
+    expect(actions).toStrictEqual([
+        [{ device: 'desk' }, true],
+        [{ device: 'desk' }, true],
+    ]);
+}
+
 describe('found', () => {
+    test('an admission and a route of the same name both block unlink', ambiguous);
+
     test('a running machine offers Restart, Stop, Rebuild, its history and Delete', () => {
         // Given - the fleet of the demo
         // Then - it holds
