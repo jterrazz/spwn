@@ -7,8 +7,22 @@ import { machinefileOf, planOf } from './documents.ts';
 // invariant: a machine's Machinefile is read once per subscription, never in a loop: machinefile.list first, then, for
 // a file the machine follows and the engine did not refuse, the plan an apply would run, served beside it. The plan
 // is kept nowhere else: an apply is handed the digest of the plan its confirmation drew, from the view it was said from.
-export function machinefileFollowed(link: Link, machine: string): Follow<MachineMachinefile> {
+export function machinefileFollowed(
+    link: Link,
+    machine: string,
+    local: (id: string) => boolean,
+): Follow<MachineMachinefile> {
     return (heard) => {
+        const ready = (): boolean => {
+            if (local(machine)) {
+                return true;
+            }
+            heard({
+                kind: 'unread',
+                said: 'Machinefiles are available only on This Mac and its local guests.',
+            });
+            return false;
+        };
         let planned: (() => void) | undefined;
         heard({ kind: 'waiting' });
         const listed = whenAvailable(
@@ -40,8 +54,10 @@ export function machinefileFollowed(link: Link, machine: string): Follow<Machine
                             value: { ...value, plan },
                         });
                     },
+                    ready,
                 );
             },
+            ready,
         );
         return () => {
             listed();

@@ -132,6 +132,7 @@ function libraryEngine(name: string) {
 async function retrySpawn(): Promise<void> {
     const { engine, fleet } = libraryEngine('webdev');
     let refusedAt = '';
+    let duplicate = false;
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
     const create = () => engine.of('machines.create');
@@ -152,6 +153,7 @@ async function retrySpawn(): Promise<void> {
             create()[0]?.tell(line({ failure: { code: 'machine.low-space', when } }));
             await visitor.see(within(sheet, content(when)));
             refusedAt = globalThis.location.hash;
+            duplicate = document.querySelector('.act-result') !== null;
             await visitor.see(enabled(spawnButton));
             await visitor.fill(field('Name', { exact: false }), 'retry');
             await visitor.click(spawnButton);
@@ -159,7 +161,7 @@ async function retrySpawn(): Promise<void> {
             await visitor.gone(sheet);
         },
     );
-    expect(refusedAt).toBe('#/library/gallery');
+    expect([refusedAt, duplicate]).toStrictEqual(['#/library/gallery', false]);
     expect(create().map((one) => one.input)).toStrictEqual([
         { from: 'webdev', name: 'first' },
         { from: 'webdev', name: 'retry' },

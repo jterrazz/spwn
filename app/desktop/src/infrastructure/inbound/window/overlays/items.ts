@@ -33,10 +33,20 @@ const history = (id: string): MenuItem => ({
     label: 'Its history',
 });
 
-function unlinkOf(device: Device): MenuItem {
+function deviceAct(name: string, device: Device): Doing {
+    if (device.linked === undefined) {
+        return acting(name, { device: device.id });
+    }
+    return {
+        kind: 'act',
+        call: { name, windowDevice: device.id, inputs: { device: device.name } },
+    };
+}
+
+export function unlinkOf(device: Device): MenuItem {
     return {
         danger: true,
-        doing: acting('devices.forget', { device: device.id }),
+        doing: deviceAct('devices.forget', device),
         icon: 'trash',
         label: 'Unlink this device…',
         parted: true,
@@ -44,12 +54,12 @@ function unlinkOf(device: Device): MenuItem {
 }
 
 function deviceItems(device: Device): readonly MenuItem[] {
-    const away = servedOf(device.reach) === 'away';
+    const away = device.linked === true || servedOf(device.reach) === 'away';
     return [
         ...(away
             ? [
                   {
-                      doing: acting('devices.reach', { device: device.id }),
+                      doing: deviceAct('devices.reach', device),
                       icon: 'redo' as const,
                       label: 'Try again now…',
                   },
@@ -101,10 +111,22 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
 // invariant: the ⋯ menu holds the row actions' rules: during an operation Rebuild is closed and Delete becomes "Stop and
 // invariant: delete"; Restart and Stop are offered only while it runs, never while it does not answer; a machine whose
 // invariant: device is unreachable offers only its history.
-export function menuOf(view: View, id: string): readonly MenuItem[] {
+export function menuOf(
+    view: View,
+    id: string,
+    source: 'engine' | 'fixture' = 'fixture',
+): readonly MenuItem[] {
     const { device, machine } = placed(view, id);
     if (device === undefined) {
         return [];
     }
-    return machine === undefined ? deviceItems(device) : machineItems(view, device, machine);
+    const items = machine === undefined ? deviceItems(device) : machineItems(view, device, machine);
+    if (source === 'fixture') {
+        return items;
+    }
+    return items.map((item) =>
+        item.doing.kind === 'go' && item.doing.route.startsWith('journal?')
+            ? { ...item, label: 'Open full Journal', doing: { kind: 'go', route: 'journal' } }
+            : item,
+    );
 }

@@ -6,6 +6,7 @@ import { declared, declaredActs } from '../declared.ts';
 import { anew, composing } from '../shipped.ts';
 import { actsFile, emitActs } from './__setup__/acts.ts';
 import { entry } from './__setup__/entry.ts';
+import { emitRefusals, refusalsFile } from './__setup__/refusals.ts';
 import { emitSkill, skillPages, skillText } from './__setup__/skills.ts';
 import {
     contributionsFile,
@@ -17,6 +18,10 @@ import {
     programQuestions,
     questionsFile,
 } from './__setup__/window.ts';
+
+function refusals() {
+    expect(readFileSync(refusalsFile, 'utf8')).toBe(emitRefusals());
+}
 
 const homes: string[] = [];
 
@@ -180,6 +185,8 @@ describe('declared', () => {
         'the page each brick gives an agent says its calls as the program declares them, as generated',
         generatedPages,
     );
+
+    test('the window recognizes the failure codes the program declares', refusals);
 
     test('the window recognises the kept machine by the generated contract code', () => {
         // Given - the create outcome the desktop reads

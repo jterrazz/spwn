@@ -21,7 +21,7 @@ describe('history', () => {
         const journal = [
             entry(NIGHT - 5 * 3_600_000, 'Restarted'),
             entry(NOW - 6 * 60_000, 'Opened a terminal'),
-            entry(NIGHT + 22 * 60_000, 'Backed up', true),
+            entry(NIGHT + 22 * 60_000, 'Applied Machinefile', true),
             entry(NIGHT - 3 * 3_600_000, 'Applied'),
             { ...entry(NOW, 'Elsewhere'), where: 'web-server' },
         ];
@@ -34,7 +34,7 @@ describe('history', () => {
             ]),
         ).toStrictEqual([
             ['Since last night', ['Opened a terminal']],
-            ['Last night', ['Backed up']],
+            ['Last night', ['Applied Machinefile']],
             ['Earlier', ['Applied']],
         ]);
     });

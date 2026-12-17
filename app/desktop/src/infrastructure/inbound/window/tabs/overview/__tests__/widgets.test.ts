@@ -34,7 +34,7 @@ const figures = (id: string) =>
     );
 
 describe('widgets', () => {
-    test('show what its extensions expose, as the demo says it, a backup unmeasured', () => {
+    test('show what its extensions expose, as the demo says it', () => {
         // Given - development-linux, running
         const id = 'development-linux';
 
@@ -44,14 +44,12 @@ describe('widgets', () => {
             'Memory: 7 (held for it on Mac mini)',
             `Disk: 49 (59${NB}% used)`,
             'Accounts: Its own GitHub sign-in (Changed here)',
-            'Last backup: — (Every night at 03:00, 7 kept)',
         ]);
         expect(widgets(id).map((one) => one.by ?? '')).toStrictEqual([
             'Usage',
             'Usage',
             'Storage',
             '',
-            'Backups',
         ]);
     });
 
@@ -65,7 +63,6 @@ describe('widgets', () => {
             'Disk: 140',
             'Capacity: 19',
             'Accounts: GitHub and npm, from the vault (From All machines)',
-            'Last backup: — (Time Machine, every hour)',
             'Awake: Until 18:00 (Then while machines run)',
         ]);
     });

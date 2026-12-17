@@ -112,8 +112,8 @@ describe('tab', () => {
 
         // Then - two confirmations, each with its spwn line
         expect(seen.asked.map((one) => [one.title, one.command])).toStrictEqual([
-            ['Check mac-mini now?', { line: 'spwn check mac-mini' }],
-            ['Check Free disk again?', { line: 'spwn check mac-mini --only diskfree' }],
+            ['Check mac-mini now?', { line: 'spwn checks run --on mac-mini' }],
+            ['Check Free disk again?', { line: 'spwn checks run --on mac-mini --only diskfree' }],
         ]);
     });
 

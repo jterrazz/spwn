@@ -9,10 +9,12 @@ import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
+import { choicesOf, previewOf } from './choices.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
-import { placedOf } from './placed.ts';
+import { healthOf, rulesOf } from './observed.ts';
+import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
@@ -21,6 +23,20 @@ import { wiredOf } from './wired.ts';
 
 // value: the name of the app the engine's sentences are said in.
 const APP = 'Spwn';
+
+function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
+    return (heard) => {
+        let stop = follow(heard);
+        const off = link.acts?.heard(() => {
+            stop();
+            stop = follow(heard);
+        });
+        return () => {
+            off?.();
+            stop();
+        };
+    };
+}
 
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
 function operationsFollowed(link: Link): Follow<readonly Operation[]> {
@@ -127,16 +143,24 @@ function journalOf(link: Link): Fleet['journal'] {
                 ? everyOf(answer.lines, (item) => {
                       const at = Date.parse(textOf(item, 'at') ?? '');
                       const who = textOf(item, 'call');
-                      const what = textOf(item, 'failure') ?? textOf(item, 'outcome');
+                      const result = textOf(item, 'outcome');
                       const output = textOf(item, 'output');
-                      if (!Number.isFinite(at) || who === undefined || what === undefined) {
+                      if (
+                          !isObject(item) ||
+                          !Number.isFinite(at) ||
+                          who === undefined ||
+                          result === undefined
+                      ) {
                           return;
                       }
                       return {
                           at,
                           who,
-                          what,
-                          night: false,
+                          what: textOf(item, 'failure') ?? result,
+                          result,
+                          ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
+                          ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
+                          ...(typeof item.took === 'number' ? { took: item.took } : {}),
                           where: '',
                           duration: 0,
                           ...(output === undefined ? {} : { output }),
@@ -197,8 +221,16 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known: Known = { devices: undefined };
+    const { local } = targetsOf(known);
     return {
         ...exposed(link, known),
+        ...reports(link),
+        choices: renewed(
+            link,
+            askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
+        ),
+        canReview: local,
+        preview: previewOf(link, local),
         built: (name: string, call?: Call) =>
             call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
@@ -212,7 +244,6 @@ export function engineFleet(link: Link): Fleet {
             read: extensionsOf,
             what: 'extensions',
         }),
-        health: answered(link, UNSERVED),
         hypervisor: askedOnce(link, {
             call: 'hypervisor.show',
             read: hypervisorOf,
@@ -222,7 +253,7 @@ export function engineFleet(link: Link): Fleet {
         journal: journalOf(link),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
-        machinefile: (machine) => machinefileFollowed(link, machine),
+        machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: operationsFollowed(link),
         permissions: askedOnce(link, {
@@ -230,7 +261,6 @@ export function engineFleet(link: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        rules: answered(link, UNSERVED),
         run: async (call, answer) => {
             const ran = await run(link, known, call, answer);
             link.acts?.answered();
@@ -238,5 +268,27 @@ export function engineFleet(link: Link): Fleet {
         },
         source: 'engine',
         usual: () => UNSERVED,
+    };
+}
+function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'upkeep'> {
+    return {
+        health: renewed(
+            link,
+            askedOnce(link, {
+                call: 'checks.list',
+                what: 'checks',
+                read: healthOf,
+                at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
+            }),
+        ),
+        rules: renewed(link, askedOnce(link, { call: 'rules.list', what: 'rules', read: rulesOf })),
+        upkeep: renewed(
+            link,
+            askedOnce(link, {
+                call: 'upkeep.show',
+                what: 'upkeep',
+                read: (answer) => textOf(answer, 'at'),
+            }),
+        ),
     };
 }

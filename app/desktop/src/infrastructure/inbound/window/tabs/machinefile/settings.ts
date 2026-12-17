@@ -33,6 +33,7 @@ function valueOf(row: Row, drift: readonly Drift[]): Value {
 }
 
 export type Formed = {
+    readonly canRetry: boolean;
     readonly drift: readonly Drift[];
     readonly entry?: LibraryEntry;
     readonly joinedIn: Joined;
@@ -53,7 +54,7 @@ function settingOf(row: Row, formed: Formed): Setting {
         check: saidOf(row, now),
         detail: {
             again: { inputs: { machine, only: row.id }, name: 'checks.run' },
-            againOff: unread,
+            againOff: unread && !formed.canRetry,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
             how: row.check,

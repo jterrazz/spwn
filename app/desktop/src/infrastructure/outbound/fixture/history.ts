@@ -91,7 +91,7 @@ export const JOURNAL: readonly RawEntry[] = [
     {
         t: ['night', 22 * 60e3],
         who: 'Nightly upkeep',
-        what: 'Backed up',
+        what: 'Applied Machinefile',
         where: 'development-linux',
         d: 184_000,
         night: 1,

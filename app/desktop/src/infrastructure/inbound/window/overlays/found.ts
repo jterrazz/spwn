@@ -5,7 +5,7 @@ import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { driftOf, placed } from '../../../../application/fleet/viewed.ts';
 import type { Doing } from './items.ts';
-import { acting } from './items.ts';
+import { acting, unlinkOf } from './items.ts';
 import { machinesOf, runningOn } from './read.ts';
 import { jobName, spawnable } from './spawning.ts';
 
@@ -45,10 +45,7 @@ function deviceActs(view: View, id: string): readonly Row[] {
     const spawn: Row = { doing: { kind: 'spawn', on: id }, label: `Spawn here on ${device.name}…` };
     return device.local
         ? [spawn]
-        : [
-              spawn,
-              { doing: acting('devices.forget', { device: id }), label: `Unlink ${device.name}…` },
-          ];
+        : [spawn, { doing: unlinkOf(device).doing, label: `Unlink ${device.name}…` }];
 }
 
 function poweredActs(key: string, id: string): readonly Row[] {

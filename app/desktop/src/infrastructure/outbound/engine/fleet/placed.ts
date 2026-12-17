@@ -1,4 +1,4 @@
-import type { Device } from '../../../../application/fleet/model.ts';
+import type { Call, Device } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
@@ -38,4 +38,22 @@ export function mineOf(known: Known): Mine {
             (one) => one.id === machine || one.name === machine,
         );
     };
+}
+
+// invariant: Machinefile seats use exact window IDs. A guest display name can be a remote
+// window ID. Only the listed host with its real engine ID can join guests for review.
+export function targetsOf(known: Known) {
+    const guest = mineOf(known);
+    const local: Mine = (id) => {
+        const place = placedOf(known, id);
+        return place !== undefined && (place.machine === id || id === 'This Mac');
+    };
+    const follower: Mine = (id) => placedOf(known, id)?.machine === id;
+    const forCall = (call: Call): Mine => {
+        if (call.name === 'machinefile.apply') {
+            return local;
+        }
+        return call.name === 'machinefile.follow' ? follower : guest;
+    };
+    return { local, forCall };
 }

@@ -7,7 +7,6 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
-import { served } from './post.ts';
 
 // value: a rule's last run as its row says it: off, not run yet, or when, on how many, and what was retried or failed.
 export function lastOf(rule: Rule): string {
@@ -44,7 +43,7 @@ function RuleRow({
                     <button
                         className="lnk"
                         onClick={() => {
-                            open({ page: 'journal', query: { rule: String(at) } });
+                            open({ page: 'journal', query: { rule: rule.id ?? String(at) } });
                         }}
                         type="button"
                     >
@@ -67,6 +66,7 @@ function RuleRow({
     );
 }
 
+const noHour = () => () => undefined;
 const CHANGE = { color: 'var(--t2)' } as const;
 
 // invariant: a rule is switched only through a confirmation, its call naming the rule by its place counted from one;
@@ -74,8 +74,10 @@ const CHANGE = { color: 'var(--t2)' } as const;
 export function Rules(): ReactElement {
     const { fleet, open } = usePage();
     const overlays = useOverlays();
-    const act = useAct(useView());
-    const rules = served(useRead(fleet.rules));
+    const view = useView();
+    const act = useAct(view);
+    const { rules } = view;
+    const hour = useRead(fleet.upkeep ?? noHour);
     if (rules === undefined) {
         return (
             <>
@@ -94,7 +96,7 @@ export function Rules(): ReactElement {
             <PageHead
                 sub={
                     <>
-                        {`${String(on)} of ${String(rules.rules.length)} on · Nightly upkeep runs at ${rules.upkeep} · `}
+                        {`${String(on)} of ${String(rules.rules.length)} on · Nightly upkeep runs at ${hour.kind === 'read' ? hour.value : rules.upkeep} · `}
                         <button
                             className="lnk"
                             onClick={(event) => {

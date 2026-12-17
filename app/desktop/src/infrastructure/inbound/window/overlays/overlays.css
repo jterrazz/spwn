@@ -666,3 +666,28 @@
         opacity: 1;
     }
 }
+
+.act-result {
+    position: fixed;
+    right: var(--sp4);
+    bottom: var(--sp4);
+    z-index: 89;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp3);
+    max-width: min(520px, calc(100vw - 32px));
+    padding: var(--sp3);
+    background: var(--s0);
+    color: var(--t1);
+    border-radius: var(--r-card);
+    box-shadow:
+        0 0 0 1px var(--edge),
+        0 8px 24px rgb(0 0 0/35%);
+}
+
+.act-result span {
+    max-height: 30vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}

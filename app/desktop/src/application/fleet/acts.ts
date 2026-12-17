@@ -6,6 +6,7 @@ import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
+import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
 import { deviceName, drawn, placed, plain, size, text } from './viewed.ts';
 
@@ -18,7 +19,10 @@ export type Act = Said & { readonly call: Call; readonly command: Command };
 export type Ask = (act: Act) => Promise<Answer | undefined>;
 
 // value: a level as its confirmation names it: every machine, a machine by its own name, or a device by its name.
-function levelName(view: View, level: string): string {
+function levelName(view: View, level: string, call?: Call): string {
+    if (call?.level !== undefined) {
+        return levelTitle(call.level);
+    }
     if (level === 'all') {
         return 'All machines';
     }
@@ -71,7 +75,7 @@ function started(view: View, id: string): Said {
 }
 
 function set(call: Call, view: View): Said {
-    const level = text(call, 'for');
+    const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     if (text(call, 'name') === 'awake' && text(call, 'value') === 'off') {
         return plain(level, {
             body: 'It may sleep when idle; its running machines pause while it sleeps.',
@@ -81,7 +85,7 @@ function set(call: Call, view: View): Said {
     }
     return plain(level, {
         body: `${text(call, 'value')}.`,
-        title: `Set ${text(call, 'name')} for ${levelName(view, level)}?`,
+        title: `Set ${text(call, 'name')} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
         verb: 'Set',
     });
 }
@@ -89,12 +93,12 @@ function set(call: Call, view: View): Said {
 function unset(call: Call, view: View): Said {
     const name =
         view.extensions?.find((one) => one.id === text(call, 'name'))?.name ?? text(call, 'name');
-    const level = text(call, 'for');
+    const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     return plain(
         level,
         {
             body: 'Each machine below falls back to the level above, or loses the value.',
-            title: `Remove ${name} for ${levelName(view, level)}?`,
+            title: `Remove ${name} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
             verb: 'Remove',
         },
         { danger: true },
@@ -190,13 +194,18 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             "A browser opens to sign in. The token goes to the vault, never to the machine's disk.",
         ]),
     'checks.run': checked,
-    'devices.forget': (call, view) => unlinked(view, text(call, 'device')),
-    'devices.link': () => simple('', ['Add a device?', 'Add a device', '']),
+    'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
+    'devices.link': (call) =>
+        simple(text(call, 'name'), [
+            `Link ${text(call, 'name')}?`,
+            'Link',
+            'Spwn connects over SSH to device-target in preferences.yaml and saves the outbound route here.',
+        ]),
     'devices.reach': (call, view) =>
-        simple(text(call, 'device'), [
-            `Try to reach ${deviceName(view, text(call, 'device'))} now?`,
+        simple(call.windowDevice ?? text(call, 'device'), [
+            `Try to reach ${deviceName(view, call.windowDevice ?? text(call, 'device'))} now?`,
             'Try now',
-            'Spwn calls it over the tailnet once more. Nothing on it changes.',
+            'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
     'images.update': (call) =>
         simple(text(call, 'image'), [
@@ -205,12 +214,6 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'New machines will start from the latest macOS. No existing machine changes.',
         ]),
     'machinefile.apply': applied,
-    'machines.backup': (call) =>
-        simple(text(call, 'name'), [
-            `Back up ${text(call, 'name')} now?`,
-            'Back up',
-            'A copy of its own data is made; it keeps running.',
-        ]),
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
     'machines.keep': (call) =>
         simple(text(call, 'name'), [
@@ -224,6 +227,12 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.stop': stopped,
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
+    'settings.refresh': (call) =>
+        simple(text(call, 'machine'), [
+            `Refresh ${text(call, 'name')} on ${text(call, 'machine')}?`,
+            'Refresh',
+            'Apply the pending setting now.',
+        ]),
     'settings.set': set,
     'settings.unset': unset,
     'storage.free': (call, view) =>
@@ -273,8 +282,13 @@ function lined(call: Call, view: View): Call {
 // words of the act it is, and its line is the one that fixes that need. What runs on the owner's answer is the act's
 // call, never the call the page formed: it alone names the plans the confirmation drew.
 export function actOf(formed: Call, view: View, built: Built): Act {
-    const call = shown(formed, view);
-    const said = SAID[call.name]?.(call, view) ?? named(call);
+    const original = shown(formed, view);
+    const rule = view.rules?.rules[Number(text(original, 'rule')) - 1];
+    const call =
+        rule?.id !== undefined && ['rules.disable', 'rules.enable'].includes(original.name)
+            ? { ...original, inputs: { ...original.inputs, rule: rule.id } }
+            : original;
+    const said = SAID[call.name]?.(original, view) ?? named(call);
     const usual = view.usual === undefined ? undefined : servedOf(view.usual(call));
     return {
         ...said,

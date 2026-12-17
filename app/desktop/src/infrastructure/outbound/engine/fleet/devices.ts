@@ -65,6 +65,7 @@ function devicesOf(
     fleet: readonly Listed[],
     shown: ReadonlyMap<string, Shown>,
     paired: readonly string[],
+    linked: readonly string[],
 ): readonly Device[] {
     const here = fleet.find((one) => one.kind === THIS_DEVICE);
     const id = here?.id ?? THIS_DEVICE;
@@ -73,7 +74,14 @@ function devicesOf(
         .map((one) => machineOf(one, id, shown.get(one.id)));
     return [
         deviceOf(id, here?.title ?? here?.name ?? 'This device', true, machines),
-        ...paired.map((name) => deviceOf(name, name, false, UNSERVED)),
+        ...paired.map((name) => ({
+            ...deviceOf(`paired:${name}`, name, false, UNSERVED),
+            linked: false,
+        })),
+        ...linked.map((name) => ({
+            ...deviceOf(`linked:${name}`, name, false, UNSERVED),
+            linked: true,
+        })),
     ];
 }
 
@@ -95,6 +103,8 @@ type Held = {
     last: Read<readonly Device[]>;
     readonly link: Link;
     paired: readonly string[];
+    linked: readonly string[];
+    stopPair: () => void;
     refused: boolean;
     readonly shown: Map<string, Shown>;
     stopped: boolean;
@@ -115,7 +125,7 @@ function draw(held: Held): void {
             at: heardAt(held.link),
             kept: false,
             kind: 'read',
-            value: devicesOf(held.fleet, held.shown, held.paired),
+            value: devicesOf(held.fleet, held.shown, held.paired, held.linked),
         });
     }
 }
@@ -171,17 +181,24 @@ function open(held: Held): void {
 }
 
 function pair(held: Held): void {
-    held.hangs.push(
-        whenAvailable(held.link, { call: 'devices.list', input: {}, word: {} }, (told) => {
+    held.stopPair();
+    held.stopPair = whenAvailable(
+        held.link,
+        { call: 'devices.list', input: {}, word: {} },
+        (told) => {
             const rows =
                 told.kind === 'answer' && isObject(told.answer)
                     ? everyOf(told.answer.devices, (row) => textOf(row, 'name'))
                     : undefined;
             if (rows !== undefined) {
                 held.paired = rows;
+                held.linked =
+                    told.kind === 'answer' && isObject(told.answer)
+                        ? (everyOf(told.answer.linked, (row) => textOf(row, 'name')) ?? [])
+                        : [];
                 draw(held);
             }
-        }),
+        },
     );
 }
 
@@ -210,6 +227,8 @@ export function devicesFollowed(link: Link): Follow<readonly Device[]> {
             last: { kind: 'waiting' },
             link,
             paired: [],
+            linked: [],
+            stopPair: () => undefined,
             refused: false,
             shown: new Map(),
             stopped: false,
@@ -222,10 +241,12 @@ export function devicesFollowed(link: Link): Follow<readonly Device[]> {
         const deaf =
             link.acts?.heard(() => {
                 reopened(held);
+                pair(held);
             }) ?? (() => undefined);
         return () => {
             deaf();
             held.stopped = true;
+            held.stopPair();
             held.wait();
             held.watching();
             for (const hang of held.hangs) {

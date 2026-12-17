@@ -1,17 +1,17 @@
 {
     "flat": {
         "sheet01.x": 0,
-        "sheet01.y": 616,
+        "sheet01.y": 636,
         "sheet01.w": 390,
-        "sheet01.h": 228,
+        "sheet01.h": 208,
         "title01.x": 16,
-        "title01.y": 640,
+        "title01.y": 660,
         "title01.w": 358,
         "title01.h": 20,
         "sentence01.x": 16,
-        "sentence01.y": 672,
+        "sentence01.y": 692,
         "sentence01.w": 358,
-        "sentence01.h": 40,
+        "sentence01.h": 20,
         "command01.x": 16,
         "command01.y": 728,
         "command01.w": 358,
@@ -37,5 +37,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Try to reach Mac mini (old) now? Spwn calls it over the tailnet once more. Nothing on it changes. spwn devices reach mac-mini-old Copy esc Cancel ↵ Try now"
+    "text": "Try to reach Mac mini (old) now? Spwn calls it over SSH once more. Nothing on it changes. spwn devices reach mac-mini-old Copy esc Cancel ↵ Try now"
 }

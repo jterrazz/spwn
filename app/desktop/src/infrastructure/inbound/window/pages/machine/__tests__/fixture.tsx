@@ -38,9 +38,12 @@ function Body({ machine }: { readonly machine: string }) {
 export const STAND_INS: readonly TabModule[] = [
     { applies: () => true, id: 'machinefile', kind: 'core', Tab: Body },
     { applies: (one) => one.device, id: 'machines', kind: 'core', Tab: Body },
-    ...['passwords', 'accounts', 'usage', 'storage', 'network', 'backups', 'servers'].map(
-        (id): TabModule => ({ applies: () => true, id, kind: 'extension', Tab: Body }),
-    ),
+    ...['passwords', 'accounts', 'usage', 'storage', 'network', 'servers'].map((id): TabModule => ({
+        applies: () => true,
+        id,
+        kind: 'extension',
+        Tab: Body,
+    })),
     ...['awake', 'virtual'].map((id): TabModule => ({
         applies: (one) => one.device,
         id,

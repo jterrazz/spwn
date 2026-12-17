@@ -125,7 +125,7 @@ export function CommandPost(): ReactElement {
                 needs={needs}
                 now={now}
             />
-            <Summary health={health} journal={journal} open={open} rules={rules} />
+            <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
             <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
             <Spawn library={view.library} open={open} />
         </>

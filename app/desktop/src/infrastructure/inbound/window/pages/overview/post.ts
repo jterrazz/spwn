@@ -14,6 +14,7 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
 import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
+import { lastNight } from '../journal/lines.ts';
 import { capitalised, jobName, pct } from './said.ts';
 
 export function valueOf<T>(read: Read<T>): T | undefined {
@@ -64,6 +65,7 @@ export function checksTile(health: Served<readonly MachineChecks[]> | undefined)
 export function rulesTile(
     rules: Served<Rules> | undefined,
     journal: readonly JournalEntry[] | undefined,
+    now: number,
 ): Tile {
     if (isUnserved(rules)) {
         return { measured: false, said: 'This engine does not report rules.' };
@@ -72,7 +74,7 @@ export function rulesTile(
         return { measured: false, said: 'The rules are not read yet.' };
     }
     const on = rules.rules.filter((rule) => rule.on).length;
-    const night = journal?.filter((entry) => entry.night);
+    const night = journal?.filter(lastNight(now));
     const retried = night?.filter((entry) => entry.result === 'retried').length ?? 0;
     const line =
         night === undefined
@@ -102,7 +104,9 @@ export function machinesLabel(all: number): string {
 
 // value: when the fleet's checks were last read: the latest instant any check was read at.
 export function lastCheck(health: readonly MachineChecks[] | undefined): number | undefined {
-    const instants = (health ?? []).flatMap((one) => one.checks.map((check) => check.at));
+    const instants = (health ?? []).flatMap(
+        (one) => one.at ?? one.checks.map((check) => check.at).filter((at) => at > 0),
+    );
     return instants.length === 0 ? undefined : Math.max(...instants);
 }
 

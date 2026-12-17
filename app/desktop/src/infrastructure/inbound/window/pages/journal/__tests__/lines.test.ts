@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { JournalEntry } from '../../../../../../application/fleet/model.ts';
-import { grouped, matching, nightOf } from '../lines.ts';
+import { grouped, lastNight, matching, nightOf } from '../lines.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 const NIGHT = Date.parse('2026-12-13T03:00:00Z');
@@ -16,7 +16,20 @@ const entry = (at: number, more: Partial<JournalEntry> = {}): JournalEntry => ({
     ...more,
 });
 
+function interval() {
+    const within = lastNight(NOW);
+    const end = NIGHT + 2 * 3_600_000;
+    const start = end - 8 * 3_600_000;
+    expect(
+        [start - 1, start, end - 1, end].map((at) =>
+            within({ at, who: 'legacy', what: 'done', duration: 0, where: '' }),
+        ),
+    ).toStrictEqual([false, true, true, false]);
+}
+
 describe('lines', () => {
+    test('uses the completed UTC night independently of the actor', interval);
+
     test('last night is the 03:00 before now, or the one before that when it was under two hours ago', () => {
         // Given - ten o'clock, and half past three
         // Then - the first reads today's 03:00, the second yesterday's
@@ -53,7 +66,7 @@ describe('lines', () => {
             entry(4, { rule: 0, what: 'd' }),
         ];
         const kept = (query: Readonly<Record<string, string>>): string[] =>
-            lines.filter(matching(query)).map((one) => one.what);
+            lines.filter(matching(query, NOW)).map((one) => one.what);
 
         // Then - each filter narrows, and an empty rule is none
         expect(kept({})).toStrictEqual(['a', 'b', 'c', 'd']);

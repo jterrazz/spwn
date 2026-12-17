@@ -1,5 +1,5 @@
 import { Dot } from '@spwn/components/graphite';
-import type { ComponentType, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
@@ -43,19 +43,6 @@ export function Unread({ said }: { readonly said: string }): ReactElement {
             </span>
         </div>
     );
-}
-
-// invariant: a body no fleet read serves is drawn as its empty state on every source: the fixture's figures never
-// invariant: stand in for a read.
-export function unserved(word: string): ComponentType<{ readonly here: Here }> {
-    function Body({ here }: { readonly here: Here }): ReactElement {
-        return (
-            <Unserved
-                sentence={`${here.extension.name} on ${here.spot.name} is not read yet: no engine call serves ${word}.`}
-            />
-        );
-    }
-    return Body;
 }
 
 export type Power = 'away' | 'on' | 'stopped';

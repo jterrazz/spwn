@@ -28,9 +28,9 @@ export function historyOf(
         .toSorted((a, b) => b.at - a.at)
         .slice(0, LINES);
     const groups: readonly (readonly [string, (one: JournalEntry) => boolean])[] = [
-        ['Since last night', (one) => one.at > night + HOUR && !one.night],
-        ['Last night', (one) => one.night],
-        ['Earlier', (one) => one.at <= night + HOUR && !one.night],
+        ['Since last night', (one) => one.at > night + HOUR && one.night !== true],
+        ['Last night', (one) => one.night === true],
+        ['Earlier', (one) => one.at <= night + HOUR && one.night !== true],
     ];
     return groups
         .map(([name, kept]) => ({ entries: lines.filter(kept), name }))

@@ -2289,77 +2289,6 @@
             },
             "studio-infrastructure": null
         },
-        "backups": {
-            "mac-mini": {
-                "v": "Time Machine, every hour",
-                "from": "here",
-                "k": "mac-mini",
-                "h": "mac-mini",
-                "chain": [
-                    {
-                        "k": "all",
-                        "v": null
-                    },
-                    {
-                        "k": "host:mac-mini",
-                        "v": null
-                    },
-                    {
-                        "k": "mac-mini",
-                        "v": "Time Machine, every hour"
-                    }
-                ],
-                "w": 2
-            },
-            "development-linux": {
-                "v": "Every night at 03:00, 7 kept",
-                "from": "here",
-                "k": "development-linux",
-                "h": "mac-mini",
-                "chain": [
-                    {
-                        "k": "all",
-                        "v": null
-                    },
-                    {
-                        "k": "host:mac-mini",
-                        "v": null
-                    },
-                    {
-                        "k": "development-linux",
-                        "v": "Every night at 03:00, 7 kept"
-                    }
-                ],
-                "w": 2
-            },
-            "development-macos": null,
-            "tmp-bench4": null,
-            "tmp-desktop1-build": null,
-            "macbook-pro": null,
-            "web-server": {
-                "v": "Every hour, 24 kept",
-                "from": "here",
-                "k": "web-server",
-                "h": "macbook-pro",
-                "chain": [
-                    {
-                        "k": "all",
-                        "v": null
-                    },
-                    {
-                        "k": "host:macbook-pro",
-                        "v": null
-                    },
-                    {
-                        "k": "web-server",
-                        "v": "Every hour, 24 kept"
-                    }
-                ],
-                "w": 2
-            },
-            "mac-mini-old": null,
-            "studio-infrastructure": null
-        },
         "servers": {
             "mac-mini": null,
             "development-linux": null,
@@ -2420,7 +2349,6 @@
         "network": "All machines, Mac mini (old) and its machines; web-server changes it",
         "awake": "All machines, Mac mini, MacBook Pro",
         "virtual": "All machines, Mac mini, MacBook Pro, Mac mini (old)",
-        "backups": "Only on Mac mini, development-linux, web-server",
         "servers": "Only on web-server, studio-infrastructure"
     },
     "drift": {
@@ -2702,7 +2630,7 @@
         {
             "t": -23880000,
             "who": "Nightly upkeep",
-            "what": "Backed up",
+            "what": "Applied Machinefile",
             "where": "development-linux",
             "d": 184000,
             "night": 1
@@ -3023,7 +2951,7 @@
             "dirs": ["~/clients", "~/exports"],
             "work": [
                 ["feed", "Bank feed", "Refreshed within 24 h", "spwn check bank-feed"],
-                ["backup", "Last export", "Backed up within 24 h", "spwn check backup ~/exports"]
+                ["export", "Last export", "Exported within 24 h", "spwn check export ~/exports"]
             ],
             "guard": [
                 "Payments and filings wait for a person",
@@ -3388,17 +3316,6 @@
                 "macbook-pro": "Keep 11 GB for macOS",
                 "mac-mini-old": "Keep 6 GB for macOS"
             }
-        },
-        {
-            "id": "backups",
-            "name": "Backups",
-            "ic": "save",
-            "here": {
-                "mac-mini": "Time Machine, every hour",
-                "development-linux": "Every night at 03:00, 7 kept",
-                "web-server": "Every hour, 24 kept"
-            },
-            "tab": "backups"
         },
         {
             "id": "servers",

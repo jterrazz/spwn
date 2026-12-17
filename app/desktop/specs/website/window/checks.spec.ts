@@ -27,20 +27,6 @@ const SOURCES = [
     ['?unserved', ' unserved'],
 ] as const;
 
-// value: what an engine-shaped page still breaks, by its route: the checks it fails, named, and why. A row is held to
-// value: exactly these, so a page that is fixed turns its row red until its line is deleted here.
-const STILL_FALSE: Readonly<Record<string, readonly [check: string, reason: string][]>> = {
-    '?unserved#/overview': [
-        [
-            'lone',
-            'the Command post lists the Machinefiles to spawn from the fields `launch` and `ship`, which library.list does not serve: only "Other…" is left, alone on its row. What the Command post offers then is a design call UI-SPEC does not make (reported by UI-TIDY)',
-        ],
-    ],
-    '?unserved#/overview?calm=1': [
-        ['lone', 'the same page as ?unserved#/overview: the calm preview is a fixture of its own'],
-    ],
-};
-
 const CASES = ROUTES.flatMap((state) =>
     SOURCES.filter(([asked]) => asked === '' || state.route.startsWith('#/')).flatMap(
         ([asked, said]) =>
@@ -61,6 +47,15 @@ const CASES = ROUTES.flatMap((state) =>
 
 afterAll(closed);
 
+async function holdsChecks({ budget, engine, state, width }: (typeof CASES)[number]) {
+    const { errors, page } = await opened(await browserOf(engine), width);
+    await builtAt(page, await originOf(website), state);
+    const failures = await failing(page, { budget, errors });
+    await page.context().close();
+
+    expect(failures).toStrictEqual([]);
+}
+
 describe('checks', () => {
     test('a route listed twice is checked once', () => {
         // Given - the routes the states list
@@ -70,22 +65,5 @@ describe('checks', () => {
         expect(routes).toHaveLength(new Set(routes).size);
     });
 
-    test.each(CASES)('$name holds the v9 checks', async ({ budget, engine, state, width }) => {
-        // Given - the route drawn by the proof build
-        const { errors, page } = await opened(await browserOf(engine), width);
-        await builtAt(page, await originOf(website), state);
-        const failures = await failing(page, { budget, errors });
-        await page.context().close();
-
-        const known = (STILL_FALSE[state.route] ?? []).map(([check]) => check);
-        const named = failures.map((failure) => failure.split(':')[0] ?? failure);
-
-        // Then - it holds every v9 check, but those listed as still false for its engine-shaped route
-        expect([
-            ...failures.filter((_, at) => !known.includes(named[at] ?? '')),
-            ...known
-                .filter((check) => !named.includes(check))
-                .map((check) => `still false no more: ${check}`),
-        ]).toStrictEqual([]);
-    });
+    test.each(CASES)('$name holds the v9 checks', holdsChecks);
 });

@@ -33,13 +33,6 @@ const DRAWER_PARTS: readonly Part[] = [
     ['scrim', '.scrim', '.scrim'],
 ];
 
-// value: the frame's text holds the page column's, which the machine's page draws with words the demo does not say
-// value: (states/machine.ts decides them); frame.spec proves every word before the page column.
-const PAGE_WORDS = [
-    'text',
-    "the page column alone: a machine's Overview adds Its history and says a dash for the last backup (decided in states/machine.ts); frame.spec proves the frame's words, everything up to the top bar's ⌘K, equal to the demo's",
-] as const;
-
 // invariant: the drawer is listed before the Command post on the same route: the checks take one state per route, the
 // invariant: last listed, and run it at both widths, where the menu it presses is hidden at 1440.
 export const STATES: readonly State[] = [
@@ -63,9 +56,10 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
-        decided: [PAGE_WORDS],
+        decided: [],
         demo: '/machine/development-linux/overview',
         id: 'machine',
+        source: 'built',
         lot: 'shell',
         parts: FRAME_PARTS,
         route: '#/machine/development-linux/overview',

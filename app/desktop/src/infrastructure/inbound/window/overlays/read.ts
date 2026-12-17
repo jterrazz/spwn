@@ -20,6 +20,7 @@ import type { View } from '../../../../application/fleet/viewed.ts';
 // value: what the overlays read of the fleet: the View every act is said from, the needs, and the upkeep time, each
 // value: as last read; `rules` is undefined while the rules are not read or not served.
 export type Around = {
+    readonly source?: Fleet['source'];
     readonly needs: readonly Need[];
     readonly rules?: Rules;
     readonly view: View;
@@ -93,12 +94,11 @@ const UNREAD: Follow<MachineMachinefile> = () => () => undefined;
 // invariant: the Library is asked again each time `asked` grows: a spawn opened while it is not read asks for it, so
 // invariant: a read that failed before the engine answered is not the sheet's last word.
 export function useAround(fleet: Fleet, clock: () => number, open?: string, asked = 0): Around {
-    const opened = useMemo(
-        () => (open === undefined ? UNREAD : fleet.machinefile(open)),
-        [fleet, open],
-    );
-    const machinefile = useFollowed(opened);
     const devices = useFollowed(fleet.devices);
+    const ready =
+        devices.kind === 'read' && open !== undefined && fleet.canReview?.(open) !== false;
+    const opened = useMemo(() => (ready ? fleet.machinefile(open) : UNREAD), [fleet, open, ready]);
+    const machinefile = useFollowed(opened);
     const extensions = useFollowed(fleet.extensions);
     const images = useFollowed(fleet.images);
     const leftovers = useFollowed(fleet.leftovers);
@@ -107,8 +107,9 @@ export function useAround(fleet: Fleet, clock: () => number, open?: string, aske
     const operations = useFollowed(fleet.operations);
     const rules = useFollowed(fleet.rules);
     return useMemo(
-        () =>
-            aroundOf(
+        () => ({
+            source: fleet.source,
+            ...aroundOf(
                 {
                     devices,
                     extensions,
@@ -123,6 +124,7 @@ export function useAround(fleet: Fleet, clock: () => number, open?: string, aske
                 clock(),
                 fleet.usual,
             ),
+        }),
         [
             devices,
             extensions,

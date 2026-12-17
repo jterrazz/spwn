@@ -32,6 +32,7 @@ import { Palette } from './palette.tsx';
 import { runningIn, useQuitting } from './quitting.tsx';
 import type { Around } from './read.ts';
 import { useAround } from './read.ts';
+import { useResults } from './results.tsx';
 import { Toasts, useToasts } from './toasts.tsx';
 
 import sheet from './overlays.css?inline';
@@ -152,7 +153,7 @@ function Menued({
                 setMenued(null);
                 returned(opener.current);
             }}
-            items={menuOf(around.view, menued.target)}
+            items={menuOf(around.view, menued.target, around.source)}
             name={target.machine?.name ?? target.device?.name ?? menued.target}
             x={menued.x}
             y={menued.y}
@@ -212,7 +213,9 @@ type Drawn = {
 // invariant: useOverlays(); each raised layer is drawn beside the window (#ovl, #pal, #toasts), as the demo draws it,
 // invariant: and its scrim, `.over.high` for the palette, shares no class with the top bar's `.top`, so it covers the
 // invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
-export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn): ReactElement {
+export function Overlaid(props: Drawn): ReactElement {
+    const { children, clock, ...app } = props;
+    const [fleet, result] = useResults(props.fleet);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
@@ -242,13 +245,11 @@ export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn)
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
                 <Composed
+                    {...app}
                     ask={acting.ask}
                     clock={clock}
                     find={palette}
                     fleet={fleet}
-                    pages={pages}
-                    {...app}
-                    tabs={tabs}
                     voice={voice}
                 />
             </Opening.Provider>
@@ -267,6 +268,7 @@ export function Overlaid({ children, clock, fleet, pages, tabs, ...app }: Drawn)
                     <Paletted around={around} doing={doing} opener={opener} shut={shut} />
                 ) : null}
             </div>
+            {result}
             <Toasts toasts={toasts} />
         </OverlaysGiven.Provider>
     );

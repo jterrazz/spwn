@@ -78,12 +78,14 @@ function JobCard({
 }
 
 export function Summary({
+    now,
     health,
     journal,
     open,
     rules,
 }: {
     readonly health: Served<readonly MachineChecks[]> | undefined;
+    readonly now: number;
     readonly journal: readonly JournalEntry[] | undefined;
     readonly open: (route: Route) => void;
     readonly rules: Served<Rules> | undefined;
@@ -102,7 +104,7 @@ export function Summary({
                     open={() => {
                         open({ page: 'rules' });
                     }}
-                    tile={rulesTile(rules, journal)}
+                    tile={rulesTile(rules, journal, now)}
                     title="Rules"
                 />
             </div>
@@ -154,6 +156,19 @@ export function Spawn({
     readonly open: (route: Route) => void;
 }): ReactElement {
     const overlays = useOverlays();
+    if (jobsOf(library).length === 0) {
+        return (
+            <button
+                className="lnk"
+                onClick={() => {
+                    open({ page: 'library', query: {} });
+                }}
+                type="button"
+            >
+                Nothing to launch yet — open the Library
+            </button>
+        );
+    }
     return (
         <Section
             action={

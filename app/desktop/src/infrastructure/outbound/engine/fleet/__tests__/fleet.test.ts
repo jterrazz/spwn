@@ -25,6 +25,9 @@ function journalRecovery(): void {
                         call: 'plugins.install',
                         outcome: 'done',
                         output: 'both streams',
+                        actor: 'upkeep',
+                        rule: 'disk',
+                        took: 21,
                     },
                 ],
             },
@@ -32,7 +35,12 @@ function journalRecovery(): void {
     );
     timer.pass(10_000);
     expect(engine.of('journal.show')).toHaveLength(2);
-    expect(last(reads)).toMatchObject({ kind: 'read', value: [{ output: 'both streams' }] });
+    expect(last(reads)).toMatchObject({
+        kind: 'read',
+        value: [
+            { output: 'both streams', actor: 'upkeep', rule: 'disk', result: 'done', took: 21 },
+        ],
+    });
 }
 
 describe('fleet', () => {
@@ -43,14 +51,10 @@ describe('fleet', () => {
         const engine = holding();
         const fleet = engineFleet({ timer: clock(), transport: engine.transport });
 
-        const reads: unknown[] = [
-            readNow(fleet.health),
-            readNow(fleet.rules),
-            readNow(fleet.usage('dev', 'cpu', '1h')),
-        ];
+        const reads: unknown[] = [readNow(fleet.usage('dev', 'cpu', '1h'))];
 
         // Then - each unserved, nothing asked for them
-        expect(reads.map((read) => isUnserved(read))).toStrictEqual([true, true, true]);
+        expect(reads.map((read) => isUnserved(read))).toStrictEqual([true]);
         expect(engine.asked).toStrictEqual([]);
     });
 
@@ -134,14 +138,14 @@ describe('fleet', () => {
     test.each([
         [
             {
-                inputs: { bare: 'yes', for: DEV, name: 'awake', value: 'off' },
+                inputs: { bare: 'yes', for: DEV, name: 'timezone', value: 'off' },
                 name: 'settings.set',
             },
-            `awake set on ${DEV}`,
+            `timezone set on ${DEV}`,
         ],
         [
-            { inputs: { for: DEV, name: 'network' }, name: 'settings.unset' },
-            `network removed for ${DEV}`,
+            { inputs: { for: DEV, name: 'language' }, name: 'settings.unset' },
+            `language removed for ${DEV}`,
         ],
     ] as const)('%o done says the setting and its place: %s', async (call, said) => {
         // Given - an engine whose fleet was told
@@ -157,6 +161,46 @@ describe('fleet', () => {
 
     test.each([
         [
+            { inputs: { machine: DEV, only: 'tz' }, name: 'checks.run' },
+            ['checks.run', { machine: DEV, only: 'tz' }, {}],
+        ],
+        [
+            { inputs: { device: 'mini' }, name: 'devices.reach' },
+            ['devices.reach', { device: 'mini' }, {}],
+        ],
+        [
+            { inputs: { name: 'mini' }, name: 'devices.link' },
+            ['devices.link', { name: 'mini' }, { confirmed: true }],
+        ],
+        [
+            { inputs: { rule: 'disk' }, name: 'rules.disable' },
+            ['rules.disable', { rule: 'disk' }, { confirmed: true }],
+        ],
+        [
+            { inputs: { rule: 'disk' }, name: 'rules.enable' },
+            ['rules.enable', { rule: 'disk' }, {}],
+        ],
+        [{ inputs: { at: '03:00' }, name: 'upkeep.set' }, ['upkeep.set', { at: '03:00' }, {}]],
+        [
+            { inputs: { machine: DEV, name: 'timezone' }, name: 'settings.refresh' },
+            ['settings.refresh', { name: 'timezone' }, { target: DEV, confirmed: true }],
+        ],
+        [
+            { inputs: { for: 'all', name: 'timezone', seen: 'abcd' }, name: 'settings.unset' },
+            [
+                'settings.unset',
+                { name: 'timezone', all: 'true', seen: 'abcd' },
+                { confirmed: true },
+            ],
+        ],
+        [
+            {
+                inputs: { machines: ['m1'], only: ['a', 'b'], seen: ['x'] },
+                name: 'machinefile.apply',
+            },
+            ['machinefile.apply', { only: 'a,b', seen: 'x' }, { target: 'm1', confirmed: true }],
+        ],
+        [
             { inputs: { name: DEV }, name: 'machines.start' },
             ['machines.start', {}, { confirmed: true, target: DEV }],
         ],
@@ -169,19 +213,19 @@ describe('fleet', () => {
             ['devices.forget', {}, { target: 'old-mac', typed: 'old-mac' }],
         ],
         [
-            { inputs: { machine: DEV, machinefile: 'webdev' }, name: 'machinefile.follow' },
-            ['machinefile.follow', { machinefile: 'webdev' }, { confirmed: true, target: DEV }],
+            { inputs: { machine: 'm1', machinefile: 'webdev' }, name: 'machinefile.follow' },
+            ['machinefile.follow', { machinefile: 'webdev' }, { confirmed: true, target: 'm1' }],
         ],
         [
             {
-                inputs: { bare: 'yes', for: DEV, name: 'awake', value: 'off' },
+                inputs: { bare: 'yes', for: DEV, name: 'timezone', value: 'off' },
                 name: 'settings.set',
             },
-            ['settings.set', { name: 'awake', value: 'off' }, { confirmed: true, target: DEV }],
+            ['settings.set', { name: 'timezone', value: 'off' }, { confirmed: true, target: DEV }],
         ],
         [
-            { inputs: { for: DEV, name: 'network' }, name: 'settings.unset' },
-            ['settings.unset', { name: 'network' }, { confirmed: true, target: DEV }],
+            { inputs: { for: DEV, name: 'language' }, name: 'settings.unset' },
+            ['settings.unset', { name: 'language' }, { confirmed: true, target: DEV }],
         ],
         [
             { inputs: { account: 'github', on: DEV }, name: 'accounts.sign-in' },
@@ -206,7 +250,13 @@ describe('fleet', () => {
 
         // When - the act is run with the name typed, and the engine answers
         const ran = fleet.run(call, { kind: 'typed', name: String(Object.values(call.inputs)[0]) });
-        engine.asked[before]?.tell(line({ answer: {} }));
+        engine.asked[before]?.tell(
+            line({
+                answer: call.name.startsWith('settings.')
+                    ? { machines: [{ machine: DEV, status: 'set' }] }
+                    : {},
+            }),
+        );
 
         // Then - one asking, by the contract's name, input and word; the form is carried
         expect(
@@ -238,8 +288,8 @@ describe('fleet', () => {
         { inputs: { account: 'github', on: FAR }, name: 'accounts.sign-in' },
         { inputs: { machines: ['this-mac'], seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machines: [PAIRED], seen: ['6f5f'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV, FAR], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV, 'tmp-bench4'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1', FAR], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1', 'm2'], seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machine: PAIRED, machinefile: 'webdev' }, name: 'machinefile.follow' },
         { inputs: { name: FAR }, name: 'machines.start' },
         { inputs: { name: 'this-mac' }, name: 'machines.restart' },
@@ -247,14 +297,13 @@ describe('fleet', () => {
         { inputs: { names: [DEV, FAR] }, name: 'machines.stop' },
         { inputs: { device: 'mac-mini', leftovers: 'yes' }, name: 'storage.free' },
         { inputs: { device: 'mac-mini', image: 'an-image' }, name: 'storage.free' },
-        { inputs: { machines: [DEV] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], seen: [] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], only: ['node'], seen: ['6f5f'] }, name: 'machinefile.apply' },
-        { inputs: { keep: 'htop', machines: [DEV], seen: ['6f5f'] }, name: 'machinefile.apply' },
-        { inputs: { machines: [DEV], remove: 'htop', seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], seen: [] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], seen: ['6f5f', '0a'] }, name: 'machinefile.apply' },
+        { inputs: { keep: 'htop', machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+        { inputs: { machines: ['m1'], remove: 'htop', seen: ['6f5f'] }, name: 'machinefile.apply' },
         { inputs: { machinefile: 'webdev' }, name: 'machinefile.apply' },
-        { inputs: { code: 'K7P2QX' }, name: 'devices.link' },
+        { inputs: { code: 'obsolete' }, name: 'devices.link' },
         { inputs: {}, name: 'devices.link' },
         { inputs: { name: DEV, key: 'ssh-ed25519 AAAA' }, name: 'devices.pair' },
         {
@@ -269,14 +318,10 @@ describe('fleet', () => {
         },
         { inputs: { name: '' }, name: 'machines.start' },
         { inputs: { name: DEV, force: 'yes' }, name: 'machines.restart' },
-        { inputs: { device: 'old' }, name: 'devices.reach' },
-        { inputs: { machine: DEV }, name: 'checks.run' },
         { inputs: { name: DEV }, name: 'machines.rebuild' },
-        { inputs: { name: DEV }, name: 'machines.backup' },
         { inputs: { name: DEV }, name: 'machines.keep' },
         { inputs: { rule: '1' }, name: 'rules.enable' },
         { inputs: { rule: '1' }, name: 'rules.disable' },
-        { inputs: { at: '03:00' }, name: 'upkeep.set' },
         { inputs: { id: 'n1' }, name: 'needs.fix' },
     ] as const)('%o is a form no contract carries: never asked, drawn closed', async (call) => {
         // Given - an engine whose fleet was told, with one paired device, and what it asked to read them

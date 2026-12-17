@@ -121,7 +121,7 @@ export const PROVEN: readonly RawFile[] = [
         dirs: ['~/clients', '~/exports'],
         work: [
             ['feed', 'Bank feed', 'Refreshed within 24 h', 'spwn check bank-feed'],
-            ['backup', 'Last export', 'Backed up within 24 h', 'spwn check backup ~/exports'],
+            ['export', 'Last export', 'Exported within 24 h', 'spwn check export ~/exports'],
         ],
         guard: ['Payments and filings wait for a person', 'Bank files land in one locked folder'],
         lic: 'An accounting subscription',

@@ -12,7 +12,10 @@ export type Built = (name: string, call: Call) => boolean;
 // value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
 export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'accounts.sign-in',
+    'checks.run',
     'devices.forget',
+    'devices.link',
+    'devices.reach',
     'images.update',
     'machinefile.apply',
     'machinefile.follow',
@@ -23,8 +26,12 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machines.stop',
     'needs.fix',
     'operations.cancel',
+    'rules.disable',
+    'rules.enable',
+    'settings.refresh',
     'settings.set',
     'settings.unset',
+    'upkeep.set',
 ]);
 
 const many = (value: readonly string[] | string | undefined): readonly string[] =>
@@ -34,7 +41,7 @@ const one = (call: Call, key: string): string => many(call.inputs[key]).join(','
 
 // invariant: a value the shell would split or read is quoted, its quotes escaped; a bare word stays bare.
 function shell(value: string): string {
-    return /^[\w@./:,+-]+$/u.test(value) ? value : quoted(value);
+    return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
 }
 
 // invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
@@ -49,9 +56,13 @@ const option = (call: Call, key: string, flag = key): string => {
 
 // value: where a setting is set: on one machine, on a device and its machines, or on every machine.
 const place = (call: Call): string =>
-    one(call, 'for') === 'all'
-        ? ' --all-machines'
-        : ` --on ${one(call, 'for')}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
+    call.level?.kind === 'machine'
+        ? ` --on ${shell(call.level.machine)}`
+        : call.level?.kind === 'shared'
+          ? ' --on "This Mac" --with-machines'
+          : call.level?.kind === 'all' || one(call, 'for') === 'all'
+            ? ' --all'
+            : ` --on ${shell(one(call, 'for'))}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
 
 // value: one line per target, each a whole command, joined as a shell runs them in turn.
 const each = (lines: readonly string[]): string => lines.join(' && spwn ');
@@ -59,11 +70,18 @@ const each = (lines: readonly string[]): string => lines.join(' && spwn ');
 function applying(call: Call): string {
     const file = one(call, 'machinefile');
     const words = `machinefile apply${file === '' ? '' : ` ${file}`}`;
-    const picks = `${option(call, 'only')}${option(call, 'keep')}${option(call, 'remove')}`;
+    const picks = `${option(call, 'only')}${option(call, 'keep')}${one(call, 'remove') === 'true' ? ' --remove' : option(call, 'remove')}`;
     const machines = many(call.inputs.machines);
     return machines.length === 0
         ? `${words}${picks}`
-        : each(machines.map((machine) => `${words} --on ${machine}${picks}`));
+        : each(
+              machines.map((machine, index) => {
+                  const seen = many(call.inputs.seen)[index];
+                  const approval =
+                      one(call, 'remove') === 'true' ? `--confirm ${shell(machine)}` : '--yes';
+                  return `${words} --on ${shell(machine)}${picks}${seen === undefined ? '' : ` --seen ${shell(seen)} ${approval}`}`;
+              }),
+          );
 }
 
 function creating(call: Call): string {
@@ -88,14 +106,14 @@ export function followWords(file: string, machine: string): string {
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
-    'checks.run': (call) => `check ${one(call, 'machine')}${option(call, 'only')}`,
-    'devices.forget': (call) => `devices forget ${one(call, 'device')}`,
-    'devices.link': (call) => `devices link ${one(call, 'code')}`,
-    'devices.reach': (call) => `devices reach ${one(call, 'device')}`,
+    'checks.run': (call) => `checks run --on ${shell(one(call, 'machine'))}${option(call, 'only')}`,
+    'devices.forget': (call) =>
+        `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
+    'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
+    'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
     'images.update': (call) => `images update ${one(call, 'image')}`,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
-    'machines.backup': (call) => `backup ${one(call, 'name')}`,
     'machines.create': creating,
     'machines.delete': (call) => `machines delete ${one(call, 'name')}`,
     'machines.keep': (call) => `keep ${one(call, 'name')}`,
@@ -104,13 +122,16 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
-    'rules.disable': (call) => `rules disable ${one(call, 'rule')}`,
-    'rules.enable': (call) => `rules enable ${one(call, 'rule')}`,
+    'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
+    'rules.enable': (call) => `rules enable ${shell(one(call, 'rule'))}`,
     'settings.set': (call) =>
-        `settings set ${one(call, 'name')} ${one(call, 'bare') === 'yes' ? one(call, 'value') : quoted(one(call, 'value'))}${place(call)}`,
-    'settings.unset': (call) => `settings unset ${one(call, 'name')}${place(call)}`,
+        `settings set ${shell(one(call, 'name'))} ${one(call, 'bare') === 'yes' ? shell(one(call, 'value')) : quoted(one(call, 'value'))}${place(call)}`,
+    'settings.refresh': (call) =>
+        `settings refresh ${shell(one(call, 'name'))} --on ${shell(one(call, 'machine'))}`,
+    'settings.unset': (call) =>
+        `settings unset ${shell(one(call, 'name'))}${place(call)}${option(call, 'seen')} --yes`,
     'storage.free': (call) => `storage free --on ${one(call, 'device')}`,
-    'upkeep.set': (call) => `upkeep --at ${one(call, 'at')}`,
+    'upkeep.set': (call) => `upkeep set --at ${one(call, 'at')}`,
 };
 
 // value: a call no table names, printed as the grammar of the command line says (noun, verb, then each input by
@@ -152,7 +173,7 @@ const READS: Readonly<Record<string, (spot: string) => string>> = {
 };
 
 // value: the extensions the target command line gives no noun to read.
-const UNREAD: ReadonlySet<string> = new Set(['backups', 'usage', 'virtualization']);
+const UNREAD: ReadonlySet<string> = new Set(['usage', 'virtualization']);
 
 // invariant: the read line an empty state prints is formed here alone, from the extension and the place; an
 // invariant: extension the command line has no noun for prints none, and any other is read as the setting it is.
@@ -186,12 +207,11 @@ export const PAST: Readonly<Record<string, string>> = {
     'accounts.sign-in': 'Signed in',
     'checks.run': 'Checked',
     'devices.forget': 'Unlinked',
-    'devices.link': 'Paired',
-    'devices.reach': 'Still no answer from',
+    'devices.link': 'Linked',
+    'devices.reach': 'Reached',
     'images.update': 'Updated the system image on',
     'machinefile.apply': 'Applied its Machinefile to',
     'machinefile.follow': 'Applied a new Machinefile to',
-    'machines.backup': 'Backed up',
     'machines.create': 'Spawned',
     'machines.delete': 'Deleted',
     'machines.rebuild': 'Rebuilt',

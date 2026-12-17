@@ -70,12 +70,8 @@
         "tab10.h": 40,
         "tab11.x": 971.83,
         "tab11.y": 204,
-        "tab11.w": 89.31,
+        "tab11.w": 82.7,
         "tab11.h": 40,
-        "tab12.x": 1065.14,
-        "tab12.y": 204,
-        "tab12.w": 82.7,
-        "tab12.h": 40,
         "divider01.x": 262.39,
         "divider01.y": 216,
         "divider01.w": 1,
@@ -137,5 +133,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Backups Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub and npm, from the vault From All machines Awake Keep awake — While machines run"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub and npm, from the vault From All machines Awake Keep awake — While machines run Its history All in Journal Nothing yet."
 }

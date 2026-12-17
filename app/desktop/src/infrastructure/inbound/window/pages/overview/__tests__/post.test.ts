@@ -26,7 +26,7 @@ describe('post', () => {
             measured: false,
             said: 'The checks are not read yet.',
         });
-        expect(rulesTile(undefined, undefined)).toStrictEqual({
+        expect(rulesTile(undefined, undefined, NOW)).toStrictEqual({
             measured: false,
             said: 'The rules are not read yet.',
         });

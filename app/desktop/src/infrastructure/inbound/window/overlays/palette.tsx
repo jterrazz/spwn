@@ -4,6 +4,16 @@ import type { KeyboardEvent as Pressed, ReactElement } from 'react';
 import type { Found } from './found.ts';
 import { Over } from './over.tsx';
 
+function rowKey({ group, label, doing }: Found): string {
+    const id =
+        doing.kind === 'go'
+            ? doing.route
+            : doing.kind === 'act'
+              ? doing.call.windowDevice
+              : undefined;
+    return `${group}:${label}:${id ?? ''}`;
+}
+
 function Rows({
     on,
     rows,
@@ -19,7 +29,7 @@ function Rows({
     return (
         <>
             {rows.map((found, place) => (
-                <div key={`${found.group}:${found.label}`} style={{ display: 'contents' }}>
+                <div key={rowKey(found)} style={{ display: 'contents' }}>
                     {rows[place - 1]?.group === found.group ? null : (
                         <div className="pg2" role="presentation">
                             {found.group}

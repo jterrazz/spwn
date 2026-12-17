@@ -14,6 +14,7 @@ import { Unread } from '../../tabs/extensions/here.tsx';
 import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
+import { Choices } from './choices.tsx';
 
 const ICONS: Readonly<Record<string, IconName>> = {
     cube: 'cube',
@@ -114,7 +115,7 @@ function Cards({
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const { announce: say } = usePage();
+    const { announce: say, fleet } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
@@ -152,6 +153,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
                     )}
                 </Section>
             )}
+            {fleet.choices === undefined ? null : <Choices follow={fleet.choices} />}
             {editing.sheet}
         </>
     );
