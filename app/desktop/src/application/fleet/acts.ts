@@ -6,6 +6,7 @@ import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
+import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
 import { deviceName, drawn, placed, plain, size, text } from './viewed.ts';
 
@@ -18,7 +19,10 @@ export type Act = Said & { readonly call: Call; readonly command: Command };
 export type Ask = (act: Act) => Promise<Answer | undefined>;
 
 // value: a level as its confirmation names it: every machine, a machine by its own name, or a device by its name.
-function levelName(view: View, level: string): string {
+function levelName(view: View, level: string, call?: Call): string {
+    if (call?.level !== undefined) {
+        return levelTitle(call.level);
+    }
     if (level === 'all') {
         return 'All machines';
     }
@@ -71,7 +75,7 @@ function started(view: View, id: string): Said {
 }
 
 function set(call: Call, view: View): Said {
-    const level = text(call, 'for');
+    const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     if (text(call, 'name') === 'awake' && text(call, 'value') === 'off') {
         return plain(level, {
             body: 'It may sleep when idle; its running machines pause while it sleeps.',
@@ -81,7 +85,7 @@ function set(call: Call, view: View): Said {
     }
     return plain(level, {
         body: `${text(call, 'value')}.`,
-        title: `Set ${text(call, 'name')} for ${levelName(view, level)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
+        title: `Set ${text(call, 'name')} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
         verb: 'Set',
     });
 }
@@ -89,12 +93,12 @@ function set(call: Call, view: View): Said {
 function unset(call: Call, view: View): Said {
     const name =
         view.extensions?.find((one) => one.id === text(call, 'name'))?.name ?? text(call, 'name');
-    const level = text(call, 'for');
+    const level = call.level === undefined ? text(call, 'for') : levelTarget(call.level);
     return plain(
         level,
         {
             body: 'Each machine below falls back to the level above, or loses the value.',
-            title: `Remove ${name} for ${levelName(view, level)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
+            title: `Remove ${name} for ${levelName(view, level, call)}${text(call, 'with') === 'machines' ? ' and its machines' : ''}?`,
             verb: 'Remove',
         },
         { danger: true },

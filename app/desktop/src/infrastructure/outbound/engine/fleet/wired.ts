@@ -1,4 +1,5 @@
 import type { Call } from '../../../../application/fleet/model.ts';
+import type { SettingLevel } from '../../../../application/fleet/scope.ts';
 import type { Mine } from './placed.ts';
 
 // value: one asking of the engine an act is: the call by its name, the input its contract declares and nothing else,
@@ -57,22 +58,34 @@ function direct(
     return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
 }
 
-function validPlace(place: string, mine: Mine): boolean {
-    return place === 'all' || place === 'This Mac' || mine(place);
+function levelOf(call: Call): SettingLevel | undefined {
+    if (call.level !== undefined) {
+        return call.inputs.for === undefined && call.inputs.with === undefined
+            ? call.level
+            : undefined;
+    }
+    const place = text(call, 'for');
+    if (call.inputs.with !== undefined) {
+        return place === 'This Mac' && text(call, 'with') === 'machines'
+            ? { kind: 'shared' }
+            : undefined;
+    }
+    return place === 'all' ? { kind: 'all' } : { kind: 'machine', machine: place };
 }
+
 function setting(call: Call, mine: Mine): readonly Asking[] | undefined {
     const set = call.name === 'settings.set';
-    const place = text(call, 'for');
     const name = text(call, 'name');
-    const shared = text(call, 'with') === 'machines';
+    const level = levelOf(call);
+    const required = call.level === undefined ? ['for', 'name'] : ['name'];
     if (
+        level === undefined ||
+        (level.kind === 'machine' && level.machine !== 'This Mac' && !mine(level.machine)) ||
         !given(
             call,
-            set ? ['for', 'name', 'value'] : ['for', 'name'],
+            set ? [...required, 'value'] : required,
             set ? ['bare', 'with'] : ['seen', 'with'],
         ) ||
-        (call.inputs.with !== undefined && (!shared || place !== 'This Mac')) ||
-        !validPlace(place, mine) ||
         [
             'network',
             'awake',
@@ -87,20 +100,28 @@ function setting(call: Call, mine: Mine): readonly Asking[] | undefined {
     ) {
         return undefined;
     }
-    return atLevel(call, place, name, shared);
+    return atLevel(call, level, name);
 }
-function atLevel(call: Call, place: string, name: string, shared: boolean): readonly Asking[] {
+
+function atLevel(call: Call, level: SettingLevel, name: string): readonly Asking[] {
     const set = call.name === 'settings.set';
     const seen = text(call, 'seen');
-    return on(call.name, place === 'all' ? '' : place, 'yes', {
+    const target =
+        level.kind === 'machine' ? level.machine : level.kind === 'shared' ? 'This Mac' : '';
+    return on(call.name, target, 'yes', {
         name,
         ...(set ? { value: text(call, 'value') } : {}),
-        ...(place === 'all' ? { all: 'true' } : {}),
-        ...(shared ? { 'with-machines': 'true' } : {}),
+        ...(level.kind === 'all' ? { all: 'true' } : {}),
+        ...(level.kind === 'shared' ? { 'with-machines': 'true' } : {}),
         ...(seen === '' ? {} : { seen }),
     }).map((one) => ({
         ...one,
-        whole: set ? `${name} set on ${place}` : `${name} removed for ${place}`,
+        whole:
+            level.kind === 'machine'
+                ? set
+                    ? `${name} set on ${target}`
+                    : `${name} removed for ${target}`
+                : `Shared ${name} choice ${set ? 'saved' : 'removed'}`,
     }));
 }
 

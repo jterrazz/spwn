@@ -6,6 +6,7 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
+import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
@@ -38,22 +39,34 @@ function useChange(): (formed: Call) => void {
     };
 }
 
+function selectedLevel(selected: string): SettingLevel {
+    return selected === 'all' || selected === 'shared'
+        ? { kind: selected }
+        : { kind: 'machine', machine: selected.slice('machine:'.length) };
+}
+
+function valueAt(choice: Choice, level: SettingLevel) {
+    return level.kind === 'shared'
+        ? choice.shared
+        : level.kind === 'all'
+          ? choice.all
+          : choice.machines.find((row) => row.machine === level.machine)?.value;
+}
+
 function Editor({ choice }: { readonly choice: Choice }): ReactElement {
     const change = useChange();
     const [value, setValue] = useState('');
-    const [scope, setScope] = useState('all');
-    const shared = scope === 'shared';
-    const place = shared ? 'This Mac' : scope;
-    const inputs = { name: choice.name, for: place, ...(shared ? { with: 'machines' } : {}) };
-    const current = choice.machines.find((row) => row.machine === place);
-    const own = shared ? choice.shared : place === 'all' ? choice.all : current?.value;
+    const [level, setLevel] = useState<SettingLevel>({ kind: 'all' });
+    const scope = level.kind === 'machine' ? `machine:${level.machine}` : level.kind;
+    const inputs = { name: choice.name };
+    const own = valueAt(choice, level);
     return (
         <>
             <div className="row">
                 <select
                     aria-label="Level"
                     onChange={(event) => {
-                        setScope(event.target.value);
+                        setLevel(selectedLevel(event.target.value));
                         setValue('');
                     }}
                     value={scope}
@@ -61,7 +74,9 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
                     <option value="all">All machines</option>
                     <option value="shared">This Mac and its machines</option>
                     {choice.machines.map((row) => (
-                        <option key={row.machine}>{row.machine}</option>
+                        <option key={row.machine} value={`machine:${row.machine}`}>
+                            {row.machine}
+                        </option>
                     ))}
                 </select>
                 <input
@@ -76,7 +91,7 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
                     className="btn sm"
                     disabled={value === ''}
                     onClick={() => {
-                        change({ name: 'settings.set', inputs: { ...inputs, value } });
+                        change({ name: 'settings.set', level, inputs: { ...inputs, value } });
                     }}
                     type="button"
                 >
@@ -86,7 +101,7 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
                     className="btn sm"
                     disabled={own === undefined}
                     onClick={() => {
-                        change({ name: 'settings.unset', inputs });
+                        change({ name: 'settings.unset', level, inputs });
                     }}
                     type="button"
                 >

@@ -248,7 +248,13 @@ describe('fleet', () => {
 
         // When - the act is run with the name typed, and the engine answers
         const ran = fleet.run(call, { kind: 'typed', name: String(Object.values(call.inputs)[0]) });
-        engine.asked[before]?.tell(line({ answer: {} }));
+        engine.asked[before]?.tell(
+            line({
+                answer: call.name.startsWith('settings.')
+                    ? { machines: [{ machine: DEV, status: 'set' }] }
+                    : {},
+            }),
+        );
 
         // Then - one asking, by the contract's name, input and word; the form is carried
         expect(

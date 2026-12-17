@@ -3,7 +3,7 @@ import type { Answer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { once } from '../watched.ts';
 import type { Link, Told, Word } from '../watched.ts';
-import { isObject, textOf, unreadOf } from './asked.ts';
+import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import type { Mine } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { wiredOf } from './wired.ts';
@@ -42,6 +42,9 @@ export async function run(link: Link, mine: Mine, call: Call, answer: Answer): P
         ) {
             return { kind: 'refused', said: textOf(told.answer, 'says') ?? 'No answer' };
         }
+        if (asking.call.startsWith('settings.')) {
+            return settingResult(asking, told.answer);
+        }
         done.push(asking.whole ?? `${PAST[call.name] ?? 'Done:'} ${asking.said}`.trim());
     }
     return { kind: 'done', said: done.join('; ') };
@@ -63,5 +66,39 @@ function refusalOf(told: Exclude<Told, { kind: 'answer' }>): Ran {
     return {
         kind: 'refused',
         said: code.startsWith('device.') ? `${code}: ${when}` : when,
+    };
+}
+
+function changeOf(row: unknown) {
+    const machine = textOf(row, 'machine');
+    const status = textOf(row, 'status');
+    const code = textOf(row, 'code');
+    if (machine === undefined || status === undefined) {
+        return;
+    }
+    if (code !== undefined || status === 'failed') {
+        return { ok: false, said: `${machine} failed${code === undefined ? '' : ` (${code})`}` };
+    }
+    if (status === 'set' || status === 'unchanged') {
+        return { ok: true, said: `${machine} ${status === 'set' ? 'applied' : 'unchanged'}` };
+    }
+    return { ok: false, said: `${machine} pending (${status})` };
+}
+
+function settingResult(asking: Asking, answer: unknown): Ran {
+    const name = asking.input.name ?? '';
+    const shared = asking.input.all === 'true' || asking.input['with-machines'] === 'true';
+    const rows = isObject(answer) ? answer.machines : undefined;
+    if (rows === undefined && asking.whole !== undefined && !shared) {
+        return { kind: 'done', said: asking.whole };
+    }
+    const changes = everyOf(rows, changeOf);
+    if (changes === undefined || (!shared && changes.length === 0)) {
+        return { kind: 'refused', said: `${name} · could not read application results` };
+    }
+    const summary = shared ? asking.whole : name;
+    return {
+        kind: changes.every((change) => change.ok) ? 'done' : 'refused',
+        said: [summary, ...changes.map((change) => change.said)].join(' · '),
     };
 }

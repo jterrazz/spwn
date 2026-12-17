@@ -1,15 +1,14 @@
 import type { Served } from './read.ts';
+import type { SettingLevel } from './scope.ts';
 
 export type System = 'linux' | 'macos';
 
-// value: whether a device answers over the tailnet.
 export type Reach = 'away' | 'ok';
 
 // value: how long a machine is kept: by the owner, until its upkeep deletes it, or always running.
 export type Life = 'always on' | 'kept' | 'temporary';
 
-// value: a machine's power as its source says it: running, stopped, starting while a spawn boots, or the engine's own
-// value: word for any other.
+// value: the source's power state, including states this window does not yet know.
 export type Power = string;
 
 // value: whether a machine's agent answers.
@@ -70,6 +69,7 @@ export type Band = 'now' | 'wait' | 'will';
 
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
+    readonly level?: SettingLevel;
     readonly inputs: Readonly<Record<string, readonly string[] | string>>;
     readonly name: string;
 };

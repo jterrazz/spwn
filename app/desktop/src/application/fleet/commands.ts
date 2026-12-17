@@ -55,9 +55,13 @@ const option = (call: Call, key: string, flag = key): string => {
 
 // value: where a setting is set: on one machine, on a device and its machines, or on every machine.
 const place = (call: Call): string =>
-    one(call, 'for') === 'all'
-        ? ' --all'
-        : ` --on ${shell(one(call, 'for'))}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
+    call.level?.kind === 'machine'
+        ? ` --on ${shell(call.level.machine)}`
+        : call.level?.kind === 'shared'
+          ? ' --on "This Mac" --with-machines'
+          : call.level?.kind === 'all' || one(call, 'for') === 'all'
+            ? ' --all'
+            : ` --on ${shell(one(call, 'for'))}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
 
 // value: one line per target, each a whole command, joined as a shell runs them in turn.
 const each = (lines: readonly string[]): string => lines.join(' && spwn ');
