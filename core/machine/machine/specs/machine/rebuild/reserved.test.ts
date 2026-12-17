@@ -48,7 +48,12 @@ describe('reserved', () => {
         host.start = async (boot, id) => {
             await start(boot, id);
             const outsider = owned(technology, shelf);
-            seen.push(await host.pinned(boot, id), await code(outsider.pinned(context, id)), await code(outsider.pinned(different, id)), String(await outsider.pinnedKey(context, pinned)));
+            seen.push(
+                await host.pinned(boot, id),
+                await code(outsider.pinned(context, id)),
+                await code(outsider.pinned(different, id)),
+                String(await outsider.pinnedKey(context, pinned)),
+            );
         };
         const result = await rebuild();
         const final = await host.pinned(context, 'dev');
