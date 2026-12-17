@@ -165,7 +165,15 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
     }
-    if (FLEET_ACTS.contains(&call) || call == "machines.create") && !word.given() {
+    if call == "machines.create" {
+        if !word.confirmed {
+            return Some(String::from("machines.create requires confirmation"));
+        }
+        if word.target.is_some() {
+            return Some(String::from("machines.create takes no target"));
+        }
+    }
+    if FLEET_ACTS.contains(&call) && !word.given() {
         return Some(format!("{call} is an act of the window, and it leaves only with the owner's word"));
     }
     None

@@ -87,7 +87,9 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in WINDOW_ACTS {
-        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &yes), None);
+        let local = Word { confirmed: true, target: None, typed: None };
+        let word = if act == "machines.create" { &local } else { &yes };
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), word), None);
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
@@ -239,13 +241,25 @@ fn a_terminal_and_a_command_never_go_through_the_socket() {
     }
 }
 
-// invariant: creation needs the owner's word. Pairing stays closed.
+#[test]
+fn creation_refuses_a_typed_name_alone() {
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), Some(String::from("machines.create requires confirmation")));
+}
+
+#[test]
+fn creation_refuses_even_a_confirmed_target() {
+    let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &aimed), Some(String::from("machines.create takes no target")));
+}
+
+// invariant: creation needs explicit local confirmation. Pairing stays closed.
 #[test]
 fn creation_needs_a_word_and_pairing_never_leaves() {
     let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
     let yes = Word { confirmed: true, target: None, typed: None };
     assert_eq!(refusal("machines.create", &input, &yes), None);
-    assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create is an act of the window, and it leaves only with the owner's word")));
+    assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
     assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
 }
