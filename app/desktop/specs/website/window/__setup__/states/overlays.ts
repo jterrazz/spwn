@@ -99,6 +99,7 @@ const more = (name: string): string => `More actions for ${name}`;
 function confirmation({ id, keys, machine, press, row }: Asked): State {
     return {
         counted: SAID,
+        source: id === 'retry' || id === 'check-now' ? 'built' : 'demo',
         decided: [],
         demo: `/machine/${machine}/overview`,
         id,
@@ -114,8 +115,7 @@ function confirmation({ id, keys, machine, press, row }: Asked): State {
 
 // invariant: each confirmation of the v9 proof that the built shell can open is opened as a visitor opens it: from the
 // invariant: palette on its machine's route, from the ⋯ of its machine's or device's header, or Check now from its
-// invariant: Machinefile tab; Back up is opened from the Backups tab's "Back up now…", which the built tab does not
-// invariant: draw, so it is measured once it does.
+// invariant: Machinefile tab.
 export const STATES: readonly State[] = [
     confirmation({
         id: 'stop',

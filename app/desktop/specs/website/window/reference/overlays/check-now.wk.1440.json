@@ -37,5 +37,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "Check mac-mini now? Spwn reads every setting of its Machinefile once more. Nothing on it changes. spwn check mac-mini Copy esc Cancel ↵ Check now"
+    "text": "Check mac-mini now? Spwn reads every setting of its Machinefile once more. Nothing on it changes. spwn checks run --on mac-mini Copy esc Cancel ↵ Check now"
 }
