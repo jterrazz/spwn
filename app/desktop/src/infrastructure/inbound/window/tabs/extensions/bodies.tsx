@@ -14,7 +14,7 @@ import { gb, hm } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { unserved, Unserved } from './here.tsx';
+import { Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Network } from './network.tsx';
 import { Usage } from './usage.tsx';
@@ -227,7 +227,6 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
 export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
     accounts: Accounts,
     awake: Awake,
-    backups: unserved('its backups'),
     network: Network,
     passwords: Passwords,
     servers: Servers,

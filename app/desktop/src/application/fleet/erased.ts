@@ -1,37 +1,17 @@
-import { resolveLevel } from './levels.ts';
 import { servedOf } from './read.ts';
-import { elapsed, gb, hm, plural } from './said.ts';
-import type { Backup, Consequence, Said, View } from './viewed.ts';
+import { elapsed, gb, plural } from './said.ts';
+import type { Consequence, Said, View } from './viewed.ts';
 import { drawn, extrasOf, machinefileName, placed, plain, running } from './viewed.ts';
 
-const keptFor = (backup: Backup): string => {
-    const days = servedOf(backup.days);
-    return days === undefined ? '' : ` kept ${plural(days, 'day')}`;
-};
-
-// value: what a delete erases: who uses the machine, its disk, and its last backup with the verb that makes one first.
 function erasing(view: View, id: string): readonly Consequence[] {
     const { machine } = placed(view, id);
-    const [disk, user, backup] = [
-        servedOf(machine?.disk),
-        servedOf(machine?.user),
-        view.lastBackup?.[id],
-    ];
+    const [disk, user] = [servedOf(machine?.disk), servedOf(machine?.user)];
     return [
         ...(user === undefined ? [] : [{ text: `Used by ${user}` }]),
         {
             text: disk === undefined ? 'Its disk is erased' : `Its ${gb(disk)} disk is erased`,
             tone: 'bad',
         },
-        ...(backup === undefined
-            ? []
-            : [
-                  {
-                      call: { inputs: { name: id }, name: 'machines.backup' },
-                      text: `Last backup ${hm(backup.at)}${keptFor(backup)}`,
-                      verb: 'Back up first…',
-                  },
-              ]),
     ];
 }
 
@@ -85,15 +65,11 @@ export function rebuilt(view: View, id: string): Said {
 }
 
 // value: what forgetting a device leaves: each machine that runs there with the way to clear it, each extension set
-// value: there, and its backups.
+// value: there.
 function leaving(view: View, id: string): readonly Consequence[] {
     const machines = servedOf(placed(view, id).device?.machines) ?? [];
     const extensions = view.extensions ?? [];
     const set = extensions.filter((one) => servedOf(one.levels)?.devices[id] !== undefined);
-    const backups = servedOf(extensions.find((one) => one.id === 'backups')?.levels);
-    const kept =
-        backups !== undefined &&
-        resolveLevel(backups, { device: id, id, isDevice: true }, false) !== undefined;
     const inherit = `${plural(machines.length, 'machine')} inherit${machines.length === 1 ? 's' : ''} it`;
     return [
         ...(machines.length > 0
@@ -108,30 +84,27 @@ function leaving(view: View, id: string): readonly Consequence[] {
             text: `${one.name} is set here; ${inherit}`,
             tone: machines.length > 0 ? ('warn' as const) : ('ok' as const),
         })),
-        ...(view.extensions === undefined
-            ? []
-            : [
-                  {
-                      text: kept ? 'Its backups stay where they are' : 'No backups kept on it',
-                      tone: 'ok' as const,
-                  },
-              ]),
     ];
 }
 
 // value: an unlink, blocked while machines run on the device.
 export function unlinked(view: View, id: string): Said {
     const { device } = placed(view, id);
+    const ambiguous = view.devices.filter((one) => !one.local && one.name === id).length > 1;
     return plain(
         id,
         {
-            body: 'Spwn forgets this device. The computer itself is not erased.',
+            body: ambiguous
+                ? 'device.ambiguous: a route and an admission share this name. SSH access is unchanged.'
+                : device?.linked === true
+                  ? 'Remove the outbound route to this Mac. SSH access is unchanged.'
+                  : 'Revoke this device’s admission to Spwn on this Mac. SSH access is unchanged.',
             title: `Unlink ${device?.name ?? id}?`,
             verb: 'Unlink',
         },
         {
-            blocked: (servedOf(device?.machines) ?? []).length > 0,
-            consequences: leaving(view, id),
+            blocked: ambiguous || (servedOf(device?.machines) ?? []).length > 0,
+            consequences: servedOf(device?.machines) === undefined ? [] : leaving(view, id),
             danger: true,
             typed: id,
         },

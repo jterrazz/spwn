@@ -220,6 +220,7 @@ function Page(): ReactElement {
                     </span>
                 </div>
             </Section>
+
             <Permissions app={app} />
             <Version app={app} />
         </>

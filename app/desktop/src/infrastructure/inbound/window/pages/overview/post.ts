@@ -102,7 +102,9 @@ export function machinesLabel(all: number): string {
 
 // value: when the fleet's checks were last read: the latest instant any check was read at.
 export function lastCheck(health: readonly MachineChecks[] | undefined): number | undefined {
-    const instants = (health ?? []).flatMap((one) => one.checks.map((check) => check.at));
+    const instants = (health ?? []).flatMap(
+        (one) => one.at ?? one.checks.map((check) => check.at).filter((at) => at > 0),
+    );
     return instants.length === 0 ? undefined : Math.max(...instants);
 }
 

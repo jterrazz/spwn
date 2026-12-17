@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { actOf } from '../../../../../application/fleet/acts.ts';
 import type {
     Call,
     Device,
@@ -12,6 +11,7 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
@@ -123,7 +123,11 @@ export function useActing(view: View): Acting {
     const [refused, setRefused] = useState<string | undefined>();
     const acting = useCallback(
         async (call: Call, confirmed?: () => void): Promise<void> => {
-            const asked = actOf(call, view, fleet.built);
+            const asked = await reviewed(call, view, fleet);
+            if (asked === undefined) {
+                announce('Nothing to apply');
+                return;
+            }
             const answer = await ask(asked);
             if (answer === undefined || !('line' in asked.command)) {
                 return;

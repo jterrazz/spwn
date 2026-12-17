@@ -11,7 +11,7 @@ export type Asking = {
     readonly said: string;
     readonly whole?: string;
     readonly target: string;
-    readonly word: 'typed' | 'yes';
+    readonly word: 'none' | 'typed' | 'yes';
 };
 
 const text = (call: Call, key: string): string => {
@@ -45,20 +45,83 @@ function on(
     return [{ call, input, said: target, target, word }];
 }
 
-// invariant: a setting is carried for one machine of this device; `all` names a level, never a machine.
-const level = (call: Call, mine: Mine): boolean =>
-    text(call, 'for') !== 'all' && mine(text(call, 'for'));
+function direct(
+    call: Call,
+    keys: readonly string[],
+    word: Asking['word'] = 'none',
+): readonly Asking[] | undefined {
+    if (!given(call, keys)) {
+        return undefined;
+    }
+    const input = Object.fromEntries(keys.map((key) => [key, text(call, key)]));
+    return [{ call: call.name, input, target: '', said: Object.values(input).join(' '), word }];
+}
+
+function validPlace(place: string, mine: Mine): boolean {
+    return place === 'all' || place === 'This Mac' || mine(place);
+}
+function setting(call: Call, mine: Mine): readonly Asking[] | undefined {
+    const set = call.name === 'settings.set';
+    const place = text(call, 'for');
+    const name = text(call, 'name');
+    const shared = text(call, 'with') === 'machines';
+    if (
+        !given(
+            call,
+            set ? ['for', 'name', 'value'] : ['for', 'name'],
+            set ? ['bare', 'with'] : ['seen', 'with'],
+        ) ||
+        (call.inputs.with !== undefined && (!shared || place !== 'This Mac')) ||
+        !validPlace(place, mine) ||
+        [
+            'network',
+            'awake',
+            'storage',
+            'servers',
+            'usage',
+            'virtualization',
+            'virtual',
+            'accounts',
+            'passwords',
+        ].includes(name)
+    ) {
+        return undefined;
+    }
+    return atLevel(call, place, name, shared);
+}
+function atLevel(call: Call, place: string, name: string, shared: boolean): readonly Asking[] {
+    const set = call.name === 'settings.set';
+    const seen = text(call, 'seen');
+    return on(call.name, place === 'all' ? '' : place, 'yes', {
+        name,
+        ...(set ? { value: text(call, 'value') } : {}),
+        ...(place === 'all' ? { all: 'true' } : {}),
+        ...(shared ? { 'with-machines': 'true' } : {}),
+        ...(seen === '' ? {} : { seen }),
+    }).map((one) => ({
+        ...one,
+        whole: set ? `${name} set on ${place}` : `${name} removed for ${place}`,
+    }));
+}
 
 // invariant: an apply is carried only with the digest of the plan its confirmation drew, one per machine in their
 // invariant: order, which the fleet's `shown` writes from the view the act was said from and nothing else does; with
 // invariant: no digest, or not one per machine, it is not carried, since the engine would run a plan nobody saw.
 function applying(call: Call, mine: Mine): readonly Asking[] | undefined {
     const [machines, seen] = [list(call, 'machines'), list(call, 'seen')];
-    return given(call, ['machines', 'seen']) &&
+    const only = text(call, 'only');
+    const remove = text(call, 'remove') === 'true';
+    return given(call, ['machines', 'seen'], ['only', 'remove']) &&
+        (call.inputs.only === undefined || only !== '') &&
+        (call.inputs.remove === undefined || (remove && machines.length === 1)) &&
         seen.length === machines.length &&
         machines.every(mine)
         ? machines.flatMap((machine, index) =>
-              on('machinefile.apply', machine, 'yes', { seen: seen[index] ?? '' }),
+              on('machinefile.apply', machine, remove ? 'typed' : 'yes', {
+                  seen: seen[index] ?? '',
+                  ...(only === '' ? {} : { only }),
+                  ...(remove ? { remove: 'true' } : {}),
+              }),
           )
         : undefined;
 }
@@ -89,7 +152,7 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
               ]
             : undefined,
     // value: core/machine/machinefile/contract/machinefile.ts, `apply` (confirm): {seen}, on a machine, the file it
-    // value: follows. Its picks have no input.
+    // value: follows. A picked plan carries the same ordered only list, and removal requires a typed name.
     'machinefile.apply': applying,
     // value: core/machine/machinefile/contract/machinefile.ts, `follow` (acts): {machinefile}, on a machine.
     'machinefile.follow': (call, mine) =>
@@ -131,28 +194,29 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                   },
               ]
             : undefined,
-    // value: core/machine/setting/contract/settings.ts, `set` (acts): {name, value}, on one machine; the levels All
-    // value: machines, a device, and a device with its machines have no input.
-    'settings.set': (call, mine) =>
-        given(call, ['for', 'name', 'value'], ['bare']) && level(call, mine)
-            ? on('settings.set', text(call, 'for'), 'yes', {
-                  name: text(call, 'name'),
-                  value: text(call, 'value'),
-              }).map((asking) => ({
-                  ...asking,
-                  whole: `${text(call, 'name')} set on ${asking.target}`,
-              }))
+    'settings.set': setting,
+    'settings.unset': setting,
+    'settings.refresh': (call, mine) =>
+        given(call, ['machine', 'name']) &&
+        (mine(text(call, 'machine')) || text(call, 'machine') === 'This Mac')
+            ? on(call.name, text(call, 'machine'), 'yes', { name: text(call, 'name') })
             : undefined,
-    // value: core/machine/setting/contract/settings.ts, `unset` (confirm): {name}, on one machine.
-    'settings.unset': (call, mine) =>
-        given(call, ['for', 'name']) && level(call, mine)
-            ? on('settings.unset', text(call, 'for'), 'yes', { name: text(call, 'name') }).map(
-                  (asking) => ({
-                      ...asking,
-                      whole: `${text(call, 'name')} removed for ${asking.target}`,
-                  }),
+    'checks.run': (call, mine) =>
+        text(call, 'machine') === 'this-mac'
+            ? direct(
+                  { ...call, inputs: { ...call.inputs, machine: 'This Mac' } },
+                  call.inputs.only === undefined ? ['machine'] : ['machine', 'only'],
               )
-            : undefined,
+            : mine(text(call, 'machine')) || text(call, 'machine') === 'This Mac'
+              ? direct(call, call.inputs.only === undefined ? ['machine'] : ['machine', 'only'])
+              : undefined,
+    'devices.link': (call) => direct(call, ['name'], 'yes'),
+    'devices.reach': (call) => direct(call, ['device']),
+    'rules.enable': (call) =>
+        /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule']) : undefined,
+    'rules.disable': (call) =>
+        /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule'], 'yes') : undefined,
+    'upkeep.set': (call) => direct(call, ['at']),
 };
 
 // value: what a need's own call names, for the live line: its machine, its device, or its id.

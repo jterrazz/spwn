@@ -154,6 +154,19 @@ export function Spawn({
     readonly open: (route: Route) => void;
 }): ReactElement {
     const overlays = useOverlays();
+    if (jobsOf(library).length === 0) {
+        return (
+            <button
+                className="lnk"
+                onClick={() => {
+                    open({ page: 'library', query: {} });
+                }}
+                type="button"
+            >
+                Nothing to launch yet — open the Library
+            </button>
+        );
+    }
     return (
         <Section
             action={

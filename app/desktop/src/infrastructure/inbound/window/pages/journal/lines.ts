@@ -1,4 +1,6 @@
-import type { JournalEntry } from '../../../../../application/fleet/model.ts';
+import type { Device, JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
+import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
 
 const HOUR = 3_600_000;
@@ -40,7 +42,7 @@ export function matching(query: Query): (line: JournalEntry) => boolean {
     const [machine, rule, result, night] = [query.machine, query.rule, query.result, query.night];
     return (line) =>
         (machine === undefined || line.where === machine) &&
-        (rule === undefined || line.rule === Number(rule)) &&
+        (rule === undefined || String(line.rule) === rule) &&
         (result === undefined ||
             (result === 'retried' ? line.result === 'retried' : line.result === undefined)) &&
         (night === undefined || line.night);
@@ -48,4 +50,25 @@ export function matching(query: Query): (line: JournalEntry) => boolean {
 
 export function without(query: Query, key: string): Query {
     return Object.fromEntries(Object.entries(query).filter(([name]) => name !== key));
+}
+
+export function rulesOf(read: Read<Served<Rules>>): readonly (readonly [string, string])[] {
+    if (read.kind !== 'read' || isUnserved(read.value)) {
+        return [];
+    }
+    return read.value.rules.map((rule, at): readonly [string, string] => [
+        rule.id ?? String(at),
+        rule.sentence.replace(/\.$/u, ''),
+    ]);
+}
+
+export function knownOf(devices: Read<readonly Device[]>): ReadonlySet<string> {
+    return new Set(
+        devices.kind === 'read'
+            ? devices.value.flatMap((device) => [
+                  device.id,
+                  ...(isUnserved(device.machines) ? [] : device.machines.map((one) => one.id)),
+              ])
+            : [],
+    );
 }

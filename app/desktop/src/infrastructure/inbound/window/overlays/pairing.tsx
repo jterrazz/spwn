@@ -1,38 +1,54 @@
-import { Dot } from '@spwn/components/graphite';
+import { useState } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Command } from '../../../../application/fleet/commands.ts';
-import { CommandLine } from './command.tsx';
+import type { Call } from '../../../../application/fleet/model.ts';
 import { Cancel, Sheet } from './sheet.tsx';
 
-// invariant: a code the source does not serve is a dash, and no command is printed for it.
 export function Pairing({
     close,
-    code,
-    command,
-    copy,
+    perform,
 }: {
     readonly close: () => void;
-    readonly code?: string | undefined;
-    readonly command: Command;
-    readonly copy: (line: string) => void;
+    readonly perform: (call: Call) => void;
 }): ReactElement {
-    const spelled = code === undefined ? 'No code yet' : `Code ${code.split('').join(' ')}`;
+    const [name, setName] = useState('');
+    const next = () => {
+        close();
+        perform({ name: 'devices.link', inputs: { name: name.trim() } });
+    };
     return (
-        <Sheet close={close} focus="[data-cancel]" foot={<Cancel close={close} />}>
+        <Sheet
+            close={close}
+            focus="input"
+            foot={
+                <>
+                    <Cancel close={close} />
+                    <button
+                        className="btn pri"
+                        disabled={!name.trim()}
+                        onClick={next}
+                        type="button"
+                    >
+                        Continue →
+                    </button>
+                </>
+            }
+        >
             <h2 id="sh-t">Add a device</h2>
             <p>
-                On the other computer, open Spwn and choose « Join my devices », then type this
-                code. It works for 10 minutes.
+                Set device-target in preferences.yaml to the SSH host of the other Mac. Give it a
+                name here.
             </p>
-            <div aria-label={spelled} className="code6">
-                {code ?? '—'}
-            </div>
-            <div className="waiting">
-                <Dot tone="busy" />
-                Waiting for the other computer…
-            </div>
-            {code === undefined ? null : <CommandLine command={command} copy={copy} />}
+            <label>
+                Device name{' '}
+                <input
+                    className="inp"
+                    onChange={(event) => {
+                        setName(event.target.value);
+                    }}
+                    value={name}
+                />
+            </label>
         </Sheet>
     );
 }

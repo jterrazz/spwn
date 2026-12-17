@@ -1,0 +1,85 @@
+import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
+import { once } from '../watched.ts';
+import type { Link, Told } from '../watched.ts';
+import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
+import { planOf } from './documents.ts';
+import type { Mine } from './placed.ts';
+import refusals from './refusals.generated.json' with { type: 'json' };
+
+function machineOf(row: unknown): Choice['machines'][number] | undefined {
+    const machine = textOf(row, 'machine');
+    const from = textOf(row, 'from');
+    if (!isObject(row) || machine === undefined || from === undefined) {
+        return undefined;
+    }
+    const value = textOf(row, 'value');
+    const resolved = textOf(row, 'resolved');
+    return {
+        machine,
+        from,
+        unknown: row.unknown === true,
+        pending: row.pending === true,
+        ...(value === undefined ? {} : { value }),
+        ...(resolved === undefined ? {} : { resolved }),
+    };
+}
+
+export function choicesOf(answer: unknown): readonly Choice[] | undefined {
+    if (!isObject(answer)) {
+        return undefined;
+    }
+    return everyOf(answer.settings, (row) => {
+        const name = textOf(row, 'name');
+        if (!isObject(row) || name === undefined || !Array.isArray(row.devices)) {
+            return;
+        }
+        const machines = everyOf(row.machines, machineOf);
+        const all = textOf(row, 'all');
+        const shared = textOf(row.devices[0], 'with');
+        return machines === undefined
+            ? undefined
+            : {
+                  name,
+                  machines,
+                  ...(all === undefined ? {} : { all }),
+                  ...(shared === undefined ? {} : { shared }),
+              };
+    });
+}
+
+export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']> {
+    return async (machine, only, remove) => {
+        if (!mine(machine) || only === '') {
+            throw new Error('Select a change on a local machine.');
+        }
+        const told = await once(
+            link.transport,
+            remove ? 'machinefile.apply' : 'machinefile.plan',
+            {
+                machine,
+                ...(only === undefined ? {} : { only }),
+                ...(remove ? { remove: 'true' } : {}),
+            },
+            {},
+        );
+        const plan = remove
+            ? removal(told)
+            : told.kind === 'answer'
+              ? planOf(told.answer)
+              : undefined;
+        if (plan === undefined) {
+            throw new Error(unreadOf(told, 'a plan'));
+        }
+        return plan;
+    };
+}
+function removal(told: Told) {
+    if (told.kind === 'failure' && told.failure.code === refusals.unseen) {
+        const subject = told.failure.subject ?? '';
+        const digest = /^(?<digest>(?:[1-9][0-9]*-)?[a-f0-9]{16}), /u.exec(subject)?.groups?.digest;
+        if (digest !== undefined) {
+            return { digest, steps: [subject] };
+        }
+    }
+    return;
+}

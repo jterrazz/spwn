@@ -154,7 +154,7 @@ export function Layered({
     readonly around: Around;
     readonly layer: Layer;
 }): ReactNode {
-    const { close, copy, fleet, perform, shown, view } = around;
+    const { close, copy, perform, shown, view } = around;
     if (layer.kind === 'confirm') {
         const meet = (consequence: Consequence): void => {
             if (consequence.route !== undefined) {
@@ -192,9 +192,5 @@ export function Layered({
             <Quitting close={close} quit={around.quit} running={layer.running} />
         );
     }
-    const command = commandOf(
-        { inputs: { code: layer.code ?? '' }, name: 'devices.link' },
-        fleet.built,
-    );
-    return <Pairing close={close} code={layer.code} command={command} copy={copy} />;
+    return <Pairing close={close} perform={perform} />;
 }

@@ -41,7 +41,7 @@ What the window draws is the design of demo v9 final, measured part by part agai
 
 ## What the process lets through
 
-The window asks the engine only through `native/src/next.rs`, which lets through exactly the calls some code of the window asks: the reads of `ASKED`, the gestures of a machine (`LIFE`), the desktop's own acts (`OWN`: an image fetched again, this Mac named, this account set up), the operations' list, watch and cancel, the tell of the permissions, the five acts of `FLEET_ACTS`, and of the acts the program's pages declare (`acts.generated.rs`) only the three the window forms (`WINDOW_ACTS`). `native/src/next_test.rs` holds the whole list; `src/application/fleet/__tests__/commands.test.ts` holds that the process lets through no act beside the ones the window forms. The menu bar asks through its own list (`native/src/menubar.rs`).
+The window asks the engine only through `native/src/next.rs`, which lets through exactly the calls some code of the window asks: the reads of `ASKED`, the gestures of a machine (`LIFE`), the desktop's own acts (`OWN`: an image fetched again, this Mac named, this account set up), the operations' list, watch and cancel, the tell of the permissions, the explicit acts of `FLEET_ACTS`, and of the acts the program's pages declare (`acts.generated.rs`) only the three the window forms (`WINDOW_ACTS`). `native/src/next_test.rs` holds the whole list; `src/application/fleet/__tests__/commands.test.ts` holds that the process lets through no act beside the ones the window forms. The menu bar asks through its own list (`native/src/menubar.rs`).
 
 ## An engine that did not start, and a quit that waits
 
@@ -52,10 +52,13 @@ Two things the window says come from the shell, never from the engine, since the
 
 Neither is a state of the demo, so neither is measured against it: both are drawn in the old window's words, and held by unit tests.
 
-## Still false
+## The fleet and its limits
 
-- The fields no engine call serves are drawn unmeasured: the checks aggregate, the rules and their last run, the upkeep time, the journal, the usage series kept on disk, the extension levels and their resolution, the Library's sectors, tags and proven shelf, the leftovers, and the start and stop steps of a machine.
-- Nine acts have no call of the engine and are drawn closed: pairing by code and Try now (`devices.link`, `devices.reach`), Check now (`checks.run`), rebuild, back up and keep (`machines.rebuild`, `machines.backup`, `machines.keep`), the rules and the upkeep time (`rules.enable`, `rules.disable`, `upkeep.set`). A machine made, a setting at a level above one machine, an apply with picks and space freed by device are drawn closed too.
+- Health reads the observations from `checks.list`. Check now and Try now send no approval to the engine. A linked Mac is an outbound SSH route. A paired device holds admission to this Mac.
+- The Rules switches and their default hour are local. Journal entries include the actor, rule and elapsed time when the engine recorded them.
+- Extensions lists public plugin settings separately from the extension policies. Pending work can be retried. A change to a removal plan asks for approval again with its new digest.
+- Machinefile picks skip whole keys once. The plan and the approved apply share the same ordered selection and digest. A removal also requires the machine name.
+- Unmeasured fields include historical usage on disk, extension policies, Library sectors and tags, leftover disks and machine start and stop steps. Space freed by device remains closed.
 - Open terminal is not built in the window: its press says so.
 - Settings' "Show in the menu bar" is drawn unmeasured until a lot stores the app's preferences.
 

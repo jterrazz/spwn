@@ -19,6 +19,39 @@ import { demo } from './demo.ts';
 
 const BUILT = (): boolean => true;
 
+function serverLevels() {
+    const { devices, extension } = demo();
+
+    const rows = treeOf(
+        {
+            ...extension('servers'),
+            levels: {
+                devices: {},
+                machines: { 'mac-mini': 'Hourly', 'development-linux': 'Daily' },
+            },
+        },
+        devices,
+    );
+
+    expect(rows[0]).toMatchObject({
+        level: 'all',
+        name: 'All machines',
+        set: false,
+        value: 'Not set',
+    });
+    expect(rows[1]).toMatchObject({
+        depth: 1,
+        level: 'device:mac-mini',
+        set: true,
+        value: 'Hourly · Mac mini only',
+    });
+    expect(rows.find((one) => one.level === 'development-linux')).toMatchObject({
+        depth: 2,
+        set: true,
+        value: 'Daily',
+    });
+}
+
 describe('levels', () => {
     test('every place of the fleet in the tree order: each device, then its machines', () => {
         // Given - the demo's fleet
@@ -124,36 +157,14 @@ describe('levels', () => {
             line: 'spwn settings set accounts "Its own GitHub sign-in" --on development-linux',
         });
         expect(commandOf(unset, BUILT)).toStrictEqual({
-            line: 'spwn settings unset accounts --on mac-mini --with-machines',
+            line: 'spwn settings unset accounts --on mac-mini --with-machines --yes',
         });
     });
 
-    test('the tree of an extension: All machines, each device and its machines, a value where it is set', () => {
-        // Given - Backups: the Mac mini holds its own, two machines theirs
-        const { devices, extension } = demo();
-
-        // When - its tree is formed
-        const rows = treeOf(extension('backups'), devices);
-
-        // Then - nothing for All machines; the Mac mini's own value says it is its alone
-        expect(rows[0]).toMatchObject({
-            level: 'all',
-            name: 'All machines',
-            set: false,
-            value: 'Not set',
-        });
-        expect(rows[1]).toMatchObject({
-            depth: 1,
-            level: 'device:mac-mini',
-            set: true,
-            value: 'Time Machine, every hour · Mac mini only',
-        });
-        expect(rows.find((one) => one.level === 'development-linux')).toMatchObject({
-            depth: 2,
-            set: true,
-            value: 'Every night at 03:00, 7 kept',
-        });
-    });
+    test(
+        'the tree of an extension: All machines, each device and its machines, a value where it is set',
+        serverLevels,
+    );
 
     test('a machine under a devices-only extension does not apply, and its value is inherited elsewhere', () => {
         // Given - Keep awake and Network

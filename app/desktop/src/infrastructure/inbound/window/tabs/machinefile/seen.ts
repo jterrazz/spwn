@@ -122,10 +122,21 @@ export type Joined = {
     readonly now: number;
 };
 
-function lineOf(checks: readonly Check[], now: number): Line {
+function lineOf(checks: readonly Check[], now: number, runAt?: number): Line {
+    if (runAt === 0) {
+        return {
+            kind: 'ring',
+            at: '',
+            iso: '',
+            title: 'Not checked yet',
+            pass: 0,
+            total: 0,
+            failing: false,
+        };
+    }
     const read = checks.filter((one) => one.state !== 'unread');
     const ats = (read.length > 0 ? read : checks).map((one) => one.at);
-    const last = read.length > 0 ? Math.min(...ats) : Math.max(...ats);
+    const last = runAt ?? (read.length > 0 ? Math.min(...ats) : Math.max(...ats));
     if (read.length === 0) {
         return { kind: 'off', said: `Can't check · ${lastChecked(last, now)}` };
     }
@@ -172,14 +183,14 @@ function checked(
         place,
     };
     const rows = checks.map((one) => joined(one, joinedIn.extensions, place, machine));
-    const line = lineOf(checks, now);
+    const line = lineOf(checks, now, listed.checked);
     const checking = checks.some((one) => one.state === 'checking');
     return {
         areas: areasOf(rows, servedOf(listed.extras) ?? [], formed),
         change: !place.isDevice,
         checkNow: {
             label: checking ? 'Checking…' : 'Check now',
-            off: line.kind !== 'ring' || checking,
+            off: (listed.checked === undefined && line.kind !== 'ring') || checking,
         },
         ...(entry === undefined ? {} : { library: entry.id }),
         line,

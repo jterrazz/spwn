@@ -92,7 +92,9 @@ describe('planned', () => {
             { text: 'install bun 1.3' },
             { text: 'set the timezone to UTC' },
         ]);
-        expect(act.command).toStrictEqual({ line: `spwn machinefile apply --on ${DEV}` });
+        expect(act.command).toStrictEqual({
+            line: `spwn machinefile apply --on ${DEV} --seen 6f5fd6b874e3a3ad --yes`,
+        });
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',
             said: `Applied its Machinefile to ${DEV}`,

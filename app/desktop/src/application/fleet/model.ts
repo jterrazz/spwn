@@ -42,6 +42,7 @@ export type Machine = {
 // value: one computer of the owner's that runs Spwn, with its machines; a paired device's machines are unserved while
 // value: no call reaches them.
 export type Device = {
+    readonly linked?: boolean;
     readonly address: Served<string>;
     readonly cpu: Served<number>;
     readonly cpus: Served<number>;
@@ -98,7 +99,6 @@ export type CheckState = 'checking' | 'fail' | 'pass' | 'unread';
 // value: how a failing setting is fixed: a verb Spwn runs, or a place where the owner fixes it.
 export type Fix = { readonly tab?: string; readonly where: string } | { readonly verb: string };
 
-// value: one declared setting of a machine's Machinefile and what its check found.
 export type Check = {
     readonly area: string;
     readonly at: number;
@@ -111,7 +111,6 @@ export type Check = {
     readonly want: string;
 };
 
-// value: a program that differs from its declared version, and what applying does to it.
 export type Drift = {
     readonly have: string;
     readonly kind: 'Install' | 'Update';
@@ -124,11 +123,16 @@ export type Extra = { readonly have: string; readonly name: string };
 
 // value: the plan an apply would run on one machine, as the engine read it: each step in its words, and the digest that
 // value: names this plan alone, which the apply is then handed so that only the plan shown runs.
-export type Plan = { readonly digest: string; readonly steps: readonly string[] };
+export type Plan = {
+    readonly keys?: readonly string[];
+    readonly digest: string;
+    readonly steps: readonly string[];
+};
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
 export type MachineMachinefile = {
+    readonly checked?: number;
     readonly checks: Served<readonly Check[]>;
     readonly drift: Served<readonly Drift[]>;
     readonly extras: Served<readonly Extra[]>;
@@ -140,8 +144,8 @@ export type MachineMachinefile = {
     readonly source: Served<string>;
 };
 
-// value: the checks of one machine, as the Health matrix counts them.
 export type MachineChecks = {
+    readonly at?: number;
     readonly checks: readonly Check[];
     readonly device: string;
     readonly machine: string;
@@ -158,6 +162,7 @@ export type RuleRun = {
 };
 
 export type Rule = {
+    readonly id?: string;
     readonly kind: RuleKind;
     readonly last: RuleRun | undefined;
     readonly on: boolean;
@@ -167,12 +172,14 @@ export type Rule = {
 export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
 
 export type JournalEntry = {
+    readonly actor?: string;
+    readonly took?: number;
     readonly output?: string;
     readonly at: number;
     readonly duration: number;
     readonly night: boolean;
     readonly result?: 'retried';
-    readonly rule?: number;
+    readonly rule?: number | string;
     readonly what: string;
     readonly where: string;
     readonly who: string;

@@ -40,6 +40,7 @@ export type Asked<T> = {
     readonly input?: Readonly<Record<string, unknown>>;
     readonly read: (answer: unknown) => T | undefined;
     readonly what: string;
+    readonly at?: (answer: unknown) => number;
 };
 
 // invariant: retry only while the engine is absent. Once reached, even a refusal ends the read.
@@ -74,7 +75,14 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
             const said: Read<T> =
                 value === undefined
                     ? { kind: 'unread', said: unreadOf(told, what) }
-                    : { at: heardAt(link), kept: false, kind: 'read', value };
+                    : {
+                          at:
+                              (told.kind === 'answer' ? asked.at?.(told.answer) : undefined) ??
+                              heardAt(link),
+                          kept: false,
+                          kind: 'read',
+                          value,
+                      };
             heard(said);
         });
     };

@@ -2,7 +2,7 @@ import { Button, Chip, Dot, PageHead } from '@spwn/components/graphite';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Device, JournalEntry, Rules } from '../../../../../application/fleet/model.ts';
+import type { JournalEntry } from '../../../../../application/fleet/model.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
@@ -11,7 +11,7 @@ import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { grouped, matching, without } from './lines.ts';
+import { grouped, knownOf, matching, rulesOf, without } from './lines.ts';
 import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
@@ -77,10 +77,14 @@ function Line({
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
                 {ago(now - entry.at, now)}
             </time>
-            <span className="who">{entry.who}</span>
+            <span className="who">{entry.actor ?? entry.who}</span>
             <span className="what">
                 {entry.result === 'retried' ? <Dot tone="warn" /> : null}
-                <span>{entry.what}</span>
+                <span>
+                    {entry.actor === undefined ? '' : `${entry.who} · `}
+                    {entry.what}
+                    {typeof entry.rule === 'string' ? ` · ${entry.rule}` : ''}
+                </span>
                 {entry.output === undefined ? null : (
                     <details>
                         <summary>Manager output</summary>
@@ -101,29 +105,14 @@ function Line({
                     <span className="t3">{`· ${entry.where}`}</span>
                 )}
             </span>
-            <span className="du">{entry.where === '' ? '—' : dur(entry.duration)}</span>
+            <span className="du">
+                {entry.took === undefined
+                    ? entry.where === ''
+                        ? ''
+                        : dur(entry.duration)
+                    : dur(entry.took)}
+            </span>
         </div>
-    );
-}
-
-function rulesOf(read: Read<Served<Rules>>): readonly Option[] {
-    if (read.kind !== 'read' || isUnserved(read.value)) {
-        return [];
-    }
-    return read.value.rules.map((rule, at): Option => [
-        String(at),
-        rule.sentence.replace(/\.$/u, ''),
-    ]);
-}
-
-function knownOf(devices: Read<readonly Device[]>): ReadonlySet<string> {
-    return new Set(
-        devices.kind === 'read'
-            ? devices.value.flatMap((device) => [
-                  device.id,
-                  ...(isUnserved(device.machines) ? [] : device.machines.map((one) => one.id)),
-              ])
-            : [],
     );
 }
 
@@ -143,12 +132,14 @@ function Bar({
     );
     return (
         <div className="fbar">
-            <Filter
-                label="Machine"
-                name="machine"
-                options={[...machines].map((one): Option => [one, one])}
-                query={query}
-            />
+            {fleet.source === 'fixture' ? (
+                <Filter
+                    label="Machine"
+                    name="machine"
+                    options={[...machines].map((one): Option => [one, one])}
+                    query={query}
+                />
+            ) : null}
             <Filter label="Rule" name="rule" options={rulesOf(rules)} query={query} />
             <Filter label="Result" name="result" options={RESULTS} query={query} />
             {query.night === undefined ? null : (
@@ -263,7 +254,8 @@ function Page({ route }: { readonly route: Route }): ReactElement {
     const { clock, fleet } = usePage();
     const journal = useRead(fleet.journal);
     const devices = useRead(fleet.devices);
-    const query = route.page === 'journal' ? route.query : {};
+    const filters = route.page === 'journal' ? route.query : {};
+    const query = fleet.source === 'engine' ? without(filters, 'machine') : filters;
     const now = clock();
     const entries =
         journal.kind === 'read' && !isUnserved(journal.value) ? journal.value : undefined;

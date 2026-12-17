@@ -75,10 +75,15 @@ describe('devices', () => {
         engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
 
         // When - devices.list answers one paired device
-        engine.of('devices.list')[0]?.tell(line({ answer: PAIRED }));
+        engine
+            .of('devices.list')[0]
+            ?.tell(
+                line({ answer: { ...PAIRED, linked: [{ name: 'mini', target: 'mini.local' }] } }),
+            );
 
         // Then - the paired device, with its machines and its reach unserved
-        const [, paired] = valueOf(last(reads));
+        const [, paired, linked] = valueOf(last(reads));
+        expect([linked?.name, linked?.linked]).toStrictEqual(['mini', true]);
         expect([
             paired?.name,
             paired?.local,

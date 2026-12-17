@@ -154,7 +154,9 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
     const said =
         fail > 0
             ? `${plural(fail, 'check')} fail${fail > 1 ? '' : 's'} on ${plural(failingOn.size, 'machine')}`
-            : 'Every check passes';
+            : pass === 0
+              ? 'No checks read yet'
+              : 'Every check passes';
     return {
         fail,
         failing: failingOn.size,

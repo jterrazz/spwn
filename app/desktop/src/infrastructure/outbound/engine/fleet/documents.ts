@@ -245,5 +245,15 @@ export function planOf(answer: unknown): Plan | undefined {
     );
     return digest === undefined || digest === '' || steps === undefined
         ? undefined
-        : { digest, steps };
+        : {
+              digest,
+              steps,
+              keys: [
+                  ...new Set(
+                      everyOf(isObject(answer) ? answer.steps : undefined, (step) =>
+                          textOf(step, 'key'),
+                      ),
+                  ),
+              ],
+          };
 }

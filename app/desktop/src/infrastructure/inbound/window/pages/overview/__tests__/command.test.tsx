@@ -5,6 +5,24 @@ import { NB } from '../../../../../../application/fleet/said.ts';
 import { inOrder } from '../command.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
 
+async function unmeasured() {
+    const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
+        await visitor.see(heading('Command post'));
+    });
+
+    const text = flat(result.content.text);
+    expect(text).toContain(
+        'Checks This engine does not report check results. Rules This engine does not report rules.',
+    );
+    expect(result.html.text).not.toContain('class="sbar"');
+    expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
+    expect(text).toContain('Nothing to launch yet — open the Library');
+    expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
+        false,
+        false,
+    ]);
+}
+
 describe('command', () => {
     test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
@@ -141,25 +159,10 @@ describe('command', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('unserved: the tiles and the jobs draw nothing the engine does not serve, never the fixture figures', async () => {
-        // Given - the Command post on a source that serves no checks, no rules, no journal and no proof
-        const result = await component.render(
-            windowAt('#/overview', 'unserved'),
-            async (visitor) => {
-                await visitor.see(heading('Command post'));
-            },
-        );
-
-        // Then - each tile says in words that it is not read, with no bar, and no job is offered but Other…
-        const text = flat(result.content.text);
-        expect(text).toContain(
-            'Checks This engine does not report check results. Rules This engine does not report rules.',
-        );
-        expect(result.html.text).not.toContain('class="sbar"');
-        expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
-        expect(text).toContain('Other…');
-        expect(result.html.text).not.toContain('class="hi"');
-    });
+    test(
+        'unserved: the tiles and the jobs draw nothing the engine does not serve, never the fixture figures',
+        unmeasured,
+    );
 
     test('the calm verdict counts in words: nothing yet, one machine, then all of them', () => {
         // Given - a fleet of none, of one and of three

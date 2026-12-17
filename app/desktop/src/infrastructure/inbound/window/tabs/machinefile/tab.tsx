@@ -13,6 +13,7 @@ import type {
     Need,
     Operation,
 } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
@@ -29,6 +30,7 @@ import { usePicks } from './picks.tsx';
 import type { Picks } from './picks.tsx';
 import type { Pressed, Unfolded } from './pressed.ts';
 import { seenOf } from './seen.ts';
+import { Selection } from './selection.tsx';
 
 import sheet from './machinefile.css?inline';
 
@@ -154,7 +156,16 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     const { announce, ask, begin, clock, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
-    const machinefile = useRead<MachineMachinefile>(listed);
+    const file = useRead<MachineMachinefile>(listed);
+    const health = useRead(fleet.health);
+    const last =
+        health.kind === 'read'
+            ? servedOf(health.value)?.find((one) => one.machine === machine)
+            : undefined;
+    const machinefile =
+        file.kind === 'read' && last !== undefined && fleet.source === 'engine'
+            ? { ...file, value: { ...file.value, checks: last.checks, checked: last.at ?? 0 } }
+            : file;
     const reads = useReads(fleet);
     const picks = usePicks();
     const chosen = picks.chosen(machine);
@@ -180,6 +191,13 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
                 {sheet}
             </style>
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
+            {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
+                <Selection
+                    key={machinefile.value.plan.digest}
+                    machine={machine}
+                    plan={machinefile.value.plan}
+                />
+            ) : null}
             {drawn}
         </>
     );

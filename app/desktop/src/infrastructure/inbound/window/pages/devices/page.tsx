@@ -1,4 +1,5 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
+import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
@@ -6,6 +7,7 @@ import type { Call, Device, Operation } from '../../../../../application/fleet/m
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
+import { Pairing } from '../../overlays/pairing.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
@@ -14,8 +16,6 @@ import { ReadNote } from '../journal/note.tsx';
 import sheet from './devices.css?inline';
 
 const NONE = <span className="none">—</span>;
-
-const PAIR: Call = { inputs: {}, name: 'devices.link' };
 
 function hardwareOf(device: Device): string | undefined {
     const [model, cpus, memory] = [
@@ -33,8 +33,11 @@ function hardwareOf(device: Device): string | undefined {
 
 function Reach({ device }: { readonly device: Device }): ReactElement {
     const reach = servedOf(device.reach);
-    if (reach === undefined) {
+    if (reach === undefined && device.local) {
         return NONE;
+    }
+    if (reach === undefined) {
+        return device.linked === true ? <>Linked Mac</> : <>Paired device</>;
     }
     return (
         <span className="st">
@@ -53,7 +56,7 @@ function Version({
 }): ReactElement {
     const version = servedOf(device.version);
     if (version === undefined) {
-        return NONE;
+        return device.linked === true ? <>Linked Mac</> : <>Paired device</>;
     }
     return (
         <>
@@ -153,14 +156,17 @@ function Table({
 }
 
 // invariant: nothing is paired unconfirmed: the pairing is asked through the Ask port, and only an answer runs it.
-function useAdd(devices: readonly Device[], operations: readonly Operation[]): () => void {
+function useAdd(
+    devices: readonly Device[],
+    operations: readonly Operation[],
+): (call: Call) => void {
     const { announce, ask, begin, clock, fleet } = usePage();
-    return () => {
-        const act = actOf(PAIR, { devices, library: [], now: clock(), operations }, fleet.built);
+    return (call) => {
+        const act = actOf(call, { devices, library: [], now: clock(), operations }, fleet.built);
         begin(async () => {
             const answer = await ask(act);
             if (answer !== undefined) {
-                const ran = await fleet.run(PAIR, answer);
+                const ran = await fleet.run(call, answer);
                 announce(ran.said);
             }
         });
@@ -178,6 +184,7 @@ function Page(): ReactElement {
         engine.kind === 'read' && engine.value.state === 'running'
             ? engine.value.version
             : undefined;
+    const [adding, setAdding] = useState(false);
     const add = useAdd(listed, running);
     return (
         <>
@@ -186,7 +193,13 @@ function Page(): ReactElement {
             </style>
             <PageHead
                 actions={
-                    <Button icon={<Icon name="plus" />} press={add} weight="primary">
+                    <Button
+                        icon={<Icon name="plus" />}
+                        press={() => {
+                            setAdding(true);
+                        }}
+                        weight="primary"
+                    >
                         Add a device…
                     </Button>
                 }
@@ -198,6 +211,14 @@ function Page(): ReactElement {
                 title="Devices"
             />
             <ReadNote read={devices} />
+            {adding ? (
+                <Pairing
+                    close={() => {
+                        setAdding(false);
+                    }}
+                    perform={add}
+                />
+            ) : null}
             {devices.kind === 'read' ? (
                 <Table current={current} devices={listed} operations={running} />
             ) : null}

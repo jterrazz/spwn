@@ -53,7 +53,7 @@ function settingOf(row: Row, formed: Formed): Setting {
         check: saidOf(row, now),
         detail: {
             again: { inputs: { machine, only: row.id }, name: 'checks.run' },
-            againOff: unread,
+            againOff: unread && row.at !== 0,
             declared: declaredAt(entry, lines, row) ?? '—',
             expected: row.want,
             how: row.check,

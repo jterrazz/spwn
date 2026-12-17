@@ -1,4 +1,4 @@
-import { button, component, content, focused, heading } from '@jterrazz/test';
+import { button, component, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { flat, hosted } from '../../journal/__tests__/hosted.tsx';
@@ -44,14 +44,15 @@ describe('page', () => {
         expect(globalThis.location.hash).toBe('#/machine/mac-mini/overview');
     });
 
-    test('add a device asks the pairing through the Ask port before anything runs', async () => {
+    test('add a device opens the name sheet before anything runs', async () => {
         // Given - the Devices page in a shell whose ask only says
         const result = await component.render(hosted(module, '#/devices'), async (visitor) => {
             await visitor.click(button('Add a device…'));
-            await visitor.see(content('Add a device? The confirmation is not built yet.'));
+            await visitor.see(button('Continue →'));
         });
 
         // Then - nothing ran: the act was announced and answered as cancelled
+        expect(result.content.text).toContain('device-target');
         expect(result.errors.text).toBe('');
     });
 

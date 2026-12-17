@@ -15,6 +15,7 @@ import type {
     Need,
     Operation,
     Permission,
+    Plan,
     Rules,
     Series,
     Span,
@@ -28,7 +29,21 @@ export type Answer = { readonly kind: 'typed'; readonly name: string } | { reado
 // value: what an act became once it ran: done, with the live line that says it; or refused, in a sentence.
 export type Ran =
     | { readonly kind: 'done'; readonly said: string }
-    | { readonly kind: 'refused'; readonly said: string };
+    | { readonly kind: 'refused'; readonly said: string; readonly seen?: string };
+
+export type Choice = {
+    readonly name: string;
+    readonly all?: string;
+    readonly shared?: string;
+    readonly machines: readonly {
+        readonly machine: string;
+        readonly from: string;
+        readonly value?: string;
+        readonly resolved?: string;
+        readonly unknown: boolean;
+        readonly pending: boolean;
+    }[];
+};
 
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
@@ -55,6 +70,13 @@ export type Fleet = {
     readonly operations: Follow<readonly Operation[]>;
     readonly passwords: (place: string) => Follow<Served<readonly Secret[]>>;
     readonly permissions: Follow<readonly Permission[]>;
+    readonly upkeep?: Follow<string>;
+    readonly choices?: Follow<readonly Choice[]>;
+    readonly preview?: (
+        machine: string,
+        only: string | undefined,
+        remove: boolean,
+    ) => Promise<Plan>;
     readonly rules: Follow<Served<Rules>>;
     readonly run: (call: Call, answer: Answer) => Promise<Ran>;
     readonly servers: (place: string) => Follow<Served<Serving>>;

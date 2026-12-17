@@ -20,7 +20,6 @@ const CONFIRMED: readonly Call[] = [
     { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
     { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
     { inputs: { device: 'mac-mini-old' }, name: 'devices.reach' },
-    { inputs: { name: 'development-linux' }, name: 'machines.backup' },
 ];
 
 function visibleWords(call: Call): number {
