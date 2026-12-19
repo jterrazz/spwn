@@ -76,11 +76,13 @@ function erases(meta: Meta, raw: string): boolean {
     return meta.erases !== '' && field(raw, meta.erases) === 'true';
 }
 
-// invariant: a conditional yes follows the one argument as the call itself reads it after decoding.
-function asksFor(meta: Meta, document: Document): boolean {
+// invariant: a conditional yes follows the one argument as the call itself reads it. The call already holds
+// the decoded document. Observers given only the wire input use the same decoder for a conditional yes.
+export function asksFor(meta: Meta, source: Document | string): boolean {
     if (meta.yesFor === undefined) {
         return true;
     }
+    const document = typeof source === 'string' ? decoded(meta, source) : source;
     const [argument] = Object.values(document);
     return typeof argument !== 'string' || meta.yesFor.includes(argument);
 }
