@@ -4,14 +4,15 @@ A store of documents declared once, each document judged by its description befo
 
 ## Owns
 
-- `Store`: a name, `<noun>.<store>`; whether a reset keeps it or empties it; the one description its documents are read by.
-- `Shelf`: the port an adapter answers with the rows of every store, each write atomic alone, an amend one step, a rekey across several stores one step that moves every row or none, a list sorted by key.
-- `Move`, `Carry` and `Keyed`: what one store does with its rows in a rekey, each key and document it moves; a carry is a move drawn from a name and the name it becomes, owned by the brick that keeps the store. `Planned` draws the one plan every shelf applies, refused whole when a row lands where another stays.
-- `Book`: one store read through its description. A document that does not fit is refused and nothing is written. A damaged row is skipped by a listing, which names it, and is never written over.
-- `Forgotten`: a creation of a machine, its id, an `@` and when it was made, and the forgetting of every row a store about machines keeps of one, which a delete of the machine asks.
-- `Process`, from `InProcess`: the shelf held in the memory of the process and lost with it, for the proofs of any brick that keeps a store, a primitive's included.
+- [Stores and books](record.ts). A declaration names the store, its document and
+  whether it is kept or refillable. A book checks the document in both directions.
+- Planning how keys move before the shelf writes rows.
+- [Forgetting](forgotten.ts) and [process coordination](process.ts) shared by stores.
 
 ## Never
 
-- A technology: the shelf of the program is the database of `core/engine/memory`, which holds the contract every shelf passes and proves `Process` passes it too.
-- A store of its own: the brick that keeps one declares it.
+- Chooses the database or runs a migration on its own.
+- Accepts an arbitrary document because it came from storage.
+
+The [record tests](__tests__/record.test.ts) exercise the boundary.
+[Memory](../../engine/memory/README.md) provides the engine's shelf.

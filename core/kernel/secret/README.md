@@ -2,14 +2,18 @@
 
 A value that is never printed, formatted or sent in clear, and opens through one door.
 
-## Contract
+## Owns
 
-- Owns: `Value`, the type a secret travels in: it prints, formats and marshals as the name it is held under, or as `withheld`, opens through `Reveal` alone, and is never read from a document. `Screen`, which withholds every secret shape in outside words (a token that names its issuer, a URL's userinfo, an `Authorization` header, a query named for a secret, a private key, a long mixed run) and keeps a machine's own data, a path, a digest or a public key, as it is.
-- Imports: nothing.
-- Imported by: `failure`, whose words are screened before they cross a contract; any contract that carries a secret; and the vault, which keeps them.
-- For an extension: nothing; a secret reaches the API as a concept the day a living extension holds one.
+- A [held value](value.ts) that prints its name or a marker. Code that needs the value
+  has to ask for it explicitly.
+- [Screening](screen.ts) for the [shapes](shapes.ts) and [issued values](issued.ts)
+  that should stay out of output.
 
 ## Never
 
-- A secret formatted, logged or put in an error: rule E-05 refuses the code that hands a `Value` to what prints.
-- A secret read from a document: a value is typed at this Mac or opened from its keychain, never sent. A document that crossed holds its place alone, read as a value that holds nothing.
+- Persists a value or grants a machine access. Those decisions belong to the
+  [vault](../../engine/vault/README.md).
+- Treats an incoming placeholder as the original secret.
+
+Use synthetic values in the [value](__tests__/value.test.ts) and
+[screening](__tests__/screen.test.ts) tests. Check the displayed and serialized forms.

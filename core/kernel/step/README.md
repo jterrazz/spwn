@@ -2,4 +2,16 @@
 
 One thing to do on a machine, shown before it is run, with the files it may change or the reason it cannot say them.
 
-It holds one type, `Step`: the words a person approves, the command run once approved, whether it claims to be an admin step that runs as root, and its writes. A step is built by `Writes`, which names every file it may change (none is a step that changes no file), or by `WritesUnknown`, which says why its writes cannot be said; no field of it is open, so there is no third way. A step answers nothing and runs nothing: the core shows it and runs it once approved. Extensions and plugins never import this brick: each is handed `Step` and its two constructors by its own API.
+## Owns
+
+- [Step](step.ts) holds the explanation, command words, admin claim and expected writes.
+- `writes` names the paths a command may change. An empty list means no file changes.
+  `writesUnknown` supplies a reason when the paths cannot be predicted.
+
+## Never
+
+- Executes a command or grants administrator rights.
+- Hides uncertainty behind an empty list of writes.
+
+The [step tests](__tests__/step.test.ts) check what can be shown as a step.
+[Machinefile](../../machine/machinefile/README.md) groups steps into a plan.

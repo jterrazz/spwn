@@ -4,13 +4,21 @@ The last checks of each machine, read on demand.
 
 ## Owns
 
-- `checks run --on dev` reads the checks the machine expects. Add `--only filevault` to read one. A name the file does not expect refuses with `checks.no-check`.
-- `checks list` reads the last results on this device. The fleet time dates the listing. Each machine's time dates its last run. The map `observed` dates each row by its item name, in UTC. No machine time and no rows means no observation.
-- The refillable store `checks.last`, keyed by machine creation. A full run replaces the file's observations. A single check replaces its row and drops observations that no longer match the effective expectations. Changing the followed file hides the previous file's results.
-
-A listing resolves inherited `checks` and `settings.firewall` without executing any check. It counts only rows whose expected values still match. If it cannot resolve the file, it shows no observations for that machine.
+- The [run and list calls](contract/checks.ts). A run reads current values.
+  Listing returns matching observations without running checks.
+- [Expectations](internal/application/expectations.ts) resolved against the followed file.
+- The refillable `checks.last` record for a machine creation, including the file
+  and a UTC observation time for each check.
 
 ## Never
 
-- A write to the machine, an administrator step or a check during a listing.
-- A second definition of a row or verdict. The overview reads and judges the checks.
+- Reuses a result just because a new machine has the old machine's name.
+- Gives untouched rows the time of a partial run.
+
+## Why is a result missing?
+
+Changing the file or an expected value invalidates the corresponding observation.
+A full run drops retired checks. A partial run replaces the requested row and
+retains still-valid dates. A reset empties the observations.
+Compare [run specs](specs/checks/run/) and [stored results](specs/checks/kept/)
+with [ADR-040](../../../docs/decisions/040-last-checks-are-refilled.md).

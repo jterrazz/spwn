@@ -2,4 +2,22 @@
 
 One error, with its code, its type, its exit status and its repair.
 
-Every word a failure says crosses a contract screened by `secret`: its subject as it is made, and the words of its cause as they are read (`Said`). The one property that holds it is `TestNoSecretShapeCrossesTheBoundaryOfAFailure`, in `core/kernel/command`, where a failure crosses from the engine to a face.
+## Owns
+
+- [Modes](mode.ts) give each expected failure a code, an explanation and a repair.
+- [Failures](failure.ts) carry the subject and type to the caller.
+
+## Never
+
+- Chooses how a face draws an error or which commands it offers.
+- Authorizes a retry. The repair describes what the caller can do next.
+
+## What exit status should a face report?
+
+| Result                                    | Exit |
+| ----------------------------------------- | ---- |
+| Success                                   | 0    |
+| Failed                                    | 1    |
+| Refused, missing or awaiting confirmation | 2    |
+
+See [failure tests](__tests__/failure.test.ts) for the mapping and how an error is carried.
