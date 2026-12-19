@@ -1,6 +1,6 @@
 # ADR-044: Opt in to upkeep and admission checks
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-19, the owner: "Accepter — sans remarque")
 **Date:** 2026-12-16
 
 ## Context
