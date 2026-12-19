@@ -36,9 +36,18 @@ const defaults = [
 const plutil = [
     '#!/bin/sh',
     'case $1 in',
-    '  -extract) key=$2 out=$5 in=$6; if [ "$6" = -expect ]; then in=$8; fi',
+    '  -extract) key=$2 out=$5 in=$6; if [ "$4" = -expect ]; then out=$7 in=$8; fi',
     '    case $key in',
-    `      persistent-apps) [ ! -f "$HOME/fail-extract" ] || { if [ "$out" != - ]; then echo partial > "$out"; fi; exit 1; }; grep -qx pa "$in" || exit 1; if [ "$3" = raw ]; then grep -c "^pa:" "$in" || :; else grep '^pa' "$in" > "$out"; fi ;;`,
+    '      persistent-apps)',
+    '        grep -qx pa "$in" || exit 1',
+    '        if [ "$3" = raw ]; then',
+    '          [ ! -f "$HOME/fail-count" ] || exit 1',
+    '          grep -c "^pa:" "$in" || :',
+    '        else',
+    '          [ ! -f "$HOME/fail-extract" ] || { echo partial > "$out"; exit 1; }',
+    '          [ ! -f "$HOME/fail-empty" ] || { : > "$out"; exit 0; }',
+    '          grep "^pa" "$in" > "$out"',
+    '        fi ;;',
     `      *) i=\${key#persistent-apps.}; i=\${i%%.*}; f=\${key#persistent-apps.$i.}`,
     `        l=$(grep '^pa:' "$in" | sed -n "$((i + 1))p"); [ -n "$l" ] || exit 1`,
     `        case $f in tile-type) n=tile-type ;; *) n=_CFURLString ;; esac`,
@@ -174,49 +183,57 @@ describe('spaced', () => {
         ]);
     });
 
-    test.each(['export', 'extract'])('a failed %s leaves every pin and no backup', (failure) => {
-        // Given - a pinned app and an unreadable Dock
-        const at = mac();
-        const before = dockOf(at);
-        writeFileSync(join(at, `fail-${failure}`), '');
-        const [write] = effect().set?.(JSON.stringify({ apps: [], autohide: false })) ?? [];
+    test.each(['export', 'extract', 'empty', 'count'])(
+        'a failed %s leaves every pin and no backup',
+        (failure) => {
+            // Given - a pinned app and an unreadable Dock
+            const at = mac();
+            const before = dockOf(at);
+            writeFileSync(join(at, `fail-${failure}`), '');
+            const [write] = effect().set?.(JSON.stringify({ apps: [], autohide: false })) ?? [];
 
-        // When - the step would clear the list
-        const exit = run(at, write?.run() ?? []);
+            // When - the step would clear the list
+            const exit = run(at, write?.run() ?? []);
 
-        // Then - it refuses before changing either preference or keeping a partial backup
-        expect(exit).not.toBe(0);
-        expect(dockOf(at)).toBe(before);
-        expect(readdirSync(join(at, '.config/dock-spwn'))).toStrictEqual([]);
-    });
+            // Then - it refuses before changing either preference or keeping a partial backup
+            expect(exit).not.toBe(0);
+            expect(dockOf(at)).toBe(before);
+            expect(readdirSync(join(at, '.config/dock-spwn'))).toStrictEqual([]);
+        },
+    );
 
-    test.each(['export', 'extract'])('a failed %s on a later write or undo keeps the backup', (failure) => {
-        // Given - a Dock already replaced with an empty list
-        const at = mac();
-        const before = dockOf(at);
-        const [clear] = effect().set?.(JSON.stringify({ apps: [] })) ?? [];
-        const [replace] = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
-        const undo = effect().undo[0]?.run() ?? [];
-        expect(run(at, clear?.run() ?? [])).toBe(0);
-        const marker = join(at, `fail-${failure}`);
-        writeFileSync(marker, '');
+    test.each(['export', 'count'])(
+        'a failed %s on a later write or undo keeps the backup',
+        (failure) => {
+            // Given - a Dock already replaced with an empty list
+            const at = mac();
+            const before = dockOf(at);
+            const [clear] = effect().set?.(JSON.stringify({ apps: [] })) ?? [];
+            const [replace] = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
+            const undo = effect().undo[0]?.run() ?? [];
+            expect(run(at, clear?.run() ?? [])).toBe(0);
+            const marker = join(at, `fail-${failure}`);
+            writeFileSync(marker, '');
 
-        // When - a second replacement and an undo both fail to read it
-        const again = run(at, replace?.run() ?? []);
-        const refused = run(at, undo);
+            // When - a second replacement and an undo both fail to read it
+            const again = run(at, replace?.run() ?? []);
+            const refused = run(at, undo);
 
-        // Then - nothing changed and a later undo can still restore every pin
-        expect(again).not.toBe(0);
-        expect(refused).not.toBe(0);
-        expect(dockOf(at)).toBe('autohide:1\npa\n');
-        rmSync(marker);
-        expect(run(at, undo)).toBe(0);
-        expect(dockOf(at)).toBe(before);
-    });
+            // Then - nothing changed and a later undo can still restore every pin
+            expect(again).not.toBe(0);
+            expect(refused).not.toBe(0);
+            expect(dockOf(at)).toBe('autohide:1\npa\n');
+            rmSync(marker);
+            expect([run(at, undo), dockOf(at)]).toStrictEqual([0, before]);
+        },
+    );
 
-    test.each(['', `${tile('/Applications/Notes.app')}\n${tile('/Applications/Safari.app')}\n`])(
+    test.each([
+        ['empty', ''],
+        ['ordered', `${tile('/Applications/Notes.app')}\n${tile('/Applications/Safari.app')}\n`],
+    ] as const)(
         'the first list is saved whole across replacements and restored on undo (%s)',
-        (pins) => {
+        (_kind, pins) => {
             // Given - an empty array or two ordered pins beside another preference
             const at = mac();
             const before = `autohide:1\npa\n${pins}`;
@@ -225,8 +242,9 @@ describe('spaced', () => {
             const [clear] = effect().set?.(JSON.stringify({ apps: [] })) ?? [];
 
             // When - Spwn replaces the pins twice
-            expect(run(at, write?.run() ?? [])).toBe(0);
-            expect(run(at, clear?.run() ?? [])).toBe(0);
+            expect([run(at, write?.run() ?? []), run(at, clear?.run() ?? [])]).toStrictEqual([
+                0, 0,
+            ]);
 
             // Then - the backup is the original array, including an empty one, and undo restores it exactly
             const saved = join(at, '.config/dock-spwn/persistent-apps.plist');

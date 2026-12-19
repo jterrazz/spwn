@@ -2,7 +2,7 @@ import { Effect, restarts, writes } from '@spwn/core/plugin';
 import type { Step } from '@spwn/core/plugin';
 
 // value: the file the Dock as it was before Spwn first wrote it is kept in, a path from the home, where each step runs:
-// its `persistent-apps` as macOS exports it, or `none` where it held none.
+// its `persistent-apps` as macOS exports it. Older backups may contain `none`.
 const before = '.config/dock-spwn/persistent-apps.plist';
 
 // value: the file the sha256 of the Dock as Spwn last wrote it is kept in, beside the Dock as it was before.
@@ -98,7 +98,21 @@ function wordOf(item: Item): string {
 // and the app's name alone, so the Dock rewriting its items as it starts (an identifier added, a path written as a
 // URL) leaves it the same, and only an item added, taken out or moved changes it.
 const shaping = [
-    `shape() { t=$(mktemp); defaults export com.apple.dock "$t" 2>/dev/null || :; i=0; while k=$(plutil -extract "persistent-apps.$i.tile-type" raw -o - "$t" 2>/dev/null); do u=$(plutil -extract "persistent-apps.$i.tile-data.file-data._CFURLString" raw -o - "$t" 2>/dev/null || :); u=\${u%/}; printf '%s %s\\n' "$k" "\${u##*/}" | sed 's/%20/ /g; s/%28/(/g; s/%29/)/g; s/%2[Bb]/+/g'; i=$((i + 1)); done; rm -f "$t"; }`,
+    'snapshot() {',
+    '  defaults export com.apple.dock "$t" || exit 1',
+    '  count=$(plutil -extract persistent-apps raw -expect array -o - "$t") || exit 1',
+    '  case $count in ""|*[!0-9]*) exit 1 ;; esac',
+    '}',
+    'shape() {',
+    '  i=0',
+    '  while [ "$i" -lt "$count" ]; do',
+    '    k=$(plutil -extract "persistent-apps.$i.tile-type" raw -o - "$t") || exit 1',
+    '    u=$(plutil -extract "persistent-apps.$i.tile-data.file-data._CFURLString" raw -o - "$t" 2>/dev/null || :)',
+    `    u=\${u%/}`,
+    `    printf '%s %s\\n' "$k" "\${u##*/}" | sed 's/%20/ /g; s/%28/(/g; s/%29/)/g; s/%2[Bb]/+/g'`,
+    '    i=$((i + 1))',
+    '  done',
+    '}',
     `sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }`,
 ];
 
@@ -109,9 +123,11 @@ const shaping = [
 const givingApps = [
     'give_apps() {',
     '  [ -f "$b" ] || { rm -f "$w"; return 0; }',
-    '  if [ -f "$w" ] && [ "$(shape | sum)" = "$(cat "$w")" ]; then',
+    '  snapshot',
+    '  shape > "$t.shape"',
+    '  if [ -f "$w" ] && [ "$(sum < "$t.shape")" = "$(cat "$w")" ]; then',
     `    if [ "$(cat "$b")" = none ]; then defaults delete com.apple.dock persistent-apps 2>/dev/null || :`,
-    '    else t=$(mktemp); defaults export com.apple.dock "$t"; plutil -replace persistent-apps -xml "$(cat "$b")" "$t"; defaults import com.apple.dock "$t"; rm -f "$t"; fi',
+    '    else plutil -replace persistent-apps -xml "$(cat "$b")" "$t"; defaults import com.apple.dock "$t"; fi',
     '  fi',
     '  rm -f "$b" "$w"',
     '}',
@@ -137,6 +153,9 @@ const givingAutohide = [
 // value: the opening every script of the Dock shares: the files it keeps, and how it reads the Dock.
 const opening = [
     'set -eu',
+    'tmp=$(mktemp -d)',
+    't="$tmp/dock.plist"',
+    `trap 'rm -f "$t" "$t.shape" "$t.apps"; rmdir "$tmp"' EXIT`,
     ...shaping,
     `b=${before} w=${written} hb=${hidBefore} hw=${hidWritten}`,
     ...givingApps,
@@ -164,10 +183,11 @@ const writing = [
     `if [ "$hide" != none ] && [ ! -e "$hb" ] && [ -n "$k" ] && [ "$k" != "Type is boolean" ]; then printf 'the Dock holds autohide as a kind other than yes or no: it is his, and left\\n' >&2; exit 1; fi`,
     'mkdir -p "$(dirname "$b")"',
     'if [ "$apps" = apps ]; then',
+    '  snapshot',
     '  if [ ! -e "$b" ]; then',
-    '    t=$(mktemp)',
-    `    if defaults export com.apple.dock "$t" 2>/dev/null && plutil -extract persistent-apps xml1 -o "$b.new" "$t" 2>/dev/null; then mv "$b.new" "$b"; else rm -f "$b.new"; printf 'none\\n' > "$b"; fi`,
-    '    rm -f "$t"',
+    '    plutil -extract persistent-apps xml1 -expect array -o "$t.apps" "$t"',
+    '    test -s "$t.apps"',
+    '    mv "$t.apps" "$b"',
     '  fi',
     '  defaults write com.apple.dock persistent-apps -array',
     '  for i; do case $i in',
@@ -177,7 +197,9 @@ const writing = [
     '    spacer:full) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>spacer-tile</string></dict>" ;;',
     '    spacer:small) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>small-spacer-tile</string></dict>" ;;',
     '  esac; done',
-    '  shape | sum > "$w"',
+    '  snapshot',
+    '  shape > "$t.shape"',
+    '  sum < "$t.shape" > "$w"',
     'else give_apps; fi',
     'if [ "$hide" != none ]; then',
     `  if [ ! -e "$hb" ]; then if [ -n "$k" ]; then printf 'bool\\n%s\\n' "$(defaults read com.apple.dock autohide)" > "$hb"; else printf 'none\\n' > "$hb"; fi; fi`,
