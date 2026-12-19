@@ -89,7 +89,11 @@ describe('stamps', () => {
         // Then - every choice survives byte for byte
         expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
         expect(kept).toStrictEqual(
-            choices.map(([store, key, document]) => ({ store, key, document: encoder.encode(document) })),
+            choices.map(([store, key, document]) => ({
+                store,
+                key,
+                document: encoder.encode(document),
+            })),
         );
     });
 

@@ -50,7 +50,10 @@ async function extension(
     );
     const calls = upkeep.rules?.calls;
     const turnOn = calls?.find((one) => one.meta().name === 'rules.enable');
-    await turnOn?.invoke(enable === 'images' ? given(context) : context, JSON.stringify({ rule: enable }));
+    await turnOn?.invoke(
+        enable === 'images' ? given(context) : context,
+        JSON.stringify({ rule: enable }),
+    );
     upkeep.creation = async () => await Promise.resolve('this-mac');
     upkeep.jobs = () => ({
         machines: async () => await Promise.resolve([]),
@@ -188,7 +191,12 @@ describe('upkeep', () => {
         async (source) => {
             // Given - a followed Machinefile and just the difference check enabled
             const shelf = inProcess();
-            const { claims, freed, run, listing } = await extension(source, false, shelf, 'difference');
+            const { claims, freed, run, listing } = await extension(
+                source,
+                false,
+                shelf,
+                'difference',
+            );
             const before = await listing();
 
             // When - a host beat reaches the default, direct or inherited upkeep hour
@@ -197,10 +205,9 @@ describe('upkeep', () => {
             const choices = await shelf.list(context, 'rules.switches');
 
             // Then - the beat ran, both deletion switches stayed off, and only the check made a claim
-            const off = ['old-benches', 'images'].map((id): unknown =>
-                expect.objectContaining({ id, on: false }),
-            );
-            const rules: unknown = expect.arrayContaining(off);
+            const benches: unknown = expect.objectContaining({ id: 'old-benches', on: false });
+            const images: unknown = expect.objectContaining({ id: 'images', on: false });
+            const rules: unknown = expect.arrayContaining([benches, images]);
             expect(before).toMatchObject({ rules });
             expect(after).toMatchObject({ rules });
             expect(choices.map((row) => row.key)).toStrictEqual(['difference']);

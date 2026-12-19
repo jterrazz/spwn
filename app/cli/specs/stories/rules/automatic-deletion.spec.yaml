@@ -22,14 +22,15 @@ runs:
               repair: choose an id from rules list
     - command: rules list
       exit: 0
-      stdout: "rules\n\
-          difference\treports\tA machine that differs from its Machinefile raises a need.\tno\t\n\
-          security\tacts\tInstall security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.\tno\t\n\
-          old-benches\tacts\tDelete stopped throwaway benches older than a day.\tno\tSome file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.\n\
-          disk\tblocks\tBlock a new machine if its disk would leave less than 15% free.\tno\t\n\
-          accounts\tblocks\tKeep vault accounts off throwaway benches.\tno\t\n\
-          images\tacts\tFree unused system images on Sunday.\tno\tSome file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.\n\
-          upkeep\t03:00\n"
+      stdout: |
+          rules
+          difference	reports	A machine that differs from its Machinefile raises a need.	no
+          security	acts	Install security updates nightly with DNF or security-only unattended APT where authorized. Skip Homebrew and unsupported managers.	no
+          old-benches	acts	Delete stopped throwaway benches older than a day. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          disk	blocks	Block a new machine if its disk would leave less than 15% free.	no
+          accounts	blocks	Keep vault accounts off throwaway benches.	no
+          images	acts	Free unused system images on Sunday. Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.	no
+          upkeep	03:00
     - command: rules enable old-benches
       exit: 2
       stderr: |

@@ -265,51 +265,73 @@ async function empty() {
 }
 
 describe('choices', () => {
-    test.each([false, '  '])('a malformed caveat %j cannot become an unguarded switch', (caveat) => {
-        // Given - an otherwise readable automatic rule
-        const { fleet, engine } = told();
-        const reads = heard(fleet.rules);
-        const rule = { id: 'images', kind: 'acts', on: false, sentence: 'Free images.', caveat };
+    test.each([false, '  '])(
+        'a malformed caveat %j cannot become an unguarded switch',
+        (caveat) => {
+            // Given - an otherwise readable automatic rule
+            const { fleet, engine } = told();
+            const reads = heard(fleet.rules);
+            const rule = {
+                id: 'images',
+                kind: 'acts',
+                on: false,
+                sentence: 'Free images.',
+                caveat,
+            };
 
-        // When - the engine gives a damaged warning
-        engine.of('rules.list')[0]?.tell(line({ answer: { upkeep: '03:00', rules: [rule] } }));
+            // When - the engine gives a damaged warning
+            engine.of('rules.list')[0]?.tell(line({ answer: { upkeep: '03:00', rules: [rule] } }));
 
-        // Then - the window refuses to offer the switch without it
-        expect(last(reads)?.kind).toBe('unread');
-    });
+            // Then - the window refuses to offer the switch without it
+            expect(last(reads)?.kind).toBe('unread');
+        },
+    );
 
     test.each([
         ['security', false, 'spwn rules enable security', {}],
         ['images', true, 'spwn rules disable images --yes', { confirmed: true }],
-    ] as const)('switching %s keeps its ordinary question and word', async (id, on, command, word) => {
-        // Given - a regular enable or a disable of a rule that carries a caveat
-        const { fleet, engine } = told();
-        const reads = heard(fleet.rules);
-        const sentence = 'As the engine puts it.';
-        const row = { id, kind: 'acts', on, sentence, ...(on ? { caveat: 'Only when enabling.' } : {}) };
-        engine.of('rules.list')[0]?.tell(line({ answer: { upkeep: '03:00', rules: [row] } }));
-        const rulesRead = servedOf(valueOf(last(reads)));
-        if (rulesRead === undefined) {
-            throw new Error('Missing rules');
-        }
+    ] as const)(
+        'switching %s keeps its ordinary question and word',
+        async (id, on, command, word) => {
+            // Given - a regular enable or a disable of a rule that carries a caveat
+            const { fleet, engine } = told();
+            const reads = heard(fleet.rules);
+            const sentence = 'As the engine puts it.';
+            const row = {
+                id,
+                kind: 'acts',
+                on,
+                sentence,
+                ...(on ? { caveat: 'Only when enabling.' } : {}),
+            };
+            engine.of('rules.list')[0]?.tell(line({ answer: { upkeep: '03:00', rules: [row] } }));
+            const rulesRead = servedOf(valueOf(last(reads)));
+            if (rulesRead === undefined) {
+                throw new Error('Missing rules');
+            }
 
-        // When - the switch is confirmed
-        const name = on ? 'rules.disable' : 'rules.enable';
-        const act = actOf(
-            { name, inputs: { rule: '1' } },
-            { devices: [], library: [], operations: [], now: 0, rules: rulesRead },
-            fleet.built,
-        );
-        const result = fleet.run(act.call, { kind: 'yes' });
-        const request = engine.of(name)[0];
-        request?.tell(line({ answer: {} }));
+            // When - the switch is confirmed
+            const name = on ? 'rules.disable' : 'rules.enable';
+            const act = actOf(
+                { name, inputs: { rule: '1' } },
+                { devices: [], library: [], operations: [], now: 0, rules: rulesRead },
+                fleet.built,
+            );
+            const result = fleet.run(act.call, { kind: 'yes' });
+            const request = engine.of(name)[0];
+            request?.tell(line({ answer: {} }));
 
-        // Then - neither shows an enable warning and only disabling sends the yes
-        await expect(result).resolves.toMatchObject({ kind: 'done' });
-        expect([act.body, act.danger, act.command, request?.input, request?.word]).toStrictEqual([
-            sentence, false, { line: command }, { rule: id }, word,
-        ]);
-    });
+            // Then - neither shows an enable warning and only disabling sends the yes
+            await expect(result).resolves.toMatchObject({ kind: 'done' });
+            expect([
+                act.body,
+                act.danger,
+                act.command,
+                request?.input,
+                request?.word,
+            ]).toStrictEqual([sentence, false, { line: command }, { rule: id }, word]);
+        },
+    );
 
     test('a whole cleanup has no filter in either request', whole);
 

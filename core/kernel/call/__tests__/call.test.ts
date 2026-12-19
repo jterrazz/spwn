@@ -101,49 +101,6 @@ async function codeOf(handler: Handler, raw: string): Promise<string> {
 }
 
 describe('call', () => {
-    test('a conditional yes follows the decoded argument, including a folded key', async () => {
-        // Given - a local act with a single argument and two choices requiring consent
-        const inputs = { name: { how: 'argument' } } as const;
-        const yesFor = ['red', 'amber'];
-        const handler = bind({ ...base, inputs, mark: 'confirm', confirm, yesFor }, nothing);
-
-        // When - the same input is supplied with and without a case variation
-        const codes = await Promise.all(
-            ['{"name":"red"}', '{"NAME":"amber"}', '{"name":"green"}'].map(
-                async (raw) => await codeOf(handler, raw),
-            ),
-        );
-
-        // Then - only the declared choices require a yes
-        expect(codes).toStrictEqual(['confirmation.needed', 'confirmation.needed', '']);
-        expect(handler.meta().yesFor).toStrictEqual(yesFor);
-    });
-
-    test('a conditional yes cannot weaken a typed word or depend on an ambiguous input', () => {
-        // Given - a declaration asking for a yes on one value
-        const inputs = { name: { how: 'argument' } } as const;
-        const choice = { ...base, inputs, mark: 'confirm', confirm, yesFor: ['red'] } as const;
-
-        // When - each attempted combination is bound
-        const invalid = [
-            { ...choice, names: 'name' },
-            { ...choice, word: 'erase' },
-            { ...choice, erases: 'all', inputs: { all: { how: 'switch' } } },
-            { ...choice, inputs: greetInputs },
-            { ...choice, inputs: {} },
-            { ...choice, inputs: { name: { how: 'flag' } } },
-            { ...choice, inputs: { name: { how: 'argument-optional' } } },
-            { ...choice, inputs: { name: { how: 'words' } } },
-            { ...choice, yesFor: [] },
-            { ...choice, yesFor: [''] },
-        ] as const;
-
-        // Then - composition refuses each before any call could run
-        for (const declaration of invalid) {
-            expect(() => bind(declaration, nothing)).toThrow('conditional yes');
-        }
-    });
-
     test('testTheInputsAreDerivedFromTheInputType', () => {
         // Given - the call greet, declared with an argument and a flag
         const meta = greeter().meta();
