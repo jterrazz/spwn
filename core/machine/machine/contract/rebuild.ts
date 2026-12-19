@@ -1,0 +1,29 @@
+import type { Acts, Confirms } from '../../../kernel/call/call.ts';
+import { machine } from './documents.ts';
+import type { Machine } from './documents.ts';
+import { machineInput } from './inputs.ts';
+import { badName, hostFailed, noMachine, unavailable } from './modes.ts';
+
+export const keep: Acts<typeof machineInput, Machine> = {
+    answers: machine,
+    errors: [badName, noMachine, hostFailed],
+    example: 'machines keep dev',
+    far: true,
+    inputs: machineInput,
+    mark: 'acts',
+    name: 'machines.keep',
+    summary: 'Keep a throwaway machine through cleanups.',
+};
+
+// invariant: the former typed command remains recognizable. It can only show why it is closed.
+export const rebuild: Confirms<typeof machineInput, Machine> = {
+    answers: machine,
+    confirm: () => ({ consequence: unavailable.when, shows: true }),
+    errors: [unavailable],
+    example: 'machines rebuild dev',
+    inputs: machineInput,
+    mark: 'confirm',
+    name: 'machines.rebuild',
+    names: 'machine',
+    summary: 'Rebuild is not available yet. It needs identity-bound hypervisor ports.',
+};

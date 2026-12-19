@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'yt-dlp, which downloads video and audio from the sites that host it.'
+provides:
+    - yt-dlp
+app:
+    install:
+        brew: yt-dlp
+        apt: yt-dlp

@@ -1,0 +1,20 @@
+description: on Darwin a name renamed to another case of itself takes that case, exclusive or not, and a text given twice changes nothing; on Linux the other case is another name (fuzz seeds 102050, 102632)
+given:
+    tree:
+        h: { folder: { A: { folder: {} }, B: { folder: {} } } }
+calls:
+    - { verb: openat, name: h, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: renameat, dir: h, from: A, to: a, flags: [RENAME_EXCLUSIVE], answer: { value: null } }
+    - {
+          verb: renameat,
+          dir: h,
+          from: b,
+          to: b,
+          answer: { linux: { errno: ENOENT }, darwin: { value: null } },
+      }
+    - { verb: readdir, fd: h, answer: { value: [B, a] } }
+then:
+    folders: { h: [B, a] }
+branches:
+    linux: [openat/opened, readdir/done, renameat/ENOENT, renameat/moved]
+    darwin: [openat/opened, readdir/done, renameat/recased, renameat/same]

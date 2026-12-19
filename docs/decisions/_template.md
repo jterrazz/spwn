@@ -5,10 +5,6 @@
 
 An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
-A retroactive record carries one honest line here: written YYYY-MM-DD from
-the evidence it was reconstructed from. A record written at decision time
-carries nothing.
-
 ## Context
 
 The situation that forced a decision: the forces, not the answer.

@@ -1,0 +1,59 @@
+import type { Call, Device } from '../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
+
+// value: the devices last read through this fleet, by which a place is found.
+export type Known = { devices: readonly Device[] | undefined };
+
+// value: a place the engine of this device answers for: this device itself, asked with no machine named, or one of its
+// value: machines, asked by its id and known by its name too.
+export type Placed = { readonly machine?: string; readonly names: readonly string[] };
+
+// invariant: a read of a place reaches the engine of this device alone: a paired device, its machines, and a place no
+// invariant: read of the devices told yet are found nowhere, and nothing is asked for them.
+export function placedOf(known: Known, place: string): Placed | undefined {
+    const here = known.devices?.find((one) => one.local);
+    if (here === undefined) {
+        return undefined;
+    }
+    if (here.id === place) {
+        return { names: [] };
+    }
+    const machine = (servedOf(here.machines) ?? []).find((one) => one.id === place);
+    return machine === undefined
+        ? undefined
+        : { machine: machine.id, names: [machine.id, machine.name] };
+}
+
+// value: whether a name is a machine an act may be asked for.
+export type Mine = (machine: string) => boolean;
+
+// invariant: an act made on a machine reaches the engine of this device alone, as a read does: it is carried only for
+// invariant: a machine the devices last read hold on this device, named by its id or its name. This device itself, a
+// invariant: paired device, a machine of a paired device and any place before the devices were read are no machine of
+// invariant: this engine, which would take the name given for one of its own.
+export function mineOf(known: Known): Mine {
+    return (machine) => {
+        const here = known.devices?.find((one) => one.local);
+        return (servedOf(here?.machines) ?? []).some(
+            (one) => one.id === machine || one.name === machine,
+        );
+    };
+}
+
+// invariant: Machinefile seats use exact window IDs. A guest display name can be a remote
+// window ID. Only the listed host with its real engine ID can join guests for review.
+export function targetsOf(known: Known) {
+    const guest = mineOf(known);
+    const local: Mine = (id) => {
+        const place = placedOf(known, id);
+        return place !== undefined && (place.machine === id || id === 'This Mac');
+    };
+    const follower: Mine = (id) => placedOf(known, id)?.machine === id;
+    const forCall = (call: Call): Mine => {
+        if (call.name === 'machinefile.apply') {
+            return local;
+        }
+        return ['machinefile.follow', 'machines.keep'].includes(call.name) ? follower : guest;
+    };
+    return { local, forCall };
+}

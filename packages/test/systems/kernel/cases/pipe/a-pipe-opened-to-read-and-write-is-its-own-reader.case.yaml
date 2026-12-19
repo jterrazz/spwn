@@ -1,0 +1,8 @@
+description: a pipe opened to read and write at once, not waiting, is its own reader and opens
+given: { tree: { p: { fifo: true } } }
+calls:
+    - { verb: openat, name: p, flags: [O_RDWR, O_NONBLOCK, O_NOFOLLOW], as: both }
+    - { verb: fstat, fd: both, answer: { value: { kind: other } } }
+then:
+    names: [p]
+branches: [boot.fstat/done, openat/opened]

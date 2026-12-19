@@ -1,0 +1,44 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "version": "0.1.0",
+    "build": {
+        "frontendDist": "../dist"
+    },
+    "app": {
+        "windows": [
+            {
+                "label": "main",
+                "width": 1440,
+                "height": 1000,
+                "minWidth": 1080,
+                "minHeight": 700,
+                "visible": false,
+                "titleBarStyle": "Overlay",
+                "hiddenTitle": true,
+                "trafficLightPosition": { "x": 18, "y": 28.5 },
+                "theme": "Dark",
+                "backgroundColor": "#131417"
+            }
+        ],
+        "security": {
+            "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'",
+            "dangerousDisableAssetCspModification": ["style-src"]
+        }
+    },
+    "bundle": {
+        "active": true,
+        "targets": ["app"],
+        "icon": [
+            "icons/32x32.png",
+            "icons/128x128.png",
+            "icons/128x128@2x.png",
+            "icons/icon.icns",
+            "icons/icon.png"
+        ],
+        "resources": { "icons/Assets.car": "Assets.car" },
+        "macOS": {
+            "minimumSystemVersion": "26.0",
+            "signingIdentity": "-"
+        }
+    }
+}

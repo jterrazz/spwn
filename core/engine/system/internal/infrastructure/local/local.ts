@@ -1,0 +1,129 @@
+import { noFolder } from '../../../contract/errors.ts';
+import type { Files as Door } from '../../../contract/files.ts';
+import type { Kernel, Door as Verbs } from '../../../contract/kernel.ts';
+import type { Opened } from '../../../contract/local.ts';
+import { account } from '../../application/account.ts';
+import { Files } from '../../application/files.ts';
+import { found, held, trusted } from './held.ts';
+import { housed } from './housed.ts';
+import { borrowed, opened as loaded } from './placed.ts';
+import type { Opened as Loaded } from './placed.ts';
+
+// invariant: the system the engine runs on, opened once at its start over the kernel it is composed with: the folders
+// from the home to the folder of the state judged first, then the door loaded from that folder alone. Whatever
+// refuses it, or throws on the way, is a sentence, and nothing of the door is handed.
+export async function opened(kernel: Kernel, state: string, home: string): Promise<Opened> {
+    try {
+        const refused = await trusted(kernel, state, home);
+        return refused === undefined
+            ? await composed(kernel, await loaded(kernel, state))
+            : { refused };
+    } catch (error) {
+        return { refused: `refused: the system could not be opened: ${described(error)}` };
+    }
+}
+
+// value: the system's temporary folder, outside every home, the same path on both systems.
+const temporary = '/tmp';
+
+// invariant: the system a reader with no engine opens: the folders from the home to the folder of the state judged as
+// the engine's start judges them, and none made: one not there opens nothing, and loads no door. Where they all stand,
+// the door is loaded from a folder of its own under the system's temporary folder, taken away before it is handed, so
+// the reader writes nothing in the home (plan amendment 123 (a)).
+export async function standing(
+    kernel: Kernel,
+    state: string,
+    home: string,
+): Promise<Opened | undefined> {
+    try {
+        const told = await found(kernel, state, home);
+        if (told === false) {
+            return undefined;
+        }
+        return typeof told === 'string'
+            ? { refused: told }
+            : await composed(kernel, await borrowed(kernel, temporary));
+    } catch (error) {
+        return { refused: `refused: the system could not be opened: ${described(error)}` };
+    }
+}
+
+async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
+    if ('refused' in told) {
+        return told;
+    }
+    const { door } = told;
+    const kept = new Map<string, Door>();
+    return {
+        local: {
+            account: async () => await account(door),
+            alive: async (pid) => {
+                if (!Number.isSafeInteger(pid) || pid <= 0) {
+                    return false;
+                }
+                const sent = await kernel.kill(pid, 0);
+                return !('errno' in sent) || kernel.named(sent.errno) === 'EPERM';
+            },
+            dial: async (path) => {
+                const dialled = await kernel.dial(path);
+                return 'errno' in dialled
+                    ? await Promise.reject(new Error(kernel.named(dialled.errno)))
+                    : dialled.value;
+            },
+            enclave: door.enclave,
+            exit: (code) => kernel.self.exit(code),
+            files: async (root) => await folder(kernel, door, root, kept),
+            held: async (at) => await held(kernel, door, at),
+            housed: async (where) => await housed(kernel, door, where),
+            keychain: door.keychain,
+            now: () => kernel.clock.now(),
+            peer: async (connection) => await door.peercred(connection),
+            pid: kernel.self.pid,
+            signalled: (handler) => kernel.self.signalled(['SIGTERM', 'SIGINT'], handler),
+            uid: kernel.self.uid,
+            wait: async (ms, cancelled) => {
+                await kernel.clock.timer(kernel.clock.now() + ms, cancelled);
+            },
+        },
+    };
+}
+
+// invariant: the root is resolved once, its links followed, then opened as a folder with no link at its end and held
+// by its descriptor from then on; what cannot be resolved or opened is no folder. One files are held per folder,
+// known by its device and its number: a folder asked again, by any name, answers the files that hold it, and the
+// descriptor opened to know it is closed, so the descriptors held are the folders asked, however often.
+async function folder(
+    kernel: Kernel,
+    door: Verbs,
+    root: string,
+    kept: Map<string, Door>,
+): Promise<Door> {
+    const resolved = await kernel.boot.realpath(root);
+    if ('errno' in resolved) {
+        throw noFolder.because(root, kernel.named(resolved.errno));
+    }
+    const fd = await kernel.boot.openFolder(resolved.value);
+    if ('errno' in fd) {
+        throw noFolder.because(root, kernel.named(fd.errno));
+    }
+    const stat = await kernel.boot.fstat(fd.value);
+    if ('errno' in stat) {
+        await kernel.boot.close(fd.value);
+        throw noFolder.because(root, kernel.named(stat.errno));
+    }
+    const known = `${String(stat.value.dev)}:${String(stat.value.ino)}`;
+    const already = kept.get(known);
+    if (already !== undefined) {
+        await kernel.boot.close(fd.value);
+        return already;
+    }
+    const files = new Files(kernel, door, fd.value);
+    kept.set(known, files);
+    return files;
+}
+
+function described(thrown: unknown): string {
+    const told: unknown =
+        typeof thrown === 'object' && thrown !== null ? Reflect.get(thrown, 'code') : undefined;
+    return typeof told === 'string' ? told : 'an error the system did not name';
+}

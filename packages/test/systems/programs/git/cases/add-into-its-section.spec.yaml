@@ -1,0 +1,14 @@
+description: a key added lands in the last section of its name, ahead of the sections after it
+fixture: ./__fixtures__/included/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global --add include.path .config/git/spwn-signing
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          include.path=.gitconfig.local
+          include.path=.config/git/spwn-signing
+          gpg.format=openpgp
+          commit.gpgsign=false

@@ -1,0 +1,12 @@
+description: a pipe read with no writer is at its end, and with a writer that wrote nothing would wait, so it is refused at once (EAGAIN)
+given: { tree: { p: { fifo: true } } }
+calls:
+    - { verb: openat, name: p, flags: [O_RDONLY, O_NONBLOCK, O_NOFOLLOW], as: r }
+    - { verb: read, fd: r, count: 10, answer: { text: '' } }
+    - { verb: openat, name: p, flags: [O_WRONLY, O_NONBLOCK, O_NOFOLLOW], as: w }
+    - { verb: read, fd: r, count: 10, answer: { errno: EAGAIN } }
+    - { verb: close, fd: w, answer: { value: null } }
+    - { verb: read, fd: r, count: 10, answer: { text: '' } }
+then:
+    names: [p]
+branches: [boot.read/EAGAIN, boot.read/done, close/done, openat/opened]

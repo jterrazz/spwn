@@ -1,0 +1,233 @@
+import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
+import type { Handler, Plan } from '../../../../kernel/call/call.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { FailureError, refused } from '../../../../kernel/failure/failure.ts';
+import { beatOf, jobFailed } from '../../contract/beat.ts';
+import type { Beat } from '../../contract/beat.ts';
+import {
+    doctorOf,
+    logsOf,
+    machineKept,
+    machinesUnread,
+    quitOf,
+    restartOf,
+} from '../../contract/life.ts';
+import type { Quit, Restart } from '../../contract/life.ts';
+import { busy } from '../../contract/status.ts';
+import { doctor } from './doctor.ts';
+import { asksFirst, written } from './ending.ts';
+import type { Log } from './gateway/log.ts';
+import type { Process } from './gateway/process.ts';
+import { logs } from './logs.ts';
+
+// value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
+// stopped, its disk kept, answering whether it ran.
+export type Machines = {
+    readonly locate: (context: Context, machine: string) => Promise<string>;
+    readonly names: (context: Context) => Promise<readonly string[]>;
+    readonly stop: (context: Context, machine: string) => Promise<boolean>;
+};
+
+// value: one job as the engine holds it: named after the part that gives it, and run for the machine of that name;
+// `applies` says whether its part is active on that machine now, none saying it always is; `every` is the seconds at
+// least between two of its runs on one machine, 60 when it says none; `acts`, the seconds at most of one that acts.
+export type Job = {
+    readonly acts?: { readonly bound: number };
+    readonly applies?: (context: Context, machine: string) => Promise<boolean>;
+    readonly every?: number;
+    readonly name: string;
+    readonly run: (context: Context, machine: string, at: Date) => Promise<void>;
+};
+
+// value: what the calls of the engine's life are composed on: the process, its log, the machines, the jobs, the clock
+// and the pid of the process that composed the engine.
+type Life = {
+    readonly extensions?: readonly string[];
+    readonly clock: { readonly now: () => Date };
+    readonly jobs: readonly Job[];
+    readonly log: Log;
+    readonly machines: Machines;
+    readonly pid: number;
+    readonly process: Process;
+};
+
+// value: the process of a program composed with none: no engine answers, and none is held open.
+const unheld: Process = { answers: () => false };
+
+// value: a log with no line, read by a program composed with none.
+const unwritten: Log = {
+    file: () => '',
+    read: async (_context, _follow, each) => {
+        each([]);
+        await Promise.resolve();
+    },
+};
+
+// invariant: asked to stop the machines, the quit lists them, and each one that runs is stopped first, its disk kept:
+// machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open; one whose stop is
+// refused is said as kept. The process is asked to end once the call answered.
+async function stopped(context: Context, life: Life): Promise<readonly string[]> {
+    let names: readonly string[];
+    try {
+        names = await life.machines.names(context);
+    } catch (error) {
+        throw machinesUnread.because('machines', error);
+    }
+    const ran: string[] = [];
+    for (const name of names.toSorted()) {
+        try {
+            if (await life.machines.stop(context, name)) {
+                ran.push(name);
+            }
+        } catch (error) {
+            if (error instanceof FailureError && error.mode.type === refused) {
+                throw machineKept.of(name);
+            }
+            throw error;
+        }
+    }
+    return ran;
+}
+
+// invariant: an end the engine held open does not keep, another end asked before it, refuses the call that asked it
+// `engine.busy`, so it never answers what it did not do.
+function ended(life: Life, again: boolean): void {
+    if (life.process.end?.(again) === false) {
+        throw busy.of(
+            `${again ? 'engine.restart' : 'engine.quit'}: the engine already ends on a call asked before it`,
+        );
+    }
+}
+
+// invariant: a plain quit lists no machine, so it closes even when the program that runs them does not answer.
+async function quit(
+    context: Context,
+    input: { readonly 'stop-machines': string },
+    life: Life,
+): Promise<Quit> {
+    const machines = input['stop-machines'] === '' ? [] : await stopped(context, life);
+    ended(life, false);
+    return { stopped: machines };
+}
+
+// invariant: the plan of a quit is the quit said in its order, the machines stopped first only when it is asked to,
+// with the one file it writes, the log of the engine; nothing is stopped or ended to say it.
+function quitPlan(input: { readonly 'stop-machines': string }, life: Life): Plan {
+    const machines =
+        input['stop-machines'] === ''
+            ? 'leave every machine as it is: the ones that run keep running'
+            : 'stop each machine that runs, its disk kept; one that refuses to stop refuses the quit, and Spwn stays open';
+    return written(
+        [
+            machines,
+            'take no new call, and wait for every call already taken to answer',
+            'end every watch',
+            'release the socket and the lock, and end the engine',
+        ],
+        life,
+    );
+}
+
+function restart(life: Life): Restart {
+    ended(life, true);
+    return { pid: life.pid };
+}
+
+// invariant: the plan of a restart is the restart said in its order, with the one file it writes, the log of the
+// engine, where it says it restarts and opens again; nothing is ended to say it.
+function restartPlan(life: Life): Plan {
+    return written(
+        [
+            'take no new call, and wait for every call already taken to answer',
+            'end every watch',
+            'release the socket and the lock',
+            'start the engine again in the same process, so the app that holds it never sees it end',
+            'answer again on the same socket, the machines that run still running',
+        ],
+        life,
+    );
+}
+
+// invariant: one beat reads the clock once and tells every job the same time, in the order the parts were listed. A
+// job whose part is not active on the machine, off or not applying there, is not run and not named (plan amendments
+// 158 and 159); the call runs every other, due or not, as a proof asks it. A job that fails stops no other: the beat
+// fails after all of them ran, in the words of the first that failed.
+async function beat(
+    context: Context,
+    input: { readonly machine: string },
+    life: Life,
+): Promise<Beat> {
+    const machine = await life.machines.locate(context, input.machine);
+    const at = life.clock.now();
+    const jobs: string[] = [];
+    let failed: FailureError | undefined;
+    for (const job of life.jobs) {
+        if (job.applies !== undefined && !(await job.applies(context, machine))) {
+            continue;
+        }
+        try {
+            await job.run(context, machine, at);
+        } catch (error) {
+            failed ??= jobFailed.because(job.name, error);
+        }
+        jobs.push(job.name);
+    }
+    if (failed !== undefined) {
+        throw failed;
+    }
+    return { machine, jobs };
+}
+
+// value: the calls of the engine's own life: the beat of the jobs, the quit and the restart, which ask the process to
+// end, the doctor, and the log read and followed. With no process handed, no engine is held open; with no log, it
+// holds no line and names no file.
+export function lifeCalls(
+    world: {
+        readonly clock: { readonly now: () => Date };
+        readonly log?: Log | undefined;
+        readonly logSources?: readonly string[];
+        readonly pid: number;
+        readonly process?: Process | undefined;
+    },
+    held: {
+        readonly extensions?: readonly string[];
+        readonly jobs: readonly Job[];
+        readonly machines: Machines;
+    },
+): readonly Handler[] {
+    const life: Life = {
+        ...held,
+        extensions: world.logSources ?? held.extensions ?? [],
+        clock: world.clock,
+        log: world.log ?? unwritten,
+        pid: world.pid,
+        process: world.process ?? unheld,
+    };
+    return [
+        bind(beatOf, async (context, input) => await beat(context, input, life)),
+        asksFirst(
+            bindPlan(
+                quitOf,
+                async (context, input) => await quit(context, input, life),
+                async (_context, input) => await Promise.resolve(quitPlan(input, life)),
+            ),
+            life,
+        ),
+        asksFirst(
+            bindPlan(
+                restartOf,
+                async () => await Promise.resolve(restart(life)),
+                async () => await Promise.resolve(restartPlan(life)),
+            ),
+            life,
+        ),
+        bind(
+            doctorOf,
+            async (context, input) =>
+                await doctor(context, input, { names: life.machines.names, process: life.process }),
+        ),
+        bindFollow(logsOf, async (context, input, each) => {
+            await logs(context, input, each, life);
+        }),
+    ];
+}

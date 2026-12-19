@@ -1,0 +1,35 @@
+description: a write made beside the file and renamed over it, under the folder's lock, and a removal, leave no lock and no file of their own behind (hazards.go:438)
+given:
+    tree:
+        home: { folder: { .zshrc: { file: "export A=1\n" } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: flock, fd: h, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
+    - {
+          verb: openat,
+          dir: h,
+          name: .zshrc.spwn,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          as: w,
+      }
+    - { verb: write, fd: w, text: "export A=2\n", at: 0, answer: { value: 11 } }
+    - { verb: fsync, fd: w, answer: { value: null } }
+    - { verb: close, fd: w, answer: { value: null } }
+    - { verb: renameat, dir: h, from: .zshrc.spwn, to: .zshrc, answer: { value: null } }
+    - { verb: flock, fd: h, flags: [LOCK_UN], answer: { value: null } }
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: other }
+    - { verb: flock, fd: other, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
+then:
+    folders: { home: [.zshrc] }
+    texts: { home/.zshrc: "export A=2\n" }
+branches:
+    [
+        boot.fsync/done,
+        boot.write/done,
+        close/done,
+        flock/done,
+        openat/created,
+        openat/opened,
+        renameat/replaced,
+    ]

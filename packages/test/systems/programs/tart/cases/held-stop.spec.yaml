@@ -1,0 +1,24 @@
+description: a running machine stopped with a timeout is stopped, its process ended
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: stop --timeout 1 zeta
+      exit: 0
+    - command: list --format json
+      exit: 0
+      stdout: |
+          [
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "zeta",
+              "Running" : false,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "stopped"
+            }
+          ]

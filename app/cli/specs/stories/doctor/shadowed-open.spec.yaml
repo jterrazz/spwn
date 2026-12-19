@@ -1,0 +1,11 @@
+description: with Spwn Next open, doctor judges the PATH of the terminal that asks it, never the engine's
+
+fixture: ./__fixtures__/shadowed-open/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          path	another program comes first on PATH under the name of Spwn{{any}}, so a terminal runs it instead: {{any}}/called/spwn-next	remove that program, or put the folder of this Spwn{{any}} before its folder on PATH
+      stderr: ''

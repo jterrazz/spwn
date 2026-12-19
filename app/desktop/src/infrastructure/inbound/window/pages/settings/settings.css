@@ -1,0 +1,23 @@
+.setrow {
+    display: flex;
+    align-items: center;
+    gap: var(--sp3);
+    min-height: var(--row2);
+    padding: var(--sp2) var(--sp4);
+    box-shadow: inset 0 1px var(--hair);
+}
+.setrow:first-child {
+    box-shadow: none;
+}
+.setrow .tx {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.setrow .tx b {
+    font-weight: 500;
+}
+.setrow .tx span {
+    color: var(--t3);
+}

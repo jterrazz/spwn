@@ -1,0 +1,31 @@
+{
+    "says": "A need of a tone the contract does not hold: the whole list is said foreign, never drawn with a tone the panel made up.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [
+                    {
+                        "id": "aa01",
+                        "from": "This Mac",
+                        "machine": "dev",
+                        "check": "disk",
+                        "tone": "info",
+                        "says": "dev has a new disk",
+                        "repair": "",
+                        "unread": false,
+                        "cleared": false
+                    }
+                ],
+                "counts": [{ "machine": "dev", "needs": 1 }]
+            }
+        }
+    }
+}

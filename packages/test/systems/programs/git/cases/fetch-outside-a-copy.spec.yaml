@@ -1,0 +1,8 @@
+description: a fetch into a copy that is not there is refused before any address is reached
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C copy fetch --quiet --no-tags -- https://github.com/acme/tools.git HEAD
+      exit: 128
+      stderr: |
+          fatal: cannot change to 'copy': No such file or directory

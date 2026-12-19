@@ -1,0 +1,8 @@
+description: a node signed in to no tailnet says it is logged out
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: status
+      exit: 1
+      stdout: |
+          Logged out.

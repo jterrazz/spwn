@@ -1,0 +1,42 @@
+extension: activity
+summary: 'See how hard a machine works, now and over the last hours.'
+status: living
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - activity.show
+commands:
+    - call: activity.show
+      on: machine
+      bare: true
+      far: true
+      inputs:
+          - name: span
+            as: option
+            among:
+                - '6m'
+                - '1h'
+                - '24h'
+            default: '6m'
+      refuses:
+          - activity.unreadable
+          - activity.unknown-span
+pages:
+    - id: activity
+      title: 'Activity'
+      icon: pulse
+      order: 1
+      pattern: dashboard
+      call: activity.show
+      blocks: true
+      brief: true
+checks:
+    - overloaded
+jobs:
+    - sample
+histories:
+    - samples
+configuration:
+    - every
+    - overloaded

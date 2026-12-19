@@ -20,7 +20,7 @@ inputs:
         default: prod
 
 # invariant: one read per name, `secret-name` set, so a job holds in its environment the secrets it named and no other of the folder
-# invariant: a read that fails leaves its name unset and does not stop the job: `scripts/sign-macos.sh require` then names every missing secret at once, and fails a ref Infisical trusts
+# invariant: a read that fails leaves its name unset and does not stop the job: `.github/release/sign-macos.sh require` then names every missing secret at once, and fails a ref Infisical trusts
 runs:
     using: composite
     steps:

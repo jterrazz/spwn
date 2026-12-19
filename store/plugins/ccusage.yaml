@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'ccusage, which counts what the coding agents of the machine spent: by Bun.'
+provides:
+    - ccusage
+requires:
+    - '@spwn/bun'
+app:
+    install:
+        bun: ccusage

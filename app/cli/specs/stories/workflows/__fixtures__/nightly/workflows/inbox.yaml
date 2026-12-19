@@ -1,0 +1,4 @@
+kind: workflow
+agent: neo
+machine: dev
+on: { watch: inbox/new }

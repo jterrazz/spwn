@@ -1,0 +1,3 @@
+zone: core/kernel
+purpose: 'The vocabulary every contract speaks and the machinery that derives a program from it, with no product noun.'
+imports: []

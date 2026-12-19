@@ -1,0 +1,8 @@
+kind: plugin
+summary: "Compressor, Apple's encoder for Final Cut Pro, from the App Store."
+requires:
+    - '@spwn/mas'
+app:
+    bundle: Compressor
+    install:
+        mas: '424390742'

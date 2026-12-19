@@ -1,0 +1,12 @@
+description: a running machine is not renamed
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: rename zeta gamma
+      exit: 1
+      stderr: |
+          VM "zeta" is running

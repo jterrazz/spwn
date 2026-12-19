@@ -1,0 +1,264 @@
+import type { Extension } from '../../../../extension/extension.ts';
+import { bind } from '../../../../kernel/call/call.ts';
+import type { Handler, Router } from '../../../../kernel/call/call.ts';
+import type { Section } from '../../../../kernel/configuration/configuration.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Button } from '../../../../kernel/page/button.ts';
+import type { Document } from '../../../../kernel/page/page.ts';
+import { keyed } from '../../../../kernel/record/record.ts';
+import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Need } from '../../../findings/contract/findings.ts';
+import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
+import type { Open } from '../../../host/host.ts';
+import type { Page as Shown } from '../../../navigation/composition.ts';
+import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
+import { off, on } from '../../contract/switches.ts';
+import { gateOf, leaving } from './active.ts';
+import type { Told } from './active.ts';
+import { build, shownExtension } from './build.ts';
+import { resolved } from './configuration.ts';
+import type { Resolved } from './configuration.ts';
+import type { Known } from './facts.ts';
+import type { Sections } from './gateway/configuration.ts';
+import { later } from './later.ts';
+import type { Job, Machines } from './life.ts';
+import { listed, shownOf } from './lists.ts';
+import { namedOf } from './named.ts';
+import { openers, reachedOf } from './opened.ts';
+import type { Opening, Settled } from './opened.ts';
+import { briefsOf, toldOf } from './pages.ts';
+import { homedOver } from './placed.ts';
+import {
+    checksOf,
+    endsOf,
+    heldEffects,
+    heldKeys,
+    jobsOf,
+    opensOf,
+    spelledFirst,
+} from './planned.ts';
+import type { Check } from './planned.ts';
+import { readsOf } from './reads.ts';
+import type { Given, Pinned, Reach, Sized, Spaces } from './spaces.ts';
+import { openSwitches, Switches } from './switches.ts';
+import type { Declared } from './switches.ts';
+
+// value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
+// order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
+// space is handed; the configuration resolved over their sections; and what the parts set right on This Mac as the
+// engine opens.
+export type Parts = {
+    readonly calls: readonly Handler[];
+    // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
+    readonly checks: readonly Check[];
+    readonly configuration: Resolved;
+    // value: what every part lets go as the engine ends, each in turn.
+    readonly ends: (context: Context) => Promise<void>;
+    // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
+    readonly jobs: readonly Job[];
+    readonly machines: (context: Context) => Promise<readonly string[]>;
+    // value: the machines as the tree lists them (`Fleet.listed`).
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    // value: the machines the tree names whatever the others answer (`Fleet.here`).
+    readonly here: readonly string[];
+    // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
+    readonly remedy: (error: unknown) => Button | undefined;
+    // value: one machine the space gives found, and stopped, its disk kept.
+    readonly reached: Pick<Machines, 'locate' | 'stop'>;
+    readonly opens: (context: Context) => Promise<void>;
+    readonly pages: readonly Shown[] | undefined;
+    readonly parts: readonly Extension[];
+    readonly pinned: Pinned;
+    readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
+    // value: the size a machine the space gives holds now, and whether it is stopped now; none and false where the
+    // space says nothing of it.
+    readonly sized: (context: Context, machine: string) => Promise<Sized>;
+    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    // value: the title a face shows a machine by, none for a machine shown by its name (`readsOf`).
+    readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
+    // value: the name this Mac's first run kept (`readsOf`), '' while none is.
+    readonly called: (context: Context) => Promise<string>;
+    readonly unled: ((context: Context) => Promise<void>) | undefined;
+};
+
+// value: what a machine follows when no space reads a file: no file.
+const undeclared: Declared = async () => await Promise.resolve(['', '', false] as const);
+
+// invariant: the configuration is resolved once, from the sections every part declares, then the spaces', then the
+// faces', each name declared once; a section named twice refuses the engine, so no unit is ever handed the values of
+// another that shares its name.
+function configured(
+    parts: readonly Extension[],
+    spaces: Spaces,
+    faces: readonly Section[],
+    file: Sections | undefined,
+): Resolved {
+    const sections = [
+        ...parts
+            .filter((part) => (part.configuration?.keys ?? []).length > 0)
+            .map((part) => section(part)),
+        ...(spaces.sections ?? []),
+        ...faces,
+    ];
+    return resolved(sections, file);
+}
+
+// value: what the parts are composed with: what a part's handle is opened with (`Opening`), the effects of the
+// plugins, the extensions the program listed, the sections of the faces and the file, and the peers a list asks.
+type Holding = Opening & {
+    readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
+    readonly reach: Omit<Reach, 'pages' | 'shelf'>;
+    readonly effects: readonly Effect[];
+    readonly extensions: readonly Extension[];
+    readonly faces: readonly Section[];
+    readonly file: Sections | undefined;
+    readonly peers: Router;
+};
+
+// value: the switches of the extensions the program listed, each turned in one row of the memory.
+function switchesOf(given: Holding, held: readonly Extension[], settled: Settled): Switches {
+    return new Switches({
+        book: () => openSwitches(given.shelf()),
+        creation: reachedOf(() => settled.fleet).creation,
+        declared: async (context, machine, key) => await settled.declared(context, machine, key),
+        locate: reachedOf(() => settled.fleet).locate,
+        names: held.map((one) => one.name),
+        opted: held.filter((one) => one.opt === true).map((one) => one.name),
+    });
+}
+
+// invariant: what the spaces give is read once the parts are judged and the configuration resolved: what a machine
+// follows, the machines, composed on the shelf as it is at each use and the vault's delivery, and the name This Mac
+// has, read from that shelf.
+function settle(
+    settled: Settled,
+    given: Holding,
+    keys: Given,
+    held: { readonly configuration: Resolved; readonly parts: readonly Extension[] },
+): void {
+    settled.configuration = held.configuration;
+    settled.declared = given.spaces?.declared?.(keys) ?? undeclared;
+    settled.fleet =
+        given.spaces?.fleet?.({
+            ...given.reach,
+            carries: [
+                ...given.reach.carries,
+                ...held.parts.flatMap((part) =>
+                    (part.histories ?? []).map((history) => keyed(`${part.name}.${history.name}`)),
+                ),
+            ],
+            pages: toldOf(held.parts),
+            shelf: later(given.shelf),
+        }) ?? {};
+    const here = given.spaces?.here?.(later(given.shelf));
+    if (here !== undefined) {
+        settled.here = here;
+    }
+}
+
+// value: whether a host key is pinned for a machine of this Mac when the machines say nothing of it: none is.
+async function unpinned(): Promise<boolean> {
+    return await Promise.resolve(false);
+}
+
+// value: the pages of the parts and the lists of the spaces for the tree, none when no space is handed.
+function pagesOf(
+    given: Holding,
+    parts: readonly Extension[],
+    open: (part: Extension) => Open,
+    turned: { readonly known: Known; readonly switches: Switches },
+): readonly Shown[] | undefined {
+    if (given.spaces === undefined) {
+        return undefined;
+    }
+    const told: Told = async (context, machine) => await turned.known.of(context, machine);
+    return [
+        ...parts.flatMap((part) => shownOf(part, open(part), turned.switches, told)),
+        ...listed(given.spaces.lists ?? [], given.peers),
+    ];
+}
+
+// invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
+// alike, each judged by the same rules before any call runs, and a program that cannot be composed is refused here.
+// Each part reaches a machine through its handle alone, opened on a machine the space gives and scoped by what it
+// declared where its calls are bound (`host.calls`); a switch is the engine's, read in one order, and turns one row of the memory.
+// The configuration is resolved over the parts once they are judged, beside the sections of the faces and over the
+// sections of the file; a part's handle holds the values of the section named after it and of no other.
+export function composeParts(given: Holding): Parts {
+    const held = hold(...given.extensions);
+    const settled: Settled = { declared: undeclared, fleet: {} };
+    const switches = switchesOf(given, held, settled);
+    const { known, open, opened } = openers(given, settled, switches);
+    const keys: Given = {
+        ...targets(open, settled),
+        now: given.reach.now,
+        briefs: briefsOf(held, opened),
+        effects: heldEffects(given.effects),
+        keys: [switches.key(), ...heldKeys(held, opened)],
+        needs: given.needs,
+        open: opened,
+        shelf: later(given.shelf),
+        ...readsOf(() => settled, known),
+    };
+    const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
+    const wrong = validate(...parts);
+    if (wrong !== undefined) {
+        throw wrong;
+    }
+    const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
+    settle(settled, given, keys, { configuration, parts });
+    return {
+        calls: [
+            ...(settled.fleet.calls ?? []),
+            bind(on, switches.turn(true)),
+            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
+            bind(extensionsOf, async () => await Promise.resolve(build(held))),
+            bind(
+                extensionOf,
+                async (_context, input) =>
+                    await Promise.resolve(shownExtension(held, input.extension)),
+            ),
+            ...(given.spaces?.calls?.(keys) ?? []),
+            ...parts.flatMap((part) => calls(part, open(part), settled.here)),
+        ],
+        checks: checksOf(parts, opened, gateOf(known, switches)),
+        configuration,
+        ends: endsOf(parts),
+        jobs: jobsOf(parts, opened, gateOf(known, switches)),
+        ...namedOf(() => settled.fleet),
+        opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
+        pages: pagesOf(given, parts, open, { known, switches }),
+        parts,
+        pinned: settled.fleet.pinned ?? unpinned,
+        place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
+        reached: lifecycle(() => settled.fleet),
+        ...readsOf(() => settled, known),
+        unled: settled.fleet.unled,
+    };
+}
+
+function targets(
+    open: (part: Extension) => Open,
+    settled: Settled,
+): Pick<Given, 'creation' | 'listed' | 'made' | 'publicOpen'> {
+    return {
+        made: reachedOf(() => settled.fleet).made,
+        publicOpen: (part) => async (context, name) =>
+            scoped(part, await open(part)(context, name)),
+        listed: namedOf(() => settled.fleet).listed,
+        creation: reachedOf(() => settled.fleet).creation,
+    };
+}
+
+function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
+    return {
+        locate: reachedOf(fleet).locate,
+        stop: async (context, machine) => {
+            const { stop } = fleet();
+            if (stop === undefined) {
+                throw noMachine.of(machine);
+            }
+            return await stop(context, machine);
+        },
+    };
+}

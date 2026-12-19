@@ -1,0 +1,28 @@
+zone: store
+purpose: 'The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a plugin pack, a template.'
+imports:
+    - core/plugin
+holds:
+    - agents
+    - specs
+    - teams
+effects:
+    purpose: 'What a setting of a plugin does that its manifest cannot say: one file in the folder of the plugin, written with the plugin API alone and listed by one line of the store.'
+    decided-by: chair, to confirm
+kinds:
+    - kind: images
+      purpose: 'What a machine starts from: a system, and what is cooked in it.'
+      owner: core/machine/image
+      status: outline
+    - kind: plugins
+      purpose: 'One installable thing, which may mix an app, settings and skills, and says what it requires.'
+      owner: core/machine/plugin
+      status: living
+    - kind: packs
+      purpose: 'A plugin pack: a set of plugins grouped by what they are for, which stays linked to them.'
+      owner: core/machine/machinefile
+      status: outline
+    - kind: templates
+      purpose: 'A whole machine to start from: an image and plugin packs.'
+      owner: core/machine/machinefile
+      status: outline

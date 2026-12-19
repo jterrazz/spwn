@@ -1,0 +1,144 @@
+import { createHash } from 'node:crypto';
+
+import type { Machine } from '../../../../extension/machine.ts';
+import { byBytes, Raw } from '../../../../kernel/call/json.ts';
+import { changed, present } from '../../contract/documents.ts';
+import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
+import { planChanged, unseen } from '../../contract/modes.ts';
+import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
+import type { Pin } from './chain.ts';
+import type { Selection } from './picking.ts';
+import { flat, noticesOf, shown, summed } from './planning.ts';
+import type { Keyed, Planned } from './planning.ts';
+
+// invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
+// update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
+// differ in any word or in where a word ends never share it, and an apply's digest is never an update's. Each shared
+// source the chain read is summed by the commit it was read at.
+export function digest(
+    of: {
+        readonly machine: string;
+        readonly file: string;
+        readonly selection?: Selection | undefined;
+    },
+    steps: readonly Planned[],
+    what: 'plan' | 'update',
+    pins: readonly Pin[] = [],
+): string {
+    const { machine, file, selection } = of;
+    const bytes = digested({ machine, file, what }, summed(steps), pins);
+    const hash = createHash('sha256');
+    if (selection === undefined) {
+        return hash.update(bytes).digest('hex').slice(0, 16);
+    }
+    const picked = JSON.stringify([selection.total, selection.only, bytes]);
+    return `${String(selection.total)}-${hash.update(picked).digest('hex').slice(0, 16)}`;
+}
+
+export function planDocument(
+    machine: string,
+    file: string,
+    phase: string,
+    read: {
+        readonly keys: readonly Keyed[];
+        readonly selection?: Selection;
+        readonly pins: readonly Pin[];
+    },
+): Plan {
+    const steps = flat(read.keys);
+    return {
+        machine,
+        file,
+        steps: shown(steps),
+        digest: digest({ machine, file, selection: read.selection }, steps, 'plan', read.pins),
+        ...(phaseOf(phase) === 'apply' ? {} : { phase: phaseOf(phase) }),
+        ...noticesOf(read.keys),
+    };
+}
+
+// value: what an apply or an update shows, digests and runs: the file, its keys in the order of the plan, and the
+// digest of the steps they hold.
+export type Read = {
+    readonly digest: string;
+    readonly file: string;
+    readonly keys: readonly Keyed[];
+    readonly said: readonly Shown[];
+};
+
+// invariant: what runs is the plan of the digest given, or nothing: none given shows the plan with its digest, and a
+// digest that is no longer the plan's is refused, before any step and before the rights are asked. An update with
+// nothing to move needs no digest: it runs nothing either way, and answers so.
+export function seenOf(
+    machine: Machine,
+    read: Pick<Read, 'file' | 'keys'> & {
+        readonly pins: readonly Pin[];
+        readonly selection?: Selection;
+    },
+    seen: null | string,
+    what: 'plan' | 'update',
+): Read {
+    const every = flat(read.keys);
+    const said = shown(every);
+    const named = digest(
+        { machine: machine.name(), file: read.file, selection: read.selection },
+        every,
+        what,
+        read.pins,
+    );
+    if (seen === null && (what === 'plan' || every.length > 0)) {
+        throw unseen.of(
+            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
+        );
+    }
+    if (seen !== null && seen !== named) {
+        throw planChanged.of(seen);
+    }
+    return { ...read, digest: named, said };
+}
+
+// invariant: a key whose owner plans nothing is present; one it plans a step for is changed, with its steps, and asked
+// with the files, each file those steps would write, or why a step cannot say them. Its notices ride beside, whatever
+// its state, and never make it changed.
+export function rowOf(k: Keyed, files: boolean): Row {
+    const notices = k.notices === undefined || k.notices.length === 0 ? {} : { notices: k.notices };
+    if (k.steps.length === 0) {
+        return { key: k.key, state: present, ...notices };
+    }
+    const steps = shown(k.steps.map((step) => ({ key: k.key, removes: false, step })));
+    if (!files) {
+        return { key: k.key, state: changed, steps, ...notices };
+    }
+    const writes = k.steps.map((step) => {
+        const [why] = step.unknown();
+        const written = step.files();
+        return {
+            does: step.does(),
+            ...(written.length > 0 ? { files: written } : {}),
+            ...(why === '' ? {} : { unknown: why }),
+        };
+    });
+    return { key: k.key, state: changed, steps, writes, ...notices };
+}
+
+// invariant: a key is said with its document and the file that gives it; a key named with a path below it
+// (`plugins.git`) is said at that path alone, from the file that gave that leaf when the key is read by its leaves
+// (`managers.prefer` inherited from a base names the base), and a path its document does not hold says nothing.
+export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): readonly Value[] {
+    const dot = key.indexOf('.');
+    const [named, below] = dot === -1 ? [key, ''] : [key.slice(0, dot), key.slice(dot + 1)];
+    const values: Value[] = [];
+    for (const [one, given] of [...resolved].toSorted(([left], [right]) => byBytes(left, right))) {
+        const reached = one === named && below !== '' ? under(given.document, below) : undefined;
+        if (key === '' || (one === named && below === '')) {
+            values.push({ key: one, value: new Raw(given.document), from: given.file });
+        } else if (reached !== undefined) {
+            const leaf = below.split('.')[0] ?? '';
+            values.push({
+                key,
+                value: new Raw(reached),
+                from: given.leaves?.get(leaf) ?? given.file,
+            });
+        }
+    }
+    return values;
+}

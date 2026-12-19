@@ -1,0 +1,13 @@
+description: the journal starts empty, nothing of the released program read, as far back as asked
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: journal show --since 7d
+      exit: 0
+      stdout: |
+          the journal holds no line yet
+    - command: journal show --json
+      exit: 0
+      stdout: |
+          {"data":{"lines":[],"damaged":[]},"citation":null,"machine":null}

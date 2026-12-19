@@ -1,0 +1,12 @@
+description: a clone onto the name of a machine that is there is refused, and the machine is kept
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: clone alpha zeta
+      exit: 64
+      stderr: |
+          Error: VM "zeta" already exists, use --overwrite to replace it
+          Usage: tart <subcommand>
+            See 'tart --help' for more information.

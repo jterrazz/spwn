@@ -1,0 +1,15 @@
+description: the guest answers the one line asked, refuses one that is no call, writes nothing at home
+
+runs:
+    - command: internal guest
+      stdin: |
+          not a line
+      exit: 1
+      stderr: |
+          error: invalid character 'o' in literal null (expecting 'u')
+      files:
+          .home/.local: absent
+          .home/.ssh: absent
+          .home/.config: absent
+          .home/Library: absent
+          .home/state: absent

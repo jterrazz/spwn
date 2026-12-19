@@ -1,0 +1,19 @@
+description: a folder taken away while a descriptor holds it says no link on Linux and still its two on Darwin (fuzz seeds 305304, 308489)
+given:
+    tree:
+        gone: { folder: {} }
+calls:
+    - { verb: openat, name: gone, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: g }
+    - { verb: unlinkat, name: gone, flags: [AT_REMOVEDIR] }
+    - {
+          verb: fstat,
+          fd: g,
+          answer:
+              {
+                  linux: { value: { kind: folder, nlink: 0 } },
+                  darwin: { value: { kind: folder, nlink: 2 } },
+              },
+      }
+then:
+    names: []
+branches: [boot.fstat/done, openat/opened, unlinkat/folder]

@@ -1,0 +1,8 @@
+zone: core/agent
+purpose: 'The Agent core: an agent, and where it works.'
+space: agent
+imports:
+    - core/kernel
+    - core/extension
+    - core/engine
+    - core/machine

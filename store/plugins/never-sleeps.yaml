@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Keep a Mac from ever sleeping, so what it hosts keeps running.'
+settings:
+    - name: never-sleeps
+      summary: 'Whether the Mac never sleeps: `on`, by `pmset` as an administrator.'
+      values:
+          - 'on'
+      effect: true
+      sudo: true

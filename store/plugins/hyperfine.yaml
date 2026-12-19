@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'hyperfine, the benchmark of command lines.'
+provides:
+    - hyperfine
+app:
+    install:
+        brew: hyperfine
+        apt:
+            - hyperfine

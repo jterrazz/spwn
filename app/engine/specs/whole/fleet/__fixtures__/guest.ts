@@ -1,0 +1,480 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+
+// value: what one run of a program of the guest answers: its status and what it printed.
+type Ran = { readonly exit: number; readonly output: string };
+
+// value: the state of an emulated guest, kept in one file between its runs: its system, what is on it, every run it
+// answered, as root or as the user, and every run it had no answer for.
+type State = {
+    readonly held: string[];
+    readonly ran: string[];
+    readonly refused: string[];
+    readonly system: 'linux' | 'macos';
+};
+
+// value: the folder a run starts in: the root of the guest, stricter than a guest of `tart exec`, which starts a
+// command in its user's home (`pwd` in the guest, MF day M1), so a step that relies on where it starts is caught; or
+// the user's home, once the guest's shell was asked to move there.
+type Where = '/' | '~';
+
+// value: the words the engine asks the guest's shell to run a command in the user's home with, as a setting's steps
+// run (plan amendment 203 (b)); the guest answers the command after them from its home.
+const atHome = 'h=$HOME; [ -n "$h" ] && [ -d "$h" ] && cd -- "$h" || exit 70; exec "$@"';
+
+// value: whether a body is a script of bash alone, which Ubuntu's `sh`, dash, refuses before it runs a line of it:
+// a test in `[[`, a function declared by its keyword, or an array.
+function bashOnly(body: string): boolean {
+    return /\[\[|\bfunction\s+[\w-]+|^\s*[\w]+=\(/mu.test(body);
+}
+
+// value: the folder a plan reads apt's archive in, which the guest's `mktemp -d` names.
+const archive = '/tmp/spwn-apt.proof';
+
+// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
+const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+
+// value: the addresses whose installer is a script of bash, as its maker served it on 2026-12-07: Homebrew's starts
+// `#!/bin/bash` and tests in `[[` (MF day M1, plan amendment 203).
+const bashed = new Set(['https://brew.sh/install.sh']);
+
+// value: what an address of the guest's network serves: a script that says which installer it is, written for bash
+// where its maker writes it so.
+function served(address: string): string {
+    return bashed.has(address)
+        ? `#!/bin/bash\nif [[ -n "$HOME" ]]; then echo the installer served at ${address}; fi\n`
+        : `echo the installer served at ${address}\n`;
+}
+
+// value: the program each installer puts on the guest once it ran, by the address that served it: Homebrew's, the
+// script mise's maker serves, which the store names, and Claude Code's, which the fleet names.
+const installers = new Map([
+    [served('https://brew.sh/install.sh'), 'brew'],
+    [served('https://mise.run'), 'mise'],
+    [served('https://claude.ai/install.sh'), 'claude'],
+]);
+
+// value: the program each written script puts on the guest once it ran, by the address of its maker's script it
+// fetches: Bun's, which the store writes so its maker's script edits no startup file of the shell.
+const written = new Map([['https://bun.sh/install', 'bun']]);
+
+// value: the program a script puts on the guest, by its served bytes, or by the address a written script fetches.
+function installedBy(body: string): string | undefined {
+    return (
+        installers.get(body) ??
+        [...written].find(([address]) => body.includes(`${address} `))?.[1]
+    );
+}
+
+const done: Ran = { exit: 0, output: '' };
+
+// value: what a manager answers of the names it is asked for, one or several in one read: the one package of each very
+// name, at a version, as Homebrew prints them.
+const managed: readonly (readonly [RegExp, (names: readonly string[]) => string])[] = [
+    [
+        /^brew info --cask --json=v2 (?<names>\S+(?: \S+)*)$/u,
+        (names) =>
+            `{"formulae":[],"casks":[${names.map((name) => `{"token":"${name}","full_token":"${name}","tap":"homebrew/cask","version":"2.0"}`).join(',')}]}\n`,
+    ],
+    [
+        /^brew info --formula --json=v2 (?<names>\S+(?: \S+)*)$/u,
+        (names) =>
+            `{"formulae":[${names.map((name) => `{"name":"${name}","full_name":"${name}","versions":{"stable":"1.0"}}`).join(',')}],"casks":[]}\n`,
+    ],
+];
+
+// value: what every guest answers alike, by its words: its kernel, and the reads of apt's archive a plan makes.
+function fixed(state: State): ReadonlyMap<string, Ran> {
+    return new Map<string, Ran>([
+        ['uname -s', { exit: 0, output: state.system === 'linux' ? 'Linux\n' : 'Darwin\n' }],
+        ['mktemp -d', { exit: 0, output: `${archive}\n` }],
+        [`mkdir -p ${archive}/lists/partial ${archive}/cache/archives/partial`, done],
+        [
+            `apt-get -qq -o Dir::State::Lists=${archive}/lists -o Dir::Cache=${archive}/cache update`,
+            done,
+        ],
+        [`rm -rf -- ${archive}`, done],
+        ['apt-get update -qq', done],
+        ['brew list --cask', done],
+        ['brew list --formula', done],
+    ]);
+}
+
+// value: what a write to a path from where the run started answers: in the root of the guest, which its user does not
+// own, refused as mkdir and git say it; anywhere else, done.
+function placed(where: Where, path: string, refusal: Ran): Ran {
+    return path.startsWith('/') || where === '~' ? done : refusal;
+}
+
+// value: what mkdir answers of a folder it is asked to make with every folder on its way.
+function mkdir(where: Where, argv: readonly string[]): Ran | undefined {
+    const [program, flag, path = '', ...more] = argv;
+    if (program !== 'mkdir' || flag !== '-p' || more.length > 0) {
+        return undefined;
+    }
+    const first = path.split('/')[0] ?? path;
+    return placed(where, path, {
+        exit: 1,
+        output: `mkdir: cannot create directory '${first}': Permission denied\n`,
+    });
+}
+
+// value: what git answers of a key it is asked to write: to the global file of the home, written; to a file named
+// from where the run started, written there.
+function git(where: Where, argv: readonly string[]): Ran | undefined {
+    const [program, verb, scope, file = ''] = argv;
+    if (program !== 'git' || verb !== 'config') {
+        return undefined;
+    }
+    if (scope === '--global') {
+        return done;
+    }
+    return scope === '--file'
+        ? placed(where, file, {
+              exit: 255,
+              output: `error: could not lock config file ${file}: No such file or directory\n`,
+          })
+        : undefined;
+}
+
+// value: what `bun pm ls -g` prints of the global packages given, as Bun 1.4.4 printed it on a bench (2026-12-07).
+function bunList(packages: readonly string[]): string {
+    const head = `/home/admin/.bun/install/global node_modules (${String(packages.length)} installed)\n`;
+    return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
+}
+
+// value: what Bun answers once it is on the guest: its version, its registry's one package of the name asked, at 1.0.0,
+// an install, which puts the package on it, and the list of its global packages; with no Bun, a shell finds no program
+// `bun`.
+function bun(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[0] !== 'bun') {
+        return undefined;
+    }
+    if (!state.held.includes('bun')) {
+        return { exit: 127, output: 'bun: command not found\n' };
+    }
+    const [, verb, ...rest] = argv;
+    if (verb === '--version') {
+        return { exit: 0, output: '1.4.5\n' };
+    }
+    if (verb === 'pm' && rest.join(' ') === 'ls -g') {
+        const listed = state.held.filter((one) => one.startsWith('bun:'));
+        return { exit: 0, output: bunList(listed.map((one) => one.slice('bun:'.length))) };
+    }
+    if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
+        return { exit: 0, output: `{"name":"${rest[1]}","version":"1.0.0"}\n` };
+    }
+    if (verb === 'add' && rest[0] === '-g' && rest[1] !== undefined) {
+        state.held.push(`bun:${rest[1]}`);
+        return done;
+    }
+    return undefined;
+}
+
+// value: what Spwn's read of mise prints, as mise 2026.12.5 printed it on a bench (2026-12-14): Spwn's own file of
+// mise, which pins each tool held as `mise:<tool>@<version>` at the last version asked, a line, then what `mise ls
+// --json` prints of those versions, each installed, the one the file pins active and read from that file.
+function miseRead(state: State): string {
+    const pins = new Map<string, string>();
+    for (const one of state.held) {
+        const read = /^mise:(?<tool>.+)@(?<version>[^@]+)$/u.exec(one)?.groups;
+        if (read?.tool !== undefined && read.version !== undefined) {
+            pins.set(read.tool, read.version);
+        }
+    }
+    const file = '/Users/admin/.config/mise/conf.d/spwn.toml';
+    const listed = Object.fromEntries(
+        [...pins].map(([tool, version]) => [
+            tool,
+            [
+                {
+                    version,
+                    requested_version: version,
+                    source: { type: 'mise.toml', path: file },
+                    installed: true,
+                    active: true,
+                },
+            ],
+        ]),
+    );
+    const written = [...pins].map(([tool, version]) => `${tool} = "${version}"\n`).join('');
+    return `${pins.size === 0 ? '' : `[tools]\n${written}`}%% mise ls --json\n${JSON.stringify(listed)}\n`;
+}
+
+// value: what mise answers once it is on the guest, every read asked from the root: its version, the version it
+// resolves a tool to (`22.24.0` for `node@22`, as on a bench, else 1.0.0); with no mise, a shell finds no program
+// `mise`.
+function mise(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[0] !== 'mise') {
+        return undefined;
+    }
+    if (!state.held.includes('mise')) {
+        return { exit: 127, output: 'mise: command not found\n' };
+    }
+    const line = argv.slice(1).join(' ');
+    if (line === '--version') {
+        return { exit: 0, output: '2026.12.5 macos-arm64 (2026-12-05)\n' };
+    }
+    const spec = /^-C \/ latest (?<spec>\S+)$/u.exec(line)?.groups?.spec;
+    return spec === undefined
+        ? undefined
+        : { exit: 0, output: spec === 'node@22' ? '22.24.0\n' : '1.0.0\n' };
+}
+
+// value: what Spwn's shells of mise answer: its read of its own file and of what mise holds prints them; its step that
+// asks mise to install a tool into its own file holds the tool at the version asked; with no mise on the guest, the
+// shell finds no program `mise`.
+function miseUse(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, body = '', , asked = ''] = argv;
+    const shell = (program === '/bin/sh' || program === 'sh') && flag === '-c';
+    const reads = shell && argv.length === 3 && body.endsWith(' exec mise -C / ls --json');
+    const uses =
+        shell && argv.length === 5 && body.includes(' use --path "$d/conf.d/spwn.toml" "$1"');
+    if (!reads && !uses) {
+        return undefined;
+    }
+    if (!state.held.includes('mise')) {
+        return { exit: 127, output: 'sh: mise: command not found\n' };
+    }
+    if (reads) {
+        return { exit: 0, output: miseRead(state) };
+    }
+    state.held.push(`mise:${asked}`);
+    return done;
+}
+
+// value: what apt and dpkg answer: an install puts each package on the guest, and dpkg-query answers a version of each
+// package it holds alone.
+// value: the version a name is held at under a mark of the state, `<mark>:<name>@<version>`: `apt-archive` what the
+// archive names now, `apt-at` what the guest holds; 1.0 when the state says none.
+function aptAt(state: State, mark: string, name: string): string {
+    const said = state.held.find((one) => one.startsWith(`${mark}:${name}@`));
+    return said?.slice(`${mark}:${name}@`.length) ?? '1.0';
+}
+
+// value: a name set at a version under a mark, none kept at 1.0, as a fresh guest holds every name.
+function aptSet(state: State, mark: string, name: string, version: string): void {
+    const at = state.held.findIndex((one) => one.startsWith(`${mark}:${name}@`));
+    if (at !== -1) {
+        state.held.splice(at, 1);
+    }
+    if (version !== '1.0') {
+        state.held.push(`${mark}:${name}@${version}`);
+    }
+}
+
+function apt(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, ...args] = argv;
+    const line = argv.join(' ');
+    const shown = /^apt-cache (?:-o \S+ -o \S+ )?show --no-all-versions (?<names>\S+(?: \S+)*)$/u
+        .exec(line)
+        ?.groups?.names?.split(' ');
+    if (shown !== undefined) {
+        return {
+            exit: 0,
+            output: shown
+                .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n`)
+                .join('\n'),
+        };
+    }
+    if (program === 'apt-get' && args[0] === 'install') {
+        for (const one of args.slice(1).filter((word) => !word.startsWith('-'))) {
+            const [name = one, version = '1.0'] = one.split('=');
+            if (!state.held.includes(`apt:${name}`)) {
+                state.held.push(`apt:${name}`);
+            }
+            aptSet(state, 'apt-at', name, version);
+        }
+        return done;
+    }
+    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
+        return state.held.includes(`apt:${args[2] ?? ''}`)
+            ? { exit: 0, output: `${aptAt(state, 'apt-at', args[2] ?? '')}\n` }
+            : { exit: 1, output: '' };
+    }
+    return undefined;
+}
+
+// value: what a script answers: fetched from an address, the installer it serves; run, it ends well, and an installer
+// puts its program on the guest. Ubuntu's `sh` is dash, which refuses a script of bash alone before it runs a line of
+// it, as it refused Claude Code's installer on MF day M1 (exit 2); a Mac's `sh` is bash.
+function script(state: State, argv: readonly string[]): Ran | undefined {
+    const [named, ...args] = argv;
+    const program = named?.replace(/^\/bin\//u, '');
+    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[6] ?? '') };
+    }
+    if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
+        if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
+            return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
+        }
+        const installer = installedBy(args[1] ?? '');
+        if (installer !== undefined) {
+            state.held.push(installer);
+        }
+        return done;
+    }
+    return undefined;
+}
+
+// value: what root answers of the four runs a start on a Mac makes to place its device key in the guest's admin
+// account: each is done, and the guest holds the key after.
+function placing(state: State, argv: readonly string[]): Ran | undefined {
+    const [program = '', ...args] = argv;
+    const placed = ['/bin/chmod', '/bin/chown', '/bin/mkdir', '/bin/sh', '/usr/sbin/chown'].includes(
+        program,
+    );
+    if (!placed || !args.some((one) => one.includes('/admin/.ssh'))) {
+        return undefined;
+    }
+    state.held.push('key');
+    return done;
+}
+
+// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
+// there.
+function created(argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe] = argv;
+    const reads =
+        (program === 'test' && flag === '-e') ||
+        ((program === 'sh' || program === '/bin/sh') &&
+            flag === '-c' &&
+            probe === 'test -e "$HOME/$1"');
+    return reads ? { exit: 1, output: '' } : undefined;
+}
+
+
+// value: the prefix of each path of the home that Spwn placed something in, among what the guest holds.
+const homeKept = 'home:';
+
+
+// value: what the guest's home holds of what Spwn placed there, each path as `home:<path>` followed by its text.
+function textOf(held: readonly string[], path: string): string | undefined {
+    const found = held.find((one) => one.startsWith(`${homeKept}${path}\n`));
+    return found?.slice(homeKept.length + path.length + 1);
+}
+
+
+// value: what the guest's home holds of what Spwn placed there at the paths a path with a `*` names.
+function globbed(held: readonly string[], path: string): readonly string[] {
+    const [head = '', tail = ''] = path.split('*');
+    return held
+        .filter((one) => one.startsWith(homeKept))
+        .map((one) => one.slice(homeKept.length, one.indexOf('\n')))
+        .filter((one) => one.startsWith(head) && one.endsWith(tail) && !one.slice(head.length, one.length - tail.length).includes('/'));
+}
+
+// invariant: the guest's home answers the one read of agents' skills and MCP servers with what Spwn placed there, each
+// other path as absent, and `git` on its PATH, as an Ubuntu image holds it; a skill placed keeps its mark; a server
+// written answers as done and keeps nothing.
+function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , ...args] = argv;
+    if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c') {
+        return undefined;
+    }
+    if (line.includes('==spwn-home==')) {
+        const parts = args.flatMap((path) => {
+            if (path.includes('*')) {
+                return globbed(held, path).map((one) => `\n==spwn-home== ${one} file\n${textOf(held, one) ?? ''}`);
+            }
+            const text = textOf(held, path);
+            return [
+                text === undefined
+                    ? `\n==spwn-home== ${path} none\n`
+                    : `\n==spwn-home== ${path} file\n${text}`,
+            ];
+        });
+        return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
+    }
+    if (line.includes('git init')) {
+        const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
+        held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
+        return { exit: 0, output: '' };
+    }
+    return line.includes('--argjson') || line.includes('awk -v b=') ? { exit: 0, output: '' } : undefined;
+}
+
+// value: the guest's home with what it held at a path replaced by the text given, or forgotten when none is.
+function homeSet(held: string[], path: string, text?: string): void {
+    const at = held.findIndex((one) => one.startsWith(`${homeKept}${path}\n`));
+    if (at !== -1) {
+        held.splice(at, 1);
+    }
+    if (text !== undefined) {
+        held.push(`${homeKept}${path}\n${text}`);
+    }
+}
+
+// invariant: the guest's home keeps a whole file a plugin placed, with its mark, and forgets both once taken back; a
+// block answers as done and keeps nothing, as a server written does.
+function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
+    const [program, flag, line = '', , ...args] = argv;
+    if ((program !== 'sh' && program !== '/bin/sh') || flag !== '-c' || !line.startsWith('act=file-')) {
+        return undefined;
+    }
+    const [rel = '', mark = ''] = args;
+    if (line.startsWith('act=file-place\n')) {
+        homeSet(held, rel, args[5] ?? '');
+        homeSet(held, mark, `${args[4] ?? ''}\n`);
+    }
+    if (line.startsWith('act=file-unplace\n')) {
+        homeSet(held, rel);
+        homeSet(held, mark);
+    }
+    return { exit: 0, output: '' };
+}
+
+
+function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
+    const line = argv.join(' ');
+    const told =
+        fixed(state).get(line) ??
+        bun(state, argv) ??
+        mise(state, argv) ??
+        miseUse(state, argv) ??
+        apt(state, argv) ??
+        mkdir(where, argv) ??
+        git(where, argv) ??
+        fileHome(state.held, argv) ??
+        agentHome(state.held, argv) ??
+        created(argv);
+    if (told !== undefined) {
+        return told;
+    }
+    const ran = script(state, argv);
+    if (ran !== undefined) {
+        return ran;
+    }
+    for (const [asked, answer] of managed) {
+        const names = asked.exec(line)?.groups?.names?.split(' ');
+        if (names !== undefined) {
+            return { exit: 0, output: answer(names) };
+        }
+    }
+    return undefined;
+}
+
+// invariant: a program of the emulated guest answers from the state the run before it left, and writes the state it
+// leaves; a run as root comes through `sudo -n --`. Every run starts in the root of the guest, where no step may rely
+// on starting, unless the guest's shell is asked to move to the user's home first (`atHome`), written down `home:`. A run it
+// has no answer for is written down as refused and answers as a program the guest lacks, so the proof sees every run
+// the engine asked that no fresh guest would answer so.
+const [kept = '', program = '', ...args] = process.argv.slice(2);
+const state = JSON.parse(readFileSync(kept, 'utf8')) as State;
+const root = program === 'sudo' && args[0] === '-n' && args[1] === '--';
+const asked = root ? args.slice(2) : [program, ...args];
+const homed =
+    (asked[0] === 'sh' || asked[0] === '/bin/sh') &&
+    asked[1] === '-c' &&
+    asked[2] === atHome &&
+    asked[3] === 'sh';
+const argv = homed ? asked.slice(4) : asked;
+const where: Where = homed ? '~' : '/';
+const words = argv.join(' ');
+state.ran.push(`${root ? 'root: ' : ''}${homed ? 'home: ' : ''}${words}`);
+const ran = (root ? placing(state, argv) : undefined) ?? answered(state, where, argv);
+if (ran === undefined) {
+    state.refused.push(words);
+}
+writeFileSync(kept, JSON.stringify(state));
+process.stdout.write(ran?.output ?? '');
+process.exit(ran?.exit ?? 127);

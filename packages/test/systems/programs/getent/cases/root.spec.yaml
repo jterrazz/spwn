@@ -1,0 +1,8 @@
+description: root's account is its number 0, its home /root and its shell bash
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: passwd root
+      exit: 0
+      stdout: |
+          root:x:0:0:root:/root:/bin/bash

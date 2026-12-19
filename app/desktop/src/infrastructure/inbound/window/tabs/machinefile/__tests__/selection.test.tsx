@@ -1,0 +1,215 @@
+import { button, component } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { line, heard as recorded } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
+import { heard, drawn as placed } from '../../extensions/__tests__/drawn.tsx';
+import { Selection } from '../selection.tsx';
+import { module } from '../tab.tsx';
+import { fixture, NOW } from './joined.ts';
+import { host, places, remote, digest as seatDigest, seats } from './seats.tsx';
+
+const digest = 'abcdef0123456789';
+
+async function retry() {
+    const machine = 'development-linux';
+    const { engine, fleet } = told();
+    const seen = heard();
+    const health: Fleet['health'] = (read) => {
+        read({
+            kind: 'read',
+            at: NOW,
+            kept: false,
+            value: [
+                {
+                    machine,
+                    device: 'Mac',
+                    machinefile: 'dev',
+                    at: NOW,
+                    checks: [
+                        {
+                            id: 'probe',
+                            name: 'Probe',
+                            area: 'Settings',
+                            check: 'probe',
+                            want: 'ok',
+                            have: '—',
+                            state: 'unread',
+                            at: NOW,
+                            fix: { where: 'Machinefile' },
+                        },
+                        {
+                            id: 'ok',
+                            name: 'Known',
+                            area: 'Settings',
+                            check: 'ok',
+                            want: 'ok',
+                            have: 'ok',
+                            state: 'pass',
+                            at: NOW,
+                            fix: { where: 'Machinefile' },
+                        },
+                    ],
+                },
+            ],
+        });
+        return () => undefined;
+    };
+    const source: Fleet = {
+        ...fixture(),
+        source: 'engine',
+        built: fleet.built,
+        run: fleet.run,
+        health,
+    };
+    const result = await component.render(
+        <Overlaying seen={[]}>{placed(<module.Tab machine={machine} />, source, seen)}</Overlaying>,
+        async (visitor) => {
+            await visitor.click(button('Probe'));
+            await visitor.click(button('Check again'));
+        },
+    );
+    expect(result.content.text).toContain('1/1');
+    const ask = engine.of('checks.run')[0];
+    expect([ask?.input, ask?.word]).toStrictEqual([{ machine, only: 'probe' }, {}]);
+    ask?.tell(line({ answer: {} }));
+}
+
+async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean }) {
+    const seen = heard();
+    const machine = 'development-linux';
+    const previewed: unknown[] = [];
+    const applied: unknown[] = [];
+    const subject = `${digest}, the plan of dev on ${machine}: old, taken back: remove old (rm old)`;
+    const source: Fleet = {
+        ...fixture(),
+        built: () => true,
+        preview: async (on, only, remove) => {
+            previewed.push([on, only, remove]);
+            return { digest, steps: [subject] };
+        },
+        run: async (call, answer) => {
+            applied.push([call, answer]);
+            return { kind: 'done', said: 'Done' };
+        },
+    };
+    const plan = { keys, digest: 'before', steps: keys };
+    await component.render(
+        placed(<Selection machine={machine} plan={plan} />, source, seen),
+        async (visitor) => {
+            if (keep) {
+                document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
+            }
+            await visitor.click(button('Include removals…'));
+        },
+    );
+    const only = keep ? 'other' : undefined;
+    expect(previewed).toStrictEqual([[machine, only, true]]);
+    const act = seen.asked[0];
+    expect(act?.typed).toBe(machine);
+    expect(act?.consequences).toStrictEqual([{ text: subject }]);
+    expect(act?.command).toStrictEqual({
+        line: `spwn-next machinefile apply --on ${machine}${keep ? ' --only other' : ''} --remove --seen ${digest} --confirm ${machine}`,
+    });
+    expect(applied).toStrictEqual([
+        [
+            {
+                name: 'machinefile.apply',
+                inputs: {
+                    machines: [machine],
+                    seen: [digest],
+                    remove: 'true',
+                    ...(keep ? { only } : {}),
+                },
+            },
+            { kind: 'typed', name: machine },
+        ],
+    ]);
+}
+
+async function unsupported(machine: string) {
+    const { tab, calls } = seats(false);
+    const result = await component.render(tab(machine), async () => {
+        await Promise.resolve();
+    });
+    expect(calls).toStrictEqual([]);
+    expect(result.content.text).toContain(
+        'Machinefiles are available only on This Mac and its local guests.',
+    );
+    expect(result.content.text).not.toContain('Review changes');
+    expect(result.content.text).not.toContain('Include removals');
+}
+
+async function guarded() {
+    const { fleet, calls } = seats(false);
+    recorded(fleet.machinefile(remote));
+    const call = { name: 'machinefile.apply', inputs: { machines: [remote], seen: [seatDigest] } };
+    const built = fleet.built(call.name, call);
+    await expect(fleet.run(call, { kind: 'yes' })).resolves.toMatchObject({ kind: 'refused' });
+    await expect(fleet.preview?.(remote, undefined, true)).rejects.toThrow(
+        'Select a change on a local machine.',
+    );
+    await expect(fleet.preview?.(remote, 'apps', false)).rejects.toThrow(
+        'Select a change on a local machine.',
+    );
+    expect(
+        fleet.built('machinefile.follow', {
+            name: 'machinefile.follow',
+            inputs: { machine: remote, machinefile: 'base' },
+        }),
+    ).toBe(false);
+    expect([built, calls]).toStrictEqual([false, []]);
+}
+
+async function local({ machine, remove }: { machine: string; remove: boolean }) {
+    const { tab, seen, calls, fleet } = seats(remove);
+    expect(fleet.canReview?.(machine)).toBe(true);
+    await component.render(tab(machine), async (visitor) => {
+        await visitor.click(button(remove ? 'Include removals…' : 'Review changes…'));
+    });
+    expect([
+        seen.failed,
+        seen.asked.length,
+        seen.asked[0]?.blocked,
+        seen.asked[0]?.typed,
+    ]).toStrictEqual([[], 1, false, remove ? machine : undefined]);
+    const target = machine === host ? '"This Mac"' : machine;
+    expect(seen.asked[0]?.command).toStrictEqual({
+        line: `spwn-next machinefile apply --on ${target} ${remove ? '--remove' : '--only apps'} --seen ${seatDigest} ${remove ? `--confirm ${target}` : '--yes'}`,
+    });
+    const selection = remove ? { remove: 'true' } : { only: 'apps' };
+    expect(calls).toStrictEqual([
+        ['machinefile.list', { machine }, {}],
+        ['machinefile.plan', { machine }, {}],
+        [remove ? 'machinefile.apply' : 'machinefile.plan', { machine, ...selection }, {}],
+        [
+            'machinefile.apply',
+            { ...selection, seen: seatDigest },
+            remove ? { target: machine, typed: machine } : { target: machine, confirmed: true },
+        ],
+    ]);
+    expect(fleet.built('machines.start', { name: 'machines.start', inputs: { name: host } })).toBe(
+        false,
+    );
+}
+
+describe('selection', () => {
+    test.each(['linked:dev', 'missing', 'Studio'])(
+        'shows why %s cannot review without local reads',
+        unsupported,
+    );
+
+    test('rejects a remote route that is also a local display name at every boundary', guarded);
+
+    test.each(places)('reviews and applies the exact local seat %o', local);
+
+    test('retries an observed unknown without counting it', retry);
+
+    test.each([
+        { keys: [], keep: false },
+        { keys: ['another'], keep: false },
+        { keys: ['keep', 'other'], keep: true },
+    ])('reviews cleanup with %o', cleanup);
+});

@@ -1,0 +1,4 @@
+dist/
+native/gen/
+native/target/
+native/macos/menubar/.build/

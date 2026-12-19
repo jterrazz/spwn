@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'Let one public key sign in to the machine over ssh.'
+settings:
+    - name: authorized-key
+      summary: 'The one public key that may sign in, as `ssh-keygen` writes it.'
+      effect: true

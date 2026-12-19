@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Google Chrome, the browser; it brings itself up to date.'
+app:
+    bundle: Google Chrome
+    updates: self
+    install:
+        cask: google-chrome

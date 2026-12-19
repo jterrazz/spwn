@@ -1,0 +1,83 @@
+brick: device
+purpose: 'Who holds a key this Mac paired with: the book, its seal, pairing and forgetting.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+publishes:
+    calls:
+        - devices.link
+        - devices.reach
+        - devices.list
+        - devices.show
+        - devices.key
+        - devices.pair
+        - devices.forget
+    plans:
+        - devices.pair
+        - devices.forget
+    names:
+        - devices.forget
+    inputs:
+        devices.link:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+        devices.reach:
+            - { name: device, as: argument, of: devices, required: true }
+        devices.list: []
+        devices.show:
+            - { name: device, as: argument, of: devices }
+        devices.key: []
+        devices.pair:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: key, as: option, takes: text, grammar: free, required: true }
+            - { name: channels, as: option, takes: text, grammar: name, many: true }
+        devices.forget:
+            - { name: device, as: argument, of: devices, required: true, subject: true }
+    records:
+        - device.addresses
+        - device.book
+    refuses:
+        devices.link:
+            [
+                device.bad-name,
+                device.duplicate,
+                device.door-closed,
+                device.bad-target,
+                device.unattended,
+                device.unreached,
+                device.rolled-back,
+            ]
+        devices.reach:
+            [
+                device.unknown,
+                device.unaddressed,
+                device.door-closed,
+                device.bad-target,
+                device.rolled-back,
+            ]
+        devices.list: [device.rolled-back]
+        devices.show: [device.unknown, device.rolled-back]
+        devices.key: [device.no-key]
+        devices.pair:
+            [
+                device.bad-name,
+                device.bad-key,
+                device.bad-channels,
+                device.duplicate,
+                device.own-key,
+                device.no-key,
+                device.presence-refused,
+                device.no-presence,
+                device.unchecked,
+                device.rolled-back,
+            ]
+        devices.forget: [device.ambiguous, device.unknown, device.unchecked, device.rolled-back]
+    questions:
+        devices.forget:
+            title: 'Forget this device?'
+            detail: 'For a linked Mac, remove the outbound route. For a paired device, revoke its access to this Mac through Spwn.'
+            loses: 'Only the route or the pairing is removed. SSH access is unchanged.'

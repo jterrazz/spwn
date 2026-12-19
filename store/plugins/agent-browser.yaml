@@ -1,0 +1,18 @@
+kind: plugin
+summary: 'Browser automation for agents: the command, and the skill that drives it.'
+provides:
+    - agent-browser
+requires:
+    - '@spwn/bun'
+permissions:
+    - accessibility
+    - screen-recording
+app:
+    install:
+        bun: agent-browser
+skills:
+    - name: agent-browser
+      summary: 'Drive agent-browser, the browser automation command.'
+      repo: vercel-labs/agent-browser
+      path: skills/agent-browser
+      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e

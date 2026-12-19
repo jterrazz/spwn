@@ -1,0 +1,16 @@
+kind: plugin
+summary: 'Illustrative: the posts of X, read through a browser session the host keeps, as the command an agent runs.'
+provides:
+    - x
+service:
+    entry:
+        - node
+        - index.js
+        - mcp-serve
+    cookies:
+        domains:
+            - x.com
+            - twitter.com
+        names:
+            - auth_token
+            - ct0

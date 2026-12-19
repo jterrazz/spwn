@@ -1,0 +1,122 @@
+import type { Step } from '../../../kernel/step/step.ts';
+
+// value: what a manager can do, which the resolution and the plan read: whether it installs a version it is asked
+// for, the version its archive names now, or only its latest; whether one step takes several names; whether its
+// install runs as root; and whether it can say a newer version exists.
+export type Can = {
+    readonly versions: 'exact' | 'latest' | 'names';
+    readonly batch: boolean;
+    readonly root: 'install' | 'never';
+    readonly behind: boolean;
+};
+
+// value: the systems a manager runs on, by the system and, on Linux, the family it needs.
+export type Runs = {
+    readonly os: readonly ('linux' | 'macos')[];
+    readonly family?: 'debian' | undefined;
+};
+
+// value: how a manager is asked, as the user, whether it holds exactly one package of a name: the words it runs,
+// given the options that say which lists it reads, and how its answer reads as the version it holds that very name
+// at, or none; and, for a manager that may reach root by itself, whether that answer says the package would (`climbs`).
+export type Asking = {
+    readonly asks: (name: string, options: readonly string[]) => readonly string[];
+    readonly holds: (name: string, output: string) => string;
+    readonly climbs?: ((output: string) => boolean) | undefined;
+};
+
+// value: how a manager is asked, as the user and in one read, the version it holds each of several names at now: the
+// words it runs, given the names and the options that say which lists it reads, and how its answer reads as the
+// version of each name it answers exactly, by that very name; a name it answers otherwise, or not at all, is left out.
+export type Newest = {
+    readonly asks: (names: readonly string[], options: readonly string[]) => readonly string[];
+    readonly holds: (names: readonly string[], output: string) => ReadonlyMap<string, string>;
+};
+
+// value: how a manager that keeps no install record says what it holds, asked as the user: the words it runs, the
+// names its answer lists, and, for a manager that lists a name otherwise than an item may write it, how it compares
+// two names (`normal`), as uv lists `my_tool` as `my-tool`; and, for a manager that lists each version it holds, whether
+// one it lists meets a name pinned to a version (`meets`); and, for a manager whose own files pin what it runs, the names
+// another of its files pins, the owner's own, whose pin wins over Spwn's (`theirs`).
+export type Globals = {
+    readonly asks: readonly string[];
+    readonly names: (output: string) => readonly string[];
+    readonly normal?: ((name: string) => string) | undefined;
+    readonly meets?: ((listed: string, name: string) => boolean) | undefined;
+    readonly theirs?: ((output: string) => readonly Pinned[]) | undefined;
+};
+
+// value: a name a file of a manager other than Spwn's own pins, the version it asks, and that file.
+export type Pinned = {
+    readonly name: string;
+    readonly version: string;
+    readonly file: string;
+};
+
+// value: one package a manager holds that its owner asked it for, as its own list names it, and the version it holds it
+// at when that list says one.
+export type Dumped = {
+    readonly name: string;
+    readonly version?: string | undefined;
+};
+
+// value: how a manager says what a machine holds that its owner asked it for, never what those pulled in, asked as the
+// user for the import (ADR-036): the words it runs, which read and write nothing, and the packages its answer lists.
+export type Dump = {
+    readonly asks: readonly string[];
+    readonly holds: (output: string) => readonly Dumped[];
+};
+
+// value: how a manager that installs only what an account owns says that no account is signed in, asked as the user:
+// the words it runs, and whether its answer says it is signed out (`out`); and whether a step of it that failed says
+// so (`refused`), for a manager whose question cannot answer on every system. It signs into nothing itself.
+export type Account = {
+    readonly asks: readonly string[];
+    readonly out: (output: string) => boolean;
+    readonly refused: (output: string) => boolean;
+};
+
+// value: one package a step asks of a manager: its name, the version the manager answered, the plugin it is for, and,
+// for a manager whose steps run as root by the program found for them (`found`), that program's absolute path.
+export type Exact = {
+    readonly pkg: string;
+    readonly version: string;
+    readonly plugin: string;
+    readonly program?: string | undefined;
+};
+
+// value: a manager, first-party and compiled in, one module per manager listed in one registry (ADR-022). It names
+// itself (`key`, the key of `install:`), says how a sentence names it and one of its packages, where it runs, its rank
+// among the managers no file orders, whether it is the home manager of a system, which may be installed with no file
+// naming it, what it can do, the folders its steps write, and whether it keeps an install record or answers what it
+// holds itself, whether an account must be signed in for it to install (`account`), and, for a key that is one of several of one manager, the word that manager is named by (`answers`):
+// a cask answers to `brew`, so a policy or a command line that names `brew` names Homebrew whole; and whether every
+// system it runs on holds it (`always`), as a script's shell and macOS's `installer` are, so it is never looked for and
+// never brought. Its reads are words
+// a machine runs as the user (`detect`, `exact`, `newest`, `dump`, and `found`, which prints the absolute path of the
+// program its admin steps run, so a plan names that very program and root never looks for it); its steps are built pure from what those reads answered, so the
+// digest of a plan is stable, and it never runs a write itself.
+export type Provider = {
+    readonly key: string;
+    readonly answers?: string | undefined;
+    readonly says: string;
+    readonly one: string;
+    readonly runs: Runs;
+    readonly rank: number;
+    readonly home?: 'linux' | 'macos' | undefined;
+    readonly always?: true | undefined;
+    readonly can: Can;
+    readonly records: boolean;
+    readonly writes: readonly string[];
+    readonly detect: readonly string[];
+    readonly exact?: Asking | undefined;
+    readonly newest?: Newest | undefined;
+    readonly found?: readonly string[] | undefined;
+    readonly globals?: Globals | undefined;
+    readonly dump?: Dump | undefined;
+    readonly account?: Account | undefined;
+    readonly install?: ((asked: Exact) => Step) | undefined;
+    readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
+    readonly update?: ((asked: Exact) => Step) | undefined;
+    readonly remove?: ((pkgs: readonly string[], plugin: string) => readonly Step[]) | undefined;
+};

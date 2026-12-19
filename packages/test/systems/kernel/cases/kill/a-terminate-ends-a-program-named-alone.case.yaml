@@ -1,0 +1,10 @@
+description: a terminate sent to a program by its own number ends it by that signal, saying nothing
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/cat, session: true, as: terminated }
+    - { verb: kill, pid: terminated, signal: SIGTERM, answer: { value: null } }
+    - {
+          verb: wait,
+          child: terminated,
+          answer: { value: { output: '', errors: '', exit: { signal: SIGTERM } } },
+      }

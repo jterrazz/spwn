@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'browser-use, which hands a browser task to an AI agent, from Python or the shell: by uv.'
+provides:
+    - browser-use
+requires:
+    - '@spwn/uv'
+app:
+    install:
+        uv: browser-use

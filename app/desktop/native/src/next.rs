@@ -1,0 +1,421 @@
+use std::collections::HashMap;
+use std::env;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::Shutdown;
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::ipc::Channel;
+use tauri::State;
+
+// value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
+// invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
+// and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
+pub const ASKED: [&str; 29] = [
+    "checks.list",
+    "checks.run",
+    "devices.reach",
+    "journal.show",
+    "rules.list",
+    "settings.levels",
+    "upkeep.show",
+    "accounts.list",
+    "activity.show",
+    "awake.show",
+    "devices.list",
+    "devices.show",
+    "engine.judge",
+    "engine.status",
+    "extensions.list",
+    "hypervisor.show",
+    "images.list",
+    "library.list",
+    "machinefile.list",
+    "machinefile.plan",
+    "machines.show",
+    "machines.watch",
+    "navigation.read",
+    "needs.list",
+    "permissions.list",
+    "ports.list",
+    "servers.list",
+    "storage.show",
+    "vault.list",
+];
+
+// value: the gestures of a machine's life the window offers, which no part's page declares. The engine judges each one.
+pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
+
+// value: the acts of the desktop's own, which no part's page declares: an image fetched again, from the Library's
+// System images, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges each one, and asks of
+// each the word its command line asks.
+pub const OWN: [&str; 2] = ["images.update", "setup.init"];
+
+// value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
+// and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window
+// value: sends with the owner's plain yes. The two reads carry no word.
+pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
+
+// value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
+pub const FLEET_ACTS: [&str; 11] =
+    ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
+
+// value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
+// carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
+pub const TOLD: [&str; 1] = ["permissions.tell"];
+
+// value: the reads of `OPERATIONS`, which carry no word.
+const OPERATIONS_READ: [&str; 2] = ["operations.list", "operations.watch"];
+
+// value: the two calls of a machine the window makes through the bundle's own command line, never through the socket:
+// a terminal opened on it and one command run there (plan amendment 140 (c)); `machines.rs` runs them, the engine judges
+// each as the command line asks it.
+pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
+
+#[path = "acts.generated.rs"]
+mod acts;
+pub use acts::ACTS;
+
+// value: the acts the pages of the program declare that the window forms: an account signed in on a machine, a
+// Machinefile applied, a machine created, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
+pub const WINDOW_ACTS: [&str; 4] = ["accounts.sign-in", "machinefile.apply", "machines.create", "needs.fix"];
+
+// value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
+// word, which the engine holds against it. A read carries none.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Word {
+    pub confirmed: bool,
+    pub target: Option<String>,
+    pub typed: Option<String>,
+}
+
+impl Word {
+    fn carried(&self) -> bool {
+        self.confirmed || self.target.is_some() || self.typed.is_some()
+    }
+
+    fn names(&self, input: &Value, key: &str) -> bool {
+        !self.confirmed && self.target.as_deref().is_some_and(|target| {
+            !target.trim().is_empty()
+                && self.typed.as_deref() == Some(target)
+                && input.get(key).is_none_or(|value| value.as_str() == Some(target))
+        })
+    }
+}
+
+// value: the place of the engine's socket under the home, as the engine places it: in the state folder of the
+// value: channel's leaf, which the build hands the app.
+const UNDER_HOME: &str = concat!(".local/state/", env!("SPWN_LEAF"), "/engine.sock");
+
+// value: the longest line of the engine read, past which the call is said lost.
+const LONGEST: usize = 4 << 20;
+
+const WITHIN: Duration = Duration::from_secs(2);
+
+// value: one line the desktop is told of a call: a line of the engine as it wrote it; `absent`, nobody answers at
+// the socket; `lost`, the engine stopped answering in the middle; `ended`, the call has said its last line.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Heard {
+    Line { line: String },
+    Absent { at: String, said: String },
+    Lost { said: String },
+    Ended,
+}
+
+// value: the calls in flight, by handle, each held so that it can be hung up.
+#[derive(Default)]
+pub struct Calls {
+    next: AtomicU32,
+    held: Mutex<HashMap<u32, UnixStream>>,
+}
+
+// invariant: the socket is the engine's own place under the home, and no variable moves it.
+pub fn socket_path() -> PathBuf {
+    PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
+}
+
+// invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
+// `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
+// invariant: carry no word. Window acts take only the form of approval their contract permits.
+pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
+    if call == "machines.rebuild" {
+        return Some("rebuild is not available yet: it needs identity-bound hypervisor ports".into());
+    }
+    if !ASKED.contains(&call)
+        && !LIFE.contains(&call)
+        && !OWN.contains(&call)
+        && !OPERATIONS.contains(&call)
+        && !TOLD.contains(&call)
+        && !FLEET_ACTS.contains(&call)
+        && !(WINDOW_ACTS.contains(&call) && ACTS.contains(&call))
+    {
+        return Some(format!("{call} is no call this desktop asks the engine"));
+    }
+    if TOLD.contains(&call) && word.carried() {
+        return Some(format!("{call} carries no word"));
+    }
+    if (ASKED.contains(&call) || OPERATIONS_READ.contains(&call)) && word.carried() {
+        return Some(format!("{call} is a read, and a read carries no word"));
+    }
+    if !input.is_object() {
+        return Some(format!("the input of {call} is not an object"));
+    }
+    if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
+        let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
+        return (!local_yes).then(|| format!("{call} requires the matching approval"));
+    }
+    if matches!(call, "rules.enable" | "upkeep.set") {
+        return word.carried().then(|| format!("{call} carries no word"));
+    }
+    if call == "machines.create" {
+        if !word.confirmed {
+            return Some(String::from("machines.create requires confirmation"));
+        }
+        if word.target.is_some() {
+            return Some(String::from("machines.create takes no target"));
+        }
+    }
+    let valid = match call {
+        "devices.forget" => word.names(input, "device"),
+        "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
+            !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
+        }),
+        "machines.delete" => word.names(input, "name"),
+        "machinefile.apply" if input.get("remove").is_some() => {
+            if input["remove"] != "true" {
+                false
+            } else if let Some(seen) = input.get("seen") {
+                seen.as_str().is_some_and(|digest| !digest.trim().is_empty()) && word.names(input, "machine")
+            } else {
+                !word.carried() && input["machine"].as_str().is_some_and(|name| !name.trim().is_empty())
+            }
+        }
+        "machines.stop" | "operations.cancel" => word.confirmed && word.typed.is_none(),
+        _ if FLEET_ACTS.contains(&call) || WINDOW_ACTS.contains(&call) => word.confirmed && word.typed.is_none(),
+        _ => true,
+    };
+    (!valid).then(|| format!("{call} requires the matching approval"))
+}
+
+// invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
+// came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
+pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
+    let mut stream = match UnixStream::connect(path) {
+        Ok(stream) => stream,
+        Err(error) => {
+            told(Heard::Absent { at: path.display().to_string(), said: error.to_string() });
+            return;
+        }
+    };
+    let _ = stream.set_write_timeout(Some(WITHIN));
+    held(&stream);
+    let mut asked = json!({ "call": call, "input": input });
+    if let Some(target) = &word.target {
+        asked["target"] = json!(target);
+    }
+    if word.confirmed {
+        asked["confirmed"] = json!(true);
+    }
+    if let Some(typed) = &word.typed {
+        asked["typed"] = json!(typed);
+    }
+    let mut written = asked.to_string();
+    written.push('\n');
+    if let Err(error) = stream.write_all(written.as_bytes()) {
+        told(Heard::Lost { said: error.to_string() });
+        return;
+    }
+    let mut reader = BufReader::new(stream);
+    loop {
+        let mut line = String::new();
+        match reader.by_ref().take(LONGEST as u64 + 1).read_line(&mut line) {
+            Ok(0) => {
+                told(Heard::Ended);
+                return;
+            }
+            Ok(_) if line.len() > LONGEST || !line.ends_with('\n') => {
+                told(Heard::Lost { said: String::from("the engine wrote a line longer than the desktop reads") });
+                return;
+            }
+            Ok(_) => {
+                if !told(Heard::Line { line: line.trim_end().to_owned() }) {
+                    return;
+                }
+            }
+            Err(error) => {
+                told(Heard::Lost { said: error.to_string() });
+                return;
+            }
+        }
+    }
+}
+
+impl Calls {
+    fn hold(&self, handle: u32, stream: &UnixStream) {
+        if let (Ok(mut held), Ok(clone)) = (self.held.lock(), stream.try_clone()) {
+            held.insert(handle, clone);
+        }
+    }
+
+    pub fn hang(&self, handle: u32) {
+        if let Some(stream) = self.held.lock().ok().and_then(|mut held| held.remove(&handle)) {
+            let _ = stream.shutdown(Shutdown::Both);
+        }
+    }
+}
+
+// invariant: every command runs off the main thread, so an engine that stalls never freezes the window.
+#[tauri::command]
+pub async fn next_ask(
+    calls: State<'_, std::sync::Arc<Calls>>,
+    call: String,
+    input: Value,
+    confirmed: bool,
+    target: Option<String>,
+    typed: Option<String>,
+    channel: Channel<Heard>,
+) -> Result<u32, String> {
+    let word = Word { confirmed, target, typed };
+    if let Some(refused) = refusal(&call, &input, &word) {
+        return Err(refused);
+    }
+    let calls = std::sync::Arc::clone(&calls);
+    let handle = calls.next.fetch_add(1, Ordering::Relaxed);
+    tauri::async_runtime::spawn_blocking(move || {
+        let told = |heard: Heard| channel.send(heard).is_ok();
+        ask(&socket_path(), &call, &input, &word, &told, &|stream| calls.hold(handle, stream));
+        calls.hang(handle);
+    });
+    Ok(handle)
+}
+
+#[tauri::command(async)]
+pub fn next_hang(calls: State<'_, std::sync::Arc<Calls>>, handle: u32) {
+    calls.hang(handle);
+}
+
+// value: the event the window hears when a quit waits for its answer, with the labels of what runs.
+pub const QUIT_ASKED: &str = "spwn-quit-asked";
+
+// value: the states of an operation that has not ended.
+const UNENDED: [&str; 3] = ["queued", "running", "cancelling"];
+
+// invariant: the operations a quit would cut are read from the engine's own list, `operations.list`: the label of each
+// one that has not ended, in its order; a line that is no list of them names none.
+pub fn unended(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(operations) = read.pointer("/answer/operations").and_then(Value::as_array) else { return Vec::new() };
+    operations
+        .iter()
+        .filter(|one| one.get("state").and_then(Value::as_str).is_some_and(|state| UNENDED.contains(&state)))
+        .filter_map(|one| one.get("label").and_then(Value::as_str).map(str::to_owned))
+        .collect()
+}
+
+// value: how long a quit waits for the engine to say what runs; past it, the engine has said nothing the app could name.
+pub const QUIT_PATIENCE: Duration = Duration::from_secs(2);
+
+// value: what the window names when the engine said nothing of what runs within the patience, the app named as its
+// value: channel's build names it.
+pub const UNSAID: &str = concat!("what ", env!("SPWN_APP"), " runs now: the engine did not say in time");
+
+// value: what a quit the owner did not confirm does once the engine was asked: quit, or ask the owner in the window,
+// naming what runs.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Quitted {
+    Quit,
+    Ask(Vec<String>),
+}
+
+// invariant: before a quit the owner did not confirm against them, the engine is asked what runs, as the window asks
+// it, within `QUIT_PATIENCE` (plan amendment 162; LA-L4 finding 2: an engine that takes the call and never answers never
+// holds a quit): an engine that is not there, or names nothing, is quit; one that names what runs asks the owner. One
+// silent in time is asked `engine.quit` with no word, which never cancels anything (LA-L4 read finding 4): what its
+// refusal names is asked in the window, one that names nothing is quit, and one silent again asks the owner, `UNSAID`.
+pub fn quitting(path: &Path) -> Quitted {
+    quitting_within(path, QUIT_PATIENCE)
+}
+
+pub fn quitting_within(path: &Path, patience: Duration) -> Quitted {
+    let running = match listed_within(path, patience) {
+        Some(running) => running,
+        None => match unconfirmed_within(path, patience) {
+            Some(running) => running,
+            None => vec![String::from(UNSAID)],
+        },
+    };
+    if running.is_empty() {
+        Quitted::Quit
+    } else {
+        Quitted::Ask(running)
+    }
+}
+
+// value: the words before the operations an end cancels, as the engine's question names them (`ending.ts`).
+const CANCELLING: &str = "each told it was interrupted: ";
+
+// invariant: the operations an unconfirmed quit's refusal names, each after `CANCELLING`, split on ", ": a refusal that
+// names none, any other answer, or an engine that is not there names nothing; none heard when it said no line in time.
+fn unconfirmed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+    let answered = Mutex::new(None);
+    ask(path, "engine.quit", &json!({}), &Word::default(), &|heard| {
+        let named = match heard {
+            Heard::Line { line } => Some(cancelled(&line)),
+            Heard::Absent { .. } => Some(Vec::new()),
+            Heard::Lost { .. } | Heard::Ended => None,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = named;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
+    answered.into_inner().unwrap_or_default()
+}
+
+fn cancelled(line: &str) -> Vec<String> {
+    let Ok(read) = serde_json::from_str::<Value>(line) else { return Vec::new() };
+    let Some(says) = read.pointer("/failure/says").and_then(Value::as_str) else { return Vec::new() };
+    says.split_once(CANCELLING)
+        .map(|(_, named)| named.split(", ").filter(|one| !one.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+// value: what the engine's list names within the patience: none heard when it took the call and said no line in time;
+// an engine that is not there names nothing.
+fn listed_within(path: &Path, patience: Duration) -> Option<Vec<String>> {
+    let answered = Mutex::new(None);
+    ask(path, OPERATIONS[0], &json!({}), &Word::default(), &|heard| {
+        let named = match heard {
+            Heard::Line { line } => Some(unended(&line)),
+            Heard::Absent { .. } => Some(Vec::new()),
+            Heard::Lost { .. } | Heard::Ended => None,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = named;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(patience));
+    });
+    answered.into_inner().unwrap_or_default()
+}
+
+// invariant: the window's "Cancel and quit" is the owner's yes to quit while operations run: the engine is asked to
+// quit, confirmed, which cancels them and tells each asker it was interrupted, then the app exits.
+#[tauri::command(async)]
+pub fn next_quit(app: tauri::AppHandle, engine: State<'_, std::sync::Arc<crate::engine_child::Engine>>) {
+    let _ = engine.quit(&socket_path());
+    app.exit(0);
+}
+
+#[cfg(test)]
+#[path = "next_test.rs"]
+mod tests;

@@ -1,0 +1,14 @@
+description: the plan of a missing file in the parent folder is refused, in words and as data
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machinefile plan --on dev ../Machinefile
+      exit: 2
+      stderr: |
+          the project holds no file of that name: $PARENT/Machinefile
+            repair: write the file, or name another
+    - command: machinefile plan --on dev ../Machinefile --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.no-file","type":"not-found","subject":"$PARENT/Machinefile","when":"the project holds no file of that name","repair":"write the file, or name another"}}

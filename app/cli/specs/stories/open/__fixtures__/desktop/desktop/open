@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$*" in
+"-b sh.spwn.next" | "-g -j -b sh.spwn.next") ;;
+"-a Spwn Next" | "-g -j -a Spwn Next") ;;
+*)
+	echo "the open of a Mac that holds Spwn Next: unexpected invocation: $*" >&2
+	exit 64
+	;;
+esac

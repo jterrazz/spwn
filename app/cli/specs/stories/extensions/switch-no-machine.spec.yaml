@@ -1,0 +1,10 @@
+description: turning an extension off with no machine named is refused, and says how to name one
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: extensions off activity
+      exit: 2
+      stderr: |
+          no machine was named, and this terminal works on none
+            repair: name the machine with --machine

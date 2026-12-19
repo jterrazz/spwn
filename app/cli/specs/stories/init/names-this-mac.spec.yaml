@@ -1,0 +1,25 @@
+description: init names this Mac and makes its data folders, keeps the name, never writes preferences
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: init --name macbook --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["keep the name macbook in the memory of the engine","make each folder of the program's data that is not there, and keep the ones that are"],"writes":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+      stderr: ''
+    - command: init --name macbook
+      exit: 0
+      stdout: |
+          {"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+      stderr: ''
+    - command: init
+      exit: 0
+      stdout: |
+          {"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+      stderr: ''
+    - command: preferences show --json
+      exit: 0
+      stdout: |
+          {"data":{"file":"~/.config/spwn-next/preferences.yaml","found":false,"unread":[]},"citation":null,"machine":null}
+      stderr: ''

@@ -1,0 +1,95 @@
+import type { EngineLine } from '../gateway/engine.ts';
+import type { Account, Awake, Network, Secret, Serving, Storage } from './exposed.ts';
+import type {
+    Call,
+    Device,
+    Extension,
+    Hypervisor,
+    Image,
+    JournalEntry,
+    Leftover,
+    LibraryEntry,
+    MachineChecks,
+    MachineMachinefile,
+    Metric,
+    Need,
+    Operation,
+    Permission,
+    Plan,
+    Rules,
+    Series,
+    Span,
+    ThisDevice,
+} from './model.ts';
+import type { Follow, Served } from './read.ts';
+
+// value: what the owner answered a confirmation: the yes, or the name typed for an act that asks one.
+export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
+
+// value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
+// value: of machines already created when part of a batch succeeded.
+export type Ran =
+    | { readonly kind: 'done'; readonly said: string }
+    | {
+          readonly seen?: string;
+          readonly completed?: number;
+          readonly unfollowed?: true;
+          readonly kind: 'refused';
+          readonly said: string;
+      };
+
+export type Choice = {
+    readonly name: string;
+    readonly all?: string;
+    readonly shared?: string;
+    readonly machines: readonly {
+        readonly machine: string;
+        readonly from: string;
+        readonly value?: string;
+        readonly resolved?: string;
+        readonly unknown: boolean;
+        readonly pending: boolean;
+    }[];
+};
+
+// value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
+// value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
+// value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
+// value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
+// value: its usage) is read by the place's id, a device's or a machine's.
+export type Fleet = {
+    readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
+    readonly awake: (device: string) => Follow<Served<Awake>>;
+    readonly built: (name: string, call?: Call) => boolean;
+    readonly device: Follow<ThisDevice>;
+    readonly devices: Follow<readonly Device[]>;
+    readonly engine: Follow<EngineLine>;
+    readonly extensions: Follow<readonly Extension[]>;
+    readonly health: Follow<Served<readonly MachineChecks[]>>;
+    readonly hypervisor: Follow<Hypervisor>;
+    readonly images: Follow<readonly Image[]>;
+    readonly journal: Follow<Served<readonly JournalEntry[]>>;
+    readonly leftovers: Follow<Served<readonly Leftover[]>>;
+    readonly library: Follow<readonly LibraryEntry[]>;
+    readonly canReview?: (id: string) => boolean;
+    readonly machinefile: (machine: string) => Follow<MachineMachinefile>;
+    readonly needs: Follow<readonly Need[]>;
+    readonly network: (place: string) => Follow<Served<Network>>;
+    readonly operations: Follow<readonly Operation[]>;
+    readonly passwords: (place: string) => Follow<Served<readonly Secret[]>>;
+    readonly permissions: Follow<readonly Permission[]>;
+    readonly upkeep?: Follow<string>;
+    readonly choices?: Follow<readonly Choice[]>;
+    readonly preview?: (
+        machine: string,
+        only: string | undefined,
+        remove: boolean,
+    ) => Promise<Plan>;
+    readonly rules: Follow<Served<Rules>>;
+    readonly run: (call: Call, answer: Answer) => Promise<Ran>;
+    readonly servers: (place: string) => Follow<Served<Serving>>;
+    readonly source: 'engine' | 'fixture';
+    readonly storage: (place: string) => Follow<Served<Storage>>;
+    readonly usage: (machine: string, metric: Metric, span: Span) => Follow<Served<Series>>;
+    readonly usual: (call: Call) => Served<number>;
+};

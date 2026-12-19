@@ -1,0 +1,7 @@
+description: a host with no machine lists none, and says nothing
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: list --quiet
+      exit: 0

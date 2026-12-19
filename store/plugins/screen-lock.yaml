@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that the Mac asks for its password after inactivity.'
+checks:
+    - name: screen-lock
+      summary: 'Time to require a password from idle on a laptop or from display sleep on a desktop: `immediate`, a delay as `5m`, or `off`.'
+      fix: 'On a laptop check the display sleep timer too. Set the delay in System Settings, Lock Screen, under Require password after the screen saver begins or the display is turned off.'

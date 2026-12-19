@@ -1,0 +1,4 @@
+kind: machinefile
+summary: 'A Mac that hosts machines, and nothing of the work.'
+packs:
+    - '@fleet/host-base'

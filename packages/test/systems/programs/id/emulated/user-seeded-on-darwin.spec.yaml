@@ -1,0 +1,10 @@
+description: the number of the Mac's user is the one its account has, 502 on the guest of a real run
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { accounts: '{"home":"/Users/admin","uid":502,"users":[]}' }
+runs:
+    - command: -u
+      exit: 0
+      stdout: |
+          502

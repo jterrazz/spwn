@@ -1,0 +1,60 @@
+brick: workflow
+purpose: 'What runs with no person asking: a workflow, kept as a file of the project, run by hand while Spwn is open.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/engine/system
+publishes:
+    calls:
+        - workflows.list
+        - workflows.run
+    owed:
+        - workflows.show
+        - workflows.logs
+        - workflows.stop
+    far:
+        - workflows.list
+        - workflows.show
+        - workflows.logs
+        - workflows.run
+        - workflows.stop
+    plans:
+        - workflows.run
+        - workflows.stop
+    confirms:
+        - workflows.stop
+    inputs:
+        workflows.list: []
+        workflows.show:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+        workflows.logs:
+            - { name: workflow, as: argument, of: workflows }
+            - { name: lines, as: option, takes: number }
+            - { name: follow, as: switch }
+        workflows.run:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+        workflows.stop:
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+    refuses:
+        workflows.list: [workflow.unsafe, workflow.files-failed]
+        workflows.show: []
+        workflows.logs: []
+        workflows.run:
+            [
+                workflow.bad-name,
+                workflow.not-found,
+                workflow.bad-trigger,
+                workflow.no-agent,
+                workflow.not-placed,
+                workflow.unsafe,
+                workflow.files-failed,
+            ]
+        workflows.stop: []
+    questions:
+        workflows.stop:
+            title: 'Stop this workflow?'
+            detail: 'The run of the workflow is stopped where it is.'
+            loses: 'The step it is in the middle of, and the steps after it.'

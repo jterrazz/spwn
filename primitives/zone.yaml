@@ -1,0 +1,5 @@
+zone: primitives
+purpose: 'Bricks that stand alone, each needing the kernel and no other brick.'
+imports:
+    - core/kernel
+standalone: true

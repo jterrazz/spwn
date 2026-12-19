@@ -1,0 +1,9 @@
+description: with Spwn Next closed, doctor says it is not open and names the checks that wait for it
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          open	Spwn{{any}} is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked	open Spwn{{any}}, then run doctor again
+      stderr: ''

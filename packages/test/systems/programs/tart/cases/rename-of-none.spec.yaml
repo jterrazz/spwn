@@ -1,0 +1,12 @@
+description: a rename of a machine that is not there is refused
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: rename nope gamma
+      exit: 64
+      stderr: |
+          Error: failed to rename a non-existent local VM: nope
+          Usage: tart <subcommand>
+            See 'tart --help' for more information.

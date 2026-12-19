@@ -1,0 +1,8 @@
+description: use answers with Spwn closed, since it is the state of this terminal and asks no engine
+
+runs:
+    - command: use -
+      exit: 2
+      stderr: |
+          this command runs in no terminal, so there is no terminal for Spwn to keep a machine for
+            repair: give the command its machine with --on <machine>

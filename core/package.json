@@ -1,0 +1,44 @@
+{
+    "name": "@spwn/core",
+    "version": "0.1.0",
+    "private": true,
+    "description": "What the product is with nothing added: the kernel, the engine, the three spaces, the API of extensions and the plugin API, on Bun.",
+    "type": "module",
+    "exports": {
+        ".": "./core.ts",
+        "./kernel/*": "./kernel/*.ts",
+        "./engine/device": "./engine/device/composition.ts",
+        "./engine/documenttest": "./engine/specs/documenttest/__setup__/decode.ts",
+        "./engine/engine": "./engine/engine/composition.ts",
+        "./engine/engine/contract": "./engine/engine/contract/status.ts",
+        "./engine/engine/contract/*": "./engine/engine/contract/*.ts",
+        "./engine/extensiontest": "./engine/specs/extensiontest/__setup__/suite.ts",
+        "./engine/extensiontest/systems": "./engine/specs/extensiontest/host/__setup__/systems.ts",
+        "./engine/findings": "./engine/findings/composition.ts",
+        "./engine/link": "./engine/link/composition.ts",
+        "./engine/link/contract": "./engine/link/contract/link.ts",
+        "./engine/navigation": "./engine/navigation/composition.ts",
+        "./engine/permissions": "./engine/permissions/composition.ts",
+        "./engine/system": "./engine/system/composition.ts",
+        "./engine/system/contract": "./engine/system/contract/local.ts",
+        "./engine/vault": "./engine/vault/composition.ts",
+        "./extension": "./extension/index.ts",
+        "./machine/machine": "./machine/machine/composition.ts",
+        "./machine/machine/contract/*": "./machine/machine/contract/*.ts",
+        "./machine/machinefile/contract/*": "./machine/machinefile/contract/*.ts",
+        "./extension/display": "./extension/display.ts",
+        "./plugin": "./plugin/plugin.ts",
+        "./plugin/block": "./plugin/block.ts",
+        "./plugin/effecttest": "./plugin/specs/effecttest/proof/__setup__/effecttest.ts"
+    },
+    "dependencies": {
+        "ssh2": "1.17.0"
+    },
+    "devDependencies": {
+        "@spwn/extensions": "workspace:*",
+        "@spwn/test": "workspace:*",
+        "@types/bun": "1.4.5",
+        "@types/ssh2": "workspace:*",
+        "bun-types": "1.4.5"
+    }
+}

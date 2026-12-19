@@ -1,0 +1,34 @@
+description: a file a descriptor holds, replaced at its name by a rename, is still the file opened, nameless, its lock its own, while the name leads to the file put there
+given:
+    tree:
+        lock: { file: old }
+        other: { file: new }
+calls:
+    - { verb: openat, name: lock, flags: [O_RDWR, O_NOFOLLOW], as: held }
+    - { verb: flock, fd: held, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
+    - { verb: renameat, from: other, to: lock, answer: { value: null } }
+    - { verb: read, fd: held, count: 64, answer: { text: old } }
+    - { verb: fstat, fd: held, answer: { value: { kind: file, nlink: 0, size: 3 } } }
+    - { verb: write, fd: held, text: older, at: 0, answer: { value: 5 } }
+    - { verb: openat, name: lock, flags: [O_RDWR, O_NOFOLLOW], as: put }
+    - { verb: read, fd: put, count: 64, answer: { text: new } }
+    - { verb: flock, fd: put, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
+    - {
+          verb: fstatat,
+          name: lock,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: file, nlink: 1, size: 3 } },
+      }
+then:
+    names: [lock]
+    texts: { lock: new }
+branches:
+    [
+        boot.fstat/done,
+        boot.read/done,
+        boot.write/done,
+        flock/done,
+        fstatat/done,
+        openat/opened,
+        renameat/replaced,
+    ]

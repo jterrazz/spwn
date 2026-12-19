@@ -1,0 +1,125 @@
+import { configurationOf, historyOf, remember } from '@spwn/core/extension';
+import type { Context, Finding, Machine } from '@spwn/core/extension';
+
+import {
+    configuration,
+    sample as sampleOf,
+    samples,
+    spans,
+    unknownSpan,
+    unreadable,
+} from '../../contract/activity.ts';
+import type { Activity, Sample, Shown } from '../../contract/activity.ts';
+import { due, overloaded as overloadedBy, streak } from '../domain/history.ts';
+import type { Meter } from './gateway/meter.ts';
+import { activityOf, inside, kept, moment, written } from './samples.ts';
+
+const seconds: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
+
+function taken(at: string, reading: Awaited<ReturnType<Meter['read']>>): Sample {
+    const { busy, disk, memory, received, system, written: wrote } = reading;
+    return { at, system, busy, memory, disk, written: wrote, received };
+}
+
+// invariant: what was kept is not read again before the next sample is due; a last sample whose moment cannot be read
+// holds the job back from nothing.
+function waiting(last: Sample | undefined, at: Date, every: number): boolean {
+    if (last === undefined) {
+        return false;
+    }
+    try {
+        return !due(moment(last.at), Math.floor(at.getTime() / 1000), every);
+    } catch {
+        return false;
+    }
+}
+
+export class Work {
+    readonly #meter: Meter;
+
+    constructor(meter: Meter) {
+        this.#meter = meter;
+    }
+
+    // value: the job the core runs at every beat of its clock. It is told the time and never reads it: it reads the
+    // machine when a sample is due, and has the core remember it; a machine that is not read leaves a gap that says
+    // why, and the job fails with that reason.
+    async sample(context: Context, machine: Machine, at: Date): Promise<void> {
+        const history = await historyOf(sampleOf, context, machine, samples);
+        if (waiting(history.at(-1), at, configurationOf(configuration, machine).every)) {
+            return;
+        }
+        let failure: Error | undefined;
+        let sample: Sample = { at: written(at) };
+        try {
+            sample = taken(sample.at, await this.#meter.read(context, machine));
+        } catch (error) {
+            failure = error instanceof Error ? error : new Error(String(error));
+            sample = { at: sample.at, unread: unreadable.because(machine.name(), failure).said() };
+        }
+        await remember(context, machine, samples, kept(sample));
+        if (failure !== undefined) {
+            throw failure;
+        }
+    }
+}
+
+// value: what was kept of the machine over the span, never a reading of it now: a page is drawn without waiting on a
+// far machine.
+export async function read(context: Context, machine: Machine, shown: Shown): Promise<Activity> {
+    const span = shown.span === null || shown.span === '' ? (spans[0] ?? '') : shown.span;
+    if (!spans.includes(span)) {
+        throw unknownSpan.because(span, new Error(`the spans are [${spans.join(' ')}]`));
+    }
+    try {
+        const history = await historyOf(sampleOf, context, machine, samples);
+        return activityOf(machine.name(), span, inside(history, seconds[span] ?? 0));
+    } catch (error) {
+        throw unreadable.because(machine.name(), error);
+    }
+}
+
+export async function overloaded(context: Context, machine: Machine): Promise<readonly Finding[]> {
+    const limit = configurationOf(configuration, machine).overloaded;
+    let history: readonly Sample[];
+    try {
+        history = await historyOf(sampleOf, context, machine, samples);
+    } catch {
+        return [
+            {
+                says: `the samples of ${machine.name()} could not be read`,
+                repair: `run \`activity show ${machine.name()}\``,
+            },
+        ];
+    }
+    if (
+        !overloadedBy(
+            history.map((each) => each.busy),
+            limit,
+        )
+    ) {
+        return [];
+    }
+    return [
+        {
+            says: `${machine.name()} is overloaded: its last ${String(streak)} samples keep more than ${String(limit)}% of its processors busy`,
+            repair: `run \`activity show ${machine.name()}\`, then stop what works too hard on it`,
+        },
+    ];
+}
+
+// value: the one line the menu bar says of a machine at work, over the span a page opens on: a flat line, whose peak
+// is its mean, names no peak.
+export async function brief(context: Context, machine: Machine): Promise<string> {
+    const shown = await read(context, machine, { span: null });
+    const last = shown.samples.at(-1);
+    if (last === undefined) {
+        return 'not sampled yet';
+    }
+    if (last.busy === undefined) {
+        return `not read: ${last.unread ?? ''}`;
+    }
+    return shown.peak === shown.mean
+        ? `${String(shown.now)}% busy`
+        : `${String(shown.now)}% busy, ${String(shown.peak)}% at its peak`;
+}

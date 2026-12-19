@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'tmux, the terminal multiplexer that keeps a session past a closed connection.'
+provides:
+    - tmux
+app:
+    install:
+        brew: tmux
+        apt:
+            - tmux

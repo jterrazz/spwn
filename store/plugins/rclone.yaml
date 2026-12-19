@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'rclone, which copies and syncs files with the storage of the cloud.'
+provides:
+    - rclone
+app:
+    install:
+        brew: rclone
+        apt: rclone

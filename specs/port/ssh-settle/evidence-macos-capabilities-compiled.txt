@@ -1,0 +1,18 @@
+runtime: bun 1.4.5 (darwin-arm64), node 26.3.0
+ssh2 native binding (sshcrypto.node) loaded: false
+ssh2 eddsaSupported: true, curve25519Supported: true
+| cipher | chacha20-poly1305@openssh.com | ssh2 has NOT |
+| cipher | aes256-gcm@openssh.com | ssh2 has it |
+| cipher | aes128-gcm@openssh.com | ssh2 has it |
+| deviceKey | ecdsa-sha2-nistp256 | ssh2 has it |
+| guestHostKey | ssh-ed25519 | ssh2 has it |
+| hmac | hmac-sha2-256-etm@openssh.com | ssh2 has it |
+| hmac | hmac-sha2-512-etm@openssh.com | ssh2 has it |
+| kex | mlkem768x25519-sha256 | ssh2 has NOT |
+| kex | curve25519-sha256 | ssh2 has it |
+node:crypto x25519: 32 bytes shared
+node:crypto P-256 sign and verify, DER: true
+node:crypto ed25519 sign and verify: true
+node:crypto ml-kem-768 key pair: true
+node:crypto ciphers chacha20 false, aes-256-gcm true, aes-128-gcm true
+node:crypto hashes sha256 true, sha512 true

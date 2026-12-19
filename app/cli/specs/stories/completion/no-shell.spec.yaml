@@ -1,0 +1,13 @@
+description: completion refuses a shell it has no script for, with Spwn closed, printing nothing
+
+runs:
+    - command: completion tcsh
+      exit: 2
+      stdout: ''
+      stderr: |
+          no script of completion is written for this shell: tcsh
+            repair: name zsh, bash or fish
+    - command: completion tcsh --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.no-shell","type":"refused","subject":"tcsh","when":"no script of completion is written for this shell","repair":"name zsh, bash or fish"}}

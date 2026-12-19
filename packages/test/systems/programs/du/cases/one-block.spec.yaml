@@ -1,0 +1,9 @@
+description: a file of one byte takes one block of 4 KiB, said in kibibytes before the path as it was given
+fixture: ./__fixtures__/one-block/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -skPx blob
+      exit: 0
+      stdout: |
+          4	blob

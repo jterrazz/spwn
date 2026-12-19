@@ -1,0 +1,217 @@
+import { describe, expect, test } from 'vitest';
+
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { NB } from '../../../../../../application/fleet/said.ts';
+import { differOf } from '../../../tabs/machinefile/picked.ts';
+import { factsOf, failingOf, primaryOf, seatOf, stateOf } from '../machine.ts';
+import type { Seat } from '../machine.ts';
+import { tabItemsOf } from '../tabs.ts';
+import { fleetOf, once, STAND_INS } from './fixture.tsx';
+
+const FLEET = fleetOf();
+const DEVICES = once(FLEET.devices);
+const LIBRARY = once(FLEET.library);
+const EXTENSIONS = once(FLEET.extensions);
+const HEALTH = once(FLEET.health);
+
+function seat(id: string): Seat {
+    const found = seatOf(DEVICES, id);
+    if (found === undefined) {
+        throw new Error(`the fixture holds ${id}`);
+    }
+    return found;
+}
+
+function primary(id: string, chosen: Readonly<Record<string, boolean>> = {}) {
+    const place = seat(id);
+    return primaryOf(place, stateOf(place, undefined), differOf(HEALTH, id, chosen), undefined);
+}
+
+const said = (id: string): readonly string[] =>
+    factsOf(seat(id), stateOf(seat(id), undefined), LIBRARY).map((fact) =>
+        fact.kind === 'text' ? fact.text : fact.label,
+    );
+
+describe('machine', () => {
+    test('is found as a device or as a machine on one, and an unknown name is no place', () => {
+        // Given - the fixture's devices
+        const unknown = 'tmp-bench3';
+
+        // Then - each kind is found with its device
+        expect(seat('mac-mini').kind).toBe('device');
+        expect(seat('development-linux')).toMatchObject({
+            device: { id: 'mac-mini' },
+            kind: 'machine',
+        });
+        expect(seatOf(DEVICES, unknown)).toBeUndefined();
+    });
+
+    test('says its facts in three slots, a fact the source does not serve left out whole', () => {
+        // Given - the fixture's library
+        expect(LIBRARY.length).toBeGreaterThan(0);
+
+        // Then - a machine names its Machinefile, its device, its uptime and who uses it; a device its model
+        expect(said('development-linux')).toStrictEqual([
+            "Software developer's computer",
+            'Mac mini',
+            `up 3${NB}d`,
+            'used by you and 3 agents',
+        ]);
+        expect(said('mac-mini')).toStrictEqual([
+            'Spwn device',
+            `M4 Pro · 14 cores · 64${NB}GB`,
+            `up 12${NB}d`,
+        ]);
+        expect(said('mac-mini-old')).toStrictEqual(['Spwn device', `M2 · 8 cores · 16${NB}GB`]);
+        expect(said('tmp-bench4')).toStrictEqual([
+            'Build bench',
+            'Mac mini',
+            'used by the release gate',
+        ]);
+    });
+
+    test('says an unreachable place as Unreachable, a machine on it with the sentence under its facts', () => {
+        // Given - the old Mac mini, which does not answer, and its machine
+        const away = ['mac-mini-old', 'studio-infrastructure'];
+
+        // Then - the device and its machine
+        expect(
+            away.map((id) => {
+                const state = stateOf(seat(id), undefined);
+                return [state.key, state.label, state.sub];
+            }),
+        ).toStrictEqual([
+            ['away', 'Unreachable', undefined],
+            ['away', 'Unreachable', 'its device is unreachable'],
+        ]);
+    });
+
+    test('sets its first verb by its state', () => {
+        // Given - the primary verb of each kind of place
+        const places = [
+            'mac-mini',
+            'mac-mini-old',
+            'tmp-bench4',
+            'tmp-desktop1-build',
+            'development-macos',
+            'development-linux',
+            'studio-infrastructure',
+        ];
+
+        // Then - spawn on a device that answers, start a stopped machine, restart a silent one, apply what differs
+        expect(
+            places.map((id) => {
+                const verb = primary(id);
+                return verb === undefined
+                    ? ''
+                    : `${verb.label}${verb.kind === 'act' ? ` ${verb.call.name}` : ''}`;
+            }),
+        ).toStrictEqual([
+            'Spawn here',
+            '',
+            'Start machines.start',
+            'Restart machines.restart',
+            'Apply 2 changes… machinefile.apply',
+            '',
+            '',
+        ]);
+    });
+
+    test('applies only the programs the Machinefile tab did not keep, and closes its Apply when every one is kept', () => {
+        // Given - development-macos with Node kept, then with Node and xcodes kept
+        const one = primary('development-macos', { Node: false });
+        const none = primary('development-macos', { Node: false, xcodes: false });
+
+        // Then - the one left is applied alone; with none left the verb stays, closed
+        expect(one).toStrictEqual({
+            call: {
+                inputs: { machines: ['development-macos'], only: ['xcodes'] },
+                name: 'machinefile.apply',
+            },
+            kind: 'act',
+            label: 'Apply 1 change…',
+        });
+        expect(none).toMatchObject({ label: 'Apply 0 changes…', none: true });
+        expect(primary('development-macos')).not.toHaveProperty('none');
+    });
+
+    test('lists its tabs from the registry: Overview, its own, a divider, then the extensions set here and the unset last', () => {
+        // Given - the tabs of a machine and of a device
+        const tabs = (id: string) =>
+            tabItemsOf(STAND_INS, seat(id), EXTENSIONS, failingOf(HEALTH, id)).map(
+                (item) =>
+                    `${item.id}${item.count === undefined ? '' : `(${String(item.count)})`}${item.unset ? '-' : ''}`,
+            );
+
+        // Then - the demo's order, the failing check counted on the Machinefile tab
+        expect(tabs('development-linux')).toStrictEqual([
+            'overview',
+            'machinefile(1)',
+            'passwords',
+            'accounts',
+            'usage',
+            'storage',
+            'network',
+            'servers-',
+        ]);
+        expect(tabs('mac-mini')).toStrictEqual([
+            'overview',
+            'machinefile(1)',
+            'machines',
+            'passwords',
+            'accounts',
+            'usage',
+            'storage',
+            'network',
+            'awake',
+            'virtual',
+            'servers-',
+        ]);
+        expect(tabs('studio-infrastructure').slice(-1)).toStrictEqual(['servers']);
+        expect(
+            tabItemsOf([], seat('mac-mini'), EXTENSIONS, 1).map((item) => item.id),
+        ).toStrictEqual(['overview', ...EXTENSIONS.filter((one) => one.tab).map((one) => one.id)]);
+    });
+
+    test('lists no tab the fleet does not serve, and a tab for each served extension with a page', () => {
+        // Given - the engine's extensions by the engine's names, Activity and Ports drawn under Usage and Network
+        const served = [
+            'accounts',
+            'activity',
+            'awake',
+            'automations',
+            'ports',
+            'servers',
+            'storage',
+        ];
+        const engine = served.map((id) => ({
+            deviceOnly: UNSERVED,
+            icon: 'cube',
+            id,
+            levels: UNSERVED,
+            name: `${id.charAt(0).toUpperCase()}${id.slice(1)}`,
+            summary: `What ${id} shows.`,
+            tab: true,
+        }));
+        const tabs = tabItemsOf(STAND_INS, seat('mac-mini'), engine, 0);
+
+        // Then - the served ones alone, Automations included, and never an unserved tab
+        expect(
+            tabs
+                .filter((item) => item.extension)
+                .map((item) => item.id)
+                .toSorted(),
+        ).toStrictEqual([
+            'accounts',
+            'automations',
+            'awake',
+            'network',
+            'servers',
+            'storage',
+            'usage',
+        ]);
+        expect(tabs.map((item) => item.id)).not.toContain('backups');
+        expect(tabs.find((item) => item.id === 'usage')?.label).toBe('Activity');
+        expect(tabs.find((item) => item.id === 'network')?.label).toBe('Ports');
+    });
+});

@@ -1,0 +1,234 @@
+diff --git a/lib/client.js b/lib/client.js
+index 7291c2ce0b8489975c964ac82f688b59847985e0..2aa8facee9dccd247f68a6c7642cc5309aa5d093 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -1395,6 +1395,15 @@ class Client extends EventEmitter {
+     return this;
+   }
+ 
++  channel(type, cb) {
++    if (!this._sock || !isWritable(this._sock))
++      throw new Error('Not connected');
++
++    openChannel(this, type, { custom: true }, cb);
++
++    return this;
++  }
++
+   forwardOut(srcIP, srcPort, dstIP, dstPort, cb) {
+     if (!this._sock || !isWritable(this._sock))
+       throw new Error('Not connected');
+@@ -1677,6 +1686,10 @@ function openChannel(self, type, opts, cb) {
+       );
+       break;
+     default:
++      if (opts && opts.custom === true) {
++        self._protocol.channelOpen(type, localChan, initWindow, maxPacket);
++        break;
++      }
+       throw new Error(`Unsupported channel type: ${type}`);
+   }
+ }
+diff --git a/lib/protocol/Protocol.js b/lib/protocol/Protocol.js
+index 7302488102161b5b627f6f089d502caa6df0f356..66d0f2663b6e06f4637e751be1b6ace1785bbbc6 100644
+--- a/lib/protocol/Protocol.js
++++ b/lib/protocol/Protocol.js
+@@ -1148,6 +1148,30 @@ class Protocol {
+       && this._debug(`Outbound: Sending CHANNEL_OPEN (r:${chan}, session)`);
+     sendPacket(this, this._packetRW.write.finalize(packet));
+   }
++  channelOpen(type, chan, initWindow, maxPacket) {
++    if (this._server)
++      throw new Error('Client-only method called in server mode');
++
++    const typeLen = Buffer.byteLength(type);
++    let p = this._packetRW.write.allocStart;
++    const packet = this._packetRW.write.alloc(1 + 4 + typeLen + 4 + 4 + 4);
++
++    packet[p] = MESSAGE.CHANNEL_OPEN;
++
++    writeUInt32BE(packet, typeLen, ++p);
++    packet.utf8Write(type, p += 4, typeLen);
++
++    writeUInt32BE(packet, chan, p += typeLen);
++
++    writeUInt32BE(packet, initWindow, p += 4);
++
++    writeUInt32BE(packet, maxPacket, p += 4);
++
++    this._debug
++      && this._debug(`Outbound: Sending CHANNEL_OPEN (r:${chan}, ${type})`);
++    sendPacket(this, this._packetRW.write.finalize(packet));
++  }
++
+   windowChange(chan, rows, cols, height, width) {
+     if (this._server)
+       throw new Error('Client-only method called in server mode');
+diff --git a/lib/protocol/constants.js b/lib/protocol/constants.js
+index ad7759257d6bdbcafa353dec8946258d64c14eb0..e51140594b0c757d1a5b05df6a3588453ff37872 100644
+--- a/lib/protocol/constants.js
++++ b/lib/protocol/constants.js
+@@ -3,9 +3,6 @@
+ const crypto = require('crypto');
+ 
+ let cpuInfo;
+-try {
+-  cpuInfo = require('cpu-features')();
+-} catch {}
+ 
+ const { bindingAvailable, CIPHER_INFO, MAC_INFO } = require('./crypto.js');
+ 
+diff --git a/lib/protocol/kex.js b/lib/protocol/kex.js
+index 811e631b8ab78d32776e540919d25aae56d628f7..eb4bd68679c7a0cf94418b558139afa6867f68df 100644
+--- a/lib/protocol/kex.js
++++ b/lib/protocol/kex.js
+@@ -135,6 +135,47 @@ function kexinit(self) {
+   }
+ }
+ 
++function signingFatal(kex) {
++  kex._signing = false;
++  return doFatalError(
++    kex._protocol,
++    'Received a key exchange packet while the host key signs',
++    'handshake',
++    DISCONNECT_REASON.KEY_EXCHANGE_FAILED
++  );
++}
++
++function signLater(kex, pending, scOnly) {
++  const protocol = kex._protocol;
++  kex._signing = true;
++  kex._finished = false;
++  const settle = (signed) => {
++    if (!kex._signing || !protocol._destruct || protocol._kex !== kex)
++      return;
++    kex._signing = false;
++    kex._signed = (Buffer.isBuffer(signed) || signed instanceof Error
++                   ? signed
++                   : new Error('the host key resolved no signature'));
++    try {
++      kex.finish(scOnly);
++    } catch (ex) {
++      if (protocol._destruct) {
++        doFatalError(
++          protocol,
++          `Handshake failed: ${ex instanceof Error ? ex.message : ex}`,
++          'handshake',
++          DISCONNECT_REASON.KEY_EXCHANGE_FAILED
++        );
++      }
++    }
++  };
++  pending.then(
++    settle,
++    (ex) => settle(ex instanceof Error ? ex : new Error(String(ex)))
++  );
++  return false;
++}
++
+ function handleKexInit(self, payload) {
+   /*
+     byte         SSH_MSG_KEXINIT
+@@ -557,6 +598,8 @@ const createKeyExchange = (() => {
+       this._sig = undefined;
+     }
+     finish(scOnly) {
++      if (this._signing)
++        return signingFatal(this);
+       if (this._finished)
+         return false;
+       this._finished = true;
+@@ -728,7 +771,20 @@ const createKeyExchange = (() => {
+           'Generating signature ...'
+         );
+ 
+-        let signature = this._hostKey.sign(exchangeHash, hashAlgo);
++        let signature = this._signed;
++        this._signed = undefined;
++        if (signature === undefined) {
++          try {
++            signature = this._hostKey.sign(exchangeHash, hashAlgo);
++          } catch (ex) {
++            signature = (ex instanceof Error ? ex : new Error(String(ex)));
++          }
++          if (signature !== null
++              && typeof signature === 'object'
++              && typeof signature.then === 'function') {
++            return signLater(this, signature, scOnly);
++          }
++        }
+         if (signature instanceof Error) {
+           return doFatalError(
+             this._protocol,
+@@ -1073,6 +1129,8 @@ const createKeyExchange = (() => {
+       }
+     }
+     parse(payload) {
++      if (this._signing)
++        return signingFatal(this);
+       const type = payload[0];
+       switch (this._step) {
+         case 1:
+@@ -1423,6 +1481,8 @@ const createKeyExchange = (() => {
+       }
+     }
+     parse(payload) {
++      if (this._signing)
++        return signingFatal(this);
+       const type = payload[0];
+       switch (this._step) {
+         case 1: {
+diff --git a/lib/server.js b/lib/server.js
+index 306d6584c2514fd5238136049f02725fce09f91e..ff0dc5a9c22d72bbc90b17dba190f7754732a21d 100644
+--- a/lib/server.js
++++ b/lib/server.js
+@@ -582,6 +582,48 @@ class Client extends EventEmitter {
+           };
+ 
+           const data = info.data;
++          if (listenerCount(this, 'channel')) {
++            if (!reserveChannel())
++              return reject();
++            accept = () => {
++              if (replied)
++                return;
++              replied = true;
++
++              const chanInfo = {
++                type: info.type,
++                incoming: {
++                  id: localChan,
++                  window: MAX_WINDOW,
++                  packetSize: PACKET_SIZE,
++                  state: 'open'
++                },
++                outgoing: {
++                  id: info.sender,
++                  window: info.window,
++                  packetSize: info.packetSize,
++                  state: 'open'
++                }
++              };
++
++              const stream = new Channel(this, chanInfo, { server: true });
++              this._chanMgr.update(localChan, stream);
++
++              proto.channelOpenConfirm(info.sender,
++                                       localChan,
++                                       MAX_WINDOW,
++                                       PACKET_SIZE);
++
++              return stream;
++            };
++            const refuse = (code) => {
++              if (code !== undefined)
++                reason = code;
++              reject();
++            };
++            this.emit('channel', info.type, accept, refuse);
++            return;
++          }
+           switch (info.type) {
+             case 'session':
+               if (listenerCount(this, 'session') && reserveChannel()) {

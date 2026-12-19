@@ -1,0 +1,7 @@
+description: a file removed with force prints nothing and exits 0
+fixture: ./__fixtures__/held/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -f notes.txt
+      exit: 0

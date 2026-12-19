@@ -1,0 +1,10 @@
+description: a clone into a folder that holds a repository is refused before any address is reached
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: init --quiet copy
+      exit: 0
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- https://github.com/acme/tools.git copy
+      exit: 128
+      stderr: |
+          fatal: destination path 'copy' already exists and is not an empty directory.

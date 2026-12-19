@@ -1,0 +1,23 @@
+description: a path an include names from the home is read from the home, wherever the file that names it is
+fixture: ./__fixtures__/signed/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --file .config/git/spwn-signing commit.gpgsign false
+      exit: 0
+    - command: config --global --add include.path ~/.config/git/spwn-signing
+      exit: 0
+    - command: config --global --includes --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=true
+          include.path=~/.config/git/spwn-signing
+          commit.gpgsign=false
+    - command: config --global --fixed-value --unset-all include.path ~/.config/git/spwn-signing
+      exit: 0
+    - command: config --global --includes --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=true

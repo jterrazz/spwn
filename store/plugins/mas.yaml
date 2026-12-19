@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'mas, the App Store on the command line: by Homebrew. It installs only an app the signed-in account already owns, and signs into nothing.'
+internal: true
+provides:
+    - mas
+app:
+    install:
+        brew: mas
+manager:
+    keys:
+        - mas

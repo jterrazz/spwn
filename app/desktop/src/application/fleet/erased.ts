@@ -1,0 +1,95 @@
+import { rebuildUnavailable } from './commands.ts';
+import { servedOf } from './read.ts';
+import { elapsed, gb, plural } from './said.ts';
+import type { Consequence, Said, View } from './viewed.ts';
+import { drawn, placed, plain, running } from './viewed.ts';
+
+export function rebuilding(id: string): Said {
+    return plain(
+        id,
+        { title: 'Rebuild', verb: 'Rebuild', body: rebuildUnavailable },
+        { blocked: true },
+    );
+}
+
+function erasing(view: View, id: string): readonly Consequence[] {
+    const { machine } = placed(view, id);
+    const [disk, user] = [servedOf(machine?.disk), servedOf(machine?.user)];
+    return [
+        ...(user === undefined ? [] : [{ text: `Used by ${user}` }]),
+        {
+            text: disk === undefined ? 'Its disk is erased' : `Its ${gb(disk)} disk is erased`,
+            tone: 'bad',
+        },
+    ];
+}
+
+// value: a delete, which stops the operation running on the machine first when one runs.
+export function deleted(view: View, id: string): Said {
+    const operation = running(view, id);
+    const word = operation?.label.split(' ')[0] ?? '';
+    const lead = operation === undefined ? '' : `${word} is running; deleting stops it. `;
+    const body =
+        operation === undefined
+            ? ''
+            : `${word} is running (${elapsed(view.now - operation.started)} in); deleting stops it. `;
+    const verb = operation === undefined ? 'Delete' : 'Stop and delete';
+    return plain(
+        id,
+        { body: `${body}This cannot be undone.`, title: `${verb} ${id}?`, verb },
+        {
+            consequences: erasing(view, id),
+            danger: true,
+            sentence: `${lead}This cannot be undone.`,
+            typed: id,
+            ...drawn(view, id, 'deleted'),
+        },
+    );
+}
+
+// value: what forgetting a device leaves: each machine that runs there with the way to clear it, each extension set
+// value: there.
+function leaving(view: View, id: string): readonly Consequence[] {
+    const machines = servedOf(placed(view, id).device?.machines) ?? [];
+    const extensions = view.extensions ?? [];
+    const set = extensions.filter((one) => servedOf(one.levels)?.devices[id] !== undefined);
+    const inherit = `${plural(machines.length, 'machine')} inherit${machines.length === 1 ? 's' : ''} it`;
+    return [
+        ...(machines.length > 0
+            ? machines.map((one) => ({
+                  route: `machine/${one.id}/overview`,
+                  text: `${one.id} runs here`,
+                  tone: 'warn' as const,
+                  verb: 'Move or delete it',
+              }))
+            : [{ text: 'No machine runs here', tone: 'ok' as const }]),
+        ...set.map((one) => ({
+            text: `${one.name} is set here; ${inherit}`,
+            tone: machines.length > 0 ? ('warn' as const) : ('ok' as const),
+        })),
+    ];
+}
+
+// value: an unlink, blocked while machines run on the device.
+export function unlinked(view: View, name: string, id = name): Said {
+    const { device } = placed(view, id);
+    const ambiguous = view.devices.filter((one) => !one.local && one.name === name).length > 1;
+    return plain(
+        id,
+        {
+            body: ambiguous
+                ? 'device.ambiguous: a route and an admission share this name. SSH access is unchanged.'
+                : device?.linked === true
+                  ? 'Remove the outbound route to this Mac. SSH access is unchanged.'
+                  : 'Revoke this device’s admission to Spwn on this Mac. SSH access is unchanged.',
+            title: `Unlink ${device?.name ?? id}?`,
+            verb: 'Unlink',
+        },
+        {
+            blocked: ambiguous || (servedOf(device?.machines) ?? []).length > 0,
+            consequences: servedOf(device?.machines) === undefined ? [] : leaving(view, id),
+            danger: true,
+            typed: name,
+        },
+    );
+}

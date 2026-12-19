@@ -1,0 +1,688 @@
+use std::cell::RefCell;
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::UnixListener;
+use std::path::PathBuf;
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use serde_json::json;
+
+use super::{
+    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, LIFE, OPERATIONS,
+    OWN, QUIT_PATIENCE, REACHED, TOLD, UNSAID, WINDOW_ACTS,
+};
+
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+// value: what one call told, in order.
+fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
+    let heard = RefCell::new(Vec::new());
+    ask(path, call, &json!({ "page": "machine/load" }), &Word::default(), &|line| {
+        heard.borrow_mut().push(line);
+        true
+    }, &|_| ());
+    (heard.into_inner(), String::new())
+}
+
+// invariant: a call writes its one line, then tells every line of the engine as it came, and that the call ended.
+#[test]
+fn a_call_tells_each_line_of_the_engine_then_its_end() {
+    let path = folder("lines").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"each\":{\"n\":1}}\n{\"answer\":{\"n\":2}}\n").unwrap();
+        asked
+    });
+    let (heard, _) = told(&path, "pages.read");
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"pages.read\",\"input\":{\"page\":\"machine/load\"}}\n");
+    assert_eq!(
+        heard,
+        vec![
+            Heard::Line { line: String::from("{\"each\":{\"n\":1}}") },
+            Heard::Line { line: String::from("{\"answer\":{\"n\":2}}") },
+            Heard::Ended,
+        ]
+    );
+}
+
+// invariant: nobody at the socket is said absent, with the place asked and what the system said.
+#[test]
+fn nobody_at_the_socket_is_absent() {
+    let path = folder("absent").join("engine.sock");
+    let (heard, _) = told(&path, "engine.status");
+    assert!(matches!(&heard[..], [Heard::Absent { at, .. }] if *at == path.display().to_string()), "{heard:?}");
+}
+
+// invariant: an engine that ends the connection in the middle of a line has lost the call.
+#[test]
+fn a_line_cut_in_its_middle_is_the_call_lost() {
+    let path = folder("cut").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.write_all(b"{\"each\":").unwrap();
+    });
+    let (heard, _) = told(&path, "navigation.read");
+    engine.join().unwrap();
+    assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
+}
+
+// invariant: only the twenty-nine reads of the gateway, the gestures of a machine and the acts the pages of the program
+// declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
+#[test]
+fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("navigation.read", &json!({}), &none), None);
+    assert_eq!(refusal("engine.judge", &json!({ "mark": "sha256:9f2c" }), &none), None);
+    assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
+    assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
+    for act in WINDOW_ACTS {
+        let local = Word { confirmed: true, target: None, typed: None };
+        let word = if act == "machines.create" { &local } else { &yes };
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), word), None);
+    }
+    assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
+    assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
+    assert_eq!(refusal("extensions.get", &json!({}), &none), Some(String::from("extensions.get is no call this desktop asks the engine")));
+    assert_eq!(refusal("machines.edit", &json!({}), &yes), Some(String::from("machines.edit is no call this desktop asks the engine")));
+    assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
+}
+
+// invariant: what the process lets through is this list and nothing else: the twenty-nine reads some code of the window
+// asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
+// invariant: the tell of the permissions, the ten acts of the window, and the four acts the pages of the program
+// declare that the window forms. A call added to any of the lists turns this red until it is named.
+#[test]
+fn the_process_lets_through_exactly_the_calls_it_names() {
+    let mut through: Vec<&str> = ASKED
+        .iter()
+        .chain(LIFE.iter())
+        .chain(OWN.iter())
+        .chain(OPERATIONS.iter())
+        .chain(TOLD.iter())
+        .chain(FLEET_ACTS.iter())
+        .chain(WINDOW_ACTS.iter())
+        .copied()
+        .collect();
+    through.sort_unstable();
+    assert_eq!(
+        through,
+        vec![
+            "accounts.list",
+            "accounts.sign-in",
+            "activity.show",
+            "awake.show",
+            "checks.list",
+            "checks.run",
+            "devices.forget",
+            "devices.link",
+            "devices.list",
+            "devices.reach",
+            "devices.show",
+            "engine.judge",
+            "engine.status",
+            "extensions.list",
+            "hypervisor.show",
+            "images.list",
+            "images.update",
+            "journal.show",
+            "library.list",
+            "machinefile.apply",
+            "machinefile.follow",
+            "machinefile.list",
+            "machinefile.plan",
+            "machines.create",
+            "machines.delete",
+            "machines.keep",
+            "machines.restart",
+            "machines.show",
+            "machines.start",
+            "machines.stop",
+            "machines.watch",
+            "navigation.read",
+            "needs.fix",
+            "needs.list",
+            "operations.cancel",
+            "operations.list",
+            "operations.watch",
+            "permissions.list",
+            "permissions.tell",
+            "ports.list",
+            "rules.disable",
+            "rules.enable",
+            "rules.list",
+            "servers.list",
+            "settings.levels",
+            "settings.refresh",
+            "settings.set",
+            "settings.unset",
+            "setup.init",
+            "storage.show",
+            "upkeep.set",
+            "upkeep.show",
+            "vault.list",
+        ]
+    );
+}
+
+// invariant: the acts the pages of the program declare leave only where the window forms them, and only while the
+// program still declares them: every other generated act is refused, whatever word it carries.
+#[test]
+fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for act in WINDOW_ACTS {
+        assert!(ACTS.contains(&act), "{act} is no act the program declares");
+    }
+    for act in ACTS.iter().filter(|act| !WINDOW_ACTS.contains(act)) {
+        assert_eq!(refusal(act, &json!({}), &yes), Some(format!("{act} is no call this desktop asks the engine")));
+    }
+}
+
+// invariant: the calls only the old window asked are refused now, whatever word they carry: its pages, its tree's
+// places, its plans of an install, its switches of an extension, its Images' delete and its follow of one operation.
+#[test]
+fn the_calls_only_the_old_window_asked_never_leave() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for call in [
+        "extensions.off",
+        "extensions.on",
+        "images.delete",
+        "machines.list",
+        "operations.follow",
+        "pages.list",
+        "pages.read",
+        "plugins.plan",
+        "settings.show",
+    ] {
+        assert_eq!(refusal(call, &json!({}), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
+        assert_eq!(refusal(call, &json!({}), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
+}
+
+// invariant: the images are listed as a read, with no word; an image fetched and this Mac named are acts, each carrying
+// the word the owner gave, for the engine to judge (plan amendment 140 (a)).
+#[test]
+fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
+    let none = Word::default();
+    let deleted = Word { confirmed: false, target: Some(String::from("ubuntu-24.04")), typed: Some(String::from("ubuntu-24.04")) };
+    assert_eq!(refusal("images.list", &json!({}), &none), None);
+    assert_eq!(
+        refusal("images.list", &json!({}), &deleted),
+        Some(String::from("images.list is a read, and a read carries no word"))
+    );
+    assert_eq!(refusal("images.update", &json!({ "image": "ubuntu-24.04" }), &none), None);
+    assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
+    assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
+}
+
+// invariant: there is no act that sets an account up for machines (DECISIONS 2026-12-15, "no marker"): `setup.own`
+// is refused as no call; the machines are read, never with a word, and the acts that wake, unlock or read the logs of
+// one stay refused.
+#[test]
+fn no_account_is_set_up_and_the_machines_are_read_with_no_word() {
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(
+        refusal("setup.own", &json!({}), &yes),
+        Some(String::from("setup.own is no call this desktop asks the engine"))
+    );
+    assert_eq!(refusal("machines.watch", &json!({}), &Word::default()), None);
+    assert_eq!(
+        refusal("machines.wake", &json!({}), &Word::default()),
+        Some(String::from("machines.wake is no call this desktop asks the engine"))
+    );
+}
+
+// invariant: a terminal and a command on a machine are reached through the bundle's command line alone: neither is
+// ever asked through the socket, whatever word it carries (plan amendment 140 (c)).
+#[test]
+fn a_terminal_and_a_command_never_go_through_the_socket() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(REACHED, ["machines.exec", "machines.ssh"]);
+    for call in REACHED {
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), Some(format!("{call} is no call this desktop asks the engine")));
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
+}
+
+#[test]
+fn creation_refuses_a_typed_name_alone() {
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &typed), Some(String::from("machines.create requires confirmation")));
+}
+
+#[test]
+fn creation_refuses_even_a_confirmed_target() {
+    let aimed = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("machines.create", &json!({ "name": "dev" }), &aimed), Some(String::from("machines.create takes no target")));
+}
+
+// invariant: creation needs explicit local confirmation. Pairing stays closed.
+#[test]
+fn creation_needs_a_word_and_pairing_never_leaves() {
+    let input = json!({ "name": "dev", "image": "ubuntu-24.04" });
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(refusal("machines.create", &input, &yes), None);
+    assert!(refusal("machines.create", &input, &Word { typed: Some("dev".into()), ..yes.clone() }).is_some());
+    assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
+    let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
+    assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
+}
+
+// invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
+#[test]
+fn the_hypervisor_is_asked_as_a_read() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("hypervisor.show", &json!({}), &none), None);
+    assert_eq!(refusal("hypervisor.show", &json!({}), &yes), Some(String::from("hypervisor.show is a read, and a read carries no word")));
+}
+
+// invariant: the window tells the engine what it read of the permissions macOS says only to it, by
+// `permissions.tell`, which carries no word: a tell with one never leaves (plan amendment 195 (b)).
+#[test]
+fn the_window_tells_the_engine_its_permissions_and_a_tell_carries_no_word() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: None, typed: None };
+    let input = json!({ "login": "granted", "notifications": "not-asked", "touch-id": "missing" });
+    assert_eq!(TOLD, ["permissions.tell"]);
+    assert_eq!(refusal("permissions.tell", &input, &none), None);
+    assert_eq!(refusal("permissions.tell", &input, &yes), Some(String::from("permissions.tell carries no word")));
+}
+
+// invariant: the window follows the operations by three calls and no other (LONG-ACTIONS section 4): the list and the
+// watch are reads, which carry no word; the cancel is an act, which carries the owner's yes.
+#[test]
+fn the_operations_are_followed_by_reads_and_cancelled_by_a_yes() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: None, typed: None };
+    assert_eq!(OPERATIONS, ["operations.list", "operations.watch", "operations.cancel"]);
+    for read in ["operations.list", "operations.watch"] {
+        assert_eq!(refusal(read, &json!({}), &none), None);
+        assert_eq!(refusal(read, &json!({}), &yes), Some(format!("{read} is a read, and a read carries no word")));
+    }
+    assert_eq!(refusal("operations.cancel", &json!({ "id": "0f" }), &yes), None);
+    assert_eq!(
+        refusal("operations.purge", &json!({}), &yes),
+        Some(String::from("operations.purge is no call this desktop asks the engine"))
+    );
+}
+
+// invariant: a quit names, from the engine's own list, every operation that has not ended, and none of a line that is
+// no list of them (plan amendment 162).
+#[test]
+fn a_quit_names_the_operations_that_run_from_the_engines_list() {
+    let line = r#"{"answer":{"operations":[{"label":"Fetching ubuntu","state":"running"},{"label":"Making web","state":"queued"},{"label":"Making dev","state":"done"},{"label":"Cancelling lab","state":"cancelling"}]}}"#;
+    assert_eq!(unended(line), vec!["Fetching ubuntu", "Making web", "Cancelling lab"]);
+    assert_eq!(unended(r#"{"failure":{"code":"engine.closing","when":"closing"}}"#), Vec::<String>::new());
+    assert_eq!(unended("not json"), Vec::<String>::new());
+}
+
+// invariant: what runs is asked of the engine on its socket as the window asks it: an engine that is not there is
+// quit, one that names what runs asks the owner, naming it.
+#[test]
+fn what_runs_is_asked_of_the_engine_and_none_when_it_is_absent() {
+    let path = folder("running").join("engine.sock");
+    assert_eq!(quitting(&path), Quitted::Quit);
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"answer\":{\"operations\":[{\"label\":\"Making web\",\"state\":\"running\"}]}}\n").unwrap();
+        asked
+    });
+    assert_eq!(quitting(&path), Quitted::Ask(vec![String::from("Making web")]));
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"operations.list\",\"input\":{}}\n");
+}
+
+// value: an engine at `path` that takes each call in turn: it reads its one line, then answers it what `answers` holds
+// for it, in order, or, for `None`, says nothing until the asker hangs up. It hands back the lines it was asked.
+fn engine_answering(path: &std::path::Path, answers: Vec<Option<&'static str>>) -> thread::JoinHandle<Vec<String>> {
+    let listener = UnixListener::bind(path).unwrap();
+    thread::spawn(move || {
+        let mut asked = Vec::new();
+        for answer in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut line = String::new();
+            BufReader::new(stream.try_clone().unwrap()).read_line(&mut line).unwrap();
+            asked.push(line);
+            match answer {
+                Some(said) => stream.write_all(said.as_bytes()).unwrap(),
+                None => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _ = BufReader::new(stream).read_line(&mut String::new());
+                }
+            }
+        }
+        asked
+    })
+}
+
+// value: what a quit decides within `patience`, heard within 3 s, or `None` when it held longer.
+fn quit_within(path: &std::path::Path, patience: Duration) -> Option<Quitted> {
+    let (said, heard) = mpsc::channel();
+    let asking = path.to_path_buf();
+    thread::spawn(move || {
+        let _ = said.send(quitting_within(&asking, patience));
+    });
+    heard.recv_timeout(Duration::from_secs(3)).ok()
+}
+
+// value: the engine's word that a quit is not confirmed, naming the operations it would cancel, as asksFirst says it.
+const NEEDED_NAMING: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes; cancel the operations that run now, each told it was interrupted: Making web, images.update of macos\"}}\n";
+
+// value: the same word when nothing runs.
+const NEEDED: &str = "{\"failure\":{\"code\":\"confirmation.needed\",\"says\":\"Spwn closes, and what it shares from this Mac ends with it\"}}\n";
+
+// invariant: LA-L4 finding 2: an engine that takes the quit's question and never answers holds the quit no longer than
+// its patience; LA-L4 read finding 4: past it, the quit is never confirmed against what the engine runs unnamed: the
+// engine is asked `engine.quit` with no word, and an engine silent to both asks the owner in the window.
+#[test]
+fn an_engine_that_never_answers_holds_a_quit_no_longer_than_its_patience() {
+    let path = folder("silent").join("engine.sock");
+    let engine = engine_answering(&path, vec![None, None]);
+    let decided = quit_within(&path, Duration::from_millis(200));
+    assert_eq!(decided, Some(Quitted::Ask(vec![String::from(UNSAID)])));
+    assert_eq!(QUIT_PATIENCE, Duration::from_secs(2));
+    assert_eq!(
+        engine.join().unwrap(),
+        vec!["{\"call\":\"operations.list\",\"input\":{}}\n", "{\"call\":\"engine.quit\",\"input\":{}}\n"]
+    );
+}
+
+// invariant: LA-L4 read finding 4: an engine slow to list what runs, which then refuses the unconfirmed quit naming
+// what it would cancel, asks the owner in the window, naming each operation; one that names none is quit.
+#[test]
+fn a_slow_engine_is_asked_to_quit_unconfirmed_and_what_it_names_is_asked_in_the_window() {
+    let naming = folder("slow-naming").join("engine.sock");
+    let engine = engine_answering(&naming, vec![None, Some(NEEDED_NAMING)]);
+    assert_eq!(
+        quit_within(&naming, Duration::from_millis(200)),
+        Some(Quitted::Ask(vec![String::from("Making web"), String::from("images.update of macos")]))
+    );
+    assert_eq!(engine.join().unwrap()[1], "{\"call\":\"engine.quit\",\"input\":{}}\n");
+    let idle = folder("slow-idle").join("engine.sock");
+    let engine = engine_answering(&idle, vec![None, Some(NEEDED)]);
+    assert_eq!(quit_within(&idle, Duration::from_millis(200)), Some(Quitted::Quit));
+    engine.join().unwrap();
+}
+
+// invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.
+#[test]
+fn an_act_carries_its_word_to_the_engine() {
+    let path = folder("word").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"failure\":{\"code\":\"machine.refused\",\"when\":\"this machine cannot be acted on\"}}\n").unwrap();
+        asked
+    });
+    let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")) };
+    ask(&path, "machines.delete", &json!({}), &word, &|_| true, &|_| ());
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"target\":\"lab\",\"typed\":\"lab\"}\n");
+}
+
+// value: the reads of the fleet the window asks, each of which carries no word.
+const FLEET_READS: [&str; 16] = [
+    "checks.list",
+    "checks.run",
+    "devices.reach",
+    "journal.show",
+    "rules.list",
+    "settings.levels",
+    "upkeep.show",
+
+    "machines.show",
+    "machines.watch",
+    "needs.list",
+    "devices.list",
+    "devices.show",
+    "library.list",
+    "machinefile.list",
+    "extensions.list",
+    "permissions.list",
+];
+
+// invariant: each read of the fleet the window asks is let through with no word and an object for its input.
+#[test]
+fn each_read_of_the_fleet_is_asked_with_no_word() {
+    for call in FLEET_READS {
+        assert!(ASKED.contains(&call), "{call} is not asked");
+        assert_eq!(refusal(call, &json!({}), &Word::default()), None, "{call}");
+    }
+}
+
+// invariant: a read of the fleet never leaves with a word, whichever of the three the word carries, and never with an
+// input that is not an object; none of them is an act of the process.
+#[test]
+fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
+    let words = [
+        Word { confirmed: true, target: None, typed: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+    ];
+    for call in FLEET_READS {
+        for word in &words {
+            assert_eq!(refusal(call, &json!({}), word), Some(format!("{call} is a read, and a read carries no word")), "{call}");
+        }
+        assert_eq!(refusal(call, &json!("all"), &Word::default()), Some(format!("the input of {call} is not an object")), "{call}");
+        assert!(!ACTS.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call), "{call}");
+    }
+}
+
+// invariant: the acts of the window the process lets through beside its older lists are these ten and no
+// other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
+// to 10).
+#[test]
+fn the_acts_of_the_window_are_explicit() {
+    assert_eq!(
+        FLEET_ACTS.as_slice(),
+        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
+    );
+}
+
+// invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.
+#[test]
+fn window_acts_enforce_their_word() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
+    let blank = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from(" \t")) };
+    let mixed = Word { confirmed: true, ..typed.clone() };
+    let wrong = Word { typed: Some(String::from("other")), ..typed.clone() };
+    let missing = Word { target: None, ..typed.clone() };
+    let none = Word::default();
+    for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
+        let input = json!({ "seen": "6f5f" });
+        let wordless = matches!(act, "rules.enable" | "upkeep.set");
+        let named = matches!(act, "devices.forget" | "machines.delete");
+        assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
+        assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
+        assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
+        for word in [&mixed, &aimed, &wrong, &missing, &unnamed, &blank] {
+            assert!(refusal(act, &input, word).is_some(), "{act} {word:?}");
+        }
+        assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
+    }
+    assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
+}
+
+#[test]
+fn automatic_deletion_requires_only_an_explicit_local_yes() {
+    let act = "rules.enable";
+    let yes = Word { confirmed: true, ..Word::default() };
+    for rule in ["images", "old-benches"] {
+        let input = json!({ "rule": rule });
+        assert_eq!(refusal(act, &input, &yes), None);
+        for word in [
+            Word::default(),
+            Word { target: Some("dev".into()), ..yes.clone() },
+            Word { typed: Some(rule.into()), ..yes.clone() },
+            Word { typed: Some(rule.into()), ..Word::default() },
+        ] {
+            assert!(refusal(act, &input, &word).is_some(), "{rule} {word:?}");
+        }
+    }
+    for rule in ["difference", "security", "disk", "accounts", "unknown"] {
+        let input = json!({ "rule": rule });
+        assert_eq!(refusal(act, &input, &Word::default()), None);
+        assert!(refusal(act, &input, &yes).is_some(), "{rule}");
+    }
+}
+
+#[test]
+fn keep_requires_its_exact_word() {
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    let act = "machines.keep";
+    assert!(FLEET_ACTS.contains(&act));
+    assert_eq!(refusal(act, &json!({}), &yes), None);
+    assert!(refusal(act, &json!({}), &typed).is_some());
+    assert!(refusal(act, &json!({"machine":"other"}), &yes).is_some());
+    assert!(refusal(act, &json!({}), &Word { target: None, ..yes.clone() }).is_some());
+    assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..yes.clone() }).is_some());
+}
+
+#[test]
+fn rebuild_cannot_reach_the_engine_even_with_a_matching_typed_target() {
+    let act = "machines.rebuild";
+    let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    for word in [&Word::default(), &yes, &typed] {
+        for input in [json!({}), json!({"machine":"dev"}), json!({"name":"dev"})] {
+            assert_eq!(refusal(act, &input, word).as_deref(), Some("rebuild is not available yet: it needs identity-bound hypervisor ports"));
+        }
+    }
+    assert!(!FLEET_ACTS.contains(&act));
+}
+
+#[test]
+fn removal_is_previewed_without_a_word_and_approved_by_matching_name_only() {
+    let act = "machinefile.apply";
+    let none = Word::default();
+    let preview = json!({"remove":"true","machine":"dev"});
+    let apply = json!({"remove":"true","seen":"1234567890abcdef"});
+    let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
+    assert_eq!(refusal(act, &preview, &none), None);
+    assert_eq!(refusal(act, &apply, &typed), None);
+    assert!(refusal(act, &preview, &typed).is_some());
+    assert!(refusal(act, &json!({"remove":"true","seen":""}), &typed).is_some());
+    assert!(refusal(act, &json!({"remove":"true","machine":"other","seen":"123"}), &typed).is_some());
+    for word in [
+        Word::default(),
+        Word { confirmed: true, ..Word::default() },
+        Word { confirmed: true, ..typed.clone() },
+        Word { typed: Some("other".into()), ..typed.clone() },
+        Word { typed: None, ..typed.clone() },
+        Word { target: None, ..typed.clone() },
+        Word { target: Some(" ".into()), typed: Some(" ".into()), ..Word::default() },
+    ] {
+        assert!(refusal(act, &apply, &word).is_some(), "{word:?}");
+        if word != none {
+            assert!(refusal(act, &preview, &word).is_some(), "{word:?}");
+        }
+    }
+}
+
+// invariant: the plan an apply would run is asked as a read, before the owner's word: with no word, never with one.
+#[test]
+fn the_plan_of_a_machinefile_is_asked_as_a_read() {
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
+    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
+    assert_eq!(refusal("machinefile.plan", &json!({}), &none), None);
+    assert_eq!(
+        refusal("machinefile.plan", &json!({}), &yes),
+        Some(String::from("machinefile.plan is a read, and a read carries no word"))
+    );
+    assert_eq!(
+        refusal("machinefile.plan", &json!({}), &aimed),
+        Some(String::from("machinefile.plan is a read, and a read carries no word"))
+    );
+}
+
+// invariant: an act the window draws that no call of the engine carries never leaves, whatever word it is
+// given (UI-LOTS, the act table, rows 15 to 23), nor does an act of a machinefile no page of that window forms.
+#[test]
+fn an_act_no_call_of_the_engine_carries_never_leaves() {
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
+    for call in [
+        "machinefile.unfollow",
+        "machinefile.update",
+        "machines.cleanup",
+    ] {
+        assert_eq!(refusal(call, &json!({}), &yes), Some(format!("{call} is no call this desktop asks the engine")));
+    }
+}
+
+// value: the reads of what an extension exposes on a place, which the window draws its extension tabs from.
+const EXPOSED_READS: [&str; 7] =
+    ["accounts.list", "activity.show", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
+
+// value: every act of the nouns those reads belong to, none of which the reads let through.
+const EXPOSED_ACTS: [&str; 16] = [
+    "accounts.sign-in",
+    "accounts.sign-out",
+    "awake.keep",
+    "awake.off",
+    "ports.https",
+    "ports.share",
+    "ports.unshare",
+    "servers.disable",
+    "servers.enable",
+    "storage.erase",
+    "storage.free",
+    "storage.move",
+    "vault.add",
+    "vault.grant",
+    "vault.remove",
+    "vault.revoke",
+];
+
+// invariant: each read of what an extension exposes is let through with no word, and refused with any of the three: a
+// read never confirms, never types a name, and names its machine in its input alone.
+#[test]
+fn each_read_an_extension_tab_draws_is_asked_with_no_word() {
+    let words = [
+        Word { confirmed: true, target: None, typed: None },
+        Word { confirmed: false, target: Some(String::from("dev")), typed: None },
+        Word { confirmed: false, target: None, typed: Some(String::from("dev")) },
+    ];
+    for call in EXPOSED_READS {
+        assert!(ASKED.contains(&call), "{call} is not asked");
+        assert_eq!(refusal(call, &json!({ "machine": "dev" }), &Word::default()), None, "{call}");
+        for word in &words {
+            assert_eq!(refusal(call, &json!({}), word), Some(format!("{call} is a read, and a read carries no word")), "{call}");
+        }
+        assert!(!ACTS.contains(&call) && !LIFE.contains(&call) && !OWN.contains(&call), "{call}");
+    }
+}
+
+// invariant: the reads added no act: no act of their nouns is among the reads, and the vault's four acts, which keep,
+// give and take a secret, are let through by no list at all.
+#[test]
+fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
+    for call in EXPOSED_ACTS {
+        assert!(!ASKED.contains(&call), "{call} is asked as a read");
+    }
+    for call in ["vault.add", "vault.grant", "vault.remove", "vault.revoke", "vault.show", "vault.get", "vault.read"] {
+        assert_eq!(
+            refusal(call, &json!({}), &Word::default()),
+            Some(format!("{call} is no call this desktop asks the engine")),
+            "{call}"
+        );
+    }
+}

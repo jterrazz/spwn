@@ -1,0 +1,19 @@
+kind: plugin
+summary: "The Bun runtime, which also installs the commands written for it, by its maker's script, in ~/.bun/bin, with no startup file of the shell edited."
+internal: true
+provides:
+    - bun
+app:
+    install:
+        script:
+            - run: |
+                  set -eu
+                  d=$(mktemp -d)
+                  trap 'rm -rf -- "$d"' EXIT
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bun.sh/install -o "$d/install"
+                  SHELL=/bin/sh bash "$d/install"
+                  "$HOME/.bun/bin/bun" --version
+              installed-if: { path: ~/.bun/bin/bun }
+manager:
+    keys:
+        - bun

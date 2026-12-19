@@ -1,0 +1,8 @@
+description: the count of the processors of a fresh machine
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: ""
+      exit: 0
+      stdout: |
+          2

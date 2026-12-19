@@ -1,0 +1,8 @@
+description: the offset of the machine's time zone from UTC, which a fresh guest keeps at UTC
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: +%z
+      exit: 0
+      stdout: |
+          +0000

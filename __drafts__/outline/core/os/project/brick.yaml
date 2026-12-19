@@ -1,0 +1,65 @@
+brick: project
+purpose: 'The project an agent works in, its declaration at the root of a repository, read, checked and built.'
+status: living
+language: go
+needs:
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+publishes:
+    calls:
+        - projects.list
+        - projects.show
+        - projects.create
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    far:
+        - projects.list
+        - projects.show
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    plans:
+        - projects.create
+        - projects.apply
+    confirms:
+        - projects.apply
+    kinds:
+        - project
+        - tool
+    inputs:
+        projects.list: []
+        projects.show:
+            - { name: project, as: argument, of: projects }
+        projects.create:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: from, as: option, of: projects, owed: true }
+            - { name: harness, as: option, takes: text, grammar: name }
+        projects.plan: []
+        projects.apply: []
+        projects.diff: []
+    refuses:
+        projects.list: [project.bad-file, project.unreadable]
+        projects.show:
+            [project.no-project, project.unknown-project, project.bad-file, project.unreadable]
+        projects.create:
+            [project.bad-name, project.unknown-harness, project.exists, project.unreadable]
+        projects.plan: [project.no-project, project.bad-file, project.unreadable]
+        projects.apply:
+            [
+                project.no-project,
+                project.bad-file,
+                project.unreadable,
+                project.invalid,
+                project.not-written,
+                project.not-recorded,
+            ]
+        projects.diff: [project.no-project, project.bad-file, project.unreadable]
+    questions:
+        projects.apply:
+            title: 'Apply this project?'
+            detail: 'The steps of the plan are run for the project.'
+            loses: 'What the steps replace.'

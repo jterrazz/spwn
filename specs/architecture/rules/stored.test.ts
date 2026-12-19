@@ -1,0 +1,53 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { askedOf } from '../../../core/machine/overview/internal/application/check.ts';
+import { unread } from '../../../core/machine/overview/specs/overview/__setup__/checked.ts';
+import { document } from '../../../core/plugin/manifest.ts';
+
+const folder = join(import.meta.dir, '../../../store/plugins');
+
+// value: every check of a plugin of the store that names its own read, by its name.
+function namingTheirRead(): readonly { readonly name: string; readonly said: string }[] {
+    return readdirSync(folder)
+        .filter((file) => file.endsWith('.yaml'))
+        .flatMap((file) => {
+            const [read] = document.parse('manifest', readFileSync(join(folder, file), 'utf8'));
+            return (read?.checks ?? []).filter((check) => check.read !== undefined);
+        })
+        .map((check) => {
+            const asked = askedOf(check);
+            return {
+                name: check.name,
+                said:
+                    asked === undefined
+                        ? `${check.name}: it is not asked`
+                        : unread(asked, check.name),
+            };
+        });
+}
+
+describe('stored', () => {
+    // invariant: a check of the store that names its read is run on the fake machines before it ships: each state its
+    // tool prints is read as a value of its own, so a read whose words change, or a value whose text the tool never
+    // prints, is red here and never a row a machine cannot read.
+    test('every check of the store that names its read reads each state of its tool as a value of its own', () => {
+        // Given - the checks of the store that name their read
+        const checks = namingTheirRead();
+
+        // When - each is run on the fake machines
+        const said = checks.map((check) => check.said).filter((one) => one !== '');
+
+        // Then - each reads every state, and they are the checks the store reads by words of its own
+        expect(said).toStrictEqual([]);
+        expect(checks.map((check) => check.name).toSorted()).toStrictEqual([
+            'clock-synced',
+            'ffmpeg',
+            'filevault',
+            'fonts',
+            'gatekeeper',
+            'github-auth',
+            'sip',
+        ]);
+    });
+});

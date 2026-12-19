@@ -1,0 +1,22 @@
+description: the address of a machine that is not there is refused, whatever the wait and the resolver
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: ip nope
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist
+    - command: ip nope --wait 1
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist
+    - command: ip nope --resolver arp
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist
+    - command: ip nope --wait 1 --resolver arp
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist

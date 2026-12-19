@@ -1,0 +1,50 @@
+description: a reset moves the identity after the user's paths in order and cleans up old duplicates
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/other
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/later
+      exit: 0
+    - command: config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          includeif.gitdir:/.path=~/other
+          includeif.gitdir:/.path=~/later
+          includeif.gitdir:/.path=~/.config/git/spwn-identity
+    - command: config --global --add includeIf.gitdir:/.path ~/between
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --fixed-value --replace-all includeIf.gitdir:/.path ~/.config/git/spwn-identity ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          includeif.gitdir:/.path=~/other
+          includeif.gitdir:/.path=~/later
+          includeif.gitdir:/.path=~/between
+          includeif.gitdir:/.path=~/.config/git/spwn-identity
+    - command: config --global --fixed-value --unset-all includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --add includeIf.gitdir:/.path ~/.config/git/spwn-identity
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          includeif.gitdir:/.path=~/other
+          includeif.gitdir:/.path=~/later
+          includeif.gitdir:/.path=~/between
+          includeif.gitdir:/.path=~/.config/git/spwn-identity

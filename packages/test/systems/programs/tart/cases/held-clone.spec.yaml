@@ -1,0 +1,33 @@
+description: a running machine is cloned, and its clone is stopped
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: clone zeta beta
+      exit: 0
+    - command: list --format json
+      exit: 0
+      stdout: |
+          [
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "beta",
+              "Running" : false,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "stopped"
+            },
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "zeta",
+              "Running" : true,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "running"
+            }
+          ]

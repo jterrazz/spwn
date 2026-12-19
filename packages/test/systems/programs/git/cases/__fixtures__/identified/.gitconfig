@@ -1,0 +1,5 @@
+[include]
+	path = .gitconfig.local
+[user]
+	name = Grace
+	email = grace@example.com

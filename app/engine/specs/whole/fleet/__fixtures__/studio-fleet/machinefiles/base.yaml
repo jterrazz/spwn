@@ -1,0 +1,4 @@
+kind: machinefile
+summary: 'The values every machine of the fleet is given: the name and address its commits are written by.'
+settings:
+    git-identity: 'Jean-Baptiste Terrazzoni <admin@jterrazz.com>'

@@ -1,0 +1,48 @@
+{
+    "fill": {
+        "linear-gradient": [
+            "srgb:0.19608,0.19608,0.19608,1.00000",
+            "srgb:0.08235,0.08235,0.08235,1.00000"
+        ]
+    },
+    "groups": [
+        {
+            "layers": [
+                {
+                    "glass": false,
+                    "image-name": "ghost.png",
+                    "image-name-specializations": [
+                        {
+                            "appearance": "tinted",
+                            "value": "ghost-mono.png"
+                        }
+                    ],
+                    "name": "ghost"
+                },
+                {
+                    "glass": false,
+                    "hidden-specializations": [
+                        {
+                            "appearance": "tinted",
+                            "value": true
+                        }
+                    ],
+                    "image-name": "shadow-dark.png",
+                    "name": "shadow"
+                }
+            ],
+            "shadow": {
+                "kind": "none",
+                "opacity": 0
+            },
+            "specular": false,
+            "translucency": {
+                "enabled": false,
+                "value": 0
+            }
+        }
+    ],
+    "supported-platforms": {
+        "squares": ["macOS"]
+    }
+}

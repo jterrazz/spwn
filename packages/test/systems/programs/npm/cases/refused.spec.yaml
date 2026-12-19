@@ -1,0 +1,10 @@
+description: a token the registry no longer takes is a 401, and npm exits 1
+fixture: ./__fixtures__/refused/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: whoami --logs-max=0
+      exit: 1
+      stderr: |
+          npm error code E401
+          npm error 401 Unauthorized - GET https://registry.npmjs.org/-/whoami

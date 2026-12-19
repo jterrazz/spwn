@@ -1,0 +1,10 @@
+description: a URL of the loopback whose process answers 503 is a failure of -f, exit 22
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: "127.0.0.1", PORT: "50503", STATUS: "503" }
+runs:
+    - command: -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50503/health
+      exit: 22
+      stderr: |
+          curl: (22) The requested URL returned error: 503

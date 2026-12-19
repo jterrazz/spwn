@@ -1,0 +1,24 @@
+command storage show
+option storage show --all
+refusal storage show not-open
+command storage free
+option storage free --plan
+option storage free --yes
+refusal storage free not-open
+refusal storage free needs-confirmation
+option storage erase --plan
+refusal storage erase needs-confirmation
+option storage move --plan
+refusal storage move needs-confirmation
+failure storage.held
+failure storage.linked
+failure storage.no-data
+failure storage.no-home
+failure storage.not-erased
+failure storage.not-freed
+failure storage.not-misplaced
+failure storage.not-moved
+failure storage.unreadable
+failure storage.unsaid
+finding the disk of … could not be read
+finding … is nearly full: … MB free of …

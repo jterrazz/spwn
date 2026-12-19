@@ -1,0 +1,10 @@
+description: a command sent to a machine that is not there is refused
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: exec nope true
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist

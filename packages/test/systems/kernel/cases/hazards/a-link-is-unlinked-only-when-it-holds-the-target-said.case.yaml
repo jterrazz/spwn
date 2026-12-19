@@ -1,0 +1,32 @@
+description: a link is unlinked only when it holds the target said, read first, and what it points to stays (hazards.go:123)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home:
+            {
+                folder:
+                    {
+                        bin:
+                            {
+                                folder:
+                                    {
+                                        ours: { link: ../../outside/target },
+                                        theirs: { link: ../../outside/folder },
+                                    },
+                            },
+                    },
+            }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: openat, dir: h, name: bin, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: b }
+    - { verb: readlinkat, dir: b, name: theirs, answer: { value: ../../outside/folder } }
+    - { verb: readlinkat, dir: b, name: ours, answer: { value: ../../outside/target } }
+    - { verb: unlinkat, dir: b, name: ours, answer: { value: null } }
+then:
+    folders: { home/bin: [theirs], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [openat/opened, readlinkat/done, unlinkat/file]

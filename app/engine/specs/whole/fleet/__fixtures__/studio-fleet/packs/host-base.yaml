@@ -1,0 +1,5 @@
+kind: pack
+summary: 'What a Mac that hosts machines carries, and nothing of the work: git, and the network the fleet meets on.'
+plugins:
+    - '@spwn/git'
+    - '@fleet/tailscale'

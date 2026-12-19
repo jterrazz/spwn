@@ -1,0 +1,11 @@
+description: the machines are listed by their names, one a line, in the order of the names
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          alpha
+          zeta

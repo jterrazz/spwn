@@ -4,42 +4,22 @@ import { defineConfig } from '@jterrazz/typescript/config';
 export default defineConfig({
     presets: [test()],
     typescript: {
-        oxfmt: {
-            ignore: {
-                'packages/**/__tests__/__fixtures__/**':
-                    'the input trees of the Go tests and expected outputs, compared byte for byte with what the product writes: a fixture reformatted or re-commented would no longer be the one the product reads or emits',
-                'catalog/**':
-                    'the built-in `spwn:*` catalog, embedded into the binary and copied verbatim into the project of a user: its YAML comments and Markdown are the documentation that user reads, kept as authored',
-                'specs/cli/**/*.spec.yaml':
-                    'the streams of a document are byte-exact, and the document formatter writes the blank first line of a `|+` stream (the help of cobra opens with one) as its indentation, which oxfmt strips as trailing whitespace: the two would rewrite each other forever',
-            },
-        },
         knip: {
-            entry: {
-                'catalog/x/tools/x/index.js':
-                    'the X tool the gate runs by the path its tool.yaml names',
-            },
             ignore: {
-                'machines/**':
-                    "station's tree, whose npm workspace knip cannot see from the root (pnpm's globs do not reach it): its configs, declarations and imports of its own packages read as unused or unlisted here, and its own `make check` runs knip over it with the right workspace",
-            },
-            ignoreBinaries: {
-                pgrep: 'a system binary of macOS and Linux, never a package',
-            },
-            ignoreDependencies: {
-                turbo: 'the Makefile runs it as `pnpm exec turbo`; no source imports it',
+                '__drafts__/**':
+                    'what the beta leaves out and keeps to migrate later: nothing of the target imports it, so every file of it reads as unused',
             },
         },
         roots: {
-            catalog:
-                'the built-in `spwn:*` catalog the binary embeds: worlds, agents, skills and tools a user installs by name',
-            machines: {
-                reason: 'station, imported with its history: a repository of its own with its own toolchain, gates and `make check`, run from inside it (`make machines-check`), so no root pass reads or rewrites it',
+            __drafts__: {
+                reason: 'what the beta leaves out and keeps to migrate later, the Agent and OS spaces: reading, not a module, so it is not expected to build, and no pass reads or rewrites it',
                 verbatim: true,
             },
-            docker: 'the build context of the test image: `make test-image` builds spwn-test:latest, the mock Claude and Codex runtimes baked in, from docker/spwn-test',
+            app: 'the one program: its three faces, its list of extensions and the proofs of its assembly',
+            native: 'the one native code the engine loads, `native/door`: a Rust library of the calls of the system Bun has no stable way to make, built into an addon the system brick alone imports',
             scripts:
-                'the installer `make install-binary` runs, the manual-pass harness, and the signing and notarization steps of the Publish workflow',
+                'what is shipped beside the program and is no part of it: the script that installs it, read before it is run',
+            ui: 'the theme and the generic components every surface is drawn with',
         },
     },
 });

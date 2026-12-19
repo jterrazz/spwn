@@ -1,0 +1,8 @@
+kind: plugin
+summary: "Logic Pro, Apple's music studio, from the App Store."
+requires:
+    - '@spwn/mas'
+app:
+    bundle: Logic Pro
+    install:
+        mas: '634148309'

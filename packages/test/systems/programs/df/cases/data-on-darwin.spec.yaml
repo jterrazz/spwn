@@ -1,0 +1,9 @@
+description: the volume a Mac keeps its data on, in kibibytes, the share used rounded up
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -Pk /System/Volumes/Data
+      exit: 0
+      stdout: |
+          Filesystem     1024-blocks      Used Available Capacity Mounted on
+          /dev/disk3s5      30298176  12582912  17715264      42% /System/Volumes/Data

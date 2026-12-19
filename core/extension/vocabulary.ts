@@ -1,0 +1,12 @@
+// value: what the kernel lends the API, by the names Go gives it under `core/extension`, and what a declaration is
+// written with where Go reads a type parameter: `wire`, the declared value a document is read by, and `Mode`, the
+// failure a call declares and throws.
+export type { Declaration, Handler } from '../kernel/call/call.ts';
+export type { Section, Values } from '../kernel/configuration/configuration.ts';
+export type { Action } from '../kernel/confirmation/confirmation.ts';
+export type { Context } from '../kernel/confirmation/context.ts';
+export { failed, notFound, refused } from '../kernel/failure/failure.ts';
+export { Mode } from '../kernel/failure/mode.ts';
+export { wire } from '../kernel/schema/schema.ts';
+export { writes, writesUnknown } from '../kernel/step/step.ts';
+export type { Step } from '../kernel/step/step.ts';

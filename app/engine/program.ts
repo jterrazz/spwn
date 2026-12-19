@@ -1,0 +1,206 @@
+import type { Besides, Grounds as Grounded } from '@spwn/core';
+import { sources as sourcesOf } from '@spwn/core/engine/engine';
+import {
+    operationsStore,
+    readBack,
+    stored,
+    storedOperation,
+} from '@spwn/core/engine/engine/contract/operations';
+import { git as gitOf } from '@spwn/core/engine/system';
+import type { Files, Judge } from '@spwn/core/engine/system';
+import type { Runner } from '@spwn/core/engine/system/contract';
+import { marshal } from '@spwn/core/kernel/call/json';
+import { background } from '@spwn/core/kernel/confirmation/context';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { open } from '@spwn/core/kernel/record/record';
+import type { Store } from '@spwn/core/kernel/record/record';
+import { compose as composeJournal, store as journalStore } from '@spwn/primitives/journal';
+import type { Journal } from '@spwn/primitives/journal';
+import { compose as composeLibrary } from '@spwn/primitives/library';
+import type { Folder } from '@spwn/primitives/library';
+import { carried } from '@spwn/store';
+import { join } from 'node:path';
+
+import { cloneFor, pinnedOf } from './cloned.ts';
+import type { Keep } from './ended.ts';
+import { libraryPage } from './library.ts';
+import { journalPage } from './lists.ts';
+import { deferred } from './registry.ts';
+import type { Kept } from './registry.ts';
+import { fileOf, held, once, recordOf, shipped } from './shelved.ts';
+import type { Carried } from './shelved.ts';
+
+// invariant: git is searched for in `/usr/bin` alone, a folder root owns, on a Mac as on Linux, never on a PATH of the
+// environment nor in a folder its user may write, so no variable and no user chooses which git runs (amendment 106; a
+// DIVERGENT row of specs/port/divergences.md: the oracle took it from PATH).
+const searchedFor = '/usr/bin';
+
+export function gitSearched(_platform: NodeJS.Platform): string {
+    return searchedFor;
+}
+
+// value: where the Library and the journal of the program stand, as the composition root hands them: the clock the
+// journal reads; the folder of the project; the folder of the program's data, which holds the copies in `sources/`;
+// the folders git is searched for in and the home it runs with; the store the program carries, embedded when it was built, none for a program
+// that carries none; the programs of this computer, run through the one door; and the files below a folder, through
+// the same door.
+export type Grounds = {
+    // value: the folders of the data of every channel of the program, under none of which a clone is followed.
+    readonly channels?: readonly string[] | undefined;
+    readonly clock: () => Date;
+    readonly data: string;
+    readonly files: (root: string) => Promise<Files>;
+    readonly home: string;
+    // value: how a clone the owner keeps is judged before git runs in it; none refuses every clone.
+    readonly judged?: Omit<Judge, 'refused'> | undefined;
+    readonly path: string;
+    readonly programs: Runner;
+    readonly project: string;
+    readonly store?: Carried | undefined;
+    readonly yours?: undefined | Yours;
+};
+
+// value: the folder the owner's own files of the Library are kept in when it is not his project's, and how it is made
+// when a file of his is first made there.
+export type Yours = {
+    readonly at: string;
+    readonly made: (context: Context) => Promise<void>;
+};
+
+// value: what the core's composition hands the program once its memory has a shelf, of all it gives its parts: the
+// shelf of the memory, which refuses every read and write until the engine opened it.
+export type Given = Pick<Parameters<NonNullable<Grounded['beside']>>[0], 'shelf'>;
+
+// value: what the program adds beside the core, once given its shelf, each of the core's `Besides` handed: the calls
+// of the journal and of the Library, and the readers the bricks of the Machine space are handed: a plugin's file and
+// the names of every plugin, a Machinefile or an image of the Library and the names of its images, and a file the store
+// keeps for a plugin.
+export type Beside = { readonly [Each in keyof Besides]-?: NonNullable<Besides[Each]> };
+
+// value: the program as its composition root holds it: what it adds beside the core, the store of the journal the
+// engine keeps, and what the engine hands the journal for every act that ended.
+export type Program = {
+    readonly beside: (given: Given) => Beside;
+    readonly keep: Keep;
+    readonly lists: NonNullable<Grounded['lists']>;
+    // value: the memory's store of the operations, which reads none and keeps none before the memory is given.
+    readonly operations: Kept;
+    readonly stores: readonly Store[];
+};
+
+// value: the folder of the store a plugin keeps its files in, by the name the Library gives it: `@spwn/<name>`, the
+// source the store the program carries is, or its bare name; none for a plugin of another source.
+function folderOf(plugin: string): string | undefined {
+    if (!plugin.includes('/')) {
+        return plugin;
+    }
+    return /^@spwn\/(?<name>[^/]+)$/u.exec(plugin)?.groups?.name;
+}
+
+// value: the entry of the Library a plugin is, as one read of its file and of every file of the folder beside it.
+type Entry = (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
+
+// invariant: a file the store keeps for a plugin is read only by a path the store carries, below the plugin's own
+// folder, from the store the program carries, as the bytes it holds. A file of a plugin of any other source, or one
+// the store does not hold for a plugin of the owner's own, is read from the folder beside the plugin's file in that
+// source, `plugins/<name>/`, by the one read of its entry (`entry`), at the commit its source's record holds, through
+// the door, so a link fails the read: by its exact path in the source alone, so a path that climbs or hides names no
+// file. One neither holds is none, and the plugin that takes it is refused before anything is consented to.
+function storeFile(store: Carried | undefined, entry: Entry): Beside['file'] {
+    return async (context, plugin, from) => {
+        const folder = folderOf(plugin);
+        const kept =
+            folder === undefined ? undefined : store?.get(carried(`plugins/${folder}/${from}`));
+        if (kept !== undefined || plugin.startsWith('@spwn/')) {
+            return kept;
+        }
+        const named = plugin.slice(plugin.lastIndexOf('/') + 1);
+        const files = await entry(context, plugin).catch(() => new Map<string, Uint8Array>());
+        return files.get(`plugins/${named}/${from}`);
+    };
+}
+
+// invariant: the program composes the journal and the Library beside the core, once each, never in it: the Library is
+// handed every folder through the one door, his project, a folder he names and each copy of a shared source under the
+// folder of the program's data, git as the door's typed program, the store it carries and the record of the sources the
+// engine keeps, since the Library keeps none. The journal is composed on the shelf of the memory, and the engine hands
+// it every act that ended; before the memory is given, it keeps nothing.
+export function program(grounds: Grounds): Program {
+    let journal: Journal | undefined;
+    let operations: Kept | undefined;
+    const { store } = grounds;
+    const opening = async (path: string): Promise<Folder> => {
+        const opened = once(grounds.files, path);
+        await opened();
+        return held(opened);
+    };
+    return {
+        beside: (given) => {
+            journal = composeJournal(given.shelf, grounds.clock);
+            operations = keptOn(given.shelf);
+            const copies = grounds.data === '' ? '' : join(grounds.data, 'sources');
+            const root = grounds.yours?.at ?? (grounds.project === '' ? '.' : grounds.project);
+            const locks = once(grounds.files, copies);
+            const library = composeLibrary({
+                clone: cloneFor(grounds),
+                copies: { at: copies, open: opening },
+                git: gitOf(grounds.programs, grounds.path, grounds.home, {
+                    at: copies,
+                    locks: {
+                        read: async (context, name, most) => {
+                            const opened = await locks();
+                            return await opened.read(context, name, most);
+                        },
+                        remove: async (context, name, seen) => {
+                            const opened = await locks();
+                            await opened.remove(context, name, seen);
+                        },
+                    },
+                }),
+                open: opening,
+                project: held(once(grounds.files, root), grounds.yours?.made),
+                root,
+                shipped: shipped(store),
+                sources: recordOf(sourcesOf(given.shelf)),
+            });
+            return {
+                calls: [...journal.calls, ...library.calls],
+                journal: { keep: journal.keep, lines: journal.runs },
+                file: storeFile(store, library.files),
+                images: async (context) => await library.names(context, 'image'),
+                library: pinnedOf(library.pinned, 'machinefiles/', 'images/'),
+                pack: fileOf(library.files, 'packs/'),
+                plugin: fileOf(library.files, 'plugins/'),
+                plugins: async (context) => await library.names(context, 'plugin'),
+            };
+        },
+        keep: async (context, name, ended, detail) => {
+            await journal?.keep(context, name, ended, detail);
+        },
+        lists: [libraryPage, journalPage],
+        operations: deferred(() => operations),
+        stores: [journalStore, operationsStore],
+    };
+}
+
+// invariant: the operations an engine registers are kept on the shelf of the memory, one document per operation by its
+// id, written whole as the registry hands it; a row that reads no more is passed over.
+function keptOn(shelf: Given['shelf']): Kept {
+    const book = open(operationsStore, storedOperation, shelf);
+    const at = background();
+    return {
+        all: async () => {
+            const [entries] = await book.list(at);
+            return entries.map((entry) => readBack(entry.document));
+        },
+        drop: async (id) => {
+            await book.delete(at, id);
+        },
+        put: async (one) => {
+            const written = marshal({ kind: storedOperation.kind, ...stored(one) });
+            await book.put(at, one.id, encoded.encode(written));
+        },
+    };
+}
+
+const encoded = new TextEncoder();

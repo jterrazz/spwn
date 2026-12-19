@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Herdr, the app that keeps coding agents running in the background; it brings itself up to date.'
+app:
+    bundle: Herdr
+    updates: self
+    install:
+        cask: herdr-app

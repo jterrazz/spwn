@@ -1,0 +1,13 @@
+description: a file and a folder the machine's user laid have the modes its umask 0002 leaves
+fixture: ./__fixtures__/laid/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c %a notes/today.txt
+      exit: 0
+      stdout: |
+          664
+    - command: -c %a notes
+      exit: 0
+      stdout: |
+          775

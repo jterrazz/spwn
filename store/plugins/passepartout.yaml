@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'Passepartout, the VPN client of OpenVPN and WireGuard.'
+app:
+    bundle: Passepartout
+    install:
+        cask: passepartout

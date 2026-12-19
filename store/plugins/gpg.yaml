@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'GnuPG, which encrypts and signs.'
+provides:
+    - gpg
+app:
+    install:
+        brew: gnupg
+        apt: gnupg

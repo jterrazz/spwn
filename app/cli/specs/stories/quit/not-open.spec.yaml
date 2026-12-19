@@ -1,0 +1,15 @@
+description: with Spwn Next closed, quit and restart have nothing to end, and say it is not open
+
+runs:
+    - command: quit --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
+    - command: restart
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

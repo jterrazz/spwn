@@ -1,0 +1,10 @@
+description: an engine that stops answering in the middle of a call is told as lost
+
+fixture: ./__fixtures__/lost/
+
+runs:
+    - command: status
+      exit: 1
+      stderr: |
+          the engine stopped answering in the middle of the call: engine.status: EOF
+            repair: open Spwn again, then run it again: what finished before it stopped stays done

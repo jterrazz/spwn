@@ -1,0 +1,10 @@
+description: a clone of a machine that is not there is refused
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: clone nope gamma
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist

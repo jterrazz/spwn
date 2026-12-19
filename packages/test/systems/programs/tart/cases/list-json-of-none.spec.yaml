@@ -1,0 +1,11 @@
+description: a host with no machine lists an empty list in JSON
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: list --format json
+      exit: 0
+      stdout: |
+          [
+
+          ]

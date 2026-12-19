@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Save to Raindrop.io, the Safari extension that saves a page to Raindrop, from the App Store.'
+requires:
+    - '@spwn/mas'
+app:
+    bundle: Save to Raindrop.io
+    install:
+        mas: '1549370672'

@@ -1,0 +1,16 @@
+kind: plugin
+summary: 'Spreadsheets and PDFs as skills: read, write and recalculate a workbook, and read, fill and split a PDF; pinned to one commit of anthropics/skills, their scripts run by uv.'
+requires:
+    - '@spwn/claude-code'
+    - '@spwn/uv'
+skills:
+    - name: xlsx
+      summary: 'Read, write and recalculate a spreadsheet.'
+      repo: anthropics/skills
+      path: skills/xlsx
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+    - name: pdf
+      summary: 'Read, fill, merge and split a PDF.'
+      repo: anthropics/skills
+      path: skills/pdf
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

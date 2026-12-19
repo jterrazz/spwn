@@ -1,0 +1,1602 @@
+- does: 'a whole plugin: an app, a setting, a file, a skill taken from a repository'
+  proves:
+      - 'summary accepted'
+      - 'internal accepted'
+      - 'provides accepted'
+      - 'provides one'
+      - 'requires accepted'
+      - 'requires one'
+      - 'permissions accepted'
+      - 'permissions one'
+      - 'permissions word.accessibility'
+      - 'app accepted'
+      - 'app.bundle accepted'
+      - 'app.updates accepted'
+      - 'app.updates word.self'
+      - 'app.sudo accepted'
+      - 'app.install accepted'
+      - 'app.install.cask accepted'
+      - 'app.install.apt absent'
+      - 'app.install.brew absent'
+      - 'app.install.bun absent'
+      - 'app.install.uv absent'
+      - 'app.install.mise absent'
+      - 'app.install.mas absent'
+      - 'app.install.pkg absent'
+      - 'app.install.script absent'
+      - 'manager absent'
+      - 'settings accepted'
+      - 'settings one'
+      - 'settings.name accepted'
+      - 'settings.summary accepted'
+      - 'settings.values accepted'
+      - 'settings.values one'
+      - 'files accepted'
+      - 'files one'
+      - 'files.from accepted'
+      - 'files.to accepted'
+      - 'files.include-in absent'
+      - 'files.merge-into absent'
+      - 'files.mode absent'
+      - 'settings.effect default'
+      - 'settings.sudo absent'
+      - 'skills accepted'
+      - 'skills one'
+      - 'skills.name accepted'
+      - 'skills.summary accepted'
+      - 'skills.repo accepted'
+      - 'skills.path accepted'
+      - 'skills.ref accepted'
+      - 'mcp absent'
+      - 'service absent'
+  given: |
+      kind: plugin
+      summary: 'An editor.'
+      internal: true
+      provides: [editor]
+      requires: [homebrew]
+      permissions: [accessibility]
+      app:
+          bundle: Editor
+          updates: self
+          sudo: true
+          install:
+              cask: editor
+      settings:
+          - name: editor-theme
+            summary: 'Its theme.'
+            values: [dark]
+      files:
+          - from: editor/theme.json
+            to: ~/.config/editor/theme.json
+      skills:
+          - name: editor
+            summary: 'Use the editor.'
+            repo: acme/editor-skill
+            path: skills/editor
+            ref: 0123456789abcdef0123456789abcdef01234567
+- does: 'a service alone, with the cookies that sign it in'
+  proves:
+      - 'service accepted'
+      - 'service.entry accepted'
+      - 'service.entry one'
+      - 'service.cookies accepted'
+      - 'service.cookies.domains accepted'
+      - 'service.cookies.domains one'
+      - 'service.cookies.names accepted'
+      - 'service.cookies.names one'
+      - 'app absent'
+      - 'settings absent'
+      - 'skills absent'
+      - 'checks absent'
+      - 'internal default'
+      - 'requires absent'
+      - 'permissions absent'
+  given: |
+      kind: plugin
+      summary: 'The notes of a team.'
+      provides: [notes]
+      service:
+          entry: [node]
+          cookies:
+              domains: [notes.example]
+              names: [session]
+- does: 'no kind'
+  proves: ['. no-kind']
+  given: |
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']
+- does: 'the kind of another size of the store'
+  proves: ['. other-kind']
+  given: |
+      kind: kit
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['1:1: its kind is not `plugin`']
+- does: 'a key the manifest does not have'
+  proves: ['. unknown-key']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      colour: blue
+  says: ['5:1: `colour` is no key of a plugin']
+- does: 'an empty summary'
+  proves: ['summary empty-text']
+  given: |
+      kind: plugin
+      summary: ''
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['2:10: it has no summary']
+- does: 'a plugin that holds nothing'
+  proves: ['. rule.holds-something']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+  says:
+      [
+          '1:1: it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them',
+      ]
+- does: 'a service shown as no command'
+  proves: ['. rule.service-provides']
+  given: |
+      kind: plugin
+      summary: 'The notes.'
+      service:
+          entry: [node]
+  says: ['3:1: its service is shown as no command: it provides the command a machine has for it']
+- does: 'a permission the machine does not have'
+  proves: ['permissions no-word']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      permissions: [microphone]
+  says:
+      [
+          '5:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`',
+      ]
+- does: 'a permission asked twice'
+  proves: ['permissions twice']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      permissions: [accessibility, accessibility]
+  says: ['5:30: `permissions` holds `accessibility` twice']
+- does: 'one plugin required as a word, where a list is read'
+  proves: ['requires wrong-type']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      requires: git
+  says: ['5:11: `requires` is text, where a list is expected']
+- does: 'a setting whose effect runs as an administrator'
+  proves: ['settings.sudo accepted']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', effect: true, sudo: true}
+- does: 'a setting whose sudo is no yes or no'
+  proves: ['settings.sudo wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', effect: true, sudo: always}
+  says: ['4:85: `settings[0].sudo` is text, where `true` or `false` is expected']
+- does: 'a setting that runs as an administrator with no effect'
+  proves: ['settings rule.administrator-needs-an-effect']
+  given: |
+      kind: plugin
+      summary: 'Keep a Mac awake.'
+      settings:
+          - {name: never-sleeps, summary: 'Whether it never sleeps.', sudo: true}
+  says:
+      [
+          '4:8: it runs as an administrator, and only a setting with an effect runs a step: say `effect: true`',
+      ]
+- does: 'a setting with no name'
+  proves: ['settings.name missing']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {summary: 'The zone.'}
+  says: ['4:7: `settings[0]` has no `name`']
+- does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
+  proves: ['settings.effect effect']
+  given: |
+      kind: plugin
+      summary: 'Sign every commit, with the own key of the machine.'
+      requires: [git]
+      settings:
+          - name: git-signing
+            summary: 'Whether the machine signs its commits.'
+            values: ['on', 'off']
+            effect: true
+- does: 'an app named by apt, Homebrew, Bun, uv and a script of its own for Linux'
+  proves:
+      - 'app.install.apt accepted'
+      - 'app.install.apt one'
+      - 'app.install.brew accepted'
+      - 'app.install.bun accepted'
+      - 'app.install.uv accepted'
+      - 'app.install.cask absent'
+      - 'app.install.script accepted'
+      - 'app.install.script one'
+      - 'app.install.script.family accepted'
+      - 'app.install.script.family word.linux'
+      - 'app.install.script.os absent'
+      - 'app.install.script.sudo accepted'
+      - 'app.install.script.run accepted'
+      - 'app.install.script.url absent'
+      - 'app.install.script.installed-if accepted'
+      - 'app.install.script.installed-if.path accepted'
+      - 'app.install.script.installed-if.command absent'
+      - 'app.install.script.installed-if.script absent'
+      - 'app.bundle absent'
+      - 'app.updates absent'
+      - 'app.sudo absent'
+      - 'app.installed-if absent'
+      - 'provides absent'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              apt: [tool]
+              brew: tool
+              bun: tool
+              uv: tool
+              script:
+                  - family: linux
+                    sudo: true
+                    run: make install
+                    installed-if: { path: /usr/local/bin/tool }
+- does: 'one package of apt written alone, as ADR-021 writes it'
+  proves: ['app.install.apt one-as-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: { apt: ripgrep }
+- does: 'two scripts, one for macOS and one for Debian, each seen by its own probe'
+  proves:
+      - 'app.install.script.os accepted'
+      - 'app.install.script.os word.macos'
+      - 'app.install.script.family word.debian'
+      - 'app.install.script.sudo absent'
+      - 'app.install.script.installed-if.script accepted'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {os: macos, run: make mac, installed-if: { script: tool --version }}
+                  - {family: debian, run: make deb, installed-if: { path: /usr/local/bin/tool }}
+- does: 'an app seen where the system holds it, and the manager it brings'
+  proves:
+      - 'app.installed-if accepted'
+      - 'app.installed-if.path accepted'
+      - 'app.installed-if.command absent'
+      - 'app.installed-if.script absent'
+      - 'app.install absent'
+      - 'manager accepted'
+      - 'manager.keys accepted'
+      - 'manager.keys word.brew'
+      - 'manager.keys word.cask'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: /opt/homebrew/bin/brew }
+      manager:
+          keys: [cask, brew]
+- does: 'an app seen by its command alone, and a manager of every other key'
+  proves:
+      - 'app.installed-if.command accepted'
+      - 'app.installed-if.path absent'
+      - 'manager.keys word.apt'
+      - 'manager.keys word.bun'
+      - 'manager.keys word.uv'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { command: tool }
+      manager:
+          keys: [apt, bun, uv]
+- does: 'an app seen by a script that answers 0, of a plugin that brings one manager'
+  proves: ['app.installed-if.script accepted', 'manager.keys one']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { script: tool --version }
+      manager: {keys: [bun]}
+- does: 'a script for every system, seen by its script alone'
+  proves:
+      - 'app.install.script.installed-if.path absent'
+      - 'app.install.script.installed-if.command absent'
+      - 'app.install.script.family absent'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: make, installed-if: { script: tool --version }}
+- does: 'a script seen by its command on the PATH'
+  proves: ['app.install.script.installed-if.command accepted']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: make, installed-if: { command: tool }}
+- does: 'an app seen by nothing'
+  proves: ['app.installed-if none.seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: {}
+  says:
+      [
+          '4:19: `app.installed-if` is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0, and it has none',
+      ]
+- does: 'an app seen two ways at once'
+  proves: ['app.installed-if two.seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { command: tool, path: /usr/bin/tool }
+  says:
+      [
+          '4:36: `app.installed-if` is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0, and it has `command` and `path`',
+      ]
+- does: 'a presence written as text'
+  proves: ['app.installed-if wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: /usr/bin
+  says: ['4:19: `app.installed-if` is text, where a map of keys is expected']
+- does: 'a presence with a key it does not have'
+  proves: ['app.installed-if unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { command: tool, colour: blue }
+  says: ['4:36: `app.installed-if.colour` is no key of a sign']
+- does: 'a presence at a list of paths'
+  proves: ['app.installed-if.path wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: [/usr/bin] }
+  says: ['4:27: `app.installed-if.path` is a list, where text is expected']
+- does: 'a presence by an empty command'
+  proves: ['app.installed-if.command empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { command: '' }
+  says: ['4:30: `app.installed-if.command` is empty']
+- does: 'a presence by an empty script, or a list of them'
+  proves: ['app.installed-if.script empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { script: '' }
+  says: ['4:29: `app.installed-if.script` is empty']
+- does: 'a presence by a script written as a list'
+  proves: ['app.installed-if.script wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { script: [tool --version] }
+  says: ['4:29: `app.installed-if.script` is a list, where text is expected']
+- does: 'an app that says neither how it installs nor how it is seen'
+  proves: ['app rule.installs-or-is-seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          bundle: Tool
+  says:
+      [
+          '4:5: its app says neither `install`, the managers that install it, nor `installed-if`, how it is seen',
+      ]
+- does: 'an app that names no manager'
+  proves: ['app.install rule.names-a-manager']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {}
+  says: ['4:14: it names no manager']
+- does: 'an app named for a manager no provider owns'
+  proves: ['app.install unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {snap: tool}
+  says: ['4:15: `app.install.snap` is no key of a way']
+- does: 'the managers written as text'
+  proves: ['app.install wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: tool
+  says: ['4:14: `app.install` is text, where a map of keys is expected']
+- does: 'a formula written as a list'
+  proves: ['app.install.brew wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {brew: [tool]}
+  says: ['4:21: `app.install.brew` is a list, where text is expected']
+- does: 'a cask written as a list'
+  proves: ['app.install.cask wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: [tool]}
+  says: ['4:21: `app.install.cask` is a list, where text is expected']
+- does: 'a Bun package written as a list'
+  proves: ['app.install.bun wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {bun: [tool]}
+  says: ['4:20: `app.install.bun` is a list, where text is expected']
+- does: 'a uv tool written as a list'
+  proves: ['app.install.uv wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {uv: [tool]}
+  says: ['4:19: `app.install.uv` is a list, where text is expected']
+- does: 'the packages of apt written as a map'
+  proves: ['app.install.apt wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {apt: {name: tool}}
+  says: ['4:20: `app.install.apt` is a map of keys, where a list or one text is expected']
+- does: 'an empty formula'
+  proves: ['app.install.brew empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {brew: ''}
+  says: ['4:21: `app.install.brew` is empty']
+- does: 'an empty cask'
+  proves: ['app.install.cask empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: ''}
+  says: ['4:21: `app.install.cask` is empty']
+- does: 'an empty Bun package'
+  proves: ['app.install.bun empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {bun: ''}
+  says: ['4:20: `app.install.bun` is empty']
+- does: 'an empty uv tool'
+  proves: ['app.install.uv empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {uv: ''}
+  says: ['4:19: `app.install.uv` is empty']
+- does: 'apt asked for no name'
+  proves: ['app.install.apt too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {apt: []}
+  says: ['4:20: `app.install.apt` holds 0, and it holds at least 1']
+- does: 'apt asked for an empty name'
+  proves: ['app.install.apt empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {apt: ['']}
+  says: ['4:21: `app.install.apt[0]` is empty']
+- does: 'no script in the list of scripts'
+  proves: ['app.install.script too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {script: []}
+  says: ['4:23: `app.install.script` holds 0, and it holds at least 1']
+- does: 'one script written as a map, where a list is read'
+  proves: ['app.install.script wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script: {run: make, installed-if: { path: /usr/local/bin/tool }}
+  says: ['5:17: `app.install.script` is a map of keys, where a list is expected']
+- does: 'a script with a key it does not have'
+  proves: ['app.install.script unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: make, installed-if: { path: /usr/local/bin/tool }, colour: blue}
+  says: ['6:72: `app.install.script[0].colour` is no key of a script']
+- does: 'a script for two systems'
+  proves: ['app.install.script rule.one-system']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {os: macos, family: linux, run: make, installed-if: { path: /usr/local/bin/tool }}
+  says: ['6:16: it names its system twice: by `os` or by `family`, or by neither for every system']
+- does: 'a script for a system that is none'
+  proves: ['app.install.script.os no-word', 'app.install.script.os wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {os: windows, run: make, installed-if: { path: /usr/local/bin/tool }}
+                  - {os: [macos], run: make, installed-if: { path: /usr/local/bin/tool }}
+  says:
+      [
+          '6:20: `app.install.script[0].os` is `windows`, and it is one of `macos`',
+          '7:20: `app.install.script[1].os` is a list, where a word is expected',
+      ]
+- does: 'a script for a family that is none'
+  proves: ['app.install.script.family no-word', 'app.install.script.family wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {family: fedora, run: make, installed-if: { path: /usr/local/bin/tool }}
+                  - {family: [debian], run: make, installed-if: { path: /usr/local/bin/tool }}
+  says:
+      [
+          '6:24: `app.install.script[0].family` is `fedora`, and it is one of `debian`, `linux`',
+          '7:24: `app.install.script[1].family` is a list, where a word is expected',
+      ]
+- does: 'a script whose administrator is said as text'
+  proves: ['app.install.script.sudo wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {sudo: 'yes', run: make, installed-if: { path: /a }}
+  says: ['6:22: `app.install.script[0].sudo` is text, where `true` or `false` is expected']
+- does: 'a script drift cannot see'
+  proves: ['app.install.script.installed-if missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - run: make
+  says: ['6:15: `app.install.script[0]` has no `installed-if`']
+- does: 'a script seen by nothing, and one seen two ways at once'
+  proves: ['app.install.script.installed-if none.seen', 'app.install.script.installed-if two.seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: make, installed-if: {}}
+                  - {run: make, installed-if: { path: /usr/local/bin/tool, script: tool --version }}
+  says:
+      [
+          '6:41: `app.install.script[0].installed-if` is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0, and it has none',
+          '7:70: `app.install.script[1].installed-if` is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0, and it has `path` and `script`',
+      ]
+- does: 'a script seen by text, or by a key a presence does not have'
+  proves:
+      ['app.install.script.installed-if wrong-type', 'app.install.script.installed-if unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: make, installed-if: /usr/local/bin/tool}
+                  - {run: make, installed-if: { path: /usr/local/bin/tool, colour: blue }}
+  says:
+      [
+          '6:41: `app.install.script[0].installed-if` is text, where a map of keys is expected',
+          '7:70: `app.install.script[1].installed-if.colour` is no key of a sign',
+      ]
+- does: 'a script both fetched and written'
+  proves: ['app.install.script two.source']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {url: 'https://tool.example/install', run: make, installed-if: { path: /usr/local/bin/tool }}
+  says:
+      [
+          '6:53: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+      ]
+- does: 'a script neither fetched nor written'
+  proves: ['app.install.script none.source']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {installed-if: { path: /usr/local/bin/tool }}
+  says:
+      [
+          '6:15: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has none',
+      ]
+- does: 'a script whose probe and source are empty or lists'
+  proves:
+      - 'app.install.script.run empty-text'
+      - 'app.install.script.url empty-text'
+      - 'app.install.script.installed-if.path empty-text'
+      - 'app.install.script.installed-if.script empty-text'
+      - 'app.install.script.installed-if.command empty-text'
+      - 'app.install.script.run wrong-type'
+      - 'app.install.script.url wrong-type'
+      - 'app.install.script.installed-if.path wrong-type'
+      - 'app.install.script.installed-if.script wrong-type'
+      - 'app.install.script.installed-if.command wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {run: '', installed-if: { path: /a }}
+                  - {url: '', installed-if: { path: /b }}
+                  - {run: make, installed-if: { path: '' }}
+                  - {run: make, installed-if: { script: '' }}
+                  - {run: [make], installed-if: { path: /c }}
+                  - {url: [x], installed-if: { path: /d }}
+                  - {run: make, installed-if: { path: [/e] }}
+                  - {run: make, installed-if: { script: [x] }}
+                  - {run: make, installed-if: { command: '' }}
+                  - {run: make, installed-if: { command: [x] }}
+  says:
+      [
+          '6:21: `app.install.script[0].run` is empty',
+          '7:21: `app.install.script[1].url` is empty',
+          '8:49: `app.install.script[2].installed-if.path` is empty',
+          '9:51: `app.install.script[3].installed-if.script` is empty',
+          '10:21: `app.install.script[4].run` is a list, where text is expected',
+          '11:21: `app.install.script[5].url` is a list, where text is expected',
+          '12:49: `app.install.script[6].installed-if.path` is a list, where text is expected',
+          '13:51: `app.install.script[7].installed-if.script` is a list, where text is expected',
+          '14:52: `app.install.script[8].installed-if.command` is empty',
+          '15:52: `app.install.script[9].installed-if.command` is a list, where text is expected',
+      ]
+- does: 'a script fetched from its address and written for bash'
+  proves:
+      - 'app.install.script.url accepted'
+      - 'app.install.script.run absent'
+      - 'app.install.script.shell accepted'
+      - 'app.install.script.shell word.bash'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {url: 'https://tool.example/install', shell: bash, installed-if: { path: /usr/local/bin/tool }}
+- does: 'a script fetched from its address that names the shell sh'
+  proves: ['app.install.script.shell word.sh']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {url: 'https://tool.example/install', shell: sh, installed-if: { path: /usr/local/bin/tool }}
+- does: 'a script fetched from its address that names no shell'
+  proves: ['app.install.script.shell absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {url: 'https://tool.example/install', installed-if: { path: /usr/local/bin/tool }}
+- does: 'a shell written as a list, and a shell that is neither sh nor bash'
+  proves: ['app.install.script.shell wrong-type', 'app.install.script.shell no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {url: 'https://tool.example/install', shell: [bash], installed-if: { path: /a }}
+                  - {url: 'https://tool.example/install', shell: zsh, installed-if: { path: /b }}
+  says:
+      [
+          '6:60: `app.install.script[0].shell` is a list, where a word is expected',
+          '7:60: `app.install.script[1].shell` is `zsh`, and it is one of `sh`, `bash`; the nearest is `sh`',
+      ]
+- does: 'a key an app does not have'
+  proves: ['app unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+          colour: blue
+  says: ['5:5: `app.colour` is no key of an app']
+- does: 'a manager written as text'
+  proves: ['manager wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: brew
+  says: ['5:10: `manager` is text, where a map of keys is expected']
+- does: 'a manager that names no key'
+  proves: ['manager.keys missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {}
+  says: ['5:10: `manager` has no `keys`']
+- does: 'a manager with a key it does not have'
+  proves: ['manager unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {keys: [cask], colour: blue}
+  says: ['5:25: `manager.colour` is no key of a manager']
+- does: 'a manager whose key is none'
+  proves: ['manager.keys no-word']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {keys: [snap]}
+  says:
+      [
+          '5:18: `manager.keys[0]` is `snap`, and it is one of `apt`, `brew`, `cask`, `mas`, `bun`, `uv`, `mise`',
+      ]
+- does: 'a manager with no key'
+  proves: ['manager.keys too-few']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {keys: []}
+  says: ['5:17: `manager.keys` holds 0, and it holds at least 1']
+- does: 'a manager that names a key twice'
+  proves: ['manager.keys twice']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {keys: [brew, brew]}
+  says: ['5:24: `manager.keys` holds `brew` twice']
+- does: 'a manager whose keys are text'
+  proves: ['manager.keys wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {cask: tool}
+      manager: {keys: brew}
+  says: ['5:17: `manager.keys` is text, where a list is expected']
+- does: 'an app named to mise, an installer package of macOS, and a plugin that brings mise'
+  proves:
+      - 'app.install.mise accepted'
+      - 'app.install.pkg accepted'
+      - 'app.install.pkg.url accepted'
+      - 'app.install.pkg.homebrew accepted'
+      - 'manager.keys word.mise'
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: /opt/tool/bin }
+          install:
+              mise: node
+              pkg:
+                  url: https://get.example/tool.pkg
+                  homebrew: true
+      manager:
+          keys: [mise]
+- does: 'an installer package that installs for every account'
+  proves: ['app.install.pkg.homebrew absent']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: /opt/tool/bin }
+          install:
+              pkg:
+                  url: https://get.example/tool.pkg
+- does: 'an installer package whose account is written as text'
+  proves: ['app.install.pkg.homebrew wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          installed-if: { path: /opt/tool/bin }
+          install:
+              pkg:
+                  url: https://get.example/tool.pkg
+                  homebrew: admin
+  says: ['8:23: `app.install.pkg.homebrew` is text, where `true` or `false` is expected']
+- does: 'an installer package that says no presence'
+  proves: ['app rule.package-is-seen']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              pkg:
+                  url: https://get.example/tool.pkg
+  says:
+      [
+          '4:5: its app is installed by an installer package and says no `installed-if`, how it is seen once installed',
+      ]
+- does: 'an app of the App Store named by its id, and a plugin that brings mas'
+  proves:
+      - 'app.install.mas accepted'
+      - 'manager.keys word.mas'
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install:
+              mas: '424389933'
+      manager:
+          keys: [mas]
+- does: 'an app of the App Store whose id is written as a list'
+  proves: ['app.install.mas wrong-type']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install: {mas: ['424389933']}
+  says: ['4:20: `app.install.mas` is a list, where text is expected']
+- does: 'an app of the App Store with an empty id'
+  proves: ['app.install.mas empty-text']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          install: {mas: ''}
+  says: ['4:20: `app.install.mas` is empty']
+- does: 'an app whose bundle is written empty'
+  proves: ['app.bundle empty-text']
+  given: |
+      kind: plugin
+      summary: 'An app.'
+      app:
+          bundle: ''
+          install: {apt: [tool]}
+  says: ['4:13: `app.bundle` is empty']
+- does: 'a mise tool written as a list'
+  proves: ['app.install.mise wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {mise: [node]}
+  says: ['4:21: `app.install.mise` is a list, where text is expected']
+- does: 'an empty mise tool'
+  proves: ['app.install.mise empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {mise: ''}
+  says: ['4:21: `app.install.mise` is empty']
+- does: 'an installer package written as text'
+  proves: ['app.install.pkg wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: https://get.example/tool.pkg}
+  says: ['4:20: `app.install.pkg` is text, where a map of keys is expected']
+- does: 'an installer package with a key it does not have'
+  proves: ['app.install.pkg unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {url: https://get.example/tool.pkg, signer: me}}
+  says: ['4:56: `app.install.pkg.signer` is no key of an installer package']
+- does: 'an installer package pinned by a sum, a key the schema does not have'
+  proves: ['app.install.pkg unknown-key']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {url: https://get.example/tool.pkg, sha256: e202a560faad3b2e81c734789dccdfd7bd60f511eff15861d9e9c4464cce773b}}
+  says: ['4:56: `app.install.pkg.sha256` is no key of an installer package']
+- does: 'an installer package with no address'
+  proves: ['app.install.pkg.url missing']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {homebrew: true}}
+  says: ['4:20: `app.install.pkg` has no `url`']
+- does: 'an installer package whose address is a list'
+  proves: ['app.install.pkg.url wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {url: [a]}}
+  says: ['4:26: `app.install.pkg.url` is a list, where text is expected']
+- does: 'an installer package whose address is empty'
+  proves: ['app.install.pkg.url empty-text']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install: {pkg: {url: ''}}
+  says: ['4:26: `app.install.pkg.url` is empty']
+- does: 'a summary written as a list'
+  proves: ['summary wrong-type']
+  given: |
+      kind: plugin
+      summary: [a tool]
+  says: ['2:10: `summary` is a list, where text is expected']
+- does: 'commands and plugins required written as empty lists'
+  proves: ['provides empty', 'requires empty']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      provides: []
+      requires: []
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: []
+- does: 'a plugin with no summary'
+  proves: ['summary missing']
+  given: |
+      kind: plugin
+      provides: [tool]
+  says: ['1:1: it has no summary']
+- does: 'internal written as text'
+  proves: ['internal wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      internal: maybe
+  says: ['3:11: `internal` is text, where `true` or `false` is expected']
+- does: 'provides written as text'
+  proves: ['provides wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      provides: tool
+  says: ['3:11: `provides` is text, where a list is expected']
+- does: 'an app named to mise and Homebrew, which a file pins to a version through mise alone: without mise no step asks the version'
+  proves: ['app.install.mise effect']
+  given: |
+      kind: plugin
+      summary: 'A language.'
+      app:
+          install:
+              mise: node
+              brew: node
+- does: 'MCP servers read from a file of the plugin, each variable given by an account'
+  proves:
+      - 'mcp accepted'
+      - 'mcp.from accepted'
+      - 'mcp.accounts accepted'
+      - 'mcp.accounts one'
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp:
+          from: mcp.json
+          accounts:
+              GITHUB_TOKEN: github
+- does: 'MCP servers that name no account, and a file whose servers ask none'
+  proves: ['mcp.accounts absent', 'skills.repo absent', 'skills.path absent', 'skills.ref absent']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+      mcp:
+          from: mcp.json
+- does: 'MCP servers with an empty map of accounts'
+  proves: ['mcp.accounts empty']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: mcp.json, accounts: {}}
+- does: 'MCP servers written as a list'
+  proves: ['mcp wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: [mcp.json]
+  says: ['3:6: `mcp` is a list, where a map of keys is expected']
+- does: 'MCP servers with a key they do not have, and no file'
+  proves: ['mcp unknown-key', 'mcp.from missing']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {servers: [lore]}
+  says: ['3:6: `mcp` has no `from`', '3:7: `mcp.servers` is no key of MCP servers']
+- does: 'MCP servers whose file is empty or a list, and whose accounts are a list'
+  proves: ['mcp.from empty-text', 'mcp.accounts wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: '', accounts: [github]}
+      skills:
+          - {name: lore, summary: 'Lore.'}
+  says:
+      [
+          '3:13: `mcp.from` is empty',
+          '3:27: `mcp.accounts` is a list, where a map of keys is expected',
+      ]
+- does: 'MCP servers whose file is a list'
+  proves: ['mcp.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp: {from: [mcp.json]}
+  says: ['3:13: `mcp.from` is a list, where text is expected']
+- does: 'accounts given to a variable that is not one, and an account that is not a name'
+  proves: ['mcp.accounts does-not-fit']
+  given: |
+      kind: plugin
+      summary: 'Servers.'
+      mcp:
+          from: mcp.json
+          accounts:
+              github_token: github
+              TOKEN: Git Hub
+  says:
+      [
+          '6:9: `mcp.accounts` names `github_token`, which is not a variable of the environment, in capitals, digits and `_`',
+          '7:16: `mcp.accounts[1]` is not lowercase letters, digits and dashes',
+      ]
+- does: 'a skill whose folder and commit do not fit, or are lists'
+  proves:
+      - 'skills.path does-not-fit'
+      - 'skills.ref does-not-fit'
+      - 'skills.repo does-not-fit'
+      - 'skills.path wrong-type'
+      - 'skills.ref wrong-type'
+      - 'skills.repo wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: '/abs', ref: main}
+          - {name: b, summary: 'B.', repo: [b], path: [b], ref: [b]}
+          - {name: c, summary: 'C.', repo: 'not a repo', path: c, ref: 0123456789abcdef0123456789abcdef01234567}
+  says:
+      [
+          '4:52: `skills[0].path` is not a folder of the repository, from its root, as `skills/<name>`',
+          '4:65: `skills[0].ref` is not the full id of a commit, 40 hexadecimal digits',
+          '5:38: `skills[1].repo` is a list, where text is expected',
+          '5:49: `skills[1].path` is a list, where text is expected',
+          '5:59: `skills[1].ref` is a list, where text is expected',
+          '6:38: `skills[2].repo` is not a repository, as `owner/name`',
+      ]
+- does: 'a skill that names a repository and no commit'
+  proves: ['skills rule.one-source']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.', repo: acme/a, path: skills/a}
+  says:
+      ['4:32: a skill taken from a repository names its `repo`, its `path` and its `ref` together']
+- does: 'a plugin that names one skill twice'
+  proves: ['. rule.skills-once']
+  given: |
+      kind: plugin
+      summary: 'Skills.'
+      skills:
+          - {name: a, summary: 'A.'}
+          - {name: a, summary: 'A again.'}
+  says: ['3:1: it names the skill a twice: a plugin gives a skill once']
+- does: 'checks alone: one check, read by one word, whose one value is read by the text it prints'
+  proves:
+      - 'checks accepted'
+      - 'checks one'
+      - 'checks.name accepted'
+      - 'checks.summary accepted'
+      - 'checks.read accepted'
+      - 'checks.read one'
+      - 'checks.values accepted'
+      - 'checks.values one'
+      - 'checks.fix accepted'
+  given: |
+      kind: plugin
+      summary: 'A check of a lamp.'
+      checks:
+          - name: lamp
+            summary: 'Whether the lamp is lit.'
+            read: [lamp]
+            values:
+                'on': 'lit'
+            fix: 'Light the lamp.'
+- does: 'a check that names no read and no value, which this build reads by its name'
+  proves: ['checks.read absent', 'checks.values absent']
+  given: |
+      kind: plugin
+      summary: 'A check of the screen.'
+      checks:
+          - name: screen-lock
+            summary: 'How long after the screen turns off the password is asked.'
+            fix: 'Set the delay in System Settings, Lock Screen.'
+- does: 'a check whose read, run on a fake Mac that prints what FileVault prints, answers each of its values by the text it names'
+  proves:
+      - 'checks effect'
+      - 'checks.read effect'
+      - 'checks.values effect'
+  given: |
+      kind: plugin
+      summary: 'A check that the disk is encrypted.'
+      checks:
+          - name: filevault
+            summary: 'Whether FileVault encrypts the disk.'
+            read: [fdesetup, status]
+            values:
+                'on': 'FileVault is On'
+                'off': 'FileVault is Off'
+            fix: 'Turn FileVault on.'
+- does: 'an app with an empty list of checks'
+  proves: ['checks empty']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              brew: tool
+      checks: []
+- does: 'a check that names a read and an empty map of values'
+  proves: ['checks.values empty']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [tool], values: {}, fix: 'Mend a.'}
+- does: 'checks written as a text'
+  proves: ['checks wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks: filevault
+  says: ['3:9: `checks` is text, where a list is expected']
+- does: 'a check with a key it does not have, and one with no name, no summary and no fix'
+  proves:
+      - 'checks unknown-key'
+      - 'checks.name missing'
+      - 'checks.summary missing'
+      - 'checks.fix missing'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', fix: 'Mend a.', run: 'echo on'}
+          - {read: [tool], values: {'on': 'On'}}
+  says:
+      [
+          '4:48: `checks[0].run` is no key of a check',
+          '5:7: `checks[1]` has no `name`',
+          '5:7: `checks[1]` has no `summary`',
+          '5:7: `checks[1]` has no `fix`',
+      ]
+- does: 'a check that names its read and no value'
+  proves: ['checks rule.read-with-values']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [tool], fix: 'Mend a.'}
+  says:
+      [
+          '4:32: a check names its `read` and its `values` together: the words it runs, and the text each value is read by',
+      ]
+- does: 'a check whose read begins with a shell, with sudo at a path, with an interpreter at a version, and with env'
+  proves: ['checks rule.read-is-a-program']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [sh, -c, 'id'], values: {on: 'x'}, fix: 'Mend a.'}
+          - {name: b, summary: 'B.', read: [/usr/bin/sudo, -n, id], values: {on: 'x'}, fix: 'Mend b.'}
+          - {name: c, summary: 'C.', read: [python3.12, -c, 'x'], values: {on: 'x'}, fix: 'Mend c.'}
+          - {name: d, summary: 'D.', read: [env, tool], values: {on: 'x'}, fix: 'Mend d.'}
+  says:
+      [
+          "4:32: a check's `read` begins with the program it reads by, never `sh`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "5:32: a check's `read` begins with the program it reads by, never `sudo`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "6:32: a check's `read` begins with the program it reads by, never `python3.12`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+          "7:32: a check's `read` begins with the program it reads by, never `env`: a shell, an interpreter or a program that runs another, as root or not, runs any words, and a read runs one tool as the user",
+      ]
+- does: 'a plugin that names one check twice'
+  proves: ['. rule.checks-once']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', fix: 'Mend a.'}
+          - {name: a, summary: 'A again.', fix: 'Mend a again.'}
+  says: ['3:1: it names the check a twice: a plugin gives a check once']
+- does: 'a check whose name, summary, read, values and fix are each of the wrong type'
+  proves:
+      - 'checks.name wrong-type'
+      - 'checks.summary wrong-type'
+      - 'checks.read wrong-type'
+      - 'checks.values wrong-type'
+      - 'checks.fix wrong-type'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: [a], summary: [a], read: tool, values: [a], fix: [a]}
+  says:
+      [
+          '4:14: `checks[0].name` is a list, where text is expected',
+          '4:28: `checks[0].summary` is a list, where text is expected',
+          '4:39: `checks[0].read` is text, where a list is expected',
+          '4:53: `checks[0].values` is a list, where a map of keys is expected',
+          '4:63: `checks[0].fix` is a list, where text is expected',
+      ]
+- does: 'a check whose name is not written in lowercase, whose summary and fix are empty, whose read is empty or holds an empty word, and a value read by no text'
+  proves:
+      - 'checks.name does-not-fit'
+      - 'checks.summary empty-text'
+      - 'checks.fix empty-text'
+      - 'checks.read too-few'
+      - 'checks.read empty-text'
+      - 'checks.values empty-text'
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: File Vault, summary: '', read: [], values: {'on': ''}, fix: ''}
+          - {name: b, summary: 'B.', read: [''], values: {'on': 'On'}, fix: 'Mend b.'}
+  says:
+      [
+          '4:14: `checks[0].name` is not lowercase letters, digits and dashes',
+          '4:35: `checks[0].summary` is empty',
+          '4:45: `checks[0].read` holds 0, and it holds at least 1',
+          '4:64: `checks[0].values[0]` is empty',
+          '4:74: `checks[0].fix` is empty',
+          '5:39: `checks[1].read[0]` is empty',
+      ]
+- does: 'a file loaded from a file of the owner, one merged into a JSON file of his, and a whole one with its mode'
+  proves:
+      - 'files.include-in accepted'
+      - 'files.merge-into accepted'
+      - 'files.mode accepted'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: zshrc.zsh, include-in: ~/.zshrc}
+          - {from: settings.json, merge-into: ~/.claude/settings.json}
+          - {from: bin/run, to: ~/.config/tool/run, mode: '0755'}
+- does: 'a plugin with no file'
+  proves: ['files absent']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'a file that lands at no `to`'
+  proves: ['files.to absent']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: aliases.gitconfig, include-in: ~/.gitconfig}
+- does: 'a list of files that is empty'
+  proves: ['files empty']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files: []
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'files written as a map'
+  proves: ['files wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files: {from: a, to: ~/a}
+  says: ['3:8: `files` is a map of keys, where a list is expected']
+- does: 'a file with a key it does not have, that names no file and lands nowhere'
+  proves: ['files unknown-key', 'files.from missing', 'files none.lands']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {source: a}
+  says:
+      [
+          '4:7: `files[0]` has no `from`',
+          '4:7: `files[0]` lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`, and it has none',
+          '4:8: `files[0].source` is no key of a file',
+      ]
+- does: 'a file that lands two ways at once, and a mode on a file that lands at no `to`'
+  proves: ['files two.lands', 'files rule.mode-of-a-whole-file']
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: a, to: ~/a, include-in: ~/.zshrc}
+          - {from: b, include-in: ~/.zshrc, mode: '0644'}
+  says:
+      [
+          '4:26: `files[0]` lands whole at `to`, is loaded from a file of the owner by `include-in`, or is merged into a JSON file of his by `merge-into`, and it has `to` and `include-in`',
+          '5:39: it says a `mode` and lands at no `to`: only a file that lands whole takes a mode',
+      ]
+- does: 'a file whose words are lists'
+  proves:
+      - 'files.from wrong-type'
+      - 'files.to wrong-type'
+      - 'files.mode wrong-type'
+      - 'files.include-in wrong-type'
+      - 'files.merge-into wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: [a], to: [b], mode: [c]}
+          - {from: a, include-in: [b]}
+          - {from: a, merge-into: [b]}
+  says:
+      - '4:14: `files[0].from` is a list, where text is expected'
+      - '4:23: `files[0].to` is a list, where text is expected'
+      - '4:34: `files[0].mode` is a list, where text is expected'
+      - '5:29: `files[1].include-in` is a list, where text is expected'
+      - '6:29: `files[2].merge-into` is a list, where text is expected'
+- does: 'a file whose words are empty, and a mode others may write by'
+  proves:
+      - 'files.from empty-text'
+      - 'files.to empty-text'
+      - 'files.include-in empty-text'
+      - 'files.merge-into empty-text'
+      - 'files.mode does-not-fit'
+  given: |
+      kind: plugin
+      summary: 'Files.'
+      files:
+          - {from: '', to: ''}
+          - {from: a, include-in: ''}
+          - {from: a, merge-into: ''}
+          - {from: a, to: ~/a, mode: '0777'}
+  says:
+      - '4:14: `files[0].from` is empty'
+      - '4:22: `files[0].to` is empty'
+      - '5:29: `files[1].include-in` is empty'
+      - '6:29: `files[2].merge-into` is empty'
+      - '7:32: `files[3].mode` is not a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`'
+- does: 'a default of the Dock, planned on a fresh fake Mac, written with its kind and value and read once the Dock restarts'
+  proves:
+      - 'defaults effect'
+      - 'defaults.domain effect'
+      - 'defaults.key effect'
+      - 'defaults.type effect'
+      - 'defaults.value effect'
+      - 'defaults.restarts effect'
+  given: |
+      kind: plugin
+      summary: 'The Dock hides itself.'
+      defaults:
+          - domain: com.apple.dock
+            key: autohide
+            type: bool
+            value: 'true'
+            restarts: Dock
+- does: 'a plugin of defaults alone: each kind, and a restart of each process'
+  proves:
+      - 'defaults accepted'
+      - 'defaults.domain accepted'
+      - 'defaults.key accepted'
+      - 'defaults.type accepted'
+      - 'defaults.type word.bool'
+      - 'defaults.type word.int'
+      - 'defaults.type word.float'
+      - 'defaults.type word.string'
+      - 'defaults.value accepted'
+      - 'defaults.restarts accepted'
+      - 'defaults.restarts word.Dock'
+      - 'defaults.restarts word.Finder'
+      - 'defaults.restarts word.SystemUIServer'
+      - 'defaults.restarts word.ControlCenter'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'true', restarts: Dock}
+          - {domain: com.apple.finder, key: FXPreferredViewStyle, type: string, value: Nlsv, restarts: Finder}
+          - {domain: com.apple.menuextra.clock, key: ShowSeconds, type: int, value: '1', restarts: SystemUIServer}
+          - {domain: com.apple.controlcenter, key: BatteryShowPercentage, type: bool, value: 'false', restarts: ControlCenter}
+          - {domain: NSGlobalDomain, key: KeyRepeat, type: int, value: '2'}
+          - {domain: NSGlobalDomain, key: com.apple.mouse.scaling, type: float, value: '-0.5'}
+- does: 'a plugin of one default, which restarts nothing'
+  proves: ['defaults one', 'defaults.restarts absent']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.screencapture, key: type, type: string, value: png}
+- does: 'a plugin with no default'
+  proves: ['defaults absent']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'a list of defaults that is empty'
+  proves: ['defaults empty']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults: []
+      skills:
+          - {name: lore, summary: 'Lore.'}
+- does: 'defaults written as a map'
+  proves: ['defaults wrong-type']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults: {domain: com.apple.dock, key: autohide, type: bool, value: 'true'}
+  says: ['3:11: `defaults` is a map of keys, where a list is expected']
+- does: 'a default with a key it does not have, and none of its own'
+  proves:
+      - 'defaults unknown-key'
+      - 'defaults.domain missing'
+      - 'defaults.key missing'
+      - 'defaults.type missing'
+      - 'defaults.value missing'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {host: current}
+  says:
+      [
+          '4:7: `defaults[0]` has no `domain`',
+          '4:7: `defaults[0]` has no `key`',
+          '4:7: `defaults[0]` has no `type`',
+          '4:7: `defaults[0]` has no `value`',
+          '4:8: `defaults[0].host` is no key of a default',
+      ]
+- does: 'a default of the current host, of a path, of a denied domain, of no key, of no kind, and a value of another kind'
+  proves:
+      - 'defaults.domain does-not-fit'
+      - 'defaults.key does-not-fit'
+      - 'defaults.type no-word'
+      - 'defaults.restarts no-word'
+      - 'defaults rule.denied-domain'
+      - 'defaults rule.value-of-its-type'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: -currentHost, key: a, type: bool, value: 'true'}
+          - {domain: /Library/Preferences/com.apple.dock, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.loginwindow, key: GuestEnabled, type: bool, value: 'true'}
+          - {domain: com.apple.TCC.access, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.securityd, key: a, type: bool, value: 'true'}
+          - {domain: com.apple.dock, key: -a, type: data, value: 'x', restarts: loginwindow}
+          - {domain: com.apple.dock, key: tilesize, type: int, value: '4.5'}
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'yes'}
+          - {domain: com.apple.dock, key: name, type: string, value: "two\nlines"}
+  says:
+      [
+          '4:16: `defaults[0].domain` is not a domain of the user, in reverse-DNS form as `com.apple.dock`, or `NSGlobalDomain`',
+          '5:16: `defaults[1].domain` is not a domain of the user, in reverse-DNS form as `com.apple.dock`, or `NSGlobalDomain`',
+          '6:8: it writes the domain com.apple.loginwindow, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '7:8: it writes the domain com.apple.TCC.access, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '8:8: it writes the domain com.apple.securityd, which macOS keeps for its sign-in or its security: no default of a plugin writes it',
+          '9:37: `defaults[5].key` is not a key of the domain in letters, digits, `_`, `.` and `-`, opening with no dot or dash',
+          '9:47: `defaults[5].type` is `data`, and it is one of `bool`, `int`, `float`, `string`',
+          '9:75: `defaults[5].restarts` is `loginwindow`, and it is one of `Dock`, `Finder`, `SystemUIServer`, `ControlCenter`',
+          '10:58: its value does not fit the kind `int`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+          '11:59: its value does not fit the kind `bool`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+          '12:57: its value does not fit the kind `string`: `true` or `false` for a bool, a number for an int or a float, one line with no control character for a string',
+      ]
+- does: 'a default written twice by one plugin'
+  proves: ['. rule.defaults-once']
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'true'}
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'false'}
+  says:
+      [
+          '3:1: it writes the default com.apple.dock autohide twice: a plugin writes a key of a domain once',
+      ]
+- does: 'a default whose words are lists'
+  proves:
+      - 'defaults.domain wrong-type'
+      - 'defaults.key wrong-type'
+      - 'defaults.type wrong-type'
+      - 'defaults.value wrong-type'
+      - 'defaults.restarts wrong-type'
+  given: |
+      kind: plugin
+      summary: 'Defaults.'
+      defaults:
+          - {domain: [a], key: [a], type: [bool], value: [a], restarts: [Dock]}
+  says:
+      [
+          '4:16: `defaults[0].domain` is a list, where text is expected',
+          '4:26: `defaults[0].key` is a list, where text is expected',
+          '4:37: `defaults[0].type` is a list, where a word is expected',
+          '4:52: `defaults[0].value` is a list, where text is expected',
+          '4:67: `defaults[0].restarts` is a list, where a word is expected',
+      ]

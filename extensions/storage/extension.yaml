@@ -1,0 +1,99 @@
+extension: storage
+summary: 'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.'
+status: living
+space: machine
+grants:
+    - run-on-machine
+    - host-files
+calls:
+    - storage.show
+    - storage.free
+    - storage.erase
+    - storage.move
+commands:
+    - call: storage.show
+      on: machine
+      bare: true
+      far: true
+      inputs:
+          - name: all
+            as: switch
+            owed: true
+      refuses:
+          - storage.unreadable
+    - call: storage.free
+      on: machine
+      far: true
+      plans: true
+      confirms: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            many: true
+            owed: true
+          - name: folder
+            as: option
+            among:
+                - '.cache'
+      refuses:
+          - storage.unreadable
+          - storage.not-freed
+          - storage.home-cache
+      question:
+          title: 'Free this space?'
+          detail: 'What the machine can rebuild is deleted from its disk.'
+          loses: 'Caches and downloads, which are fetched or built again.'
+    - call: storage.erase
+      on: machine
+      plans: true
+      names: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            required: true
+      refuses:
+          - storage.no-data
+          - storage.linked
+          - storage.no-home
+          - storage.not-erased
+      question:
+          title: 'Erase the data of this plugin?'
+          detail: 'What the plugin keeps in the home of This Mac is deleted.'
+          loses: 'Its data, which nothing rebuilds.'
+    - call: storage.move
+      on: machine
+      plans: true
+      names: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            required: true
+      refuses:
+          - storage.not-misplaced
+          - storage.linked
+          - storage.no-home
+          - storage.unsaid
+          - storage.held
+          - storage.not-moved
+      question:
+          title: 'Move the folder this plugin left?'
+          detail: 'The folder moves to where its tool keeps it now, each file checked before the old one goes.'
+          loses: 'Nothing: a file that did not land stays where it was.'
+keys:
+    - storage
+pages:
+    - id: storage
+      title: 'Storage'
+      icon: database
+      order: 2
+      pattern: dashboard
+      call: storage.show
+      blocks: true
+checks:
+    - nearly-full
+configuration:
+    - images
+    - nearly-full

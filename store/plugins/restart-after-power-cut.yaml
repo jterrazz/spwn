@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Start a Mac again by itself once the power comes back after a cut.'
+settings:
+    - name: restart-after-power-cut
+      summary: 'Whether the Mac starts again after a power cut: `on`, by `systemsetup` as an administrator.'
+      values:
+          - 'on'
+      effect: true
+      sudo: true
