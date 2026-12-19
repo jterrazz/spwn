@@ -80,7 +80,30 @@ async function kept(shelf: Process, key: string): Promise<string> {
     return decoder.decode(written);
 }
 
+async function inserted(): Promise<void> {
+    const context = background();
+    const [b, shelf] = book();
+    const first = 'kind: probe\nsays: first\n';
+    const next = bytes('kind: probe\nsays: next\n');
+    shelf.plant(store.name, 'b', bytes('damaged'));
+    const added = await b.insert(context, 'a', bytes(first));
+    const occupied = await b.insert(context, 'a', next);
+    const broken = await code(async () => await b.insert(context, 'b', next));
+    const invalid = await code(async () => await b.insert(context, 'c', bytes('kind: probe\n')));
+    const malformed = await code(async () => await b.insert(context, 'a\uD800', next));
+    const keys = await b.keys(context);
+    const original = await kept(shelf, 'a');
+    const unreadable = await kept(shelf, 'b');
+    expect([added, occupied]).toStrictEqual([true, false]);
+    expect([broken, invalid, malformed]).toStrictEqual([damaged.code, unfit.code, unfit.code]);
+    expect(keys).toStrictEqual(['a', 'b']);
+    expect(original).toBe(first);
+    expect(unreadable).toBe('damaged');
+}
+
 describe('record', () => {
+    test('an insert judges a new row and leaves occupied and damaged keys intact', inserted);
+
     test('testADocumentThatDoesNotFitItsDescriptionIsRefusedAndNothingIsWritten', async () => {
         // Given - documents that do not fit the description of their store, put one after another
         const context = background();
