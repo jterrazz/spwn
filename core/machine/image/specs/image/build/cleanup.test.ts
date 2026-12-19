@@ -41,7 +41,7 @@ function marker(name: string): string {
 }
 
 async function building(when: string) {
-    const folder = await disk();
+    const folder = await disk('spwn-next');
     const guests = new Map<string, boolean>();
     const built = new Built((name) => guests.get(name) === true);
     function clone(target: string) {
@@ -98,7 +98,7 @@ async function building(when: string) {
             guests.delete(name);
         }
         return none(command);
-    });
+    }, folder.root);
     const opened = fake(tart.reads(folder.files));
     const book = bookOn(inProcess());
     const builds = built.builds();
