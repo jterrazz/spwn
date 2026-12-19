@@ -23,7 +23,7 @@ runs:
             machines show: Read one machine: its state, and every page this build shows for it.
             machines create: Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.
             machines keep: Keep a throwaway machine through cleanups.
-            machines rebuild: Replace a machine’s disk from the Machinefile it follows.
+            machines rebuild: Rebuild is not available yet. It needs identity-bound hypervisor ports.
             machines start: Start a machine that is stopped.
             machines stop: Stop a machine that runs, its disk kept.
             machines delete: Delete a machine and its disk, for good.
