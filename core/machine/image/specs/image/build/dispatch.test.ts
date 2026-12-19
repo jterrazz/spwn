@@ -75,9 +75,10 @@ async function setup(destination: string, fault: string, cancel: () => void) {
         return none(command);
     });
     const opened = fake(tart);
+    const files = new Map([[devFile, from(base)]]);
     const images = new Images({
         known: fetched,
-        recipes: read(new Map([[devFile, from(base)]])),
+        recipes: read(files),
         store: new Store({
             book,
             builds: built.builds(),
@@ -87,11 +88,9 @@ async function setup(destination: string, fault: string, cancel: () => void) {
     });
     async function run(context: Context) {
         try {
-            if (destination === 'macos') {
-                await images.update(context, { image: destination });
-            } else {
-                await images.build(context, { machinefile: devFile });
-            }
+            await (destination === 'macos'
+                ? images.update(context, { image: destination })
+                : images.build(context, { machinefile: devFile }));
         } catch (error) {
             const warning = held(error)?.unwrap();
             return {

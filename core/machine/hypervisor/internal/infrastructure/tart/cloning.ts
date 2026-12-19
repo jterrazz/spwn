@@ -8,21 +8,28 @@ import type { Cloned } from './pulled.ts';
 import type { Runs } from './run.ts';
 import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
 
+type Request = { readonly name: string; readonly from: Cloned; readonly image: boolean };
+
 // value: why a clone failed, none when it made its guest. A collision bypasses cleanup.
-async function cloning(
-    context: Context,
-    runs: Runs,
-    name: string,
-    from: Cloned,
-): Promise<Error | undefined> {
+async function cloning(context: Context, runs: Runs, request: Request): Promise<Error | undefined> {
+    const { name, from, image } = request;
+    let dispatched = false;
+    async function dispatch(): Promise<void> {
+        dispatched = true;
+        await Promise.resolve();
+    }
     const command = runs.command(['clone', from.source, name]);
     let ran: Ran;
     try {
         ran = await runs.run(
             context,
             from.heard === undefined ? command : { ...command, heard: from.heard },
+            image ? dispatch : undefined,
         );
     } catch (error) {
+        if (image && !dispatched) {
+            throw error;
+        }
         return thrown(error);
     }
     if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} already exists`)) {
@@ -50,17 +57,19 @@ export async function cloned(
     context: Context,
     technology: Technology,
     runs: Runs,
-    request: { readonly name: string; readonly from: Cloned; readonly image: boolean },
+    request: Request,
 ): Promise<void> {
-    const { name, from, image } = request;
+    const { name, image } = request;
     const before = await technology.guests(context);
     if (before.some((guest) => guest.name === name)) {
         throw taken.of(name);
     }
-    const failed = await cloning(context, runs, name, from);
+    const failed = await cloning(context, runs, request);
     if (failed !== undefined) {
         if (image) {
-            throw failed;
+            const warning = review(name, failed);
+            warning.cause = failed;
+            throw warning;
         }
         throw joined(failed, await leftover(withoutCancel(context), technology, name));
     }
