@@ -9,6 +9,7 @@ import { dumped } from './memory.ts';
 import { noticed } from './notices.ts';
 import { imported } from './plugins.ts';
 import { isDocument } from './read.ts';
+import { listed } from './rules.ts';
 import { freed, stored } from './storage.ts';
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
@@ -30,6 +31,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.watch': fleet,
     'memory.dump': dumped,
     'plugins.import': imported,
+    'rules.list': listed,
     'storage.free': freed,
     'storage.show': stored,
 };

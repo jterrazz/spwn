@@ -226,7 +226,6 @@ const journaledUnasked = new Set([
     'images.update',
     'machines.create',
     'needs.fix',
-    'rules.enable',
     'upkeep.set',
 ]);
 

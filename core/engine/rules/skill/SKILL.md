@@ -27,9 +27,10 @@ Turn on a rule by id.
 spwn-next rules enable difference
 ```
 
-Usage: `spwn-next rules enable <rule> [--json]`
+Usage: `spwn-next rules enable <rule> [--yes] [--json]`
 
 - `<rule>`: the rule id from rules list
+- `--yes`: required only for `old-benches` or `images`. Read the warning and ask the person first.
 
 When it fails:
 

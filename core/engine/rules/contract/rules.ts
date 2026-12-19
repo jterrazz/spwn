@@ -1,4 +1,5 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { program } from '../../../kernel/configuration/place.ts';
 import { refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { declare, kept, refillable } from '../../../kernel/record/record.ts';
@@ -12,6 +13,9 @@ import {
     string,
     wire,
 } from '../../../kernel/schema/schema.ts';
+
+const caveat =
+    'Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.';
 
 export const catalogue = [
     {
@@ -29,6 +33,7 @@ export const catalogue = [
         id: 'old-benches',
         kind: 'acts',
         sentence: 'Delete stopped throwaway benches older than a day.',
+        caveat,
     },
     {
         id: 'disk',
@@ -36,7 +41,12 @@ export const catalogue = [
         sentence: 'Block a new machine if its disk would leave less than 15% free.',
     },
     { id: 'accounts', kind: 'blocks', sentence: 'Keep vault accounts off throwaway benches.' },
-    { id: 'images', kind: 'acts', sentence: 'Free unused system images on Sunday.' },
+    {
+        id: 'images',
+        kind: 'acts',
+        sentence: 'Free unused system images on Sunday.',
+        caveat,
+    },
 ] as const;
 export type Id = (typeof catalogue)[number]['id'];
 export type Last = {
@@ -48,6 +58,7 @@ export type Last = {
 export type Rule = {
     readonly id: Id;
     readonly sentence: string;
+    readonly caveat?: string;
     readonly kind: (typeof catalogue)[number]['kind'];
     readonly on: boolean;
     readonly last?: Last;
@@ -64,6 +75,7 @@ const words = catalogue.map((one) => one.id);
 const rule = wire.document('Rule', {
     id: wire.words(...words),
     sentence: wire.text(),
+    caveat: wire.sometimes(wire.text()),
     kind: wire.words('reports', 'acts', 'blocks'),
     on: wire.bool(),
     last: wire.sometimes(last),
@@ -100,14 +112,26 @@ export const list: Reads<Record<never, never>, Rules> = {
     name: 'rules.list',
     summary: 'List the rules, their latest runs and the upkeep hour.',
 };
-export const enable: Acts<typeof input, Rule> = {
+export const enable: Confirms<typeof input, Rule> = {
     answers: rule,
     errors: [unknown],
     example: 'rules enable difference',
     inputs: input,
-    mark: 'acts',
+    mark: 'confirm',
     name: 'rules.enable',
     summary: 'Turn on a rule by id.',
+    yesFor: catalogue.filter((one) => 'caveat' in one).map((one) => one.id),
+    confirm: ({ rule: id }) => {
+        if (id === '') {
+            return { consequence: 'Turn on this rule' };
+        }
+        const one = named(id);
+        const consequence =
+            'caveat' in one
+                ? `${one.sentence} ${one.caveat}\n  ${program} rules enable ${one.id} --yes`
+                : one.sentence;
+        return { consequence };
+    },
 };
 export const disable: Confirms<typeof input, Rule> = {
     answers: rule,
