@@ -17,11 +17,11 @@ describe('wired', () => {
         ]);
     });
 
-    test('keep sends a yes and rebuild sends the typed machine id once', async () => {
+    test('keep sends a yes but even an exactly typed rebuild never reaches the engine', async () => {
         // Given - two local machines and their ids
         const { engine, fleet } = told();
         void fleet.run({ name: 'machines.keep', inputs: { machine: 'm2' } }, { kind: 'yes' });
-        void fleet.run(
+        const refused = fleet.run(
             { name: 'machines.rebuild', inputs: { machine: 'm1' } },
             { kind: 'typed', name: 'm1' },
         );
@@ -33,7 +33,8 @@ describe('wired', () => {
             ),
         ).toStrictEqual([
             ['machines.keep', {}, { confirmed: true, target: 'm2' }],
-            ['machines.rebuild', {}, { target: 'm1', typed: 'm1' }],
         ]);
+        expect(fleet.built('machines.rebuild')).toBe(false);
+        expect(await refused).toStrictEqual({ kind: 'refused', said: 'rebuild is not available yet: it needs identity-bound hypervisor ports' });
     });
 });
