@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'ripgrep, the search through files that minds `.gitignore`.'
+provides:
+    - rg
+app:
+    install:
+        brew: ripgrep
+        apt:
+            - ripgrep

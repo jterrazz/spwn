@@ -1,0 +1,129 @@
+import { Section } from '@spwn/components/graphite';
+import type { ReactElement } from 'react';
+
+import { verbOf } from '../../../../../application/fleet/commands.ts';
+import type { JournalEntry, Need, Operation } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import type { Served } from '../../../../../application/fleet/read.ts';
+import { parsed } from '../../../../../application/routes/route.ts';
+import type { Acting } from '../../pages/machine/acting.ts';
+import { capital, idOf, runningOn } from '../../pages/machine/machine.ts';
+import { NeedRow } from '../../parts/need.tsx';
+import type { Verb } from '../../parts/need.tsx';
+import { usePage } from '../../shell/context.tsx';
+import { History } from './journal.tsx';
+import { WidgetBox } from './widget.tsx';
+import type { Widget } from './widgets.ts';
+
+import sheet from './overview.css?inline';
+
+type Open = (address: string) => void;
+
+function useOpenAddress(): Open {
+    const { open } = usePage();
+    return (address) => {
+        open(parsed(`#/${address}`).route);
+    };
+}
+
+function verbOfNeed(need: Need, acting: Acting, busy: boolean, go: Open): Verb {
+    const { resolution } = need;
+    if (resolution.kind === 'place') {
+        return { place: resolution.where };
+    }
+    if (resolution.kind === 'go') {
+        return {
+            label: resolution.verb,
+            press: () => {
+                go(resolution.route);
+            },
+        };
+    }
+    return {
+        disabled: busy || acting.closed(resolution.call),
+        label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? 'Fix…',
+        press: () => {
+            acting.run(resolution.call);
+        },
+    };
+}
+
+function NeedsHere({
+    acting,
+    needs,
+    operations,
+}: {
+    readonly acting: Acting;
+    readonly needs: readonly Need[];
+    readonly operations: readonly Operation[];
+}): ReactElement {
+    const go = useOpenAddress();
+    return (
+        <Section title="Needs here">
+            {needs.map((need) => {
+                const busy =
+                    need.machine !== undefined && runningOn(operations, need.machine) !== undefined;
+                const { alternative } = need;
+                return (
+                    <NeedRow
+                        alternative={
+                            alternative === undefined
+                                ? undefined
+                                : {
+                                      label: alternative.label,
+                                      press: () => {
+                                          go(alternative.route);
+                                      },
+                                  }
+                        }
+                        key={need.id}
+                        now={need.band === 'now'}
+                        sentence={need.sentence}
+                        subject={capital(need.text)}
+                        verb={verbOfNeed(need, acting, busy, go)}
+                        why={`Why: ${need.text}`}
+                    />
+                );
+            })}
+        </Section>
+    );
+}
+
+export function Overview({
+    acting,
+    journal,
+    needs,
+    now,
+    operations,
+    place,
+    widgets,
+}: {
+    readonly acting: Acting;
+    readonly journal: Served<readonly JournalEntry[]> | undefined;
+    readonly needs: readonly Need[];
+    readonly now: number;
+    readonly operations: readonly Operation[];
+    readonly place: Parameters<typeof idOf>[0];
+    readonly widgets: readonly Widget[];
+}): ReactElement {
+    const id = idOf(place);
+    const here = needs.filter((one) => one.machine === id);
+    return (
+        <>
+            <style href="window-machine-overview" precedence="tab">
+                {sheet}
+            </style>
+            {here.length === 0 ? null : (
+                <NeedsHere acting={acting} needs={here} operations={operations} />
+            )}
+            {widgets.length === 0 ? null : (
+                <div className="wgrid">
+                    {widgets.map((widget) => (
+                        <WidgetBox acting={acting} key={widget.key} place={id} widget={widget} />
+                    ))}
+                </div>
+            )}
+            <History journal={journal} now={now} place={id} />
+        </>
+    );
+}

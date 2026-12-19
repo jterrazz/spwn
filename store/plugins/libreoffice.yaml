@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'LibreOffice Calc, which opens spreadsheets and recalculates their formulas headless.'
+provides:
+    - soffice
+app:
+    install:
+        apt: libreoffice-calc
+        cask: libreoffice

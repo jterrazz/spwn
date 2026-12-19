@@ -1,0 +1,45 @@
+description: a link at the file is neither read, made over, nor opened to write, and what it names is untouched (hazards.go:139)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home: { folder: { config: { link: ../outside/target } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - {
+          verb: openat,
+          dir: h,
+          name: config,
+          flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK],
+          answer: { errno: ELOOP },
+      }
+    - {
+          verb: openat,
+          dir: h,
+          name: config,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          answer: { errno: EEXIST },
+      }
+    - {
+          verb: openat,
+          dir: h,
+          name: config,
+          flags: [O_WRONLY, O_CREAT, O_NOFOLLOW],
+          mode: 420,
+          answer: { errno: ELOOP },
+      }
+    - {
+          verb: fstatat,
+          dir: h,
+          name: config,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+then:
+    folders: { home: [config], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/EEXIST, openat/ELOOP, openat/opened]

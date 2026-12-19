@@ -1,0 +1,63 @@
+extension: accounts
+summary: 'Sign a machine in to the services its tools need.'
+status: living
+space: machine
+grants:
+    - run-on-machine
+kinds:
+    - sign-in
+calls:
+    - accounts.list
+    - accounts.sign-in
+    - accounts.sign-out
+commands:
+    - call: accounts.list
+      on: machine
+      bare: true
+      far: true
+      refuses:
+          - accounts.machine-failed
+    - call: accounts.sign-in
+      on: machine
+      plans: true
+      terminal: true
+      inputs:
+          - name: service
+            as: argument
+            takes: text
+            grammar: name
+            required: true
+      refuses:
+          - accounts.no-provider
+          - accounts.already-signed-in
+          - accounts.machine-failed
+    - call: accounts.sign-out
+      on: machine
+      plans: true
+      confirms: true
+      inputs:
+          - name: service
+            as: argument
+            takes: text
+            grammar: name
+            required: true
+      refuses:
+          - accounts.no-provider
+          - accounts.not-signed-in
+          - accounts.machine-failed
+      question:
+          title: 'Sign out of this service?'
+          detail: 'The machine is signed out of the service, by the sign-out the service gives.'
+          loses: 'The sign-in on the machine, until it is signed in again.'
+keys:
+    - signins
+pages:
+    - id: sign-ins
+      title: 'Accounts'
+      icon: key
+      order: 4
+      pattern: table
+      call: accounts.list
+      blocks: true
+checks:
+    - expired

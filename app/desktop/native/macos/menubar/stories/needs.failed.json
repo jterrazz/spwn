@@ -1,0 +1,21 @@
+{
+    "says": "The engine is open but cannot list the machines: its failure is the notice, and no count is drawn.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "failure": {
+                "code": "findings.fleet-unread",
+                "type": "failed",
+                "when": "the machines could not be listed, so what they need could not be read",
+                "repair": "run `machines list` to read why, then list what needs you again"
+            }
+        }
+    }
+}

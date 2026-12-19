@@ -1,0 +1,19 @@
+description: a lock another file opened holds answers at once that it is busy, never waiting, until it is let go or its last descriptor closed; an operation that would wait is refused
+given: { tree: { lock: { file: '' } } }
+calls:
+    - { verb: openat, name: lock, flags: [O_RDWR, O_NOFOLLOW], as: a }
+    - { verb: flock, fd: a, flags: [LOCK_EX, LOCK_NB], answer: { value: null } }
+    - { verb: openat, name: lock, flags: [O_RDWR, O_NOFOLLOW], as: b }
+    - { verb: flock, fd: b, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
+    - { verb: flock, fd: b, flags: [LOCK_SH, LOCK_NB], answer: { errno: EAGAIN } }
+    - { verb: dup, fd: a, as: copy }
+    - { verb: close, fd: a, answer: { value: null } }
+    - { verb: flock, fd: b, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
+    - { verb: close, fd: copy, answer: { value: null } }
+    - { verb: flock, fd: b, flags: [LOCK_SH, LOCK_NB], answer: { value: null } }
+    - { verb: openat, name: lock, flags: [O_RDONLY, O_NOFOLLOW], as: c }
+    - { verb: flock, fd: c, flags: [LOCK_SH, LOCK_NB], answer: { value: null } }
+    - { verb: flock, fd: c, flags: [LOCK_EX, LOCK_NB], answer: { errno: EAGAIN } }
+    - { verb: flock, fd: c, flags: [LOCK_EX], answer: { errno: EINVAL } }
+    - { verb: flock, fd: c, flags: [LOCK_SH], answer: { errno: EINVAL } }
+branches: [close/done, dup/done, flock/EINVAL, flock/EWOULDBLOCK, flock/done, openat/opened]

@@ -1,0 +1,20 @@
+description: a folder taken away while a descriptor holds it takes no new name through it, folder, link or file (ENOENT)
+given:
+    tree:
+        gone: { folder: {} }
+calls:
+    - { verb: openat, name: gone, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: g }
+    - { verb: unlinkat, name: gone, flags: [AT_REMOVEDIR], answer: { value: null } }
+    - { verb: mkdirat, dir: g, name: a, mode: 448, answer: { errno: ENOENT } }
+    - { verb: symlinkat, dir: g, name: l, target: a, answer: { errno: ENOENT } }
+    - {
+          verb: openat,
+          dir: g,
+          name: f,
+          flags: [O_RDWR, O_CREAT, O_NOFOLLOW],
+          mode: 420,
+          answer: { errno: ENOENT },
+      }
+then:
+    names: []
+branches: [mkdirat/ENOENT, openat/ENOENT, openat/opened, symlinkat/ENOENT, unlinkat/folder]

@@ -1,0 +1,149 @@
+brick: setting
+purpose: 'The settings of a machine, each one a named value that is set, read and taken back.'
+status: living
+language: go
+needs:
+    - core/engine/link
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+    - core/kernel/step
+handed:
+    - besides
+    - declared
+    - given
+    - effects
+    - project
+    - settings
+publishes:
+    calls:
+        - settings.levels
+        - settings.refresh
+        - settings.set
+        - settings.show
+        - settings.unset
+    owed:
+        - settings.list
+        - settings.diff
+    far:
+        - settings.levels
+        - settings.refresh
+        - settings.set
+        - settings.show
+        - settings.unset
+        - settings.list
+        - settings.diff
+    plans:
+        - settings.set
+        - settings.unset
+    confirms:
+        - settings.unset
+    fans:
+        - settings.list
+        - settings.set
+    terminal:
+        - settings.set
+    inputs:
+        settings.levels:
+            - { name: name, as: argument, of: settings }
+        settings.refresh:
+            - { name: name, as: argument, of: settings, required: true }
+        settings.set:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+            - { name: value, as: argument, takes: text, grammar: free, required: true }
+            - { name: all, as: switch }
+            - { name: with-machines, as: switch }
+        settings.show:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+        settings.unset:
+            - { name: name, as: argument, of: settings, required: true, subject: true }
+            - { name: all, as: switch }
+            - { name: with-machines, as: switch }
+            - { name: seen, as: option, takes: text, grammar: name }
+        settings.list:
+            - { name: all, as: switch }
+        settings.diff:
+            - { name: setting, as: argument, of: settings, required: true, subject: true }
+    records:
+        - setting.applied
+    refuses:
+        settings.levels:
+            [
+                settings.unknown-setting,
+                setting.bad-level,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.refresh:
+            [
+                settings.unknown-setting,
+                setting.bad-level,
+                settings.store-failed,
+                setting.level-unwatched,
+                settings.not-set,
+                settings.not-applied,
+                settings.admin-step,
+                settings.not-here-yet,
+                settings.bad-value,
+                settings.no-home,
+                settings.owners-block,
+                settings.deleted-block,
+                settings.damaged-block,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.list: []
+        settings.diff: []
+        settings.set:
+            [
+                settings.unknown-setting,
+                settings.bad-value,
+                setting.bad-level,
+                setting.level-unwatched,
+                settings.admin-step,
+                settings.not-applied,
+                settings.not-here-yet,
+                settings.no-home,
+                settings.owners-block,
+                settings.deleted-block,
+                settings.damaged-block,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.show:
+            [
+                settings.unknown-setting,
+                settings.not-set,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.unset:
+            [
+                confirmation.needed,
+                settings.bad-value,
+                settings.owners-block,
+                settings.deleted-block,
+                settings.unknown-setting,
+                settings.not-set,
+                setting.bad-level,
+                setting.level-unwatched,
+                settings.admin-step,
+                settings.not-applied,
+                settings.not-here-yet,
+                settings.no-home,
+                settings.damaged-block,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+    questions:
+        settings.unset:
+            title: 'Take this setting back?'
+            detail: 'What Spwn wrote for the setting is taken back from the machine, as far as it is still as Spwn wrote it.'
+            loses: 'The setting on the machine, until it is set again; a file you edited keeps your edit.'

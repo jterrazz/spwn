@@ -1,0 +1,24 @@
+description: a held machine with no guest behind it has no address, whatever the wait and the resolver
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: ip zeta
+      exit: 1
+      stderr: |
+          no IP address found
+    - command: ip zeta --wait 1
+      exit: 1
+      stderr: |
+          no IP address found
+    - command: ip zeta --resolver arp
+      exit: 1
+      stderr: |
+          no IP address found (not all Linux distributions are compatible with the ARP resolver)
+    - command: ip zeta --wait 1 --resolver arp
+      exit: 1
+      stderr: |
+          no IP address found (not all Linux distributions are compatible with the ARP resolver)

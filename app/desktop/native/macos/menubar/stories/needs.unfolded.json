@@ -1,0 +1,76 @@
+{
+    "says": "Two machines unfolded: one draws the line each of its pages says, the other the words its overview failed with.",
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [
+                    {
+                        "id": "7e45b0d9",
+                        "from": "This Mac",
+                        "machine": "web",
+                        "check": "disk",
+                        "tone": "warn",
+                        "says": "The disk of web is nearly full",
+                        "repair": "free space on web",
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "1d3ecfec",
+                        "from": "This Mac",
+                        "machine": "web",
+                        "check": "certificates",
+                        "tone": "warn",
+                        "says": "The certificate of web expires in 6 days",
+                        "repair": "renew it on web",
+                        "unread": false,
+                        "cleared": false
+                    },
+                    {
+                        "id": "550dcd33",
+                        "from": "This Mac",
+                        "machine": "build",
+                        "check": "disk",
+                        "tone": "warn",
+                        "says": "this check could not be read: the machine does not answer",
+                        "repair": "list what needs you again, and report the check if it stays unread",
+                        "unread": true,
+                        "cleared": false
+                    }
+                ],
+                "counts": [
+                    { "machine": "dev", "needs": 0 },
+                    { "machine": "build", "needs": 1 },
+                    { "machine": "web", "needs": 2 }
+                ]
+            }
+        },
+        "overview.read dev": {
+            "answer": {
+                "machine": "dev",
+                "needs": null,
+                "lines": [
+                    { "page": "load", "title": "Load", "says": "CPU 12 %, memory 3.1 GB" },
+                    { "page": "network", "title": "Network", "says": "2 listening, 1 shared" }
+                ]
+            }
+        },
+        "overview.read build": {
+            "failure": {
+                "code": "extension.machine-unreachable",
+                "type": "failed",
+                "when": "the machine does not answer",
+                "repair": "start it, then read it again"
+            }
+        }
+    },
+    "unfolded": ["dev", "build"]
+}

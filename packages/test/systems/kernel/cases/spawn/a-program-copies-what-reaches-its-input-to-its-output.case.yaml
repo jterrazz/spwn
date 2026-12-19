@@ -1,0 +1,10 @@
+description: what a program is handed reaches it in the order it was written, and a program that copies its input says it back whole and ends with its input
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/cat, as: started }
+    - { verb: input, child: started, text: "a line\nanother\n", answer: { value: 15 } }
+    - {
+          verb: wait,
+          child: started,
+          answer: { value: { output: "a line\nanother\n", errors: '', exit: { code: 0 } } },
+      }

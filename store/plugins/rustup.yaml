@@ -1,0 +1,17 @@
+kind: plugin
+summary: "rustup, the installer of Rust and its toolchains: on Debian its package, on macOS its maker's script, with no toolchain of its own."
+provides:
+    - rustup
+    - cargo
+app:
+    install:
+        apt:
+            - rustup
+        script:
+            - os: macos
+              run: |
+                  set -eu
+                  set -o pipefail
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none
+                  "$HOME/.cargo/bin/rustup" --version
+              installed-if: { path: ~/.cargo/bin/rustup }

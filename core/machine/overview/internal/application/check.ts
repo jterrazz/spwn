@@ -1,0 +1,117 @@
+import type { Check } from '../../../../plugin/manifest.ts';
+import { asExpected, check, needsALook, unknown } from '../../contract/rows.ts';
+import type { Row } from '../../contract/rows.ts';
+import type { Giver } from './gateway/checks.ts';
+import type { Answered, Reading } from './reads/reading.ts';
+import { readings } from './reads/registry.ts';
+
+// value: a check as a machine is asked it: the words it runs, each a read, and how their answers are judged against
+// the value a file expects.
+export type Asked = Pick<Reading, 'accepts' | 'asks' | 'meets' | 'value'>;
+
+// invariant: a check that names its read is read by the text each of its values prints, the first written whose text
+// was printed, on whatever status the program ended: a tool that says `disabled` and fails still said it. It meets
+// only the very value expected, and expects only a value it declares.
+function declared(read: readonly string[], values: Readonly<Record<string, string>>): Asked {
+    const named = Object.keys(values);
+    return {
+        accepts: (want) => (named.includes(want) ? '' : `one of ${named.join(', ')}`),
+        asks: [read],
+        meets: (have, want) => have === want,
+        value: ([answer]) =>
+            named.find((one) => (answer?.output ?? '').includes(values[one] ?? '\u0000')),
+    };
+}
+
+// invariant: a read this build holds under a check's name is the one that check is read by, whatever its plugin
+// declares: no file replaces a read compiled here. Otherwise a check is asked by the read it names, and one that
+// names none is not read.
+export function askedOf(given: Check): Asked | undefined {
+    const held = readings.get(given.name);
+    if (held !== undefined) {
+        return held;
+    }
+    const { read, values } = given;
+    return read === undefined || values === undefined ? undefined : declared(read, values);
+}
+
+// invariant: the setting supplies the expectation. No check declaration or plugin read can override it.
+export const firewall: Check = {
+    name: 'firewall',
+    summary: 'Whether the firewall of macOS is on.',
+    fix: 'Turn on the firewall in System Settings, Network, Firewall.',
+};
+
+// value: the source that ships with the program, as a Library name says it: the only one whose plugins name the words
+// a machine runs to read a check.
+const carried = '@spwn/';
+
+// invariant: a check is given by one plugin of the Library, and nothing shadows another: a name two plugins give is
+// refused with both named, never settled by an order between them, so no source answers for a check of the store. The
+// words a machine runs to read a check, run with no plan and no consent at every read, are only ever those of this
+// build or of a plugin of the store the program carries: a plugin of any other source that names a `read` is refused,
+// not run, and so is one that names a `read` under a name this build reads itself.
+export function givenBy(name: string, givers: readonly Giver[]): Check | undefined {
+    const [first, second] = givers;
+    if (first === undefined) {
+        return undefined;
+    }
+    if (name === firewall.name) {
+        throw new TypeError('declare firewall under settings to read its state');
+    }
+    if (second !== undefined) {
+        throw new TypeError(
+            `the check ${name} is given by ${givers.map((one) => one.plugin).join(' and ')}: one plugin of the Library gives a check, and none answers for another's`,
+        );
+    }
+    const { check: given, plugin } = first;
+    if (given.read === undefined) {
+        return given;
+    }
+    if (readings.has(name)) {
+        throw new TypeError(
+            `the check ${name} of ${plugin} names its own read, and this build holds the read of that name: no file replaces it`,
+        );
+    }
+    if (!plugin.startsWith(carried)) {
+        throw new TypeError(
+            `the check ${name} of ${plugin} names its own read: only a plugin of the store Spwn carries (\`@spwn/<name>\`) names the words a machine runs to read a check`,
+        );
+    }
+    return given;
+}
+
+// value: why a file may not expect a value of a check, empty when it may.
+export function refusalOf(name: string, want: string, given: Check | undefined): string {
+    if (given === undefined) {
+        return `no plugin of the Library gives the check ${name}`;
+    }
+    const asked = askedOf(given);
+    if (asked === undefined) {
+        return `the check ${name} names no read, and this build holds none under that name`;
+    }
+    const write = asked.accepts(want);
+    return write === '' ? '' : `the check ${name} never answers ${want}: write ${write}`;
+}
+
+// invariant: a check row is one of three: the value read is the one expected, it is another, or nothing was read. Only
+// a check that needs a look carries the sentence that brings it back.
+export function judge(given: Check, want: string, answers: readonly Answered[], at: Date): Row {
+    const head = { item: given.name, kind: check, want };
+    const asked = askedOf(given);
+    const have = asked?.value(answers, at);
+    if (asked === undefined || have === undefined) {
+        const [first] = asked?.asks ?? [];
+        return {
+            ...head,
+            state: unknown,
+            why:
+                first === undefined
+                    ? 'this build holds no read for it'
+                    : `\`${first.join(' ')}\` did not say it`,
+        };
+    }
+    return asked.meets(have, want, at)
+        ? { ...head, have, state: asExpected }
+        : { ...head, fix: given.fix, have, state: needsALook };
+}

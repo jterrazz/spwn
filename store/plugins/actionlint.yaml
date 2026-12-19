@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'actionlint, which finds what is wrong in a GitHub Actions workflow: by Homebrew, or by mise.'
+provides:
+    - actionlint
+requires:
+    - '@spwn/mise'
+app:
+    install:
+        brew: actionlint
+        mise: actionlint

@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Zsh, the shell his prompt is written for: the one macOS ships, seen and never installed again; by apt on Debian.'
+provides:
+    - zsh
+app:
+    installed-if: { path: /bin/zsh }
+    install:
+        apt: zsh

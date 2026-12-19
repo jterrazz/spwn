@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'Write the commits of the machine by one name and one address.'
+requires:
+    - '@spwn/git'
+settings:
+    - name: git-identity
+      summary: 'The name and the address commits are written by, `Name <address>`.'
+      effect: true

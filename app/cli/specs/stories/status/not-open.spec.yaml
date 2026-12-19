@@ -1,0 +1,14 @@
+description: with Spwn Next closed, the status says it is not open as its answer, and exits 0
+
+runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{any}}"},"citation":null,"machine":null}
+      stderr: ''
+    - command: machines list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

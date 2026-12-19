@@ -1,0 +1,10 @@
+kind: plugin
+summary: 'A check that Gatekeeper refuses an app nobody signed.'
+checks:
+    - name: gatekeeper
+      summary: 'Whether Gatekeeper assesses an app before it opens.'
+      read: [spctl, --status]
+      values:
+          'on': 'assessments enabled'
+          'off': 'assessments disabled'
+      fix: 'Turn it on in System Settings, Privacy & Security, under the apps allowed.'

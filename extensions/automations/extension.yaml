@@ -1,0 +1,55 @@
+extension: automations
+summary: 'See what a machine runs with no window, and remove what should not.'
+status: living
+space: machine
+adapters:
+    jobs: [macos]
+grants:
+    - run-on-machine
+    - home-files
+home:
+    - Library/LaunchAgents
+calls:
+    - automations.list
+    - automations.remove
+commands:
+    - call: automations.list
+      on: machine
+      bare: true
+      far: true
+      inputs:
+          - name: all
+            as: switch
+      refuses:
+          - automations.no-job-manager
+          - automations.unreadable
+    - call: automations.remove
+      on: machine
+      far: true
+      plans: true
+      names: true
+      inputs:
+          - name: label
+            as: argument
+            takes: text
+            grammar: free
+            required: true
+      refuses:
+          - automations.not-yours
+          - automations.spwns-own
+          - automations.outside
+          - automations.no-job-manager
+          - automations.unreadable
+          - automations.not-removed
+      question:
+          title: 'Remove this automation?'
+          detail: 'The automation no longer runs on the machine.'
+          loses: 'Its schedule and its history.'
+pages:
+    - id: automations
+      title: 'Automations'
+      icon: layers
+      order: 6
+      pattern: table
+      call: automations.list
+      blocks: true

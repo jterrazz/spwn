@@ -1,0 +1,16 @@
+.tscroll {
+    overflow-x: auto;
+}
+.tbl.dev td.name {
+    max-width: 240px;
+}
+@media (max-width: 720px) {
+    header.ph {
+        flex-wrap: wrap;
+    }
+    header.ph .acts {
+        margin-left: 0;
+        justify-content: flex-start;
+        width: 100%;
+    }
+}

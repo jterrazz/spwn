@@ -1,0 +1,160 @@
+import type { Need as Found } from '../../engine/findings/contract/findings.ts';
+import { defineCall } from '../../extension/bind.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { runOnMachine } from '../../extension/extension.ts';
+import { byLeaf } from '../../extension/filed.ts';
+import { defineKey } from '../../extension/key.ts';
+import type { Machine } from '../../extension/machine.ts';
+import { thisMac } from '../../extension/machine.ts';
+import type { Page } from '../../extension/page.ts';
+import { dashboard, gridIcon } from '../../extension/page.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import { brief, read } from './contract/overview.ts';
+import type { Need } from './contract/overview.ts';
+import type { Judged } from './contract/rows.ts';
+import { checksKey, expectedDocument, Judging } from './internal/application/checks.ts';
+import type { Declared, Items } from './internal/application/gateway/checks.ts';
+import { Overviews } from './internal/application/overview.ts';
+import type { Needs, Reads } from './internal/application/overview.ts';
+import { Library } from './internal/infrastructure/library/library.ts';
+import type { Plugins } from './internal/infrastructure/library/library.ts';
+import { create, every, fix, overview, pair } from './internal/infrastructure/page/overview.ts';
+
+// value: what the needs brick read of a machine, ranked, as it answers it.
+export type Read = (context: Context, machine: string) => Promise<readonly Found[]>;
+
+// value: what the overview answers of the needs when no needs brick is handed to it: one need that says they were not
+// read, so the page never says that nothing needs the owner of what nobody read.
+const notRead: Need = {
+    id: '',
+    check: 'needs',
+    tone: 'warn',
+    says: 'what this machine needs was not read: no brick reads it here',
+    repair: 'read the overview again once the engine reads what a machine needs',
+    fixes: false,
+    unread: true,
+};
+
+// value: what the brick reads the rows of a machine through, each handed by the program: what the file a machine
+// follows declares under a key, the plugins of the Library, whose checks it finds by name, what the plugin brick
+// knows of the machine's apps, and the time, the computer's when none is handed. One left out reads nothing of its
+// kind: with no reader of a file no check is expected, and with no reader of the apps no item is listed.
+export type Checked = {
+    readonly plugin?: Plugins['plugin'] | undefined;
+    readonly plugins?: Plugins['plugins'] | undefined;
+    readonly declared?: Declared | undefined;
+    readonly items?: Items | undefined;
+    readonly clock?: (() => Date) | undefined;
+};
+
+// value: one read of a machine: its rows and their verdict; or, given a check's name, that check's row alone and its
+// verdict, its words alone run.
+export type Judges = (context: Context, machine: Machine, only?: string) => Promise<Judged>;
+
+function judgingOf(given: Checked): Judging {
+    const { clock, declared, items, plugin, plugins } = given;
+    return new Judging({
+        clock: clock ?? ((): Date => new Date()),
+        declared,
+        items,
+        shelf:
+            plugin === undefined || plugins === undefined
+                ? undefined
+                : new Library({ plugin, plugins }),
+    });
+}
+
+// invariant: the rows of a machine and their verdict, read through the handle of whoever asks and never changed.
+export function judging(given: Checked): Judges {
+    const judged = judgingOf(given);
+    return async (context, machine, only) => await judged.read(context, machine, only);
+}
+
+// value: what a read of a machine is handed beside its needs and its lines: its size and its title (`Reads`), and
+// what its rows are read through (`checked`), which `machinefile list` carries and any brick that shows a machine's
+// checks reads; the row and the verdict are this brick's alone.
+export type Beside = Reads & { readonly checked?: Checked | undefined };
+
+// invariant: the key `checks` plans no step, ever: a check is read and never set. Its map is read leaf by leaf over
+// the chain of a file, the nearest file giving each check its value (ADR-023). What a machine needs of its checks is
+// the check `expected`: each that reads another value than its file expects.
+function expecting(expected: Judging): Pick<Extension, 'checks' | 'keys'> {
+    return {
+        checks: [
+            {
+                name: 'expected',
+                read: async (context, machine) => await expected.findings(context, machine),
+            },
+        ],
+        keys: [
+            byLeaf(
+                defineKey({
+                    name: checksKey,
+                    plan: async (_context, _machine, wanted) => {
+                        await expected.expected(wanted);
+                        return [];
+                    },
+                    wanted: expectedDocument,
+                }),
+            ),
+        ],
+    };
+}
+
+// invariant: the core takes its own place on a machine the way an extension does: this page is a `Page` like any
+// other, drawn from blocks, and the brick is handed what the needs brick read of a machine and every page that says
+// a line, whether a machine is stopped, none saying none is, the size what runs a machine holds now, none saying
+// none holds any, and the title a machine is shown by, none saying each is shown by its name. A need it is handed
+// carries its call only as whether `needs fix` runs one: the overview runs nothing.
+export function compose(
+    needs: Read | undefined,
+    briefs: readonly Page[],
+    stopped?: (context: Context, machine: string) => Promise<boolean>,
+    reads?: Beside,
+): Extension {
+    const shown: Needs =
+        needs === undefined
+            ? async () => await Promise.resolve([notRead])
+            : async (context, machine) => {
+                  const found = await needs(context, machine);
+                  return found.map((need) => ({
+                      id: need.id,
+                      check: need.check,
+                      tone: need.tone,
+                      says: need.says,
+                      repair: need.repair,
+                      fixes: need.fix !== undefined && need.from === thisMac,
+                      unread: need.unread,
+                  }));
+              };
+    const overviews = new Overviews(shown, briefs, stopped, reads);
+    return {
+        name: 'overview',
+        summary: 'One read of everything a machine needs from its owner.',
+        grants: [runOnMachine],
+        ...expecting(judgingOf(reads?.checked ?? {})),
+        calls: [
+            defineCall({
+                declaration: read,
+                run: async (context, machine) => await overviews.read(context, machine),
+            }),
+            defineCall({
+                declaration: brief,
+                run: async (context, machine) => await overviews.brief(context, machine),
+            }),
+        ],
+        pages: [
+            {
+                id: 'overview',
+                title: 'Overview',
+                icon: gridIcon,
+                order: 1,
+                pattern: dashboard,
+                answers: read.name,
+                acts: [fix, create, pair],
+                blocks: overview,
+                every,
+            },
+        ],
+    };
+}

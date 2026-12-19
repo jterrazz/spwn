@@ -1,0 +1,95 @@
+import { kept } from '../secret/screen.ts';
+import type { Mode } from './mode.ts';
+
+export type Type = 'failed' | 'needs-confirmation' | 'not-found' | 'refused';
+
+export const refused: Type = 'refused';
+export const notFound: Type = 'not-found';
+export const needsConfirmation: Type = 'needs-confirmation';
+export const failed: Type = 'failed';
+
+export type Exit = 0 | 1 | 2;
+
+export const exitOK: Exit = 0;
+export const exitFailure: Exit = 1;
+export const exitUsage: Exit = 2;
+
+// invariant: the exit code is computed from the type, once, here.
+export function exit(type: Type): Exit {
+    return type === refused || type === notFound || type === needsConfirmation
+        ? exitUsage
+        : exitFailure;
+}
+
+export type Code = string;
+
+function words(cause: unknown): string {
+    return cause instanceof Error ? cause.message : String(cause);
+}
+
+// value: the most characters of its subject a failure echoes, in its sentence and in what crosses to another program:
+// past the longest sentence a brick writes around the names it echoes, a plugin's refusal of a file's place running
+// to some 500, far short of a name of a megabyte.
+export const echo = 4096;
+
+// invariant: the subject a failure echoes is told cut to `echo` characters, on a whole character, with an ellipsis
+// after, so a name of a megabyte never makes a refusal of a megabyte.
+export function echoed(value: string): string {
+    let cut = 0;
+    let count = 0;
+    for (const point of value) {
+        if (count === echo) {
+            return `${value.slice(0, cut)}…`;
+        }
+        cut += point.length;
+        count += 1;
+    }
+    return value;
+}
+
+// invariant: every word of a failure crosses a contract screened: its subject, held screened, and the words of its
+// cause, which a tool or another program wrote, read through `kept`. The cause is kept as it was, so a caller still
+// matches what it holds, but behind `unwrap` alone: never on JavaScript's own `cause`, which every inspector, and so
+// `console.error` and the log of an uncaught error, prints whole. Go names it `failure.Error`; here it is
+// `FailureError`, since `Error` would hide JavaScript's own in every module that imports it.
+export class FailureError extends Error {
+    readonly mode: Mode;
+    readonly subject: string;
+    readonly repair: string;
+    readonly #cause: unknown;
+
+    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string) {
+        const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
+        super(`${mode.code}${subject === '' ? '' : `: ${kept(echoed(subject))}`}${said}`);
+        this.name = 'FailureError';
+        this.mode = mode;
+        this.subject = kept(subject);
+        this.repair =
+            suggestion === undefined ? mode.repair : `try ${kept(suggestion)}, or ${mode.repair}`;
+        this.#cause = cause;
+    }
+
+    error(): string {
+        return this.message;
+    }
+
+    said(): string {
+        return this.#cause === undefined ? '' : kept(words(this.#cause));
+    }
+
+    unwrap(): unknown {
+        return this.#cause;
+    }
+}
+
+// value: the first declared failure along a chain of causes, as Go's `errors.As` finds it: a failure's cause behind
+// `unwrap`, any other error's on its `cause`.
+export function held(error: unknown): FailureError | undefined {
+    for (let at: unknown = error; at instanceof Error;) {
+        if (at instanceof FailureError) {
+            return at;
+        }
+        at = at.cause;
+    }
+    return undefined;
+}

@@ -1,0 +1,139 @@
+import { defineConfiguration, failed, Mode, refused, wire } from '@spwn/core/extension';
+
+// value: the history the core keeps of the samples of a machine.
+export const samples = 'samples';
+
+// value: how many samples it keeps: a day of them, at one a minute.
+export const kept = 1440;
+
+// value: the spans a reading covers, counted back from the newest sample: six minutes, an hour, a day.
+export const spans: readonly string[] = ['6m', '1h', '24h'];
+
+// value: a size in bytes: what is used of a whole.
+export type Size = { readonly total: number; readonly used: number };
+
+export const size = wire.document('Size', { used: wire.integer(), total: wire.integer() });
+
+// value: one measure of a machine at work: when it was taken; the system that answered; the share of its processors
+// its load keeps busy, in percent, over a hundred for a machine with more to run than processors; its memory used; the
+// disk its data is on; the bytes its disks wrote and its network received since it started. A machine that could not
+// be read leaves a gap, which says why and holds no number.
+export type Sample = {
+    readonly at: string;
+    readonly system?: string;
+    readonly busy?: number;
+    readonly memory?: Size;
+    readonly disk?: Size;
+    readonly written?: number;
+    readonly received?: number;
+    readonly unread?: string;
+};
+
+export const sample = wire.document('Sample', {
+    at: wire.text(),
+    system: wire.sometimes(wire.text()),
+    busy: wire.sometimes(wire.integer()),
+    memory: wire.sometimes(size),
+    disk: wire.sometimes(size),
+    written: wire.sometimes(wire.integer()),
+    received: wire.sometimes(wire.integer()),
+    unread: wire.sometimes(wire.text()),
+});
+
+// value: how fast a machine wrote to its disks and received from its network between two samples read in a row, in
+// megabytes of a million bytes a second, to a tenth, at the later of the two.
+export type Rate = { readonly at: string; readonly received: number; readonly written: number };
+
+export const rate = wire.document('Rate', {
+    at: wire.text(),
+    written: wire.number(),
+    received: wire.number(),
+});
+
+// value: what a reading covers: one of the spans, six minutes when none is given.
+export type Shown = { readonly span: null | string };
+
+// value: how hard a machine works over the span: its system, how busy it was at its last sample read, at its peak and
+// on average, its memory and its disk at that sample, and how fast it wrote and received then, when the sample before
+// it was read too; then the samples of the span, the oldest first, gaps included, and the rates between them. With no
+// sample read, there is no figure, never a zero.
+export type Activity = {
+    readonly machine: string;
+    readonly span: string;
+    readonly system?: string;
+    readonly now?: number;
+    readonly peak?: number;
+    readonly mean?: number;
+    readonly memory?: Size;
+    readonly disk?: Size;
+    readonly written?: number;
+    readonly received?: number;
+    readonly samples: readonly Sample[];
+    readonly rates: readonly Rate[];
+};
+
+export const activity = wire.document('Activity', {
+    machine: wire.text(),
+    span: wire.text(),
+    system: wire.sometimes(wire.text()),
+    now: wire.sometimes(wire.integer()),
+    peak: wire.sometimes(wire.integer()),
+    mean: wire.sometimes(wire.integer()),
+    memory: wire.sometimes(size),
+    disk: wire.sometimes(size),
+    written: wire.sometimes(wire.number()),
+    received: wire.sometimes(wire.number()),
+    samples: wire.list(sample),
+    rates: wire.list(rate),
+});
+
+// value: how the program runs this extension: its section of the configuration, set by the file of the project or by
+// `SPWN_ACTIVITY_EVERY` and `SPWN_ACTIVITY_OVERLOADED`.
+export const configuration = defineConfiguration({
+    fields: {
+        every: {
+            default: '60',
+            help: 'the seconds between two samples of a machine',
+            json: 'every',
+            kind: 'number',
+        },
+        overloaded: {
+            default: '90',
+            help: 'the percentage of its processors a machine keeps busy, three samples in a row, before it is said overloaded',
+            json: 'overloaded',
+            kind: 'number',
+        },
+    },
+    summary: 'How activity is sampled on this host.',
+});
+
+export const unreadable = new Mode({
+    code: 'activity.unreadable',
+    repair: 'run it again, and report it if it stays unread: what was kept is not what this build keeps',
+    type: failed,
+    when: 'the samples kept of the machine could not be read',
+});
+
+export const unknownSpan = new Mode({
+    code: 'activity.unknown-span',
+    repair: 'ask one of 6m, 1h and 24h',
+    type: refused,
+    when: 'the span asked is none of 6m, 1h and 24h',
+});
+
+export const read = {
+    answers: activity,
+    errors: [unreadable, unknownSpan],
+    example: 'activity show dev --span 1h',
+    inputs: {
+        span: {
+            help: 'the span read back from the newest sample: 6m, 1h or 24h',
+            held: 'optional',
+            how: 'flag',
+        },
+    },
+    mark: 'reads',
+    name: 'activity.show',
+    summary:
+        'Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.',
+} as const;

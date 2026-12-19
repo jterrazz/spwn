@@ -1,0 +1,8 @@
+description: with no cache set, npm keeps its cache in .npm under the home
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config get cache
+      exit: 0
+      stdout: |
+          $WORKDIR/.npm

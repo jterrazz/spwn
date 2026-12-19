@@ -1,7 +1,23 @@
 packages:
-    - 'apps/*'
-    - 'apps/gate/*'
+    - 'core'
+    - 'extensions'
+    - 'primitives'
+    - 'ui/*/package'
+    - 'app/cli'
+    - 'app/desktop'
+    - 'app/engine'
+    - 'packages/ssh2-types'
+    - 'packages/test'
+    - 'primitives'
     - 'specs'
+    - 'store'
 
 minimumReleaseAgeExclude:
     - '@jterrazz/*'
+
+onlyBuiltDependencies:
+    - sharp
+    - unrs-resolver
+
+patchedDependencies:
+    ssh2@1.17.0: specs/port/ssh-settle/ssh2@1.17.0.patch

@@ -1,0 +1,12 @@
+kind: plugin
+summary: "Oh My Zsh, the framework of a zsh configuration, cloned into ~/.oh-my-zsh as its makers' manual install says; it touches no startup file, which loads it from its own managed block."
+requires:
+    - '@spwn/git'
+    - '@spwn/zsh'
+app:
+    install:
+        script:
+            - run: |
+                  set -eu
+                  git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+              installed-if: { path: ~/.oh-my-zsh/oh-my-zsh.sh }

@@ -1,9 +1,0 @@
-{
-  "name": "x",
-  "macs": {
-    "worker": {
-      "user": "deploy"
-    },
-    "x": {}
-  }
-}

@@ -1,0 +1,31 @@
+description: a link anywhere on the way to the file is refused as each folder is opened in turn, and what it names is untouched (hazards.go:153)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home: { folder: { .config: { folder: { git: { link: ../../outside/folder } } } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: openat, dir: h, name: .config, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: c }
+    - {
+          verb: openat,
+          dir: c,
+          name: git,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW],
+          answer: { errno: ENOTDIR },
+      }
+    - { verb: mkdirat, dir: c, name: git, mode: 448, answer: { errno: EEXIST } }
+    - {
+          verb: fstatat,
+          dir: c,
+          name: git,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+then:
+    folders: { home/.config: [git], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, mkdirat/EEXIST, openat/ENOTDIR, openat/opened]

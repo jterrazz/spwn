@@ -1,0 +1,50 @@
+description: a root swapped for a link after it was opened is still the folder that was opened - read, written, made and removed in, it never reaches what the link names (hazards.go:259)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home: { folder: { config: { file: mine } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - { verb: renameat, from: home, to: home.moved, answer: { value: null } }
+    - { verb: symlinkat, name: home, target: outside, answer: { value: null } }
+    - { verb: openat, dir: h, name: config, flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK], as: c }
+    - { verb: read, fd: c, count: 64, answer: { text: mine } }
+    - {
+          verb: openat,
+          dir: h,
+          name: target,
+          flags: [O_RDONLY, O_NOFOLLOW, O_NONBLOCK],
+          answer: { errno: ENOENT },
+      }
+    - {
+          verb: openat,
+          dir: h,
+          name: made,
+          flags: [O_WRONLY, O_CREAT, O_EXCL, O_NOFOLLOW],
+          mode: 420,
+          as: m,
+      }
+    - { verb: write, fd: m, text: ours, at: 0, answer: { value: 4 } }
+    - { verb: unlinkat, dir: h, name: target, answer: { errno: ENOENT } }
+    - { verb: mkdirat, dir: h, name: skill, mode: 448, answer: { value: null } }
+then:
+    names: [home, home.moved, outside]
+    folders:
+        { home.moved: [config, made, skill], outside: [folder, target], outside/folder: [config] }
+    texts: { home.moved/made: ours, outside/target: theirs, outside/folder/config: theirs }
+branches:
+    [
+        boot.read/done,
+        boot.write/done,
+        mkdirat/done,
+        openat/ENOENT,
+        openat/created,
+        openat/opened,
+        renameat/moved,
+        symlinkat/done,
+        unlinkat/ENOENT,
+    ]

@@ -1,0 +1,12 @@
+kind: plugin
+summary: 'Distributed version control system.'
+provides:
+    - git
+app:
+    install:
+        apt:
+            - git
+        script:
+            - os: macos
+              run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
+              installed-if: { script: xcode-select -p }

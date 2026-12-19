@@ -1,0 +1,233 @@
+import { program } from '@spwn/core/extension/display';
+
+import type { Call } from './model.ts';
+
+// value: the command line a confirmation ends with, or why its button is drawn closed.
+export const rebuildUnavailable =
+    'rebuild is not available yet: it needs identity-bound hypervisor ports';
+export type Command =
+    | { readonly line: string }
+    | { readonly waits: 'not built yet' | typeof rebuildUnavailable };
+
+// value: whether a source carries a call: by its name, and by the form its inputs give it, since a source may carry
+// value: an act for one machine and not for a level above it.
+export type Built = (name: string, call: Call) => boolean;
+
+// value: the acts the window forms that the engine of this tree has a call for AND the process of the desktop
+// value: lets through (native/src/next.rs, acts.generated.rs), in a form the call's contract carries; every other act
+// value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
+export const ENGINE_ACTS: ReadonlySet<string> = new Set([
+    'accounts.sign-in',
+    'checks.run',
+    'devices.forget',
+    'devices.link',
+    'devices.reach',
+    'images.update',
+    'machinefile.apply',
+    'machinefile.follow',
+    'machines.create',
+    'machines.delete',
+    'machines.keep',
+    'machines.restart',
+    'machines.start',
+    'machines.stop',
+    'needs.fix',
+    'operations.cancel',
+    'rules.disable',
+    'rules.enable',
+    'settings.refresh',
+    'settings.set',
+    'settings.unset',
+    'upkeep.set',
+]);
+
+const many = (value: readonly string[] | string | undefined): readonly string[] =>
+    value === undefined ? [] : typeof value === 'string' ? [value] : value;
+
+const one = (call: Call, key: string): string => many(call.inputs[key]).join(',');
+
+// invariant: a value the shell would split or read is quoted, its quotes escaped; a bare word stays bare.
+function shell(value: string): string {
+    return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
+}
+
+// invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
+function quoted(value: string): string {
+    return `"${value.replaceAll(/["$`\\]/gu, String.raw`\$&`)}"`;
+}
+
+const option = (call: Call, key: string, flag = key): string => {
+    const value = one(call, key);
+    return value === '' ? '' : ` --${flag} ${shell(value)}`;
+};
+
+// value: where a setting is set: on one machine, on a device and its machines, or on every machine.
+const place = (call: Call): string =>
+    call.level?.kind === 'machine'
+        ? ` --on ${shell(call.level.machine)}`
+        : call.level?.kind === 'shared'
+          ? ' --on "This Mac" --with-machines'
+          : call.level?.kind === 'all' || one(call, 'for') === 'all'
+            ? ' --all'
+            : ` --on ${shell(one(call, 'for'))}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
+
+// value: one line per target, each a whole command, joined as a shell runs them in turn.
+const each = (lines: readonly string[]): string => lines.join(` && ${program} `);
+
+function applying(call: Call): string {
+    const file = one(call, 'machinefile');
+    const words = `machinefile apply${file === '' ? '' : ` ${file}`}`;
+    const picks = `${option(call, 'only')}${option(call, 'keep')}${one(call, 'remove') === 'true' ? ' --remove' : option(call, 'remove')}`;
+    const machines = many(call.inputs.machines);
+    return machines.length === 0
+        ? `${words}${picks}`
+        : each(
+              machines.map((machine, index) => {
+                  const seen = many(call.inputs.seen)[index];
+                  const approval =
+                      one(call, 'remove') === 'true' ? `--confirm ${shell(machine)}` : '--yes';
+                  return `${words} --on ${shell(machine)}${picks}${seen === undefined ? '' : ` --seen ${shell(seen)} ${approval}`}`;
+              }),
+          );
+}
+
+function creating(call: Call): string {
+    const from =
+        call.inputs.image !== undefined || call.inputs.from !== undefined
+            ? `${option(call, 'image')}${option(call, 'from')}`
+            : `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
+    const names = many(call.inputs.names ?? call.inputs.name);
+    return names.length === 0
+        ? `machines create${from}`
+        : each(names.map((name) => `machines create ${name}${from}`));
+}
+
+export function followWords(file: string, machine: string): string {
+    return `machinefile follow ${shell(file)} --on ${shell(machine)}`;
+}
+
+// value: each act's words, as the target command line writes them (cli-target COMMANDS.md, G2: noun, then verb; G6:
+// value: what it acts on is a positional, where it runs is `--on`). An act the engine has no call for keeps the words
+// value: UI-SPEC's confirmations print (demo v9, src/js/main.js `A`): COMMANDS.md names none for it, and it is drawn
+// value: closed on the engine source.
+const WORDS: Readonly<Record<string, (call: Call) => string>> = {
+    'accounts.sign-in': (call) =>
+        `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
+    'checks.run': (call) => `checks run --on ${shell(one(call, 'machine'))}${option(call, 'only')}`,
+    'devices.forget': (call) =>
+        `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
+    'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
+    'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
+    'images.update': (call) => `images update ${one(call, 'image')}`,
+    'machinefile.apply': applying,
+    'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
+    'machines.create': creating,
+    'machines.delete': (call) => `machines delete ${one(call, 'name')}`,
+    'machines.keep': (call) => `machines keep ${one(call, 'machine')}`,
+    'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
+    'machines.start': (call) => `machines start ${one(call, 'name')}`,
+    'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
+    'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
+    'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
+    'rules.enable': (call) =>
+        `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
+    'settings.set': (call) =>
+        `settings set ${shell(one(call, 'name'))} ${one(call, 'bare') === 'yes' ? shell(one(call, 'value')) : quoted(one(call, 'value'))}${place(call)}`,
+    'settings.refresh': (call) =>
+        `settings refresh ${shell(one(call, 'name'))} --on ${shell(one(call, 'machine'))}`,
+    'settings.unset': (call) =>
+        `settings unset ${shell(one(call, 'name'))}${place(call)}${option(call, 'seen')} --yes`,
+    'storage.free': (call) => `storage free --on ${one(call, 'device')}`,
+    'upkeep.set': (call) => `upkeep set --at ${one(call, 'at')}`,
+};
+
+// value: a call no table names, printed as the grammar of the command line says (noun, verb, then each input by
+// value: its name, sorted), so a call the engine names is still shown as a line.
+function grammar(call: Call): string {
+    const inputs = Object.keys(call.inputs)
+        .toSorted()
+        .map((key) => ` --${key} ${shell(one(call, key))}`)
+        .join('');
+    return `${call.name.split('.').join(' ')}${inputs}`;
+}
+
+// value: the id of the need a call meets, when a need read on this Mac carries it (`needs.fix` asks by it).
+export const needOf = (call: Call): string => one(call, 'need');
+
+// invariant: the line of an act is formed here alone, from its call; a call the source does not carry, or not in the
+// form its inputs give it, has no line, and its button is drawn closed. A call that meets a need read on this Mac is
+// the line that fixes that need.
+export function commandOf(call: Call, built: Built): Command {
+    if (call.name === 'machines.rebuild') {
+        return { waits: rebuildUnavailable };
+    }
+    if (!built(call.name, call)) {
+        return { waits: 'not built yet' };
+    }
+    if (needOf(call) !== '') {
+        return { line: `${program} needs fix ${needOf(call)}` };
+    }
+    const words = WORDS[call.name];
+    return { line: `${program} ${words === undefined ? grammar(call) : words(call)}` };
+}
+
+// value: the words that read what an extension exposes on a place, as the target command line writes them (cli-target
+// value: COMMANDS.md): the keep-awake and the vault are this device's and name no place.
+const READS: Readonly<Record<string, (spot: string) => string>> = {
+    accounts: (spot) => `accounts list --on ${spot}`,
+    awake: () => 'awake show',
+    network: (spot) => `ports list --on ${spot}`,
+    passwords: () => 'vault list',
+    servers: (spot) => `servers list --on ${spot}`,
+    storage: (spot) => `storage show --on ${spot}`,
+};
+
+// value: the extensions the target command line gives no noun to read.
+const UNREAD: ReadonlySet<string> = new Set(['usage', 'virtualization']);
+
+// invariant: the read line an empty state prints is formed here alone, from the extension and the place; an
+// invariant: extension the command line has no noun for prints none, and any other is read as the setting it is.
+export function readOf(extension: string, spot: string): string | undefined {
+    if (UNREAD.has(extension)) {
+        return undefined;
+    }
+    const words = READS[extension];
+    const on = shell(spot);
+    return `${program} ${words === undefined ? `settings show ${shell(extension)} --on ${on}` : words(on)}`;
+}
+
+// value: the verb a need's row shows for the call that meets it.
+const VERBS: Readonly<Record<string, string>> = {
+    'accounts.sign-in': 'Sign in…',
+    'images.update': 'Update…',
+    'machinefile.apply': 'Apply…',
+    'machines.keep': 'Keep it…',
+    'machines.restart': 'Restart…',
+    'machines.start': 'Start…',
+    'storage.free': 'Free space…',
+};
+
+export function verbOf(call: Call): string | undefined {
+    return VERBS[call.name];
+}
+
+// value: the word the live line says when an act ends ("Stopped development-linux in 2 s").
+// value: a setting act has no word here: its line names the setting and its place, a whole sentence its asking carries.
+export const PAST: Readonly<Record<string, string>> = {
+    'accounts.sign-in': 'Signed in',
+    'checks.run': 'Checked',
+    'devices.forget': 'Unlinked',
+    'devices.link': 'Linked',
+    'devices.reach': 'Reached',
+    'images.update': 'Updated the system image on',
+    'machinefile.apply': 'Applied its Machinefile to',
+    'machinefile.follow': 'Applied a new Machinefile to',
+    'machines.create': 'Spawned',
+    'machines.delete': 'Deleted',
+    'machines.keep': 'Kept',
+    'machines.restart': 'Restarted',
+    'machines.start': 'Started',
+    'machines.stop': 'Stopped',
+    'operations.cancel': 'Cancelled',
+    'storage.free': 'Freed space on',
+};

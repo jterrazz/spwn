@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'The compiler and make that a build from source needs.'
+provides:
+    - gcc
+    - make
+app:
+    install:
+        apt:
+            - build-essential

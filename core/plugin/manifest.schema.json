@@ -1,0 +1,662 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.",
+    "properties": {
+        "app": {
+            "additionalProperties": false,
+            "description": "The one app it installs, named once per manager that can install it.",
+            "properties": {
+                "bundle": {
+                    "description": "The name the app has among the applications of macOS.",
+                    "minLength": 1,
+                    "type": "string",
+                    "x-spwn-role": "effect"
+                },
+                "install": {
+                    "additionalProperties": false,
+                    "description": "The app named once per manager that can install it.",
+                    "properties": {
+                        "apt": {
+                            "description": "The packages asked of apt: a list, or one package written alone, `apt: ripgrep` for `apt: [ripgrep]`.",
+                            "oneOf": [
+                                {
+                                    "minLength": 1,
+                                    "type": "string"
+                                },
+                                {
+                                    "items": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                    },
+                                    "minItems": 1,
+                                    "type": "array"
+                                }
+                            ],
+                            "x-spwn-role": "effect"
+                        },
+                        "brew": {
+                            "description": "The formula asked of Homebrew, a command of its core installed with what it depends on.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "bun": {
+                            "description": "The name asked of Bun, which installs a command written for it.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "cask": {
+                            "description": "The cask asked of Homebrew.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "mas": {
+                            "description": "The id of the app asked of the App Store through mas, which installs only an app the signed-in account already owns.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "mise": {
+                            "description": "The tool asked of mise, a language or a tool of its registry, `node` or `aqua:BurntSushi/ripgrep`, with no version: a file pins one with `via` and `version`.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "pkg": {
+                            "additionalProperties": false,
+                            "description": "The installer package of macOS that installs it, run as root.",
+                            "properties": {
+                                "homebrew": {
+                                    "description": "Whether the package is Homebrew's, which installs for one account: the step names the account the plan runs as to it in `/var/tmp/.homebrew_pkg_user.plist`, the file such a package reads, never the one at the screen.",
+                                    "type": "boolean",
+                                    "x-spwn-role": "effect"
+                                },
+                                "url": {
+                                    "description": "The address the package is fetched from: https, with no password and no space.",
+                                    "minLength": 1,
+                                    "type": "string",
+                                    "x-spwn-role": "effect"
+                                }
+                            },
+                            "required": ["url"],
+                            "type": "object",
+                            "x-spwn-role": "effect"
+                        },
+                        "script": {
+                            "description": "The scripts that install it, one per system they name; two for one system are refused.",
+                            "items": {
+                                "additionalProperties": false,
+                                "allOf": [
+                                    {
+                                        "oneOf": [
+                                            {
+                                                "required": ["url"]
+                                            },
+                                            {
+                                                "required": ["run"]
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "description": "A script that installs an app on the system it names, or on every system when it names none.",
+                                "properties": {
+                                    "family": {
+                                        "description": "The family of systems the script is for.",
+                                        "enum": ["debian", "linux"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "installed-if": {
+                                        "additionalProperties": false,
+                                        "allOf": [
+                                            {
+                                                "oneOf": [
+                                                    {
+                                                        "required": ["command"]
+                                                    },
+                                                    {
+                                                        "required": ["path"]
+                                                    },
+                                                    {
+                                                        "required": ["script"]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "description": "How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.",
+                                        "properties": {
+                                            "command": {
+                                                "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            },
+                                            "path": {
+                                                "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            },
+                                            "script": {
+                                                "description": "A script that answers 0 once the app is there; Spwn does not run it before the owner consents.",
+                                                "minLength": 1,
+                                                "type": "string",
+                                                "x-spwn-role": "effect"
+                                            }
+                                        },
+                                        "required": [],
+                                        "type": "object",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "os": {
+                                        "description": "The system the script is for.",
+                                        "enum": ["macos"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "run": {
+                                        "description": "The command line run as it is written.",
+                                        "minLength": 1,
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "shell": {
+                                        "description": "The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.",
+                                        "enum": ["sh", "bash"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "sudo": {
+                                        "description": "Whether this script runs as an administrator, through the one port of root.",
+                                        "type": "boolean",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "url": {
+                                        "description": "The address the script is fetched from, then run.",
+                                        "minLength": 1,
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    }
+                                },
+                                "required": ["installed-if"],
+                                "type": "object",
+                                "x-spwn-rules": ["one-system"]
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-spwn-role": "effect"
+                        },
+                        "uv": {
+                            "description": "The name asked of uv, which installs a tool written in Python.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect",
+                    "x-spwn-rules": ["names-a-manager"]
+                },
+                "installed-if": {
+                    "additionalProperties": false,
+                    "allOf": [
+                        {
+                            "oneOf": [
+                                {
+                                    "required": ["command"]
+                                },
+                                {
+                                    "required": ["path"]
+                                },
+                                {
+                                    "required": ["script"]
+                                }
+                            ]
+                        }
+                    ],
+                    "description": "How Spwn sees that the app is already on the machine when nothing of Spwn installed it. An app-level `installed-if: { script }` is refused until L5.",
+                    "properties": {
+                        "command": {
+                            "description": "The command the app answers to on the PATH: one word, with no `/` and no space.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "path": {
+                            "description": "The path the app is at once installed, a file or a folder: absolute or from `~/`, climbing nowhere.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        },
+                        "script": {
+                            "description": "A script that answers 0 once the app is there; Spwn does not run it before the owner consents.",
+                            "minLength": 1,
+                            "type": "string",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": [],
+                    "type": "object",
+                    "x-spwn-role": "effect"
+                },
+                "sudo": {
+                    "description": "Whether installing runs as an administrator, whatever the manager.",
+                    "type": "boolean",
+                    "x-spwn-role": "effect"
+                },
+                "updates": {
+                    "description": "Who brings the app up to date.",
+                    "enum": ["self"],
+                    "type": "string",
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": [],
+            "type": "object",
+            "x-spwn-role": "effect",
+            "x-spwn-rules": ["installs-or-is-seen", "package-is-seen"]
+        },
+        "checks": {
+            "description": "States of a machine it reads and never sets, each expected by a Machinefile under `checks:`.",
+            "items": {
+                "additionalProperties": false,
+                "description": "A state of a machine the plugin reads and never sets, which a Machinefile expects a value of under `checks:`.",
+                "properties": {
+                    "fix": {
+                        "description": "One sentence, which says how a person brings it back.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "name": {
+                        "description": "The name a Machinefile expects it by.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "read": {
+                        "description": "The words the machine runs to read it, as the user: one program and its arguments, never a shell, an interpreter or a program that runs another. Only a plugin of the store Spwn carries names them, and none for a check this build reads by its name.",
+                        "items": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "x-spwn-role": "effect"
+                    },
+                    "summary": {
+                        "description": "One sentence, which says what is read.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "values": {
+                        "additionalProperties": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "description": "Each value it answers, with the text the read prints when that value holds; the first written whose text is printed is the value read.",
+                        "propertyNames": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "type": "object",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["name", "summary", "fix"],
+                "type": "object",
+                "x-spwn-rules": ["read-with-values", "read-is-a-program"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
+        "defaults": {
+            "description": "Defaults of macOS it writes in the user's own domains, each value its own, each taken back to what was there before.",
+            "items": {
+                "additionalProperties": false,
+                "description": "One default of macOS, written by `defaults write` in the user's own domain, its value the plugin's.",
+                "properties": {
+                    "domain": {
+                        "description": "The domain, a name of the user's in reverse-DNS form, or `NSGlobalDomain`: never a path, `-currentHost`, `com.apple.loginwindow`, `com.apple.security…` or `com.apple.TCC…`.",
+                        "pattern": "^[A-Za-z][A-Za-z0-9-]*(\\.[A-Za-z0-9][A-Za-z0-9-]*)+$|^NSGlobalDomain$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "key": {
+                        "description": "The key of the domain.",
+                        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "restarts": {
+                        "description": "The process restarted once it is written, a step the plan shows and the night never runs: `Dock`, `Finder`, `SystemUIServer` or `ControlCenter`.",
+                        "enum": ["Dock", "Finder", "SystemUIServer", "ControlCenter"],
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "type": {
+                        "description": "The kind it is written as: `bool`, `int`, `float` or `string`.",
+                        "enum": ["bool", "int", "float", "string"],
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "value": {
+                        "description": "The value, as text: `true` or `false` for a `bool`, a number for an `int` or a `float`, one line for a `string`.",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["domain", "key", "type", "value"],
+                "type": "object",
+                "x-spwn-rules": ["denied-domain", "value-of-its-type"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
+        "files": {
+            "description": "Files of its folder put in the home of the machine's user: whole, loaded by a managed block in a file of the owner, or merged into a JSON file of his.",
+            "items": {
+                "additionalProperties": false,
+                "allOf": [
+                    {
+                        "oneOf": [
+                            {
+                                "required": ["to"]
+                            },
+                            {
+                                "required": ["include-in"]
+                            },
+                            {
+                                "required": ["merge-into"]
+                            }
+                        ]
+                    }
+                ],
+                "description": "One file of the plugin's folder, and where it lands in the home of the machine's user.",
+                "properties": {
+                    "from": {
+                        "description": "The file, by its path inside the plugin's folder.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "include-in": {
+                        "description": "The file of the owner that loads it, by one line Spwn generates between its two markers: `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, and no other.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "merge-into": {
+                        "description": "The JSON file of the owner it is merged into, by a path from `~/`.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "mode": {
+                        "description": "The mode a file that lands whole takes; `0644` when it says none.",
+                        "pattern": "^0[67][045][045]$",
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    },
+                    "to": {
+                        "description": "Where it lands whole, by a path from `~/`.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["from"],
+                "type": "object",
+                "x-spwn-rules": ["mode-of-a-whole-file"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
+        "internal": {
+            "default": false,
+            "description": "Plumbing: a plugin the others require, which nobody picks from the store.",
+            "type": "boolean",
+            "x-spwn-role": "label"
+        },
+        "kind": {
+            "const": "plugin"
+        },
+        "manager": {
+            "additionalProperties": false,
+            "description": "The manager it brings: plumbing, never on a shelf, whose keys of `install:` the machine answers to once its app is installed.",
+            "properties": {
+                "keys": {
+                    "description": "The keys of `install:` it answers to.",
+                    "items": {
+                        "enum": ["apt", "brew", "cask", "mas", "bun", "uv", "mise"],
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true,
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": ["keys"],
+            "type": "object",
+            "x-spwn-role": "effect"
+        },
+        "mcp": {
+            "additionalProperties": false,
+            "description": "The MCP servers it gives each assistant of the command line on the machine, from a standard `mcpServers` file of its folder, each pinned to one version and written into that assistant's own configuration.",
+            "properties": {
+                "accounts": {
+                    "additionalProperties": {
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string"
+                    },
+                    "description": "The account of the machine each `${VAR}` of the file is given by, as `accounts:` of the Machinefile names it.",
+                    "propertyNames": {
+                        "pattern": "^[A-Z][A-Z0-9_]*$",
+                        "type": "string"
+                    },
+                    "type": "object",
+                    "x-spwn-role": "link"
+                },
+                "from": {
+                    "description": "The `mcpServers` file of the plugin's folder, as Claude Code reads one: each server pinned to one version, each secret a `${VAR}`.",
+                    "minLength": 1,
+                    "type": "string",
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": ["from"],
+            "type": "object",
+            "x-spwn-role": "effect"
+        },
+        "permissions": {
+            "description": "What the plugin needs granted in the machine, asked for when it is installed.",
+            "items": {
+                "enum": ["accessibility", "screen-recording", "full-disk-access"],
+                "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "x-spwn-role": "effect"
+        },
+        "provides": {
+            "description": "The commands a machine has once the plugin is on it.",
+            "items": {
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "x-spwn-role": "effect"
+        },
+        "requires": {
+            "description": "The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.",
+            "items": {
+                "pattern": "^(@[a-z][a-z0-9-]*/)?[a-z0-9][a-z0-9.-]*$",
+                "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "x-spwn-role": "link"
+        },
+        "service": {
+            "additionalProperties": false,
+            "description": "One service of the host shown as an ordinary command; no cookie and no secret is ever put on the machine.",
+            "properties": {
+                "cookies": {
+                    "additionalProperties": false,
+                    "description": "The cookies of a browser session the host keeps for the service; absent for a service that needs none.",
+                    "properties": {
+                        "domains": {
+                            "description": "The sites the cookies are read from, each a domain.",
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-spwn-role": "effect"
+                        },
+                        "names": {
+                            "description": "The names of the cookies that are kept; none listed is every cookie of the domains.",
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "type": "array",
+                            "x-spwn-role": "effect"
+                        }
+                    },
+                    "required": ["domains"],
+                    "type": "object",
+                    "x-spwn-role": "effect"
+                },
+                "entry": {
+                    "description": "The command line the host starts the service with, which then answers calls over MCP.",
+                    "items": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "x-spwn-role": "effect"
+                }
+            },
+            "required": ["entry"],
+            "type": "object",
+            "x-spwn-role": "effect"
+        },
+        "settings": {
+            "description": "Named values of a machine, which the core sets, reads and takes back.",
+            "items": {
+                "additionalProperties": false,
+                "description": "A named value of a machine, which the core sets, reads and takes back.",
+                "properties": {
+                    "effect": {
+                        "default": false,
+                        "description": "Whether setting it needs a procedure: the `effect.ts` of the folder, which answers an `Effect` named after the setting.",
+                        "type": "boolean",
+                        "x-spwn-role": "effect"
+                    },
+                    "name": {
+                        "description": "The name a person sets it by.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "sudo": {
+                        "description": "Whether its procedure runs as an administrator, said where the owner reads the plugin: each step of its effect an admin step a Machinefile plan names before the one authorization, by day. Its effect says the same, and the two are held equal.",
+                        "type": "boolean",
+                        "x-spwn-role": "label"
+                    },
+                    "summary": {
+                        "description": "One sentence.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "values": {
+                        "description": "The values it takes; none listed is any text.",
+                        "items": {
+                            "minLength": 1,
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": true,
+                        "x-spwn-role": "effect"
+                    }
+                },
+                "required": ["name", "summary"],
+                "type": "object",
+                "x-spwn-rules": ["administrator-needs-an-effect"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
+        "skills": {
+            "description": "Files read to use what the plugin installs.",
+            "items": {
+                "additionalProperties": false,
+                "description": "A file read to use what the plugin installs.",
+                "properties": {
+                    "name": {
+                        "description": "The name it is found by.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
+                    "path": {
+                        "description": "The folder of the repository that holds its `SKILL.md`.",
+                        "pattern": "^[\\w.-]+(/[\\w.-]+)*$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "ref": {
+                        "description": "The commit the folder is taken at, by its full id: the skill is those very files, and moves only when this line does.",
+                        "pattern": "^[0-9a-f]{40}$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "repo": {
+                        "description": "The repository that holds the skill.",
+                        "pattern": "^[\\w.-]+/[\\w.-]+$",
+                        "type": "string",
+                        "x-spwn-role": "link"
+                    },
+                    "summary": {
+                        "description": "One sentence, which tells when to read it.",
+                        "minLength": 1,
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    }
+                },
+                "required": ["name", "summary"],
+                "type": "object",
+                "x-spwn-rules": ["one-source"]
+            },
+            "type": "array",
+            "x-spwn-role": "effect"
+        },
+        "summary": {
+            "description": "One sentence, which the store shows.",
+            "minLength": 1,
+            "type": "string",
+            "x-spwn-role": "label"
+        }
+    },
+    "required": ["kind", "summary"],
+    "title": "plugin",
+    "type": "object",
+    "x-spwn-rules": [
+        "holds-something",
+        "skills-once",
+        "defaults-once",
+        "checks-once",
+        "service-provides"
+    ]
+}

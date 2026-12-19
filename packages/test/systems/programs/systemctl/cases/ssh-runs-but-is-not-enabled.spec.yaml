@@ -1,0 +1,12 @@
+description: the ssh server runs, started by its socket, and is not enabled to start with the system
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: is-active ssh
+      exit: 0
+      stdout: |
+          active
+    - command: is-enabled ssh
+      exit: 1
+      stdout: |
+          disabled

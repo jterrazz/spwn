@@ -1,0 +1,89 @@
+import type { Read } from './read.ts';
+
+// value: the narrow no-break space between a number and its unit.
+export const NB = ' ';
+
+export function plural(count: number, word: string, many?: string): string {
+    return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+export function hm(at: number): string {
+    const date = new Date(at);
+    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function day(at: number): string {
+    return new Date(at).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+}
+
+// invariant: a number is said with no trailing ".0", a unit after a narrow no-break space, and terabytes past 999 GB.
+const num = (value: number): string => String(Number(value.toFixed(1)));
+
+export function gb(value: number): string {
+    return value > 999 ? `${num(value / 1000)}${NB}TB` : `${num(value)}${NB}GB`;
+}
+
+// value: how long an act took, as its live line says it: tenths of a second under 10 s, then seconds, then minutes.
+export function dur(ms: number): string {
+    if (ms < 10_000) {
+        return `${num(Math.round(ms / 100) / 10)}${NB}s`;
+    }
+    if (ms < 60_000) {
+        return `${Math.round(ms / 1000)}${NB}s`;
+    }
+    return `${Math.floor(ms / 60_000)}${NB}min ${Math.round((ms % 60_000) / 1000)}${NB}s`;
+}
+
+// value: how long an operation has run, on the engine's clock, in mono.
+export function elapsed(ms: number): string {
+    if (ms < 60_000) {
+        return `${Math.floor(ms / 1000)}${NB}s`;
+    }
+    return `${Math.floor(ms / 60_000)}${NB}min ${pad(Math.floor((ms % 60_000) / 1000))}${NB}s`;
+}
+
+const HOUR = 3_600_000;
+
+// invariant: the time words of the window have one owner, this file, one function a meaning, each said as the demo
+// invariant: says it (util.js `ago`, `stamp`): no page keeps a copy.
+// value: how long ago, from an age in milliseconds: "now" under 5 s, then seconds, minutes and hours, and past a day
+// value: the day it was.
+export function ago(ms: number, now: number): string {
+    if (ms < 5000) {
+        return 'now';
+    }
+    if (ms < 60_000) {
+        return `${Math.round(ms / 1000)}${NB}s ago`;
+    }
+    if (ms < HOUR) {
+        return `${Math.round(ms / 60_000)}${NB}min ago`;
+    }
+    return ms < 24 * HOUR ? `${Math.round(ms / HOUR)}${NB}h ago` : day(now - ms);
+}
+
+// value: an instant as a row or a tooltip says it: its hour, and its day too once it is more than 20 hours old.
+export function stamp(at: number, now: number): string {
+    return now - at > 20 * HOUR ? `${day(at)}, ${hm(at)}` : hm(at);
+}
+
+// value: the scale a stamp is said at: a block of a page, or a device's whole card, which says the day alone.
+export type Scale = 'block' | 'device';
+
+// invariant: a stamp is always the engine's read time: "N s ago" under a minute, "as of HH:MM" the same day, and the
+// day before that, with its hour at the scale of a block.
+export function asOf(at: number, now: number, scale: Scale): string {
+    if (now - at < 60_000) {
+        return `${Math.max(0, Math.round((now - at) / 1000))}${NB}s ago`;
+    }
+    if (new Date(at).toDateString() === new Date(now).toDateString()) {
+        return `as of ${hm(at)}`;
+    }
+    return scale === 'device' ? `as of ${day(at)}` : `as of ${day(at)}, ${hm(at)}`;
+}
+
+// value: the stamp a read carries: none while it is live or was never read.
+export function stampOf<T>(read: Read<T>, now: number, scale: Scale = 'block'): string | undefined {
+    return read.kind === 'read' && read.kept ? asOf(read.at, now, scale) : undefined;
+}

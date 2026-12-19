@@ -1,0 +1,224 @@
+import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import { carries, changed, imported, planned, shown } from './documents.ts';
+import type { Carries, Changed, Imported, Planned, Shown } from './documents.ts';
+import {
+    importInput,
+    installInput,
+    listInput,
+    moveInput,
+    pluginsInput,
+    showInput,
+    updateInput,
+} from './inputs.ts';
+import {
+    climbsOnHost,
+    cycle,
+    draftOutside,
+    draftThere,
+    draftUnwritten,
+    dumpUnread,
+    escalates,
+    heldForbidden,
+    libraryUnread,
+    managerForbidden,
+    noManager,
+    noMethod,
+    noProgram,
+    noSuchPackage,
+    noSystem,
+    notInstalled,
+    noUser,
+    noWay,
+    pinnedUnavailable,
+    planChanged,
+    recordUnreadable,
+    recordUnwritten,
+    rootKept,
+    rootRefused,
+    rootUnsupervised,
+    scriptTooLarge,
+    silent,
+    sourceChanged,
+    stepFailed,
+    stillRequired,
+    storeSignedOut,
+    unfit,
+    unknown,
+    unknownWrites,
+    versionAlias,
+    widens,
+} from './modes.ts';
+
+const reading = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    noManager,
+    pinnedUnavailable,
+    versionAlias,
+    noSystem,
+    silent,
+    recordUnreadable,
+];
+
+const acting = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    noManager,
+    noProgram,
+    pinnedUnavailable,
+    versionAlias,
+    heldForbidden,
+    noSystem,
+    noUser,
+    climbsOnHost,
+    silent,
+    recordUnreadable,
+    recordUnwritten,
+    rootRefused,
+    rootKept,
+    rootUnsupervised,
+    stepFailed,
+    widens,
+    stillRequired,
+    notInstalled,
+    unknownWrites,
+    escalates,
+    sourceChanged,
+    scriptTooLarge,
+    noSuchPackage,
+    storeSignedOut,
+];
+
+export const list: Reads<typeof listInput, Carries> = {
+    answers: carries,
+    errors: [recordUnreadable],
+    example: 'plugins list --all',
+    inputs: listInput,
+    mark: 'reads',
+    name: 'plugins.list',
+    summary:
+        'List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.',
+};
+
+export const show: Reads<typeof showInput, Shown> = {
+    answers: shown,
+    errors: reading,
+    example: 'plugins show @spwn/git',
+    inputs: showInput,
+    mark: 'reads',
+    name: 'plugins.show',
+    summary:
+        'Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.',
+};
+
+const planning = [
+    unknown,
+    unfit,
+    cycle,
+    noMethod,
+    noManager,
+    noProgram,
+    pinnedUnavailable,
+    versionAlias,
+    heldForbidden,
+    noSystem,
+    noUser,
+    climbsOnHost,
+    silent,
+    recordUnreadable,
+    sourceChanged,
+    noSuchPackage,
+    storeSignedOut,
+    stepFailed,
+];
+
+export const plan: Reads<typeof pluginsInput, Planned> = {
+    answers: planned,
+    errors: planning,
+    example: 'plugins plan @spwn/git',
+    inputs: pluginsInput,
+    mark: 'reads',
+    name: 'plugins.plan',
+    summary:
+        "Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, and fetches no script, runs no step, touches none of the machine's lists and asks no root.",
+};
+
+export const installOf: Confirms<typeof installInput, Changed> = {
+    answers: changed,
+    confirm: (input) => ({
+        consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
+    }),
+    errors: [...acting, planChanged],
+    example: 'plugins install @spwn/git --confirm @spwn/git',
+    inputs: installInput,
+    lasts: 'operation',
+    mark: 'confirm',
+    name: 'plugins.install',
+    names: 'plugin',
+    summary:
+        'Install plugins on a machine, with what each requires, saying each step and each file written before it happens.',
+};
+
+// invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
+// machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
+export const update: Confirms<typeof updateInput, Changed> = {
+    answers: changed,
+    confirm: (input) => ({
+        consequence:
+            (input.plugin ?? '') === ''
+                ? 'every plugin the machine holds is updated, each to the version its manager answers'
+                : `${input.plugin} is updated, each to the version its manager answers`,
+    }),
+    errors: acting,
+    example: 'plugins update @spwn/git --confirm @spwn/git',
+    inputs: updateInput,
+    mark: 'confirm',
+    name: 'plugins.update',
+    names: 'plugin',
+    summary:
+        'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
+};
+
+export const remove: Confirms<typeof pluginsInput, Changed> = {
+    answers: changed,
+    confirm: (input) => ({
+        consequence: `what ${input.plugin} installed is removed from the machine`,
+    }),
+    errors: acting,
+    example: 'plugins remove @spwn/zed --confirm @spwn/zed',
+    inputs: pluginsInput,
+    mark: 'confirm',
+    name: 'plugins.remove',
+    names: 'plugin',
+    summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
+};
+
+export const move: Acts<typeof moveInput, Changed> = {
+    answers: changed,
+    errors: [noWay, managerForbidden, ...acting],
+    example: 'plugins move @spwn/git --to brew',
+    inputs: moveInput,
+    mark: 'acts',
+    name: 'plugins.move',
+    summary:
+        'Switch an installed plugin to another of its install methods, installing the new copy before removing the old.',
+};
+
+// invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as
+// the user, by words that write nothing, installs nothing and removes nothing; what it writes is two files in the
+// folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
+export const importOf: Acts<typeof importInput, Imported> = {
+    answers: imported,
+    errors: [draftOutside, draftThere, draftUnwritten, dumpUnread, libraryUnread, noSystem, silent],
+    example: 'plugins import ~/spwn-import',
+    here: () => true,
+    inputs: importInput,
+    mark: 'acts',
+    name: 'plugins.import',
+    summary:
+        'Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.',
+};

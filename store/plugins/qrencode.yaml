@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'qrencode, which draws a QR code.'
+provides:
+    - qrencode
+app:
+    install:
+        brew: qrencode
+        apt: qrencode

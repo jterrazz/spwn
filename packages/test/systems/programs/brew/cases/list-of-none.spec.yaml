@@ -1,0 +1,6 @@
+description: a Mac whose Homebrew holds no cask lists none, prints nothing and exits 0
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: list --cask
+      exit: 0

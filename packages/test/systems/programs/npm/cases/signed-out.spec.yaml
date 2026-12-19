@@ -1,0 +1,10 @@
+description: with no token for its registry, npm needs a sign-in, and exits 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: whoami --logs-max=0
+      exit: 1
+      stderr: |
+          npm error code ENEEDAUTH
+          npm error need auth This command requires you to be logged in to https://registry.npmjs.org/
+          npm error need auth You need to authorize this machine using `npm adduser`

@@ -1,30 +1,50 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
 
-const SMOKE = process.env.SPWN_SMOKE !== undefined;
-
 export default defineConfig({
-    platform: 'node',
-    presets: [test()],
+    platform: 'bun',
+    presets: [test({ runner: 'bun' })],
     typescript: {
-        roots: {
-            cli: 'the cli specification: this member IS the specs tree, so its specification folders sit at its root',
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
         },
-    },
-    test: {
-        projects: {
-            cli: {
-                exclude: SMOKE ? [] : ['cli/up/real-build.spec.ts', 'cli/up/upgrade-cycle.spec.ts'],
-                include: SMOKE
-                    ? ['cli/up/real-build.spec.ts', 'cli/up/upgrade-cycle.spec.ts']
-                    : ['cli/**/*.spec.ts'],
-                literate: SMOKE
-                    ? false
-                    : { include: ['cli/**/*.spec.yaml'], runner: './cli/cli.specification.ts' },
-                reason: 'this member IS the specs tree, so its specifications sit at its root, where the derived globs (specs/cli/...) do not look; a docker-aware spec spawns real containers, two minutes at most; a smoke spec builds a world image from scratch, so only `make test-smoke` (SPWN_SMOKE=1) runs them, one file at a time',
-                serial: SMOKE,
-                timeout: SMOKE ? 600_000 : 120_000,
+        knip: {
+            entry: {
+                'port/ssh-settle/__setup__/marked.ts':
+                    'the first thing run.sh runs: whether the guest is marked, before any container or sshd',
+                'port/ssh-settle/__setup__/settle.ts':
+                    'the harness of the ssh transport as a program, which compiled.guest.test.ts builds with bun build --compile and runs',
+                'port/__setup__/stories-run.ts':
+                    'the report of the command line stories run on the TypeScript program, which `make port-stories` runs after the stories',
+                'port/__setup__/layer-run.ts':
+                    'the answer to whether a zone meets the gate of a layer, which `make port-layer` runs',
+                'port/__setup__/plan.ts':
+                    'the generator `make port-lots` runs to write lots.txt from the plan and its merges',
+                'extensions/adapters/__setup__/generate.ts':
+                    'the writer of specs/extensions/adapters/adapters.txt `make generate` runs, the matrix of where each extension applies',
+                'architecture/surface/__setup__/generate.ts':
+                    'the writer of the two api.txt `make generate` runs',
+                'port/replay/__setup__/engine.ts':
+                    "the engine of the recording's world as a program, which replay.test.ts runs in that world's home",
+                'port/replay/__setup__/tart.ts':
+                    "the stand-in of the engine's own tart in the recording's world, which world.ts builds with bun build --compile",
+                'architecture/memory/__setup__/released.ts':
+                    'the check `make memory-released` runs first in a release build: the stamp of the memory heads the ledger of releases',
+                'shipped/__setup__/check.ts':
+                    'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+                'shipped/weight/__setup__/weight.ts':
+                    'the weight gate `make weight` and `make mac-weight` run on the programs built to ship, against budgets.txt',
             },
+        },
+        roots: {
+            acceptance: 'the measures on real machines, each a page and the script that attests it',
+            adapters: 'the stories of a real adapter, the real sshd among them',
+            architecture: 'the rules of the tree, each with the fixtures that prove it bites',
+            port: 'the proofs of the port to TypeScript against its Go oracle, deleted with the Go',
+            shipped:
+                'the check that a program built to ship carries no seam of a proof, read from its bundler metafile',
+            workspace: 'the proofs of the workspace itself: the one Bun every target runs',
         },
     },
 });

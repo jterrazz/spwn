@@ -1,0 +1,10 @@
+description: a domain of another user is no one's to boot a job out of, whatever the job
+env:
+    - HOME=$WORKDIR
+serve:
+    - given: { accounts: '{"home":"/Users/admin","uid":502,"users":[]}' }
+runs:
+    - command: bootout gui/501/sh.spwn.proof.none
+      exit: 1
+      stderr: |
+          Boot-out failed: 1: Operation not permitted

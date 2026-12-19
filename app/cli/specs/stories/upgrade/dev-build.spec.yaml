@@ -1,0 +1,17 @@
+description: a build of the sources asks the page of releases nothing, checked or not, and says why
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: upgrade --check
+      exit: 2
+      stdout: ''
+      stderr: |
+          this program was built from the sources, so it asks no release and is never upgraded: dev
+            repair: build it again from the sources, or install a release
+    - command: upgrade --channel beta
+      exit: 2
+      stdout: ''
+      stderr: |
+          this program was built from the sources, so it asks no release and is never upgraded: dev
+            repair: build it again from the sources, or install a release

@@ -1,0 +1,8 @@
+description: a host of the reserved .invalid domain resolves to nothing, exit 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -z -w 5 db.invalid 5432
+      exit: 1
+      stderr: |
+          nc: getaddrinfo for host "db.invalid" port 5432: Name or service not known

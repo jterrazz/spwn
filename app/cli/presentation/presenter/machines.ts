@@ -1,0 +1,47 @@
+import { cell } from '../ui/view.ts';
+import type { Cell, Mark, View } from '../ui/view.ts';
+import { list, text, yes } from './read.ts';
+
+// value: the mark each state of a machine is drawn with, as the engine says it.
+const states: Readonly<Record<string, Mark>> = { running: 'fine', stopped: 'absent' };
+
+function state(said: string): Cell {
+    return cell(said, '', states[said] ?? '');
+}
+
+// value: the kind of a machine as the Overview says it: This Mac, or a machine a Mac runs.
+const kinds: Readonly<Record<string, string>> = { 'this-mac': 'This Mac' };
+const guest = 'Virtual machine';
+
+// invariant: a fleet is drawn as a table of its machines, their name and their state; a fleet that shows why no act
+// reaches a machine draws that reason in a column of its own, empty for a machine every act reaches. A machine given a
+// title, This Mac named by its first run, is drawn by it, and the fleet then says each machine's kind in a column of
+// its own beside the name, This Mac kept there (QA-FINAL-B's F3).
+export function fleet(document: unknown): View {
+    const refused = yes(document, 'refused');
+    const machines = list(document, 'machines');
+    const titled = machines.some((one) => text(one, 'title') !== '');
+    const columns = ['name', ...(titled ? ['kind'] : []), 'state', ...(refused ? ['note'] : [])];
+    const rows = machines.map((one) => {
+        const title = text(one, 'title');
+        const named = cell(title === '' ? text(one, 'name') : title, 'strong');
+        const kind = titled ? [cell(kinds[text(one, 'kind')] ?? guest)] : [];
+        const row = [named, ...kind, state(text(one, 'state'))];
+        return refused ? [...row, cell(text(one, 'refused'))] : row;
+    });
+    return { blocks: [{ columns, kind: 'table', rows }] };
+}
+
+export function machine(document: unknown): View {
+    return {
+        blocks: [
+            {
+                fields: [
+                    { label: 'name', value: cell(text(document, 'name'), 'strong') },
+                    { label: 'state', value: state(text(document, 'state')) },
+                ],
+                kind: 'fields',
+            },
+        ],
+    };
+}

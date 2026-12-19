@@ -1,0 +1,12 @@
+# Written by `make generate` from every extension of the build (plan amendment 159); compared by a test.
+extension               this-mac            macos-guest         ubuntu-guest        debian-guest        unknown-linux-guest
+accounts                applies             applies             applies             applies             applies
+activity                applies             applies             applies             applies             applies
+automations             applies             applies             -                   -                   -
+  jobs                  macos               macos               -                   -                   -
+awake                   applies             -                   -                   -                   -
+  power                 macos.host          -                   -                   -                   -
+example                 applies             applies             applies             applies             applies
+ports                   applies             applies             applies             applies             applies
+servers                 applies             applies             applies             applies             applies
+storage                 applies             applies             applies             applies             applies

@@ -1,3 +1,0 @@
-{"world": "release-never-asked", "station": "dev", "exchanges": [
-{"request":{"call":"engine.read-release","in":{}},"answers":[{"v":2,"out":{"Installed":"v0.21.0","Behind":false,"Head":{"Tone":"plain","Sentence":"The latest release is not known yet."}}}]}
-]}

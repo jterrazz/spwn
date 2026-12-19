@@ -1,0 +1,10 @@
+description: the disks of a Linux kernel and the sectors each wrote, a partition counted again
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: /proc/diskstats
+      exit: 0
+      stdout: |4
+             7       0 loop0 52 0 2170 21 0 0 0 0 0 40 21 0 0 0 0 0 0
+             8       0 vda 9000 3000 800000 4000 7000 5000 4194304 9000 0 12000 13000 0 0 0 0 0 0
+             8       1 vda1 8800 3000 790000 3900 7000 5000 4194304 8900 0 11900 12800 0 0 0 0 0 0

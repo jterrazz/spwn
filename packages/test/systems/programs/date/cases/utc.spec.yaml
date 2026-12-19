@@ -1,0 +1,8 @@
+description: the moment the machine's clock says, in UTC to the second
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -u +%Y-%m-%dT%H:%M:%SZ
+      exit: 0
+      stdout: |
+          {{iso8601}}

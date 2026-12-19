@@ -1,0 +1,127 @@
+brick: library
+purpose: "Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows."
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/schema
+publishes:
+    calls:
+        - library.list
+        - library.show
+        - library.new
+        - library.copy
+        - library.edit
+        - library.validate
+        - sources.list
+        - sources.add
+        - sources.remove
+        - sources.update
+    plans:
+        - library.new
+        - library.copy
+        - sources.add
+        - sources.remove
+        - sources.update
+    confirms:
+        - sources.remove
+    terminal:
+        - library.edit
+    inputs:
+        library.list:
+            - { name: source, as: option, of: sources }
+            - { name: kind, as: option, takes: text, grammar: name }
+        library.show:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+            - { name: text, as: switch, owed: true }
+        library.new:
+            - { name: kind, as: argument, takes: text, grammar: name, required: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+        library.copy:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+            - { name: new-name, as: argument, takes: text, grammar: name }
+        library.edit:
+            - { name: name, as: argument, of: library, required: true, subject: true }
+        library.validate:
+            - { name: name, as: argument, of: library }
+        sources.list: []
+        sources.add:
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: url, as: argument, takes: url }
+            - { name: folder, as: option, takes: path }
+            - { name: clone, as: option, takes: path }
+        sources.remove:
+            - { name: name, as: argument, of: sources, required: true, subject: true }
+        sources.update:
+            - { name: name, as: argument, of: sources }
+    refuses:
+        library.list:
+            [
+                library.bad-kind,
+                library.no-source,
+                library.clone-moved,
+                library.clone-foreign,
+                library.unreadable,
+            ]
+        library.show:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.clone-moved,
+                library.clone-foreign,
+                library.unreadable,
+            ]
+        library.new: [library.bad-kind, library.bad-name, library.exists, library.unreadable]
+        library.copy:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.clone-moved,
+                library.clone-foreign,
+                library.exists,
+                library.unreadable,
+            ]
+        library.edit: [library.bad-name, library.not-yours, library.no-file]
+        library.validate:
+            [
+                library.bad-name,
+                library.no-file,
+                library.no-source,
+                library.clone-moved,
+                library.clone-foreign,
+                library.invalid,
+                library.unreadable,
+            ]
+        sources.list: [library.unkept]
+        sources.add:
+            [
+                library.bad-name,
+                library.reserved,
+                library.bad-address,
+                library.signed-address,
+                library.taken,
+                library.unreachable,
+                library.clone-foreign,
+                library.unreadable,
+                library.invalid,
+                library.unkept,
+            ]
+        sources.remove: [library.not-followed, library.unkept]
+        sources.update:
+            [
+                library.not-followed,
+                library.unreachable,
+                library.clone-foreign,
+                library.unreadable,
+                library.unkept,
+            ]
+    questions:
+        sources.remove:
+            title: 'Stop following this source?'
+            detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.'
+            loses: 'The files the source alone gives.'

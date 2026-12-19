@@ -1,0 +1,11 @@
+parent is the first process: no -> yes
+leads its session: no -> yes
+leads its group: no -> yes
+CapBnd: 000001ffffffffff -> 000001fff59cffff
+file system of /: ext4 rw -> overlay rw
+file system of /tmp: ext4 rw -> ext4 rw nodev
+file system of /proc/sys: proc rw nosuid nodev noexec -> proc ro nosuid nodev noexec
+file system of /dev: devtmpfs rw nosuid -> tmpfs rw nosuid
+file system of /etc/sudoers.d: ext4 rw -> tmpfs rw
+file system of /sys: sysfs rw nosuid nodev noexec -> overlay rw
+other interfaces: some -> none

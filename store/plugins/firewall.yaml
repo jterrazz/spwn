@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'Turn on the firewall of macOS, which refuses connections from outside to apps not allowed.'
+settings:
+    - name: firewall
+      summary: 'Whether the firewall of macOS is on: `on`, by its own tool as an administrator.'
+      values:
+          - 'on'
+      effect: true
+      sudo: true

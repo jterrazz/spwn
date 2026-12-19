@@ -1,0 +1,10 @@
+description: a terminate sent to the group a lone program leads ends it
+given: { tree: {} }
+calls:
+    - { verb: spawn, program: /bin/cat, session: true, as: alone }
+    - { verb: kill, pid: alone, group: true, signal: SIGTERM, answer: { value: null } }
+    - {
+          verb: wait,
+          child: alone,
+          answer: { value: { output: '', errors: '', exit: { signal: SIGTERM } } },
+      }

@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'XcodeGen, which writes an Xcode project from its spec.'
+provides:
+    - xcodegen
+app:
+    install:
+        brew: xcodegen

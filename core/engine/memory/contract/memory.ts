@@ -1,0 +1,169 @@
+import { badInput } from '../../../kernel/call/call.ts';
+import type { Confirms, Reads } from '../../../kernel/call/call.ts';
+import { keychain } from '../../../kernel/configuration/place.ts';
+import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
+import { Mode } from '../../../kernel/failure/mode.ts';
+import { wire } from '../../../kernel/schema/schema.ts';
+
+// value: one document of the memory as it is printed: its store, its key, and its text, written as it was judged.
+export type Row = { readonly store: string; readonly key: string; readonly document: string };
+
+// value: the memory as text: every row of every store, by the name of its store, then by its key.
+export type Dump = { readonly rows: readonly Row[] };
+
+// value: what a reset emptied, by name: every store the program fills again by itself, and no other.
+export type Reset = { readonly emptied: readonly string[] };
+
+export const noStore = new Mode({
+    code: 'memory.no-store',
+    repair: 'print the whole memory to read the name of each store',
+    type: notFound,
+    when: 'the memory keeps no store of that name',
+});
+
+export const closed = new Mode({
+    code: 'memory.closed',
+    repair: 'open Spwn, then ask again',
+    type: failed,
+    when: 'the memory is not open: only the engine opens it, once it holds its folder',
+});
+
+export const foreign = new Mode({
+    code: 'memory.foreign',
+    repair: 'move aside what stands at that place, then open Spwn again: the engine makes its memory there',
+    type: refused,
+    when: 'what stands at the place of the memory is not a file of its own',
+});
+
+export const otherShape = new Mode({
+    code: 'memory.other-shape',
+    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory',
+    type: refused,
+    when: 'the memory holds a shape this build does not bring forward, of a later release, a build of development or another program, so this build neither reads it nor writes over it',
+});
+
+export const behind = new Mode({
+    code: 'memory.behind',
+    repair: 'open Spwn, which brings its memory forward to this release, then ask again',
+    type: refused,
+    when: 'the memory is of an earlier release, which only the engine brings forward, so nothing of it was read or written',
+});
+
+export const unmigrated = new Mode({
+    code: 'memory.unmigrated',
+    repair: 'start fresh: quit Spwn, move memory.db out of its folder, and open Spwn again, which makes an empty memory; the copy kept beside it holds the memory as it was',
+    type: failed,
+    when: 'the memory of an earlier release could not be brought forward to this one, so it was left as it was, and a copy of it kept beside it',
+});
+
+export const unshaped = new Mode({
+    code: 'memory.unshaped',
+    repair: 'write the print above beside the name of that store in the shape of the memory, which starts every memory fresh',
+    type: refused,
+    when: "a kept store's shape is not the one the shape of the memory names, so the program is not composed",
+});
+
+export const unopened = new Mode({
+    code: 'memory.unopened',
+    repair: 'read the cause above, then open Spwn again',
+    type: failed,
+    when: 'the memory could not be opened, so the engine does not start',
+});
+
+// value: a row of the dump, named for the memory; the name is no word of the wire.
+const row = wire.document('MemoryRow', {
+    document: wire.text(),
+    key: wire.text(),
+    store: wire.text(),
+});
+
+const dump = wire.document('Dump', { rows: wire.list(row) });
+
+const reset = wire.document('Reset', { emptied: wire.list(wire.text()) });
+
+const dumpInputs = {
+    store: { help: 'one store of the memory, by its name', how: 'flag' },
+} as const;
+
+export const print: Reads<typeof dumpInputs, Dump> = {
+    answers: dump,
+    errors: [noStore, closed],
+    example: 'memory dump --store machine.machines',
+    inputs: dumpInputs,
+    mark: 'reads',
+    name: 'memory.dump',
+    summary: 'Print what the program remembers, as sorted text: every document of every store.',
+};
+
+export const keychainKept = new Mode({
+    code: 'memory.keychain-kept',
+    repair: "unlock this Mac's keychain, or remove the items under the service named above in Keychain Access, then start fresh again",
+    type: failed,
+    when: "the keychain could not be reached, or did not let Spwn's items go, so nothing was emptied",
+});
+
+const resetInputs = {
+    fresh: {
+        help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay',
+        how: 'switch',
+    },
+} as const;
+
+// invariant: a switch is written nothing, `false` or `true`: any other word is bad input, refused before a word is
+// asked for it, and a reset is the fresh form only for `true`.
+export function fresher(fresh: string): boolean {
+    if (fresh !== '' && fresh !== 'false' && fresh !== 'true') {
+        throw badInput.because(
+            'memory.reset',
+            new TypeError('json: fresh is a switch, true or false'),
+        );
+    }
+    return fresh === 'true';
+}
+
+// value: what a reset takes, by its form: the refilled stores alone, or, started fresh, everything the program keeps.
+export function emptiedBy(fresh: string): string {
+    return fresher(fresh)
+        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
+        : 'what the program remembers and fills again by itself';
+}
+
+export const empty: Confirms<typeof resetInputs, Reset> = {
+    answers: reset,
+    confirm: (input) => ({ consequence: emptiedBy(input.fresh) }),
+    errors: [closed, keychainKept],
+    example: 'reset --confirm reset',
+    inputs: resetInputs,
+    mark: 'confirm',
+    name: 'memory.reset',
+    summary:
+        'Empty what the program can fill again by itself, and nothing only the owner can redo.',
+    word: 'reset',
+};
+
+// value: what the system says of a file at a bare name of the memory's folder, read with no link followed: where it
+// is, its kind, its mode, how many names it has, how long it is and whose.
+export type Found = {
+    readonly dev: bigint;
+    readonly ino: bigint;
+    readonly kind: 'file' | 'folder' | 'link' | 'other' | 'socket';
+    readonly mode: number;
+    readonly nlink: number;
+    readonly size: number;
+    readonly uid: number;
+};
+
+// value: the folder of the memory as the engine's composition hands it, held by a descriptor: what stands at a bare
+// name in it, nothing when nothing does, read with no link followed; the file made at a bare name, through the
+// descriptor, at 0600 when it is missing and never through a link, which it answers `link` for; the path from the root
+// the folder is held at, under which the database opens a bare name; whether that path still leads to the folder held;
+// a file moved from a bare name to another through the descriptor, never over anything at the new name, the folder
+// flushed to the disk after; and the user the process runs as. Any other refusal of the system is thrown.
+export type Place = {
+    readonly at: (name: string) => Promise<Found | undefined>;
+    readonly here: () => Promise<boolean>;
+    readonly made: (name: string) => Promise<'link' | Found>;
+    readonly path: string;
+    readonly renamed: (from: string, to: string) => Promise<void>;
+    readonly uid: number;
+};

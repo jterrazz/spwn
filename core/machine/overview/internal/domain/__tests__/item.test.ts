@@ -1,0 +1,122 @@
+import type { Row } from '../../../contract/rows.ts';
+import { rowOf } from '../item.ts';
+import type { Standing } from '../item.ts';
+
+const kept = { manager: 'brew', pkg: 'ripgrep', version: '14.1.0' };
+const held = { have: '14.1.0', manager: 'brew', package: 'ripgrep' };
+const head = { item: '@spwn/ripgrep', kind: 'item' } as const;
+
+describe('item', () => {
+    const cases: readonly (readonly [
+        string,
+        Omit<Standing, 'plugin'>,
+        Omit<Row, 'item' | 'kind'>,
+    ])[] = [
+        ['held as the file asks', { kept, named: true }, { ...held, state: 'present' }],
+        [
+            'found on the machine with no record',
+            { named: true, picks: { manager: 'brew', pkg: 'ripgrep' }, seen: true },
+            { state: 'present', why: 'it was on the machine before Spwn' },
+        ],
+        [
+            'found on the machine with no record, held by another manager than the file picks',
+            { moves: 'bun', named: true, picks: { manager: 'brew', pkg: 'ripgrep' }, seen: true },
+            {
+                fix: 'remove it, then apply: an item moves only once removed',
+                manager: 'brew',
+                package: 'ripgrep',
+                state: 'changed',
+                why: 'the file now picks bun, and brew holds it, installed before Spwn',
+            },
+        ],
+        [
+            'found on the machine with no record, held by a manager the file picks none in place of',
+            { moves: '', named: true, picks: { manager: 'bun', pkg: 'ripgrep' }, seen: true },
+            {
+                fix: 'remove it, then apply: an item moves only once removed',
+                manager: 'bun',
+                package: 'ripgrep',
+                state: 'changed',
+                why: 'the file now picks no manager, and bun holds it, installed before Spwn',
+            },
+        ],
+        [
+            'named and not on the machine',
+            { named: true, picks: { manager: 'apt', pkg: 'ripgrep' } },
+            {
+                fix: 'spwn-next machinefile apply',
+                manager: 'apt',
+                package: 'ripgrep',
+                state: 'absent',
+            },
+        ],
+        [
+            'half installed',
+            { begun: true, kept, named: true },
+            {
+                ...held,
+                fix: 'spwn-next machinefile apply',
+                state: 'absent',
+                why: 'its install did not reach its end',
+            },
+        ],
+        [
+            'behind the newest its manager names',
+            { kept, latest: '14.1.1', named: true },
+            { ...held, fix: 'spwn-next machinefile update', latest: '14.1.1', state: 'outdated' },
+        ],
+        [
+            'at the newest its manager names',
+            { kept, latest: '14.1.0', named: true },
+            { ...held, latest: '14.1.0', state: 'present' },
+        ],
+        [
+            'kept by a manager the file no longer picks',
+            { kept, moves: 'mise', named: true },
+            {
+                ...held,
+                fix: 'remove it, then apply: an item moves only once removed',
+                state: 'changed',
+                why: 'the file now picks mise, and brew installed it',
+            },
+        ],
+        [
+            'installed from a plugin that changed since',
+            { kept, named: true, rewritten: true },
+            {
+                ...held,
+                fix: 'spwn-next machinefile apply',
+                state: 'changed',
+                why: 'its plugin changed since it was installed',
+            },
+        ],
+        [
+            'installed by Spwn and named no longer',
+            { kept, named: false },
+            {
+                ...held,
+                fix: 'spwn-next machinefile apply --remove',
+                state: 'extra',
+                why: 'Spwn installed it, and the file no longer names it',
+            },
+        ],
+        [
+            'not read',
+            { kept, named: true, unread: 'brew did not answer' },
+            { state: 'unknown', why: 'brew did not answer' },
+        ],
+    ];
+
+    test.each(cases.map(([does, standing, row]) => [does, { row, standing }] as const))(
+        'testAnAppIsInOneOfSixStates: %s',
+        (_does, { row, standing }) => {
+            // Given - what is known of one app on a machine
+
+            // When - it is judged
+            const judged = rowOf({ plugin: '@spwn/ripgrep', ...standing });
+
+            // Then - it is one row, in one state, with what brings it back
+            expect(judged).toStrictEqual({ ...head, ...row });
+        },
+    );
+});

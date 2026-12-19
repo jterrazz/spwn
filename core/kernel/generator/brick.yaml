@@ -1,0 +1,11 @@
+brick: generator
+purpose: 'What is generated from the declarations of a brick: its skill, its reference page, and, from the description of a document, its JSON Schema and the keys of its page.'
+status: living
+language: go
+ring: machinery
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/failure
+    - core/kernel/schema

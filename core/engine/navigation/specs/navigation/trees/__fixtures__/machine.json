@@ -1,0 +1,26 @@
+[
+    {
+        "entries": [
+            {
+                "label": "dev",
+                "mark": "blue",
+                "nested": true,
+                "page": "machine/dev"
+            },
+            {
+                "label": "lab",
+                "mark": "purple",
+                "nested": true,
+                "note": {
+                    "amount": {
+                        "unit": "count",
+                        "value": 2
+                    },
+                    "urgent": true
+                },
+                "page": "machine/lab"
+            }
+        ],
+        "title": "Machines"
+    }
+]

@@ -1,0 +1,174 @@
+import { afterAll, describe, expect, test } from 'vitest';
+
+import { website } from '../website.specification.ts';
+import { confirmKeys, failing, words } from './__setup__/checks.ts';
+import { differing } from './__setup__/compared.ts';
+import { browserOf, closed, originOf } from './__setup__/drawn.ts';
+import { builtAt, measured, opened, recorded } from './__setup__/measure.ts';
+import { budgetAt } from './__setup__/state.ts';
+import type { State } from './__setup__/state.ts';
+import { STATES } from './__setup__/states.ts';
+
+const SELF = STATES.find((state) => state.lot === 'harness' && state.id === 'self');
+
+function self(): State {
+    if (SELF === undefined) {
+        throw new Error('the harness lists its self-test state');
+    }
+    return SELF;
+}
+
+async function drawn(route: string): Promise<Awaited<ReturnType<typeof opened>>> {
+    const shown = await opened(await browserOf('cr'), 1440);
+    await builtAt(shown.page, await originOf(website), { ...self(), route });
+    return shown;
+}
+
+afterAll(closed);
+
+describe('harness', () => {
+    test('a part moved off its reference turns the state red, by that part alone', async () => {
+        // Given - the self-test page with its probe moved by 4 px
+        const { page } = await drawn('?moved');
+        const moved = await measured(page, self().parts, 'built');
+        await page.context().close();
+
+        // Then - the probe's place is the one row that differs
+        const rows = differing(self(), recorded(self(), 'cr', 1440), moved);
+        expect(rows.map((row) => row.split(':')[0])).toStrictEqual(['probe01.x']);
+    });
+
+    test('a decided difference covers its part only when it says why', async () => {
+        // Given - the moved probe, measured
+        const { page } = await drawn('?moved');
+        const moved = await measured(page, self().parts, 'built');
+        await page.context().close();
+        const reference = recorded(self(), 'cr', 1440);
+
+        // Then - a reason covers it, an empty one does not
+        expect(
+            differing({ ...self(), decided: [['probe', 'moved on purpose']] }, reference, moved),
+        ).toStrictEqual([]);
+        expect(
+            differing({ ...self(), decided: [['probe', ' ']] }, reference, moved).map(
+                (row) => row.split(':')[0],
+            ),
+        ).toStrictEqual(['probe01.x']);
+    });
+
+    test('a decided difference whose part no longer differs turns the state red, by its part', async () => {
+        // Given - the self-test page as recorded, and the same with its probe moved
+        const { page } = await drawn('');
+        const equal = await measured(page, self().parts, 'built');
+        await page.context().close();
+        const reference = recorded(self(), 'cr', 1440);
+        const moved = { ...equal, flat: { ...equal.flat, 'probe01.x': 0 }, text: 'Other' };
+        const decided: State = {
+            ...self(),
+            decided: [
+                ['probe', 'moved on purpose'],
+                ['text', 'says other words on purpose'],
+            ],
+        };
+
+        // Then - each decision that covers no differing row is named, and none is once its part differs
+        expect(differing(decided, reference, equal)).toStrictEqual([
+            'decided but equal: probe',
+            'decided but equal: text',
+        ]);
+        expect(differing(decided, reference, moved)).toStrictEqual([]);
+        expect(
+            differing({ ...decided, decided: [['probe01', 'that one probe']] }, reference, {
+                ...moved,
+                text: equal.text,
+            }),
+        ).toStrictEqual([]);
+    });
+
+    test('the words of a part marked so are compared whatever the frame text decided, and no style rule is a word', async () => {
+        // Given - a frame saying words beside a style sheet and a script, its paragraph measured with its words
+        const { page } = await opened(await browserOf('cr'), 1440);
+        await page.setContent(
+            '<div class="win"><style>.said { color: red }</style><p class="said">Four pass</p><script>void 0</script></div>',
+        );
+        const said = await measured(page, [['said', '.said', '.said', 'words']], 'built');
+        await page.context().close();
+        const state: State = {
+            ...self(),
+            decided: [['text', 'the frame says other words on purpose']],
+            parts: [['said', '.said', '.said', 'words']],
+        };
+        const other = { ...said, text: 'Other', words: { said: 'Five pass' } };
+
+        // Then - neither the rules nor the script are read, and the part's words stay compared under `text`
+        expect(said.text).toBe('Four pass');
+        expect(said.words).toStrictEqual({ said: 'Four pass' });
+        expect(differing(state, said, other).map((row) => row.split(':')[0])).toStrictEqual([
+            'said.words',
+        ]);
+        expect(
+            differing(
+                { ...state, decided: [...state.decided, ['said', 'its words differ on purpose']] },
+                said,
+                other,
+            ),
+        ).toStrictEqual([]);
+    });
+
+    test('the words counted are the ones a visitor sees', async () => {
+        // Given - the self-test page, with words hidden for sight, transparent words and a select
+        const { page } = await drawn('');
+        const count = await words(page);
+        await page.context().close();
+
+        // Then - the heading, the sentence, the cards, the chosen option and the two buttons
+        expect(count).toBe(17);
+    });
+
+    test.each([
+        ['', []],
+        ['?bare', ['h1']],
+        ['?error', ['errors']],
+        ['?styled', ['style']],
+        ['?mac', ['mac']],
+        ['?wide', ['overflow']],
+        ['?lone', ['lone']],
+        ['?wordy', ['words']],
+    ] as const)('the page at "%s" fails the checks %j', async (route, expected) => {
+        // Given - the self-test page breaking one rule on purpose
+        const { errors, page } = await drawn(route);
+        const failures = await failing(page, {
+            budget: budgetAt(self().budget ?? 0, 1440),
+            errors,
+        });
+        await page.context().close();
+
+        // Then - the check of that rule, and that one alone, fails
+        expect(failures.map((failure) => failure.split(':')[0])).toStrictEqual([...expected]);
+    });
+
+    test.each([
+        ['', 'Stop', undefined, []],
+        ['', 'Delete', 'harness', []],
+        ['?careless', 'Stop', undefined, ['escape: the focus did not return to the opener']],
+    ] as const)(
+        'a confirmation at "%s" opened by %s keeps the keys: %j',
+        async (route, verb, typed, expected) => {
+            // Given - the self-test page and one of its confirmations
+            const { page } = await drawn(route);
+
+            // When - it is cancelled by Escape, then confirmed by Enter
+            const failures = await confirmKeys(page, {
+                done: async () => (await page.locator(`body[data-done="${verb}"]`).count()) > 0,
+                opener: page.locator('.pg').getByRole('button', { exact: true, name: verb }),
+                sheet: '.sheet',
+                typed,
+                verb,
+            });
+            await page.context().close();
+
+            // Then - it keeps ADR-023's keys, or names the one it breaks
+            expect(failures).toStrictEqual([...expected]);
+        },
+    );
+});

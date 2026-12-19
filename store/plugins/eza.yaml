@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'eza, the ls with colors, git marks and a tree.'
+provides:
+    - eza
+app:
+    install:
+        brew: eza
+        apt:
+            - eza

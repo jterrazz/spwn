@@ -1,0 +1,10 @@
+description: with Spwn Next open and its machines not listed, doctor says it with its repair
+
+fixture: ../__fixtures__/open-unanswered/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          hypervisor	the program that runs the machines does not answer: what runs the machines on this host did not answer as expected: tart list: tart does not answer	check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again

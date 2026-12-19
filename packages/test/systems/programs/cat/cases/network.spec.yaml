@@ -1,0 +1,11 @@
+description: the bytes each interface of a Linux kernel received since it started
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: /proc/net/dev
+      exit: 0
+      stdout: |
+          Inter-|   Receive                                                |  Transmit
+           face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+              lo:   51200     400    0    0    0     0          0         0    51200     400    0    0    0     0       0          0
+            eth0:734003200  500000    0    0    0     0          0         0 20971520  200000    0    0    0     0       0          0

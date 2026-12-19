@@ -1,0 +1,6 @@
+{
+    "extends": "@jterrazz/typescript/tsconfig/bun",
+    "compilerOptions": {
+        "types": ["bun", "bun-types/test-globals"]
+    }
+}

@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'Lay out the Dock of a Mac: its apps left to right, and its gaps.'
+settings:
+    - name: dock
+      summary: 'The whole Dock, left to right, as `apps:`: an app by its name, a gap as `{ spacer: full }` or `{ spacer: small }`.'
+      effect: true

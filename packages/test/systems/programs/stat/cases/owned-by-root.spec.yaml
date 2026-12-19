@@ -1,0 +1,8 @@
+description: the accounts file is root's, readable by all and written by root alone
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c %U:%a /etc/passwd
+      exit: 0
+      stdout: |
+          root:644

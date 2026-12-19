@@ -1,0 +1,6 @@
+kind: plugin
+summary: 'A check that macOS installs its security responses by itself.'
+checks:
+    - name: automatic-updates
+      summary: 'Whether the security responses of macOS install by themselves.'
+      fix: 'Turn on Install Security Responses and System Files in System Settings, General, Software Update, Automatic Updates.'

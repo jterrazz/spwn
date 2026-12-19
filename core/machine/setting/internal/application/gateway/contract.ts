@@ -1,0 +1,45 @@
+import type { Files } from '../../../../../engine/system/contract/files.ts';
+import type { Machine } from '../../../../../extension/machine.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Declared } from '../../domain/setting.ts';
+
+// value: the door of the files of the home of the user a machine runs as, which a setting that keeps blocks is
+// written through; a machine whose home has no door rejects with why.
+export type Homes = (context: Context, machine: Machine) => Promise<Files>;
+
+// value: the settings the store declares, by name.
+export type Shelf = {
+    readonly names?: () => Promise<readonly string[]>;
+    readonly setting: (name: string) => Promise<readonly [declared: Declared, found: boolean]>;
+};
+
+// value: the plugins of the Library, as the program hands them: a plugin's file by its name, its bytes and whether a
+// source holds it, and the name of every plugin.
+export type Plugins = {
+    readonly plugin: (
+        context: Context,
+        name: string,
+    ) => Promise<readonly [raw: Uint8Array, found: boolean]>;
+    readonly plugins: (context: Context) => Promise<readonly string[]>;
+};
+
+// value: the creation of a machine, by the name it is called now: a word its record keeps for as long as it lives,
+// which a machine made again under the same name never shares; a machine no record holds rejects.
+export type Born = (context: Context, machine: string) => Promise<string>;
+
+// value: the data folder of an engine with no project, which the values are kept in: opened as it stands, none while
+// it is not made, and made at need, when a value is first written.
+export type Data = {
+    readonly made: (context: Context) => Promise<Files>;
+    readonly open: (context: Context) => Promise<Files | undefined>;
+};
+
+// value: the value each setting has on each machine: the one writer of what a setting is set to.
+export type Values = {
+    readonly get: (
+        machine: string,
+        name: string,
+    ) => Promise<readonly [value: string, set: boolean]>;
+    readonly set: (machine: string, name: string, value: string) => Promise<void>;
+    readonly unset: (machine: string, name: string) => Promise<void>;
+};

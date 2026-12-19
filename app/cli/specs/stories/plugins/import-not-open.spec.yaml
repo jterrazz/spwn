@@ -1,0 +1,9 @@
+description: with Spwn Next closed, an import reads no machine and writes no draft
+
+runs:
+    - command: plugins import ~/spwn-import --on dev
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

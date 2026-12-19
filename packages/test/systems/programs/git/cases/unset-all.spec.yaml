@@ -1,0 +1,11 @@
+description: a key unset leaves the global configuration, and the other keys of its file stay
+fixture: ./__fixtures__/signed/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global --unset-all commit.gpgsign
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh

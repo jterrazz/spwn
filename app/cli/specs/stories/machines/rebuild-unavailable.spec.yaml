@@ -1,0 +1,19 @@
+description: rebuild always refuses, even with its former exact confirmation
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines rebuild dev
+      exit: 2
+      stderr: |
+          rebuild is not available yet: it needs identity-bound hypervisor ports
+            repair: leave the existing machine in place
+    - command: machines rebuild dev --confirm dev
+      exit: 2
+      stderr: |
+          rebuild is not available yet: it needs identity-bound hypervisor ports
+            repair: leave the existing machine in place
+    - command: machines rebuild dev --confirm dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.rebuild-unavailable","type":"refused","subject":"","when":"rebuild is not available yet: it needs identity-bound hypervisor ports","repair":"leave the existing machine in place"}}

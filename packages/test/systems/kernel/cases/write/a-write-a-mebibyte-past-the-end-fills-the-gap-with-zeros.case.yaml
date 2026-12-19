@@ -1,0 +1,10 @@
+description: a write a mebibyte past the end of a file puts its bytes there and the gap before them reads as zeros, the farthest place a write is proven at
+given: { tree: { f: { file: ab } } }
+calls:
+    - { verb: openat, name: f, flags: [O_RDWR, O_NOFOLLOW], as: w }
+    - { verb: write, fd: w, text: z, at: 1048576, answer: { value: 1 } }
+    - { verb: fstat, fd: w, answer: { value: { kind: file, size: 1048577 } } }
+    - { verb: read, fd: w, count: 3, answer: { text: "ab\0" } }
+then:
+    names: [f]
+branches: [boot.fstat/done, boot.read/done, boot.write/done, openat/opened]

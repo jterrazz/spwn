@@ -1,0 +1,21 @@
+description: a digest of a plan since changed runs nothing, the port's digest (plan amendments 38, 127)
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
+
+runs:
+    - command: machinefile follow --on dev first.yaml
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/first.yaml
+    - command: machinefile follow --on dev second.yaml
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/second.yaml
+          was	$PROJECT/first.yaml
+    - command: machinefile apply --on dev --seen 56f8546ff48a3ae7 --yes
+      exit: 2
+      stderr: |
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
+            repair: read the plan again with `spwn-next machinefile plan`, then apply it with the digest it answers

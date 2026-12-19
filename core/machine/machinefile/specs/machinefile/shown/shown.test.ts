@@ -1,0 +1,50 @@
+import { settled } from '@spwn/test/double';
+
+import { groundOf } from '../__setup__/outcomes.ts';
+import { named } from '../__setup__/proofs.ts';
+
+// invariant: every call that declares `shows` runs no step and answers `machinefile.unseen` when asked with no
+// digest, with a yes and without: what it would run is shown, never run.
+async function unseenCalls(): Promise<void> {
+    const ground = await groundOf();
+    const dev = named(ground.machines, 'dev');
+
+    const calls = (ground.part.calls ?? [])
+        .map((bound) => bound(dev).meta())
+        .filter((meta) => meta.confirms && 'seen' in meta.declared)
+        .map((meta) => meta.name)
+        .toSorted();
+    const told: (readonly [string, number, string])[] = [];
+    for (const call of calls) {
+        const verb = call.slice('machinefile.'.length);
+        for (const yes of [[], ['--yes']]) {
+            const [exit, , refused] = await dev.command(
+                'machinefile',
+                verb,
+                '--on',
+                'dev',
+                'Machinefile',
+                ...yes,
+            );
+            told.push([call, exit, refused.split(':')[0] ?? '']);
+        }
+    }
+
+    expect(calls).toStrictEqual(['machinefile.apply', 'machinefile.update']);
+    expect(told).toStrictEqual(
+        calls.flatMap((call) => [
+            [call, 2, 'machinefile.unseen'],
+            [call, 2, 'machinefile.unseen'],
+        ]),
+    );
+    expect(dev.ran).toStrictEqual([]);
+}
+
+describe('shown', () => {
+    afterEach(settled);
+
+    test(
+        'every call that shows what it would run runs no step and answers unseen when asked with no digest',
+        unseenCalls,
+    );
+});

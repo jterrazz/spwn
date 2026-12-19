@@ -1,0 +1,15 @@
+{
+    "says": "What needs the owner was never answered and is read for the first time, slowly: the panel says it reads and how long ago it asked, never that the engine stopped answering while the engine answers its status.",
+    "flying": { "needs.list": 40 },
+    "answered": { "engine.status": 10 },
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        }
+    }
+}

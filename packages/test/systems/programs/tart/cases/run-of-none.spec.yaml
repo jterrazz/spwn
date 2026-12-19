@@ -1,0 +1,10 @@
+description: a machine that is not there is not run
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: run --no-graphics nope
+      exit: 1
+      stderr: |
+          Error: the specified VM "nope" does not exist

@@ -1,0 +1,14 @@
+description: a folder that holds no project is refused, in words and as data
+
+fixture: [../__fixtures__/open/]
+
+runs:
+    - command: projects plan
+      exit: 2
+      stderr: |
+          this folder holds no spwn.yaml: .
+            repair: run it in the folder of a project, or make one with `spwn projects create <name>`
+    - command: projects diff --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"project.no-project","type":"not-found","subject":".","when":"this folder holds no spwn.yaml","repair":"run it in the folder of a project, or make one with `spwn projects create <name>`"}}

@@ -1,0 +1,14 @@
+description: the sandboxes of a machine this host does not have are refused, in words and as data
+
+fixture: [../__fixtures__/open/]
+
+runs:
+    - command: sandboxes list --on ghost
+      exit: 2
+      stderr: |
+          this host has no machine of that name: ghost
+            repair: run `machines list` to read the names
+    - command: sandboxes list --on ghost --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"sandbox.no-machine","type":"not-found","subject":"ghost","when":"this host has no machine of that name","repair":"run `machines list` to read the names"}}

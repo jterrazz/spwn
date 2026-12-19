@@ -1,0 +1,44 @@
+description: a node signed in funnels a port to the internet on 443, then takes it back
+env:
+    - HOME=$WORKDIR
+serve:
+    - signed-in: { NAME: box.tail0.ts.net }
+runs:
+    - command: funnel --bg --https 443 http://127.0.0.1:8080
+      exit: 0
+      stdout: |
+          Available on the internet:
+
+          https://box.tail0.ts.net/
+          |-- proxy http://127.0.0.1:8080
+
+          Funnel started and running in the background.
+          To disable the proxy, run: tailscale funnel --https=443 off
+    - command: funnel status --json
+      exit: 0
+      stdout: |
+          {
+            "TCP": {
+              "443": {
+                "HTTPS": true
+              }
+            },
+            "Web": {
+              "box.tail0.ts.net:443": {
+                "Handlers": {
+                  "/": {
+                    "Proxy": "http://127.0.0.1:8080"
+                  }
+                }
+              }
+            },
+            "AllowFunnel": {
+              "box.tail0.ts.net:443": true
+            }
+          }
+    - command: funnel --https 443 off
+      exit: 0
+    - command: funnel status --json
+      exit: 0
+      stdout: |
+          {}

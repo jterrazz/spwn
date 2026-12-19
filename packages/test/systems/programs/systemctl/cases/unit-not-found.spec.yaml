@@ -1,0 +1,12 @@
+description: a unit the system does not know is inactive and not found, and each read exits 4
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: is-active nosuch.service
+      exit: 4
+      stdout: |
+          inactive
+    - command: is-enabled nosuch.service
+      exit: 4
+      stdout: |
+          not-found

@@ -1,0 +1,11 @@
+description: a folder of state open to others is no folder of Spwn's own, and logs reads nothing from it
+
+fixture: ../__fixtures__/state-open-to-others/
+
+runs:
+    - command: logs
+      exit: 1
+      stdout: ''
+      stderr: |
+          the log Spwn writes could not be read from a folder of its own: {{path}}/.local/state/spwn-next: not yours alone with mode 0700
+            repair: run doctor, which says what stands at the place of Spwn's state and how to repair it

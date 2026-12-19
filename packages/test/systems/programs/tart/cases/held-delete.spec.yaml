@@ -1,0 +1,12 @@
+description: a running machine is not deleted
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: delete zeta
+      exit: 1
+      stderr: |
+          VM "zeta" is running

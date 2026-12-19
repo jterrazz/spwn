@@ -1,0 +1,12 @@
+description: the Tailscale daemon its package installs runs and starts with the system
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: is-active tailscaled
+      exit: 0
+      stdout: |
+          active
+    - command: is-enabled tailscaled
+      exit: 0
+      stdout: |
+          enabled

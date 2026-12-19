@@ -1,0 +1,138 @@
+import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/key.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Install } from '../../contract/documents.ts';
+import { still } from './exact.ts';
+import { followedPolicies } from './followed.ts';
+import { forbiddenBy } from './managed.ts';
+import type { Act } from './planning.ts';
+import { errorOf, read, recordsOf } from './reading.ts';
+import type { Handed } from './reading.ts';
+import { refreshed } from './refreshed.ts';
+import { asked, carry, onMac } from './running.ts';
+import { reversioned } from './settling.ts';
+import { updatedAll } from './updating.ts';
+
+// value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
+type Left = { readonly plugin: string; readonly says: string };
+
+// value: the records an update moves, and the ones it leaves, each with why.
+type Sorted = { readonly moving: readonly Install[]; readonly left: readonly Left[] };
+
+// value: the words that close a sentence of what the night leaves for a person: the item is behind, and needs you.
+const needsYou = 'it is behind, and needs you by day';
+
+// invariant: an update moves only what Spwn recorded of the plugins the file the machine follows names, under
+// `plugins` or in its packs, with what they require, and never a record begun, which an apply finishes. A plugin
+// whose file changed since its install is left: its new steps are consented to by the day's apply of the plan that
+// shows them (ADR-032), and nothing of it is fetched; a record whose manager the file forbids for it is left (an item
+// moves only once removed, ADR-022). At night, with the word withheld, a script fetched from its address is left too:
+// what it serves now runs only on a person's word, as `plugins update` asks the name typed again.
+async function sorted(context: Context, handed: Handed, machine: Machine): Promise<Sorted> {
+    const records = await recordsOf(context, handed, machine);
+    const policies = await followedPolicies(context, handed, machine);
+    const wanted = (await policies?.files?.()) ?? [];
+    const chosen =
+        wanted.length === 0
+            ? []
+            : await read(context, handed, machine, { policies, requiring: true, wanted });
+    const night = isWithheld(context);
+    const moving: Install[] = [];
+    const left: Left[] = [];
+    for (const record of records) {
+        const one = chosen.find((each) => each.name === record.plugin);
+        const forbidden = forbiddenBy(policies, record.plugin, record.way);
+        if (one === undefined || record.begun === true) {
+            continue;
+        }
+        if (one.source !== record.source) {
+            left.push({
+                plugin: record.plugin,
+                says: `${record.plugin}: it changed since its install, so it moves only by the day's apply of the plan that shows it, and nothing of it is fetched`,
+            });
+        } else if (forbidden !== undefined) {
+            left.push({
+                plugin: record.plugin,
+                says: `${record.plugin}: held by ${record.way}; ${forbidden}, and an update never runs it: remove it, then apply`,
+            });
+        } else if (night && record.way === 'script') {
+            left.push({
+                plugin: record.plugin,
+                says: `${record.plugin}: its script is fetched and run again only on a person's word, which the night never gives; ${needsYou}`,
+            });
+        } else {
+            moving.push(record);
+        }
+    }
+    return { left, moving };
+}
+
+// invariant: a record moves when its manager names another version than the one it holds, as the listing says it
+// behind (`standing.ts`): an act whose version is the one recorded is no update, and neither is one of a record that
+// holds no version of that name, which nothing says behind, so a machine whose managers name nothing newer plans
+// nothing. A script's act has no version to compare, and always moves.
+function behind(records: readonly Install[], act: Act): boolean {
+    const { exact } = act;
+    if (exact === undefined) {
+        return true;
+    }
+    const record = records.find((one) => one.plugin === act.plugin);
+    const held = record?.versions?.find((one) => one.name === exact.name)?.version;
+    return held !== undefined && exact.version !== '' && held !== exact.version;
+}
+
+// value: the steps a carry answered, each with what it printed.
+function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
+    return carried.changed.steps.map((step, at) => ({
+        does: step.does,
+        output: carried.outputs[at] ?? '',
+    }));
+}
+
+// invariant: the update of the key `plugins` of a Machinefile moves what Spwn recorded of the plugins the file names,
+// each by the manager it was installed by, to the version that manager names now, and keeps each record as it is but
+// for its versions (`reversioned`), as `plugins update` does. At night, with the word withheld, it moves only what
+// needs no admin: a plugin one of whose updates is an admin step is left whole, with every record it leaves said as a
+// notice, never a step, so the night carries no admin step and fetches nothing it would not run (ADR-027). By day
+// its admin steps run through the one authorization of the plan. Each manager is asked again, at the version the plan
+// named, before any step runs.
+export async function prepareUpdate(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+): Promise<Prepared> {
+    const { left, moving } = await sorted(context, handed, machine);
+    const updates = await updatedAll(context, handed, machine, moving);
+    const all = updates.filter((act) => behind(moving, act));
+    const night = isWithheld(context);
+    const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
+    const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
+    const notices = [
+        ...left.map((one) => one.says),
+        ...[...rooted].map(
+            (plugin) =>
+                `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
+        ),
+    ];
+    const records = moving.filter((record) => acts.some((act) => act.plugin === record.plugin));
+    return {
+        carry: async (carrying: Context, root: AsRoot) => {
+            try {
+                asked(carrying, acts);
+                await still(carrying, machine, acts);
+                const mac = await onMac(carrying, handed, machine, acts);
+                const carried = await carry(carrying, { handed, mac, machine, root }, acts);
+                if (!carried.unsupervised) {
+                    await reversioned(carrying, handed, machine, { ran: carried.ran, records });
+                }
+                return [done(carried), carried.failed];
+            } catch (error) {
+                return [[], errorOf(error)];
+            }
+        },
+        removes: [],
+        steps: acts.map((act) => act.step),
+        ...(notices.length === 0 ? {} : { notices }),
+    };
+}

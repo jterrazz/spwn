@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'Ghostty, the terminal, drawn by the GPU; it brings itself up to date.'
+app:
+    bundle: Ghostty
+    updates: self
+    install:
+        cask: ghostty

@@ -1,0 +1,100 @@
+import type { Acts, Reads } from '../../../kernel/call/call.ts';
+import { Document, label, object, required, string, wire } from '../../../kernel/schema/schema.ts';
+import type { Carried } from '../../../kernel/schema/schema.ts';
+import {
+    adminStep,
+    badLevel,
+    badValue,
+    damaged,
+    deletedBlock,
+    levelUnwatched,
+    noHome,
+    notApplied,
+    notHere,
+    notSet,
+    ownersBlock,
+    storeFailed,
+    unknownSetting,
+} from './errors.ts';
+
+const text = string();
+const value = wire.sometimes(wire.text());
+export const choice = new Document<{ readonly value: string }>({
+    address: 'core/machine/setting/README.md',
+    kind: 'setting-level',
+    root: object('setting level', 'A public setting chosen or applied by inheritance.', {
+        value: required(text, 'the public value', label),
+    }),
+});
+export const switches = {
+    all: { how: 'switch', help: 'change the level for all machines of the answering engine' },
+    'with-machines': { how: 'switch', help: 'change the level for the device and its machines' },
+} as const;
+
+export const changes = wire.list(
+    wire.document('LevelChange', {
+        machine: wire.text(),
+        status: wire.text(),
+        code: value,
+    }),
+);
+export type Changes = Carried<typeof changes>;
+const device = wire.document('DeviceLevel', { device: wire.text(), value, with: value });
+const machine = wire.document('MachineLevel', {
+    machine: wire.text(),
+    device: wire.text(),
+    value,
+    resolved: value,
+    from: wire.text(),
+    pending: wire.sometimes(wire.bool()),
+    unknown: wire.sometimes(wire.bool()),
+});
+const setting = wire.document('SettingLevel', {
+    name: wire.text(),
+    all: value,
+    devices: wire.list(device),
+    machines: wire.list(machine),
+});
+const answer = wire.document('Levels', { settings: wire.list(setting) });
+export type Levels = Carried<typeof answer>;
+const inputs = {
+    name: { how: 'argument-optional', help: 'one public setting, or every setting when omitted' },
+} as const;
+export const levels: Reads<typeof inputs, Levels> = {
+    answers: answer,
+    inputs,
+    errors: [unknownSetting, badLevel, storeFailed],
+    name: 'settings.levels',
+    mark: 'reads',
+    far: true,
+    example: 'settings levels timezone',
+    summary: 'Show each public choice, the level it comes from and pending changes.',
+};
+const one = {
+    name: { how: 'argument', help: 'the public setting to read and bring up to date' },
+} as const;
+const refreshed = wire.document('SettingRefresh', { machines: changes });
+export const refresh: Acts<typeof one, Carried<typeof refreshed>> = {
+    answers: refreshed,
+    inputs: one,
+    errors: [
+        unknownSetting,
+        badLevel,
+        storeFailed,
+        levelUnwatched,
+        notSet,
+        notApplied,
+        adminStep,
+        notHere,
+        badValue,
+        noHome,
+        ownersBlock,
+        deletedBlock,
+        damaged,
+    ],
+    name: 'settings.refresh',
+    mark: 'acts',
+    far: true,
+    example: 'settings refresh timezone --on dev',
+    summary: 'Read a machine’s setting and apply its pending level while you watch.',
+};

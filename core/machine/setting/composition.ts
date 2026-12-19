@@ -1,0 +1,224 @@
+import type { Files } from '../../engine/system/contract/files.ts';
+import { defineCall } from '../../extension/bind.ts';
+import type { Extension } from '../../extension/extension.ts';
+import { runOnMachine } from '../../extension/extension.ts';
+import { defineKey } from '../../extension/key.ts';
+import type { Machine } from '../../extension/machine.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Shelf as Memory } from '../../kernel/record/record.ts';
+import { wire } from '../../kernel/schema/schema.ts';
+import type { Effect } from '../../plugin/plugin.ts';
+import { levels, refresh } from './contract/levels.ts';
+import { get, set, singleSet, singleUnset, unset } from './contract/settings.ts';
+import type {
+    Born,
+    Data,
+    Homes,
+    Plugins,
+    Shelf,
+    Values,
+} from './internal/application/gateway/contract.ts';
+import { named, prepare } from './internal/application/key.ts';
+import { Inheritance } from './internal/application/levels.ts';
+import type { Fleet } from './internal/application/levels.ts';
+import { counted } from './internal/application/question.ts';
+import { Settings } from './internal/application/settings.ts';
+import { lead as led, take } from './internal/domain/block.ts';
+import { forgotten, Kept } from './internal/infrastructure/files/kept.ts';
+import { Store } from './internal/infrastructure/files/store.ts';
+import { choices } from './internal/infrastructure/levels/choices.ts';
+import { Library } from './internal/infrastructure/library/library.ts';
+
+export { levelStore } from './internal/infrastructure/levels/choices.ts';
+
+type Local = Fleet & {
+    readonly memory: Memory;
+    readonly open: (part: Extension) => (context: Context, name: string) => Promise<Machine>;
+};
+
+export type {
+    Born,
+    Data,
+    Homes,
+    Plugins,
+    Shelf,
+    Values,
+} from './internal/application/gateway/contract.ts';
+
+function callsOf(settings: Settings, inheritance: Inheritance | undefined) {
+    const show = defineCall({
+        declaration: get,
+        run: async (context, machine, input) => await settings.get(context, machine, input),
+    });
+    return inheritance === undefined
+        ? [
+              defineCall({
+                  declaration: singleSet,
+                  run: async (context, machine, input) =>
+                      await settings.set(context, machine, input),
+              }),
+              show,
+              defineCall({
+                  declaration: singleUnset,
+                  run: async (context, machine, input) =>
+                      await settings.unset(context, machine, input),
+              }),
+          ]
+        : [
+              defineCall({
+                  declaration: set,
+                  run: async (context, machine, input) =>
+                      await inheritance.serial(
+                          async () => await inheritance.set(context, machine, input),
+                      ),
+              }),
+              show,
+              counted(
+                  defineCall({
+                      declaration: unset,
+                      run: async (context, machine, input) =>
+                          await inheritance.serial(
+                              async () => await inheritance.unset(context, machine, input),
+                          ),
+                  }),
+                  inheritance,
+              ),
+              defineCall({
+                  declaration: levels,
+                  run: async (context, _machine, input) =>
+                      await inheritance.serial(
+                          async () => await inheritance.read(context, input.name),
+                      ),
+              }),
+              defineCall({
+                  declaration: refresh,
+                  run: async (context, machine, input) =>
+                      await inheritance.serial(
+                          async () => await inheritance.refresh(context, machine, input.name),
+                      ),
+              }),
+          ];
+}
+
+export function over(
+    shelf: Shelf,
+    values: Values,
+    homes: Homes | undefined,
+    given: readonly Effect[],
+): Extension {
+    return composed(shelf, values, homes, { given });
+}
+export function composed(
+    shelf: Shelf,
+    values: Values,
+    homes: Homes | undefined,
+    { given, local }: { readonly given: readonly Effect[]; readonly local?: Local | undefined },
+): Extension {
+    const settings = new Settings(shelf, values, homes, given);
+    const inheritance: Inheritance | undefined =
+        local === undefined
+            ? undefined
+            : new Inheritance({
+                  ...local,
+                  settings,
+                  shelf,
+                  effects: given.map((one) => one.name),
+                  choices: choices(local.memory),
+                  open: async (context, name) => await local.open(part)(context, name),
+              });
+    const part: Extension = {
+        name: 'settings',
+        summary:
+            'The settings of a machine, each one a named value that is set, read and taken back.',
+        grants: [runOnMachine],
+        calls: callsOf(settings, inheritance),
+        keys: [
+            defineKey({
+                name: 'settings',
+                wanted: wire.map(wire.any()),
+                prepare: async (_context, machine, wanted, gone) =>
+                    await prepare(settings, machine, wanted, gone),
+                items: named,
+            }),
+        ],
+    };
+    return part;
+}
+
+// invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every
+// plugin of the store that has one; it reaches for neither, and names none. A setting is found in the plugins of the
+// Library when the program hands them, as the plugin brick finds a plugin, and else in the store of the project. The
+// values are kept in the data folder of an engine with no project when the program hands it, by the creation of each
+// machine (plan amendment 202), and else in the project's `.spwn/settings`, by its name, as the oracle keeps them;
+// each through the door it is handed, below that folder alone. No door reaches the home of a machine of the fleet yet,
+// so a setting that keeps blocks is refused there, having written nothing.
+
+export function compose(
+    project: Files,
+    given: readonly Effect[],
+    library: { readonly [Each in keyof Plugins]?: Plugins[Each] | undefined } & {
+        readonly born?: Born | undefined;
+        readonly data?: Data | undefined;
+    },
+    fleet?: {
+        readonly listed: Fleet['names'];
+        readonly stopped: Fleet['stopped'];
+        readonly publicOpen: Local['open'];
+        readonly shelf: Memory;
+        readonly declared: (
+            context: Context,
+            machine: string,
+            key: string,
+            leaves: boolean,
+        ) => Promise<readonly [string, string, boolean]>;
+    },
+): Extension {
+    const store = new Store(project);
+    const { born, data, plugin, plugins } = library;
+    const shelf =
+        plugin === undefined || plugins === undefined ? store : new Library({ plugin, plugins });
+    const values = data === undefined || born === undefined ? store : new Kept(data, born);
+    const local =
+        fleet === undefined || born === undefined
+            ? undefined
+            : {
+                  names: fleet.listed,
+                  stopped: fleet.stopped,
+                  born,
+                  memory: fleet.shelf,
+                  open: fleet.publicOpen,
+                  wanted: async (context: Context, name: string) => {
+                      const [, raw] = await fleet.declared(context, name, 'settings', true);
+                      return raw;
+                  },
+              };
+    return composed(shelf, values, undefined, { given, local });
+}
+
+// value: the forgetting of the values an engine with no project kept in its data folder for one creation of a
+// machine, which the program asks once the machine is deleted (plan amendments 202 and 206); none with no data folder.
+export function forgetting(
+    data: Data | undefined,
+): ((context: Context, creation: string) => Promise<void>) | undefined {
+    return data === undefined
+        ? undefined
+        : async (context, creation) => {
+              await forgotten(data, context, creation);
+          };
+}
+
+// value: a marked block of a space of the program led first in a text, and taken back from it, as a setting's block
+// is written: what another brick that keeps one block in a file of the owner writes through; damaged markers refuse,
+// and every byte outside the block stays his.
+
+export function lead(
+    space: string,
+    name: string,
+    comment: string,
+): readonly [
+    lead: (text: string, body: string) => string,
+    unlead: (text: string, body: string) => string,
+] {
+    const mark = { comment, name, space };
+    return [(text, body) => led(text, mark, body)[0], (text, body) => take(text, mark, body)[0]];
+}

@@ -1,0 +1,8 @@
+description: the home of the user, as a command run on the machine is handed it
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: HOME
+      exit: 0
+      stdout: |
+          $WORKDIR

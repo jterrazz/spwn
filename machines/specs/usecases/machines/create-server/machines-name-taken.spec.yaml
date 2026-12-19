@@ -1,8 +1,0 @@
-description: 'a server named like a Mac is refused: a Mac''s name is held on every computer'
-env: two-macs
-runs:
-    - command: 'machines create mac-mini --server'
-      exit: 2
-      stderr: |
-          Error: "mac-mini" already names a Mac
-          Hint: pick another name

@@ -1,0 +1,8 @@
+kind: plugin
+summary: 'zoxide, a cd that remembers the folders it was taken to.'
+provides:
+    - zoxide
+app:
+    install:
+        brew: zoxide
+        apt: zoxide

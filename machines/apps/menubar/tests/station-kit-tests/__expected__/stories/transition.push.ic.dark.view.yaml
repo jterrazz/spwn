@@ -1,2 +1,0 @@
-canvas: { scheme: dark, scale: 2, unit: pt, still: true, ground: FlatDesk, contrast: increased }
-base: ./transition.push.dark.view.yaml

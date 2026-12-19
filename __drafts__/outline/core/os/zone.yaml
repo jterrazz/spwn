@@ -1,0 +1,10 @@
+zone: core/os
+purpose: 'The OS space: what composes primitives, machines and agents into one way of working.'
+space: os
+imports:
+    - core/kernel
+    - core/extension
+    - core/engine
+    - core/machine
+    - core/agent
+    - primitives

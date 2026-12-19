@@ -1,0 +1,12 @@
+kind: plugin
+summary: "A proxy for the shell that keeps what a command prints short: by Homebrew on a Mac, by its maker's script into ~/.local/bin on Linux."
+provides:
+    - rtk
+app:
+    install:
+        brew: rtk
+        script:
+            - family: linux
+              url: https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh
+              shell: sh
+              installed-if: { path: ~/.local/bin/rtk }

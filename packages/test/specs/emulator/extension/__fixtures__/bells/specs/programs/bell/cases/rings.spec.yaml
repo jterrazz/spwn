@@ -1,0 +1,8 @@
+description: a bell rung by its name says the moment of the machine's clock and the name
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: ring door
+      exit: 0
+      stdout: |
+          {{iso8601}} door

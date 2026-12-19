@@ -1,0 +1,8 @@
+kind: plugin
+summary: "Final Cut Pro, Apple's video editor, from the App Store."
+requires:
+    - '@spwn/mas'
+app:
+    bundle: Final Cut Pro
+    install:
+        mas: '424389933'

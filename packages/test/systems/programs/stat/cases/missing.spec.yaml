@@ -1,0 +1,8 @@
+description: a path that is not there is said on stderr, and stat exits 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c %a nope
+      exit: 1
+      stderr: |
+          stat: cannot statx 'nope': No such file or directory

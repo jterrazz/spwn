@@ -1,0 +1,8 @@
+description: a Mac's kernel says its name
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -s
+      exit: 0
+      stdout: |
+          Darwin

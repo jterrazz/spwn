@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'jq, the JSON processor of the command line.'
+provides:
+    - jq
+app:
+    install:
+        brew: jq
+        apt:
+            - jq

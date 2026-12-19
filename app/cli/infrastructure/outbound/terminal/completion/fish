@@ -1,0 +1,14 @@
+function {{.Function}}
+  set -l typed
+  for word in (commandline -opc)[2..-1]
+    string match -q -- '-*' $word; or set -a typed $word
+  end
+  string join ' ' $typed
+end
+complete -c {{.Program}} -f
+{{- range .Commands}}
+complete -c {{$.Program}} -n 'string match -q -r -- "^{{.Typed}}( |\$)" "$({{$.Function}})"' -a '{{.Offered}}'
+{{- end}}
+{{- range .Nouns}}
+complete -c {{$.Program}} -n 'test "$({{$.Function}})" = "{{.Typed}}"' -a '{{.Offered}}'
+{{- end}}

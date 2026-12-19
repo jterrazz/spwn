@@ -1,0 +1,114 @@
+import { changed, noFile, notOwner, twoNames } from '../../contract/errors.ts';
+import type { HeldFile } from '../../contract/files.ts';
+import type { Identity } from '../../contract/local.ts';
+import { openedFile } from './named.ts';
+import type { Reach } from './reach.ts';
+
+function same(left: Identity, right: Identity): boolean {
+    return left.dev === right.dev && left.ino === right.ino;
+}
+
+export async function folderIdentity(reach: Reach, folder: string): Promise<Identity> {
+    const fd = await reach.listed(folder);
+    try {
+        const { dev, ino } = await reach.fstat(fd, folder);
+        return { dev, ino };
+    } finally {
+        await reach.close(fd);
+    }
+}
+
+// invariant: the absolute path is used only for comparison. All file access stays under the held root.
+async function rooted(reach: Reach, root: string): Promise<boolean> {
+    if (!root.startsWith('/') || root.includes('\u0000')) {
+        return false;
+    }
+    const held = await folderIdentity(reach, '.');
+    const live = await reach.kernel.boot.stat(root);
+    if (!('value' in live)) {
+        throw changed.of(root);
+    }
+    return live.value.kind === 'folder' && same(held, live.value);
+}
+
+async function opened(reach: Reach, name: string) {
+    const [dir, base] = await reach.folder(name);
+    try {
+        const file = await openedFile(reach, dir, base, name);
+        if (!file) {
+            throw noFile.of(name);
+        }
+        try {
+            const { nlink, uid } = file.stat;
+            if (nlink !== 1) {
+                throw twoNames.of(name);
+            }
+            if (uid !== reach.kernel.self.uid) {
+                throw notOwner.of(name);
+            }
+            return { dir, file };
+        } catch (error) {
+            await reach.close(file.fd);
+            throw error;
+        }
+    } catch (error) {
+        await reach.close(dir);
+        throw error;
+    }
+}
+
+type Pair = Awaited<ReturnType<typeof opened>>;
+
+async function close(reach: Reach, pair: Pair): Promise<void> {
+    try {
+        await reach.close(pair.file.fd);
+    } finally {
+        await reach.close(pair.dir);
+    }
+}
+
+// invariant: identify an owned regular file through the confined descriptor without reading its contents.
+export async function fileIdentity(reach: Reach, name: string): Promise<Identity> {
+    const pair = await opened(reach, name);
+    try {
+        const { dev, ino } = pair.file.stat;
+        return { dev, ino };
+    } finally {
+        await close(reach, pair);
+    }
+}
+
+// invariant: the descriptors prevent reuse of either number for as long as a caller can act on it.
+export async function holdFile(reach: Reach, root: string, name: string): Promise<HeldFile> {
+    if (!(await rooted(reach, root))) {
+        throw changed.of(root);
+    }
+    const held = await opened(reach, name);
+    let released = false;
+    return {
+        matches: async () => {
+            if (released) {
+                return false;
+            }
+            const live = await opened(reach, name);
+            try {
+                const parent = await reach.fstat(held.dir, name);
+                const file = await reach.fstat(held.file.fd, name);
+                return (
+                    same(file, live.file.stat) &&
+                    same(parent, await reach.fstat(live.dir, name)) &&
+                    (await rooted(reach, root)) &&
+                    !released
+                );
+            } finally {
+                await close(reach, live);
+            }
+        },
+        release: async () => {
+            if (!released) {
+                released = true;
+                await close(reach, held);
+            }
+        },
+    };
+}

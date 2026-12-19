@@ -1,0 +1,286 @@
+import { libraryName, reaches } from '@spwn/core';
+import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
+import { completionOf } from '@spwn/core/engine/engine/contract/completion';
+import { openOf } from '@spwn/core/engine/engine/contract/open';
+import { editOf } from '@spwn/core/engine/engine/contract/preferences';
+import { useOf } from '@spwn/core/engine/engine/contract/use';
+import { createSystem, realKernel, terminal } from '@spwn/core/engine/system';
+import { bind } from '@spwn/core/kernel/call/call';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { Program } from '@spwn/core/kernel/command/command';
+import { build } from '@spwn/core/kernel/configuration/channels';
+import {
+    here as channelled,
+    program as named,
+    socket,
+    state,
+    version,
+} from '@spwn/core/kernel/configuration/place';
+import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { alone, unheld } from '@spwn/engine/alone';
+import { declared as composed } from '@spwn/engine/declared';
+import { extensions } from '@spwn/engine/extensions';
+import { join } from 'node:path';
+
+import { placing } from './application/command/placed.ts';
+import { Run } from './application/command/run.ts';
+import { closed } from './application/gateway/engine.ts';
+import { Json } from './infrastructure/outbound/data/json.ts';
+import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { Alone } from './infrastructure/outbound/engine/alone.ts';
+import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
+import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
+import { Completion } from './infrastructure/outbound/terminal/completion.ts';
+import { listed } from './infrastructure/outbound/terminal/listed.ts';
+import { messages } from './infrastructure/outbound/terminal/messages.ts';
+import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
+import { Drawn, pipe } from './infrastructure/outbound/terminal/terminal.ts';
+import { versioned } from './infrastructure/outbound/terminal/version.ts';
+import { present } from './presentation/presenter/presenters.ts';
+
+// invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
+// runtime's clock is reached here, at the program's own level, and let go when its signal is aborted.
+async function bound(cancelled: AbortSignal): Promise<void> {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    const timer = setTimeout(() => {
+        resolve(undefined);
+    }, dialBound);
+    const cancel = (): void => {
+        clearTimeout(timer);
+        resolve(undefined);
+    };
+    cancelled.addEventListener('abort', cancel, { once: true });
+    try {
+        await promise;
+    } finally {
+        cancelled.removeEventListener('abort', cancel);
+    }
+}
+
+// value: the streams of the process, as the outputs write them.
+const out = {
+    write: (text: string): void => {
+        process.stdout.write(text);
+    },
+};
+const err = {
+    write: (text: string): void => {
+        process.stderr.write(text);
+    },
+};
+
+type Standard = ReturnType<typeof kernel.self.standard>;
+
+// value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
+// question, up to its end of line, or all of it when the input ends first.
+function lined(take: () => Standard): () => Promise<string> {
+    let standard: Standard | undefined;
+    return async () => {
+        standard ??= take();
+        const decoder = new TextDecoder();
+        let read = '';
+        for (;;) {
+            const bytes = await standard.read();
+            if (bytes === undefined) {
+                return read;
+            }
+            read += decoder.decode(bytes, { stream: true });
+            const end = read.indexOf('\n');
+            if (end !== -1) {
+                return read.slice(0, end);
+            }
+        }
+    };
+}
+
+// value: what answers a call declared here but asked of no one: Spwn is not open.
+const refusing = async (): Promise<never> => await Promise.reject(closed);
+
+// value: the declarations of the calls the command line binds alone (plan amendment 82): none answers through here,
+// since the router answers each before any engine is asked; they are declared so the words, the flags and Tab read
+// them as every other call.
+const bindings: readonly Handler[] = [
+    bind(completionOf, refusing),
+    bind(openOf, refusing),
+    bind(useOf, refusing),
+    bind(editOf, refusing),
+];
+
+// invariant: the composition root of the shipped command line. Every call the program declares, the core's, the
+// Library's, the journal's and the extensions' beside the engine's own, read from the program's declarations-only
+// composition and never from a second list (plan amendment 107 (a)), is asked of the engine through its socket, placed
+// by the home alone, dialled only once the real kernel, reading with no link followed, finds it a socket of the user
+// this process runs as in a folder of his closed to others; none is answered here but the doctor, the log and the
+// uninstall while no engine answers (`aloneOf`); the command line's own lists are the files of the face, its bare
+// nouns the ones the program's extensions declare. The reach of `machines ssh|exec|unlock` is composed with the system's own ssh and the seat of
+// this terminal: a person is there when its three streams are terminals, read once here; `ssh` and `unlock` need one,
+// `exec` runs a command and needs none. A program run at the terminal is handed the home, the terminal's kind and the
+// language alone, the variables K-01 lets its adapter read (`handed`). Who reads a stream and the folder of a terminal's choice are
+// adapters still to come: until then both streams are read as a pipe and `use` keeps no choice. `open` runs the program
+// the command line's section of the configuration names, read from the file of the folder it runs in, handed that
+// environment alone (plan amendment 121 (c)). The terminal's PATH, read by K-01's adapter, is sent to the doctor alone (plan amendment 121
+// (a)), routed by every call the program declares; a terminal that sets none sends none, and the doctor judges none.
+const kernel = realKernel((code) => process.exit(code));
+const place = state((name) => (name === 'HOME' ? home() : undefined));
+
+// value: what a maker makes, made the first time it is asked and handed again after.
+function once<Made>(make: () => Made): () => Made {
+    let made: Made | undefined;
+    return () => (made ??= make());
+}
+
+// value: the program's declarations, its two programs, its lists and the reaches, composed once, and only when the
+// program is asked anything but `--version` (plan amendment 173, M3).
+const composedOnce = once(() => {
+    const lists = listed();
+    const declared = composed(kernel);
+    const [excepted, closedCommands, typedAlone] = commands(lists.commands, bare(extensions));
+    const hidden = hiddenOf(lists.commands);
+    return {
+        closedCommands,
+        declared,
+        engineProgram: new Program({
+            alone: typedAlone,
+            calls: declared,
+            excepted,
+            hidden,
+            name: named,
+        }),
+        excepted,
+        lists,
+        program: new Program({
+            alone: typedAlone,
+            calls: [...declared, ...bindings],
+            excepted,
+            hidden,
+            name: named,
+        }),
+        reached: reaches(),
+        said: messages(lists.messages, channelled),
+    };
+});
+
+// value: the calls answered alone, composed over the real system, beside every other call the program declares.
+async function answeringAlone(): Promise<Alone> {
+    const { declared, excepted } = composedOnce();
+    const calls = await alone({
+        cwd: process.cwd(),
+        executable: kernel.self.executable,
+        home: home() ?? '',
+        kernel,
+        mac: process.platform === 'darwin',
+    });
+    const own = new Set(calls.map((call) => call.meta().name));
+    return new Alone({
+        calls: [...declared.filter((call) => !own.has(call.meta().name)), ...calls],
+        excepted,
+        name: named,
+        recall: async () => await Promise.reject(closed),
+        recalled: [],
+        unheld,
+    });
+}
+
+// invariant: with the engine not there, a command declared `closed` whose words reach the doctor, the log or the
+// uninstall is answered by those calls composed here, over the real system, once and only when one is asked; the
+// words are routed by every call the program declares first, so any other command stays closed and composes nothing.
+const aloneOf = once(answeringAlone);
+const aloneNamed = (words: readonly string[]): boolean => {
+    const [call, found] = composedOnce().program.named(words);
+    return found && unheld.includes(call);
+};
+const data = new Json(out);
+const atTerminal = handed(home(), atTheTerminal());
+const searched = terminalPath();
+const here = process.cwd();
+const opener = new Opener({
+    env: atTerminal,
+    program: configuredIn(kernel, here, kernel.self.uid),
+    runner: createSystem(kernel).programs,
+});
+
+// value: what a person reads, drawn for a pipe until who reads is detected, its commands named by this program.
+function drawnWith(said: ReturnType<typeof messages>): Drawn {
+    return new Drawn({
+        answers: pipe,
+        data,
+        err,
+        out,
+        present: (call, document) => present(call, document, named),
+        program: named,
+        refusals: pipe,
+        said,
+    });
+}
+
+function announceImport(): void {
+    err.write('Reading package managers and matching installed packages against the Library…\n');
+}
+
+// value: the command line's run, over the program composed and the seat of this terminal, read once.
+async function runOf(): Promise<Run> {
+    const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
+    const streams = await Promise.all([0, 1, 2].map(async (fd) => await kernel.isatty(fd)));
+    const sitting = seated(streams);
+    return new Run({
+        alone: {
+            ask: async (context, words, each) => {
+                if (!aloneNamed(words)) {
+                    await Promise.reject(closed);
+                }
+                const answering = await aloneOf();
+                await answering.ask(context, words, each);
+            },
+        },
+        closed: closedCommands,
+        data,
+        drawn: drawnWith(said),
+        desktop: opener,
+        engine: new Socket({
+            bound,
+            look: async (path) => {
+                const looked = await kernel.boot.lstat(path);
+                return 'value' in looked ? looked.value : undefined;
+            },
+            listing: bindings,
+            path: place === '' ? '' : join(place, socket),
+            program: engineProgram,
+            uid: kernel.self.uid,
+        }),
+        name: named,
+        named: (asked) => program.named(asked),
+        ...(sitting ? { importing: announceImport } : {}),
+        needsTerminal: said['needs-terminal'],
+        notOpen: said['not-open'],
+        notOpened: said['not-opened'],
+        on: (words) => program.on(words),
+        placed: (words) => program.placed(words, placing(here, home(), libraryName)),
+        opening: said.opening,
+        ...(searched === undefined ? {} : { path: searched }),
+        reaches: reached,
+        seat: new Terminal({
+            door: terminal(kernel),
+            env: atTerminal,
+            err,
+            here: sitting,
+            line: lined(() => kernel.self.standard()),
+        }),
+        shells: new Completion({
+            commands: typed(lists.commands, program, []),
+            program: named,
+            scripts: lists.scripts,
+        }),
+        ssh: '/usr/bin/ssh',
+    });
+}
+
+// invariant: `--version` is answered before any engine is asked and before anything is composed (plan amendment 173,
+// M3, Go `main.go:36`), so it costs no declaration.
+const words = Bun.argv.slice(2);
+if (!versioned(words, { build, version }, out, data)) {
+    const run = await runOf();
+    const [context, cancel] = withCancel(background());
+    process.once('SIGINT', cancel);
+    process.exitCode = await run.do(context, words);
+    process.removeListener('SIGINT', cancel);
+}

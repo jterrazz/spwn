@@ -1,3 +1,0 @@
-# neo
-
-Minimal test agent.

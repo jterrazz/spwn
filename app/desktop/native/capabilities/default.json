@@ -1,0 +1,11 @@
+{
+    "identifier": "default",
+    "description": "The main window: its events, dragging the window by its drag regions and zooming it by a double click there; the commands to the engine are the app's own",
+    "windows": ["main"],
+    "permissions": [
+        "core:event:allow-listen",
+        "core:event:allow-unlisten",
+        "core:window:allow-internal-toggle-maximize",
+        "core:window:allow-start-dragging"
+    ]
+}

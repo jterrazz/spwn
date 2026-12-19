@@ -1,0 +1,231 @@
+import { constants, Database } from 'bun:sqlite';
+import { chmodSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { asked } from '../../../__tests__/__setup__/ground.ts';
+import {
+    answers,
+    endedWithin,
+    opened,
+    placed,
+    soon,
+    theirs,
+    told,
+    unmade,
+} from '../__setup__/homes.ts';
+import type { Place } from '../__setup__/homes.ts';
+import { inventory, moved } from '../__setup__/kept.ts';
+
+afterAll(async () => {
+    await unmade();
+});
+
+// value: the roots of the system at their defaults under a home.
+function defaults(home: string): Readonly<Record<string, string>> {
+    return {
+        XDG_CACHE_HOME: join(home, '.cache'),
+        XDG_CONFIG_HOME: join(home, '.config'),
+        XDG_DATA_HOME: join(home, '.local', 'share'),
+        XDG_STATE_HOME: join(home, '.local', 'state'),
+    };
+}
+
+// value: a home seeded with what another program keeps in it: its state, its data and its settings.
+function seeded(place: Place): void {
+    // invariant: an occupied tart slot prevents a first-run download during the memory proof.
+    mkdirSync(join(place.data, 'tart'), { mode: 0o700, recursive: true });
+    theirs(join(place.root, 'other'));
+    for (const [name, content] of [
+        ['.local/share/other/machines.json', '[]\n'],
+        ['.config/other/settings.yaml', 'theme: dark\n'],
+    ] as const) {
+        mkdirSync(join(place.home, name, '..'), { mode: 0o700, recursive: true });
+        writeFileSync(join(place.home, name), content, { mode: 0o600 });
+    }
+}
+
+// value: the one line a call answers, asked of the engine on a connection of its own.
+async function call(place: Place, line: string): Promise<string> {
+    const answered = await asked(place.socket, line);
+    const [said = ''] = answered.split('\n');
+    return said;
+}
+
+function oldJournal(place: Place, stamp: number): Uint8Array {
+    mkdirSync(place.state, { mode: 0o700, recursive: true });
+    const file = join(place.state, 'memory.db');
+    const db = new Database(file);
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const bytes = new TextEncoder().encode(
+        JSON.stringify({ kind: 'journal-line', at, call: 'machine.start', outcome: 'done' }),
+    );
+    try {
+        db.run(
+            'CREATE TABLE row (store TEXT NOT NULL, key TEXT NOT NULL, document BLOB NOT NULL, PRIMARY KEY (store, key)) WITHOUT ROWID',
+        );
+        db.run(`PRAGMA user_version = ${String(stamp)}`);
+        db.run('INSERT INTO row VALUES (?, ?, ?)', [
+            'journal.lines',
+            at.replace('Z', '000000Z/000000'),
+            bytes,
+        ]);
+    } finally {
+        db.close();
+    }
+    chmodSync(file, 0o600);
+    return bytes;
+}
+
+async function upgradedJournal(stamp: number): Promise<void> {
+    const place = placed();
+    const bytes = oldJournal(place, stamp);
+    const adds = defaults(place.home);
+    const engine = opened(place.home, adds);
+    const ready = await soon(async () => await answers(place.socket));
+    try {
+        expect(ready).toBe(true);
+        expect(told(place.home, ['memory', 'reset', '--confirm', 'reset'], adds).exit).toBe(0);
+        const answer = await call(place, '{"call":"journal.show","input":{}}');
+        expect(JSON.parse(answer)).toMatchObject({
+            answer: {
+                damaged: [],
+                lines: [
+                    { call: 'machine.start', outcome: 'done' },
+                    { call: 'memory.reset', outcome: 'done' },
+                ],
+            },
+        });
+    } finally {
+        await engine.stdin.end();
+        await endedWithin(engine);
+    }
+    const db = new Database(
+        `file:${join(place.state, 'memory.db')}?mode=ro&immutable=1`,
+        constants.SQLITE_OPEN_READONLY + constants.SQLITE_OPEN_URI,
+    );
+    try {
+        expect(db.query('PRAGMA user_version').get()).toStrictEqual({ user_version: 74_867_634 });
+        const rows = db
+            .query<{ document: Uint8Array }, []>(
+                "SELECT document FROM row WHERE store = 'journal.lines' ORDER BY key",
+            )
+            .all();
+        expect(rows).toHaveLength(2);
+        expect(rows[0]?.document).toStrictEqual(bytes);
+    } finally {
+        db.close();
+    }
+}
+
+describe('memory', () => {
+    test.each([
+        458_718_312, 200_704_365, 484_085_861, 157_050_867, 1_405_154_838, 220_679_002, 303_869_782,
+        108_223_761,
+    ])(
+        'a journal at stamp %i survives the real SQLite upgrade byte for byte',
+        upgradedJournal,
+        60_000,
+    );
+
+    // invariant: the memory is the engine's own, and a reset reaches nothing else. In a home seeded with what another
+    // program keeps, `reset` with Spwn closed says that Spwn is not open and adds no path; the engine opened makes its
+    // memory at 0600 in its own folder alone; `reset` and `memory reset` both reach `memory.reset`, confirmed by
+    // `--confirm reset` and never by `--yes` or another word, and each reset is an act the journal keeps; every seeded
+    // path is the same bytes with the same time of change, and every path the engine made lies in the folder of its
+    // state, but the folder of its machines, made empty in the folder of its data.
+    test('testTheMemoryIsTheEnginesAlone: reset with Spwn closed moves nothing, the memory is a file of the engine at 0600, each reset confirmed by its word alone is kept by the journal, and nothing outside its folders moves', async () => {
+        // Given - a home seeded with another program's tree, the roots of the system at their defaults
+        const place = placed();
+        seeded(place);
+        const adds = defaults(place.home);
+        const before = inventory(place.home);
+
+        // When - reset is asked with Spwn closed, then the engine is opened, the resets asked, and the journal read
+        const closed = told(place.home, ['reset', '--confirm', 'reset'], adds);
+        const closedMoves = moved(before, inventory(place.home), () => false);
+        const engine = opened(place.home, adds);
+        const opening = await soon(async () => await answers(place.socket));
+        const memory = lstatSync(join(place.state, 'memory.db'));
+        const unworded = [
+            ['reset', '--yes'],
+            ['memory', 'reset', '--confirm', 'memory'],
+        ].map((words) => told(place.home, words, adds).exit);
+        const dumped = await call(place, '{"call":"memory.dump","input":{}}');
+        const worded = [
+            ['reset', '--confirm', 'reset'],
+            ['memory', 'reset', '--confirm', 'reset'],
+        ].map((words) => told(place.home, words, adds).exit);
+        const shown = await call(place, '{"call":"journal.show","input":{}}');
+        const journal = [
+            ...shown.matchAll(/"call":"(?<call>[^"]+)","outcome":"(?<outcome>[^"]+)"/gu),
+        ];
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+        const ownPaths = new Set([
+            '.local/state/spwn-next',
+            '.local/share/spwn-next',
+            '.local/share/spwn-next/vms',
+        ]);
+        const moves = moved(
+            before,
+            inventory(place.home),
+            (name) => ownPaths.has(name) || name.startsWith('.local/state/spwn-next/'),
+        );
+
+        // Then - closed it said not open and moved nothing; open, its memory its own, each reset kept, nothing else moved
+        expect([closed.exit, closed.stderr, closedMoves]).toStrictEqual([
+            3,
+            'Spwn Next is not open\n  repair: open it: spwn-next open\n',
+            [],
+        ]);
+        expect([
+            opening,
+            memory.isFile(),
+            memory.mode % 0o1000,
+            unworded,
+            dumped.startsWith('{"answer":{"rows":'),
+            worded,
+        ]).toStrictEqual([true, true, 0o600, [2, 2], true, [0, 0]]);
+        expect(journal.map((line) => [line.groups?.call, line.groups?.outcome])).toStrictEqual([
+            ['memory.reset', 'done'],
+            ['memory.reset', 'done'],
+        ]);
+        expect([ended, moves]).toStrictEqual([0, []]);
+    }, 60_000);
+
+    // invariant: a secret handed to an act reaches no line. An act is asked with a token in its words, and the engine
+    // runs with one in its environment; the act's refusal quotes the token, the journal keeps a line for the act, and
+    // neither the journal nor the memory dumped holds either token anywhere.
+    test('testASecretHandedToAnActReachesNoLine: a token in the words of an act and one in the environment of the engine reach neither the journal nor the memory', async () => {
+        // Given - an engine run with a token in its environment
+        const argued = 'tok3n-s3cret';
+        const environed = 'tok3n-env-s3cret';
+        const place = placed();
+        const engine = opened(place.home, {
+            ...defaults(place.home),
+            SPWN_PROOF_TOKEN: environed,
+        });
+        const opening = await soon(async () => await answers(place.socket));
+
+        // When - an act is asked with the other token as its machine, then the journal and the memory are read
+        const refused = await call(
+            place,
+            `{"call":"machinefile.apply","input":{"machine":"${argued}"},"yes":true}`,
+        );
+        const shown = await call(place, '{"call":"journal.show","input":{}}');
+        const dumped = await call(place, '{"call":"memory.dump","input":{}}');
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the refusal quoted the token, the journal kept the act, and no token reached a line
+        expect([
+            opening,
+            refused.startsWith('{"failure":'),
+            refused.includes(argued),
+            shown.includes('"call":"machinefile.apply"'),
+            dumped.includes('journal.lines'),
+            [argued, environed].map((token) => shown.includes(token) || dumped.includes(token)),
+            ended,
+        ]).toStrictEqual([true, true, true, true, true, [false, false], 0]);
+    }, 60_000);
+});

@@ -1,0 +1,37 @@
+{
+    "says": "What needs the owner is read again, slower than the item's tick, after its last read was lost: the panel keeps the answer before it, says it reads with that answer's age, and never says the engine stopped answering while the engine answers its status.",
+    "flying": { "needs.list": 95, "overview.read dev": 95 },
+    "answered": { "engine.status": 5, "needs.list": 125 },
+    "heard": {
+        "engine.status": {
+            "answer": {
+                "open": true,
+                "pid": 4120,
+                "since": "2026-11-30T09:12:31Z",
+                "socket": "/Users/owner/.local/state/spwn-next/engine.sock"
+            }
+        },
+        "needs.list": {
+            "answer": {
+                "needs": [
+                    {
+                        "id": "7e45b0d9",
+                        "from": "This Mac",
+                        "machine": "dev",
+                        "check": "disk",
+                        "tone": "warn",
+                        "says": "The disk of dev is nearly full",
+                        "repair": "free space on dev",
+                        "unread": false,
+                        "cleared": false
+                    }
+                ],
+                "counts": [{ "machine": "dev", "needs": 1 }]
+            }
+        },
+        "overview.read dev": {
+            "lost": "the engine wrote no line for 120 s"
+        }
+    },
+    "unfolded": ["dev"]
+}

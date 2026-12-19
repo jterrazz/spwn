@@ -1,0 +1,8 @@
+description: a user whose domain holds no job lists the titles alone
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: list
+      exit: 0
+      stdout: |
+          PID	Status	Label

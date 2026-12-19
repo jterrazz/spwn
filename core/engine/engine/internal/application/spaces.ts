@@ -1,0 +1,161 @@
+import type { Extension } from '../../../../extension/extension.ts';
+import type { Key } from '../../../../extension/key.ts';
+import type { Home, Machine } from '../../../../extension/machine.ts';
+import type { Page } from '../../../../extension/page.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Section } from '../../../../kernel/configuration/configuration.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Button } from '../../../../kernel/page/button.ts';
+import type { Document } from '../../../../kernel/page/page.ts';
+import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
+import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Need } from '../../../findings/contract/findings.ts';
+import type { Here } from '../../../host/host.ts';
+import type { Port, Fleet as Reached } from './handle.ts';
+import type { List } from './lists.ts';
+import type { Declared } from './switches.ts';
+
+// value: whether Spwn made the machine of that name, as the record the engine of this Mac keeps of it says.
+export type Made = (context: Context, machine: string) => Promise<boolean>;
+
+// value: whether a host key, its line `ssh-ed25519` then its key, is pinned for a machine of this Mac.
+export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
+
+// value: the delivery of a secret of the vault to a machine of this Mac it is granted to; the vault refuses it when the
+// link asks it. No brick of a space is handed it (PLAN-TS amendment 88): it stays the engine's.
+export type Deliver = (context: Context, machine: string, name: string) => Promise<Value>;
+
+// value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones that
+// are there, whether one is there, a command run on one, whether Spwn made one, the page of the place of one, and the
+// owner's ssh files written again as the engine opens. An error it answers is already one a person can read; what it
+// does not give, no machine answers, and no machine is one Spwn made.
+export type Fleet = Partial<Reached> & {
+    // value: whether the machine a word names is a build guest, which no call by name reaches; none says none is.
+    readonly building?: (context: Context, machine: string) => Promise<boolean>;
+    readonly calls?: readonly Handler[];
+    // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
+    // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
+    readonly creation?: (context: Context, machine: string) => Promise<string>;
+    readonly made?: Made;
+    readonly names?: (context: Context) => Promise<readonly string[]>;
+    // value: the names the tree lists the machines by, which may name one no other reader of the names meets, or
+    // refuse where the names are none; the names when it gives none.
+    readonly listed?: (context: Context) => Promise<readonly string[]>;
+    // value: the machines the tree names whatever the names answer, beside a refusal of the others; none when it
+    // gives none.
+    readonly here?: readonly string[];
+    // value: the button that would change why the machines could not be listed, judged from the error they were
+    // refused with by the one file that names the bricks; none knows none.
+    readonly remedy?: (error: unknown) => Button | undefined;
+    // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
+    // keeps a binding; none says no host key is.
+    readonly pinned?: Pinned;
+    readonly place?: (context: Context, machine: string) => Promise<Document>;
+    readonly spell?: (context: Context) => Promise<void>;
+    // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
+    readonly stop?: (context: Context, machine: string) => Promise<boolean>;
+    // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none
+    // says no machine is.
+    readonly stopped?: (context: Context, machine: string) => Promise<boolean>;
+    // value: the processors and the memory in megabytes what runs a machine holds now, read at each asking (plan
+    // amendment 151); none says it holds none.
+    readonly sized?: (context: Context, machine: string) => Promise<Sized>;
+    // value: the system a machine runs, `linux` or `macos`, as its record holds it: what a machine never read is taken
+    // to run (plan amendment 159); none says the record holds none, as a build guest's, whose record never reads it.
+    readonly system?: (context: Context, machine: string) => Promise<string>;
+    // value: Spwn's block taken back from the owner's ssh configuration as Spwn is uninstalled; none writes nothing.
+    readonly unled?: (context: Context) => Promise<void>;
+};
+
+// value: what every part gave, collected once, for the bricks of a space that own each concept: the keys of a file,
+// the switches' own first, each planned through the handle of who gave it and held to steps that run as the user; the
+// effects of the plugins, held to the same; whether Spwn made a machine, as the fleet says it; the handle of a part on
+// a machine, scoped by what the part declared; the pages of the extensions that say a line of a machine, each read
+// through the handle of who gave it; what needs the owner on one machine, as the needs read it; and the shelf of the
+// memory, which refuses every read and write until the engine opened it.
+export type Given = {
+    readonly publicOpen: Given['open'];
+    readonly creation: (context: Context, machine: string) => Promise<string>;
+    readonly called: (context: Context) => Promise<string>;
+    readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly now: () => Date;
+    readonly briefs: readonly Page[];
+    readonly effects: readonly Effect[];
+    readonly keys: readonly Key[];
+    readonly made: Made;
+    readonly needs: (context: Context, machine: string) => Promise<readonly Need[]>;
+    readonly open: (part: Extension) => (context: Context, machine: string) => Promise<Machine>;
+    readonly shelf: Shelf;
+    readonly sized: (context: Context, machine: string) => Promise<Sized>;
+    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
+    // value: what a read of one machine is handed beside its needs: its size, and the title a face shows it by, none
+    // for a machine shown by its name.
+    readonly reads: {
+        readonly sized: (context: Context, machine: string) => Promise<Sized>;
+        readonly titled: (context: Context, machine: string) => Promise<string | undefined>;
+    };
+};
+
+// value: the processors and the memory in megabytes a machine holds, each left out when it holds none.
+export type Sized = { readonly cpus?: number; readonly memory?: number };
+
+// value: what the machines of a space are composed on: the shelf of the memory, which refuses every read and write until
+// the engine opened it; the vault's delivery of a secret, which the engine keeps; the one clock; the pages every part
+// shows on a machine; this Mac's device key, its public line and its signature of a message; whether this Mac's book
+// pairs a Mac of that name; a notice told the owner; the carry of every store of the engine whose rows name a machine;
+// what follows a machine renamed outside the memory; every row the memory keeps about a creation of a machine
+// forgotten, answering how many; and the home of This Mac, opened once by the engine.
+export type Reach = {
+    readonly carries: readonly Carry[];
+    readonly deliver: Deliver;
+    readonly follow: (context: Context, from: string, to: string) => Promise<void>;
+    readonly forget: (context: Context, creation: string) => Promise<number>;
+    readonly homed: (() => Promise<Home>) | undefined;
+    readonly now: () => Date;
+    readonly own: (context: Context) => Promise<string>;
+    readonly pages: readonly Shown[];
+    readonly paired: (context: Context, name: string) => Promise<boolean>;
+    readonly shelf: Shelf;
+    readonly sign: (
+        context: Context,
+        message: Uint8Array,
+    ) => Promise<readonly [line: string, signature: Uint8Array]>;
+    readonly tell: (title: string, body: string) => void;
+};
+
+// value: a page a part gives, as the space that shows the pages of a machine is told it: `code` is empty for a page
+// whose body is blocks.
+export type Shown = {
+    readonly call: string;
+    readonly code: string;
+    readonly icon: string;
+    readonly id: string;
+    readonly order: number;
+    readonly pattern: string;
+    readonly title: string;
+};
+
+// value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they give
+// through the API, built from what every part gave, the machines, what the file a machine follows declares, the calls
+// of a space that are no part's, the stores they keep, and the one port of root of a machine, given what tells whether
+// Spwn made it.
+// invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
+// machine, no machine that follows a file, and every plan of admin steps refused before anything runs.
+export type Spaces = {
+    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
+    readonly calls?: (given: Given) => readonly Handler[];
+    readonly declared?: (given: Given) => Declared;
+    readonly fleet?: (reach: Reach) => Fleet;
+    // value: the name This Mac has, read from the shelf of the memory, which a call confirmed on This Mac is matched
+    // against; with none, This Mac is named This Mac.
+    readonly here?: (shelf: Shelf) => Here;
+    // value: the pages that list what a brick of a space keeps, each read once for its whole space.
+    readonly lists?: readonly List[];
+    readonly parts?: (given: Given) => readonly Extension[];
+    readonly root?: (made: Made) => Port | undefined;
+    // value: the sections of the configuration the bricks of the spaces read, each declared by its brick.
+    readonly sections?: readonly Section[];
+    // value: the stores the bricks of the spaces keep in the memory, each declared by its brick.
+    readonly stores?: readonly Store[];
+};

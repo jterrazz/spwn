@@ -1,0 +1,247 @@
+import { mark } from '@spwn/core/extension/display';
+import type { Navigation, PageRead } from '@spwn/core/extension/display';
+
+import type {
+    Acted,
+    Call,
+    Engine,
+    EngineLine,
+    Space,
+} from '../../../application/gateway/engine.ts';
+import type { Operation } from '../../../application/operations/state.ts';
+import { operationOf } from './operation.ts';
+import { fedOf } from './operations.ts';
+import { plannedOf } from './planned.ts';
+import { refusedOf } from './refused.ts';
+import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
+import { unreadTree } from './unread.ts';
+import { LINE_EVERY, TREE_EVERY, watched } from './watch.ts';
+import { heardOnce, once } from './watched.ts';
+import type { Acts, Link, Timer, Told, Transport, Word } from './watched.ts';
+
+function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
+    return typeof value === 'object' && value !== null;
+}
+
+// invariant: the engine is running while it answers its status with the process that answers, and its status names
+// invariant: no version, so none is said; absent while nobody answers at its socket; and unread when it answers in
+// invariant: words or lines this desktop cannot read.
+function lineOf(told: Told): EngineLine {
+    switch (told.kind) {
+        case 'absent': {
+            return { at: told.at, state: 'absent' };
+        }
+        case 'lost': {
+            return { said: told.said, state: 'unread' };
+        }
+        case 'failure': {
+            return { said: told.failure.when, state: 'unread' };
+        }
+        case 'answer': {
+            const pid = isObject(told.answer) ? told.answer.pid : undefined;
+            return typeof pid === 'number'
+                ? { state: 'running' }
+                : { said: 'the engine answered a status with no process', state: 'unread' };
+        }
+    }
+}
+
+// value: what the engine said of this desktop when it was handed the mark of the extension surface the desktop is
+// value: built against: compatible; incompatible, in the engine's own sentence; or why its verdict could not be read.
+type Verdict =
+    | { readonly said: string; readonly state: 'incompatible' }
+    | { readonly said: string; readonly state: 'unread' }
+    | { readonly state: 'compatible' };
+
+// invariant: an engine that runs is read only once it judged this desktop compatible: until it gave its verdict, it
+// invariant: is judging; an incompatible verdict is drawn as the engine gave it. The desktop judges nothing.
+function judged(status: EngineLine, verdict: undefined | Verdict): EngineLine {
+    if (status.state !== 'running') {
+        return status;
+    }
+    if (verdict === undefined) {
+        return { state: 'judging' };
+    }
+    return verdict.state === 'compatible' ? status : verdict;
+}
+
+function isNavigation(value: unknown): value is Navigation<Space> {
+    return (
+        isObject(value) &&
+        Array.isArray(value.agent) &&
+        Array.isArray(value.machine) &&
+        Array.isArray(value.os)
+    );
+}
+
+// value: what a page of the engine answers in this window, which draws its pages from the fleet's reads and asks the
+// value: engine for none: the process lets neither `pages.read` nor `pages.list` through (`next.rs`, `ASKED`).
+const NO_PAGE: PageRead = { state: 'unread', why: 'this window reads no page of the engine' };
+
+const nothing = (): undefined => undefined;
+
+// value: the verdict `engine.judge` answers, as a shape: the engine's words carried as they are; a refusal in the
+// value: engine's words; nothing while the engine cannot be reached, the last verdict kept.
+function verdictOf(told: Told): undefined | Verdict {
+    if (told.kind === 'failure') {
+        return { said: told.failure.when, state: 'unread' };
+    }
+    if (told.kind !== 'answer') {
+        return undefined;
+    }
+    const answer = isObject(told.answer) ? told.answer : {};
+    if (answer.compatible === true) {
+        return { state: 'compatible' };
+    }
+    return answer.compatible === false && typeof answer.says === 'string'
+        ? { said: answer.says, state: 'incompatible' }
+        : { said: 'the engine answered a verdict this desktop cannot read', state: 'unread' };
+}
+
+// value: the line of the engine, said once each time it changes: its status, and the engine's verdict on the mark
+// value: of this desktop's build, which it is handed first.
+function following(link: Link, heard: (line: EngineLine) => void): () => void {
+    let status: EngineLine = { state: 'connecting' };
+    let verdict: undefined | Verdict;
+    let said = '';
+    const say = (): void => {
+        const line = judged(status, verdict);
+        const written = JSON.stringify(line);
+        if (written !== said) {
+            said = written;
+            heard(line);
+        }
+    };
+    say();
+    const stops = [
+        watched(link, { call: 'engine.judge', every: LINE_EVERY, input: { mark } }, (told) => {
+            verdict = verdictOf(told) ?? verdict;
+            say();
+        }),
+        watched(link, { call: 'engine.status', every: LINE_EVERY, input: {} }, (told) => {
+            status = lineOf(told);
+            say();
+        }),
+    ];
+    return () => {
+        for (const stop of stops) {
+            stop();
+        }
+    };
+}
+
+// invariant: what a call is made on is its target alone, and the owner's answer is its word, the yes or the name
+// invariant: typed; the engine holds the name against the target, or against the argument it was typed for.
+function wordOf(call: Call): Word {
+    return {
+        ...(call.target === undefined ? {} : { target: call.target }),
+        ...(call.confirmed.kind === 'yes' ? { confirmed: true } : {}),
+        ...(call.confirmed.kind === 'name' ? { typed: call.confirmed.name } : {}),
+    };
+}
+
+// invariant: the Guide's name step is done only on the name the engine says it kept, which the window says; an answer
+// invariant: that holds none is said not saved, never "Done" for nothing (QA-FINAL's R9).
+function namedOf(answer: unknown, app: string): Acted {
+    const name = isObject(answer) && typeof answer.name === 'string' ? answer.name : '';
+    return name === ''
+        ? { state: 'refused', why: UNSAVED }
+        : { says: named(name, app), state: 'done' };
+}
+
+// value: what a call became, as the engine told it: done, in the window's words, in the name of the app the window is
+// value: drawn in; refused, in the window's sentence and what it is about; or not made, when no engine answered it.
+function outcomeOf(call: Call, told: Told, app: string): Acted {
+    switch (told.kind) {
+        case 'answer': {
+            return call.call === NAMING
+                ? namedOf(told.answer, app)
+                : { says: done(call, app), state: 'done' };
+        }
+        case 'failure': {
+            const { field, why: said } = refusedOf(told.failure);
+            return field !== undefined && Object.hasOwn(call.arguments, field)
+                ? { field, state: 'refused', why: said }
+                : { state: 'refused', why: said };
+        }
+        default: {
+            return { state: 'refused', why: unmade(call, told.said) };
+        }
+    }
+}
+
+// invariant: a call is asked once, and a call that lasts is acked at its first operation line, told `begun` once
+// invariant: (LONG-ACTIONS section 5.1, 2); it stays open for its outcome, which a hang-up would never cancel anyway.
+async function acked(
+    transport: Transport,
+    call: Call,
+    begun: ((operation: Operation) => void) | undefined,
+): Promise<Told> {
+    let told = false;
+    return await new Promise((resolve) => {
+        heardOnce(
+            transport,
+            { call: call.call, input: call.arguments, word: wordOf(call) },
+            resolve,
+            (value) => {
+                const operation = operationOf(value);
+                if (operation !== undefined && !told) {
+                    told = true;
+                    begun?.(operation);
+                }
+            },
+        );
+    });
+}
+
+/**
+ * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
+ * the verdict `engine.judge` answers on the mark of this desktop's build, and its tree is `navigation.read`,
+ * watched. No page is asked of the engine: one read here is unread, with why, and the list of the pages says nothing,
+ * so neither `pages.read` nor `pages.list` ever leaves. A call a document declares is asked once, with its target and the word the
+ * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
+ * call would carry is asked once, as a read.
+ */
+export function nextEngine(transport: Transport, timer: Timer, app: string, acts?: Acts): Engine {
+    const link = { timer, transport };
+    return {
+        act: async (call, begun) => {
+            const told = await acked(transport, call, begun);
+            acts?.answered();
+            return outcomeOf(call, told, app);
+        },
+        follow: (heard) => following(link, heard),
+        operations: (heard) => fedOf(link, heard),
+        list: () => nothing,
+        navigate: (heard) => {
+            let read = false;
+            const tree = (told: Told): void => {
+                if (told.kind === 'answer' && isNavigation(told.answer)) {
+                    read = true;
+                    heard(told.answer);
+                } else if (!read) {
+                    heard({
+                        agent: [],
+                        machine: [
+                            {
+                                entries: [],
+                                title: 'Machines',
+                                unread: {
+                                    why: unreadTree(told),
+                                },
+                            },
+                        ],
+                        os: [],
+                    });
+                }
+            };
+            const asked = { call: 'navigation.read', every: TREE_EVERY, input: {} };
+            return watched(link, acts === undefined ? asked : { ...asked, acts }, tree);
+        },
+        plan: async (call) => plannedOf(await once(transport, call.call, call.arguments, {})),
+        read: (_page, _asked, heard) => {
+            heard(NO_PAGE);
+            return nothing;
+        },
+    };
+}

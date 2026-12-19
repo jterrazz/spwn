@@ -1,0 +1,119 @@
+## The door: a peer offers one list, the rest the link's
+
+| case | expected | TypeScript door (ssh2) | Go door | same |
+| --- | --- | --- | --- | --- |
+| cipher chacha20-poly1305@openssh.com alone | seen | FAIL cannot offer it: Unsupported algorithm: chacha20-poly1305@openssh.com | cannot offer it: Unsupported algorithm: chacha20-poly1305@openssh.com | yes |
+| cipher aes256-gcm@openssh.com alone | seen | ok   proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| cipher aes128-gcm@openssh.com alone | seen | ok   proved (curve25519-sha256 aes128-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes128-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| mac hmac-sha2-256-etm@openssh.com alone | seen | ok   proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| mac hmac-sha2-512-etm@openssh.com alone | seen | ok   proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| kex curve25519-sha256 alone | seen | ok   proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| kex curve25519-sha256@libssh.org alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm | proved (curve25519-sha256@libssh.org aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | NO |
+| kex ecdh-sha2-nistp256 alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm | refused: Handshake failed: no matching key exchange algorithm | yes |
+| kex diffie-hellman-group14-sha256 alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm | refused: Handshake failed: no matching key exchange algorithm | yes |
+| cipher aes128-ctr alone | refused | ok   refused: Handshake failed: no matching C->S cipher | refused: Handshake failed: no matching C->S cipher | yes |
+| cipher aes256-ctr alone | refused | ok   refused: Handshake failed: no matching C->S cipher | refused: Handshake failed: no matching C->S cipher | yes |
+| cipher aes128-ctr with mac hmac-sha2-256-etm alone | refused | ok   refused: Handshake failed: no matching C->S cipher | refused: Handshake failed: no matching C->S cipher | yes |
+| mac hmac-sha1 alone: an AEAD cipher negotiates no MAC, in x/crypto as in ssh2 | seen | ok   proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | proved (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256) | yes |
+| compression zlib@openssh.com alone | refused | ok   refused: Handshake failed: no matching C->S compression | refused: Handshake failed: no matching C->S compression | yes |
+| host key ssh-ed25519 alone | refused | ok   refused: Handshake failed: no matching host key format | refused: Handshake failed: no matching host key format | yes |
+| host key rsa-sha2-256 alone | refused | ok   refused: Handshake failed: no matching host key format | refused: Handshake failed: no matching host key format | yes |
+| a login with an ed25519 key | refused | ok   refused: All configured authentication methods failed | refused: All configured authentication methods failed | - |
+| an agent of five unknown keys, then the trusted one | hung up | closed after (curve25519-sha256 aes256-gcm@openssh.com  ecdsa-sha2-nistp256), 3 keys refused | refused: too many authentication failures, 3 keys refused | yes |
+
+## The dial: a peer door answers with one list, the rest the link's
+
+| case | expected | TypeScript dial (ssh2) | Go dial | 
+| --- | --- | --- | --- |
+| the link's lists, the pinned key | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| cipher chacha20-poly1305@openssh.com alone | seen | no peer door: ssh2 cannot offer it (Unsupported algorithm: chacha20-poly1305@openssh.com) | - |
+| cipher aes256-gcm@openssh.com alone | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| cipher aes128-gcm@openssh.com alone | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| mac hmac-sha2-256-etm@openssh.com alone | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| mac hmac-sha2-512-etm@openssh.com alone | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| kex curve25519-sha256 alone | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| kex curve25519-sha256@libssh.org alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm after 0.0s, 0 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| kex ecdh-sha2-nistp256 alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for key exchange; we offered: ["mlkem768x25519-sha256" "curve25519-sha256" "curve25519-sha256@libssh.org" "ext-info-c" "kex-strict-c-v00@openssh.com"], peer offered: ["ecdh-sha2-nistp256" "kex-strict-s-v00@openssh.com"] after 0s, 0 signatures |
+| kex diffie-hellman-group14-sha256 alone | refused | ok   refused: Handshake failed: no matching key exchange algorithm after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for key exchange; we offered: ["mlkem768x25519-sha256" "curve25519-sha256" "curve25519-sha256@libssh.org" "ext-info-c" "kex-strict-c-v00@openssh.com"], peer offered: ["diffie-hellman-group14-sha256" "kex-strict-s-v00@openssh.com"] after 0s, 0 signatures |
+| cipher aes128-ctr alone | refused | ok   refused: Handshake failed: no matching C->S cipher after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for client to server cipher; we offered: ["chacha20-poly1305@openssh.com" "aes256-gcm@openssh.com" "aes128-gcm@openssh.com"], peer offered: ["aes128-ctr"] after 0s, 0 signatures |
+| cipher aes256-ctr alone | refused | ok   refused: Handshake failed: no matching C->S cipher after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for client to server cipher; we offered: ["chacha20-poly1305@openssh.com" "aes256-gcm@openssh.com" "aes128-gcm@openssh.com"], peer offered: ["aes256-ctr"] after 0s, 0 signatures |
+| cipher aes128-ctr with mac hmac-sha2-256-etm alone | refused | ok   refused: Handshake failed: no matching C->S cipher after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for client to server cipher; we offered: ["chacha20-poly1305@openssh.com" "aes256-gcm@openssh.com" "aes128-gcm@openssh.com"], peer offered: ["aes128-ctr"] after 0s, 0 signatures |
+| mac hmac-sha1 alone: an AEAD cipher negotiates no MAC, in x/crypto as in ssh2 | seen | ok   proved, the ask answered "the peer door refuses on purpose", 1 signatures | dial: link.refused: far: the peer door refuses on purpose after 0s, 0 signatures |
+| compression zlib@openssh.com alone | refused | ok   refused: Handshake failed: no matching C->S compression after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for client to server compression; we offered: ["none"], peer offered: ["zlib@openssh.com"] after 0s, 0 signatures |
+| a P-256 host key not the one pinned | refused | ok   refused: Host denied (verification failed) after 0.0s, 0 signatures | dial: ssh: handshake failed: the Mac that answered holds another key than the one this Mac paired after 0s, 0 signatures |
+| an ed25519 host key, pinned | refused | ok   refused: Handshake failed: no matching host key format after 0.0s, 0 signatures | dial: ssh: handshake failed: ssh: no common algorithm for host key; we offered: ["ecdsa-sha2-nistp256"], peer offered: ["ssh-ed25519"] after 0s, 0 signatures |
+
+## The limits
+
+- a silent peer, the TypeScript door: closed after 10.0s (limit 10s)
+- a silent peer, the Go door: closed after 10.0s
+- a door that never speaks, the TypeScript dial: refused: Timed out while waiting for handshake after 10.0s, 0 signatures
+- a door that never speaks, the Go dial: dial: ssh: handshake failed: read tcp 127.0.0.1:52604->127.0.0.1:52602: use of closed network connection after 10s, 0 signatures
+
+## The link with the Go oracle at one end
+
+- the Go dial against the TypeScript door: dial: link.refused: far: the TypeScript door refuses this challenge on purpose after 0s, 1 signatures
+  ok   the refusal crossed the channel word for word
+  door: negotiated {"kex":"curve25519-sha256","serverHostKey":"ecdsa-sha2-nistp256","cs":{"cipher":"aes256-gcm@openssh.com","mac":"","compress":"none","lang":""},"sc":{"cipher":"aes256-gcm@openssh.com","mac":"","compress":"none","lang":""}}
+  door: proved ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBC3eGgfWkgiGrivxUfdrzHuJ9Yc4hbVXySowu4oixnDOILK2rcNOqaj71jjv0IS6PJAzR2HoI0Fkgu69HK18ZCg=
+- the TypeScript dial against the Go door: proved ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTIt..., 1 signatures, negotiated curve25519-sha256 aes256-gcm@openssh.com
+  ok   a challenge answered: 60 bytes, refused undefined
+  ok   a frame answered: {"failure":{"code":"link.unopened","says":"link.unopened: typescript"}} 
+  ok   the Go door refuses session: 3
+  ok   the Go door refuses direct-tcpip: 3
+  ok   the Go door refuses forwarded-tcpip: 3
+  ok   the Go door refuses x11: 3
+  ok   the Go door refuses auth-agent@openssh.com: 3
+  ok   the Go door refuses link@spwn2: 3
+- ok   a dial pinned to another print is refused before any signature: Host denied (verification failed)
+
+## The agent, asked the Go cases by x/crypto's client
+
+### written on the agent wire (agent.ts): exit 0, 2 signatures
+
+```
+ok   a login bound to a pinned guest is signed by the device key
+ok   a login bound to the host of a pinned guest is signed by the device key
+ok   no binding is refused
+ok   a binding the host key did not sign is refused
+ok   a host key not pinned is refused
+ok   a forwarded binding is refused
+ok   a login for another session is refused
+ok   a signature of a file is refused
+ok   a login with bytes after it is refused
+ok   a login bound to a host other than the session's is refused
+ok   a login bound to a host with bytes after it is refused
+ok   a binding refused leaves the connection signing nothing
+ok   no key is changed: lock
+ok   no key is changed: unlock
+ok   no key is changed: add
+ok   no key is changed: remove
+ok   no key is changed: remove all
+ok   no extension but the session binding
+PASS
+```
+
+### on ssh2 AgentProtocol: exit 1, 0 signatures
+
+```
+FAIL a login bound to a pinned guest is signed by the device key: agent: extension unsupported agent: failed to sign challenge
+FAIL a login bound to the host of a pinned guest is signed by the device key: agent: extension unsupported agent: failed to sign challenge
+ok   no binding is refused
+ok   a binding the host key did not sign is refused
+ok   a host key not pinned is refused
+ok   a forwarded binding is refused
+ok   a login for another session is refused
+ok   a signature of a file is refused
+ok   a login with bytes after it is refused
+ok   a login bound to a host other than the session's is refused
+ok   a login bound to a host with bytes after it is refused
+ok   a binding refused leaves the connection signing nothing
+ok   no key is changed: remove
+ok   no key is changed: remove all
+ok   no key is changed: lock
+ok   no key is changed: unlock
+ok   no key is changed: add
+ok   no extension but the session binding
+2 of the agent's cases failed
+```
+

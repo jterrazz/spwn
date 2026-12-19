@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'bat, cat with syntax colors and git marks; Debian calls its command batcat.'
+provides:
+    - batcat
+app:
+    install:
+        brew: bat
+        apt:
+            - bat

@@ -1,0 +1,69 @@
+import { invoke } from '@tauri-apps/api/core';
+
+import type { Opened, Ran, Shell } from '../../../application/gateway/shell.ts';
+
+function refusedOf(error: unknown, app: string): string {
+    return typeof error === 'string' && error !== ''
+        ? error
+        : `${app} did not answer: it may be closing`;
+}
+
+/**
+ * One command as `reach_exec` answers it, `{ exit, output, said, cut, ended }`: an exit that is no whole number is
+ * none, and an answer of any other shape is refused, saying it could not be read.
+ */
+export function ranOf(said: unknown): Ran {
+    const ran: object = typeof said === 'object' && said !== null ? said : {};
+    const exit: unknown = Reflect.get(ran, 'exit');
+    const output: unknown = Reflect.get(ran, 'output');
+    const told: unknown = Reflect.get(ran, 'said');
+    const cut: unknown = Reflect.get(ran, 'cut');
+    const ended: unknown = Reflect.get(ran, 'ended');
+    if (
+        typeof output !== 'string' ||
+        typeof told !== 'string' ||
+        typeof cut !== 'boolean' ||
+        typeof ended !== 'boolean'
+    ) {
+        return { state: 'refused', why: 'what the command became could not be read' };
+    }
+    return {
+        cut,
+        ended,
+        ...(typeof exit === 'number' && Number.isInteger(exit) ? { exit } : {}),
+        output,
+        said: told,
+        state: 'ran',
+    };
+}
+
+// invariant: a terminal is opened by the process alone, on the machine by its name; what refuses it is said in the
+// invariant: process's words, and outside that process nothing answers, which is said of the app named `app`.
+async function terminal(machine: string, app: string): Promise<Opened> {
+    try {
+        await invoke('reach_terminal', { machine });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error, app) };
+    }
+}
+
+// invariant: one command is run by the process alone, as its words, never as a line a shell reads.
+async function exec(machine: string, command: readonly string[], app: string): Promise<Ran> {
+    try {
+        return ranOf(await invoke('reach_exec', { command, machine }));
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error, app) };
+    }
+}
+
+/**
+ * A machine reached through the bundle's own command line, by the process of the app named `app`: `terminal` opens
+ * Terminal on it, and `exec` runs one command there.
+ */
+export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'terminal'>> {
+    return {
+        exec: async (machine, command) => await exec(machine, command, app),
+        terminal: async (machine) => await terminal(machine, app),
+    };
+}

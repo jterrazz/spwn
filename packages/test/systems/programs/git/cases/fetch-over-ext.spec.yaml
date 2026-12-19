@@ -1,0 +1,10 @@
+description: a fetch over a transport run as a program is refused when only https and ssh are allowed
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: init --quiet copy
+      exit: 0
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C copy fetch --quiet --no-tags -- ext::true HEAD
+      exit: 128
+      stderr: |
+          fatal: transport 'ext' not allowed

@@ -1,0 +1,29 @@
+description: a link on the way to a folder is refused for a list and a discard, as the folder on the way is opened with no link followed (hazards.go:387)
+given:
+    tree:
+        outside:
+            {
+                folder:
+                    { target: { file: theirs }, folder: { folder: { config: { file: theirs } } } },
+            }
+        home: { folder: { agents: { link: ../outside } } }
+calls:
+    - { verb: openat, name: home, flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW], as: h }
+    - {
+          verb: openat,
+          dir: h,
+          name: agents,
+          flags: [O_RDONLY, O_DIRECTORY, O_NOFOLLOW],
+          answer: { errno: ENOTDIR },
+      }
+    - {
+          verb: fstatat,
+          dir: h,
+          name: agents,
+          flags: [AT_SYMLINK_NOFOLLOW],
+          answer: { value: { kind: link } },
+      }
+then:
+    folders: { home: [agents], outside: [folder, target], outside/folder: [config] }
+    texts: { outside/target: theirs, outside/folder/config: theirs }
+branches: [fstatat/done, openat/ENOTDIR, openat/opened]

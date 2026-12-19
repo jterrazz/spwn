@@ -1,0 +1,31 @@
+{
+    "methods": [
+        { "method": "follow", "document": "EngineLine", "call": "engine.status" },
+        { "method": "navigate", "document": "Navigation", "call": "navigation.read" },
+        { "method": "list", "document": "ListedPage[]", "call": "pages.list" },
+        { "method": "read", "document": "PageRead", "call": "pages.read" },
+        { "method": "act", "document": "Outcome", "call": "" },
+        { "method": "plan", "document": "Planned", "call": "plugins.plan" },
+        { "method": "operations", "document": "Operation", "call": "operations.watch" }
+    ],
+    "pages": [
+        { "pages": "machine/overview", "call": "overview.read" },
+        { "pages": "machine/at:*", "call": "machines.show" },
+        { "pages": "machine/at:*/plugins", "call": "plugins.list" },
+        { "pages": "machine/at:*/machinefile", "call": "machinefile.plan" },
+        { "pages": "machine/activity", "call": "activity.show" },
+        { "pages": "machine/accounts", "call": "accounts.list" },
+        { "pages": "machine/automations", "call": "automations.list" },
+        { "pages": "machine/awake", "call": "awake.show" },
+        { "pages": "machine/ports", "call": "ports.list" },
+        { "pages": "machine/storage", "call": "storage.show" },
+        { "pages": "*/library", "call": "library.list" },
+        { "pages": "*/library/*", "call": "sources.list" },
+        { "pages": "*/library/*/*/*", "call": "library.show" },
+        { "pages": "around/devices", "call": "devices.list" },
+        { "pages": "around/settings", "call": "permissions.list" },
+        { "pages": "around/guide", "call": "permissions.list" },
+        { "pages": "around/guide/*", "call": "permissions.list" }
+    ],
+    "calls": {}
+}

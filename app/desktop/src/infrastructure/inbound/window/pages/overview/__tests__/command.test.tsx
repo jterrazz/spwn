@@ -1,0 +1,181 @@
+import { button, component, content, heading, link } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import { NB } from '../../../../../../application/fleet/said.ts';
+import { inOrder } from '../command.tsx';
+import { asking, flat, windowAt } from './drawn.tsx';
+
+async function unmeasured() {
+    const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
+        await visitor.see(heading('Command post'));
+    });
+
+    const text = flat(result.content.text);
+    expect(text).toContain(
+        'Checks This engine does not report check results. Rules This engine does not report rules.',
+    );
+    expect(result.html.text).not.toContain('class="sbar"');
+    expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
+    expect(text).toContain('Nothing to launch yet — open the Library');
+    expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
+        false,
+        false,
+    ]);
+}
+
+describe('command', () => {
+    test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
+        // Given - the Command post on the demo's fleet
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.see(heading('Command post'));
+        });
+
+        // Then - three needs of now in their order, four later, the tiles' figures and lines
+        const text = flat(result.content.text);
+        expect(text).toMatch(
+            /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86 % full/u,
+        );
+        expect(text).toContain('and 4 later');
+        expect(text).toContain(
+            "Checks 39/ 43 pass 4 checks fail on 4 machines · 3 machines can't be checked Rules 5/ 6 on Last night 5 actions, 1 retried",
+        );
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the spawn sheet of the overlays opens from Other…, on no Machinefile asked', async () => {
+        // Given - the Command post on the demo's fleet
+        const seen: string[] = [];
+        await component.render(
+            windowAt('#/overview', 'drawn', undefined, seen),
+            async (visitor) => {
+                // When - the owner presses Other… under Spawn a computer
+                await visitor.click(button('Other…'));
+            },
+        );
+
+        // Then - the spawn sheet is opened, its Machinefile and device left to the sheet
+        expect(seen).toStrictEqual(['spawn']);
+    });
+
+    test('draws the room on each device, an unreachable one as of its last day, and the proven jobs', async () => {
+        // Given - the Command post on the demo's fleet
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.see(heading('Command post'));
+        });
+
+        // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
+        const text = flat(result.content.text);
+        expect(text).toContain(
+            'Room on each device All 9 machines Mac mini 19 GB free MacBook Pro 21 GB free Mac mini (old) as of Dec 10',
+        );
+        expect(text).toContain(
+            'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
+        );
+        expect(result.html.text).toContain('aria-label="Mac mini (old): unreachable"');
+        expect(result.html.text).toContain(`title="kept for macOS · 9${NB}GB"`);
+    });
+
+    test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {
+        // Given - the later needs unfolded
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.click(button('and 4 later'));
+            await visitor.see(content('Hide what can wait'));
+        });
+
+        // Then - each band holds its needs, the system update is a place and no verb
+        expect(flat(result.content.text)).toMatch(
+            /Soon[\s\S]*development-macos: 2 programs differ[\s\S]*In System Settings › General › Software Update[\s\S]*Can wait[\s\S]*tmp-bench4: deleted tonight at 03:00/u,
+        );
+    });
+
+    test('is calm when nothing needs the owner: the sleeping ghost, everyone in order, the last check', async () => {
+        // Given - the calm fleet
+        const result = await component.render(
+            windowAt('#/overview?calm=1', 'calm'),
+            async (visitor) => {
+                await visitor.see(content('All 9 in order'));
+            },
+        );
+
+        // Then - no needs band, the last check said, every check passing
+        const text = flat(result.content.text);
+        expect(text).not.toContain('Needs you ·');
+        expect(text).toContain(
+            'All 9 in order Last check 2 min ago Checks 61/ 61 pass Every check passes',
+        );
+    });
+
+    test('a need is met through its confirmation, then its dot becomes a check before its row folds', async () => {
+        // Given - Restart pressed on the machine that stopped answering, the confirmation answered yes
+        const { ask, asked } = asking({ kind: 'yes' });
+        const result = await component.render(
+            windowAt('#/overview', 'drawn', ask),
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.see(content('Needs you · 2'));
+                await visitor.see(content('tmp-desktop1-build: stopped answering'));
+                await visitor.gone(content('tmp-desktop1-build: stopped answering'));
+            },
+        );
+
+        // Then - the act was asked with fleet's words and command line, and the met need is gone
+        expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
+            [
+                'Restart tmp-desktop1-build?',
+                { line: 'spwn-next machines restart tmp-desktop1-build' },
+            ],
+        ]);
+        expect(flat(result.content.text)).not.toContain('stopped answering');
+    });
+
+    test('a cancelled confirmation runs nothing', async () => {
+        // Given - Sign in pressed and the confirmation cancelled
+        const { ask, asked } = asking(undefined);
+        const result = await component.render(
+            windowAt('#/overview', 'drawn', ask),
+            async (visitor) => {
+                await visitor.click(button('Sign in…'));
+                await visitor.see(content('Needs you · 3'));
+            },
+        );
+
+        // Then - it was asked once, and the need still waits
+        expect(asked.map((act) => act.command)).toStrictEqual([
+            { line: 'spwn-next accounts sign-in github --on development-linux' },
+        ]);
+        expect(flat(result.content.text)).toContain('signed out of GitHub');
+    });
+
+    test('a tile opens its page, a device its machine, a job its Machinefile', async () => {
+        // Given - the Checks tile pressed, then back, then the Mac mini, then back, then a job
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.click(button('/ 43 pass', { exact: false }));
+            await visitor.see(heading('Health'));
+            await visitor.click(button('Back'));
+            await visitor.click(link('Mac mini: 19 GB free'));
+            await visitor.click(button('Back'));
+            await visitor.click(link("Software developer's computer, Linux"));
+        });
+
+        // Then - the address is the Machinefile's
+        expect(globalThis.location.hash).toBe('#/library/webdev');
+        expect(result.errors.text).toBe('');
+    });
+
+    test(
+        'unserved: the tiles and the jobs draw nothing the engine does not serve, never the fixture figures',
+        unmeasured,
+    );
+
+    test('the calm verdict counts in words: nothing yet, one machine, then all of them', () => {
+        // Given - a fleet of none, of one and of three
+        const counts = [0, 1, 3];
+
+        // Then - each reads as a sentence, never "all 1"
+        expect(counts.map((all) => inOrder(all))).toStrictEqual([
+            'Nothing to check yet',
+            'Your machine is in order',
+            'All 3 in order',
+        ]);
+    });
+});

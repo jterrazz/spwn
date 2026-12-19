@@ -1,0 +1,9 @@
+kind: plugin
+summary: 'zstd, the fast compression every archive of the toolchain uses.'
+provides:
+    - zstd
+app:
+    install:
+        brew: zstd
+        apt:
+            - zstd

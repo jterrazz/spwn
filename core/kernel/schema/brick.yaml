@@ -1,0 +1,6 @@
+brick: schema
+purpose: 'A document described once: its strict reading, every refusal with its place, and the list of what is supported.'
+status: living
+language: go
+ring: vocabulary
+needs: []

@@ -1,0 +1,276 @@
+use crate::keychain::{self, PARAM};
+
+#[test]
+fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
+    let refused = [
+        keychain::find("relative/proof.keychain-db", "vault.a").err(),
+        keychain::find("/tmp/a\0b", "vault.a").err(),
+        keychain::find("/tmp/proof.keychain-db", "").err(),
+        keychain::find("/tmp/proof.keychain-db", "vault\0a").err(),
+        keychain::keep("/tmp/proof.keychain-db", &"k".repeat(256), b"v").err(),
+        keychain::delete("relative", "vault.a").err(),
+        keychain::forget("relative").err(),
+    ];
+    assert_eq!(refused, [Some(PARAM); 7]);
+}
+
+#[test]
+fn a_path_through_a_dot_or_ending_in_a_link_is_refused_before_the_framework_is_asked() {
+    let folder = std::env::temp_dir().join(format!("door-keychain-link-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("the folder of the proof is made");
+    let link = folder.join("link.keychain-db");
+    let _ = std::fs::remove_file(&link);
+    std::os::unix::fs::symlink(folder.join("proof.keychain-db"), &link).expect("a link is made");
+    let link = link.to_string_lossy().into_owned();
+    let refused = [
+        keychain::find(&link, "vault.a").err(),
+        keychain::keep(&link, "vault.a", b"v").err(),
+        keychain::delete(&link, "vault.a").err(),
+        keychain::forget(&link).err(),
+        keychain::forget("/tmp/../tmp/proof.keychain-db").err(),
+        keychain::forget("/tmp/./proof.keychain-db").err(),
+        keychain::find("/tmp/proof.keychain-db/..", "vault.a").err(),
+    ];
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(refused, [Some(PARAM); 7]);
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn every_act_answers_unimplemented_where_no_keychain_is() {
+    let path = "/tmp/proof.keychain-db";
+    let answered = [
+        keychain::find(path, "vault.a").map(|_| ()).err(),
+        keychain::keep(path, "vault.a", b"v").err(),
+        keychain::delete(path, "vault.a").err(),
+        keychain::forget(path).map(|_| ()).err(),
+    ];
+    assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 4]);
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use std::path::PathBuf;
+    use std::process::Command;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+    use std::fs;
+    use std::time::{Duration, Instant};
+
+    use crate::keychain;
+
+    const SECURITY: &str = "/usr/bin/security";
+    const NOT_FOUND: i32 = 25300;
+    const AUTH_FAILED: i32 = 25293;
+    const NO_SUCH_KEYCHAIN: i32 = 25294;
+
+    // value: the items laid beside spwn's own, which no act may reach: the Spwn before this one's, a neighbour named
+    // like spwn's service, and another app's whose account is an item of spwn's or its very service.
+    const LOOKALIKES: [(&str, &str); 4] = [
+        ("sh.spwn", "vault.a"),
+        ("sh.spwn.next.other", "vault.a"),
+        ("com.other.app", "vault.a"),
+        ("com.other.app", "sh.spwn.next"),
+    ];
+
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+
+    // invariant: the framework's user interaction is the process's, turned off for an act and set back after it, so
+    // the proofs of the keychain run one at a time, as the program's one thread runs its acts.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    fn serial() -> MutexGuard<'static, ()> {
+        SERIAL.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn security(args: &[&str]) -> (i32, String) {
+        let ran = Command::new(SECURITY).args(args).env_clear().output().expect("security runs");
+        (ran.status.code().unwrap_or(-1), String::from_utf8_lossy(&ran.stdout).into_owned())
+    }
+
+    // invariant: a keychain of a proof is a file of a folder of its own, never `login.keychain-db`, made with a
+    // throwaway password, never locked by time, and deleted when the proof ends, however it ends.
+    struct Proof {
+        folder: PathBuf,
+        path: String,
+    }
+
+    impl Proof {
+        fn made() -> Proof {
+            let at = MADE.fetch_add(1, Ordering::SeqCst);
+            let folder = std::env::temp_dir().join(format!("door-keychain-{}-{at}", std::process::id()));
+            fs::create_dir_all(&folder).expect("the folder of the proof is made");
+            let path = folder.join("proof.keychain-db").to_string_lossy().into_owned();
+            assert_eq!(security(&["create-keychain", "-p", "throwaway", &path]).0, 0);
+            assert_eq!(security(&["set-keychain-settings", &path]).0, 0);
+            for (service, account) in LOOKALIKES {
+                let value = format!("kept by {service}");
+                assert_eq!(security(&["add-generic-password", "-s", service, "-a", account, "-w", &value, &path]).0, 0);
+            }
+            Proof { folder, path }
+        }
+
+        fn lookalikes(&self) -> Vec<String> {
+            LOOKALIKES
+                .iter()
+                .map(|(service, account)| security(&["find-generic-password", "-s", service, "-a", account, "-w", &self.path]).1)
+                .collect()
+        }
+    }
+
+    impl Drop for Proof {
+        fn drop(&mut self) {
+            security(&["delete-keychain", &self.path]);
+            let _ = fs::remove_dir_all(&self.folder);
+        }
+    }
+
+    fn whole() -> Vec<String> {
+        LOOKALIKES.iter().map(|(service, _)| format!("kept by {service}\n")).collect()
+    }
+
+    type Ref = *const core::ffi::c_void;
+
+    extern "C" {
+        static kSecClass: Ref;
+        static kSecClassGenericPassword: Ref;
+        static kSecUseAuthenticationUI: Ref;
+        static kSecUseAuthenticationUIFail: Ref;
+        fn CFDictionaryGetValue(dictionary: Ref, key: Ref) -> Ref;
+        fn SecKeychainGetUserInteractionAllowed(allowed: *mut u8) -> i32;
+        fn SecKeychainSetUserInteractionAllowed(allowed: u8) -> i32;
+    }
+
+    fn interaction() -> u8 {
+        let mut now = 2;
+        assert_eq!(unsafe { SecKeychainGetUserInteractionAllowed(&mut now) }, 0);
+        now
+    }
+
+    // invariant: both halves of the door's refusal to ask a person hold on their own: a query tells the framework to
+    // fail rather than ask, and the framework's user interaction is off for an act and set back after it.
+    #[test]
+    fn every_act_is_asked_of_a_generic_password_with_no_person_to_ask() {
+        let _one = serial();
+        assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+        let query = keychain::unprompted(&[]).expect("a query is made");
+        let names = |key: Ref, value: Ref| unsafe { CFDictionaryGetValue(query.0, key) } == value;
+        let asked = unsafe {
+            (names(kSecClass, kSecClassGenericPassword), names(kSecUseAuthenticationUI, kSecUseAuthenticationUIFail))
+        };
+        let during = keychain::unasked(|| Ok(interaction()));
+        assert_eq!((asked, during, interaction()), ((true, true), Ok(0), 1));
+    }
+
+    // invariant: the interaction is the process's, so acts asked from two threads at once take it one at a time, and
+    // it is set back as it was once they end.
+    #[test]
+    fn acts_asked_from_two_threads_at_once_leave_the_interaction_as_it_was() {
+        let _one = serial();
+        let proof = Proof::made();
+        assert_eq!(unsafe { SecKeychainSetUserInteractionAllowed(1) }, 0);
+        let rounds: Vec<_> = (0..20)
+            .map(|_| {
+                let threads: Vec<_> = ["vault.a", "vault.b"]
+                    .into_iter()
+                    .map(|item| {
+                        let path = proof.path.clone();
+                        std::thread::spawn(move || {
+                            (0..25)
+                                .map(|at| {
+                                    let value = format!("{item} {at}");
+                                    keychain::keep(&path, item, value.as_bytes())?;
+                                    keychain::find(&path, item).map(|found| found == value.as_bytes())
+                                })
+                                .collect::<Vec<_>>()
+                        })
+                    })
+                    .collect();
+                let answered: Vec<_> = threads.into_iter().flat_map(|one| one.join().expect("a thread ends")).collect();
+                (answered, interaction())
+            })
+            .collect();
+        assert_eq!(rounds, vec![(vec![Ok(true); 50], 1); 20]);
+    }
+
+    #[test]
+    fn a_value_is_kept_found_replaced_deleted_and_forgotten_and_no_lookalike_is_reached() {
+        let _one = serial();
+        let proof = Proof::made();
+        let path = proof.path.as_str();
+        let every: Vec<u8> = (0..1500u32).map(|at| ((at * 89 + 7) % 256) as u8).collect();
+
+        let unkept = keychain::find(path, "vault.a").err();
+        keychain::keep(path, "vault.a", b"first").expect("kept");
+        keychain::keep(path, "vault.a", b"second").expect("kept again");
+        keychain::keep(path, "vault.b", &every).expect("kept");
+        let found = [keychain::find(path, "vault.a"), keychain::find(path, "vault.b")];
+        let deleted = [keychain::delete(path, "vault.a").err(), keychain::delete(path, "vault.a").err()];
+        let gone = keychain::find(path, "vault.a").err();
+        let forgotten = [keychain::forget(path), keychain::forget(path)];
+
+        assert_eq!(unkept, Some(NOT_FOUND));
+        assert_eq!(found, [Ok(b"second".to_vec()), Ok(every)]);
+        assert_eq!(deleted, [None, Some(NOT_FOUND)]);
+        assert_eq!(gone, Some(NOT_FOUND));
+        assert_eq!(forgotten, [Ok(1), Ok(0)]);
+        assert_eq!(proof.lookalikes(), whole());
+    }
+
+    // invariant: a locked keychain answers errSecAuthFailed at once to a keep and a find, with the framework's user
+    // interaction off, never a prompt that waits on a person, in a session with a screen too (T1-ENGINE-2B's proof);
+    // it still lets spwn's items go, and the lookalikes stay whole.
+    #[test]
+    fn a_locked_keychain_answers_at_once_that_no_person_may_be_asked() {
+        let _one = serial();
+        let proof = Proof::made();
+        let path = proof.path.as_str();
+        keychain::keep(path, "vault.a", b"mine").expect("kept");
+        keychain::keep(path, "vault.b", b"mine").expect("kept");
+        assert_eq!(security(&["lock-keychain", path]).0, 0);
+
+        let started = Instant::now();
+        let refused = [
+            keychain::keep(path, "vault.c", b"v").err(),
+            keychain::keep(path, "vault.a", b"v").err(),
+            keychain::find(path, "vault.a").map(|_| ()).err(),
+        ];
+        let deleted = keychain::delete(path, "vault.a");
+        let forgotten = keychain::forget(path);
+        let took = started.elapsed();
+        assert_eq!(security(&["unlock-keychain", "-p", "throwaway", path]).0, 0);
+
+        assert_eq!(refused, [Some(AUTH_FAILED); 3]);
+        assert!(took < Duration::from_secs(2), "the locked keychain took {took:?}");
+        assert_eq!((deleted, forgotten), (Ok(()), Ok(1)));
+        assert_eq!(keychain::find(path, "vault.b").err(), Some(NOT_FOUND));
+        assert_eq!(proof.lookalikes(), whole());
+    }
+
+    #[test]
+    fn a_path_at_which_no_keychain_stands_is_never_read_as_one_that_holds_nothing() {
+        let _one = serial();
+        let proof = Proof::made();
+        let missing = proof.folder.join("missing.keychain-db").to_string_lossy().into_owned();
+        let plain = proof.folder.join("plain.keychain-db");
+        fs::write(&plain, b"no keychain").expect("a plain file is written");
+        let plain = plain.to_string_lossy().into_owned();
+        let folder = proof.folder.to_string_lossy().into_owned();
+
+        let answered: Vec<_> = [missing.as_str(), plain.as_str(), folder.as_str()]
+            .iter()
+            .map(|path| {
+                [
+                    keychain::find(path, "vault.a").map(|_| ()).err(),
+                    keychain::keep(path, "vault.a", b"v").err(),
+                    keychain::delete(path, "vault.a").err(),
+                    keychain::forget(path).map(|_| ()).err(),
+                ]
+            })
+            .collect();
+
+        assert_eq!(answered[0], [Some(NO_SUCH_KEYCHAIN); 4]);
+        assert!(answered.iter().flatten().all(|told| told.is_some_and(|why| why != NOT_FOUND)), "{answered:?}");
+        assert!(!plain.is_empty() && fs::read(&plain).expect("the plain file stays") == b"no keychain");
+    }
+}

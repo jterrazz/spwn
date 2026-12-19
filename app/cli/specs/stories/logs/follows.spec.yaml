@@ -1,0 +1,10 @@
+description: logs --follow answers the lines there are, then keeps answering until it is interrupted
+
+runs:
+    - command: logs --follow
+      timeout: 1500
+      exit: 124
+      stdout: |
+          lines
+          none
+      stderr: ''

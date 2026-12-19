@@ -1,0 +1,8 @@
+{
+    "extends": "@jterrazz/typescript/tsconfig/node",
+    "compilerOptions": {
+        "jsx": "react-jsx",
+        "lib": ["DOM", "DOM.Iterable", "ESNext"],
+        "types": ["node", "vite/client"]
+    }
+}

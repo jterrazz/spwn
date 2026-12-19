@@ -1,0 +1,8 @@
+refusal automations remove needs-confirmation
+failure automations.no-job-manager
+failure automations.not-removed
+failure automations.not-yours
+failure automations.outside
+failure automations.released
+failure automations.spwns-own
+failure automations.unreadable

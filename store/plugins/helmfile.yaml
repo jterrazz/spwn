@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'helmfile, which declares the Helm releases of a cluster: by Homebrew, or by mise.'
+provides:
+    - helmfile
+requires:
+    - '@spwn/mise'
+    - '@spwn/helm'
+app:
+    install:
+        brew: helmfile
+        mise: helmfile

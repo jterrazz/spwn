@@ -1,0 +1,29 @@
+description: the machines are listed in JSON by their names, each stopped, its members read in order
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: list --format json
+      exit: 0
+      stdout: |
+          [
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "alpha",
+              "Running" : false,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "stopped"
+            },
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "zeta",
+              "Running" : false,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "stopped"
+            }
+          ]

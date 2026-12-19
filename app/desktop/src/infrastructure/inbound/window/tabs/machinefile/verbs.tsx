@@ -1,0 +1,141 @@
+import type { ReactElement, ReactNode } from 'react';
+
+import type { Call } from '../../../../../application/fleet/model.ts';
+import type { Pressed } from './pressed.ts';
+import type { Verb } from './seen.ts';
+
+export function Act({
+    call,
+    className,
+    children,
+    pressed,
+}: {
+    readonly call: Call;
+    readonly children: ReactNode;
+    readonly className: string;
+    readonly pressed: Pressed;
+}): ReactElement {
+    const built = pressed.built(call);
+    return (
+        <button
+            className={className}
+            disabled={!built}
+            onClick={() => {
+                pressed.act(call);
+            }}
+            title={built ? undefined : 'Not built yet'}
+            type="button"
+        >
+            {children}
+        </button>
+    );
+}
+
+function Pick({
+    name,
+    pressed,
+}: {
+    readonly name: string;
+    readonly pressed: Pressed;
+}): ReactElement {
+    const on = pressed.picked(name);
+    return (
+        <div aria-label={name} className="seg" role="group">
+            <button
+                aria-pressed={on}
+                onClick={() => {
+                    pressed.pick(name, true);
+                }}
+                type="button"
+            >
+                Apply
+            </button>
+            <button
+                aria-pressed={!on}
+                onClick={() => {
+                    pressed.pick(name, false);
+                }}
+                type="button"
+            >
+                Keep
+            </button>
+        </div>
+    );
+}
+
+function Place({
+    pressed,
+    route,
+    where,
+}: {
+    readonly pressed: Pressed;
+    readonly route: string | undefined;
+    readonly where: string;
+}): ReactElement {
+    return (
+        <span className="t3 small">
+            In{' '}
+            {route === undefined ? (
+                where
+            ) : (
+                <button
+                    className="lnk"
+                    onClick={() => {
+                        pressed.go(route);
+                    }}
+                    type="button"
+                >
+                    {where}
+                </button>
+            )}
+        </span>
+    );
+}
+
+export function VerbOf({
+    pressed,
+    verb,
+}: {
+    readonly pressed: Pressed;
+    readonly verb: Verb;
+}): ReactElement {
+    switch (verb.kind) {
+        case 'unavailable': {
+            return (
+                <button className="btn sm" disabled title={verb.reason} type="button">
+                    {verb.label}
+                </button>
+            );
+        }
+        case 'act': {
+            return (
+                <Act
+                    call={verb.call}
+                    className={verb.hover ? 'btn sm ghost hvb' : 'btn sm'}
+                    pressed={pressed}
+                >
+                    {verb.label}
+                </Act>
+            );
+        }
+        case 'edit': {
+            return (
+                <button
+                    className="btn sm ghost hvb"
+                    onClick={(event) => {
+                        pressed.edit(verb, event.currentTarget);
+                    }}
+                    type="button"
+                >
+                    {verb.label}
+                </button>
+            );
+        }
+        case 'pick': {
+            return <Pick name={verb.name} pressed={pressed} />;
+        }
+        default: {
+            return <Place pressed={pressed} route={verb.route} where={verb.where} />;
+        }
+    }
+}

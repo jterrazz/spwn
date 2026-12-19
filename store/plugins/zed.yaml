@@ -1,0 +1,14 @@
+kind: plugin
+summary: 'Zed code editor, with its settings.'
+requires:
+    - '@spwn/homebrew'
+app:
+    bundle: Zed
+    updates: self
+    install:
+        cask: zed
+files:
+    - from: settings.json
+      to: ~/.config/zed/settings.json
+    - from: oxfmtrc.json
+      to: ~/.config/zed/.oxfmtrc.json

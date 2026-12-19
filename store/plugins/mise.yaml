@@ -1,0 +1,13 @@
+kind: plugin
+summary: "mise, the one manager of the versions of every language, in the home: installed by its maker's script, in ~/.local/bin."
+provides:
+    - mise
+app:
+    install:
+        script:
+            - url: https://mise.run
+              shell: sh
+              installed-if: { path: ~/.local/bin/mise }
+manager:
+    keys:
+        - mise

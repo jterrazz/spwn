@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'CocoaPods, the dependency manager of iOS and macOS projects.'
+provides:
+    - pod
+app:
+    install:
+        brew: cocoapods
