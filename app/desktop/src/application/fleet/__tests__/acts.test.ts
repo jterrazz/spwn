@@ -181,7 +181,7 @@ describe('acts', () => {
         });
     });
 
-    test('a rebuild requires its exact machine name', () => {
+    test('a stale rebuild has no command or typed approval', () => {
         // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls
         const act = actOf(
@@ -190,11 +190,15 @@ describe('acts', () => {
             (name) => ENGINE_ACTS.has(name),
         );
 
-        // Then - its name guards the operation
-        expect(act.title).toBe('Rebuild development-linux?');
-        expect(act.typed).toBe('development-linux');
+        // Then - it can only explain why it is closed
+        expect(act.title).toBe('Rebuild');
+        expect(act.typed).toBeUndefined();
+        expect(act.blocked).toBe(true);
+        expect(act.body).toBe(
+            'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        );
         expect(act.command).toStrictEqual({
-            line: 'spwn machines rebuild development-linux --confirm development-linux',
+            waits: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
         });
     });
 

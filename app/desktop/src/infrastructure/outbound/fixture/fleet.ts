@@ -177,7 +177,8 @@ export function fixtureFleet(options: Options): Fleet {
     return {
         accounts: exposed((place) => accountsOf(state, place)),
         awake: exposed((place) => awakeOf(state, place)),
-        built: (call) => (variant === 'unserved' ? ENGINE_ACTS.has(call) : true),
+        built: (call) =>
+            call !== 'machines.rebuild' && (variant !== 'unserved' || ENGINE_ACTS.has(call)),
         device: follow(() => THIS_DEVICE),
         devices: follow(() => devicesOf(state, variant, at)),
         engine: follow(() => ({ state: 'running' as const, version: '1.0.0-beta.5' })),

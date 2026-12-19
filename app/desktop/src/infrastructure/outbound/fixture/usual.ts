@@ -18,7 +18,6 @@ const USUAL: Readonly<Record<string, (call: Call) => number | undefined>> = {
     'images.update': () => 4000,
     'machinefile.apply': (call) => APPLY[applyForm(call)],
     'machines.delete': () => 2000,
-    'machines.rebuild': () => 5100,
     'machines.restart': () => 4500,
     'machines.start': () => 4400,
     'machines.stop': () => 2400,

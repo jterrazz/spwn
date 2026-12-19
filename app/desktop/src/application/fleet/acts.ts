@@ -1,7 +1,7 @@
 import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
-import { deleted, rebuilt, unlinked } from './erased.ts';
+import { deleted, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
@@ -221,7 +221,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Keep it',
             'Nightly upkeep will not delete it; it becomes Kept. The rule stays on for every other bench.',
         ]),
-    'machines.rebuild': (call, view) => rebuilt(view, text(call, 'machine')),
+    'machines.rebuild': (call) => rebuilding(text(call, 'machine')),
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,

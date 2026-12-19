@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { placedOf, rowVerb } from '../fixes.ts';
 import { seenOf } from '../seen.ts';
 import type { Setting } from '../seen.ts';
 import { fixture, joinedOf } from './joined.ts';
@@ -7,6 +8,37 @@ import { fixture, joinedOf } from './joined.ts';
 const names = (settings: readonly Setting[]): readonly string[] => settings.map((one) => one.name);
 
 describe('seen', () => {
+    test('a failed check suggesting Rebuild offers only the reason it is disabled', () => {
+        // Given - a local guest and an encryption check that asks for a rebuild
+        const view = joinedOf('development-linux');
+        const place = placedOf(view.devices, view.machine);
+        if (!place) {
+            throw new Error('missing local guest');
+        }
+        const verb = rowVerb(
+            {
+                area: 'Security',
+                at: view.now,
+                check: 'cryptsetup status',
+                fix: { verb: 'Rebuild' },
+                have: 'Off',
+                id: 'encryption',
+                name: 'Disk encryption',
+                state: 'fail',
+                value: 'Off',
+                want: 'On',
+            },
+            place,
+            view,
+        );
+        // Then - there is no act for the button to dispatch
+        expect(verb).toStrictEqual({
+            kind: 'unavailable',
+            label: 'Rebuild…',
+            reason: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        });
+    });
+
     test("the Mac mini's ring says 8 of 9 checked 2 min ago, amber for its one failing setting", () => {
         // Given - the Mac mini as the fixture reads it
         const seen = seenOf(joinedOf('mac-mini'));

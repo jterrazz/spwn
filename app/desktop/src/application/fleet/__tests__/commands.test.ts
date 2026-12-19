@@ -81,7 +81,6 @@ describe('commands', () => {
             'spwn machines stop dev && spwn machines stop web',
         ],
         [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
-        [call('machines.rebuild', { machine: 'dev' }), 'spwn machines rebuild dev --confirm dev'],
         [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
         [call('machines.keep', { machine: 'tmp-bench4' }), 'spwn machines keep tmp-bench4'],
         [
@@ -197,7 +196,7 @@ describe('commands', () => {
         // Given - the calls this proof names
         // Then - rebuild, rules and check wait; stop has its line
         expect(commandOf(call('machines.rebuild', { machine: 'dev' }), engine)).toStrictEqual({
-            line: 'spwn machines rebuild dev --confirm dev',
+            waits: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
         });
         expect(commandOf(call('storage.free', { device: 'dev' }), engine)).toStrictEqual({
             waits: 'not built yet',
@@ -296,7 +295,6 @@ describe('commands', () => {
         expect(
             [
                 'machines.keep',
-                'machines.rebuild',
                 'checks.run',
                 'devices.link',
                 'devices.reach',

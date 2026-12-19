@@ -99,7 +99,7 @@ const more = (name: string): string => `More actions for ${name}`;
 function confirmation({ id, keys, machine, press, row }: Asked): State {
     return {
         counted: SAID,
-        source: id === 'retry' || id === 'check-now' || id === 'rebuild' ? 'built' : 'demo',
+        source: id === 'retry' || id === 'check-now' ? 'built' : 'demo',
         decided: [],
         demo: `/machine/${machine}/overview`,
         id,
@@ -129,12 +129,18 @@ export const STATES: readonly State[] = [
         machine: 'tmp-desktop1-build',
         row: 'Restart tmp-desktop1-build…',
     }),
-    confirmation({
+    {
+        decided: [],
+        demo: '/machine/development-macos/overview',
         id: 'rebuild',
-        keys: { done: BEGUN, typed: 'development-macos', verb: 'Rebuild' },
-        machine: 'development-macos',
-        row: 'Rebuild development-macos…',
-    }),
+        lot: 'overlays',
+        over: '#ovl',
+        parts: MENU_PARTS,
+        press: [more('development-macos')],
+        route: '#/machine/development-macos/overview',
+        source: 'built',
+        widths: [1440, 390],
+    },
     confirmation({
         id: 'delete',
         keys: { done: BEGUN, typed: 'tmp-bench4', verb: 'Delete' },
@@ -161,6 +167,7 @@ export const STATES: readonly State[] = [
         decided: [],
         demo: '/machine/development-linux/overview',
         id: 'menu',
+        source: 'built',
         lot: 'overlays',
         over: '#ovl',
         parts: MENU_PARTS,

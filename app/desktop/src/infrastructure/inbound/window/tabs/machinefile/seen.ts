@@ -38,7 +38,8 @@ export type Verb =
           readonly level: string;
       }
     | { readonly kind: 'pick'; readonly name: string }
-    | { readonly kind: 'place'; readonly route?: string; readonly where: string };
+    | { readonly kind: 'place'; readonly route?: string; readonly where: string }
+    | { readonly kind: 'unavailable'; readonly label: string; readonly reason: string };
 
 export type Value =
     | { readonly have: string; readonly kind: 'diff'; readonly want: string }

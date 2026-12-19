@@ -22,9 +22,59 @@ const CASES = STATES.flatMap((state) =>
           ),
 );
 
+const CLOSED = STATES.filter((state) => state.lot === 'overlays' && state.id === 'rebuild').flatMap(
+    (state) =>
+        (['cr', 'wk'] as const).flatMap((engine) =>
+            state.widths.map((width) => ({ engine, state, width })),
+        ),
+);
+
 afterAll(closed);
 
 describe('keys', () => {
+    test.each(CLOSED)(
+        'rebuild cannot open a sheet with click or Enter on $engine $width',
+        async ({ engine, state, width }) => {
+            // Given - the menu on a reachable machine
+            const { page } = await opened(await browserOf(engine), width);
+            await builtAt(page, await originOf(website), state);
+            const reason = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+            const item = page.getByRole('menuitem', { name: /Rebuild from its Machinefile/u });
+            const disabled = await item.isDisabled();
+            const text = await item.textContent();
+            await item.evaluate((element) => {
+                if (element instanceof HTMLButtonElement) {
+                    element.click();
+                }
+            });
+            const menu = await page.getByRole('menu').isVisible();
+            await page.keyboard.press('Escape');
+            await page
+                .getByRole('button', { name: 'Find or do (⌘K)', exact: true })
+                .first()
+                .click();
+            await page.getByRole('combobox').fill('rebuild development-macos');
+            const match = page.getByRole('option', { name: /Rebuild development-macos/u });
+            const blocked = await match.isDisabled();
+            const footer = await page.getByRole('dialog').getByRole('status').textContent();
+            await page.keyboard.press('Enter');
+            await page.keyboard.press('Meta+Enter');
+            const still = await match.isVisible();
+            const sheets = await page.getByRole('alertdialog').count();
+            await page.context().close();
+            // Then - the denial stays visible and no confirmation is offered
+            expect(text).toContain(reason);
+            expect(footer).toBe(reason);
+            expect([disabled, menu, blocked, still, sheets]).toStrictEqual([
+                true,
+                true,
+                true,
+                true,
+                0,
+            ]);
+        },
+    );
+
     test.each(CASES)(
         '$name keeps the keys of its confirmation',
         async ({ engine, keys, state, width }) => {

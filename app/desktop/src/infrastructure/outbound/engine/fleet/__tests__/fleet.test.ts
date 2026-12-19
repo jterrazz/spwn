@@ -336,7 +336,11 @@ describe('fleet', () => {
         const ran = await fleet.run(call, { kind: 'yes' });
 
         // Then - nothing asked, refused as not built, and its form says so before the press
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
+        const said =
+            call.name === 'machines.rebuild'
+                ? 'rebuild is not available yet: it needs identity-bound hypervisor ports'
+                : 'not built yet';
+        expect(ran).toStrictEqual({ kind: 'refused', said });
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built(call.name, call)).toBe(false);
     });
@@ -378,23 +382,5 @@ describe('fleet', () => {
             ['machines.restart', { confirmed: true, target: DEV }],
             ['machines.delete', { confirmed: true, target: DEV }],
         ]);
-    });
-
-    test('a rebuild in the wrong form is never asked', async () => {
-        // Given - an engine and the obsolete name input
-        const { engine, fleet } = told();
-        const before = engine.asked.length;
-        const ran = await fleet.run(
-            { inputs: { name: 'dev' }, name: 'machines.rebuild' },
-            { kind: 'typed', name: 'dev' },
-        );
-
-        // Then - nothing asked
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
-        expect(engine.asked.slice(before)).toStrictEqual([]);
-        expect(fleet.built('machines.rebuild')).toBe(true);
-        expect(
-            fleet.built('machines.rebuild', { inputs: { name: 'dev' }, name: 'machines.rebuild' }),
-        ).toBe(false);
     });
 });

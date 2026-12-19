@@ -1,3 +1,4 @@
+import { rebuildUnavailable } from '../../../../application/fleet/commands.ts';
 import type { Call, Device, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
@@ -11,7 +12,8 @@ export type Doing =
     | { readonly call: Call; readonly kind: 'act' }
     | { readonly kind: 'go'; readonly route: string }
     | { readonly kind: 'pair' }
-    | { readonly kind: 'spawn'; readonly machinefile?: string; readonly on?: string };
+    | { readonly kind: 'spawn'; readonly machinefile?: string; readonly on?: string }
+    | { readonly kind: 'unavailable'; readonly reason: string };
 
 export type MenuItem = {
     readonly danger?: true;
@@ -26,6 +28,8 @@ export const acting = (name: string, inputs: Call['inputs']): Doing => ({
     call: { inputs, name },
     kind: 'act',
 });
+
+export const closedRebuild = { kind: 'unavailable', reason: rebuildUnavailable } as const;
 
 const history = (id: string): MenuItem => ({
     doing: { kind: 'go', route: `journal?machine=${encodeURIComponent(id)}` },
@@ -102,10 +106,10 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
               ]
             : []),
         {
-            doing: acting('machines.rebuild', { machine: id }),
+            doing: closedRebuild,
             icon: 'redo',
             label: 'Rebuild from its Machinefile…',
-            ...busy,
+            disabled: true,
         },
         history(id),
         {
@@ -118,9 +122,7 @@ function machineItems(view: View, device: Device, machine: Machine): readonly Me
     ];
 }
 
-// invariant: the ⋯ menu holds the row actions' rules: during an operation Rebuild is closed and Delete becomes "Stop and
-// invariant: delete"; Restart and Stop are offered only while it runs, never while it does not answer; a machine whose
-// invariant: device is unreachable offers only its history.
+// invariant: Rebuild stays closed even when idle. A busy machine offers Stop and delete.
 export function menuOf(
     view: View,
     id: string,

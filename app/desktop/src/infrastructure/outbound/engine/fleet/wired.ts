@@ -192,7 +192,6 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
             : undefined,
     'machines.delete': single('name', 'typed'),
     'machines.keep': single('machine', 'yes'),
-    'machines.rebuild': single('machine', 'typed'),
     'machines.restart': single('name', 'yes'),
     'machines.start': single('name', 'yes'),
     // value: core/machine/machine/contract/machines.ts, `stop` (confirm): {machine}, one asking per machine.
@@ -276,6 +275,9 @@ const NAMED = ['on', 'name', 'machine', 'device', 'machines', 'names'] as const;
 
 // invariant: needs.fix takes only the engine's need ID. Creation stays local and Machinefiles use exact seat IDs.
 export function wiredOf(call: Call, known: Known): readonly Asking[] | undefined {
+    if (call.name === 'machines.rebuild') {
+        return undefined;
+    }
     const need = text(call, 'need');
     if (need !== '') {
         const key = NAMED.find((one) => text(call, one) !== '');
