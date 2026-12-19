@@ -27,39 +27,56 @@ describe('versions', () => {
     test('an apply stopped before 82 apt installs offers every missing package again', async () => {
         // Given - the image holds one of the 82 libraries, and an earlier plugin fails
         const names = Array.from({ length: 82 }, (_, index) => `lib${index}`);
-        const dev = holding('linux', {
-            '@fleet/first': tool.replace('[tool, tool-data]', '[first]'),
-            '@fleet/libs': tool.replace('[tool, tool-data]', JSON.stringify(names)),
-        }, ['apt:lib0']);
+        const dev = holding(
+            'linux',
+            {
+                '@fleet/first': tool.replace('[tool, tool-data]', '[first]'),
+                '@fleet/libs': tool.replace('[tool, tool-data]', JSON.stringify(names)),
+            },
+            ['apt:lib0'],
+        );
         const key = dev.part.keys?.find((one) => one.name === 'plugins');
         const prepare = async () =>
             await key?.prepare?.(context, dev, '["@fleet/first","@fleet/libs"]', []);
         const first = await prepare();
+        const carry = async (plan: typeof first) =>
+            await plan?.carry?.(
+                given(context),
+                async (ran, step) => await dev.run(ran, ...step.run()),
+            );
         dev.fails.add('apt-get install -y -qq first');
-        const failed = await first?.carry?.(given(context), async (ran, step) =>
-            await dev.run(ran, ...step.run()),
-        );
+        const failed = await carry(first);
         const partial = await recordOf(dev.shelf, context, '@fleet/libs');
 
         // When - the same file is planned again
         dev.fails.clear();
         const next = await prepare();
         const libraries = (plan: typeof first) =>
-            plan?.steps.filter((step) => step.does().includes('@fleet/libs')).map((step) => step.run().at(-1));
+            plan?.steps
+                .filter((step) => step.does().includes('@fleet/libs'))
+                .map((step) => step.run().at(-1));
 
         // Then - only missing packages return, the image's library stays its own, and the third plan is empty
         expect(libraries(first)).toStrictEqual(names.map((name) => `${name}=1.0`));
-        expect(failed?.[1]).toBeDefined();
+        expect([
+            failed?.[1] instanceof Error,
+            partial?.begun,
+            partial?.names,
+            partial?.added,
+        ]).toStrictEqual([true, true, ['lib0'], []]);
         expect(libraries(next)).toStrictEqual(names.slice(1).map((name) => `${name}=1.0`));
-        expect([partial?.begun, partial?.added]).toStrictEqual([true, []]);
-        const retried = await next?.carry?.(given(context), async (ran, step) =>
-            await dev.run(ran, ...step.run()),
-        );
+        const retried = await carry(next);
         const record = await recordOf(dev.shelf, context, '@fleet/libs');
-        expect(retried?.[1]).toBeUndefined();
-        expect(names.every((name) => dev.held.has(`apt:${name}`))).toBe(true);
-        expect([record?.begun, record?.added]).toStrictEqual([undefined, names.slice(1)]);
-        expect((await prepare())?.steps).toStrictEqual([]);
+        const last = await prepare();
+        expect([retried?.[1], record?.begun, record?.added]).toStrictEqual([
+            undefined,
+            undefined,
+            names.slice(1),
+        ]);
+        expect([names.filter((name) => !dev.held.has(`apt:${name}`)), last?.steps]).toStrictEqual([
+            [],
+            [],
+        ]);
     });
 
     test('a retry keeps the package installed before a failure and finishes the other one', async () => {
@@ -85,7 +102,11 @@ describe('versions', () => {
         expect(dev.ran.filter((line) => line.startsWith('apt-get install'))).toStrictEqual([
             'apt-get install -y -qq tool-data=1.0',
         ]);
-        expect([again, record?.begun, record?.added]).toStrictEqual([0, undefined, ['tool', 'tool-data']]);
+        expect([again, record?.begun, record?.added]).toStrictEqual([
+            0,
+            undefined,
+            ['tool', 'tool-data'],
+        ]);
     });
 
     // invariant: an update writes in the record the version each name was updated to, read once the manager ran, and

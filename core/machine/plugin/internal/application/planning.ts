@@ -93,13 +93,14 @@ async function bodyFor(
 }
 
 // value: the record an install of one plugin begins, from what the machine holds now, over the record it had, whose
-// versions it keeps until the settle reads them again once the steps ran.
+// versions it keeps until the settle reads them again once the steps ran. After a partial settle, plan only the
+// packages still absent. A killed guard left all names in the record without a read, so repeat every step then.
 async function begun(
     context: Context,
     machine: Machine,
     one: Apped,
     at: Install | undefined,
-): Promise<Install | undefined> {
+): Promise<{ readonly record?: Install; readonly method: Method }> {
     const by = way(one.method);
     const base = {
         begun: true,
@@ -110,26 +111,34 @@ async function begun(
     };
     const { script } = one.method;
     if (by === 'script' && script !== undefined) {
-        return { ...base, added: [], names: [asked(script)] };
+        return { method: one.method, record: { ...base, added: [], names: [asked(script)] } };
     }
     const asking = names(one.method);
     if (asking.length === 0) {
-        return undefined;
+        return { method: one.method };
     }
-    const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
+    const held = await heldOf(context, machine, by, asking);
+    const record = begin(one.name, asking, held);
     const whole = at === undefined ? record : again(recordOf(at), record);
     const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
+    const partial =
+        at?.begun === true &&
+        at.source === one.source &&
+        asking.some((name) => !at.names.includes(name));
     return {
-        ...base,
-        added: whole.added,
-        names: whole.names,
-        ...(versions.length === 0 ? {} : { versions }),
+        method: partial ? { ...one.method, names: record.added } : one.method,
+        record: {
+            ...base,
+            added: whole.added,
+            names: whole.names,
+            ...(versions.length === 0 ? {} : { versions }),
+        },
     };
 }
 
 // invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for a script no record
 // holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app
-// it would run, every step again for one whose record is still begun or that was named
+// it would run, missing steps for a partial install, every step for one cut short without a read or named
 // again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
 // the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
 // asks, and the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
@@ -161,22 +170,24 @@ async function plannedOne(
         fetches: against.fetches && fetchable(context, changed),
     });
     const marked = changed === undefined ? {} : { changed };
-    const { acts, notices } = await actsOf(context, machine, one, {
-        ...against,
-        body,
-        ...marked,
-    });
+    const { method, record } = await begun(context, machine, one, at);
+    const { acts, notices } = await actsOf(
+        context,
+        machine,
+        { ...one, method },
+        {
+            ...against,
+            body,
+            ...marked,
+        },
+    );
     forbids(one, acts.length > 0);
-    return [
-        acts.map((act) => ({ ...act, ...marked })),
-        await begun(context, machine, one, at),
-        notices,
-    ];
+    return [acts.map((act) => ({ ...act, ...marked })), record, notices];
 }
 
 // invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
 // the record each begins, read against the records of the machine: a recorded plugin whose source is the
-// one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin
+// one it ran plans nothing once its record is settled, and retries while it is begun; one whose plugin
 // changed since refuses the whole plan unless named holds it, or, its file changed, the key marks it (`judged`).
 // The names answered last are every plugin read, the
 // ones required included; apt is asked from an archive read for this plan alone (`reading`).

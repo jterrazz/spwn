@@ -110,7 +110,8 @@ type Settling = {
 };
 
 // invariant: one record read against the machine again: forgotten when nothing it names or added is held, else
-// written with what it added that the machine holds now.
+// written with what it added that the machine holds now. An interrupted install with only some packages held
+// stays begun with those names alone, so the next plan can finish it without claiming the owner's packages.
 async function settledOne(
     context: Context,
     handed: Handed,
@@ -129,11 +130,12 @@ async function settledOne(
         await forgotten(context, handed, machine, record);
         return;
     }
-    await written(
-        context,
-        handed,
-        settledRecord(record, left.added, versionsOf(record, given.ran, held)),
-    );
+    const next = settledRecord(record, left.added, versionsOf(record, given.ran, held));
+    if (!given.removal && !given.finished(record.plugin) && !record.names.every(held)) {
+        await written(context, handed, { ...next, begun: true, names: record.names.filter(held) });
+        return;
+    }
+    await written(context, handed, next);
 }
 
 // invariant: the records of a plan are written begun before its first step, each one that cannot be written refusing it.
@@ -152,7 +154,7 @@ export async function put(
 }
 
 // invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
-// with what it holds now, no longer begun. An install whose names the machine holds none of is forgotten, and so is a
+// with what it holds now, still begun for a partial install. An install whose names the machine holds none of is forgotten, and so is a
 // removal that left none of what its install added. A script's install is settled once its script ran to its end,
 // and otherwise stays begun as it was written before the first step, so the next plan runs it again (`judged`) and
 // never reads its `installed-if: { path }` in its place: a path a script that failed midway left on the machine never stands for
