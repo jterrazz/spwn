@@ -136,15 +136,18 @@ function collection(
     return eventOf(kind, more.start ?? token.start, more);
 }
 
-function scalar(p: Scan, token: Token, more: Partial<Event>): Event {
+function scalar(p: Scan, token: Token, more?: Partial<Event>): Event {
     popState(p);
     takeComments(p);
     skipToken(p);
-    return eventOf('scalar', more.start ?? token.start, {
-        ...more,
+    return {
+        anchor: more?.anchor ?? '',
+        kind: 'scalar',
+        start: more?.start ?? token.start,
         style: token.style,
+        tag: more?.tag ?? '',
         value: textOf(token.value),
-    });
+    };
 }
 
 // invariant: `yaml_parser_parse_node`: an alias, or the properties of a node and then its content: a list written
@@ -152,6 +155,9 @@ function scalar(p: Scan, token: Token, more: Partial<Event>): Event {
 // are a node that holds nothing; anything else is refused.
 export function parseNode(p: Scan, block: boolean, indentless: boolean): Event {
     const first = peekToken(p);
+    if (first.kind === 'scalar') {
+        return scalar(p, first);
+    }
     if (first.kind === 'alias') {
         popState(p);
         takeComments(p);

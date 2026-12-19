@@ -1,7 +1,8 @@
 import type { Context } from '../confirmation/context.ts';
-import { failed, refused } from '../failure/failure.ts';
-import { Mode } from '../failure/mode.ts';
 import type { Described, Node, Refusals } from '../schema/schema.ts';
+import { damaged, held, unfit } from './modes.ts';
+
+export { damaged, held, unfit };
 
 // value: what emptying the program's memory does to a store: a store only the owner could fill again is kept, and
 // one the program fills again by itself is emptied.
@@ -72,27 +73,6 @@ export type Shelf = {
     readonly rekey: (context: Context, moves: readonly Move[]) => Promise<void>;
 };
 
-export const unfit = new Mode({
-    code: 'record.unfit',
-    repair: 'write the document its store describes: the refusal above says which key is wrong',
-    type: refused,
-    when: 'the document does not fit the description of its store, so it is not written',
-});
-
-export const damaged = new Mode({
-    code: 'record.damaged',
-    repair: 'print the memory to read the document, then report it: the store owes a step that reads it',
-    type: failed,
-    when: 'a document kept in the store no longer fits its description, so it is not read and nothing is written over it',
-});
-
-export const held = new Mode({
-    code: 'record.held',
-    repair: 'pick a key no document is kept at',
-    type: refused,
-    when: 'a document is kept at that key already, so nothing was moved onto it',
-});
-
 // invariant: a store is named `<noun>.<store>`, keeps or refills, and is read by a description, or declaring it
 // throws: a store that cannot be judged is refused when the program is composed.
 const named = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/u;
@@ -156,10 +136,32 @@ export class Book<T> {
         await this.#shelf.put(context, this.store.name, key, document);
     }
 
+    // invariant: an occupied key keeps its exact bytes. A damaged row still refuses the amend.
+    async insert(context: Context, key: string, document: Uint8Array): Promise<boolean> {
+        this.#keyed(key);
+        let inserted = false;
+        await this.#shelf.amend(context, this.store.name, key, (raw, found) => {
+            if (found) {
+                this.#read(key, raw);
+                return raw;
+            }
+            this.#judged(key, document);
+            inserted = true;
+            return document;
+        });
+        return inserted;
+    }
+
     async get(context: Context, key: string): Promise<readonly [T | undefined, boolean]> {
         this.#keyed(key);
         const [raw, found] = await this.#shelf.get(context, this.store.name, key);
         return found ? [this.#read(key, raw), true] : [undefined, false];
+    }
+
+    // value: every key in the shelf's order, including damaged rows, without decoding the documents.
+    async keys(context: Context): Promise<readonly string[]> {
+        const rows = await this.#shelf.list(context, this.store.name);
+        return rows.map((row) => row.key);
     }
 
     // invariant: a listing reads every document it can: a damaged one is skipped and its key named, so one bad row
