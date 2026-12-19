@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, bridged, current, identityOf } from '../../contract/hypervisor.ts';
+import { behind, bridged, current, identityOf, verified } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
@@ -187,7 +187,9 @@ export class Hypervisor implements Contract {
         if (typeof expected !== 'object') {
             await this.#drop(context, name);
         }
-        if (expected !== undefined) {
+        if (typeof expected === 'object') {
+            await verified(this, context, name, { receipt: expected, running: false });
+        } else if (expected !== undefined) {
             const guest = await current(this, context, name, expected);
             if (guest?.running !== false || context.signal.aborted) {
                 throw new Error('The guest changed before removal.');

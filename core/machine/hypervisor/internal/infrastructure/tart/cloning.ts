@@ -1,6 +1,7 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Receipt } from '../../../contract/hypervisor.ts';
+import { identityOf, review, verified } from '../../../contract/hypervisor.ts';
+import type { Expected, Receipt } from '../../../contract/hypervisor.ts';
 import { taken } from '../../../contract/modes.ts';
 import type { Technology } from '../../application/gateway/technology.ts';
 import type { Cloned } from './pulled.ts';
@@ -73,11 +74,43 @@ export async function rolledBack(
     receipt?: Receipt,
 ): Promise<unknown> {
     try {
-        await technology.delete(withoutCancel(context), name, receipt);
+        const undo = withoutCancel(context);
+        if (receipt) {
+            await verified(technology, undo, name, { receipt, running: false });
+        }
+        await technology.delete(undo, name, receipt);
         return undefined;
     } catch (error) {
-        return error;
+        return receipt ? review(name, error) : error;
     } finally {
         await receipt?.release();
+    }
+}
+
+// invariant: this is the last check before the runner receives the command. No dispatched
+// stop or delete may be repeated, even if a later step or the command itself failed.
+export async function beforeDispatch(
+    technology: Technology,
+    context: Context,
+    name: string,
+    command: { readonly expected: Expected; readonly verb: string },
+): Promise<void> {
+    const { expected, verb } = command;
+    if (typeof expected === 'string') {
+        if (
+            !expected ||
+            (await identityOf(technology, context, name)) !== expected ||
+            context.signal.aborted
+        ) {
+            throw new Error('The image guest changed.');
+        }
+        return;
+    }
+    await verified(technology, context, name, { receipt: expected, running: verb === 'stop' });
+    if (verb === 'stop' || verb === 'delete') {
+        if (expected.dispatched === verb) {
+            throw review(name);
+        }
+        expected.dispatched = verb;
     }
 }

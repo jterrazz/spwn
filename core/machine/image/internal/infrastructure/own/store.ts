@@ -1,7 +1,12 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { anImage, identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor, Made } from '../../../../hypervisor/contract/hypervisor.ts';
+import {
+    anImage,
+    identityOf,
+    review,
+    verified,
+} from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, running } from '../../../contract/modes.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
@@ -134,7 +139,7 @@ export class Images {
         const guest = recipe.guest();
         const [opened, image] = await this.#guest(context, recipe.name);
         const kept = await this.#record(context, recipe.name);
-        if (image !== undefined && kept === undefined) {
+        if (image !== undefined && (kept === undefined || kept.fetched === '')) {
             throw taken.of(recipe.name);
         }
         if (image?.running === true) {
@@ -160,30 +165,36 @@ export class Images {
     // a guest by name. Only the hypervisor can clean up a clone before it returns.
     async fetch(context: Context, image: Known): Promise<void> {
         const [opened, guest] = await this.#guest(context, image.name);
-        const found = (await this.#record(context, image.name)) !== undefined;
+        const kept = await this.#record(context, image.name);
+        const found = Boolean(kept?.fetched);
         if (guest !== undefined) {
             await replaced(context, opened, this.#book, { found, guest });
         }
         await this.#book.amend(context, image.name, () =>
             written({ fetched: '', name: image.name, source: image.source }),
         );
-        let made: Made;
+        let receipt: Receipt | undefined;
         try {
-            made = await opened.fetch(context, image.name, image.source, 'image');
-        } catch (error) {
-            const undo = uncancelled(context);
-            throw joined(error, await attempt(this.#book.delete(undo, image.name)));
-        }
-        try {
+            ({ receipt } = await opened.fetch(context, image.name, image.source, 'image'));
+            if (!receipt) {
+                throw review(image.name);
+            }
+            await verified(opened, context, image.name, { receipt, running: false });
+            const { identity } = receipt;
             await this.#book.amend(context, image.name, (was) =>
                 written({
                     ...(was ?? { name: image.name, source: image.source }),
-                    guest: made.receipt?.identity ?? '',
+                    guest: identity,
                     fetched: stamped(this.#clock()),
                 }),
             );
+        } catch (error) {
+            const undo = uncancelled(context);
+            const left = receipt && (await attempt(opened.delete(undo, image.name, receipt)));
+            const why = left === undefined ? error : review(image.name, error);
+            throw joined(why, left, await attempt(this.#book.delete(undo, image.name)));
         } finally {
-            await made.receipt?.release();
+            await receipt?.release();
         }
     }
 

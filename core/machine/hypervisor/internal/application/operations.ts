@@ -1,9 +1,9 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { current, matches } from '../../contract/hypervisor.ts';
+import { current, review, verified } from '../../contract/hypervisor.ts';
 import type { Expected, Made, Receipt } from '../../contract/hypervisor.ts';
 import { missing, unstopped } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
-import { boots } from './opened.ts';
+import { boots, withoutCancel } from './opened.ts';
 
 const stopTries = 3;
 
@@ -20,14 +20,19 @@ export async function running(
     return found.running;
 }
 
-// invariant: the stop can be retried only on the same guest. A replacement found stopped
-// after a refusal does not establish that the original was stopped.
+// invariant: only ordinary machine calls repeat stop. Image verification never repeats a command.
 export async function halt(
     technology: Technology,
     context: Context,
     name: string,
     expected?: Expected,
 ): Promise<void> {
+    if (typeof expected === 'object') {
+        await verified(technology, context, name, { receipt: expected, running: true });
+        await technology.stop(context, name, expected);
+        await verified(technology, context, name, { receipt: expected, running: false });
+        return;
+    }
     let asked: unknown;
     for (let tried = 0; tried < stopTries; tried += 1) {
         if (expected !== undefined && !(await current(technology, context, name, expected))) {
@@ -40,12 +45,6 @@ export async function halt(
             asked = error;
         }
         if (!(await running(technology, context, name))) {
-            if (
-                typeof expected === 'object' &&
-                !(await matches(technology, context, name, expected))
-            ) {
-                throw new Error('The guest changed during stop.');
-            }
             return;
         }
     }
@@ -68,14 +67,24 @@ export async function made(
         return await request.clone();
     }
     const result = await request.clone();
+    const { receipt } = result;
+    if (!receipt) {
+        throw review(name);
+    }
     try {
-        if (!result.receipt || !(await matches(technology, context, name, result.receipt))) {
-            throw new Error('The image clone has no matching receipt.');
-        }
+        await verified(technology, context, name, { receipt, running: false });
         await request.drop();
         return result;
     } catch (error) {
-        await result.receipt?.release();
+        const undo = withoutCancel(context);
+        try {
+            await verified(technology, undo, name, { receipt, running: false });
+            await technology.delete(undo, name, receipt);
+        } catch {
+            throw review(name, error);
+        } finally {
+            await receipt.release();
+        }
         throw error;
     }
 }
@@ -86,11 +95,7 @@ export async function bootBuild(
     name: string,
     receipt: Receipt,
 ): Promise<void> {
-    if (!(await matches(technology, context, name, receipt))) {
-        throw new Error('The build guest changed before boot.');
-    }
+    await verified(technology, context, name, { receipt, running: false });
     await boots(name, technology.boot(context, name, []));
-    if (!(await matches(technology, context, name, receipt))) {
-        throw new Error('The build guest changed during boot.');
-    }
+    await verified(technology, context, name, { receipt, running: true });
 }

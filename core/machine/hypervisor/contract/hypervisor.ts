@@ -50,6 +50,8 @@ export const linux: System = 'linux';
 // value: the persistent guest identity and the live objects held only for one image operation.
 // The recipient releases them after the last possible rollback.
 export type Receipt = {
+    uncertain?: boolean;
+    dispatched?: 'delete' | 'stop';
     readonly identity: string;
     readonly matches: () => Promise<boolean>;
     readonly release: () => Promise<void>;
@@ -183,36 +185,67 @@ export async function identityOf(
     }
 }
 
-export async function matches(
-    opened: Pick<Hypervisor, 'identity'>,
-    context: Context,
-    name: string,
-    expected: Expected,
-): Promise<boolean> {
-    const identity = typeof expected === 'string' ? expected : expected.identity;
-    return (
-        identity !== '' &&
-        (await identityOf(opened, context, name)) === identity &&
-        (typeof expected === 'string' || (await expected.matches()))
-    );
-}
+type Inventory = Pick<Hypervisor, 'guests' | 'identity'>;
 
-export async function current(
-    opened: Pick<Hypervisor, 'guests' | 'identity'>,
-    context: Context,
-    name: string,
-    expected: Expected,
-): Promise<Guest | undefined> {
+async function occupant(opened: Inventory, context: Context, name: string) {
     const all = await opened.guests(context);
     const guests = all.filter((one) => one.name.trim().toLowerCase().normalize('NFC') === name);
     const [guest] = guests;
-    if (
-        guests.length !== 1 ||
-        guest?.name !== name ||
-        typeof guest.running !== 'boolean' ||
-        !(await matches(opened, context, name, expected))
-    ) {
-        return undefined;
+    return guests.length === 1 && guest?.name === name && typeof guest.running === 'boolean'
+        ? guest
+        : undefined;
+}
+
+export async function current(
+    opened: Inventory,
+    context: Context,
+    name: string,
+    expected: string,
+): Promise<Guest | undefined> {
+    const guest = await occupant(opened, context, name);
+    return guest && expected && (await identityOf(opened, context, name)) === expected
+        ? guest
+        : undefined;
+}
+
+export function review(name: string, cause?: unknown): Error {
+    const reason = cause instanceof Error ? ` ${cause.message}` : '';
+    return new Error(`Check ${name} manually before trying again. Its guest may remain.${reason}`);
+}
+
+async function observed(opened: Inventory, context: Context, name: string, receipt: Receipt) {
+    const guest = await occupant(opened, context, name);
+    const identity = await identityOf(opened, context, name);
+    if (!identity) {
+        throw new Error('The guest identity could not be read.');
+    }
+    return guest && identity === receipt.identity && (await receipt.matches()) ? guest : undefined;
+}
+
+// invariant: retry only an inconclusive observation. Both reads use a fresh inventory, marker,
+// held disk, folder and live root. A mismatch or exhausted retry retires this receipt for rollback too.
+// No mutation runs on the detached context here, and caller cancellation still prevents dispatch.
+export async function verified(
+    opened: Inventory,
+    context: Context,
+    name: string,
+    check: { readonly receipt: Receipt; readonly running?: boolean },
+): Promise<Guest> {
+    const { receipt, running } = check;
+    if (receipt.uncertain === true) {
+        throw review(name);
+    }
+    const asked = { signal: new AbortController().signal, values: context.values };
+    const read = async () => await observed(opened, asked, name, receipt);
+    const guest = await read()
+        .catch(read)
+        .catch(() => undefined);
+    if (!guest || (running !== undefined && guest.running !== running)) {
+        receipt.uncertain = true;
+        throw review(name);
+    }
+    if (context.signal.aborted) {
+        throw new Error(`The operation on ${name} was cancelled.`);
     }
     return guest;
 }

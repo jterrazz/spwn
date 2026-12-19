@@ -2,7 +2,7 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { bridged, matches } from '../../../contract/hypervisor.ts';
+import { bridged, verified } from '../../../contract/hypervisor.ts';
 import type {
     Expected,
     Guest,
@@ -18,7 +18,7 @@ import type { Bridged, Console, Technology } from '../../application/gateway/tec
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
-import { cloned, rolledBack } from './cloning.ts';
+import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { identity, issued } from './identity.ts';
@@ -196,9 +196,7 @@ export class Tart implements Technology {
             if (receipt === undefined) {
                 return made;
             }
-            if (!(await matches(this, context, name, receipt))) {
-                throw new Error('The image guest changed while cloning.');
-            }
+            await verified(this, context, name, { receipt, running: false });
             return { ...made, receipt };
         } catch (error) {
             throw joined(error, await rolledBack(this, context, name, receipt));
@@ -262,9 +260,7 @@ export class Tart implements Technology {
             return;
         }
         await this.#runs.ask(context, name, args, async () => {
-            if (!(await matches(this, context, name, expected)) || context.signal.aborted) {
-                throw new Error('The image guest changed.');
-            }
+            await beforeDispatch(this, context, name, { expected, verb: args[0] ?? '' });
         });
     }
 

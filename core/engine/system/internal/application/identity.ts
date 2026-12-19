@@ -25,7 +25,10 @@ async function rooted(reach: Reach, root: string): Promise<boolean> {
     }
     const held = await folderIdentity(reach, '.');
     const live = await reach.kernel.boot.stat(root);
-    return 'value' in live && live.value.kind === 'folder' && same(held, live.value);
+    if (!('value' in live)) {
+        throw changed.of(root);
+    }
+    return live.value.kind === 'folder' && same(held, live.value);
 }
 
 async function opened(reach: Reach, name: string) {
