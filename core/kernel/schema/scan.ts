@@ -41,18 +41,19 @@ export type Token = {
     readonly value: readonly number[];
 };
 
+const empty: readonly number[] = [];
+
 export function tokenOf(kind: TokenKind, start: Mark, end: Mark, more: Partial<Token> = {}): Token {
     return {
-        end,
-        kind,
-        major: 0,
-        minor: 0,
-        prefix: [],
-        start,
-        style: 'plain',
-        suffix: [],
-        value: [],
-        ...more,
+        end: more.end ?? end,
+        kind: more.kind ?? kind,
+        major: more.major ?? 0,
+        minor: more.minor ?? 0,
+        prefix: more.prefix ?? empty,
+        start: more.start ?? start,
+        style: more.style ?? 'plain',
+        suffix: more.suffix ?? empty,
+        value: more.value ?? empty,
     };
 }
 

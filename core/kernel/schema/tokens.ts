@@ -226,7 +226,8 @@ function fetchNextToken(p: Scan): void {
 function fetchMoreTokens(p: Scan): void {
     for (;;) {
         if (queued(p) > 2) {
-            const key = p.simpleKeys[p.simpleKeysByToken.get(p.tokensParsed) ?? -1];
+            const level = p.simpleKeysByToken.get(p.tokensParsed);
+            const key = level === undefined ? undefined : p.simpleKeys[level];
             if (key === undefined || !keyValid(p, key)) {
                 break;
             }
