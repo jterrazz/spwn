@@ -7,6 +7,7 @@ import { code } from '../../__setup__/contract.ts';
 import { Runner, words } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
+import { land, stageOf } from '../__setup__/landing.adapter.ts';
 import { binary, data, guests } from '../__setup__/places.ts';
 import { argsOf, hosting, none, ownTart, sealed, told } from '../__setup__/told.ts';
 
@@ -63,8 +64,16 @@ function ending(said: string): (command: { readonly args?: readonly string[] }) 
 describe('runs', () => {
     test('testEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests', async () => {
         // Given - a `tart` that lists none and a route that names en0
+        const folder = await disk();
         const runner = new Runner({
-            [binary]: { says: '[]' },
+            [binary]: {
+                answers: (command) => {
+                    if (command.args?.[0] !== 'rename' || command.args[2] === 'image') {
+                        land(folder, command);
+                    }
+                    return none(command);
+                },
+            },
             '/sbin/route': { says: '   route to: default\n  interface: en0\n' },
         });
         const technology = createTart(runner, data, binary, hosting);
@@ -74,6 +83,7 @@ describe('runs', () => {
         await quiet(technology.guests(context));
         await quiet(technology.boot(context, 'dev', []));
         await quiet(technology.bridge(context, 'dev', { onto: 'en0', proof, shares: [] }));
+        technology.reads(folder.files);
         await quiet(technology.fetch(context, 'image', macSource));
         await quiet(technology.address(context, 'dev', 'behind', 1));
         await quiet(technology.address(context, 'dev', 'bridged', 1));
@@ -86,6 +96,7 @@ describe('runs', () => {
         await quiet(technology.interface(context));
 
         // Then - each is run by its absolute path, handed PATH and TART_HOME alone, and every run was made
+        const stage = stageOf(argsOf(runner));
         const runs = new Set(words(runner.asked()).map((one) => one.join(' ')));
         const env = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', `TART_HOME=${guests}`];
         expect(
@@ -103,8 +114,9 @@ describe('runs', () => {
                 `${binary} rename dev lab`,
                 `${binary} set dev --cpu 4 --disk-size 256`,
                 `${binary} exec dev true`,
-                `${binary} clone ${macSource} image`,
-                `${binary} set image --random-mac`,
+                `${binary} clone ${macSource} ${stage}`,
+                `${binary} set ${stage} --random-mac`,
+                `${binary} rename ${stage} image`,
                 '/sbin/route -n get default',
             ].filter((run) => !runs.has(run)),
         ).toStrictEqual([]);

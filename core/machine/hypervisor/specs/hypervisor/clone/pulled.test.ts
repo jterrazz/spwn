@@ -4,7 +4,7 @@ import type { Measure } from '../../../../../kernel/call/progress.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Said } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
+import { land } from '../__setup__/landing.adapter.ts';
 import { none, told } from '../__setup__/told.ts';
 
 // value: what the real `tart clone` 2.42.0 printed on its output, a pipe and no terminal, as it pulled the ubuntu image
@@ -40,9 +40,12 @@ async function measured(
     verb: 'create' | 'fetch',
     chunks: readonly string[],
 ): Promise<readonly unknown[]> {
-    const [technology] = told(cloning(chunks));
     const folder = await disk();
-    technology.reads(folder.lay(configured('dev'), '{"os":"linux"}', 0o600).files);
+    const [technology] = told((command) => {
+        land(folder, command);
+        return cloning(chunks)(command);
+    });
+    technology.reads(folder.files);
     const measures: Measure[] = [];
     const context = progressingOn(background(), {
         measure: (measure) => {

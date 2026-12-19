@@ -14,11 +14,8 @@ export class Model {
     readonly findings: string[] = [];
     readonly runner: Runner;
 
-    constructor(ground: Readonly<Record<string, string>>) {
-        this.machine = composeMachine(macos, {
-            data: packageData(),
-            seeds: [defineSeed({ files: ground })],
-        });
+    constructor(machine: Machine) {
+        this.machine = machine;
         this.runner = new Runner({ [binary]: { answers: (command) => this.answer(command) } });
     }
 
@@ -57,14 +54,21 @@ export class Model {
     }
 }
 
+export function machineOn(ground: Readonly<Record<string, string>>): Machine {
+    return composeMachine(macos, {
+        data: packageData(),
+        seeds: [defineSeed({ files: ground })],
+    });
+}
+
 // value: a model of `tart` holding a guest of each name, the running ones held by a run of `tart`, as a case serves
 // them.
-export function modelOf(
+export function machineOf(
     held: readonly { readonly name: string; readonly running: boolean }[],
-): Model {
-    const model = new Model(Object.fromEntries(held.map((guest) => [laid(guest.name), '{}\n'])));
+): Machine {
+    const machine = machineOn(Object.fromEntries(held.map((guest) => [laid(guest.name), '{}\n'])));
     for (const guest of held.filter((one) => one.running)) {
-        model.machine.serve({ env: { MACHINE: guest.name }, process: 'held', program: 'tart' });
+        machine.serve({ env: { MACHINE: guest.name }, process: 'held', program: 'tart' });
     }
-    return model;
+    return machine;
 }
