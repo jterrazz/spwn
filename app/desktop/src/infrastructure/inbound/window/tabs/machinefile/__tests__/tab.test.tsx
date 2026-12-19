@@ -112,8 +112,11 @@ describe('tab', () => {
 
         // Then - two confirmations, each with its spwn line
         expect(seen.asked.map((one) => [one.title, one.command])).toStrictEqual([
-            ['Check mac-mini now?', { line: 'spwn checks run --on mac-mini' }],
-            ['Check Free disk again?', { line: 'spwn checks run --on mac-mini --only diskfree' }],
+            ['Check mac-mini now?', { line: 'spwn-next checks run --on mac-mini' }],
+            [
+                'Check Free disk again?',
+                { line: 'spwn-next checks run --on mac-mini --only diskfree' },
+            ],
         ]);
     });
 
@@ -133,8 +136,8 @@ describe('tab', () => {
             '<div aria-label="Node" class="seg" role="group"><button aria-pressed="true" type="button">Apply</button><button aria-pressed="false" type="button">Keep</button></div>',
         );
         expect(seen.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn machinefile apply --on development-macos --keep ripgrep' },
-            { line: 'spwn machinefile apply --on development-macos --remove ripgrep' },
+            { line: 'spwn-next machinefile apply --on development-macos --keep ripgrep' },
+            { line: 'spwn-next machinefile apply --on development-macos --remove ripgrep' },
         ]);
     });
 

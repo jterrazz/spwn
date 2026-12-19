@@ -50,3 +50,33 @@ export function aroundIn(fleet: Fleet, open?: string): Around {
         fleet.usual,
     );
 }
+
+// value: a clipboard local to one rendering, restored even if the visitor fails.
+export async function copying<T>(
+    written: string[],
+    takes: boolean,
+    draw: () => Promise<T>,
+): Promise<T> {
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+            writeText: async (line: string): Promise<void> => {
+                written.push(line);
+                await Promise.resolve();
+                if (!takes) {
+                    throw new Error('refused');
+                }
+            },
+        },
+    });
+    try {
+        return await draw();
+    } finally {
+        if (clipboard === undefined) {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        } else {
+            Object.defineProperty(navigator, 'clipboard', clipboard);
+        }
+    }
+}

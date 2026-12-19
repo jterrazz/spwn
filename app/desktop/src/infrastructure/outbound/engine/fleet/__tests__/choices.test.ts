@@ -91,7 +91,7 @@ function rules() {
     expect([act.call.inputs, act.body, act.command]).toStrictEqual([
         { rule: 'disk' },
         'Block low disk.',
-        { line: 'spwn rules disable disk --yes' },
+        { line: 'spwn-next rules disable disk --yes' },
     ]);
 }
 
@@ -288,8 +288,8 @@ describe('choices', () => {
     );
 
     test.each([
-        ['security', false, 'spwn rules enable security', {}],
-        ['images', true, 'spwn rules disable images --yes', { confirmed: true }],
+        ['security', false, 'spwn-next rules enable security', {}],
+        ['images', true, 'spwn-next rules disable images --yes', { confirmed: true }],
     ] as const)(
         'switching %s keeps its ordinary question and word',
         async (id, on, command, word) => {

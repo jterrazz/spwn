@@ -44,7 +44,7 @@ describe('item', () => {
             'named and not on the machine',
             { named: true, picks: { manager: 'apt', pkg: 'ripgrep' } },
             {
-                fix: 'spwn machinefile apply',
+                fix: 'spwn-next machinefile apply',
                 manager: 'apt',
                 package: 'ripgrep',
                 state: 'absent',
@@ -55,7 +55,7 @@ describe('item', () => {
             { begun: true, kept, named: true },
             {
                 ...held,
-                fix: 'spwn machinefile apply',
+                fix: 'spwn-next machinefile apply',
                 state: 'absent',
                 why: 'its install did not reach its end',
             },
@@ -63,7 +63,7 @@ describe('item', () => {
         [
             'behind the newest its manager names',
             { kept, latest: '14.1.1', named: true },
-            { ...held, fix: 'spwn machinefile update', latest: '14.1.1', state: 'outdated' },
+            { ...held, fix: 'spwn-next machinefile update', latest: '14.1.1', state: 'outdated' },
         ],
         [
             'at the newest its manager names',
@@ -85,7 +85,7 @@ describe('item', () => {
             { kept, named: true, rewritten: true },
             {
                 ...held,
-                fix: 'spwn machinefile apply',
+                fix: 'spwn-next machinefile apply',
                 state: 'changed',
                 why: 'its plugin changed since it was installed',
             },
@@ -95,7 +95,7 @@ describe('item', () => {
             { kept, named: false },
             {
                 ...held,
-                fix: 'spwn machinefile apply --remove',
+                fix: 'spwn-next machinefile apply --remove',
                 state: 'extra',
                 why: 'Spwn installed it, and the file no longer names it',
             },

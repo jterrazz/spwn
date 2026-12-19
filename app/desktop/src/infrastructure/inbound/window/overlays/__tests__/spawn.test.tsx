@@ -193,7 +193,7 @@ async function retryBatch(): Promise<void> {
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
             await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
-            await visitor.see(content('spwn machines create web-2 --from web'));
+            await visitor.see(content('spwn-next machines create web-2 --from web'));
             await visitor.click(button('Retry web-2', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
             await visitor.gone(sheet);
@@ -234,9 +234,9 @@ async function continueBatch(): Promise<void> {
             for (const watch of engine.of('machines.watch')) {
                 watch.tell(line({ each: { machines } }));
             }
-            const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn machinefile follow web --on web-2`;
+            const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
             await visitor.see(within(dialog('web'), content(words)));
-            await visitor.see(content('spwn machines create web-3 --from web'));
+            await visitor.see(content('spwn-next machines create web-3 --from web'));
             await visitor.click(button('Retry web-3', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
             await visitor.gone(dialog('web'));
@@ -252,7 +252,7 @@ async function continueBatch(): Promise<void> {
 async function keptMachine(): Promise<void> {
     const { engine, fleet } = libraryEngine('web');
     globalThis.history.replaceState(null, '', '#/library/gallery');
-    const words = `Created web-1. ${unfollowed.when}. To make web-1 follow its Machinefile, run spwn machinefile follow web --on web-1`;
+    const words = `Created web-1. ${unfollowed.when}. To make web-1 follow its Machinefile, run spwn-next machinefile follow web --on web-1`;
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {

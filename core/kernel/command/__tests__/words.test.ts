@@ -193,6 +193,13 @@ const held: readonly Case[] = [
         '{"for":"until 18:00","lid":"","voice":"low"}\n',
         '',
     ],
+    [
+        'a valued yes in a flag value and after the separator stays text',
+        ['specimen', 'hold', '--voice', '--yes=no', '--', '--yes=false'],
+        0,
+        '{"for":"--yes=false","lid":"","voice":"--yes=no"}\n',
+        '',
+    ],
     ['no words', ['specimen', 'hold', '--lid'], 2, '', holdUsage],
     [
         'a flag still takes a value',

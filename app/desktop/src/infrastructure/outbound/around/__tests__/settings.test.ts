@@ -67,7 +67,7 @@ describe('settings', () => {
         const text = JSON.stringify(read(engine, 'around/settings'));
 
         // Then - it names the command, and holds no backtick
-        expect(text).toContain('The command spwn permissions list reads them.');
+        expect(text).toContain('The command spwn-next permissions list reads them.');
         expect(text).not.toContain('`');
     });
 

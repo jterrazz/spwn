@@ -149,7 +149,7 @@ describe('page', () => {
             hosted(module, '#/journal?machine=nowhere&result=retried'),
             async (visitor) => {
                 await visitor.see(content('No action matches these filters.'));
-                await visitor.see(content('spwn journal'));
+                await visitor.see(content('spwn-next journal'));
                 await visitor.click(button('Clear the filters'));
             },
         );
@@ -169,7 +169,7 @@ describe('page', () => {
         );
 
         // Then - the command stands in place of lines, and the demo's lines are not there
-        expect(result.content.text).toContain('spwn journal');
+        expect(result.content.text).toContain('spwn-next journal');
         expect(result.content.text).not.toContain('Opened a terminal');
         expect(result.content.text).not.toContain('Last action');
     });

@@ -59,67 +59,67 @@ function call(name: string, inputs: Call['inputs']): Call {
 
 describe('commands', () => {
     test.each([
-        [call('devices.link', { name: 'mini' }), 'spwn devices link mini'],
-        [call('checks.run', { machine: 'dev' }), 'spwn checks run --on dev'],
+        [call('devices.link', { name: 'mini' }), 'spwn-next devices link mini'],
+        [call('checks.run', { machine: 'dev' }), 'spwn-next checks run --on dev'],
         [
             call('settings.refresh', { machine: 'dev', name: 'timezone' }),
-            'spwn settings refresh timezone --on dev',
+            'spwn-next settings refresh timezone --on dev',
         ],
         [
             call('settings.unset', { for: 'all', name: 'timezone', seen: 'abcd' }),
-            'spwn settings unset timezone --all --seen abcd --yes',
+            'spwn-next settings unset timezone --all --seen abcd --yes',
         ],
-        [call('upkeep.set', { at: '03:00' }), 'spwn upkeep set --at 03:00'],
-        [call('rules.disable', { rule: 'disk' }), 'spwn rules disable disk --yes'],
+        [call('upkeep.set', { at: '03:00' }), 'spwn-next upkeep set --at 03:00'],
+        [call('rules.disable', { rule: 'disk' }), 'spwn-next rules disable disk --yes'],
         [
             call('machinefile.apply', { machines: ['dev'], only: ['a', 'b'], seen: ['x'] }),
-            'spwn machinefile apply --on dev --only a,b --seen x --yes',
+            'spwn-next machinefile apply --on dev --only a,b --seen x --yes',
         ],
-        [call('machines.start', { name: 'dev' }), 'spwn machines start dev'],
+        [call('machines.start', { name: 'dev' }), 'spwn-next machines start dev'],
         [
             call('machines.stop', { names: ['dev', 'web'] }),
-            'spwn machines stop dev && spwn machines stop web',
+            'spwn-next machines stop dev && spwn-next machines stop web',
         ],
-        [call('machines.restart', { name: 'dev' }), 'spwn machines restart dev'],
-        [call('machines.delete', { name: 'dev' }), 'spwn machines delete dev'],
-        [call('machines.keep', { machine: 'tmp-bench4' }), 'spwn machines keep tmp-bench4'],
+        [call('machines.restart', { name: 'dev' }), 'spwn-next machines restart dev'],
+        [call('machines.delete', { name: 'dev' }), 'spwn-next machines delete dev'],
+        [call('machines.keep', { machine: 'tmp-bench4' }), 'spwn-next machines keep tmp-bench4'],
         [
             call('machines.create', { machinefile: 'webdev', name: 'dev-2', on: 'mac-mini' }),
-            'spwn machines create dev-2 --from webdev --on mac-mini',
+            'spwn-next machines create dev-2 --from webdev --on mac-mini',
         ],
-        [call('machinefile.apply', { machines: ['dev'] }), 'spwn machinefile apply --on dev'],
+        [call('machinefile.apply', { machines: ['dev'] }), 'spwn-next machinefile apply --on dev'],
         [
             call('machinefile.apply', { machines: ['dev', 'web'] }),
-            'spwn machinefile apply --on dev && spwn machinefile apply --on web',
+            'spwn-next machinefile apply --on dev && spwn-next machinefile apply --on web',
         ],
         [
             call('machinefile.apply', { machines: ['dev'], only: ['node', 'xcodes'] }),
-            'spwn machinefile apply --on dev --only node,xcodes',
+            'spwn-next machinefile apply --on dev --only node,xcodes',
         ],
         [
             call('machinefile.apply', { keep: 'ripgrep', machines: ['dev'] }),
-            'spwn machinefile apply --on dev --keep ripgrep',
+            'spwn-next machinefile apply --on dev --keep ripgrep',
         ],
         [
             call('machinefile.apply', { machines: ['dev'], remove: 'ripgrep' }),
-            'spwn machinefile apply --on dev --remove ripgrep',
+            'spwn-next machinefile apply --on dev --remove ripgrep',
         ],
         [
             call('machinefile.apply', { machinefile: 'bench.yaml', machines: ['b1', 'b2'] }),
-            'spwn machinefile apply bench.yaml --on b1 && spwn machinefile apply bench.yaml --on b2',
+            'spwn-next machinefile apply bench.yaml --on b1 && spwn-next machinefile apply bench.yaml --on b2',
         ],
         [
             call('machinefile.follow', { machine: 'dev', machinefile: 'webdev' }),
-            'spwn machinefile follow webdev --on dev',
+            'spwn-next machinefile follow webdev --on dev',
         ],
-        [call('checks.run', { machine: 'dev' }), 'spwn checks run --on dev'],
+        [call('checks.run', { machine: 'dev' }), 'spwn-next checks run --on dev'],
         [
             call('checks.run', { machine: 'dev', only: 'firewall' }),
-            'spwn checks run --on dev --only firewall',
+            'spwn-next checks run --on dev --only firewall',
         ],
         [
             call('accounts.sign-in', { account: 'github', on: 'dev' }),
-            'spwn accounts sign-in github --on dev',
+            'spwn-next accounts sign-in github --on dev',
         ],
         [
             call('storage.free', {
@@ -127,15 +127,15 @@ describe('commands', () => {
                 image: 'macos-sequoia-base',
                 leftovers: 'yes',
             }),
-            'spwn storage free --on mac-mini',
+            'spwn-next storage free --on mac-mini',
         ],
         [
             call('images.update', { image: 'macos-tahoe-base' }),
-            'spwn images update macos-tahoe-base',
+            'spwn-next images update macos-tahoe-base',
         ],
         [
             call('settings.set', { for: 'all', name: 'network', value: 'Tailnet only' }),
-            'spwn settings set network "Tailnet only" --all',
+            'spwn-next settings set network "Tailnet only" --all',
         ],
         [
             call('settings.set', {
@@ -144,15 +144,15 @@ describe('commands', () => {
                 value: 'x',
                 with: 'machines',
             }),
-            'spwn settings set network "x" --on mac-mini --with-machines',
+            'spwn-next settings set network "x" --on mac-mini --with-machines',
         ],
         [
             call('settings.set', { for: 'mac-mini', name: 'awake', value: 'off' }),
-            'spwn settings set awake "off" --on mac-mini',
+            'spwn-next settings set awake "off" --on mac-mini',
         ],
         [
             call('settings.set', { bare: 'yes', for: 'mac-mini', name: 'awake', value: 'off' }),
-            'spwn settings set awake off --on mac-mini',
+            'spwn-next settings set awake off --on mac-mini',
         ],
         [
             call('machines.create', {
@@ -162,30 +162,30 @@ describe('commands', () => {
                 names: ['dev-1', 'dev-2'],
                 on: 'mac-mini',
             }),
-            'spwn machines create dev-1 --from webdev --on mac-mini && spwn machines create dev-2 --from webdev --on mac-mini',
+            'spwn-next machines create dev-1 --from webdev --on mac-mini && spwn-next machines create dev-2 --from webdev --on mac-mini',
         ],
         [
             call('machines.create', { count: '1', machinefile: 'webdev', on: 'mac-mini' }),
-            'spwn machines create --from webdev --on mac-mini',
+            'spwn-next machines create --from webdev --on mac-mini',
         ],
         [
             call('settings.unset', { for: 'web', name: 'network' }),
-            'spwn settings unset network --on web --yes',
+            'spwn-next settings unset network --on web --yes',
         ],
         [
             call('settings.unset', { for: 'all', name: 'network' }),
-            'spwn settings unset network --all --yes',
+            'spwn-next settings unset network --all --yes',
         ],
-        [call('operations.cancel', { id: '0f3a' }), 'spwn operations cancel 0f3a'],
+        [call('operations.cancel', { id: '0f3a' }), 'spwn-next operations cancel 0f3a'],
         [
             call('machinefile.apply', { machines: ['dev'], need: '3f2a9c1e' }),
-            'spwn needs fix 3f2a9c1e',
+            'spwn-next needs fix 3f2a9c1e',
         ],
-        [call('rules.enable', { rule: '6' }), 'spwn rules enable 6'],
-        [call('rules.disable', { rule: '1' }), 'spwn rules disable 1 --yes'],
-        [call('upkeep.set', { at: '03:00' }), 'spwn upkeep set --at 03:00'],
-        [call('devices.reach', { device: 'old' }), 'spwn devices reach old'],
-        [call('devices.forget', { device: 'old' }), 'spwn devices forget old --confirm old'],
+        [call('rules.enable', { rule: '6' }), 'spwn-next rules enable 6'],
+        [call('rules.disable', { rule: '1' }), 'spwn-next rules disable 1 --yes'],
+        [call('upkeep.set', { at: '03:00' }), 'spwn-next upkeep set --at 03:00'],
+        [call('devices.reach', { device: 'old' }), 'spwn-next devices reach old'],
+        [call('devices.forget', { device: 'old' }), 'spwn-next devices forget old --confirm old'],
     ] as const)('%o prints the line its confirmation ends with', (asked, line) => {
         // Given - the call of this row
         // Then - the exact line, on a source that carries every call
@@ -202,13 +202,13 @@ describe('commands', () => {
             waits: 'not built yet',
         });
         expect(commandOf(call('rules.enable', { rule: '1' }), engine)).toStrictEqual({
-            line: 'spwn rules enable 1',
+            line: 'spwn-next rules enable 1',
         });
         expect(commandOf(call('checks.run', { machine: 'dev' }), engine)).toStrictEqual({
-            line: 'spwn checks run --on dev',
+            line: 'spwn-next checks run --on dev',
         });
         expect(commandOf(call('machines.stop', { names: ['dev'] }), engine)).toStrictEqual({
-            line: 'spwn machines stop dev',
+            line: 'spwn-next machines stop dev',
         });
     });
 
@@ -216,7 +216,24 @@ describe('commands', () => {
         // Given - the calls this proof names
         // Then - the grammar of the command line (cli-target G2), inputs sorted
         expect(commandOf(call('ports.share', { port: '8080', on: 'web' }), every)).toStrictEqual({
-            line: 'spwn ports share --on web --port 8080',
+            line: 'spwn-next ports share --on web --port 8080',
+        });
+    });
+
+    test('only program positions change channel, even in a line with shell syntax as data', () => {
+        // Given - the value of a setting contains command text
+        const asked = call('settings.set', {
+            for: 'all',
+            name: 'n',
+            value: 'spwn one && spwn two',
+        });
+
+        // When - the window forms the line
+        const printed = commandOf(asked, every);
+
+        // Then - it leaves the value intact
+        expect(printed).toStrictEqual({
+            line: 'spwn-next settings set n "spwn one && spwn two" --all',
         });
     });
 
@@ -226,7 +243,7 @@ describe('commands', () => {
         expect(
             commandOf(call('settings.set', { for: 'all', name: 'n', value: 'say "hi"' }), every),
         ).toStrictEqual({
-            line: String.raw`spwn settings set n "say \"hi\"" --all`,
+            line: String.raw`spwn-next settings set n "say \"hi\"" --all`,
         });
     });
 
@@ -239,18 +256,18 @@ describe('commands', () => {
                 every,
             ),
         ).toStrictEqual({
-            line: String.raw`spwn settings set n "\$(x) \`y\` a\\b" --all`,
+            line: String.raw`spwn-next settings set n "\$(x) \`y\` a\\b" --all`,
         });
     });
 
     test.each([
-        ['storage', 'spwn storage show --on development-linux'],
-        ['network', 'spwn ports list --on development-linux'],
-        ['accounts', 'spwn accounts list --on development-linux'],
-        ['servers', 'spwn servers list --on development-linux'],
-        ['awake', 'spwn awake show'],
-        ['passwords', 'spwn vault list'],
-        ['timezone', 'spwn settings show timezone --on development-linux'],
+        ['storage', 'spwn-next storage show --on development-linux'],
+        ['network', 'spwn-next ports list --on development-linux'],
+        ['accounts', 'spwn-next accounts list --on development-linux'],
+        ['servers', 'spwn-next servers list --on development-linux'],
+        ['awake', 'spwn-next awake show'],
+        ['passwords', 'spwn-next vault list'],
+        ['timezone', 'spwn-next settings show timezone --on development-linux'],
         ['usage', undefined],
         ['virtualization', undefined],
     ] as const)(
@@ -271,7 +288,7 @@ describe('commands', () => {
         const got = readOf('storage', 'my machine');
 
         // Then - the place is quoted
-        expect(got).toBe('spwn storage show --on "my machine"');
+        expect(got).toBe('spwn-next storage show --on "my machine"');
     });
 
     test("a need's verb is named from its call, and a call no table names has none", () => {
@@ -345,6 +362,6 @@ describe('commands', () => {
         ).toStrictEqual({ waits: 'not built yet' });
         expect(
             commandOf(call('settings.set', { for: 'dev', name: 'n', value: 'v' }), oneMachine),
-        ).toStrictEqual({ line: 'spwn settings set n "v" --on dev' });
+        ).toStrictEqual({ line: 'spwn-next settings set n "v" --on dev' });
     });
 });

@@ -130,6 +130,7 @@ describe('page', () => {
         at('#/library/gallery?tag=git');
         await component.render(library(asking()), async (visitor) => {
             await visitor.see(content('Nothing in the Library matches.'));
+            await visitor.see(content('spwn-next library list'));
             await visitor.click(button('Clear the filters'));
             await visitor.see(content('Jobs · 12'));
         });
@@ -187,7 +188,7 @@ describe('page', () => {
         });
 
         // Then - the act asked updates the macOS image, by the command its confirmation shows
-        expect(lineOf(asked.acts[0])).toBe('spwn images update macos-tahoe-base');
+        expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
         expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*Up to date\s*4.GB/u);
         expect(result.content.text).toContain('Nothing uses it');
     });
@@ -220,7 +221,7 @@ describe('page', () => {
         // Then - the YAML carries the added line, and the apply names the file
         expect(result.content.text).toContain('+ bun: 1.3');
         expect(lineOf(asked.acts[0])).toBe(
-            'spwn machinefile apply software-developer.yaml --on development-linux',
+            'spwn-next machinefile apply software-developer.yaml --on development-linux',
         );
     });
 
@@ -235,7 +236,7 @@ describe('page', () => {
         expect(result.content.text).toContain(
             'Not proven by a real spawn yet; it needs adobe or affinity.',
         );
-        expect(result.content.text).toContain('spwn spawn graphic-designer');
+        expect(result.content.text).toContain('spwn-next spawn graphic-designer');
     });
 
     test('on a source that serves no field of a Machinefile, its blocks say so in words, never a guess', async () => {

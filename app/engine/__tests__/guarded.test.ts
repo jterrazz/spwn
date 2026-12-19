@@ -1,4 +1,5 @@
 import { told } from '@spwn/core/engine/engine';
+import { realKernel } from '@spwn/core/engine/system';
 import { bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
@@ -8,6 +9,7 @@ import { Mode } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
 import { hold } from '@spwn/core/kernel/secret/value';
 
+import { declared } from '../declared.ts';
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
@@ -69,6 +71,58 @@ function secrets(): readonly Drawn[] {
 // leaves no byte of it on the wire, in what is read back on the other side, in what a face is handed, in the engine's
 // log, in the journal, or in the notice told of an act that ended, every act told as one that ran long.
 describe('guarded', () => {
+    test('every rule switch is journaled and only the ones asking yes wake notices', async () => {
+        // Given - the declared switches over a fake clock, journal and notices watcher
+        const yes = given(background());
+        const kernel = realKernel((code) => {
+            throw new Error('the process was asked to end', { cause: code });
+        });
+        const switches = declared(kernel).filter((call) =>
+            ['rules.enable', 'rules.disable'].includes(call.meta().name),
+        );
+        let at = 0;
+        const notices: string[] = [];
+        const journal: string[] = [];
+        const calls = guarded(new One(), background(), {
+            log: kept(),
+            now: () => 0,
+            calls: switches.map(({ meta }) => ({
+                meta,
+                invoke: async () => {
+                    at += 7;
+                    return await Promise.resolve({});
+                },
+            })),
+            clock: () => at,
+            ended: (name) => {
+                notices.push(name);
+            },
+            keep: async (_context, name, _error, detail) => {
+                journal.push(`${name} ${String(detail?.took)}`);
+                await Promise.resolve();
+            },
+        });
+        const enable = calls.find((one) => one.meta().name === 'rules.enable');
+        const disable = calls.find((one) => one.meta().name === 'rules.disable');
+
+        // When - four ordinary enables, both guarded enables and a disable run
+        for (const rule of ['difference', 'security', 'disk', 'accounts']) {
+            await enable?.invoke(background(), JSON.stringify({ rule }));
+        }
+        const ordinary = [notices.length, journal.length];
+        await enable?.invoke(yes, '{"rule":"old-benches"}');
+        await enable?.invoke(yes, '{"RULE":"images"}');
+        await disable?.invoke(yes, '{"rule":"security"}');
+
+        // Then - every journal line keeps the elapsed time, including those with no notice
+        expect(ordinary).toStrictEqual([0, 4]);
+        expect(notices).toStrictEqual(['rules.enable', 'rules.enable', 'rules.disable']);
+        expect(journal).toStrictEqual([
+            ...Array.from({ length: 6 }, () => 'rules.enable 7'),
+            'rules.disable 7',
+        ]);
+    });
+
     test('testNoSecretHeldAsAValueCrossesTheEngine', async () => {
         // Given - each secret held as a value by every call, asked through the engine as it serves
         const found: string[] = [];

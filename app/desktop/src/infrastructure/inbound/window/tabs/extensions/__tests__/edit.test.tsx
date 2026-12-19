@@ -55,12 +55,12 @@ describe('edit', () => {
             drawn(<Tab machine="mac-mini" />, engineNamed(), got),
             async (visitor) => {
                 await visitor.click(button('Change for this machine…'));
-                await visitor.see(content('spwn settings set activity', { exact: false }));
+                await visitor.see(content('spwn-next settings set activity', { exact: false }));
             },
         );
 
         // Then - the line it shows names the engine's extension
-        expect(result.content.text).toContain('spwn settings set activity');
+        expect(result.content.text).toContain('spwn-next settings set activity');
         expect(result.content.text).not.toContain('settings set usage');
     });
 });

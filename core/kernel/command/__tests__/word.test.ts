@@ -227,6 +227,45 @@ const tidyBase = { ...base, inputs: tidyInputs } as const;
 const after = { first: { how: 'argument-optional' }, second: { how: 'argument' } } as const;
 
 describe('word', () => {
+    test('only a bare yes gives consent, even when the switch is repeated', async () => {
+        // Given - a call that normally accepts a yes and counts every invocation
+        const seen: string[] = [];
+        const program = demo([
+            {
+                meta: () => burn.meta(),
+                invoke: async (context, raw) => {
+                    seen.push(raw);
+                    return await burn.invoke(context, raw);
+                },
+            },
+        ]);
+        const command = ['specimen', 'burn', 'letter'];
+        const flags = [
+            ['--yes=false'],
+            ['--yes=no'],
+            ['--yes=anything'],
+            ['--yes=true'],
+            ['--yes='],
+            ['--yes=='],
+            ['--yes', '--yes=false'],
+            ['--yes=no', '--yes'],
+            ['--yes=', '--yes', '--'],
+        ];
+
+        // When - each valued form is tried, then one bare yes
+        const attempts = await Promise.all(
+            flags.map(async (words) => await program.told(background(), [...command, ...words])),
+        );
+        const accepted = await program.told(background(), [...command, '--yes']);
+
+        // Then - even an empty value is refused before the call hears anything
+        expect(attempts).toStrictEqual(
+            flags.map(() => [2, '', 'command.bad-usage: --yes takes no value']),
+        );
+        expect(accepted[0]).toBe(0);
+        expect(seen).toStrictEqual(['{"name":"letter"}']);
+    });
+
     test('testAnErasingSwitchAsksTheMachinesNameTypedAgain', async () => {
         // Given - tidy on a machine, its erasing switch given or not, with a yes, a name typed, or nothing
         const erasing = '{"name":"letter","remove":"true"}';

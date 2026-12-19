@@ -22,7 +22,7 @@ import type { View } from '../../../../../application/fleet/viewed.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
-import { aroundIn, fleetOf, NOW } from './world.ts';
+import { aroundIn, copying, fleetOf, NOW } from './world.ts';
 
 const CALLS: Readonly<Record<string, Call>> = {
     'Open Delete': { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
@@ -110,7 +110,7 @@ describe('Overlaid', () => {
             await visitor.click(button('Open Stop'));
             await visitor.see(heading('Stop development-linux?'));
             await visitor.see(focused(button('Stop')));
-            await visitor.see(content('spwn machines stop development-linux'));
+            await visitor.see(content('spwn-next machines stop development-linux'));
             await visitor.press('Escape');
             await visitor.gone(heading('Stop development-linux?'));
             await visitor.see(focused(button('Open Stop')));
@@ -173,35 +173,22 @@ describe('Overlaid', () => {
     ])('copy says Copied only when the clipboard %s', async (_, takes) => {
         // Given - a clipboard that takes the command or refuses it
         const written: string[] = [];
-        const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-        Object.defineProperty(navigator, 'clipboard', {
-            configurable: true,
-            value: {
-                writeText: async (line: string): Promise<void> => {
-                    written.push(line);
-                    await Promise.resolve();
-                    if (!takes) {
-                        throw new Error('refused');
-                    }
-                },
-            },
-        });
-        const result = await component.render(drawn(), async (visitor) => {
-            // When - the owner copies the stop's command
-            await visitor.click(button('Open Stop'));
-            await visitor.click(button('Copy the command'));
-            await visitor.press('Escape');
-            await visitor.see(content('cancelled'));
-        });
-        if (clipboard === undefined) {
-            Reflect.deleteProperty(navigator, 'clipboard');
-        } else {
-            Object.defineProperty(navigator, 'clipboard', clipboard);
-        }
+        const result = await copying(
+            written,
+            takes,
+            async () =>
+                await component.render(drawn(), async (visitor) => {
+                    // When - the owner copies the stop's command
+                    await visitor.click(button('Open Stop'));
+                    await visitor.click(button('Copy the command'));
+                    await visitor.press('Escape');
+                    await visitor.see(content('cancelled'));
+                }),
+        );
 
         // Then - the command was written, and Copied is said only when the clipboard took it
-        expect(written).toStrictEqual(['spwn machines stop development-linux']);
-        expect(result.html.text.includes('Copied: spwn machines stop development-linux')).toBe(
+        expect(written).toStrictEqual(['spwn-next machines stop development-linux']);
+        expect(result.html.text.includes('Copied: spwn-next machines stop development-linux')).toBe(
             takes,
         );
     });
@@ -210,7 +197,7 @@ describe('Overlaid', () => {
         // Given - the fleet of the demo
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('Open Check now'));
-            await visitor.see(content('spwn checks run --on mac-mini'));
+            await visitor.see(content('spwn-next checks run --on mac-mini'));
         });
 
         // Then - it holds
@@ -227,6 +214,7 @@ describe('Overlaid', () => {
 
         // Then - its line is marked closed, and no command is said
         expect(result.html.text).not.toContain('spwn storage free --on mac-mini');
+        expect(result.html.text).not.toContain('spwn-next storage free --on mac-mini');
         expect(result.html.text).toContain('<div class="cmdline" data-closed=""');
     });
 
@@ -272,7 +260,9 @@ describe('Overlaid', () => {
             await visitor.see(disabled(button('Spawn it', { exact: false })));
             await visitor.fill(field('Name', { exact: false }), 'web-9');
             await visitor.see(
-                content('spwn machines create web-9 --from software-developer --on macbook-pro'),
+                content(
+                    'spwn-next machines create web-9 --from software-developer --on macbook-pro',
+                ),
             );
             await visitor.press('Enter');
             await visitor.see(content('Spawning…', { exact: false }));
@@ -331,7 +321,7 @@ describe('Overlaid', () => {
         });
 
         // Then - it holds
-        expect(result.html.text).toContain('spwn machines stop development-linux');
+        expect(result.html.text).toContain('spwn-next machines stop development-linux');
     });
 
     test('on the engine source, which serves no rules, no hour shows as the one set', async () => {
@@ -379,7 +369,7 @@ describe('Overlaid', () => {
         );
 
         // Then - the command names the hour picked
-        expect(result.html.text).toContain('spwn upkeep set --at 03:00');
+        expect(result.html.text).toContain('spwn-next upkeep set --at 03:00');
     });
 
     test('a new hour runs and is said in a toast', async () => {

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { line } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
-import { fleetOf, NOW } from '../../../overlays/__tests__/world.ts';
+import { copying, fleetOf, NOW } from '../../../overlays/__tests__/world.ts';
 import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module } from '../page.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
@@ -74,32 +74,42 @@ describe('rules', () => {
             // Given - an automatic deletion switch in the real Rules page and confirmation sheet
             const { page, show, engine } = opened();
             const act = 'rules.enable';
+            const written: string[] = [];
             const cancelled: number[] = [];
             const clipped: boolean[] = [];
             const shown: (null | string | undefined)[] = [];
-            await component.viewport({ height: 844, width: 320 }).render(page, async (visitor) => {
-                show();
+            await copying(written, true, async () => {
+                await component
+                    .viewport({ height: 844, width: 320 })
+                    .render(page, async (visitor) => {
+                        show();
 
-                // When - the owner cancels, then returns and explicitly turns it on
-                await visitor.click(field(sentence));
-                await visitor.see(focused(button('Cancel')));
-                const sheet = document.querySelector('[role="alertdialog"]');
-                for (const part of sheet?.querySelectorAll('#sh-d, .cmdline code') ?? []) {
-                    shown.push(part.textContent);
-                    clipped.push(part.scrollWidth > part.clientWidth);
-                }
-                await visitor.click(button('Cancel'));
-                await visitor.gone(heading('Turn on this rule?'));
-                cancelled.push(engine.of(act).length);
-                await visitor.click(field(sentence));
-                await visitor.click(button('Turn on', { exact: true }));
-                engine.of(act)[0]?.tell(line({ answer: {} }));
+                        // When - the owner cancels, then returns and explicitly turns it on
+                        await visitor.click(field(sentence));
+                        await visitor.see(focused(button('Cancel')));
+                        const sheet = document.querySelector('[role="alertdialog"]');
+                        for (const part of sheet?.querySelectorAll('#sh-d, .cmdline code') ?? []) {
+                            shown.push(part.textContent);
+                            clipped.push(part.scrollWidth > part.clientWidth);
+                        }
+                        await visitor.click(button('Copy the command'));
+                        await visitor.click(button('Cancel'));
+                        await visitor.gone(heading('Turn on this rule?'));
+                        cancelled.push(engine.of(act).length);
+                        await visitor.click(field(sentence));
+                        await visitor.click(button('Turn on', { exact: true }));
+                        engine.of(act)[0]?.tell(line({ answer: {} }));
+                    });
             });
 
-            // Then - the command and the one approved wire request agree on the engine id
+            // Then - the command, the clipboard and the one approved wire request agree on the engine id
+            expect(written).toStrictEqual([`spwn-next rules enable ${id} --yes`]);
             expect(cancelled).toStrictEqual([0]);
             expect(clipped).toStrictEqual([false, false]);
-            expect(shown).toStrictEqual([`${sentence} ${caveat}`, `spwn rules enable ${id} --yes`]);
+            expect(shown).toStrictEqual([
+                `${sentence} ${caveat}`,
+                `spwn-next rules enable ${id} --yes`,
+            ]);
             expect(engine.of(act).map(({ input, word }) => [input, word])).toStrictEqual([
                 [{ rule: id }, { confirmed: true }],
             ]);
@@ -170,7 +180,7 @@ describe('rules', () => {
 
         // Then - the act said and its command line formed by fleet, then the journal filtered to the rule
         expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
-            ['Turn off this rule?', { line: 'spwn rules disable 1 --yes' }],
+            ['Turn off this rule?', { line: 'spwn-next rules disable 1 --yes' }],
         ]);
         expect(globalThis.location.hash).toBe('#/journal?rule=0');
         expect(result.errors.text).toBe('');

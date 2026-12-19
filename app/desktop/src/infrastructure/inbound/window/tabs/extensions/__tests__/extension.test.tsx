@@ -63,6 +63,7 @@ async function storageHere() {
         'is not read yet: no engine call serves what its disk holds',
     );
     expect(result.content.text).not.toContain('spwn storage free');
+    expect(result.content.text).not.toContain('spwn-next storage free');
     expect(result.content.text).toContain('Read every 5 min');
     expect(result.content.text).not.toContain('03:22');
 }
@@ -174,7 +175,9 @@ describe('extension', () => {
         expect(result.content.text).toContain(
             'Servers is not set for development-linux. Where it is set: only on web-server, studio-infrastructure.',
         );
-        expect(result.content.text).toContain('spwn settings set servers … --on development-linux');
+        expect(result.content.text).toContain(
+            'spwn-next settings set servers … --on development-linux',
+        );
     });
 
     test('the Keep awake tab of the Mac mini says until when, and stops through Ask', async () => {
@@ -195,7 +198,7 @@ describe('extension', () => {
         // Then - the figure and the rest of its value were said, it may sleep once stopped, one act with its line
         expect(result.content.text).toContain('Until 18:00');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn settings set awake off --on mac-mini' },
+            { line: 'spwn-next settings set awake off --on mac-mini' },
         ]);
         expect(got.failed).toStrictEqual([]);
     });
@@ -222,6 +225,7 @@ describe('extension', () => {
         expect(result.html.text).not.toContain('class="bars"');
         expect(result.content.text).toContain('no engine call serves its series');
         expect(result.content.text).not.toContain('spwn usage');
+        expect(result.content.text).not.toContain('spwn-next usage');
         expect(result.content.text).not.toContain('Every 2 s while watched');
     });
 

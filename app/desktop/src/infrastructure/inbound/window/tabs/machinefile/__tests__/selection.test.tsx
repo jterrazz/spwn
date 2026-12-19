@@ -111,7 +111,7 @@ async function cleanup({ keys, keep }: { keys: readonly string[]; keep: boolean 
     expect(act?.typed).toBe(machine);
     expect(act?.consequences).toStrictEqual([{ text: subject }]);
     expect(act?.command).toStrictEqual({
-        line: `spwn machinefile apply --on ${machine}${keep ? ' --only other' : ''} --remove --seen ${digest} --confirm ${machine}`,
+        line: `spwn-next machinefile apply --on ${machine}${keep ? ' --only other' : ''} --remove --seen ${digest} --confirm ${machine}`,
     });
     expect(applied).toStrictEqual([
         [
@@ -177,7 +177,7 @@ async function local({ machine, remove }: { machine: string; remove: boolean }) 
     ]).toStrictEqual([[], 1, false, remove ? machine : undefined]);
     const target = machine === host ? '"This Mac"' : machine;
     expect(seen.asked[0]?.command).toStrictEqual({
-        line: `spwn machinefile apply --on ${target} ${remove ? '--remove' : '--only apps'} --seen ${seatDigest} ${remove ? `--confirm ${target}` : '--yes'}`,
+        line: `spwn-next machinefile apply --on ${target} ${remove ? '--remove' : '--only apps'} --seen ${seatDigest} ${remove ? `--confirm ${target}` : '--yes'}`,
     });
     const selection = remove ? { remove: 'true' } : { only: 'apps' };
     expect(calls).toStrictEqual([
