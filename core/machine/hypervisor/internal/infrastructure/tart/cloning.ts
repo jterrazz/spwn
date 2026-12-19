@@ -1,6 +1,6 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { identityOf } from '../../../contract/hypervisor.ts';
+import type { Receipt } from '../../../contract/hypervisor.ts';
 import { taken } from '../../../contract/modes.ts';
 import type { Technology } from '../../application/gateway/technology.ts';
 import type { Cloned } from './pulled.ts';
@@ -50,25 +50,34 @@ export async function cloned(
     technology: Technology,
     runs: Runs,
     request: { readonly name: string; readonly from: Cloned; readonly image: boolean },
-): Promise<string | undefined> {
+): Promise<void> {
     const { name, from, image } = request;
     const before = await technology.guests(context);
     if (before.some((guest) => guest.name === name)) {
         throw taken.of(name);
     }
     const failed = await cloning(context, runs, name, from);
-    if (!image) {
-        if (failed !== undefined) {
-            throw joined(failed, await leftover(withoutCancel(context), technology, name));
-        }
-        return undefined;
-    }
     if (failed !== undefined) {
-        throw failed;
+        if (image) {
+            throw failed;
+        }
+        throw joined(failed, await leftover(withoutCancel(context), technology, name));
     }
-    const receipt = await identityOf(technology, context, name, true);
-    if (!receipt) {
-        throw new Error('The image clone has no receipt.');
+}
+
+// invariant: even a failed setup owns its receipt until the last cleanup attempt finishes.
+export async function rolledBack(
+    technology: Technology,
+    context: Context,
+    name: string,
+    receipt?: Receipt,
+): Promise<unknown> {
+    try {
+        await technology.delete(withoutCancel(context), name, receipt);
+        return undefined;
+    } catch (error) {
+        return error;
+    } finally {
+        await receipt?.release();
     }
-    return receipt;
 }

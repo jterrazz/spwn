@@ -1,5 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type {
+    Expected,
     Guest,
     Made,
     Network,
@@ -69,7 +70,7 @@ export type Technology = {
         from: string,
         purpose?: 'image',
     ) => Promise<Made>;
-    readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly delete: (context: Context, name: string, expected?: Expected) => Promise<void>;
     readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
     readonly fetch: (
         context: Context,
@@ -92,5 +93,5 @@ export type Technology = {
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
-    readonly stop: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;
 };

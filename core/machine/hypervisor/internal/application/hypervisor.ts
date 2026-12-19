@@ -3,6 +3,7 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged, current, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
+    Expected,
     Guest,
     Lockdown,
     Made,
@@ -12,14 +13,7 @@ import type {
     Start,
     Stopped,
 } from '../../contract/hypervisor.ts';
-import {
-    missing,
-    unaddressed,
-    unguarded,
-    unlocked,
-    unpinned,
-    unstopped,
-} from '../../contract/modes.ts';
+import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
 import { meaningful } from '../domain/console.ts';
 import { proved } from '../domain/proof.ts';
 import type { Proof } from '../domain/proof.ts';
@@ -28,11 +22,11 @@ import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
+import { bootBuild, halt, made, running } from './operations.ts';
 
-// value: seconds to wait for an address, and attempts to stop a guest.
+// value: seconds to wait for an address.
 const leaseWait = 120;
 const foundWait = 5;
-const stopTries = 3;
 
 // value: a start onto the network once its interface is read and its run counted.
 type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
@@ -61,6 +55,11 @@ export class Hypervisor implements Contract {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
         if (network === behind && lockdown === undefined) {
+            if (asked.receipt) {
+                await bootBuild(this.technology, context, name, asked.receipt);
+                await this.#drop(context, name);
+                return;
+            }
             await this.#drop(context, name);
             await boots(name, this.technology.boot(context, name, shares));
             return;
@@ -78,7 +77,7 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.boot(context, name, []));
         this.#proofs.set(name, await this.#locked(context, name, run, lockdown));
         try {
-            await this.#halt(context, name);
+            await halt(this.technology, context, name);
         } catch (error) {
             await this.#drop(context, name);
             throw error;
@@ -100,7 +99,7 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.boot(context, name, []));
         await this.#locked(context, name, run, lockdown);
         if (asked.shares.length > 0) {
-            await this.#halt(context, name);
+            await halt(this.technology, context, name);
             await boots(name, this.technology.boot(context, name, asked.shares));
         }
     }
@@ -151,8 +150,13 @@ export class Hypervisor implements Contract {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        await this.#drop(context, name);
-        return await this.technology.fetch(context, name, source, purpose);
+        return await made(this.technology, context, name, {
+            clone: async () => await this.technology.fetch(context, name, source, purpose),
+            drop: async () => {
+                await this.#drop(context, name);
+            },
+            image: purpose === 'image',
+        });
     }
 
     async console(context: Context, name: string, lines: number): Promise<readonly string[]> {
@@ -161,16 +165,28 @@ export class Hypervisor implements Contract {
     }
 
     // invariant: a stop drops proof and checks the guest on each attempt until it is listed stopped.
-    async stop(context: Context, name: string, expected?: string): Promise<void> {
-        await this.#drop(context, name);
-        await this.#halt(context, name, expected);
+    async stop(context: Context, name: string, expected?: Expected): Promise<void> {
+        if (typeof expected !== 'object') {
+            await this.#drop(context, name);
+        }
+        await halt(this.technology, context, name, expected);
+        if (typeof expected === 'object') {
+            await this.#drop(context, name);
+        }
     }
     async create(context: Context, name: string, from: string, purpose?: 'image'): Promise<Made> {
-        await this.#drop(context, name);
-        return await this.technology.create(context, name, from, purpose);
+        return await made(this.technology, context, name, {
+            clone: async () => await this.technology.create(context, name, from, purpose),
+            drop: async () => {
+                await this.#drop(context, name);
+            },
+            image: purpose === 'image',
+        });
     }
-    async delete(context: Context, name: string, expected?: string): Promise<void> {
-        await this.#drop(context, name);
+    async delete(context: Context, name: string, expected?: Expected): Promise<void> {
+        if (typeof expected !== 'object') {
+            await this.#drop(context, name);
+        }
         if (expected !== undefined) {
             const guest = await current(this, context, name, expected);
             if (guest?.running !== false || context.signal.aborted) {
@@ -178,6 +194,9 @@ export class Hypervisor implements Contract {
             }
         }
         await this.technology.delete(context, name, expected);
+        if (typeof expected === 'object') {
+            await this.#drop(context, name);
+        }
     }
     async rename(context: Context, from: string, to: string): Promise<void> {
         await this.#drop(context, from);
@@ -213,28 +232,10 @@ export class Hypervisor implements Contract {
     // guest can answer in a neighbour's name (plan amendment 141), and none for a guest that is not running, whose lease
     // outlives it.
     async leased(context: Context, name: string): Promise<string> {
-        if (!(await this.#running(context, name))) {
+        if (!(await running(this.technology, context, name))) {
             return '';
         }
         return await this.technology.address(context, name, behind, foundWait);
-    }
-    async #halt(context: Context, name: string, expected?: string): Promise<void> {
-        let asked: unknown;
-        for (let tried = 0; tried < stopTries; tried += 1) {
-            if (expected !== undefined && !(await current(this, context, name, expected))) {
-                throw new Error('The guest changed before stop.');
-            }
-            asked = undefined;
-            try {
-                await this.technology.stop(context, name, expected);
-            } catch (error) {
-                asked = error;
-            }
-            if (!(await this.#running(context, name))) {
-                return;
-            }
-        }
-        throw asked === undefined ? unstopped.of(name) : unstopped.because(name, asked);
     }
 
     // invariant: a guest that may be on the network unlocked is cut: stopped at once, on a context no caller ends, and
@@ -268,15 +269,6 @@ export class Hypervisor implements Contract {
             stopped.push({ cause: why, name: guest.name });
         }
         return stopped;
-    }
-
-    async #running(context: Context, name: string): Promise<boolean> {
-        const guests = await this.technology.guests(context);
-        const found = guests.find((guest) => guest.name === name);
-        if (found === undefined) {
-            throw missing.of(name);
-        }
-        return found.running;
     }
 
     async #next(context: Context, name: string): Promise<number> {

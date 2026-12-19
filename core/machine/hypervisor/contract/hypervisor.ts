@@ -47,9 +47,19 @@ export type System = 'linux' | 'macos';
 
 export const linux: System = 'linux';
 
+// value: the persistent guest identity and the live objects held only for one image operation.
+// The recipient releases them after the last possible rollback.
+export type Receipt = {
+    readonly identity: string;
+    readonly matches: () => Promise<boolean>;
+    readonly release: () => Promise<void>;
+};
+
+export type Expected = Receipt | string;
+
 // value: what a create made: a guest, stopped, of this system. Image operations request its identity at creation.
 // A failed clone grants no receipt, even if a guest appears under the name.
-export type Made = { readonly receipt?: string; readonly system: System };
+export type Made = { readonly receipt?: Receipt; readonly system: System };
 
 // value: a folder of the Mac shared into a guest for one run: its absolute path, the tag the guest mounts it by, and
 // whether the guest may only read it.
@@ -61,6 +71,7 @@ export type Stopped = { readonly cause: string; readonly name: string };
 // value: how a guest is started: behind the Mac or onto the network, the lockdown its first run behind the Mac runs,
 // and the folders of the Mac the run is handed.
 export type Start = {
+    readonly receipt?: Receipt;
     readonly lockdown: Lockdown | undefined;
     readonly network: Network;
     readonly shares: readonly Share[];
@@ -115,7 +126,7 @@ export type Hypervisor = {
         from: string,
         purpose?: 'image',
     ) => Promise<Made>;
-    readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly delete: (context: Context, name: string, expected?: Expected) => Promise<void>;
     readonly exec: (
         context: Context,
         name: string,
@@ -141,7 +152,7 @@ export type Hypervisor = {
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
-    readonly stop: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;
 };
 
 // value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
@@ -172,21 +183,34 @@ export async function identityOf(
     }
 }
 
-export async function current(
-    opened: Hypervisor,
+export async function matches(
+    opened: Pick<Hypervisor, 'identity'>,
     context: Context,
     name: string,
-    expected: string,
+    expected: Expected,
+): Promise<boolean> {
+    const identity = typeof expected === 'string' ? expected : expected.identity;
+    return (
+        identity !== '' &&
+        (await identityOf(opened, context, name)) === identity &&
+        (typeof expected === 'string' || (await expected.matches()))
+    );
+}
+
+export async function current(
+    opened: Pick<Hypervisor, 'guests' | 'identity'>,
+    context: Context,
+    name: string,
+    expected: Expected,
 ): Promise<Guest | undefined> {
     const all = await opened.guests(context);
     const guests = all.filter((one) => one.name.trim().toLowerCase().normalize('NFC') === name);
     const [guest] = guests;
     if (
-        !expected ||
         guests.length !== 1 ||
         guest?.name !== name ||
         typeof guest.running !== 'boolean' ||
-        (await identityOf(opened, context, name)) !== expected
+        !(await matches(opened, context, name, expected))
     ) {
         return undefined;
     }

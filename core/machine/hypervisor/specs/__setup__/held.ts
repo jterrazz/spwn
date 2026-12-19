@@ -42,7 +42,21 @@ export function heldOf(guest: Partial<Guest> & { identity?: string }): Held {
 }
 
 export function madeOf({ identity, system }: Held, purpose?: 'image'): Made {
-    return purpose === 'image' ? { receipt: identity, system } : { system };
+    if (purpose !== 'image') {
+        return { system };
+    }
+    let released = false;
+    return {
+        receipt: {
+            identity,
+            matches: async () => await Promise.resolve(!released),
+            release: async () => {
+                released = true;
+                await Promise.resolve();
+            },
+        },
+        system,
+    };
 }
 
 // value: a size given over another, each part that is zero left as it was.

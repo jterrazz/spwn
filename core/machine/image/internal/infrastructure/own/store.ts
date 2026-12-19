@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { anImage, identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor, Made } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, running } from '../../../contract/modes.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
@@ -167,21 +167,24 @@ export class Images {
         await this.#book.amend(context, image.name, () =>
             written({ fetched: '', name: image.name, source: image.source }),
         );
-        let identity: string;
+        let made: Made;
         try {
-            const made = await opened.fetch(context, image.name, image.source, 'image');
-            identity = made.receipt ?? '';
+            made = await opened.fetch(context, image.name, image.source, 'image');
         } catch (error) {
             const undo = uncancelled(context);
             throw joined(error, await attempt(this.#book.delete(undo, image.name)));
         }
-        await this.#book.amend(context, image.name, (was) =>
-            written({
-                ...(was ?? { name: image.name, source: image.source }),
-                guest: identity,
-                fetched: stamped(this.#clock()),
-            }),
-        );
+        try {
+            await this.#book.amend(context, image.name, (was) =>
+                written({
+                    ...(was ?? { name: image.name, source: image.source }),
+                    guest: made.receipt?.identity ?? '',
+                    fetched: stamped(this.#clock()),
+                }),
+            );
+        } finally {
+            await made.receipt?.release();
+        }
     }
 
     // invariant: an image deleted loses its record only once its guest is gone; a guest that runs is refused, never

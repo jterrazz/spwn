@@ -2,17 +2,26 @@ import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { bridged } from '../../../contract/hypervisor.ts';
-import type { Guest, Made, Network, Ran, Share, Size } from '../../../contract/hypervisor.ts';
+import { bridged, matches } from '../../../contract/hypervisor.ts';
+import type {
+    Expected,
+    Guest,
+    Made,
+    Network,
+    Ran,
+    Receipt,
+    Share,
+    Size,
+} from '../../../contract/hypervisor.ts';
 import { missing, running, taken, unlocked, unpinned } from '../../../contract/modes.ts';
 import type { Bridged, Console, Technology } from '../../application/gateway/technology.ts';
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
-import { cloned } from './cloning.ts';
+import { cloned, rolledBack } from './cloning.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
-import { identity } from './identity.ts';
+import { identity, issued } from './identity.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
@@ -28,6 +37,7 @@ const stopWait = '30';
 // value: the guests of the engine, as the `tart` program runs them through the door of this computer.
 export class Tart implements Technology {
     readonly #runs: Runs;
+    readonly #data: string;
     readonly #consoles: Consoles;
     readonly #names = new Names();
 
@@ -40,6 +50,7 @@ export class Tart implements Technology {
         await recalledIn(context, this.#consoles.files, name);
 
     constructor(runs: Runs, data: string) {
+        this.#data = data;
         this.#runs = runs;
         this.#consoles = new Consoles(data);
     }
@@ -131,7 +142,7 @@ export class Tart implements Technology {
         throw refusal(name, 'ip', ran);
     }
 
-    async stop(context: Context, name: string, expected?: string): Promise<void> {
+    async stop(context: Context, name: string, expected?: Expected): Promise<void> {
         await this.#ask(context, name, ['stop', '--timeout', stopWait, name], expected);
     }
 
@@ -158,46 +169,39 @@ export class Tart implements Technology {
         );
     }
 
-    // invariant: an image's receipt is issued inside the name lock, only after a successful clone.
-    // Finding a guest after a failed clone cannot tell who placed it there.
     async #clone(context: Context, name: string, from: Cloned, purpose?: 'image'): Promise<Made> {
         const release = await this.#names.take(context, name);
         try {
-            const receipt = await cloned(context, this, this.#runs, {
+            await cloned(context, this, this.#runs, {
                 name,
                 from,
                 image: purpose === 'image',
             });
+            const receipt =
+                purpose === 'image'
+                    ? await issued(context, this.#consoles.files, this.#data, name)
+                    : undefined;
             return await this.#cloned(context, name, receipt);
         } finally {
             release();
         }
     }
 
-    // invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
-    // before anything can boot it, then its system is read. `tart clone` draws one only when a guest of the folder it
-    // is told holds the address it copies, so a guest fetched from a registry keeps the address the registry wrote,
-    // which any other guest fetched from that image holds too; two guests of one address would share a lease, and
-    // `tart ip` could answer the other's. Image cleanup requires the original receipt.
-    async #cloned(context: Context, name: string, receipt?: string): Promise<Made> {
+    // invariant: randomize the clone's address before boot to avoid sharing its source's lease.
+    // Setup and cleanup of an image both require the original live receipt.
+    async #cloned(context: Context, name: string, receipt?: Receipt): Promise<Made> {
         try {
             await this.#ask(context, name, ['set', name, '--random-mac'], receipt);
             const made = await systemOf(context, this.#consoles.files, name);
             if (receipt === undefined) {
                 return made;
             }
-            if ((await this.identity(context, name)) !== receipt) {
+            if (!(await matches(this, context, name, receipt))) {
                 throw new Error('The image guest changed while cloning.');
             }
             return { ...made, receipt };
         } catch (error) {
-            let cleanup: unknown;
-            try {
-                await this.delete(withoutCancel(context), name, receipt);
-            } catch (error_) {
-                cleanup = error_;
-            }
-            throw joined(error, cleanup);
+            throw joined(error, await rolledBack(this, context, name, receipt));
         }
     }
 
@@ -251,24 +255,20 @@ export class Tart implements Technology {
         context: Context,
         name: string,
         args: readonly string[],
-        expected?: string,
+        expected?: Expected,
     ): Promise<void> {
         if (expected === undefined) {
             await this.#runs.ask(context, name, args);
             return;
         }
         await this.#runs.ask(context, name, args, async () => {
-            if (
-                !expected ||
-                (await this.identity(context, name)) !== expected ||
-                context.signal.aborted
-            ) {
+            if (!(await matches(this, context, name, expected)) || context.signal.aborted) {
                 throw new Error('The image guest changed.');
             }
         });
     }
 
-    async delete(context: Context, name: string, expected?: string): Promise<void> {
+    async delete(context: Context, name: string, expected?: Expected): Promise<void> {
         await this.#ask(context, name, ['delete', name], expected);
         await this.#consoles.forgotten(context, name);
         await this.keep(context, name, undefined);

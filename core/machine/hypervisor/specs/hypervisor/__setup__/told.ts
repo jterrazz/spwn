@@ -39,7 +39,10 @@ export function none(command: Command): Ran {
 }
 
 // value: the adapter of `tart` over a runner whose `tart` answers what the proof says, and the runner.
-export function told(answers: (command: Command) => Promise<Ran> | Ran, root = data): readonly [Tart, Runner] {
+export function told(
+    answers: (command: Command) => Promise<Ran> | Ran,
+    root = data,
+): readonly [Tart, Runner] {
     const runner = new Runner({ [binary]: { answers } });
     return [createTart(runner, root, binary, hosting), runner];
 }
