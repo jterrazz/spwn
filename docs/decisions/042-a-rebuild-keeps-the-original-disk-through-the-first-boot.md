@@ -1,33 +1,56 @@
-# ADR-042: A rebuild keeps the original disk through the first boot
+# ADR-042: Keep is available and Rebuild waits for identity-bound hypervisor ports
 
 **Status:** Proposed
 **Date:** 2026-12-19
 
-## Context
-
-A rebuild keeps a machine's id and the time it was made. Those two values identify the creation that owns the followed file and its nightly hour. The disk changes. A different guest can take any of the names involved, even between two attempts. Inventory reads and upkeep can withdraw evidence of ownership. Boot and key verification can fail after a move.
-
 ## Decision
 
-### Bind each disk to the evidence from its creation
+Ship `machines.keep`. It only clears the throwaway mark on the existing machine record. Repeating it leaves the machine unchanged. The window asks for a yes on a known local guest.
 
-Use the existing guest identities, recorded by the hypervisor at creation and checked without issuing another identity. Record completion and the guest identity for kept machines as well as throwaways. A machine without that evidence cannot authorize a rebuild. Never enroll an existing guest by its name.
+Close `machines.rebuild` until HV-IDENTITY and a new rebuild review establish the guarantees below. The command remains recognizable so a saved command can explain the closure. The only handler returns `machine.rebuild-unavailable` (exit 2) with the sentence “rebuild is not available yet: it needs identity-bound hypervisor ports”. It has no host, record reader, Machinefile reader, operation or replacement callback. The former exact typed confirmation grants nothing. A paired Mac cannot route this command.
 
-Admit only a completed, stopped local image with one exact guest and a matching recorded identity. Exclude machine records. A build records its own guest identity after the clone from its build guest, together with the recipe and system at completion. Fetched images alone participate in automatic image reclamation. Admission is read-only. A missing or withdrawn identity stays ineligible across inventory reads, upkeep and reopening.
+The window disables Rebuild, including in the menu, Find and Machinefile fixes. Neither the engine adapter nor the demo can run it. The native process refuses it before opening a connection. A pending replacement left by an earlier build still cannot start, dial or publish a pin. Inspect such disks and preserve their records.
 
-If a legacy fetch has no proof, first have the owner inspect and move the unknown guest to a separate, unused name outside the engine while the engine is stopped. Preserve that guest. With the image name vacant, `spwn images update macos` fetches the pinned image again and records its own identity. For a build, use `spwn images build` with its file after setting the old guest aside. Never refresh by signing the disk that happens to be there.
+The previous design and its regression cases remain in Git at `920e0f1da5`. A machine-level lock serializes engine calls. It cannot reserve a guest name inside a hypervisor operation or turn a later observation into proof of creation. Remove the executable switch and its provisioning hooks. Reopening requires a separate change.
 
-### Switch under the exclusive lock
+## Round 6 evidence and the HV-IDENTITY contract
 
-1. Read the followed file and check space for both disks. Resolve the effective network from the old image and the stored preference. Refuse an incompatible image. Reserve both temporary names against guests and all machine and image records, including incomplete and absent entries. Prove the original before making the replacement.
-2. Keep the expected identities in one rebuild call. Check the original and source again at the clone. Only a successful clone can issue the distinct replacement identity. Bind it to the pending claim before resize. A failed make can remove only that proven, stopped guest under its own claim. An uncertain make leaves the guest protected for inspection.
-3. Clear the throwaway mark at the original id before stop. The spare carries the original identity and pin. Recheck both records and guests at each move and verify the identity at the destination. Put the pending replacement record under the original id before moving the new disk there. Preserve the id and creation date. Keep the replacement's own identity, completion and resolved network.
-4. Publish the old pin under the spare name before boot. Carry the disk checks into boot, guest commands and stop. Only the matching verification context can use a provisional pin. Wait for a zero readiness exit within the Linux boot deadline. Renew the Ed25519 host key through the guest root port. Refuse the previous key on the first read, before publication, login or bridging. Restore the original power state. Commit the new pin and clear the pending operation in one record write.
-5. Prove the verified replacement and the stopped spare again. Pass the original identity to conditional deletion, as for rollback of a half-made clone. Confirm removal before retiring the pin and spare record or refreshing SSH files. Only then can the verified replacement recover its requested throwaway mark. Read back an ambiguous mark write and warn when cleanup eligibility is uncertain.
+The judge used disposable guests, records and injected failures. Each trace below is a required regression case before reopening.
 
-## Consequences
+### 1. Creation, handoff and cleanup
 
-- A failed proof ends permission to mutate. A failed switch keeps both disks protected. A pending claim survives reopening and blocks ordinary start, login and key publication. No new store or record shape is needed.
-- Reconcile ambiguous moves and removals with an uncancelled read under the lock. The window shows the engine's safe subject, including observed or uncertain locations and any byte deficit. A confirmed removal followed by a housekeeping failure succeeds with a warning.
-- The lock serializes engine operations. Only delete has an expected-identity argument on the hypervisor port. For other operations the machine adapter checks identity immediately before handing off and verifies moves on return. An external writer inside a hypervisor call is outside that lock. Record writes and guest operations are separate. A crash can leave a reserved name or a stopped guest requiring inspection.
-- A stopped machine boots briefly. The follow and other creation-scoped history stay attached. Apply the followed file separately, as after creation from a file.
+After create returned a system, the judge moved `rebuild-new` to `actual-clone` and moved an unrelated `other` into its place. Issuing identity by name enrolled the unrelated guest. Success resized and booted it as `dev` and removed the original. A disk-full failure instead deleted the unrelated guest during rollback. The real clone adapter on a fake runner also requested deletion by name after a failed clone or random MAC assignment when a different guest occupied the name. Loss of the original proof during issuance still allowed resize.
+
+Create must take the expected source identity and a vacant destination claim. It must return the new disk identity directly. Bind the clone, MAC setup, identity issuance and every partial-failure cleanup to the created disk through handoff. Never issue ownership from a later lookup of a reusable name. Recheck the claim and participating disks before resize or rollback. Leave uncertain disks protected and report their possible locations.
+
+### 2. Every power transition and mutation
+
+Substitution during the asynchronous hypervisor keep step redirected a source clone, initial hard stop, both renames and an ordinary boot after outer checks had passed. A private macOS boot then lost identity. A refused exec still led to a stop by name. Losing proof at the last lockdown marker allowed both stop and LAN boot. Replacing `dev` after the private stop let the new occupant reach `en0` under the previous disk’s proof. A second boot with shares has the same gap.
+
+Check the expected identity at the actual mutation, including after internal waits. Require conditional resize, rename with destination exclusion, stop, boot, exec and delete. Cover retries, cancellation, fallback stops, guest root commands and both private and bridged or shared boots. Bind the lockdown marker and its result to that same disk through the second boot. A lost proof ends permission for all subsequent actions, including cleanup. A post-move observation alone cannot undo a mutation.
+
+### 3. Deletion and an unknown outcome
+
+The judge moved `rebuild-old` to `inspect` immediately before conditional delete. The port refused and the journal contained no delete. With readable identity the switch found the original. With unreadable identity at `inspect`, it reported success, retired the spare record and pin, restored the replacement’s throwaway mark and gave no recovery warning.
+
+Conditional deletion must distinguish confirmed removal of the expected disk, a surviving disk and an unknown outcome. Both explicit deletes did reject a substitution inside the port. Preserve that protection. A vacant old name plus an unreadable, empty or throwing identity lookup cannot prove removal. Keep the spare record, pin and both protections across reopen and report uncertainty. Test a genuine removal followed by a housekeeping failure separately. Only that confirmed removal may commit with a warning.
+
+### 4. SSH and guest programs
+
+Loss of `dev` identity just after start or after the first version query still allowed a dial and five shell commands including installation of the shipped program. The authenticated channel outlived the disk proof. Lockdown’s login proof had the same exposure.
+
+Bind SSH verification, login, Keeper dial and the session to the replacement disk and claim. Guard each shell command on an open connection, including version, staging, write, checksum, swap, discard and rollback after cancellation. Stop issuing commands at the first missing proof. Test loss before dial and on an authenticated session.
+
+### 5. Pin publication and the pending claim
+
+During the first key read the judge cleared only the operation field and returned the original key. Verification fell through to ordinary first boot, wrote that key and requested an SSH rewrite. After reopen both records trusted the same key and the replacement had no pending flag.
+
+Make pin amendment conditional on the exact pending claim, resolved id and replacement identity. Require those proofs through publication and claim retirement. A missing or changed claim during verification must refuse before any first-pin write or SSH rewrite. Reopen and prove that the rejected key never became trusted.
+
+### 6. Operation identity and recovery in the window
+
+At removal the registry labeled both `dev` and its display name `Workshop` as `machines.rebuild every image` with an empty target. The window missed the busy guest. Keep the wide locks for any future switch and publish the resolved machine id and an accurate label separately. Test the busy guard at removal. Carry the safe recovery subject through to the visible result, including suffixed names, uncertain moves and removals, a missing image and the exact missing byte count. Exclude private causes.
+
+## Other conditions for reopening
+
+Retain the prior proofs for typed and unattended refusal, space, positive image evidence after list, show, upkeep and reopen, separate fetched and built provenance, original proof before mutation, temporary names excluding all records, and repeated replacement with fresh identity and completion. Preserve the creation id and date, follow and nightly hour, size, mounts, effective network and power state. Keep both disks protected through boot, zero-exit readiness and distinct-key verification. Keep the original pin through confirmed removal. Test the resolved id with shipped programs and the pending state across reopen. The earlier real SSH cell used a fake guest. A live hypervisor boot and a real network handoff remain unproved.
