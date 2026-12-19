@@ -181,18 +181,25 @@ describe('acts', () => {
         });
     });
 
-    test('an act whose call no engine has is still said, and drawn closed on the engine', () => {
+    test('a stale rebuild has no command or typed approval', () => {
         // Given - the fleet this proof reads
         // When - a rebuild is formed on the engine's calls
         const act = actOf(
-            { inputs: { name: 'development-linux' }, name: 'machines.rebuild' },
+            { inputs: { machine: 'development-linux' }, name: 'machines.rebuild' },
             view,
             (name) => ENGINE_ACTS.has(name),
         );
 
-        // Then - its words stand, its command waits
-        expect(act.title).toBe('Rebuild development-linux?');
-        expect(act.command).toStrictEqual({ waits: 'not built yet' });
+        // Then - it can only explain why it is closed
+        expect(act.title).toBe('Rebuild');
+        expect(act.typed).toBeUndefined();
+        expect(act.blocked).toBe(true);
+        expect(act.body).toBe(
+            'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        );
+        expect(act.command).toStrictEqual({
+            waits: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        });
     });
 
     test('a call no builder knows is still confirmed, by its verb and target', () => {

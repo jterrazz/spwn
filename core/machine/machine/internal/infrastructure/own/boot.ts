@@ -7,7 +7,7 @@ import { unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
-import { written } from './record.ts';
+import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
@@ -51,6 +51,7 @@ export async function pin(
         if (!found || kept === undefined) {
             throw notMade.of(guest);
         }
+        verified(kept);
         const before = kept.host_key ?? '';
         if (before !== '' && before !== key) {
             throw new Error('it answers with a host key other than the one its first boot printed');

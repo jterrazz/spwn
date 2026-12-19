@@ -262,7 +262,7 @@ export function useOpener(
                 }
             } else if (what.kind === 'pair') {
                 overlays.pair();
-            } else {
+            } else if (what.kind === 'spawn') {
                 overlays.spawn(what);
             }
         },

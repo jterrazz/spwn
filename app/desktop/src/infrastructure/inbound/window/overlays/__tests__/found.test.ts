@@ -16,7 +16,7 @@ const CONFIRMED: readonly Call[] = [
     { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
     { inputs: { name: 'tmp-bench4' }, name: 'machines.start' },
     { inputs: { name: 'tmp-desktop1-build' }, name: 'machines.restart' },
-    { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
+    { inputs: { machine: 'development-macos' }, name: 'machines.rebuild' },
     { inputs: { name: 'tmp-bench4' }, name: 'machines.delete' },
     { inputs: { machine: 'mac-mini' }, name: 'checks.run' },
     { inputs: { device: 'mac-mini-old' }, name: 'devices.reach' },
@@ -67,7 +67,12 @@ describe('found', () => {
     test('a stopped machine offers no Stop nor Restart', () => {
         // Given - the fleet of the demo
         // Then - it holds
+        expect(menuOf(view, 'tmp-bench4', 'engine')[0]?.doing).toStrictEqual({
+            kind: 'act',
+            call: { name: 'machines.keep', inputs: { machine: 'tmp-bench4' } },
+        });
         expect(labels('tmp-bench4')).toStrictEqual([
+            'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -78,6 +83,7 @@ describe('found', () => {
         // Given - the fleet of the demo, whose tmp-desktop1-build runs and does not answer
         // Then - it holds
         expect(labels('tmp-desktop1-build')).toStrictEqual([
+            'Keep it…',
             'Rebuild from its Machinefile…',
             'Its history',
             'Delete…',
@@ -132,21 +138,22 @@ describe('found', () => {
         expect(found.length).toBeLessThanOrEqual(16);
     });
 
-    test('on a machine open, its rebuild says what was installed by hand on it', () => {
-        // Given - the fleet of the demo, development-macos open
-        const open = aroundIn(fleet, 'development-macos').view;
-
-        // When - its rebuild is said
-        const act = actOf(
-            { inputs: { name: 'development-macos' }, name: 'machines.rebuild' },
-            open,
-            fleet.built,
+    test('rebuild offers an explanation and no act in the menu and palette', () => {
+        // Given - the machine is idle on either source
+        const menu = menuOf(view, 'development-linux', 'engine');
+        const fixture = menuOf(view, 'development-linux');
+        const options = foundIn(view, [], 'rebuild development-linux', 'development-linux');
+        const closed = {
+            kind: 'unavailable',
+            reason: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        };
+        // Then - neither menu nor palette carries a command to dispatch
+        const rows = [menu, fixture].map((items) =>
+            items.find((item) => item.label.startsWith('Rebuild')),
         );
-
-        // Then - the reset names ripgrep
-        expect(act.consequences.map((one) => one.text)).toContain(
-            'Reset: everything on its disk, including ripgrep installed by hand',
-        );
+        const expected = { disabled: true, doing: closed };
+        expect(rows).toMatchObject([expected, expected]);
+        expect(options.map((row) => row.doing)).toStrictEqual([closed]);
     });
 
     test('a need names its device by its name, and a need met in a place is not listed', () => {

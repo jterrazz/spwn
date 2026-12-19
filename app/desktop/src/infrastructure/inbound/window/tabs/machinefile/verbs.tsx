@@ -100,6 +100,13 @@ export function VerbOf({
     readonly verb: Verb;
 }): ReactElement {
     switch (verb.kind) {
+        case 'unavailable': {
+            return (
+                <button className="btn sm" disabled title={verb.reason} type="button">
+                    {verb.label}
+                </button>
+            );
+        }
         case 'act': {
             return (
                 <Act

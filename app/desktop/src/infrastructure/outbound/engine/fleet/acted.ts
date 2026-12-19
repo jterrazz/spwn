@@ -1,4 +1,4 @@
-import { ENGINE_ACTS, PAST } from '../../../../application/fleet/commands.ts';
+import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
 import type { Answer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { once } from '../watched.ts';
@@ -30,6 +30,9 @@ function keptMachine(asking: Asking, code: string): boolean {
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
 export async function run(link: Link, known: Known, call: Call, answer: Answer): Promise<Ran> {
+    if (call.name === 'machines.rebuild') {
+        return { kind: 'refused', said: rebuildUnavailable };
+    }
     const askings = wiredOf(call, known);
     if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
         return { kind: 'refused', said: 'not built yet' };

@@ -157,6 +157,8 @@ export const turned: readonly string[] = [
     'machines.delete',
     'machines.edit',
     'machines.exec',
+    'machines.keep',
+    'machines.rebuild',
     'machines.restart',
     'machines.ssh',
     'machines.start',

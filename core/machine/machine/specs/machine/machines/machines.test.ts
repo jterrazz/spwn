@@ -19,6 +19,7 @@ import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
+import { rebuilding } from '../__setup__/rebuilding.ts';
 
 const unplugging = new Error('the host is unplugged');
 
@@ -100,6 +101,7 @@ function hosts() {
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
     return {
+        retained: rebuilding().calls,
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
         onFull: over(full, pages).calls,
@@ -123,6 +125,12 @@ const long = 'x'.repeat(65);
 // value: every outcome, in the order it is asked: `call | outcome | calls | words | exit | answered | refused`. A word
 // finds a machine by its id or its name in any case, so a bad name is one no machine could be called by.
 const lines = [
+    'machines.keep | done | retained | machines keep dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40} | ',
+    'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
+    `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
+    'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',
+    'machines.rebuild | machine.rebuild-unavailable | offHost | machines rebuild dev --confirm dev | 2 |  | machine.rebuild-unavailable',
+    'machines.rebuild | unavailable | onHost | machines rebuild dev | 2 |  | machine.rebuild-unavailable',
     'machines.logs | done | onHost | machines logs dev | 0 | {"id":"dev","name":"dev","lines":["boot 1","boot 2","login: ready"]} | ',
     'machines.logs | done, its last lines | onHost | machines logs dev --lines 1 | 0 | {"id":"dev","name":"dev","lines":["login: ready"]} | ',
     'machines.logs | done, a machine that never ran | onHost | machines logs LAB | 0 | {"id":"lab","name":"lab","lines":[]} | ',
@@ -282,9 +290,12 @@ describe('machines', () => {
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
 
-        // Then - the streams are exact, and every call proves its success, its question and each mode it declares
+        // Then - only the closed command has neither a success nor a confirmation. Every mode is exercised.
         expect(got).toStrictEqual(want);
-        expect(unproved(outcomes, calls.onHost)).toStrictEqual([]);
+        expect(unproved(outcomes, calls.onHost)).toStrictEqual([
+            'machines.rebuild has no specification of its success',
+            'machines.rebuild destroys, and no specification proves it asks first',
+        ]);
     });
 
     test('a machine shown says the size what runs it holds now, none when it holds none, and a size not read leaves the show whole', async () => {

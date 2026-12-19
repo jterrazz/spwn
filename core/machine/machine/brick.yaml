@@ -43,6 +43,8 @@ publishes:
         - machines.start
         - machines.stop
         - machines.delete
+        - machines.rebuild
+        - machines.keep
         - machines.edit
         - machines.restart
         - machines.cleanup
@@ -58,6 +60,7 @@ publishes:
         - machines.show
         - machines.start
         - machines.delete
+        - machines.keep
         - machines.watch
         - machines.cp
         - machines.logs
@@ -66,6 +69,8 @@ publishes:
     plans:
         - machines.start
         - machines.delete
+        - machines.rebuild
+        - machines.keep
         - machines.create
         - machines.stop
         - machines.restart
@@ -78,6 +83,7 @@ publishes:
         - machines.cleanup
     names:
         - machines.delete
+        - machines.rebuild
         - machines.stop
         - machines.restart
     watches:
@@ -86,6 +92,10 @@ publishes:
         - machines.ssh
         - machines.unlock
     inputs:
+        machines.keep:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
+        machines.rebuild:
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.list:
             - { name: local, as: switch, owed: true }
         machines.watch:
@@ -149,6 +159,8 @@ publishes:
     records:
         - machine.machines
     refuses:
+        machines.keep: [machine.bad-name, machine.no-machine, machine.host-failed]
+        machines.rebuild: [machine.rebuild-unavailable]
         machines.create:
             [
                 machine.bad-name,
@@ -231,6 +243,10 @@ publishes:
             ]
         machines.watch: [machine.host-failed]
     questions:
+        machines.rebuild:
+            title: 'Rebuild is not available yet'
+            detail: 'It needs identity-bound hypervisor ports.'
+            loses: 'Nothing changes.'
         machines.delete:
             title: 'Delete this machine?'
             detail: 'The machine is stopped and removed.'

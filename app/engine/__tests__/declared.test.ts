@@ -99,7 +99,7 @@ describe('declared', () => {
                 .filter((meta) => meta.shows?.() === true)
                 .map((meta) => meta.name)
                 .toSorted(),
-        ).toStrictEqual(['machinefile.apply', 'machinefile.update']);
+        ).toStrictEqual(['machinefile.apply', 'machinefile.update', 'machines.rebuild']);
         expect(digests.map((meta) => meta.name).toSorted()).toStrictEqual([
             'machinefile.apply',
             'machinefile.update',

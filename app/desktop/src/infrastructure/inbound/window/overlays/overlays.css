@@ -322,6 +322,22 @@
 .mmenu button:disabled {
     color: var(--t3);
 }
+.pi:disabled {
+    color: var(--t3);
+}
+.mmenu button:disabled[title] {
+    height: auto;
+    padding-block: var(--sp2);
+    color: var(--t2);
+    text-align: left;
+}
+.mmenu button small {
+    display: block;
+    margin-top: var(--sp1);
+    color: var(--t2);
+    font: var(--f-label);
+    white-space: normal;
+}
 .mmenu button svg {
     width: 16px;
     height: 16px;

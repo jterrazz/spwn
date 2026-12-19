@@ -52,6 +52,7 @@ const confirming: Readonly<Record<string, unknown>> = {
 const hereAlone = [
     'machines.create',
     'machines.edit',
+    'machines.rebuild',
     'machines.restart',
     'machines.cleanup',
     'machines.stop',

@@ -230,12 +230,26 @@ describe('fleet', () => {
             fixtureFleet({ timer: clock() }),
         ];
 
-        // Then - a rebuild is not built on it, a stop is, and the drawn fixture builds both
+        // Then - both disable rebuilding and the engine supports stopping
         expect([
             unserved.built('machines.rebuild'),
             unserved.built('machines.stop'),
             drawn.built('machines.rebuild'),
-        ]).toStrictEqual([false, true, true]);
+        ]).toStrictEqual([false, true, false]);
+    });
+
+    test('a typed rebuild cannot start a fixture operation', async () => {
+        // Given - a local machine and its formerly accepted approval
+        const drawn = fixtureFleet({ timer: clock() });
+        const answer = await drawn.run(
+            { name: 'machines.rebuild', inputs: { machine: 'development-linux' } },
+            { kind: 'typed', name: 'development-linux' },
+        );
+        // Then - the fixture explains the same closure
+        expect(answer).toStrictEqual({
+            kind: 'refused',
+            said: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+        });
     });
 
     test('the hypervisor and this device answer in the shapes of hypervisor.show and devices.show, on every variant', () => {

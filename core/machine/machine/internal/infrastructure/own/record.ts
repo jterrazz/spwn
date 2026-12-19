@@ -18,7 +18,7 @@ import {
     unique,
 } from '../../../../../kernel/schema/schema.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
-import { noMachine } from '../../../contract/modes.ts';
+import { noMachine, unpinned } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { folded, guestNamed } from '../../domain/name.ts';
@@ -262,4 +262,30 @@ export async function inventory(shelf: Shelf, context: Context) {
             one.system !== unread &&
             (one.operation ?? '') === '',
     }));
+}
+
+export function listed(
+    guests: readonly Guest[],
+    records: readonly { readonly key: string; readonly document: Record }[],
+): readonly Machine[] {
+    const made = new Map<string, Record>(records.map(({ document: one, key }) => [key, one]));
+    const there = new Set(guests.map((guest) => guest.name));
+    const unmade = records
+        .map((row) => row.document)
+        .filter((one) => one.system === unread && !there.has(one.id))
+        .map((one) => notMade(one));
+    const fleet = guests.flatMap((guest) => {
+        const one = made.get(guest.name);
+        return one === undefined ? [] : [seen(guest, one)];
+    });
+    return unmade.length === 0
+        ? fleet
+        : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
+}
+
+// invariant: no entry in this build can finish a previous build's interrupted verification.
+export function verified(record: Record | undefined): void {
+    if (record?.operation?.startsWith('rebuild:') === true) {
+        throw unpinned.of(`${record.id}: unverified replacement`);
+    }
 }

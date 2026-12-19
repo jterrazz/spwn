@@ -6,10 +6,7 @@ import { silent } from '../../../../../kernel/failure/mode.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import {
-    silent as agentSilent,
-    running as guestRunning,
-} from '../../../../hypervisor/contract/modes.ts';
+import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
@@ -25,7 +22,7 @@ import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
+import { document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -51,15 +48,12 @@ export class Host {
     readonly look: number;
     readonly boot: number;
     readonly onNetwork: Window;
-    // value: the port of root in a guest; none sends no poweroff, so every stop is the hard stop.
     root: Root | undefined;
     forget: Forgetting | undefined;
-    // value: the owner's home, the only place a machine shares a folder of, and the folders of it no machine shares.
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
     // value: whether a machine made from the image of that name is locked down before it reaches the network.
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
-    // value: this Mac's key, which a lockdown puts in for `admin` and proves; with none, a lockdown refuses.
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -93,8 +87,18 @@ export class Host {
         this.benches = new Benches(this, given.monotonic);
     }
 
+    async retain(context: Context, id: string): Promise<void> {
+        await this.book.amend(context, id, (kept) => {
+            if (!kept) {
+                throw noMachine.of(id);
+            }
+            return written({ ...kept, ephemeral: false });
+        });
+    }
+
     async pinned(context: Context, name: string): Promise<string> {
         const [kept] = await this.book.get(context, name);
+        verified(kept);
         const key = kept?.host_key ?? '';
         return key === '' ? '' : fingerprint(key);
     }
@@ -105,6 +109,8 @@ export class Host {
         if (this.reach === undefined) {
             throw new Error('this engine dials no machine');
         }
+        const [kept] = await this.book.get(context, name);
+        verified(kept);
         return await this.reach(context, await this.address(context, name), print);
     }
 
@@ -125,39 +131,22 @@ export class Host {
         return await this.onNetwork.dial(context, name, dial, listening);
     }
 
-    // invariant: the fleet is the guests that hold a record, in the order of the ids: a guest of the folder with no
-    // record was made by hand and is never listed, and a record whose guest is gone is not listed either, but for one
-    // whose system is still unread, whose make wrote it and never its guest, listed not made. A build guest, whose record
-    // the build wrote, is one the engine reaches while its image phase runs, and says so (LA-L8 F6).
+    // invariant: only recorded guests and incomplete makes are visible, in id order.
     async machines(context: Context): Promise<readonly Machine[]> {
         const opened = await this.open(context);
         const guests = await opened.guests(context);
         const [records] = await this.book.list(context);
-        const made = new Map<string, Record>(records.map(({ document: kept, key }) => [key, kept]));
-        const there = new Set(guests.map((guest) => guest.name));
-        const unmade = records
-            .map((row) => row.document)
-            .filter((kept) => kept.system === unread && !there.has(kept.id))
-            .map((kept) => notMade(kept));
-        const fleet = guests.flatMap((guest) => {
-            const kept = made.get(guest.name);
-            return kept === undefined ? [] : [seen(guest, kept)];
-        });
-        return unmade.length === 0
-            ? fleet
-            : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
+        return listed(guests, records);
     }
 
-    // invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
-    // started as `lockedStart` says; any other machine is started behind the Mac alone, then pinned and keyed. It
-    // shares the folders its record names, each read again by the door of the home at this start and once more once it
-    // runs.
+    // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
     async start(context: Context, name: string): Promise<void> {
-        const opened = await this.open(context);
         const [kept] = await this.book.get(context, name);
         if (kept === undefined) {
             throw noMachine.of(name);
         }
+        verified(kept);
+        const opened = await this.open(context);
         const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
@@ -182,7 +171,8 @@ export class Host {
 
     async stop(context: Context, name: string): Promise<void> {
         this.onNetwork.closed(name);
-        await stopped(context, this, { name, opened: await this.open(context) });
+        const opened = await this.open(context);
+        await stopped(context, this, { name, opened });
     }
 
     // invariant: an image name outside the machines' grammar, or a network its image cannot run on, is refused before
@@ -190,13 +180,14 @@ export class Host {
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
-        return await created(context, this, await this.open(context), order);
+        const opened = await this.open(context);
+        return await created(context, this, opened, order);
     }
 
     async resize(context: Context, name: string, size: Size): Promise<void> {
         const opened = await this.open(context);
         await opened.resize(context, name, size).catch((error: unknown) => {
-            throw is(error, guestRunning) ? running.of(name) : error;
+            throw is(error, active) ? running.of(name) : error;
         });
     }
 
@@ -205,9 +196,7 @@ export class Host {
         return await opened.sized(context, name);
     }
 
-    // invariant: a running machine is not deleted; a machine deleted loses its record only once its guest is gone, so a
-    // delete that fails leaves the machine known as Spwn's. One not made has no guest: its record alone is taken, once
-    // its make is stopped. Then all kept about its creation is forgotten (`forgettable`), as for a build guest unmarked.
+    // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.
     async delete(context: Context, name: string): Promise<void> {
         const machine = find(await this.machines(context), name);
         deletable(machine);
@@ -218,7 +207,7 @@ export class Host {
             const opened = await this.open(context);
             await this.benches.beforeDelete(context, name);
             await opened.delete(context, name).catch((error: unknown) => {
-                throw is(error, guestRunning) ? running.of(name) : error;
+                throw is(error, active) ? running.of(name) : error;
             });
             await this.book.delete(context, name);
         }
@@ -232,7 +221,7 @@ export class Host {
         const ran = await opened
             .exec(context, name, command, readingWithin(context))
             .catch((error: unknown) => {
-                throw is(error, agentSilent) ? silent.because(name, error) : error;
+                throw is(error, quiet) ? silent.because(name, error) : error;
             });
         return ran;
     }
@@ -264,11 +253,8 @@ export class Host {
     // keeps of it under the id stay as they are. Every other record is judged, its guest made or not.
     async rename(context: Context, id: string, name: string): Promise<void> {
         const [records] = await this.book.list(context);
-        unheld(
-            records.map((row) => row.document),
-            name,
-            id,
-        );
+        const machines = records.map((row) => row.document);
+        unheld(machines, name, id);
         await this.book.amend(context, id, (kept, found) => {
             if (!found || kept === undefined) {
                 throw noMachine.of(id);

@@ -1,3 +1,4 @@
+import { rebuildUnavailable } from '../../../../../application/fleet/commands.ts';
 import { resolveLevel } from '../../../../../application/fleet/levels.ts';
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type {
@@ -147,7 +148,7 @@ function fixOf(row: Row, joinedIn: Joined): Verb {
             return act('Free space…', freeOf(needs, machine));
         }
         case 'Rebuild': {
-            return act('Rebuild…', { inputs: { name: machine }, name: 'machines.rebuild' });
+            return { kind: 'unavailable', label: 'Rebuild…', reason: rebuildUnavailable };
         }
         case 'Sign in': {
             const account = row.id.replace(/^acct:/u, '');

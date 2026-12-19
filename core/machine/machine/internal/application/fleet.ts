@@ -19,6 +19,7 @@ import {
     watch,
 } from '../../contract/machines.ts';
 import { thisMacName } from '../../contract/modes.ts';
+import { rebuild, keep as retaining } from '../../contract/rebuild.ts';
 import { unshared } from '../domain/machine.ts';
 import { folded } from '../domain/name.ts';
 import { changedOnly } from './changed.ts';
@@ -32,6 +33,7 @@ import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
+import { closed, retain } from './rebuild.ts';
 import { silenced } from './silenced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
@@ -103,6 +105,13 @@ async function notThisMac(
     if (found && folded(given) === folded(typed)) {
         throw thisMacName.of(typed);
     }
+}
+
+function retention(machines: Machines): readonly Handler[] {
+    return [
+        bind(retaining, async (context, input) => await retain(context, machines, input.machine)),
+        bind(rebuild, closed),
+    ];
 }
 
 function making(machines: Machines, given: Given): Handler {
@@ -192,14 +201,12 @@ function fleetOf(
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
         watching,
-        building: async (context, name) => {
-            const record = await machines.machine(context, name, true);
-            return record.build === true;
-        },
+        building: async (context, name) => await isBuild(machines, context, name),
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
             making(machines, given),
+            ...retention(machines),
             bind(start, async (context, input) => await machines.start(context, input)),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),
@@ -242,4 +249,9 @@ export function over(host: Host, pages: readonly Page[], given: Given): Fleet {
 // value: the fleet whose start keeps what a proof hands; the proofs alone import it.
 export function kept(host: Host, pages: readonly Page[], given: Given, keep: Keep): Fleet {
     return fleetOf(host, pages, given, keep);
+}
+
+async function isBuild(machines: Machines, context: Context, name: string): Promise<boolean> {
+    const record = await machines.machine(context, name, true);
+    return record.build === true;
 }

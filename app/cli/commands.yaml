@@ -97,6 +97,8 @@ commands:
     - { name: machines restart, group: machine }
     - { name: machines edit, group: machine }
     - { name: machines delete, group: machine }
+    - { name: machines keep, group: machine }
+    - { name: machines rebuild, group: machine }
     - { name: machines cleanup, group: machine }
     - { name: machines ssh, group: machine }
     - { name: machines exec, group: machine }
