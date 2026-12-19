@@ -50,7 +50,8 @@ jobs:
             - run: bash .github/release/setup.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
-            - run: pnpm --dir app/desktop exec playwright install --with-deps --only-shell chromium
+            - working-directory: app/desktop
+              run: pnpm exec playwright install --with-deps --only-shell chromium
             - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
               id: turbo
               with:
