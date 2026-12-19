@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -5,6 +6,8 @@ import { root } from './__setup__/emit.ts';
 import { generatedManual } from './__setup__/manual.ts';
 
 describe('manual', () => {
+    afterEach(settled);
+
     test('every reference page is current and comes from the generator', () => {
         // Given - the pages derived from the declarations in this checkout
         const output = generatedManual();
