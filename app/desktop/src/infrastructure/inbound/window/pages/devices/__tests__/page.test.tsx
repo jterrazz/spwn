@@ -89,7 +89,7 @@ function actions() {
         ['devices.forget', { device: 'dev' }, 'linked:dev', false, 'dev'],
     ]);
     expect(acts[1]?.body).toContain('outbound route');
-    expect(acts[2]?.command).toStrictEqual({ line: 'spwn devices forget dev --confirm dev' });
+    expect(acts[2]?.command).toStrictEqual({ line: 'spwn-next devices forget dev --confirm dev' });
 }
 
 function health() {

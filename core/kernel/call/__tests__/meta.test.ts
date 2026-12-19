@@ -1,3 +1,5 @@
+import { background } from '../../confirmation/context.ts';
+import { from } from '../../failure/mode.ts';
 import { describe as described, wire, wireShape } from '../../schema/schema.ts';
 import { bind } from '../call.ts';
 import type { Inputs } from '../call.ts';
@@ -18,7 +20,67 @@ function written(declared: Parameters<typeof described>[0]): string {
     return JSON.stringify(wireShape(described(declared), 'null'));
 }
 
+const inputs = { name: { how: 'argument' } } as const;
+const yesFor = ['red', 'amber'];
+const choice = {
+    ...base,
+    inputs,
+    mark: 'confirm',
+    confirm: () => ({ consequence: 'it' }),
+    yesFor,
+} as const;
+
 describe('meta', () => {
+    test('a conditional yes follows the decoded argument, including a folded key', async () => {
+        // Given - a local act with a single argument and two choices requiring consent
+        const handler = bind(choice, nothing);
+
+        // When - the same input is supplied with and without a case variation
+        const codes = await Promise.all(
+            ['{"name":"red"}', '{"NAME":"amber"}', '{"name":"green"}'].map(async (raw) => {
+                try {
+                    await handler.invoke(background(), raw);
+                    return '';
+                } catch (error) {
+                    return from(error).mode.code;
+                }
+            }),
+        );
+
+        // Then - only the declared choices require a yes
+        expect(codes).toStrictEqual(['confirmation.needed', 'confirmation.needed', '']);
+        expect(handler.meta().yesFor).toStrictEqual(yesFor);
+    });
+
+    test.each([
+        { ...choice, names: 'name' },
+        { ...choice, word: 'erase' },
+        { ...choice, when: 'name' },
+        { ...choice, erases: 'all' },
+        { ...choice, erases: 'all', inputs: { all: { how: 'switch' } } },
+        { ...choice, inputs: { ...inputs, voice: { how: 'flag' } } },
+        { ...choice, inputs: {} },
+        { ...choice, inputs: { name: { how: 'flag' } } },
+        { ...choice, inputs: { name: { how: 'argument-optional' } } },
+        { ...choice, inputs: { name: { how: 'words' } } },
+        { ...choice, yesFor: [] },
+        { ...choice, yesFor: [''] },
+        { ...choice, yesFor: ['red', '  '] },
+        { ...base, mark: 'acts', inputs, yesFor },
+    ] as const)(
+        'a conditional yes requires a single argument and no other word (case %#)',
+        (declaration) => {
+            // Given - an invalid condition
+            const invalid = declaration;
+
+            // When - the declaration is composed
+            const compose = () => bind<Inputs, { readonly text: string }>(invalid, nothing);
+
+            // Then - it is refused before any call could run
+            expect(compose).toThrow('conditional yes');
+        },
+    );
+
     test('a call carries the documents it reads and answers, as the wire carries them', () => {
         // Given - a call that reads an argument, a flag held by a pointer and a list, and answers a greeting
         const read = {

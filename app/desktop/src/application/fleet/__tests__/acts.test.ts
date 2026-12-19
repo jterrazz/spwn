@@ -116,7 +116,7 @@ describe('acts', () => {
             'Stop',
         ]);
         expect([act.danger, act.typed, act.usual]).toStrictEqual([false, undefined, 2400]);
-        expect(act.command).toStrictEqual({ line: 'spwn machines stop development-linux' });
+        expect(act.command).toStrictEqual({ line: 'spwn-next machines stop development-linux' });
         expect(act.diagram).toMatchObject({
             after: 'off',
             device: 'mac-mini',
@@ -177,7 +177,7 @@ describe('acts', () => {
             verb: 'Move or delete it',
         });
         expect(act.command).toStrictEqual({
-            line: 'spwn devices forget mac-mini-old --confirm mac-mini-old',
+            line: 'spwn-next devices forget mac-mini-old --confirm mac-mini-old',
         });
     });
 
@@ -213,7 +213,7 @@ describe('acts', () => {
 
         // Then - a plain confirmation with its line
         expect([act.title, act.verb, act.danger]).toStrictEqual(['Share on web?', 'Share', false]);
-        expect(act.command).toStrictEqual({ line: 'spwn ports share --on web --port 8080' });
+        expect(act.command).toStrictEqual({ line: 'spwn-next ports share --on web --port 8080' });
     });
 
     test('every act the table words is said here, in each of its forms', () => {

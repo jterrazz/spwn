@@ -1,3 +1,5 @@
+import { program } from '@spwn/core/extension/display';
+
 import { followWords } from '../../../../application/fleet/commands.ts';
 import type { Call, Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
@@ -100,7 +102,7 @@ export function refusedSpawn(
     const recovery =
         kept === undefined
             ? ''
-            : `. To make ${kept} follow its Machinefile, run spwn ${followWords(pending.machinefile, kept)}`;
+            : `. To make ${kept} follow its Machinefile, run ${program} ${followWords(pending.machinefile, kept)}`;
     return {
         ...pending,
         batch: { created: made, remaining },

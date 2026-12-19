@@ -53,24 +53,41 @@ export function healthOf(answer: unknown): readonly MachineChecks[] | undefined 
     });
 }
 
+function kindOf(kind: unknown): Rule['kind'] | undefined {
+    if (kind === 'reports') {
+        return 'Reports';
+    }
+    if (kind === 'acts') {
+        return 'Takes action';
+    }
+    return kind === 'blocks' ? 'Blocks' : undefined;
+}
+
 function ruleOf(one: unknown): Rule | undefined {
     if (!isObject(one) || typeof one.on !== 'boolean') {
         return undefined;
     }
     const id = textOf(one, 'id');
     const sentence = textOf(one, 'sentence');
-    const kind =
-        one.kind === 'reports'
-            ? 'Reports'
-            : one.kind === 'acts'
-              ? 'Takes action'
-              : one.kind === 'blocks'
-                ? 'Blocks'
-                : undefined;
+    const { caveat } = one;
+    if (caveat !== undefined && (typeof caveat !== 'string' || caveat.trim() === '')) {
+        return undefined;
+    }
+    const kind = kindOf(one.kind);
     if (id === undefined || sentence === undefined || !kind) {
         return undefined;
     }
-    return withRun({ id, sentence, kind, on: one.on, last: undefined }, one.last);
+    return withRun(
+        {
+            id,
+            sentence,
+            kind,
+            on: one.on,
+            last: undefined,
+            ...(caveat === undefined ? {} : { caveat }),
+        },
+        one.last,
+    );
 }
 function withRun(rule: Rule, run: unknown): Rule | undefined {
     if (run === undefined) {

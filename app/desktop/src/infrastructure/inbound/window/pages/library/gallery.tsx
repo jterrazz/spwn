@@ -1,4 +1,5 @@
 import { Section } from '@spwn/components/graphite';
+import { program } from '@spwn/core/extension/display';
 import { useState } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
@@ -138,7 +139,7 @@ function Yours({
 function Empty({ every }: { readonly every: Galleried }): ReactElement {
     return (
         <EmptyState
-            command="spwn library list"
+            command={`${program} library list`}
             docs={every.docs}
             sentence="Nothing in the Library matches."
             verb={

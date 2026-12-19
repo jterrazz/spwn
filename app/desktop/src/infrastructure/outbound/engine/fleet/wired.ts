@@ -1,5 +1,6 @@
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../application/fleet/scope.ts';
+import { list, text } from '../../../../application/fleet/viewed.ts';
 import { targetsOf } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
 
@@ -14,16 +15,6 @@ export type Asking = {
     readonly whole?: string;
     readonly target: string;
     readonly word: 'none' | 'typed' | 'yes';
-};
-
-const text = (call: Call, key: string): string => {
-    const value = call.inputs[key];
-    return typeof value === 'string' ? value : (value ?? []).join(',');
-};
-
-const list = (call: Call, key: string): readonly string[] => {
-    const value = call.inputs[key];
-    return typeof value === 'string' ? [value] : (value ?? []);
 };
 
 // invariant: a form is carried only when the window gave every input it names, each with a value, and no other: an
@@ -231,7 +222,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     'devices.link': (call) => direct(call, ['name'], 'yes'),
     'devices.reach': (call) => direct(call, ['device']),
     'rules.enable': (call) =>
-        /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule']) : undefined,
+        /^[a-z][a-z-]*$/u.test(text(call, 'rule'))
+            ? direct(call, ['rule'], call.ruleNeedsYes ? 'yes' : 'none')
+            : undefined,
     'rules.disable': (call) =>
         /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule'], 'yes') : undefined,
     'upkeep.set': (call) => direct(call, ['at']),

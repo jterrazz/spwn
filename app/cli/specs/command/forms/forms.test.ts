@@ -103,6 +103,19 @@ const documents: Readonly<Record<string, unknown>> = {
             { manager: 'mise', package: 'python', version: '3.13.1' },
         ],
     },
+    'rules.list': {
+        rules: [
+            { id: 'disk', kind: 'blocks', sentence: 'Keep space free.', on: true },
+            {
+                id: 'images',
+                kind: 'acts',
+                sentence: 'Remove images.',
+                caveat: 'Check the disk.',
+                on: false,
+            },
+        ],
+        upkeep: '03:00',
+    },
     'storage.free': { free: 445_011, machine: 'dev' },
     'storage.show': {
         free: 444_104,

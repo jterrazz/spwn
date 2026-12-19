@@ -5,6 +5,8 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { compose } from '../../../composition.ts';
 
 export const context = background();
+export const caveat =
+    'Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.';
 
 export function setup(shelf = inProcess()) {
     const lines: { at: string; rule: string; outcome: string }[] = [];

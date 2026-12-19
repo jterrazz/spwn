@@ -1,3 +1,4 @@
+import { program } from '@spwn/core/extension/display';
 import type { Asked, Cell, PageDocument, Pick, Tone } from '@spwn/core/extension/display';
 
 import type { Hypervisor } from '../../../application/gateway/engine.ts';
@@ -194,7 +195,7 @@ const unpermittedOf = (app: string): PageDocument => ({
     blocks: [
         {
             kind: 'words',
-            text: 'Not read: this window does not read the permissions of this Mac yet. The command spwn permissions list reads them.',
+            text: `Not read: this window does not read the permissions of this Mac yet. The command ${program} permissions list reads them.`,
             title: `What macOS lets ${app} do`,
         },
     ],

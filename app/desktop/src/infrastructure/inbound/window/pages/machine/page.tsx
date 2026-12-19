@@ -1,3 +1,4 @@
+import { program } from '@spwn/core/extension/display';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -47,7 +48,7 @@ function Gone(): ReactElement {
                 </div>
             </header>
             <EmptyState
-                command="spwn journal"
+                command={`${program} journal`}
                 docs={() => {
                     announce('The docs open in your browser');
                 }}

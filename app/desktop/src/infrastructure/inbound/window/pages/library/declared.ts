@@ -1,3 +1,5 @@
+import { program } from '@spwn/core/extension/display';
+
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
@@ -140,7 +142,7 @@ export function declaredOf(
         })),
         ...accounts.map(([id, name]) => ({
             area: 'Accounts',
-            check: id === 'github' ? 'gh auth status' : `spwn accounts status ${id}`,
+            check: id === 'github' ? 'gh auth status' : `${program} accounts status ${id}`,
             id: id === 'github' ? 'github' : `acct:${id}`,
             name,
             want: 'Signed in, from the vault',

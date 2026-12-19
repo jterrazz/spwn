@@ -8,7 +8,7 @@ import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
-import { deviceName, drawn, placed, plain, size, text } from './viewed.ts';
+import { deviceName, drawn, placed, plain, ruled, size, switched, text } from './viewed.ts';
 
 // value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
@@ -174,12 +174,6 @@ function emptied(call: Call, view: View): Said {
     });
 }
 
-function ruled(call: Call, view: View, on: boolean): Said {
-    const sentence = view.rules?.rules[Number(text(call, 'rule')) - 1]?.sentence ?? '';
-    const verb = on ? 'Turn on' : 'Turn off';
-    return plain(text(call, 'rule'), { body: sentence, title: `${verb} this rule?`, verb });
-}
-
 // value: a confirmation said in its title, its verb and its body.
 function simple(target: string, [title, verb, body]: readonly [string, string, string]): Said {
     return plain(target, { body, title, verb });
@@ -283,11 +277,7 @@ function lined(call: Call, view: View): Call {
 // call, never the call the page formed: it alone names the plans the confirmation drew.
 export function actOf(formed: Call, view: View, built: Built): Act {
     const original = shown(formed, view);
-    const rule = view.rules?.rules[Number(text(original, 'rule')) - 1];
-    const call =
-        rule?.id !== undefined && ['rules.disable', 'rules.enable'].includes(original.name)
-            ? { ...original, inputs: { ...original.inputs, rule: rule.id } }
-            : original;
+    const call = switched(original, view);
     const said = SAID[call.name]?.(original, view) ?? named(call);
     const usual = view.usual === undefined ? undefined : servedOf(view.usual(call));
     return {

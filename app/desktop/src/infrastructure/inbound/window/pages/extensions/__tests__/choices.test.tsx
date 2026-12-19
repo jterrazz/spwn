@@ -63,8 +63,8 @@ async function choose({ name, set }: { name: string; set: boolean }) {
     expect(act?.title).toBe(`${set ? 'Set' : 'Remove'} timezone for machine ${name}?`);
     expect(act?.command).toStrictEqual({
         line: set
-            ? `spwn settings set timezone "Paris" --on ${name}`
-            : `spwn settings unset timezone --on ${name} --yes`,
+            ? `spwn-next settings set timezone "Paris" --on ${name}`
+            : `spwn-next settings unset timezone --on ${name} --yes`,
     });
     const ask = engine.of(set ? 'settings.set' : 'settings.unset')[0];
     expect([ask?.input, ask?.word]).toStrictEqual([

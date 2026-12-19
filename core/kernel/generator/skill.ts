@@ -15,6 +15,9 @@ function inputLines(meta: Meta): string {
 }
 
 function confirmLine(meta: Meta): string {
+    if (meta.yesFor !== undefined) {
+        return `- \`--yes\`: required only for \`${meta.yesFor.join('` or `')}\`. Read the warning and ${ask}.\n`;
+    }
     if (namesLeftOut(meta)) {
         return `- \`--confirm\`: type \`<${meta.names}>\` again to confirm what the call does, or the machine's name when no \`<${meta.names}>\` is named. Without it the call says what it would do and stops: ${ask}.\n`;
     }

@@ -151,13 +151,13 @@ describe('levels', () => {
 
         // Then - the demo's command lines
         expect(commandOf(set, BUILT)).toStrictEqual({
-            line: 'spwn settings set accounts "GitHub only" --on mac-mini --with-machines',
+            line: 'spwn-next settings set accounts "GitHub only" --on mac-mini --with-machines',
         });
         expect(commandOf(own, BUILT)).toStrictEqual({
-            line: 'spwn settings set accounts "Its own GitHub sign-in" --on development-linux',
+            line: 'spwn-next settings set accounts "Its own GitHub sign-in" --on development-linux',
         });
         expect(commandOf(unset, BUILT)).toStrictEqual({
-            line: 'spwn settings unset accounts --on mac-mini --with-machines --yes',
+            line: 'spwn-next settings unset accounts --on mac-mini --with-machines --yes',
         });
     });
 

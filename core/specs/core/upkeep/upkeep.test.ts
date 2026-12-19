@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Upkeep } from '../../../engine/rules/composition.ts';
 import { remember } from '../../../extension/bind.ts';
 import { thisMac } from '../../../extension/machine.ts';
+import { given } from '../../../kernel/confirmation/confirmation.ts';
 import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../kernel/record/process.ts';
 import type { Shelf } from '../../../kernel/record/record.ts';
@@ -20,8 +21,17 @@ import { fleet, released } from '../__setup__/machines.ts';
 const context = withMaintenance(background(), () => () => undefined);
 const sunday = new Date(2026, 11, 13, 3);
 
-async function extension(source: string, broken = false, shelf: Shelf = inProcess()) {
-    const project = await projectOf({ Machinefile: source, 'base.yaml': 'update-at: "02:60"\n' });
+async function extension(
+    source: string,
+    broken = false,
+    shelf: Shelf = inProcess(),
+    enable = 'images',
+) {
+    const project = await projectOf({
+        Machinefile: source,
+        'base.yaml': 'update-at: "02:60"\n',
+        'night.yaml': 'update-at: "03:00"\n',
+    });
     const files = compose(project.files, [], undefined);
     const machine = machineOf(thisMac, files);
     await remember(context, machine, follows, { file: 'Machinefile' });
@@ -38,8 +48,12 @@ async function extension(source: string, broken = false, shelf: Shelf = inProces
             },
         },
     );
-    const enable = upkeep.rules?.calls.find((one) => one.meta().name === 'rules.enable');
-    await enable?.invoke(context, '{"rule":"images"}');
+    const calls = upkeep.rules?.calls;
+    const turnOn = calls?.find((one) => one.meta().name === 'rules.enable');
+    await turnOn?.invoke(
+        enable === 'images' ? given(context) : context,
+        JSON.stringify({ rule: enable }),
+    );
     upkeep.creation = async () => await Promise.resolve('this-mac');
     upkeep.jobs = () => ({
         machines: async () => await Promise.resolve([]),
@@ -66,7 +80,9 @@ async function extension(source: string, broken = false, shelf: Shelf = inProces
         const rows = await shelf.list(context, 'rules.nights');
         return rows.length;
     };
-    return { claims, freed, run };
+    const listing = async () =>
+        await calls?.find((one) => one.meta().name === 'rules.list')?.invoke(context, '{}');
+    return { claims, freed, run, listing };
 }
 
 async function message(run: () => Promise<void>): Promise<string> {
@@ -169,6 +185,35 @@ afterEach(settled);
 
 describe('upkeep', () => {
     afterEach(released);
+
+    test.each(['{}', 'update-at: "03:00"', 'extends: night.yaml'])(
+        'the Sunday schedule from %s cannot switch on automatic deletion',
+        async (source) => {
+            // Given - a followed Machinefile and just the difference check enabled
+            const shelf = inProcess();
+            const { claims, freed, run, listing } = await extension(
+                source,
+                false,
+                shelf,
+                'difference',
+            );
+            const before = await listing();
+
+            // When - a host beat reaches the default, direct or inherited upkeep hour
+            await run();
+            const after = await listing();
+            const choices = await shelf.list(context, 'rules.switches');
+
+            // Then - the beat ran, both deletion switches stayed off, and only the check made a claim
+            const benches: unknown = expect.objectContaining({ id: 'old-benches', on: false });
+            const images: unknown = expect.objectContaining({ id: 'images', on: false });
+            const rules: unknown = expect.arrayContaining([benches, images]);
+            expect(before).toMatchObject({ rules });
+            expect(after).toMatchObject({ rules });
+            expect(choices.map((row) => row.key)).toStrictEqual(['difference']);
+            expect([await claims(), freed]).toStrictEqual([1, []]);
+        },
+    );
 
     test('a composed beat surfaces an inherited invalid hour before recording a claim', beat);
 

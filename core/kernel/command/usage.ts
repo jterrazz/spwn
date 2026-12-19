@@ -94,6 +94,9 @@ function inputHelp(input: Input): string {
 }
 
 function confirmHelp(meta: Meta): string {
+    if (meta.yesFor !== undefined) {
+        return `  --yes: required only for ${meta.yesFor.join(' or ')}. Without it, the call shows what it would do and stops\n`;
+    }
     if (namesLeftOut(meta)) {
         return `  --confirm: type <${meta.names}> again to confirm what the call does, or <${confirmedBy(meta, true)}> when no <${meta.names}> is named; without it the call says what it would do and stops\n`;
     }

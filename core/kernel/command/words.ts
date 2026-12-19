@@ -18,44 +18,54 @@ export function flagOf(word: string): string | undefined {
     return /^-[a-z]$/u.test(word) ? word : undefined;
 }
 
+// value: the flag's name and any value it already holds. Only a flag with no value here takes the next word.
+function parts(flag: string, switches: ReadonlySet<string>): readonly [string, string | undefined] {
+    const equal = flag.indexOf('=');
+    return equal === -1
+        ? [flag, switches.has(flag) ? '' : undefined]
+        : [flag.slice(0, equal), flag.slice(equal + 1)];
+}
+
 // invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
 // what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
 // `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
 // out first. A flag given again adds its value after the ones before. A lone `--` ends the flags: every word after it
-// is a word, one that opens with a dash included.
+// is a word, one that opens with a dash included. Only a bare --yes can give consent. A value, even an empty
+// one, refuses the whole command, including a bare --yes before or after it.
 export function parse(
     args: readonly string[],
     switches: ReadonlySet<string>,
-): readonly [words: string[], flags: Flags, complete: boolean] {
+): readonly [words: string[], flags: Flags, refusal: string | undefined] {
     const words: string[] = [];
     const flags: Flags = new Map();
-    let complete = true;
+    let refusal: string | undefined;
     for (let at = 0; at < args.length; at += 1) {
         const word = args[at] ?? '';
         if (word === '--') {
-            return [[...words, ...args.slice(at + 1)], flags, complete];
+            return [[...words, ...args.slice(at + 1)], flags, refusal];
         }
         const flag = flagOf(word);
         if (flag === undefined) {
             words.push(word);
             continue;
         }
-        const equal = flag.indexOf('=');
-        const name = equal === -1 ? flag : flag.slice(0, equal);
-        let value = flag.slice(equal + 1);
-        if (equal === -1 && !switches.has(name)) {
+        if (flag.startsWith('yes=')) {
+            refusal = '--yes takes no value';
+            continue;
+        }
+        const [name, inline] = parts(flag, switches);
+        let value = inline;
+        if (value === undefined) {
             if (at + 1 === args.length) {
-                complete = false;
+                refusal ??= args.join(' ');
                 continue;
             }
             at += 1;
             value = args[at] ?? '';
-        } else if (equal === -1) {
-            value = '';
         }
         flags.set(name, [...(flags.get(name) ?? []), value]);
     }
-    return [words, flags, complete];
+    return [words, flags, refusal];
 }
 
 // value: the value a flag given once holds: the last one typed when it was given again.

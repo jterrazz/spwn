@@ -1,5 +1,6 @@
 import { Dot, HealthCount, Section } from '@spwn/components/graphite';
 import type { Tone } from '@spwn/components/graphite';
+import { program } from '@spwn/core/extension/display';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { MachineChecks } from '../../../../../application/fleet/model.ts';
@@ -142,7 +143,7 @@ export function Followers({
                 command={
                     every.source === 'engine' || file === undefined
                         ? undefined
-                        : `spwn spawn ${jobOf(file)}`
+                        : `${program} spawn ${jobOf(file)}`
                 }
                 docs={every.docs}
                 sentence="None yet."

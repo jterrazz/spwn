@@ -348,7 +348,7 @@
                 "id": "acct:npm",
                 "name": "npm",
                 "want": "Signed in, from the vault",
-                "check": "spwn accounts status npm",
+                "check": "spwn-next accounts status npm",
                 "state": "pass",
                 "have": "Signed in, from the vault",
                 "at": -120000,
@@ -361,7 +361,7 @@
                 "id": "acct:model",
                 "name": "Model provider",
                 "want": "Signed in, from the vault",
-                "check": "spwn accounts status model",
+                "check": "spwn-next accounts status model",
                 "state": "pass",
                 "have": "Signed in, from the vault",
                 "at": -120000,
@@ -387,7 +387,7 @@
                 "id": "w:egress",
                 "name": "Outbound network",
                 "want": "Listed hosts only",
-                "check": "spwn egress --check",
+                "check": "spwn-next egress --check",
                 "state": "pass",
                 "have": "Listed hosts only",
                 "at": -120000,
@@ -2860,7 +2860,7 @@
             "dirs": ["~/work", "~/scratch", "~/.cache/agent"],
             "work": [
                 ["docker", "Docker", "Answers", "docker info"],
-                ["egress", "Outbound network", "Listed hosts only", "spwn egress --check"]
+                ["egress", "Outbound network", "Listed hosts only", "spwn-next egress --check"]
             ],
             "guard": [
                 "A deploy key for one repository",
@@ -2950,8 +2950,13 @@
             ],
             "dirs": ["~/clients", "~/exports"],
             "work": [
-                ["feed", "Bank feed", "Refreshed within 24 h", "spwn check bank-feed"],
-                ["export", "Last export", "Exported within 24 h", "spwn check export ~/exports"]
+                ["feed", "Bank feed", "Refreshed within 24 h", "spwn-next check bank-feed"],
+                [
+                    "export",
+                    "Last export",
+                    "Exported within 24 h",
+                    "spwn-next check export ~/exports"
+                ]
             ],
             "guard": [
                 "Payments and filings wait for a person",
@@ -3009,7 +3014,7 @@
             "dirs": ["~/lists", "~/sequences", "~/call-notes"],
             "work": [
                 ["dkim", "Sending domain", "SPF and DKIM set", "dig txt"],
-                ["cap", "Daily sends", "Under the cap", "spwn check send-cap"]
+                ["cap", "Daily sends", "Under the cap", "spwn-next check send-cap"]
             ],
             "guard": ["A daily send limit", "A person approves each new template"],
             "lic": "Sales Navigator and enrichment",
@@ -3036,7 +3041,7 @@
                 ["notes", "Cloud notes"]
             ],
             "dirs": ["~/sources", "~/notes", "~/briefs"],
-            "work": [["src", "Every brief", "Has its sources", "spwn check sources ~/briefs"]],
+            "work": [["src", "Every brief", "Has its sources", "spwn-next check sources ~/briefs"]],
             "guard": ["Every visited address is logged"],
             "lic": "News and database subscriptions",
             "file": "@spwn/researcher.yaml"
@@ -3064,7 +3069,7 @@
             "dirs": ["~/Brand", "~/Work", "~/Exports"],
             "work": [
                 ["fonts", "Brand fonts", "Installed", "fc-list"],
-                ["brand", "Brand folder", "Matches its hash list", "spwn check hashes ~/Brand"]
+                ["brand", "Brand folder", "Matches its hash list", "spwn-next check hashes ~/Brand"]
             ],
             "guard": ["The brand folder is read only", "Exports is the only output"],
             "lic": "Adobe or Affinity",
@@ -3091,7 +3096,7 @@
             ],
             "dirs": ["~/Matters", "~/Templates", "~/Redlines"],
             "work": [
-                ["sync", "Matter folders", "Never synced outside", "spwn check sync ~/Matters"]
+                ["sync", "Matter folders", "Never synced outside", "spwn-next check sync ~/Matters"]
             ],
             "guard": ["Every file read is logged", "A person reviews before any filing"],
             "lic": "Microsoft 365 and practice management",
@@ -3114,7 +3119,7 @@
                 ["mail", "Mailbox"]
             ],
             "dirs": ["~/roles", "~/resumes"],
-            "work": [["crit", "Each role", "Has its criteria", "spwn check criteria ~/roles"]],
+            "work": [["crit", "Each role", "Has its criteria", "spwn-next check criteria ~/roles"]],
             "guard": ["It ranks and drafts, never rejects"],
             "lic": "LinkedIn Recruiter and an applicant tracker",
             "file": "@spwn/recruiter.yaml"
@@ -3141,7 +3146,7 @@
             "dirs": ["~/specs", "~/runs", "~/recordings"],
             "work": [
                 ["stg", "Staging", "Reachable", "curl -fsS $STAGING"],
-                ["pii", "Test data", "No real personal data", "spwn check pii ~/runs"]
+                ["pii", "Test data", "No real personal data", "spwn-next check pii ~/runs"]
             ],
             "guard": ["Staging credentials only, never production", "Recording on by default"],
             "file": "@spwn/qa-tester.yaml"
@@ -3168,8 +3173,8 @@
             ],
             "dirs": ["~/runbooks", "~/inventory", "~/audit"],
             "work": [
-                ["keys", "SSH keys", "In the vault, not on disk", "spwn check keys"],
-                ["audit", "Every command", "Appends to the audit log", "spwn check audit"]
+                ["keys", "SSH keys", "In the vault, not on disk", "spwn-next check keys"],
+                ["audit", "Every command", "Appends to the audit log", "spwn-next check audit"]
             ],
             "guard": ["Read-only roles by default", "Every write waits for a person"],
             "file": "@spwn/it-admin.yaml"

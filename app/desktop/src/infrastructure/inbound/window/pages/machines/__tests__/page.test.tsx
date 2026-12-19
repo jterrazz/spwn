@@ -131,7 +131,7 @@ describe('page', () => {
         });
 
         // Then - the command that lists the machines is shown
-        expect(result.content.text).toContain('spwn machines list');
+        expect(result.content.text).toContain('spwn-next machines list');
         expect(result.content.text).toContain('Clear the filters');
     });
 
@@ -153,7 +153,7 @@ describe('page', () => {
         expect(result.content.text).toContain('Apply to 4…');
         expect(asked.map((act) => act.command)).toStrictEqual([
             {
-                line: 'spwn machines stop development-linux && spwn machines stop development-macos',
+                line: 'spwn-next machines stop development-linux && spwn-next machines stop development-macos',
             },
         ]);
     });

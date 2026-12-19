@@ -327,6 +327,7 @@ face core/extension/display.ts
     escaped  core/extension/display.ts
     isDocument  core/extension/display.ts
     mark  core/extension/mark.generated.ts
+    program  core/kernel/configuration/place.ts
 
 file core/extension/adapter.ts
 export declare function adapted<Port>(name: string, by: readonly Adapter<Port>[], options?: {
@@ -1246,6 +1247,7 @@ export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm: Destroys<I>;
     readonly mark: 'confirm';
+    readonly yesFor?: readonly string[];
 };
 export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
 export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
@@ -1356,6 +1358,7 @@ export type Meta = {
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
+    readonly yesFor?: readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts
@@ -1389,6 +1392,9 @@ export type Shaped<F extends Fields> = {
     readonly [K in keyof F]: F[K]['kind'] extends 'number' ? number : F[K]['kind'] extends 'yes-or-no' ? boolean : string;
 };
 export type Values = ReadonlyMap<string, string>;
+
+file core/kernel/configuration/place.ts
+export declare const program: string;
 
 file core/kernel/confirmation/confirmation.ts
 export type Action = {

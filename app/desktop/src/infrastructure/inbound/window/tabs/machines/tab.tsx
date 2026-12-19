@@ -1,4 +1,5 @@
 import { Button, Section } from '@spwn/components/graphite';
+import { program } from '@spwn/core/extension/display';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -60,7 +61,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
             <Section action={reachable ? spawn : undefined} title="Its machines">
                 {unread ? (
                     <EmptyState
-                        command={`spwn machines list --on ${machine}`}
+                        command={`${program} machines list --on ${machine}`}
                         docs={() => {
                             announce('The docs open in your browser');
                         }}
@@ -68,7 +69,7 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
                     />
                 ) : rows.length === 0 ? (
                     <EmptyState
-                        command={`spwn spawn --on ${machine}`}
+                        command={`${program} spawn --on ${machine}`}
                         docs={() => {
                             announce('The docs open in your browser');
                         }}

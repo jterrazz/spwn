@@ -94,5 +94,6 @@ describe('tab', () => {
 
         // Then - it never claims no machine runs there
         expect(result.content.text).not.toContain('No machine runs here yet.');
+        expect(result.content.text).toContain('spwn-next machines list --on macbook-pro');
     });
 });

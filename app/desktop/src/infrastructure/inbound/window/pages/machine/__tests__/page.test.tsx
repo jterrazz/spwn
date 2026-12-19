@@ -151,6 +151,7 @@ describe('page', () => {
 
         // Then - the gone page says where its lines stay
         expect(gone.content.text).toContain('It was deleted. Its journal lines stay.');
+        expect(gone.content.text).toContain('spwn-next journal');
     });
 
     test("the header's Apply says the programs it changes, read from the machine's Machinefile", async () => {

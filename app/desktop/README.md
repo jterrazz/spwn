@@ -27,7 +27,9 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 
 ## What a launch draws
 
-A build decides what it reads. A release, the process built without its `dev` feature over the page `pnpm run build` writes, reads the fleet from the engine of this tree, through the process (`engineFleet`, `outbound/engine/fleet/`), and reads no word of its launch; its entry, `src/macos.ts`, hands the desktop no fixture, so its bundle holds none: `src/composition/__tests__/macos.test.ts` follows what the entry of a release loads and holds that no module of the fixture is among it, and `make mac-bundle` reads the built app for a sentence the fixture alone holds. A build of development (`specs/bench/build-dev.sh`, over the page `pnpm run build:next` writes, whose entry is `specs/website/__setup__/next.ts`) is handed the fixture, draws it, and reads these words:
+The installed window takes its channel from the same build argument as the engine and CLI. Vite bakes it into the page. Every command the window displays or copies uses `program` from the display API, including each command in a chain. A run from source uses Next. The proof page draws the release references. Only demo mode substitutes the development entry.
+
+A build decides what it reads. A release, the process built without its `dev` feature over the page `pnpm run build --mode "$SPWN_CHANNEL"` writes, reads the fleet from the engine of this tree, through the process (`engineFleet`, `outbound/engine/fleet/`), and reads no word of its launch; its entry, `src/macos.ts`, hands the desktop no fixture, so its bundle holds none: `src/composition/__tests__/macos.test.ts` follows what the entry of a release loads and holds that no module of the fixture is among it, and `make mac-bundle` reads the built app for a sentence the fixture alone holds. A build of development (`specs/bench/build-dev.sh`, over the page `pnpm run build:next` writes, whose entry is `specs/website/__setup__/next.ts`) is handed the fixture, draws it, and reads these words:
 
 | Word               | Asks for                                                                      |
 | ------------------ | ----------------------------------------------------------------------------- |
@@ -56,6 +58,7 @@ Neither is a state of the demo, so neither is measured against it: both are draw
 
 - Health reads the observations from `checks.list`. Check now and Try now send no approval to the engine. A linked Mac is an outbound SSH route. A paired device holds admission to this Mac.
 - The Rules switches and their default hour are local. Journal entries include the actor, rule and elapsed time when the engine recorded them.
+- Rules displays the engine’s deletion caveat alongside its switch and repeats it above the command when enabling the rule. The sheet focuses Cancel. Only Turn on sends the matching yes.
 - Extensions lists public plugin settings separately from the extension policies. Pending work can be retried. A change to a removal plan asks for approval again with its new digest.
 - Machinefile picks skip whole keys once. The plan and the approved apply share the same ordered selection and digest. A removal also requires the machine name.
 - Unmeasured fields include historical usage on disk, extension policies, Library sectors and tags, leftover disks and machine start and stop steps. Space freed by device remains closed.

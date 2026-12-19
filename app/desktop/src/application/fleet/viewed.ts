@@ -9,6 +9,7 @@ import type {
     Machine,
     MachineMachinefile,
     Operation,
+    Rule,
     Rules,
 } from './model.ts';
 import type { Served } from './read.ts';
@@ -102,6 +103,41 @@ export function text(call: Call, key: string): string {
 export function list(call: Call, key: string): readonly string[] {
     const value = call.inputs[key];
     return typeof value === 'string' ? [value] : (value ?? []);
+}
+
+function selectedRule(call: Call, view: View): Rule | undefined {
+    return view.rules?.rules[Number(text(call, 'rule')) - 1];
+}
+
+// invariant: the displayed command and approval refer to the same rule as the switch, even if the list changes.
+export function switched(call: Call, view: View): Call {
+    if (call.name !== 'rules.enable' && call.name !== 'rules.disable') {
+        return call;
+    }
+    const rule = selectedRule(call, view);
+    if (rule?.id === undefined) {
+        return call;
+    }
+    return {
+        ...call,
+        inputs: { ...call.inputs, rule: rule.id },
+        ...(call.name === 'rules.enable' && rule.caveat !== undefined
+            ? { ruleNeedsYes: true }
+            : {}),
+    };
+}
+
+export function ruled(call: Call, view: View, on: boolean): Said {
+    const rule = selectedRule(call, view);
+    const sentence = rule?.sentence ?? '';
+    const caveat = on ? rule?.caveat : undefined;
+    const body = caveat === undefined ? sentence : `${sentence} ${caveat}`;
+    const verb = on ? 'Turn on' : 'Turn off';
+    return plain(
+        text(call, 'rule'),
+        { body, title: `${verb} this rule?`, verb },
+        { danger: caveat !== undefined },
+    );
 }
 
 export function placed(

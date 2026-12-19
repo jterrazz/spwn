@@ -239,7 +239,7 @@ describe('granted', () => {
 
         // Then - Permissions names the command that reads them
         expect(JSON.stringify(await readSettled(engine, 'around/settings'))).toContain(
-            'The command spwn permissions list reads them.',
+            'The command spwn-next permissions list reads them.',
         );
     });
 });

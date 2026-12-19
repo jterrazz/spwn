@@ -1,4 +1,5 @@
 import { Chip, PageHead, Section } from '@spwn/components/graphite';
+import { useId } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Rule } from '../../../../../application/fleet/model.ts';
@@ -35,6 +36,7 @@ function RuleRow({
 }): ReactElement {
     const said = lastOf(rule);
     const ran = rule.on && rule.last !== undefined;
+    const description = useId();
     return (
         <div className="rrow">
             <span className="rs">{rule.sentence}</span>
@@ -56,12 +58,18 @@ function RuleRow({
             <Chip>{rule.kind}</Chip>
             <button
                 aria-checked={rule.on}
+                aria-describedby={rule.caveat === undefined ? undefined : description}
                 aria-label={rule.sentence}
                 className="swt"
                 onClick={act}
                 role="switch"
                 type="button"
             />
+            {rule.caveat === undefined ? null : (
+                <span className="caveat" id={description}>
+                    {rule.caveat}
+                </span>
+            )}
         </div>
     );
 }

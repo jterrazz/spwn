@@ -521,6 +521,29 @@ fn window_acts_enforce_their_word() {
 }
 
 #[test]
+fn automatic_deletion_requires_only_an_explicit_local_yes() {
+    let act = "rules.enable";
+    let yes = Word { confirmed: true, ..Word::default() };
+    for rule in ["images", "old-benches"] {
+        let input = json!({ "rule": rule });
+        assert_eq!(refusal(act, &input, &yes), None);
+        for word in [
+            Word::default(),
+            Word { target: Some("dev".into()), ..yes.clone() },
+            Word { typed: Some(rule.into()), ..yes.clone() },
+            Word { typed: Some(rule.into()), ..Word::default() },
+        ] {
+            assert!(refusal(act, &input, &word).is_some(), "{rule} {word:?}");
+        }
+    }
+    for rule in ["difference", "security", "disk", "accounts", "unknown"] {
+        let input = json!({ "rule": rule });
+        assert_eq!(refusal(act, &input, &Word::default()), None);
+        assert!(refusal(act, &input, &yes).is_some(), "{rule}");
+    }
+}
+
+#[test]
 fn keep_requires_its_exact_word() {
     let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };

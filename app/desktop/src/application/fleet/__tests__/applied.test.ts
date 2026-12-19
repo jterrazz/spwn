@@ -60,7 +60,7 @@ describe('applied', () => {
             'Its plan holds no step: nothing changes.',
         ]);
         expect(act.command).toStrictEqual({
-            line: 'spwn machinefile apply --on development-linux --seen 6f5f --yes',
+            line: 'spwn-next machinefile apply --on development-linux --seen 6f5f --yes',
         });
     });
 
@@ -98,7 +98,7 @@ describe('applied', () => {
             seen: ['6f5f'],
         });
         expect(shown.command).toStrictEqual({
-            line: 'spwn machinefile apply --on development-linux --seen 6f5f --yes',
+            line: 'spwn-next machinefile apply --on development-linux --seen 6f5f --yes',
         });
         expect(
             [unread, forged, picked].map((closed) => [closed.call.inputs.seen, closed.command]),
@@ -152,7 +152,7 @@ describe('applied', () => {
 
         // Then - a line per follower; the source is asked of the call as the page formed it
         expect(act.command).toStrictEqual({
-            line: 'spwn machinefile apply webdev --on development-linux && spwn machinefile apply webdev --on studio-web',
+            line: 'spwn-next machinefile apply webdev --on development-linux && spwn-next machinefile apply webdev --on studio-web',
         });
         expect(closed.command).toStrictEqual({ waits: 'not built yet' });
     });
@@ -176,13 +176,13 @@ describe('applied', () => {
         // Then - the act's words, the need's line; a free of caches says caches, never an image or a disk
         expect([restart.title, restart.command]).toStrictEqual([
             'Restart development-linux?',
-            { line: 'spwn needs fix 3f2a9c1e' },
+            { line: 'spwn-next needs fix 3f2a9c1e' },
         ]);
         expect([free.title, free.verb, free.danger, free.command]).toStrictEqual([
             'Free space on development-linux?',
             'Free space',
             false,
-            { line: 'spwn needs fix 77aa01bc' },
+            { line: 'spwn-next needs fix 77aa01bc' },
         ]);
         expect(free.body).toContain('caches');
     });

@@ -45,6 +45,10 @@
 .sheet p {
     color: var(--t2);
 }
+.sheet[data-rule-warning] .cmdline code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .sheet .ft {
     display: flex;
     gap: var(--sp2);

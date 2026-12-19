@@ -1,4 +1,5 @@
 import { Button, Chip, Dot, PageHead } from '@spwn/components/graphite';
+import { program } from '@spwn/core/extension/display';
 import { Fragment } from 'react';
 import type { ReactElement } from 'react';
 
@@ -185,7 +186,7 @@ function Lines({
     if (shown.length === 0) {
         return (
             <EmptyState
-                command="spwn journal"
+                command={`${program} journal`}
                 docs={() => {
                     announce(DOCS);
                 }}
@@ -234,7 +235,7 @@ function Unserved({
             {read.kind === 'waiting' ? null : (
                 <div className="blk">
                     <EmptyState
-                        command="spwn journal"
+                        command={`${program} journal`}
                         docs={() => {
                             announce(DOCS);
                         }}

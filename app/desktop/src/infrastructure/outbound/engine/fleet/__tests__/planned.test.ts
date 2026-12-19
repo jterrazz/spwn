@@ -128,7 +128,7 @@ describe('planned', () => {
             { text: 'set the timezone to UTC' },
         ]);
         expect(act.command).toStrictEqual({
-            line: `spwn machinefile apply --on ${DEV} --seen 6f5fd6b874e3a3ad --yes`,
+            line: `spwn-next machinefile apply --on ${DEV} --seen 6f5fd6b874e3a3ad --yes`,
         });
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',

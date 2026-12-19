@@ -99,7 +99,7 @@ describe('page', () => {
                 await visitor.fill(field('Network'), 'Tailnet and LAN');
                 await visitor.see(
                     content(
-                        'spwn settings set network "Tailnet and LAN" --on mac-mini --with-machines',
+                        'spwn-next settings set network "Tailnet and LAN" --on mac-mini --with-machines',
                     ),
                 );
                 await visitor.click(button('Set on Mac mini and its 4 machines'));
@@ -110,7 +110,9 @@ describe('page', () => {
         // Then - the placeholder and the reach were drawn, and one act was asked with its line
         expect(result.html.text).not.toContain('class="over"');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn settings set network "Tailnet and LAN" --on mac-mini --with-machines' },
+            {
+                line: 'spwn-next settings set network "Tailnet and LAN" --on mac-mini --with-machines',
+            },
         ]);
         expect(got.failed).toStrictEqual([]);
     });
@@ -154,6 +156,7 @@ describe('page', () => {
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
         expect(result.content.text).toContain('The levels of Network are not read yet');
         expect(result.content.text).not.toContain('spwn settings');
+        expect(result.content.text).not.toContain('spwn-next settings');
     });
 
     test("an extensions list that cannot be read says the engine's sentence with a red dot, never bones", async () => {

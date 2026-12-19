@@ -1,3 +1,5 @@
+import { program } from '@spwn/core/extension/display';
+
 import type { Check, Drift, Extra, Fix } from '../../../application/fleet/model.ts';
 import { FILES } from './files.ts';
 import { EXTRA, FOUND } from './found.ts';
@@ -111,7 +113,7 @@ const accountOf = ([id, name]: readonly [string, string]): Row => [
     id === 'github' ? 'github' : `acct:${id}`,
     name,
     'Signed in, from the vault',
-    id === 'github' ? 'gh auth status' : `spwn accounts status ${id}`,
+    id === 'github' ? 'gh auth status' : `${program} accounts status ${id}`,
     { verb: 'Sign in' },
 ];
 

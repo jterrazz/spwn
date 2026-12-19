@@ -120,7 +120,10 @@ describe('command', () => {
 
         // Then - the act was asked with fleet's words and command line, and the met need is gone
         expect(asked.map((act) => [act.title, act.command])).toStrictEqual([
-            ['Restart tmp-desktop1-build?', { line: 'spwn machines restart tmp-desktop1-build' }],
+            [
+                'Restart tmp-desktop1-build?',
+                { line: 'spwn-next machines restart tmp-desktop1-build' },
+            ],
         ]);
         expect(flat(result.content.text)).not.toContain('stopped answering');
     });
@@ -138,7 +141,7 @@ describe('command', () => {
 
         // Then - it was asked once, and the need still waits
         expect(asked.map((act) => act.command)).toStrictEqual([
-            { line: 'spwn accounts sign-in github --on development-linux' },
+            { line: 'spwn-next accounts sign-in github --on development-linux' },
         ]);
         expect(flat(result.content.text)).toContain('signed out of GitHub');
     });

@@ -1,3 +1,5 @@
+import { program } from '@spwn/core/extension/display';
+
 import type { Call } from './model.ts';
 
 // value: the command line a confirmation ends with, or why its button is drawn closed.
@@ -70,7 +72,7 @@ const place = (call: Call): string =>
             : ` --on ${shell(one(call, 'for'))}${one(call, 'with') === 'machines' ? ' --with-machines' : ''}`;
 
 // value: one line per target, each a whole command, joined as a shell runs them in turn.
-const each = (lines: readonly string[]): string => lines.join(' && spwn ');
+const each = (lines: readonly string[]): string => lines.join(` && ${program} `);
 
 function applying(call: Call): string {
     const file = one(call, 'machinefile');
@@ -127,7 +129,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
-    'rules.enable': (call) => `rules enable ${shell(one(call, 'rule'))}`,
+    'rules.enable': (call) =>
+        `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
     'settings.set': (call) =>
         `settings set ${shell(one(call, 'name'))} ${one(call, 'bare') === 'yes' ? shell(one(call, 'value')) : quoted(one(call, 'value'))}${place(call)}`,
     'settings.refresh': (call) =>
@@ -162,10 +165,10 @@ export function commandOf(call: Call, built: Built): Command {
         return { waits: 'not built yet' };
     }
     if (needOf(call) !== '') {
-        return { line: `spwn needs fix ${needOf(call)}` };
+        return { line: `${program} needs fix ${needOf(call)}` };
     }
     const words = WORDS[call.name];
-    return { line: `spwn ${words === undefined ? grammar(call) : words(call)}` };
+    return { line: `${program} ${words === undefined ? grammar(call) : words(call)}` };
 }
 
 // value: the words that read what an extension exposes on a place, as the target command line writes them (cli-target
@@ -190,7 +193,7 @@ export function readOf(extension: string, spot: string): string | undefined {
     }
     const words = READS[extension];
     const on = shell(spot);
-    return `spwn ${words === undefined ? `settings show ${shell(extension)} --on ${on}` : words(on)}`;
+    return `${program} ${words === undefined ? `settings show ${shell(extension)} --on ${on}` : words(on)}`;
 }
 
 // value: the verb a need's row shows for the call that meets it.

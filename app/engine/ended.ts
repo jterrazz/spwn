@@ -1,4 +1,4 @@
-import { isPanic, isPlanning } from '@spwn/core/kernel/call/call';
+import { asksFor, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { recording, value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -38,7 +38,7 @@ function handing(hand: () => void): void {
 }
 
 // invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
-// and what it ended on is handed by its declared name, whatever it answered.
+// and its journal keeps that time. Only an input covered by the call's confirmation wakes notices.
 const timing = Symbol('timing');
 
 class Timing {
@@ -49,14 +49,16 @@ export function timed(handler: Handler, ended: Ended | undefined, clock: () => n
     return {
         invoke: async (context, input, each) => {
             const began = clock();
-            const { name } = handler.meta();
+            const meta = handler.meta();
             const finish = (error: unknown): void => {
                 const took = clock() - began;
                 const held = value(context, timing);
                 if (held instanceof Timing) {
                     held.took = Math.max(0, Math.round(took));
                 }
-                ended?.(name, took, error);
+                if (ended !== undefined && asksFor(meta, input)) {
+                    ended(meta.name, took, error);
+                }
             };
             try {
                 const out = await handler.invoke(context, input, each);
