@@ -4,8 +4,10 @@ import type {
     Hypervisor as Contract,
     Guest,
     Made,
+    Session,
     Size,
     Sized,
+    Verification,
 } from '../../contract/hypervisor.ts';
 import { unpinned } from '../../contract/modes.ts';
 import { meaningful } from '../domain/console.ts';
@@ -17,6 +19,16 @@ import { Power } from './power.ts';
 
 export class Hypervisor extends Power implements Contract {
     readonly #made = new Map<string, string>();
+
+    readonly verify: NonNullable<Contract['verify']>;
+
+    constructor(
+        technology: Technology,
+        verify: (context: Context, opened: Contract, asked: Verification) => Promise<Session>,
+    ) {
+        super(technology);
+        this.verify = async (context, asked) => await verify(context, this, asked);
+    }
 
     // invariant: legacy completion can claim only a receipt this instance obtained at creation.
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) => {

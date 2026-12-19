@@ -155,6 +155,7 @@ export type Hypervisor = {
         expected?: string,
     ) => Promise<void>;
     readonly stop: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly verify?: (context: Context, asked: Verification) => Promise<Session>;
 };
 
 // value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
@@ -204,4 +205,34 @@ export async function current(
         return undefined;
     }
     return guest;
+}
+
+// value: a single SSH transport pinned by its caller. Every command uses this same connection.
+export type Session = {
+    readonly close: () => Promise<void>;
+    readonly run: (
+        context: Context,
+        words: readonly string[],
+        input?: Uint8Array,
+    ) => Promise<{ readonly errors: string; readonly exit: number; readonly output: Uint8Array }>;
+};
+
+// invariant: the caller re-reads the exact operation, name and disk claim, including during rollback.
+export type Verification = {
+    readonly name: string;
+    readonly expected: string;
+    readonly claimed: (context: Context) => Promise<boolean>;
+    readonly dial: (context: Context) => Promise<Session>;
+};
+
+// invariant: a caller requiring verification cannot silently lose it on a legacy hypervisor.
+export async function verifiedShell(
+    context: Context,
+    opened: Pick<Hypervisor, 'verify'>,
+    asked: Verification,
+): Promise<Session> {
+    if (!opened.verify) {
+        throw new Error('The hypervisor cannot verify this connection.');
+    }
+    return await opened.verify(context, asked);
 }

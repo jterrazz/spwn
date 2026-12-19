@@ -10,6 +10,7 @@ import { Hypervisor } from './internal/application/hypervisor.ts';
 import type { Given } from './internal/infrastructure/tart/own.ts';
 import { owned } from './internal/infrastructure/tart/owned.ts';
 import { pinned } from './internal/infrastructure/tart/place.ts';
+import { verifiedShell } from './internal/infrastructure/tart/session.ts';
 import { shown } from './internal/infrastructure/tart/shown.ts';
 import type { Reading } from './internal/infrastructure/tart/shown.ts';
 
@@ -17,7 +18,7 @@ export type { Given } from './internal/infrastructure/tart/own.ts';
 export type { Reading } from './internal/infrastructure/tart/shown.ts';
 
 export function over(technology: Technology): Contract {
-    return new Hypervisor(technology);
+    return new Hypervisor(technology, verifiedShell);
 }
 
 // invariant: the guests of the engine, run by its own `tart`, placed from the release this build pins alone.
