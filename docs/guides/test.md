@@ -48,7 +48,11 @@ to check where a real run has attested the model.
 
 ## How do I check the manual?
 
-On the Linux bench, check the tree, regenerate the pages and compare them with their owners.
+Use a Linux checkout with full history. The [ledger test](../../specs/port/ledger/ledger.test.ts)
+reads past merges and compares a stored checksum with `origin/rework/skeleton`.
+If you cloned only `main`, fetch that remote branch too.
+
+Run these checks from the root of the checkout.
 
 ```sh
 bun test specs/architecture/rules/repository.test.ts specs/port/ledger
