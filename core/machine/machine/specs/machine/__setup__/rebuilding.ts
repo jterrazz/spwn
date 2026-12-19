@@ -1,11 +1,11 @@
-import { Program } from '../../../../kernel/command/command.ts';
-import { background } from '../../../../kernel/confirmation/context.ts';
-import { inProcess } from '../../../../kernel/record/process.ts';
-import { fake } from '../../../hypervisor/specs/__setup__/fake.ts';
-import { Technology } from '../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { over } from '../../composition.ts';
-import { Host } from '../../internal/infrastructure/own/host.ts';
-import { store, written } from '../../internal/infrastructure/own/record.ts';
+import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
+import { Host } from '../../../internal/infrastructure/own/host.ts';
+import { store, written } from '../../../internal/infrastructure/own/record.ts';
 
 function initial(running: boolean, pin: string, disk: number) {
     const shelf = inProcess();

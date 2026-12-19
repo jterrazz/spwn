@@ -16,10 +16,10 @@ import {
 } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
-import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
+import { rebuilding } from '../__setup__/rebuilding.ts';
 
 const unplugging = new Error('the host is unplugged');
 

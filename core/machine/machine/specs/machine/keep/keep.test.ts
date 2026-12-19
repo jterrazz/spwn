@@ -1,5 +1,5 @@
-import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { another } from '../__setup__/owned.ts';
+import { rebuilding } from '../__setup__/rebuilding.ts';
 
 describe('keep', () => {
     test('only the mark goes, twice, and cleanup can no longer delete the machine', async () => {

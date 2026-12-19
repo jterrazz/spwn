@@ -2,8 +2,8 @@ import { given, named, withheld } from '../../../../../kernel/confirmation/confi
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { pin } from '../../../internal/infrastructure/own/boot.ts';
 import { written } from '../../../internal/infrastructure/own/record.ts';
-import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { another, code, owned } from '../__setup__/owned.ts';
+import { rebuilding } from '../__setup__/rebuilding.ts';
 
 const reason = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
 const unavailable = 'machine.rebuild-unavailable';
