@@ -38,7 +38,8 @@ LDFLAGS      := -X github.com/jterrazz/studio-station/apps/engine/wire.version=$
 ENCLAVE_LIB  := .artifacts/enclave/libstationenclave.a
 ENCLAVE_SRC  := apps/engine/platform/darwin/enclave.swift
 MACOS_FLOOR  := 14.0
-SPEC_LDFLAGS := -X github.com/jterrazz/studio-station/apps/engine/wire.version=$(shell git describe --tags --always --dirty --long)
+# invariant: the release stories need a local peer between v0.0.9 and v0.99.0 even in a clone with no release tags.
+SPEC_LDFLAGS := -X github.com/jterrazz/studio-station/apps/engine/wire.version=v0.21.0-0-g$(shell git rev-parse --short HEAD)
 
 CYAN  := \033[36m
 GREEN := \033[32m
@@ -99,11 +100,14 @@ VZ_SUITES    := usecases/machines usecases/engine/keep
 race: ## The race run: the spec build's world (TestWorldMac of apps/engine/wire) under Go's race detector
 	@go test -race -tags $(SPEC_TAGS) -run TestWorldMac ./apps/engine/wire
 
-test: node_modules/.install enclave ## The Go tests (modules and the boundary), then the CLI specs against a fresh build of station and the window's scenarios against its proof build, then the VM suites again over vz
+.PHONY: spec-build
+spec-build: enclave
+	@go build -tags $(SPEC_TAGS) -ldflags "$(SPEC_LDFLAGS)" -o "$(TEST_PATH)" ./apps/engine/cmd/station && touch "$(TEST_PATH)"
+
+test: node_modules/.install spec-build ## The Go tests (modules and the boundary), then the CLI specs against a fresh build of station and the window's scenarios against its proof build, then the VM suites again over vz
 	@$(TURBO) run test --filter='!studio-station-specs'
 	@go test ./apps/engine/... ./catalog/... ./specs/...
 	@$(MAKE) --no-print-directory race
-	@go build -tags $(SPEC_TAGS) -ldflags "$(SPEC_LDFLAGS)" -o $(TEST_PATH) ./apps/engine/cmd/station && touch $(TEST_PATH)
 	@$(TURBO) run build:proof --filter=station-desktop
 	@STATION_SPEC_BUILT=1 npm --workspace specs exec -- vitest --run
 	@STATION_SPEC_BUILT=1 STATION_SPEC_HYPERVISOR=vz npm --workspace specs exec -- vitest --run $(VZ_SUITES)
