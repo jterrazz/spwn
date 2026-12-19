@@ -2,6 +2,7 @@ import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, System } from '../../../../hypervisor/contract/hypervisor.ts';
 import { unpinned as guestUnpinned, taken } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
@@ -159,6 +160,7 @@ export async function build(building: Building): Promise<void> {
         },
         true,
     );
+    const identity = await identityOf(opened, context, recipe.name, true);
     await stepped(
         building,
         'deleting the build guest',
@@ -179,6 +181,7 @@ export async function build(building: Building): Promise<void> {
         written({
             ...(was ?? { name: recipe.name, source: recipe.base }),
             fetched: stamped(clock()),
+            guest: identity,
             system: made,
         }),
     );

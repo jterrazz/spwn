@@ -17,10 +17,11 @@ export async function withdraw(
     context: Context,
     book: Records,
     name: string,
-    expected?: string,
+    expected?: Pick<ImageRecord, 'guest' | 'machinefile'>,
 ): Promise<void> {
     const [record] = await book.get(context, name);
-    if (expected === undefined && record?.guest === undefined) {
+    const held = expected ?? record;
+    if (expected === undefined && held?.guest === undefined) {
         return;
     }
     await book.amend(context, name, (one) => {
@@ -28,9 +29,9 @@ export async function withdraw(
             !one ||
             one.name !== name ||
             one.guest === undefined ||
-            one.guest !== (expected ?? record?.guest) ||
+            one.guest !== held?.guest ||
             one.fetched === '' ||
-            one.machinefile !== undefined
+            one.machinefile !== held?.machinefile
         ) {
             throw changed();
         }
@@ -57,7 +58,7 @@ export async function candidates(
         const match = guest ? await current(opened, context, name, guest) : undefined;
         if (!match) {
             if (guest) {
-                await withdraw(context, book, name, guest);
+                await withdraw(context, book, name, { guest });
             }
             found.push({ name, guest: '' });
         } else if (!match.running) {
@@ -76,7 +77,7 @@ export async function reclaim(
     if (!guest || context.signal.aborted) {
         throw changed();
     }
-    await withdraw(context, book, name, guest);
+    await withdraw(context, book, name, { guest });
     const verified = await current(opened, context, name, guest);
     if (verified?.running !== false) {
         throw changed();

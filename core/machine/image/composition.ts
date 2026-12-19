@@ -6,7 +6,7 @@ import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
-import { identityOf } from '../hypervisor/contract/hypervisor.ts';
+import { current } from '../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
@@ -164,20 +164,26 @@ export function forRebuild(shelf: Shelf, open: (context: Context) => Promise<Hyp
     const book = opened(kept, document, shelf);
     return {
         holds: async (context: Context, name: string) => {
-            const [record, found] = await book.get(context, name);
-            if (!found || record?.name !== name || record.fetched === '') {
-                return false;
-            }
-            const hypervisor = await open(context);
-            const guests = await hypervisor.guests(context);
-            if (!guests.some((guest) => guest.name === name)) {
-                return false;
-            }
-            return (
+            const [record] = await book.get(context, name);
+            if (
+                !record ||
+                record.name !== name ||
+                record.fetched.trim() === '' ||
                 record.guest === undefined ||
-                (record.guest !== '' &&
-                    (await identityOf(hypervisor, context, name)) === record.guest)
-            );
+                record.guest.trim() === ''
+            ) {
+                return '';
+            }
+            if (
+                record.machinefile !== undefined &&
+                (record.system === undefined ||
+                    record.recipe === undefined ||
+                    pinned.includes(name))
+            ) {
+                return '';
+            }
+            const guest = await current(await open(context), context, name, record.guest);
+            return guest?.running === false ? record.guest : '';
         },
         imageNames: async (context: Context) => {
             const [rows, damaged] = await book.list(context);
