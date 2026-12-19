@@ -76,6 +76,14 @@ function failureOf(
             unfollowed: true,
         };
     }
+    if (
+        asking.call === 'machines.rebuild' &&
+        told.kind === 'failure' &&
+        told.failure.subject !== undefined
+    ) {
+        const { when, subject } = told.failure;
+        return { kind: 'refused', said: `${when}: ${subject}` };
+    }
     const failure = refusalOf(told);
     return asking.call === 'machines.create' && completed > 0
         ? { kind: 'refused', said: failure.said, completed }
