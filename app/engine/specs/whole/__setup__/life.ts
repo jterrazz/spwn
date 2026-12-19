@@ -80,6 +80,7 @@ export function guests(runs: string): string {
         "case 'ip': { process.stdout.write('192.0.2.1' + nl); break; }",
         'default: { process.exit(9); }',
         '}',
+        "if (args[0] === 'clone') { writeFileSync(join(at(last), 'disk.img'), '', { mode: 0o600 }); }",
         '',
     ].join('\n');
 }

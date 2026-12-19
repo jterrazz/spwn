@@ -127,6 +127,7 @@ function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     if (said.exit === 0) {
         const folder = join(stood.folder, 'vms', name);
         mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'disk.img'), '', { mode: 0o600 });
         writeFileSync(join(folder, 'config.json'), `${JSON.stringify({ os })}\n`);
     }
     return said;
