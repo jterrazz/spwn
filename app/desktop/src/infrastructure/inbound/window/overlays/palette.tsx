@@ -38,12 +38,14 @@ function Rows({
                     <button
                         aria-selected={place === on}
                         className="pi"
+                        disabled={found.doing.kind === 'unavailable'}
                         id={`pi${String(place)}`}
                         onClick={() => {
                             run(found, false);
                         }}
                         role="option"
                         tabIndex={-1}
+                        title={found.doing.kind === 'unavailable' ? found.doing.reason : undefined}
                         type="button"
                     >
                         <span className="l">{found.label}</span>
@@ -70,7 +72,7 @@ function moved(event: Pressed, { on, rows, run, setAt }: Moving): void {
     } else if (event.key === 'Enter') {
         event.preventDefault();
         const found = rows[on];
-        if (found !== undefined) {
+        if (found !== undefined && found.doing.kind !== 'unavailable') {
             run(found, event.metaKey || event.ctrlKey);
         }
     }
@@ -82,6 +84,17 @@ const KEYS: readonly (readonly [key: string, said: string])[] = [
     ['⌘↵', 'its verb'],
     ['esc', 'to close'],
 ];
+
+function hints(selected: Found['doing'] | undefined) {
+    if (selected?.kind === 'unavailable') {
+        return <span role="status">{selected.reason}</span>;
+    }
+    return KEYS.map(([key, said]) => (
+        <span key={key}>
+            <kbd>{key}</kbd> {said}
+        </span>
+    ));
+}
 
 // invariant: the palette keeps the focus in its field: arrows move the row, Enter opens it, ⌘Enter runs the verb of a
 // invariant: machine's row (which still confirms), Escape closes; a press outside closes it.
@@ -99,6 +112,7 @@ export function Palette({
     const field = useRef<HTMLInputElement>(null);
     const rows = find(query);
     const on = Math.min(at, Math.max(0, rows.length - 1));
+    const selected = rows[on]?.doing;
     useEffect(() => {
         field.current?.focus();
     }, []);
@@ -133,13 +147,7 @@ export function Palette({
                 <div className="pl" id="pl" role="listbox">
                     <Rows on={on} rows={rows} run={run} />
                 </div>
-                <div className="pf2">
-                    {KEYS.map(([key, said]) => (
-                        <span key={key}>
-                            <kbd>{key}</kbd> {said}
-                        </span>
-                    ))}
-                </div>
+                <div className="pf2">{hints(selected)}</div>
             </div>
         </Over>
     );

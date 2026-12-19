@@ -22,6 +22,17 @@ function keyed(event: Pressed, menu: RefObject<HTMLDivElement | null>, close: ()
     stepped(open, event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey));
 }
 
+function label(item: MenuItem) {
+    return item.doing.kind === 'unavailable' ? (
+        <span>
+            {item.label}
+            <small>{item.doing.reason}</small>
+        </span>
+    ) : (
+        item.label
+    );
+}
+
 // invariant: the ⋯ menu takes the focus on its first open item; arrows and Tab cycle its open items; Escape or a press
 // invariant: outside closes it.
 export function Menu({
@@ -61,14 +72,18 @@ export function Menu({
                         {item.parted === true ? <div className="sepr" /> : null}
                         <button
                             className={item.danger === true ? 'dng' : undefined}
-                            disabled={item.disabled === true}
+                            disabled={item.disabled === true || item.doing.kind === 'unavailable'}
                             onClick={() => {
                                 choose(item);
                             }}
                             role="menuitem"
+                            title={
+                                item.doing.kind === 'unavailable' ? item.doing.reason : undefined
+                            }
                             type="button"
                         >
-                            <Icon name={item.icon} /> {item.label}
+                            <Icon name={item.icon} />
+                            {label(item)}
                         </button>
                     </div>
                 ))}

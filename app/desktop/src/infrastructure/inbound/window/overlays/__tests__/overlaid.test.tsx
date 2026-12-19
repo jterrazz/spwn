@@ -251,6 +251,9 @@ describe('Overlaid', () => {
         const result = await component.render(drawn(), async (visitor) => {
             await visitor.click(button('More actions for development-linux'));
             await visitor.see(content('Rebuild from its Machinefile…', { exact: false }));
+            await visitor.see(
+                content('rebuild is not available yet: it needs identity-bound hypervisor ports'),
+            );
             await visitor.press('Escape');
             await visitor.see(focused(button('More actions for development-linux')));
         });

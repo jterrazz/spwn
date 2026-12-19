@@ -1,10 +1,12 @@
 import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import type { Fleet, Ran } from '../../../../../application/fleet/gateway.ts';
+import { told } from '../../../../outbound/engine/fleet/__tests__/told.ts';
 import { module as devices } from '../../pages/devices/page.tsx';
 import { Choices } from '../../pages/extensions/choices.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
+import { useResults } from '../results.tsx';
 import { fleetOf, NOW } from './world.ts';
 
 const choices: NonNullable<Fleet['choices']> = (read) => {
@@ -93,7 +95,60 @@ async function visible({ verb, said }: { verb: string; said: string }) {
     expect(visibleText).toContain(said);
     expect(live).toBe(said);
 }
+function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void }) {
+    const [fleet, result] = useResults(source);
+    const rebuild = async () => {
+        store(
+            await fleet.run(
+                { name: 'machines.rebuild', inputs: { machine: 'm1' } },
+                { kind: 'typed', name: 'm1' },
+            ),
+        );
+    };
+    return (
+        <>
+            <button
+                onClick={() => {
+                    void rebuild();
+                }}
+                type="button"
+            >
+                Rebuild
+            </button>
+            {result}
+        </>
+    );
+}
+
 describe('results', () => {
+    test('a stale rebuild request is refused visibly without reaching the transport', async () => {
+        // Given - a formerly valid local call and exact typed word
+        const { engine, fleet } = told();
+        const returned: Ran[] = [];
+        const before = engine.asked.length;
+        let displayed;
+        await component.render(
+            <Result
+                source={fleet}
+                store={(ran) => {
+                    returned.push(ran);
+                }}
+            />,
+            async (visitor) => {
+                await visitor.click(button('Rebuild'));
+                await visitor.see(button('Dismiss'));
+                displayed = document.querySelector(
+                    'aside[aria-label="Action result"] span',
+                )?.textContent;
+            },
+        );
+        // Then - the reason is visible and no engine request was sent
+        const said = 'rebuild is not available yet: it needs identity-bound hypervisor ports';
+        expect(engine.asked.slice(before)).toStrictEqual([]);
+        expect(returned).toStrictEqual([{ kind: 'refused', said }]);
+        expect(displayed).toBe(said);
+    });
+
     test.each([
         {
             verb: 'Set',

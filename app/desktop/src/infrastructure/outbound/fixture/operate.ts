@@ -22,12 +22,6 @@ export type Step = readonly [name: string, usual: number];
 
 // value: each operation's named steps and their usual durations (demo v9, state.js `STEPS`).
 export const STEPS: Readonly<Record<string, readonly Step[]>> = {
-    rebuild: [
-        ['Erasing its disk', 900],
-        ['Copying the system', 900],
-        ['Starting the machine', 1100],
-        ['Applying its Machinefile', 2200],
-    ],
     restart: [
         ['Asking it to shut down', 1200],
         ['Starting the machine', 1100],

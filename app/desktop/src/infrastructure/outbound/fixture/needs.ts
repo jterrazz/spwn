@@ -127,7 +127,7 @@ const bench: Asked = (state) => {
         id: 'bench',
         machine: 'tmp-bench4',
         resolution: {
-            call: { inputs: { name: 'tmp-bench4' }, name: 'machines.keep' },
+            call: { inputs: { machine: 'tmp-bench4' }, name: 'machines.keep' },
             kind: 'act',
             verb: 'Keep it…',
         },

@@ -121,6 +121,41 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
+## machines keep
+
+Keep a throwaway machine through cleanups.
+
+```sh
+spwn-next machines keep dev
+```
+
+Usage: `spwn-next machines keep <machine> [--json]`
+
+- `<machine>`: the machine, by its id or its name
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines rebuild
+
+Rebuild is not available yet. It needs identity-bound hypervisor ports.
+
+```sh
+spwn-next machines rebuild dev
+```
+
+Usage: `spwn-next machines rebuild <machine> [--confirm <machine>] [--json]`
+
+- `<machine>`: the machine, by its id or its name
+- `--confirm`: type `<machine>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
+
+When it fails:
+
+- `machine.rebuild-unavailable` (refused, exit 2): rebuild is not available yet: it needs identity-bound hypervisor ports. Repair: leave the existing machine in place.
+
 ## machines delete
 
 Delete a machine and its disk, for good.

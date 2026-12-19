@@ -1,7 +1,11 @@
 import type { Call } from './model.ts';
 
 // value: the command line a confirmation ends with, or why its button is drawn closed.
-export type Command = { readonly line: string } | { readonly waits: 'not built yet' };
+export const rebuildUnavailable =
+    'rebuild is not available yet: it needs identity-bound hypervisor ports';
+export type Command =
+    | { readonly line: string }
+    | { readonly waits: 'not built yet' | typeof rebuildUnavailable };
 
 // value: whether a source carries a call: by its name, and by the form its inputs give it, since a source may carry
 // value: an act for one machine and not for a level above it.
@@ -21,6 +25,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machinefile.follow',
     'machines.create',
     'machines.delete',
+    'machines.keep',
     'machines.restart',
     'machines.start',
     'machines.stop',
@@ -116,8 +121,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,
     'machines.delete': (call) => `machines delete ${one(call, 'name')}`,
-    'machines.keep': (call) => `keep ${one(call, 'name')}`,
-    'machines.rebuild': (call) => `rebuild ${one(call, 'name')}`,
+    'machines.keep': (call) => `machines keep ${one(call, 'machine')}`,
     'machines.restart': (call) => `machines restart ${one(call, 'name')}`,
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
@@ -151,6 +155,9 @@ export const needOf = (call: Call): string => one(call, 'need');
 // form its inputs give it, has no line, and its button is drawn closed. A call that meets a need read on this Mac is
 // the line that fixes that need.
 export function commandOf(call: Call, built: Built): Command {
+    if (call.name === 'machines.rebuild') {
+        return { waits: rebuildUnavailable };
+    }
     if (!built(call.name, call)) {
         return { waits: 'not built yet' };
     }
@@ -214,7 +221,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'machinefile.follow': 'Applied a new Machinefile to',
     'machines.create': 'Spawned',
     'machines.delete': 'Deleted',
-    'machines.rebuild': 'Rebuilt',
+    'machines.keep': 'Kept',
     'machines.restart': 'Restarted',
     'machines.start': 'Started',
     'machines.stop': 'Stopped',

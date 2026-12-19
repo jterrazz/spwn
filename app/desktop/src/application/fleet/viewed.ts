@@ -176,11 +176,6 @@ export function drawn(view: View, id: string, after: Diagram['after']): Partial<
     };
 }
 
-export function machinefileName(view: View, id: string): string {
-    const file = servedOf(placed(view, id).machine?.machinefile);
-    return view.library.find((one) => one.id === file)?.name ?? 'its Machinefile';
-}
-
 export const extrasOf = (view: View, id: string): readonly string[] =>
     (servedOf(view.machinefiles?.[id]?.extras ?? []) ?? []).map((one) => one.name);
 

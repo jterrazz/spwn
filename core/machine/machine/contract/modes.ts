@@ -238,3 +238,10 @@ export const hostFailed = new Mode({
     type: failed,
     when: 'what runs the machines on this host did not answer as expected',
 });
+
+export const unavailable = new Mode({
+    code: 'machine.rebuild-unavailable',
+    repair: 'leave the existing machine in place',
+    type: refused,
+    when: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
+});

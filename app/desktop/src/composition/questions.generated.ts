@@ -57,6 +57,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Its disk, and everything on it that is nowhere else.',
         title: 'Delete this machine?',
     },
+    'machines.rebuild': {
+        detail: 'It needs identity-bound hypervisor ports.',
+        loses: 'Nothing changes.',
+        title: 'Rebuild is not available yet',
+    },
     'machines.restart': {
         detail: 'The machine is shut down, then started again.',
         loses: 'What runs on it and was not saved.',

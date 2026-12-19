@@ -1,5 +1,5 @@
 import type { Ran } from '../../../application/fleet/gateway.ts';
-import { extrasOf, fileOf } from './checks.ts';
+import { fileOf } from './checks.ts';
 import type { Running } from './operate.ts';
 import { list, operate, said, STEPS, text } from './operate.ts';
 import { kids, nameOf } from './state.ts';
@@ -61,28 +61,6 @@ export async function stopped(run: Running): Promise<Ran> {
     return said(outcomes.map((one) => one.said).join('; '));
 }
 
-export async function rebuilt(run: Running): Promise<Ran> {
-    const id = text(run.call, 'name');
-    const running = poweredTo(run, id, 'running', true);
-    const done = (): void => {
-        run.state.fixedProg[id] = fileOf(run.state.machines[id]?.mf ?? '').progs.map(
-            ([name]) => name,
-        );
-        for (const extra of extrasOf(run.state, id)) {
-            run.state.extraDone.add(`${id}:${extra.name}`);
-        }
-        running();
-    };
-    return await operate(run, {
-        done,
-        label: `Rebuilding ${id}…`,
-        past: 'Rebuilt',
-        steps: STEPS.rebuild ?? [],
-        target: id,
-    });
-}
-
-// value: a delete stops what runs on the machine first, then erases it.
 export async function deleted(run: Running): Promise<Ran> {
     const id = text(run.call, 'name');
     for (const one of run.state.operations) {

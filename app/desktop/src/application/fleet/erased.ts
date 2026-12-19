@@ -1,7 +1,16 @@
+import { rebuildUnavailable } from './commands.ts';
 import { servedOf } from './read.ts';
 import { elapsed, gb, plural } from './said.ts';
 import type { Consequence, Said, View } from './viewed.ts';
-import { drawn, extrasOf, machinefileName, placed, plain, running } from './viewed.ts';
+import { drawn, placed, plain, running } from './viewed.ts';
+
+export function rebuilding(id: string): Said {
+    return plain(
+        id,
+        { title: 'Rebuild', verb: 'Rebuild', body: rebuildUnavailable },
+        { blocked: true },
+    );
+}
 
 function erasing(view: View, id: string): readonly Consequence[] {
     const { machine } = placed(view, id);
@@ -34,32 +43,6 @@ export function deleted(view: View, id: string): Said {
             sentence: `${lead}This cannot be undone.`,
             typed: id,
             ...drawn(view, id, 'deleted'),
-        },
-    );
-}
-
-export function rebuilt(view: View, id: string): Said {
-    const from = machinefileName(view, id);
-    const extras = extrasOf(view, id);
-    return plain(
-        id,
-        {
-            body: `Its disk is erased and made again from ${from}.`,
-            title: `Rebuild ${id}?`,
-            verb: 'Rebuild',
-        },
-        {
-            consequences: [
-                { text: 'Kept: its name, its address and its extension values', tone: 'ok' },
-                {
-                    text: `Reset: everything on its disk${extras.length > 0 ? `, including ${extras.join(', ')} installed by hand` : ''}`,
-                    tone: 'bad',
-                },
-            ],
-            danger: true,
-            sentence: `Made again from ${from}.`,
-            typed: id,
-            ...drawn(view, id, 'rebuilt'),
         },
     );
 }

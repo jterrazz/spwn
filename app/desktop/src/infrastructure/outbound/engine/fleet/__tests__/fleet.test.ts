@@ -318,6 +318,9 @@ describe('fleet', () => {
         },
         { inputs: { name: '' }, name: 'machines.start' },
         { inputs: { name: DEV, force: 'yes' }, name: 'machines.restart' },
+        { inputs: { machine: FAR }, name: 'machines.rebuild' },
+        { inputs: { machine: PAIRED }, name: 'machines.keep' },
+        { inputs: { machine: 'm1', extra: 'x' }, name: 'machines.keep' },
         { inputs: { name: DEV }, name: 'machines.rebuild' },
         { inputs: { name: DEV }, name: 'machines.keep' },
         { inputs: { rule: '1' }, name: 'rules.enable' },
@@ -333,7 +336,11 @@ describe('fleet', () => {
         const ran = await fleet.run(call, { kind: 'yes' });
 
         // Then - nothing asked, refused as not built, and its form says so before the press
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
+        const said =
+            call.name === 'machines.rebuild'
+                ? 'rebuild is not available yet: it needs identity-bound hypervisor ports'
+                : 'not built yet';
+        expect(ran).toStrictEqual({ kind: 'refused', said });
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built(call.name, call)).toBe(false);
     });
@@ -375,22 +382,5 @@ describe('fleet', () => {
             ['machines.restart', { confirmed: true, target: DEV }],
             ['machines.delete', { confirmed: true, target: DEV }],
         ]);
-    });
-
-    test('a call no engine has is never asked, and is refused as not built', async () => {
-        // Given - an engine
-        const engine = holding();
-        const fleet = engineFleet({ timer: clock(), transport: engine.transport });
-
-        // When - a rebuild is run
-        const ran = await fleet.run(
-            { inputs: { name: 'dev' }, name: 'machines.rebuild' },
-            { kind: 'typed', name: 'dev' },
-        );
-
-        // Then - nothing asked
-        expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
-        expect(engine.asked).toStrictEqual([]);
-        expect(fleet.built('machines.rebuild')).toBe(false);
     });
 });

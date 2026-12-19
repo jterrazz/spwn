@@ -116,7 +116,7 @@ export class Keeper {
         const machine = await this.machines.machine(context, name);
         let made: boolean;
         try {
-            made = await this.made(context, machine.name);
+            made = await this.made(context, machine.id);
         } catch (error) {
             throw hostFailed.because(machine.name, error);
         }
@@ -126,7 +126,7 @@ export class Keeper {
         runs(machine);
         let fingerprint: string;
         try {
-            fingerprint = await this.guests.pinned(context, machine.name);
+            fingerprint = await this.guests.pinned(context, machine.id);
         } catch (error) {
             throw hostFailed.because(machine.name, error);
         }
@@ -135,7 +135,7 @@ export class Keeper {
         }
         let shell: Shell;
         try {
-            shell = await this.guests.dial(context, machine.name, fingerprint);
+            shell = await this.guests.dial(context, machine.id, fingerprint);
         } catch (error) {
             throw unreached.because(machine.name, error);
         }

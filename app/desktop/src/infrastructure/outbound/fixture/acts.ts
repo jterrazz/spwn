@@ -1,9 +1,10 @@
+import { rebuildUnavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
 import { applied, ruled, setting, spawned } from './changes.ts';
 import type { Running } from './operate.ts';
 import { check, operate, said, text } from './operate.ts';
-import { deleted, followed, forgotten, rebuilt, restarted, started, stopped } from './powered.ts';
+import { deleted, followed, forgotten, restarted, started, stopped } from './powered.ts';
 import { nameOf } from './state.ts';
 import type { Mutable } from './state.ts';
 
@@ -30,7 +31,7 @@ async function checked(run: Running): Promise<Ran> {
 }
 
 function kept(run: Running): Ran {
-    const id = text(run.call, 'name');
+    const id = text(run.call, 'machine');
     const raw = run.state.machines[id];
     if (raw !== undefined) {
         raw.life = 'kept';
@@ -84,7 +85,6 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'machines.create': spawned,
     'machines.delete': deleted,
     'machines.keep': kept,
-    'machines.rebuild': rebuilt,
     'machines.restart': restarted,
     'machines.start': started,
     'machines.stop': stopped,
@@ -109,6 +109,9 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
 // invariant: an act asked with a typed name runs only when the name matches what it is made on; a call the demo has
 // no act for is refused as not built.
 export async function ran(run: Running): Promise<Ran> {
+    if (run.call.name === 'machines.rebuild') {
+        return { kind: 'refused', said: rebuildUnavailable };
+    }
     const act = ACTS[run.call.name];
     if (act === undefined) {
         return { kind: 'refused', said: 'not built yet' };
