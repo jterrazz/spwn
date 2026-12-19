@@ -161,12 +161,7 @@ export class Journal {
     // key and writes it, so two processes that end an act at one instant keep both rows, never one over the other.
     async #added(context: Context, now: Date, from: number, bytes: Uint8Array): Promise<void> {
         for (let tried = 0; tried < ranks; tried += 1) {
-            let taken = false;
-            await this.#book.amend(context, keyOf(now, from + tried), (current, found) => {
-                taken = found;
-                return current === undefined ? bytes : new TextEncoder().encode(encoded(current));
-            });
-            if (!taken) {
+            if (await this.#book.insert(context, keyOf(now, from + tried), bytes)) {
                 return;
             }
         }
@@ -174,9 +169,8 @@ export class Journal {
     }
 
     async #forget(context: Context, now: Date): Promise<void> {
-        const [entries, damaged] = await this.#book.list(context);
-        const keys = [...entries.map((entry) => entry.key), ...damaged].toSorted();
-        for (const key of forgotten(now, keys)) {
+        const keys = await this.#book.keys(context);
+        for (const key of forgotten(now, keys.toSorted())) {
             await this.#book.delete(context, key);
         }
     }

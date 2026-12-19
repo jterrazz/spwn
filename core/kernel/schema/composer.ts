@@ -31,10 +31,12 @@ export type Composer = {
     started: boolean;
 };
 
+const none = eventOf('none', origin);
+
 export function composerOf(raw: Uint8Array): Composer {
     return {
         anchors: new Set(),
-        event: eventOf('none', origin),
+        event: none,
         p: scanOf(raw),
         said: '',
         started: false,
@@ -82,7 +84,7 @@ function expect(c: Composer, kind: EventKind): void {
         c.p.problem = `expected ${named[kind]} event but got ${named[c.event.kind]}`;
         throw new HaltError(c.p.problem);
     }
-    c.event = { ...c.event, kind: 'none' };
+    c.event = none;
 }
 
 function tagFor(event: Event, kind: Yaml['kind'], fallback: string): string {
