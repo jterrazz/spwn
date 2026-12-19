@@ -8,8 +8,8 @@ import {
     unbooted,
     unlocked,
     unpinned,
-    unstopped,
 } from '../../contract/modes.ts';
+import { ChangedError } from '../../internal/application/expected.ts';
 import type {
     Bridged,
     Console,
@@ -19,6 +19,7 @@ import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
 import { heldOf, hostKey, keeping, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
+import { Stops } from './stops.ts';
 
 export { hostKey } from './held.ts';
 export type { Inside } from './held.ts';
@@ -26,18 +27,15 @@ export type { Inside } from './held.ts';
 // value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
 // `address dev behind`, `stop dev`. A guest leases the address it was told on a network once it runs there, and a stop
 // the fake was told to refuse leaves its guest running; `near` holds the tables of neighbours a proof lays.
-export class Technology implements Port {
+export class Technology extends Stops implements Port {
     readonly #guests = new Map<string, Held>();
     readonly #leases = new Map<string, Map<Network, string>>();
-    readonly #refuses = new Set<string>();
     readonly #answers = new Map<string, Ran>([
         ['/bin/cat', { exit: 0, output: `${hostKey} root@guest\n` }],
     ]);
     readonly #asked: string[] = [];
     readonly #registry = new Map<string, System>();
     readonly #consoles = new Map<string, Console>();
-    readonly #stops: PromiseWithResolvers<undefined>[] = [];
-    readonly #held: PromiseWithResolvers<undefined>[] = [];
     readonly near = new Neighbourhood();
     readonly #kept = keeping();
     readonly keep = this.#kept.keep;
@@ -46,6 +44,7 @@ export class Technology implements Port {
     inside: Inside | undefined;
 
     constructor(...guests: readonly (Partial<Guest> & { identity?: string })[]) {
+        super();
         for (const guest of guests) {
             this.#guests.set(guest.name ?? '', heldOf(guest));
         }
@@ -73,26 +72,6 @@ export class Technology implements Port {
     onto(onto: string): this {
         this.#onto = onto;
         return this;
-    }
-
-    unstoppable(name: string): this {
-        this.#refuses.add(name);
-        return this;
-    }
-
-    // value: the next stops, each of which stops its guest then answers only once it is let go, in the order held.
-    holdingStops(stops: number): this {
-        for (let held = 0; held < stops; held += 1) {
-            const gate = Promise.withResolvers<undefined>();
-            this.#stops.push(gate);
-            this.#held.push(gate);
-        }
-        return this;
-    }
-
-    // value: the first stop still held answers.
-    letStop(): void {
-        this.#held.shift()?.resolve(undefined);
     }
 
     registry(source: string, system: System): this {
@@ -136,13 +115,20 @@ export class Technology implements Port {
         );
     }
 
-    async boot(_context: Context, name: string, shares: readonly Share[]): Promise<void> {
+    async boot(
+        _context: Context,
+        name: string,
+        shares: readonly Share[],
+        expected?: string,
+    ): Promise<void> {
+        this.#expect(name, expected);
         this.bootOnto(name, '', `boot ${name}${shared(shares)}`);
         await Promise.resolve();
     }
 
-    async bridge(_context: Context, name: string, run: Bridged): Promise<void> {
-        if (run.proof?.names(name) !== true) {
+    async bridge(_context: Context, name: string, run: Bridged, expected?: string): Promise<void> {
+        this.#expect(name, expected);
+        if (run.proof?.names(name, expected) !== true) {
             throw unlocked.of(`${name}: no proof of its lockdown`);
         }
         this.bootOnto(name, run.onto, `onto ${name} ${run.onto}${shared(run.shares)}`);
@@ -158,6 +144,12 @@ export class Technology implements Port {
         }
         guest.running = true;
         guest.onto = onto;
+    }
+
+    #expect(name: string, expected?: string) {
+        if (expected !== undefined && (!expected || this.#found(name).identity !== expected)) {
+            throw new ChangedError(name);
+        }
     }
 
     #found(name: string): Held {
@@ -181,7 +173,7 @@ export class Technology implements Port {
         }
         this.#asked.push(`fetch ${name} ${source}`);
         this.#guests.set(name, { ...heldOf({ disk: 50 }), system });
-        return await Promise.resolve({ system });
+        return await Promise.resolve({ system, identity: this.#found(name).identity });
     }
 
     async console(_context: Context, name: string): Promise<Console> {
@@ -208,18 +200,15 @@ export class Technology implements Port {
         return await Promise.resolve(this.#leases.get(name)?.get(network) ?? '');
     }
 
-    async stop(_context: Context, name: string): Promise<void> {
+    async stop(_context: Context, name: string, expected?: string): Promise<void> {
+        this.#expect(name, expected);
         this.#asked.push(`stop ${name}`);
         const guest = this.#found(name);
-        if (this.#refuses.has(name)) {
-            throw unstopped.of(name);
-        }
-        guest.running = false;
-        guest.onto = '';
-        await (this.#stops.shift()?.promise ?? Promise.resolve());
+        await this.stopped(name, guest);
     }
 
-    async create(_context: Context, name: string, from: string): Promise<Made> {
+    async create(_context: Context, name: string, from: string, expected?: string): Promise<Made> {
+        this.#expect(from, expected);
         this.#asked.push(`create ${name} ${from}`);
         const source = this.#found(from);
         if (this.#guests.has(name)) {
@@ -230,10 +219,14 @@ export class Technology implements Port {
             size: source.size,
             system: source.system,
         });
-        return await Promise.resolve({ system: source.system });
+        return await Promise.resolve({
+            system: source.system,
+            identity: this.#found(name).identity,
+        });
     }
 
-    async rename(_context: Context, from: string, to: string): Promise<void> {
+    async rename(_context: Context, from: string, to: string, expected?: string): Promise<void> {
+        this.#expect(from, expected);
         this.#asked.push(`rename ${from} ${to}`);
         const guest = this.#found(from);
         if (guest.running) {
@@ -249,7 +242,8 @@ export class Technology implements Port {
         await Promise.resolve();
     }
 
-    async delete(context: Context, name: string): Promise<void> {
+    async delete(context: Context, name: string, expected?: string): Promise<void> {
+        this.#expect(name, expected);
         this.#asked.push(`delete ${name}`);
         if (this.#found(name).running) {
             throw running.of(name);
@@ -258,7 +252,8 @@ export class Technology implements Port {
         await this.keep(context, name, undefined);
     }
 
-    async resize(_context: Context, name: string, size: Size): Promise<void> {
+    async resize(_context: Context, name: string, size: Size, expected?: string): Promise<void> {
+        this.#expect(name, expected);
         this.#asked.push(`resize ${name} ${size.cpus} ${size.memory} ${size.disk}`);
         const guest = this.#found(name);
         if (guest.running) {
@@ -279,7 +274,13 @@ export class Technology implements Port {
 
     // value: a command run in a running guest answers what `inside` answers, handed the run's signal, when a proof hands
     // one, else what it was told, its first word's answer, else nothing and a status of zero; a stopped guest refuses.
-    async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
+    async exec(
+        context: Context,
+        name: string,
+        command: readonly string[],
+        expected?: string,
+    ): Promise<Ran> {
+        this.#expect(name, expected);
         this.#asked.push(`exec ${name}`);
         if (!this.#found(name).running) {
             throw halted.of(name);

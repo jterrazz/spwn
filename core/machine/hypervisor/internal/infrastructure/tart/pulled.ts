@@ -3,6 +3,7 @@ import type { Progress } from '../../../../../kernel/call/progress.ts';
 // value: what a clone copies, the subject its refusal names, and what hears its output as it runs, none for a clone
 // that tells nothing.
 export type Cloned = {
+    readonly expected?: string | undefined;
     readonly heard?: (said: string) => void;
     readonly source: string;
     readonly subject: string;

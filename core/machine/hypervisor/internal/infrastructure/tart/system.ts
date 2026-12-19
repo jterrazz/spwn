@@ -1,7 +1,7 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import { machines } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guest, Made, Sized, System } from '../../../contract/hypervisor.ts';
+import type { Guest, Sized, System } from '../../../contract/hypervisor.ts';
 
 // invariant: a guest is a local machine of the folder `tart` lists; an image it cached from a registry is no guest.
 export function listed(output: string): readonly Guest[] {
@@ -122,7 +122,7 @@ export async function systemOf(
     context: Context,
     files: Files | undefined,
     name: string,
-): Promise<Made> {
+): Promise<System> {
     if (files === undefined) {
         throw new Error(`tart clone ${name}: no folder of data to read its system in`);
     }
@@ -135,5 +135,5 @@ export async function systemOf(
             `tart clone ${name}: a system ${JSON.stringify(typeof os === 'string' ? os : '')} this build does not run`,
         );
     }
-    return { system };
+    return system;
 }
