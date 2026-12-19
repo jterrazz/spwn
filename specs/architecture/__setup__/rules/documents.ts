@@ -35,7 +35,7 @@ const ownRun = effectRun(effects);
 // value: every document a person writes that is described on the schema of the kernel: a plugin, and a plugin pack
 // (plan amendment 187); the next one is the Machinefile. A record of the engine's memory is not one: S-13 leaves it to
 // the memory's own proofs.
-const documents: readonly Described[] = [
+export const documents: readonly Described[] = [
     {
         document: manifest,
         effects: checkedRun(defaultedRun(pluginRun((text) => ownRun(text)?.message ?? ''))),
@@ -222,7 +222,7 @@ function casesOrFault(tree: Tree, d: Described, ledger: Ledger): readonly Case[]
     }
 }
 
-function ledgerOf(tree: Tree, d: Described): Ledger {
+export function ledgerOf(tree: Tree, d: Described): Ledger {
     const ledger: Ledger = {
         owed: owedOf(d),
         pending: [],

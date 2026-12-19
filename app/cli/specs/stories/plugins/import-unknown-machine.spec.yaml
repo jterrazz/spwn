@@ -1,0 +1,10 @@
+description: an import from an unknown machine stops before writing a draft
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins import draft --on absent
+      exit: 2
+      stderr: |
+          this host has no machine of that name: absent
+            repair: run `machines list` to read the names
