@@ -88,9 +88,9 @@ export class Program {
         args: readonly string[],
         each: (answer: Answer) => void,
     ): Promise<void> {
-        const [said, flags, complete] = parse(args, this.switches());
-        if (!complete) {
-            throw badUsage.of(args.join(' '));
+        const [said, flags, refusal] = parse(args, this.switches());
+        if (refusal !== undefined) {
+            throw badUsage.of(refusal);
         }
         const asked = machinery(flags);
         const helped =
