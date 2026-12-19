@@ -76,21 +76,34 @@ function erases(meta: Meta, raw: string): boolean {
     return meta.erases !== '' && field(raw, meta.erases) === 'true';
 }
 
-// invariant: a call asks its word before it runs, unless what it is asked runs nothing and only shows what it would run.
+// invariant: a conditional yes follows the one argument as the call itself reads it after decoding.
+function asksFor(meta: Meta, document: Document): boolean {
+    if (meta.yesFor === undefined) {
+        return true;
+    }
+    const [argument] = Object.values(document);
+    return typeof argument !== 'string' || meta.yesFor.includes(argument);
+}
+
+// invariant: a call asks the word its input requires before it runs. A preview runs nothing.
 function asked(bound: Bound, context: Context, raw: string, document: Document): void {
     const { confirm, meta } = bound;
     const word = worded(meta, raw);
-    if (confirm === undefined || (meta.when !== '' && !word) || confirm(document).shows === true) {
+    if (confirm === undefined || (meta.when !== '' && !word) || !asksFor(meta, document)) {
+        return;
+    }
+    const action = confirm(document);
+    if (action.shows === true) {
         return;
     }
     if (word && !isNamed(context)) {
-        throw wordNeeded.of(`${meta.word}: ${confirm(document).consequence}`);
+        throw wordNeeded.of(`${meta.word}: ${action.consequence}`);
     }
     if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
-        throw nameNeeded.of(confirm(document).consequence);
+        throw nameNeeded.of(action.consequence);
     }
     if (!isGiven(context)) {
-        throw needed.of(confirm(document).consequence);
+        throw needed.of(action.consequence);
     }
 }
 

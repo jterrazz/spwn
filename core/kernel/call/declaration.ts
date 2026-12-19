@@ -62,7 +62,11 @@ export type Reads<I extends Inputs, Out> = NoWord &
     Stated<I, Out> & { readonly lasts?: never; readonly mark: 'reads' };
 export type Confirms<I extends Inputs, Out> = Lasting &
     Stated<I, Out> &
-    Worded & { readonly confirm: Destroys<I>; readonly mark: 'confirm' };
+    Worded & {
+        readonly confirm: Destroys<I>;
+        readonly mark: 'confirm';
+        readonly yesFor?: readonly string[];
+    };
 export type Plans<I extends Inputs, Out> = Lasting &
     Stated<I, Out> &
     Worded & { readonly confirm?: Destroys<I>; readonly mark: 'plans' };

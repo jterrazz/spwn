@@ -1246,6 +1246,7 @@ export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm: Destroys<I>;
     readonly mark: 'confirm';
+    readonly yesFor?: readonly string[];
 };
 export type Declaration<I extends Inputs, Out> = Acts<I, Out> | Confirms<I, Out> | Plans<I, Out> | Reads<I, Out>;
 export type Plans<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
@@ -1356,6 +1357,7 @@ export type Meta = {
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
+    readonly yesFor?: readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts

@@ -39,6 +39,7 @@ export type Meta = {
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
+    readonly yesFor?: readonly string[];
 };
 
 // invariant: a call answers once, by its promise; a watch answers through each, as many times as its document changes,
@@ -144,14 +145,11 @@ export type Shape = {
     readonly summary: string;
     readonly when?: string;
     readonly word?: string;
+    readonly yesFor?: readonly string[];
 };
 
 function argumentTaken(inputs: readonly Input[], name: string): boolean {
     return inputs.some((one) => one.name === name && one.argument);
-}
-
-function switchTaken(inputs: readonly Input[], name: string): boolean {
-    return inputs.some((one) => one.name === name && one.switch);
 }
 
 function flagTaken(inputs: readonly Input[], name: string): boolean {
@@ -170,7 +168,8 @@ function namesRefusal(d: Shape, inputs: readonly Input[]): string {
 
 function erasesRefusal(d: Shape, inputs: readonly Input[]): string {
     const erases = d.erases ?? '';
-    if (erases !== '' && (!d.confirms || (d.names ?? '') !== '' || !switchTaken(inputs, erases))) {
+    const taken = inputs.some((one) => one.name === erases && one.switch);
+    if (erases !== '' && (!d.confirms || (d.names ?? '') !== '' || !taken)) {
         return `erases by ${JSON.stringify(erases)}, which is no switch it takes, or it is confirmed by no word, or by a name already`;
     }
     return '';
@@ -193,10 +192,24 @@ function whenRefusal(d: Shape, inputs: readonly Input[]): string {
     return '';
 }
 
+function conditionalRefusal(d: Shape): string {
+    if (d.yesFor === undefined) {
+        return '';
+    }
+    const inputs = Object.values(d.inputs);
+    const single = inputs.length === 1 && inputs[0]?.how === 'argument';
+    const another = [d.names, d.word, d.when, d.erases].some((one) => (one ?? '') !== '');
+    const choices = d.yesFor.length > 0 && d.yesFor.every((one) => one.trim() !== '');
+    return d.mark === 'confirm' && d.confirms && !another && single && choices
+        ? ''
+        : 'a conditional yes needs choices for a single required argument and no other word';
+}
+
 // invariant: a call that asks a word asks it one way, and only of what it takes: a name of an argument it takes, a word
 // one types alone, the switch it takes, a flag that holds the word. A call that destroys nothing asks none.
 export function wordRefusal(d: Shape, inputs: readonly Input[]): string {
     return (
+        conditionalRefusal(d) ||
         namesRefusal(d, inputs) ||
         erasesRefusal(d, inputs) ||
         typedWordRefusal(d) ||
@@ -280,6 +293,7 @@ export function metaOf(
         watch: how.watch,
         when: d.when ?? '',
         word: d.word ?? '',
+        ...(d.yesFor === undefined ? {} : { yesFor: d.yesFor }),
         ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
     };
 }
