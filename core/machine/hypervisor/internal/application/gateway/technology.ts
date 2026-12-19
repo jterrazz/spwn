@@ -63,10 +63,20 @@ export type Technology = {
     readonly boot: (context: Context, name: string, shares: readonly Share[]) => Promise<void>;
     readonly bridge: (context: Context, name: string, run: Bridged) => Promise<void>;
     readonly console: (context: Context, name: string) => Promise<Console>;
-    readonly create: (context: Context, name: string, from: string) => Promise<Made>;
-    readonly delete: (context: Context, name: string) => Promise<void>;
+    readonly create: (
+        context: Context,
+        name: string,
+        from: string,
+        purpose?: 'image',
+    ) => Promise<Made>;
+    readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
     readonly exec: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
-    readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly fetch: (
+        context: Context,
+        name: string,
+        source: string,
+        purpose?: 'image',
+    ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;
@@ -82,5 +92,5 @@ export type Technology = {
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
-    readonly stop: (context: Context, name: string) => Promise<void>;
+    readonly stop: (context: Context, name: string, expected?: string) => Promise<void>;
 };

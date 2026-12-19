@@ -1,5 +1,5 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import type { Command, Ran as Said } from '../../../../../engine/system/contract/local.ts';
+import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { bridged } from '../../../contract/hypervisor.ts';
@@ -9,6 +9,7 @@ import type { Bridged, Console, Technology } from '../../application/gateway/tec
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
+import { cloned } from './cloning.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { identity } from './identity.ts';
@@ -130,78 +131,46 @@ export class Tart implements Technology {
         throw refusal(name, 'ip', ran);
     }
 
-    async stop(context: Context, name: string): Promise<void> {
-        await this.#runs.ask(context, name, ['stop', '--timeout', stopWait, name]);
+    async stop(context: Context, name: string, expected?: string): Promise<void> {
+        await this.#ask(context, name, ['stop', '--timeout', stopWait, name], expected);
     }
 
     // invariant: a guest is made by `tart clone` from a guest of the same folder, never from a registry.
-    async create(context: Context, name: string, from: string): Promise<Made> {
-        return await this.#clone(context, name, { source: from, subject: from });
+    async create(context: Context, name: string, from: string, purpose?: 'image'): Promise<Made> {
+        return await this.#clone(context, name, { source: from, subject: from }, purpose);
     }
 
     // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
     // source: anything else is refused before `tart` runs. The percent the pull prints is its operation's measure.
-    async fetch(context: Context, name: string, source: string): Promise<Made> {
+    async fetch(context: Context, name: string, source: string, purpose?: 'image'): Promise<Made> {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
-        return await this.#clone(context, name, {
-            heard: pulled(progressOf(context)),
-            source,
-            subject: '',
-        });
+        return await this.#clone(
+            context,
+            name,
+            {
+                heard: pulled(progressOf(context)),
+                source,
+                subject: '',
+            },
+            purpose,
+        );
     }
 
-    // invariant: `tart clone` runs only onto a name no guest holds, a name taken refused before it runs, under the lock
-    // of the name from its first list to its last cleanup; a clone that fails, by its exit or by its run, leaves no
-    // guest of its making: one the clone put in place before it failed is deleted, while a guest there before the
-    // clone is never touched.
-    async #clone(context: Context, name: string, from: Cloned): Promise<Made> {
+    // invariant: an image's receipt is issued inside the name lock, only after a successful clone.
+    // Finding a guest after a failed clone cannot tell who placed it there.
+    async #clone(context: Context, name: string, from: Cloned, purpose?: 'image'): Promise<Made> {
         const release = await this.#names.take(context, name);
         try {
-            const before = await this.guests(context);
-            if (before.some((guest) => guest.name === name)) {
-                throw taken.of(name);
-            }
-            const failed = await this.#cloning(context, name, from);
-            if (failed !== undefined) {
-                throw joined(failed, await this.#leftover(withoutCancel(context), name));
-            }
-            return await this.#cloned(context, name);
+            const receipt = await cloned(context, this, this.#runs, {
+                name,
+                from,
+                image: purpose === 'image',
+            });
+            return await this.#cloned(context, name, receipt);
         } finally {
             release();
-        }
-    }
-
-    // value: why a clone failed, none when it made its guest; a name a guest holds is thrown as `taken`.
-    async #cloning(context: Context, name: string, from: Cloned): Promise<unknown> {
-        const command = this.#runs.command(['clone', from.source, name]);
-        let ran: Said;
-        try {
-            ran = await this.#runs.run(
-                context,
-                from.heard === undefined ? command : { ...command, heard: from.heard },
-            );
-        } catch (error) {
-            return error;
-        }
-        if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} already exists`)) {
-            throw taken.of(name);
-        }
-        return ran.exit === 0 ? undefined : refusal(from.subject, 'clone', ran);
-    }
-
-    // value: the guest a failed clone left under the name, deleted; what that cleanup met, none when nothing stands
-    // there or it was deleted.
-    async #leftover(context: Context, name: string): Promise<unknown> {
-        try {
-            const after = await this.guests(context);
-            if (after.some((guest) => guest.name === name)) {
-                await this.delete(context, name);
-            }
-            return undefined;
-        } catch (error) {
-            return error;
         }
     }
 
@@ -209,16 +178,22 @@ export class Tart implements Technology {
     // before anything can boot it, then its system is read. `tart clone` draws one only when a guest of the folder it
     // is told holds the address it copies, so a guest fetched from a registry keeps the address the registry wrote,
     // which any other guest fetched from that image holds too; two guests of one address would share a lease, and
-    // `tart ip` could answer the other's. A guest whose address could not be drawn, or whose system could not be read,
-    // is deleted, and its make fails: a make that fails leaves no guest.
-    async #cloned(context: Context, name: string): Promise<Made> {
+    // `tart ip` could answer the other's. Image cleanup requires the original receipt.
+    async #cloned(context: Context, name: string, receipt?: string): Promise<Made> {
         try {
-            await this.#runs.ask(context, name, ['set', name, '--random-mac']);
-            return await systemOf(context, this.#consoles.files, name);
+            await this.#ask(context, name, ['set', name, '--random-mac'], receipt);
+            const made = await systemOf(context, this.#consoles.files, name);
+            if (receipt === undefined) {
+                return made;
+            }
+            if ((await this.identity(context, name)) !== receipt) {
+                throw new Error('The image guest changed while cloning.');
+            }
+            return { ...made, receipt };
         } catch (error) {
             let cleanup: unknown;
             try {
-                await this.delete(withoutCancel(context), name);
+                await this.delete(withoutCancel(context), name, receipt);
             } catch (error_) {
                 cleanup = error_;
             }
@@ -271,8 +246,30 @@ export class Tart implements Technology {
         return await sizeOf(context, this.#consoles.files, name);
     }
 
-    async delete(context: Context, name: string): Promise<void> {
-        await this.#runs.ask(context, name, ['delete', name]);
+    // invariant: check the clone again after verification of the executable, immediately before dispatch.
+    async #ask(
+        context: Context,
+        name: string,
+        args: readonly string[],
+        expected?: string,
+    ): Promise<void> {
+        if (expected === undefined) {
+            await this.#runs.ask(context, name, args);
+            return;
+        }
+        await this.#runs.ask(context, name, args, async () => {
+            if (
+                !expected ||
+                (await this.identity(context, name)) !== expected ||
+                context.signal.aborted
+            ) {
+                throw new Error('The image guest changed.');
+            }
+        });
+    }
+
+    async delete(context: Context, name: string, expected?: string): Promise<void> {
+        await this.#ask(context, name, ['delete', name], expected);
         await this.#consoles.forgotten(context, name);
         await this.keep(context, name, undefined);
     }

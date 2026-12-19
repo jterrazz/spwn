@@ -35,11 +35,12 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
     return {
         console: async (asked, name, lines) => await opened.console(asked, name, lines),
         create: async (_asked, name) => await Promise.reject(taken.of(name)),
-        delete: async (asked, name) => {
-            await opened.delete(asked, name);
+        delete: async (asked, name, expected) => {
+            await opened.delete(asked, name, expected);
         },
         exec: async (asked, name, command) => await opened.exec(asked, name, command),
-        fetch: async (asked, name, source) => await opened.fetch(asked, name, source),
+        fetch: async (...args) => await opened.fetch(...args),
+        identity: async (asked, name) => (await opened.identity?.(asked, name)) ?? '',
         guests: async (asked) => await opened.guests(asked),
         leased: async (asked, name) => await opened.leased(asked, name),
         located: async (asked, name) => await opened.located(asked, name),
@@ -55,9 +56,7 @@ function takenOnCreate(opened: Hypervisor): Hypervisor {
         start: async (asked, name, start) => {
             await opened.start(asked, name, start);
         },
-        stop: async (asked, name) => {
-            await opened.stop(asked, name);
-        },
+        stop: opened.stop.bind(opened),
     };
 }
 

@@ -10,7 +10,7 @@ import type { Handed } from './build.ts';
 import { withdraw } from './reclaim.ts';
 import { heldOf, noneHeld, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
-import { attempt, is, joined, refused, uncancelled } from './undo.ts';
+import { attempt, joined, refused, uncancelled } from './undo.ts';
 
 // value: what a build needs beyond the hypervisor, handed by the one file that names the bricks: the record that says
 // Spwn made a guest, written on this Mac before the build guest is made and taken back once it is gone, which makes
@@ -149,10 +149,6 @@ export class Images {
             book: this.#book,
             clock: this.#clock,
             context,
-            found: async (asked, name) => {
-                const [, left] = await this.#guest(asked, name);
-                return left;
-            },
             handed,
             heldBefore: image !== undefined,
             opened,
@@ -160,10 +156,8 @@ export class Images {
         });
     }
 
-    // invariant: the record is written before the guest is fetched, its time empty until the fetch ends, so no guest of
-    // the engine's fetching is ever left without one; a fetch that fails takes its guest back, then its record. An image
-    // held at another source is deleted first, only once its guest is stopped. A guest of that name made by hand, with
-    // no record, is never deleted for it: the fetch is refused as the name taken.
+    // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete
+    // a guest by name. Only the hypervisor can clean up a clone before it returns.
     async fetch(context: Context, image: Known): Promise<void> {
         const [opened, guest] = await this.#guest(context, image.name);
         const found = (await this.#record(context, image.name)) !== undefined;
@@ -173,11 +167,14 @@ export class Images {
         await this.#book.amend(context, image.name, () =>
             written({ fetched: '', name: image.name, source: image.source }),
         );
-        const thrown = await attempt(opened.fetch(context, image.name, image.source));
-        if (thrown !== undefined) {
-            throw await this.#unfetched(context, opened, { name: image.name, thrown });
+        let identity: string;
+        try {
+            const made = await opened.fetch(context, image.name, image.source, 'image');
+            identity = made.receipt ?? '';
+        } catch (error) {
+            const undo = uncancelled(context);
+            throw joined(error, await attempt(this.#book.delete(undo, image.name)));
         }
-        const identity = await identityOf(opened, context, image.name, true);
         await this.#book.amend(context, image.name, (was) =>
             written({
                 ...(was ?? { name: image.name, source: image.source }),
@@ -185,23 +182,6 @@ export class Images {
                 fetched: stamped(this.#clock()),
             }),
         );
-    }
-
-    async #unfetched(
-        context: Context,
-        opened: Hypervisor,
-        failed: { readonly name: string; readonly thrown: unknown },
-    ): Promise<unknown> {
-        const { name, thrown } = failed;
-        const undo = uncancelled(context);
-        let why = thrown;
-        if (!is(thrown, taken)) {
-            const [, left] = await this.#guest(undo, name);
-            if (left !== undefined) {
-                why = joined(thrown, await attempt(opened.delete(undo, name)));
-            }
-        }
-        return joined(why, await attempt(this.#book.delete(undo, name)));
     }
 
     // invariant: an image deleted loses its record only once its guest is gone; a guest that runs is refused, never

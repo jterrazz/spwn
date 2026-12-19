@@ -17,7 +17,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { heldOf, hostKey, keeping, moved, Neighbourhood, resized, shared } from './held.ts';
+import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -168,7 +168,7 @@ export class Technology implements Port {
         return guest;
     }
 
-    async fetch(_context: Context, name: string, source: string): Promise<Made> {
+    async fetch(_context: Context, name: string, source: string, purpose?: 'image'): Promise<Made> {
         const system = this.#registry.get(source);
         if (!pinned(source)) {
             throw unpinned.of(source);
@@ -181,7 +181,7 @@ export class Technology implements Port {
         }
         this.#asked.push(`fetch ${name} ${source}`);
         this.#guests.set(name, { ...heldOf({ disk: 50 }), system });
-        return await Promise.resolve({ system });
+        return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
 
     async console(_context: Context, name: string): Promise<Console> {
@@ -219,7 +219,7 @@ export class Technology implements Port {
         await (this.#stops.shift()?.promise ?? Promise.resolve());
     }
 
-    async create(_context: Context, name: string, from: string): Promise<Made> {
+    async create(_context: Context, name: string, from: string, purpose?: 'image'): Promise<Made> {
         this.#asked.push(`create ${name} ${from}`);
         const source = this.#found(from);
         if (this.#guests.has(name)) {
@@ -230,7 +230,7 @@ export class Technology implements Port {
             size: source.size,
             system: source.system,
         });
-        return await Promise.resolve({ system: source.system });
+        return await Promise.resolve(madeOf(this.#found(name), purpose));
     }
 
     async rename(_context: Context, from: string, to: string): Promise<void> {

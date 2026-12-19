@@ -29,8 +29,7 @@ import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
 
-// value: how long a guest behind the Mac is given to lease its address and a run found is given on each network, in
-// seconds, and how many times a stop is asked before the guest is said still running.
+// value: seconds to wait for an address, and attempts to stop a guest.
 const leaseWait = 120;
 const foundWait = 5;
 const stopTries = 3;
@@ -148,12 +147,12 @@ export class Hypervisor implements Contract {
 
     // invariant: a source not pinned by its digest is refused before the technology is asked anything, and a guest
     // fetched under a name holds no proof.
-    async fetch(context: Context, name: string, source: string): Promise<Made> {
+    async fetch(context: Context, name: string, source: string, purpose?: 'image'): Promise<Made> {
         if (!pinned(source)) {
             throw unpinned.of(source);
         }
         await this.#drop(context, name);
-        return await this.technology.fetch(context, name, source);
+        return await this.technology.fetch(context, name, source, purpose);
     }
 
     async console(context: Context, name: string, lines: number): Promise<readonly string[]> {
@@ -161,15 +160,14 @@ export class Hypervisor implements Contract {
         return [...meaningful(console, lines), ...meaningful(said, lines)];
     }
 
-    // invariant: a stop drops any proof the guest holds, is asked again while the guest still runs, and is said done
-    // only once the hypervisor lists the guest stopped.
-    async stop(context: Context, name: string): Promise<void> {
+    // invariant: a stop drops proof and checks the guest on each attempt until it is listed stopped.
+    async stop(context: Context, name: string, expected?: string): Promise<void> {
         await this.#drop(context, name);
-        await this.#halt(context, name);
+        await this.#halt(context, name, expected);
     }
-    async create(context: Context, name: string, from: string): Promise<Made> {
+    async create(context: Context, name: string, from: string, purpose?: 'image'): Promise<Made> {
         await this.#drop(context, name);
-        return await this.technology.create(context, name, from);
+        return await this.technology.create(context, name, from, purpose);
     }
     async delete(context: Context, name: string, expected?: string): Promise<void> {
         await this.#drop(context, name);
@@ -179,7 +177,7 @@ export class Hypervisor implements Contract {
                 throw new Error('The guest changed before removal.');
             }
         }
-        await this.technology.delete(context, name);
+        await this.technology.delete(context, name, expected);
     }
     async rename(context: Context, from: string, to: string): Promise<void> {
         await this.#drop(context, from);
@@ -220,13 +218,15 @@ export class Hypervisor implements Contract {
         }
         return await this.technology.address(context, name, behind, foundWait);
     }
-
-    async #halt(context: Context, name: string): Promise<void> {
+    async #halt(context: Context, name: string, expected?: string): Promise<void> {
         let asked: unknown;
         for (let tried = 0; tried < stopTries; tried += 1) {
+            if (expected !== undefined && !(await current(this, context, name, expected))) {
+                throw new Error('The guest changed before stop.');
+            }
             asked = undefined;
             try {
-                await this.technology.stop(context, name);
+                await this.technology.stop(context, name, expected);
             } catch (error) {
                 asked = error;
             }

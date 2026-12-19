@@ -51,18 +51,26 @@ export class Runs {
 
     // invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and
     // still has the bytes summed at install.
-    async run(context: Context, command: Command): Promise<Ran> {
+    async run(context: Context, command: Command, before?: () => Promise<void>): Promise<Ran> {
         if (this.#own !== undefined) {
             const { installed, installs, sealed } = this.#own;
             await held(context, installs, { at: this.binary, on: this.hosting.on, was: installed });
             await sealed(context);
         }
+        if (before) {
+            await before();
+        }
         return await this.#runner.run(context, command);
     }
 
     // value: a run that ended well, or the failure of one that did not.
-    async ask(context: Context, name: string, args: readonly string[]): Promise<Ran> {
-        const ran = await this.run(context, this.command(args));
+    async ask(
+        context: Context,
+        name: string,
+        args: readonly string[],
+        before?: () => Promise<void>,
+    ): Promise<Ran> {
+        const ran = await this.run(context, this.command(args), before);
         if (ran.exit !== 0) {
             throw refusal(name, args[0] ?? '', ran);
         }
