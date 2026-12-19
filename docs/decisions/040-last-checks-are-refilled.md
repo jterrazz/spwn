@@ -1,6 +1,6 @@
 # ADR-040: Last checks are refilled
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-19, the owner: "Accepter — sans remarque")
 **Date:** 2026-12-16
 
 ## Context
