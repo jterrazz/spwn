@@ -240,8 +240,6 @@
     "languages": {
         // Lint fixes first, then format: the order `typescript fix` runs them.
         "JavaScript": {
-            // tsgo is the TypeScript 7 checker `typescript check` runs; deno would
-            // otherwise attach to every TypeScript file.
             "language_servers": [
                 "typescript-ls",
                 "!vtsls",
@@ -256,8 +254,6 @@
             ]
         },
         "TypeScript": {
-            // tsgo is the TypeScript 7 checker `typescript check` runs; deno would
-            // otherwise attach to every TypeScript file.
             "language_servers": [
                 "typescript-ls",
                 "!vtsls",
@@ -272,8 +268,6 @@
             ]
         },
         "TSX": {
-            // tsgo is the TypeScript 7 checker `typescript check` runs; deno would
-            // otherwise attach to every TypeScript file.
             "language_servers": [
                 "typescript-ls",
                 "!vtsls",

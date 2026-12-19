@@ -35,6 +35,7 @@ lint: ## golangci-lint across go.work, every gate of the TypeScript toolchain, t
 	@scripts/gates/test.sh
 
 test: build test-image ## Go unit tests, the gate module tests, the cli specs
+	pnpm --dir apps/gate/browser exec playwright install $(if $(GITHUB_ACTIONS),--with-deps) chromium-headless-shell
 	@$(TURBO) run test --filter='!go-workspace'
 
 mutation: ## The mutation verdict over the change, member by member

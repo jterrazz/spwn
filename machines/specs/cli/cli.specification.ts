@@ -1,5 +1,5 @@
 import { specification } from '@jterrazz/test';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, renameSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll } from 'vitest';
@@ -18,6 +18,9 @@ function binaryIsStale(): boolean {
         return true;
     }
     const binModifiedMs = statSync(STATION_BIN).mtimeMs;
+    if (statSync(resolve(REPO_ROOT, 'Makefile')).mtimeMs > binModifiedMs) {
+        return true;
+    }
     for (const source of SOURCES) {
         for (const entry of readdirSync(source, { recursive: true, withFileTypes: true })) {
             if (
@@ -37,14 +40,11 @@ function binaryIsStale(): boolean {
 // and renames it into place, so a worker never runs a binary another worker is still
 // writing.
 if (process.env.STATION_SPEC_BUILT !== '1' && binaryIsStale()) {
-    const version = execSync('git describe --tags --always --dirty', { cwd: REPO_ROOT })
-        .toString()
-        .trim();
     const building = `${STATION_BIN}.${process.pid}`;
-    execSync(
-        `go build -tags world -ldflags "-X github.com/jterrazz/studio-station/apps/engine/wire.version=${version}" -o ${building} ./apps/engine/cmd/station`,
-        { cwd: REPO_ROOT, stdio: 'inherit' },
-    );
+    execFileSync('make', ['--no-print-directory', 'spec-build', `TEST_PATH=${building}`], {
+        cwd: REPO_ROOT,
+        stdio: 'inherit',
+    });
     renameSync(building, STATION_BIN);
 }
 

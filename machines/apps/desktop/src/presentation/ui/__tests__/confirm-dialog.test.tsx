@@ -4,9 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { ConfirmDialog } from '../confirm-dialog';
 import { SECRET_SAMPLE } from '../story';
 
-function ignored(): void {
-    return undefined;
-}
+const ignored = () => undefined;
 
 describe('ConfirmDialog', () => {
     test('a destroying gesture confirms on the filled danger button', async () => {

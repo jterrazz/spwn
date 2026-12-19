@@ -39,7 +39,7 @@ The engine reads the approval itself and every surface names the Mac:
   is no block: the VM says the dial's own error and its address, and no cause. The engine knows no other read of the
   approval than that datagram; whether macOS exposes one is a HYPOTHESIS left unproved.
 - `station engine start` waits 5 s at most for a `checking` read to settle, then exits 0 with the row `◐ local network
-needs you · approve station on <mac>'s screen, or in System Settings > Privacy & Security > Local Network`, or
+  needs you · approve station on <mac>'s screen, or in System Settings > Privacy & Security > Local Network`, or
   `◐ local network checking · if macOS asks, <the same fix>` while the read still checks: the engine runs, and a VM created meanwhile is started once approved, its first boot never having run ([ADR-062](062-a-failed-create-stays-on-the-record-until-its-start-or-its-delete.md)).
 - `machines create` says `<vm> is kept, failing SSH answers: <mac> has not approved station for Local Network`, its
   hint the same fix; `machines` lists the VM unreachable and the Mac as needing a look, both with that fix.

@@ -13,7 +13,7 @@
     },
     "devDependencies": {
         "@jterrazz/test": "^19.2.0",
-        "@jterrazz/typescript": "^12.4.0",
+        "@jterrazz/typescript": "^12.5.0",
         "turbo": "2.11.7",
         "vitest": "^5.0.5"
     },
