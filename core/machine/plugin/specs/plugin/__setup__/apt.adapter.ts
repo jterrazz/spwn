@@ -1,7 +1,7 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+const format = ['--showformat=$', String.raw`{Status}\n`].join('');
 
 // value: the packages a machine of the world holds, as `apt:<name>`, and the version its archive holds a name at where
 // it is not 1.0.
@@ -17,7 +17,7 @@ function archived(state: Apt, argv: readonly string[]): Ran | undefined {
 }
 
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
-// and dpkg-query answers a version of each package it holds alone.
+// and dpkg-query answers the status of each package it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'apt-get' && args[0] === 'install') {
@@ -29,7 +29,7 @@ export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         const name = args[2] ?? '';
         return state.held.has(`apt:${name}`)
-            ? { exit: 0, output: '1.0\n' }
+            ? { exit: 0, output: 'install ok installed\n' }
             : { exit: 1, output: '' };
     }
     return archived(state, argv);

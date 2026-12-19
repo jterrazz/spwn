@@ -125,7 +125,7 @@ export class Plugins {
     // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
     // once the rights of an administrator the plan asks were given, never before: a plan refused them wrote none,
     // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
-    // is no longer begun, unless the guard of an admin step was killed, which leaves it begun, so the next install
+    // stays begun when required packages are missing. A killed guard leaves it begun without a read and the next install
     // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
     // it takes from the store: a recorded plugin
     // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
@@ -159,6 +159,7 @@ export class Plugins {
             acts,
             carried,
             records: plan.records,
+            progress: plan.progress,
             removal: false,
         });
     }

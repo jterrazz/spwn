@@ -28,7 +28,7 @@ function baking(rooted: string[]): Guests {
                 (line) => line.startsWith(`${name}: `) && line.includes('apt-get'),
             );
             return command[0] === 'dpkg-query' && held
-                ? { errors: '', exit: 0, output: '1.0\n' }
+                ? { errors: '', exit: 0, output: 'install ok installed\n' }
                 : guests.answers?.(name, command);
         },
     };

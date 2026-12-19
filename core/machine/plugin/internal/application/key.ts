@@ -7,7 +7,7 @@ import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act } from './planning.ts';
+import type { Act, Progress } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
@@ -32,6 +32,7 @@ function done(carried: Carried): readonly Done[] {
 }
 
 type Plan = {
+    readonly progress: ReadonlyMap<string, Progress> | undefined;
     readonly installs: readonly Act[];
     readonly begun: readonly Install[];
     readonly removes: readonly Act[];
@@ -95,6 +96,7 @@ async function carriedOut(
             acts: rest,
             ran: installed.changed.steps.length,
             records: plan.begun,
+            progress: plan.progress,
         });
         return [ran, installed.failed];
     }
@@ -102,6 +104,7 @@ async function carriedOut(
     await settle(context, handed, machine, {
         finished: finished(rest, installed.changed),
         ran: installed.ran,
+        progress: plan.progress,
         records: plan.begun,
         removal: false,
     }).catch((error: unknown) => {
@@ -215,7 +218,7 @@ export async function prepare(
                   records,
                   wanted,
               })
-            : { acts: [], needed: [], notices: [], records: [] };
+            : { acts: [], needed: [], notices: [], progress: undefined, records: [] };
     const theirs =
         planned.acts.length + planned.notices.length > 0
             ? await neededOf(context, handed, machine, { policies, wanted: before })
@@ -228,6 +231,7 @@ export async function prepare(
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records });
     const plan: Plan = {
+        progress: planned.progress,
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
         installs: refreshed(planned.acts.filter((act) => !theirs.includes(act.plugin))),
         removes: taking.acts,

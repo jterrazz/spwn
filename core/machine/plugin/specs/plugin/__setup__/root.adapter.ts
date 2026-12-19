@@ -17,9 +17,10 @@ function said(command: Command): string {
 }
 
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
-// install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
+// install of `tool` lands, one of `tool-data` lands unless its guard dies, and a removal takes what it names. Each
 // authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
-// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a command, it answers it, once run, as a step whose guard was killed, or as one that ran past its bound in a guest.
+// and of the files the store keeps for it, each by `<plugin>/<from>`, which a proof may change under it. Told a
+// command, it answers it, once run, as a step whose guard was killed or ran past its bound in a guest.
 // A refresh of apt's lists, a step of the plan it authorizes, is said in `refreshed` with how many commands the
 // machine had run by then, calls `refreshing` as it runs, so a proof may change what apt-cache answers after it, and
 // answers `refreshExit`.
@@ -35,6 +36,8 @@ export class Root implements RootPort {
     readonly files = new Map<string, string>();
     ended = 0;
     unsupervised = '';
+    fails = '';
+    failing: (() => void) | undefined;
     tooLong = '';
     authorizing: (() => void) | undefined;
     readonly refreshed: number[] = [];
@@ -66,8 +69,33 @@ export class Root implements RootPort {
     };
 
     hold(name: string, held: boolean): void {
-        this.held.set(name, held);
+        this.dpkg(name, held ? 'install ok installed' : '');
+    }
+
+    dpkg(name: string, status: string): void {
+        const held = status !== '';
+        this.held.set(name, status === 'install ok installed');
+        const statusFormat = format.replace('Version', 'Status');
+        this.machine?.answer(
+            `${status}\n`,
+            held ? 0 : 1,
+            'dpkg-query',
+            '--show',
+            statusFormat,
+            name,
+        );
         this.machine?.answer('1.0\n', held ? 0 : 1, 'dpkg-query', '--show', format, name);
+    }
+
+    #apply(line: string, command: Command): void {
+        if (line === 'apt-get install -y -qq tool=1.0') {
+            this.hold('tool', true);
+        }
+        if (line.startsWith('apt-get remove -y -qq ')) {
+            for (const name of (command.args ?? []).slice(3)) {
+                this.hold(name, false);
+            }
+        }
     }
 
     async #run(
@@ -82,16 +110,16 @@ export class Root implements RootPort {
             return { errors: '', exit: this.refreshExit, output: '' };
         }
         this.first ??= await this.#shelf.rows(context);
-        if (line === 'apt-get install -y -qq tool=1.0') {
-            this.hold('tool', true);
+        if (line === this.fails) {
+            this.failing?.();
+            return { errors: '', exit: 100, output: '' };
         }
-        if (line.startsWith('apt-get remove -y -qq ')) {
-            for (const name of (command.args ?? []).slice(3)) {
-                this.hold(name, false);
-            }
-        }
+        this.#apply(line, command);
         if (line === this.unsupervised) {
             throw rootUnsupervised.of(command.program);
+        }
+        if (line === 'apt-get install -y -qq tool-data=1.0') {
+            this.hold('tool-data', true);
         }
         if (line === this.tooLong) {
             throw tooLong.of(command.program);

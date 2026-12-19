@@ -8,7 +8,7 @@ import type { Bench } from '../__setup__/bench.ts';
 const context = background();
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+const format = ['--showformat=$', String.raw`{Status}\n`].join('');
 
 const rooted =
     "kind: plugin\nsummary: 'A script run as root.'\napp:\n    sudo: true\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n";
@@ -36,10 +36,140 @@ async function carriedByKey(benched: Bench, wanted: string): Promise<Error | und
 describe('begun', () => {
     afterEach(settled);
 
+    test.each(['deinstall ok config-files', 'install ok unpacked', 'install ok half-configured'])(
+        'a package with a version in state %s still needs repair and stays the owner’s',
+        async (status) => {
+            // Given - the image already knows the second package at 1.0 but apt fails to finish it
+            const { dev, root, shelf } = bench();
+            root.dpkg('tool-data', status);
+            root.fails = 'apt-get install -y -qq tool-data=1.0';
+            const [failed] = await dev.command(...installing('tool'));
+            const partial = await recordOf(shelf, context, 'tool');
+
+            // When - the failed package can be repaired on the next carry
+            root.ran.splice(0);
+            root.fails = '';
+
+            const [exit] = await dev.command(...installing('tool'));
+            const after = await recordOf(shelf, context, 'tool');
+
+            // Then - it alone is retried and only the new tool is Spwn's to remove
+            expect(failed).not.toBe(0);
+            expect([partial?.begun, partial?.names, partial?.added]).toStrictEqual([
+                true,
+                ['tool', 'git'],
+                ['tool'],
+            ]);
+            expect(root.ran).toStrictEqual([
+                'apt-get update -qq',
+                'apt-get install -y -qq tool-data=1.0',
+            ]);
+            expect([exit, after?.begun, after?.added]).toStrictEqual([0, undefined, ['tool']]);
+        },
+    );
+
+    test('a later failure that displaces an earlier package makes that package retryable', async () => {
+        // Given - all three steps for tool finish, then plain displaces tool and fails
+        const { dev, root, shelf } = bench();
+        root.hold('tool-data', true);
+        root.fails = 'apt-get install -y -qq plain=1.0';
+        root.failing = () => {
+            root.hold('tool', false);
+        };
+        const [failed] = await dev.command(...installing('tool', 'plain'));
+        const partial = await recordOf(shelf, context, 'tool');
+
+        // When - the earlier plugin is asked for again
+        const completed = root.ran.splice(0);
+        const [exit] = await dev.command(...installing('tool'));
+
+        // Then - command success did not settle a missing package and only it runs again
+        expect([failed, completed.slice(-2)]).toStrictEqual([
+            1,
+            ['apt-get install -y -qq git=1.0', root.fails],
+        ]);
+        expect([partial?.begun, partial?.names]).toStrictEqual([true, ['tool-data', 'git']]);
+        expect([exit, root.ran]).toStrictEqual([
+            0,
+            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
+        ]);
+    });
+
+    test('a historical package absent from the current method does not block settlement', async () => {
+        // Given - the second package was required only by an earlier source
+        const { dev, root, shelf } = bench();
+        root.hold('tool-data', true);
+        await dev.command(...installing('tool'));
+        root.hold('tool-data', false);
+        root.library.set('tool', (root.library.get('tool') ?? '').replace('tool-data, ', ''));
+
+        // When - the changed plugin is confirmed again
+        const [exit] = await dev.command(...installing('tool'));
+        const record = await recordOf(shelf, context, 'tool');
+
+        // Then - the old name remains in the history and the current install settles
+        expect([exit, record?.begun, record?.names]).toStrictEqual([
+            0,
+            undefined,
+            ['tool', 'tool-data', 'git'],
+        ]);
+    });
+
+    test('a killed partial retry preserves earlier additions through removal', async () => {
+        // Given - tool landed, tool-data failed and git was already present
+        const { dev, root, shelf } = bench();
+        root.hold('tool-data', false);
+        root.fails = 'apt-get install -y -qq tool-data=1.0';
+        const [failed] = await dev.command(...installing('tool'));
+        const partial = await recordOf(shelf, context, 'tool');
+        root.ran.splice(0);
+        root.unsupervised = root.fails;
+        root.fails = '';
+
+        // When - the guard dies on the retry and a third attempt succeeds, then the plugin is removed
+        const [killed] = await dev.command(...installing('tool'));
+        const cut = await recordOf(shelf, context, 'tool');
+        const retried = root.ran.splice(0);
+        root.unsupervised = '';
+
+        const [exit] = await dev.command(...installing('tool'));
+        const after = await recordOf(shelf, context, 'tool');
+        dev.answer(
+            'Remv tool [1.0]\nRemv tool-data [1.0]\n',
+            0,
+            'apt-get',
+            '-s',
+            'remove',
+            'tool',
+            'tool-data',
+        );
+        const [removed] = await dev.command(...removal('tool'));
+
+        // Then - both additions survive the cut and are removed, the owner's git stays
+        expect([failed, partial?.added, killed, retried]).toStrictEqual([
+            1,
+            ['tool'],
+            1,
+            ['apt-get update -qq', 'apt-get install -y -qq tool-data=1.0'],
+        ]);
+        expect([cut?.begun, cut?.added]).toStrictEqual([true, ['tool', 'tool-data']]);
+        expect([exit, after?.begun, after?.added]).toStrictEqual([
+            0,
+            undefined,
+            ['tool', 'tool-data'],
+        ]);
+        expect([removed, root.ran.at(-1), root.held.get('git')]).toStrictEqual([
+            0,
+            'apt-get remove -y -qq tool tool-data',
+            true,
+        ]);
+    });
+
     test('an install whose guard was killed at its second apt step of three stays begun, is not installed, and the next install runs every step and settles it', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const benched = bench();
         const { dev, root, shelf } = benched;
+        root.hold('tool-data', false);
         root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         const killed = await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
@@ -69,7 +199,7 @@ describe('begun', () => {
                 'apt-get install -y -qq git=1.0',
             ],
             undefined,
-            ['tool'],
+            ['tool', 'tool-data'],
             true,
         ]);
     });
@@ -106,6 +236,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the first step of tool, then the owner installs tool-data by hand
         const benched = bench();
         const { dev, root, shelf } = benched;
+        root.hold('tool-data', false);
         root.unsupervised = 'apt-get install -y -qq tool=1.0';
         await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
@@ -180,6 +311,7 @@ describe('begun', () => {
     test('`plugins list` marks a record still begun, and no longer once its install settled', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const { dev, root } = bench();
+        root.hold('tool-data', false);
         root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         await dev.command(...installing('tool'));
         const [, begun] = await dev.command('plugins', 'list', '--on', 'dev');
@@ -202,6 +334,7 @@ describe('begun', () => {
         const { dev, root, shelf } = benched;
         await dev.command(...installing('tool'));
         simulates(dev, 'tool');
+        root.hold('tool-data', false);
         root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
         const killed = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
         const begun = await recordOf(shelf, context, 'tool');
@@ -231,12 +364,12 @@ describe('begun', () => {
                 'apt-get install -y -qq git=1.0',
             ],
             undefined,
-            ['tool'],
+            ['tool', 'tool-data'],
         ]);
     });
 
-    test('a removal takes only what the manager confirms it holds now: a name dpkg-query answers with no version is not taken', async () => {
-        // Given - a record of plain, which dpkg-query knows of with no version
+    test('a removal takes only what the manager confirms it holds now: a name dpkg-query answers with no status is not taken', async () => {
+        // Given - a record of plain, which dpkg-query knows of with no status
         const { dev, root, shelf } = bench();
         shelf.lay('plain on dev', laid('plain'));
         dev.answer('', 0, 'dpkg-query', '--show', format, 'plain');

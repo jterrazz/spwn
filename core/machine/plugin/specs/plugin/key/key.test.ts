@@ -76,6 +76,7 @@ describe('key', () => {
         // Given - dev and the brick's key
         const benched = bench();
         const { root, shelf } = benched;
+        root.hold('tool-data', false);
 
         // When - the key is applied for tool, then again
         const [prepared, carried, failed] = await applied(benched, '["tool"]');
@@ -95,7 +96,7 @@ describe('key', () => {
             parsed(root.first?.get('tool on dev'))?.added,
             after?.added,
             after?.source.startsWith('sha256:'),
-        ]).toStrictEqual([['tool', 'tool-data'], ['tool'], true]);
+        ]).toStrictEqual([['tool', 'tool-data'], ['tool', 'tool-data'], true]);
         expect([againFailed, again.steps.length]).toStrictEqual([undefined, 0]);
     });
 

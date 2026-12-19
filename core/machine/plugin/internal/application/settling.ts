@@ -4,9 +4,9 @@ import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten } from '../../contract/modes.ts';
 import { begin, kept } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
-import { heldOf } from './held.ts';
+import { heldOf, inventoryOf } from './held.ts';
 import { recordOf } from './planning.ts';
-import type { Act } from './planning.ts';
+import type { Act, Progress } from './planning.ts';
 import type { Handed } from './reading.ts';
 import { finished } from './running.ts';
 import type { Carried } from './running.ts';
@@ -22,7 +22,8 @@ export async function movedTo(
         readonly way: string;
     },
 ): Promise<Install> {
-    const begun = begin(to.plugin, to.names, await heldOf(context, machine, to.way, to.names));
+    const { known } = await inventoryOf(context, machine, to.way, to.names);
+    const begun = begin(to.plugin, to.names, known);
     return {
         added: begun.added,
         begun: true,
@@ -103,6 +104,7 @@ function settledRecord(
 }
 
 type Settling = {
+    readonly progress?: ReadonlyMap<string, Progress> | undefined;
     readonly records: readonly Install[];
     readonly removal: boolean;
     readonly finished: (plugin: string) => boolean;
@@ -131,7 +133,8 @@ async function settledOne(
         return;
     }
     const next = settledRecord(record, left.added, versionsOf(record, given.ran, held));
-    if (!given.removal && !given.finished(record.plugin) && !record.names.every(held)) {
+    const required = given.progress?.get(record.plugin)?.required ?? record.names;
+    if (!given.removal && !required.every(held)) {
         await written(context, handed, { ...next, begun: true, names: record.names.filter(held) });
         return;
     }
@@ -202,7 +205,7 @@ export async function reversioned(
 }
 
 // invariant: an install whose guard was killed reads nothing of the machine and stays begun; its record only loses
-// the names no step of the plan began to install, which no manager was asked for, so a removal never takes one the
+// new names no step of the plan began to install, which no manager was asked for, so a removal never takes one the
 // owner installed after. A record that cannot be written so is left as it was written before the plan, wider.
 export async function cut(
     context: Context,
@@ -210,16 +213,21 @@ export async function cut(
     given: {
         readonly records: readonly Install[];
         readonly acts: readonly Act[];
+        readonly progress?: ReadonlyMap<string, Progress> | undefined;
         readonly ran: number;
     },
 ): Promise<void> {
     const started = given.acts.slice(0, given.ran + 1);
     for (const record of given.records) {
+        const prior = given.progress?.get(record.plugin)?.prior ?? [];
         const asked = (name: string): boolean =>
+            prior.includes(name) ||
             started.some(
                 (act) =>
                     act.plugin === record.plugin &&
-                    (act.exact?.name === name || act.step.run().includes(name)),
+                    (act.exact?.name === name ||
+                        act.later?.name === name ||
+                        act.step.run().includes(name)),
             );
         await handed.records
             .put(context, { ...record, added: record.added.filter(asked) })
@@ -235,6 +243,7 @@ export async function settled(
     machine: Machine,
     given: {
         readonly acts: readonly Act[];
+        readonly progress?: ReadonlyMap<string, Progress> | undefined;
         readonly carried: Carried;
         readonly records: readonly Install[];
         readonly removal: boolean;
@@ -244,6 +253,7 @@ export async function settled(
     if (carried.unsupervised && !given.removal) {
         await cut(context, handed, {
             acts: given.acts,
+            progress: given.progress,
             ran: carried.changed.steps.length,
             records: given.records,
         });
@@ -253,6 +263,7 @@ export async function settled(
             await settle(context, handed, machine, {
                 finished: finished(given.acts, carried.changed),
                 ran: carried.ran,
+                progress: given.progress,
                 records: given.records,
                 removal: given.removal,
             });

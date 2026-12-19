@@ -37,6 +37,7 @@ describe('install', () => {
     test('testAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter: the record is begun from what the machine held, written before its manager runs, and read again after', async () => {
         // Given - dev, which holds git, the owner's
         const { dev, root, shelf } = bench();
+        root.hold('tool-data', false);
 
         // When - tool is installed, on the owner's word
         const told = await dev.command(...installing('tool'));
@@ -59,7 +60,7 @@ describe('install', () => {
         expect([before?.added, after?.names, after?.added]).toStrictEqual([
             ['tool', 'tool-data'],
             ['tool', 'tool-data', 'git'],
-            ['tool'],
+            ['tool', 'tool-data'],
         ]);
     });
 

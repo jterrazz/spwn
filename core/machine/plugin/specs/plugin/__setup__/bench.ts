@@ -146,7 +146,7 @@ export function packOf(named: readonly string[], more = ''): string {
     return `kind: pack\nsummary: 'A pack.'\nplugins: [${named.join(', ')}]\n${more}`;
 }
 
-// value: dev, an Ubuntu of the proofs that holds git, the owner's, whose archive holds each name the proofs' plugins
+// value: dev, an Ubuntu of the proofs that holds git and tool-data, the owner's, whose archive holds each name the proofs' plugins
 // ask apt for, a shelf with nothing on it, and the brick it composed, whose key a Machinefile is handed.
 export function bench(): Bench {
     const shelf = new Shelf();
@@ -184,7 +184,7 @@ export function bench(): Bench {
     archived(dev, 'tool', 'tool-data', 'git', 'plain', 'other');
     root.hold('git', true);
     root.hold('tool', false);
-    root.hold('tool-data', false);
+    root.hold('tool-data', true);
     return { dev, packs, part, root, shelf };
 }
 

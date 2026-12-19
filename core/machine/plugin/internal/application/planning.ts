@@ -13,7 +13,7 @@ import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { agentActs, agentTakings, manifestOf } from './giving.ts';
-import { created, forbids, heldOf } from './held.ts';
+import { created, forbids, heldOf, inventoryOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
@@ -40,9 +40,17 @@ export type Act = {
     readonly daytime?: string;
 };
 
+// value: the current method's requirements and ownership before this plan. Both travel with the plan alone,
+// since the durable record includes historical names and tentative additions.
+export type Progress = {
+    readonly required: readonly string[];
+    readonly prior: readonly string[];
+};
+
 // value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and
 // what the plan says with no step, each sentence naming its plugin.
 export type Planned = {
+    readonly progress?: ReadonlyMap<string, Progress>;
     readonly acts: readonly Act[];
     readonly records: readonly Install[];
     readonly needed: readonly string[];
@@ -117,8 +125,8 @@ async function begun(
     if (asking.length === 0) {
         return { method: one.method };
     }
-    const held = await heldOf(context, machine, by, asking);
-    const record = begin(one.name, asking, held);
+    const { installed, known } = await inventoryOf(context, machine, by, asking);
+    const record = begin(one.name, asking, known);
     const whole = at === undefined ? record : again(recordOf(at), record);
     const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
     const partial =
@@ -126,7 +134,9 @@ async function begun(
         at.source === one.source &&
         asking.some((name) => !at.names.includes(name));
     return {
-        method: partial ? { ...one.method, names: record.added } : one.method,
+        method: partial
+            ? { ...one.method, names: asking.filter((name) => !installed(name)) }
+            : one.method,
         record: {
             ...base,
             added: whole.added,
@@ -204,6 +214,7 @@ export async function installs(
     return await reading(context, machine, async (lists) => {
         const acts: Act[] = [];
         const records: Install[] = [];
+        const progress = new Map<string, Progress>();
         const needed: string[] = [];
         const notices: Notice[] = [];
         const brought = new Set<string>();
@@ -223,7 +234,14 @@ export async function installs(
                     { ...given, brought, lists },
                 );
                 acts.push(...steps);
-                records.push(...(record === undefined ? [] : [record]));
+                if (record !== undefined) {
+                    records.push(record);
+                    const prior = given.records.find((previous) => previous.plugin === one.name);
+                    progress.set(one.name, {
+                        required: names(one.method),
+                        prior: prior?.added ?? [],
+                    });
+                }
                 notices.push(...said.map((says) => ({ plugin: one.name, says })));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
@@ -238,7 +256,7 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
-        return { acts, needed, notices, records };
+        return { acts, needed, notices, progress, records };
     });
 }
 

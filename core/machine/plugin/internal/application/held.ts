@@ -7,18 +7,70 @@ import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+const format = ['--showformat=$', String.raw`{Status}\n`].join('');
 
-// value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
-// order given; none for a way that keeps no record. apt holds a name only when dpkg-query answers it with a version,
-// never one it knows of with none. Homebrew holds a cask or a formula its list of that way names, every formula poured
-// for another among them. The App Store holds an app whose id `mas list` begins a line with. A list of Homebrew or of
-// the App Store that cannot be read rejects.
+// value: what the manager recognizes before an install, including a package left unpacked or with residual
+// configuration, and what it confirms installed. Repairing an existing package never makes it ours to remove.
+type Inventory = {
+    readonly installed: (name: string) => boolean;
+    readonly known: (name: string) => boolean;
+};
+
+async function aptInventory(
+    context: Context,
+    machine: Machine,
+    names: readonly string[],
+): Promise<Inventory> {
+    const known = new Set<string>();
+    const installed = new Set<string>();
+    for (const name of new Set(names)) {
+        const ran = await machine
+            .run(context, 'dpkg-query', '--show', format, name)
+            .catch(() => undefined);
+        if (ran?.exit === 0) {
+            const status = ran.output.trim();
+            if (status !== '' && !status.endsWith(' not-installed')) {
+                known.add(name);
+            }
+            if (status === 'install ok installed') {
+                installed.add(name);
+            }
+        }
+    }
+    return { installed: (name) => installed.has(name), known: (name) => known.has(name) };
+}
+
+export async function inventoryOf(
+    context: Context,
+    machine: Machine,
+    given: string,
+    names: readonly string[],
+): Promise<Inventory> {
+    if (given === 'apt') {
+        return await aptInventory(context, machine, names);
+    }
+    const installed = await listedBy(context, machine, given);
+    return { installed, known: installed };
+}
+
 export async function heldOf(
     context: Context,
     machine: Machine,
     given: string,
     names: readonly string[],
+): Promise<(name: string) => boolean> {
+    const inventory = await inventoryOf(context, machine, given, names);
+    return inventory.installed;
+}
+
+// value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
+// order given; none for a way that keeps no record. Homebrew holds a cask or a formula its list of that way names, every formula poured
+// for another among them. The App Store holds an app whose id `mas list` begins a line with. A list of Homebrew or of
+// the App Store that cannot be read rejects.
+async function listedBy(
+    context: Context,
+    machine: Machine,
+    given: string,
 ): Promise<(name: string) => boolean> {
     if (given === 'cask' || given === 'brew') {
         const listed = await machine.run(
@@ -35,18 +87,7 @@ export async function heldOf(
         const ids = new Set(listed.output.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
         return (name) => ids.has(name);
     }
-    const held = new Set<string>();
-    if (given === 'apt') {
-        for (const name of new Set(names)) {
-            const ran = await machine
-                .run(context, 'dpkg-query', '--show', format, name)
-                .catch(() => undefined);
-            if (ran?.exit === 0 && ran.output.trim() !== '') {
-                held.add(name);
-            }
-        }
-    }
-    return (name) => held.has(name);
+    return () => false;
 }
 
 // value: a plugin of a plan as what holds it is read: its name, the method chosen for the machine, and, for an item
