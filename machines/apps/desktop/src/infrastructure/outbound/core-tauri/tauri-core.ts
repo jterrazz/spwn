@@ -89,7 +89,8 @@ function ran(ipc: CoreIpc, command: string, heard: Heard, args: Args = {}): Core
     const ended = async (): Promise<CoreEnd> => {
         const { end, lines } = await ipc
             .invoke(command, { ...args, channel })
-            .then(endOf, refusalOf);
+            .then(endOf)
+            .catch(refusalOf);
         await counted.all(lines);
         return end;
     };

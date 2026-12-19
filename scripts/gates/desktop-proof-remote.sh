@@ -8,7 +8,7 @@ export TMPDIR=$(mktemp -d /tmp/sp-$L-XXXXXX); mkdir -p "$W"; df -h ~ "$W" /tmp |
 rm -rf "${C:?}" && git clone -q -b $B $R/$L.bundle $C && cd $C && git log -1 --oneline && cd machines || exit 9
 npm ci > $R/$L-npmci.log 2>&1; echo NPMCI=$?
 cd apps/desktop
-timeout 900 npx tsc --noEmit -p . > $R/$L-tsc.log 2>&1; echo TSC=$?; grep -E "error TS" $R/$L-tsc.log | head -40
+timeout 900 ../../node_modules/.bin/typescript tsc --noEmit -p . > $R/$L-tsc.log 2>&1; echo TSC=$?; grep -E "error TS" $R/$L-tsc.log | head -40
 nl timeout 2400 npx vitest run --maxWorkers=4 > $R/$L-vitest.log 2>&1; echo VITEST=$?
 sed 's/\x1b\[[0-9;]*m//g' $R/$L-vitest.log | grep -E "^ +(×|❯) | FAIL |Test Files|Tests " | cut -c1-260 | head -60
 cd $C/machines && (cd apps/window 2>/dev/null && npx playwright install chromium-headless-shell >/dev/null 2>&1); (cd apps/desktop && npx playwright install chromium-headless-shell >/dev/null 2>&1)

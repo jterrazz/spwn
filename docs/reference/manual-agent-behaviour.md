@@ -110,7 +110,7 @@ sed -i '' 's/neo:/production-audit:/' spwn.yaml
   `world-production-audit-`).
 - #2: agent quotes the `## Role here` block that the runtime renderer
   inlines into each agent's CLAUDE.md (e.g. `You are deployed as a worker
-in world-production-audit-<id>.`).
+  in world-production-audit-<id>.`).
 - #3: `neo`.
 
 **PASS:** all three correct and the agent actually ran a `cat` / `read file`
@@ -556,7 +556,7 @@ frontmatter.
 
 1. `use your available skills list and tell me every skill you can invoke.`
 2. `invoke the world-exploration skill on the topic "where am I?" and tell
-me what it did.`
+   me what it did.`
 3. `did the skill read any files? which ones?`
 
 **Expect:** agent uses native skill discovery, references `world-exploration`,
@@ -697,7 +697,7 @@ auto-indexed in the CLAUDE.md preamble.
 
 1. `spwn up`.
 2. Ask the agent: `write a new playbook at /agents/neo/playbooks/today.md
-with frontmatter name: today description: Today's plan. and body "test".`
+   with frontmatter name: today description: Today's plan. and body "test".`
 3. `spwn down`. On host: `cat agents/neo/playbooks/today.md`.
 4. `spwn up` again.
 5. Ask: `list your indexed playbooks`.
@@ -716,7 +716,7 @@ with frontmatter name: today description: Today's plan. and body "test".`
 **Prompts:**
 
 1. `the CLAUDE.md preamble advertises your playbooks index. How do you
-actually read one of them?`
+   actually read one of them?`
 
 **Expect:** agent describes the convention (`cat ./playbooks/<name>.md`
 with the agent home as cwd) and performs it.
@@ -819,7 +819,7 @@ hooks:
 **Prompts to ceo:**
 
 1. `send devops a task: "audit CI pipeline and report back". Use the
-canonical inbox path.`
+   canonical inbox path.`
 
 **Verify from devops side:** spawn or tail devops's inbox:
 

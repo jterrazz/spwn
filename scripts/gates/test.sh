@@ -75,6 +75,12 @@ tools_sb() { local d=$T/$1 t; mkdir -p "$d/home/.local/bin"
 }
 cold_case() { local n=$1 want_rc=$2; shift 2
   sb "$n"; tools_sb "$n"; for k in "$@"; do echo 1 > "$T/$n/home/make-$k.rc"; done
+  # invariant: the remote installs Chromium inside the desktop app of the bundled commit.
+  local work="$T/$n/w"
+  mkdir -p "$work/apps/desktop"
+  echo '{}' > "$work/apps/desktop/package.json"
+  git -C "$work" add apps/desktop/package.json
+  git -C "$work" -c user.name=t -c user.email=t@t commit -qm desktop
   in_sb "$n" bash cold-gate.sh "$T/$n/w" b lab > /dev/null 2>&1; rc=$?
   [ $rc = "$want_rc" ] || bad "cold-gate $n: exit $rc, wanted $want_rc: $(tail -3 "$T/$n/run/station-lab-cold.log" 2>/dev/null)"
 }

@@ -9,9 +9,7 @@ const ROWS = [
     { id: 'linux-2', line: 'Signed out here', title: 'linux-2' },
 ];
 
-function ignored(): void {
-    return undefined;
-}
+const ignored = () => undefined;
 
 describe('RadioRows', () => {
     test('a row that can be chosen is a radio, and a held one a disabled radio that still says why', async () => {

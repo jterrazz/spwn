@@ -2,7 +2,9 @@ const UNIT_MS = { d: 86_400_000, h: 3_600_000, m: 60_000 };
 
 /** An integer argument, or `fallback` when the call names none. */
 export function integerOf(args, key, fallback) {
-  return args[key] === undefined || args[key] === null ? fallback : Number.parseInt(String(args[key]), 10);
+  if (args[key] === undefined || args[key] === null) {return fallback;}
+  const text = String(args[key]);
+  return Number.parseInt(text, 10);
 }
 
 /** The handle a call names without its @, or X_HANDLE's; refused when neither is set. */
