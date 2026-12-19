@@ -15,7 +15,6 @@ import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contra
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Record } from './record.ts';
-import { renewal } from './renewal.ts';
 import { channel, joined, withoutCancel } from './said.ts';
 
 export type { Shell } from '../../application/gateway/guest.ts';
@@ -258,8 +257,7 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             if (host.root === undefined) {
                 throw notMade.of(guest);
             }
-            const renew = renewal(context, true);
-            const steps: Admin[] = [...renew, printed];
+            const steps: Admin[] = [printed];
             let install: readonly Admin[] = [];
             let keyed = host.keys;
             let refusal: unknown = keyless;
@@ -275,7 +273,6 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             const run = channel({ name: guest, opened });
             const authorized = await host.root(guest, made, run).authorize(context, steps);
             try {
-                await answered(context, authorized, renew);
                 const print = await authorized.run(context, printed.command);
                 const key = await host.pin(context, guest, print);
                 if (keyed === undefined) {

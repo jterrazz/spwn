@@ -14,13 +14,10 @@ needs:
     - core/kernel/schema
     - core/kernel/secret
     - core/machine/hypervisor
-    - core/machine/image
 handed:
     - clock
-    - declared
     - forget
     - home
-    - rebuildImages
     - key
     - locks
     - machinefiles
@@ -37,7 +34,6 @@ handed:
     - state
     - tell
     - thisMac
-    - volume
     - warn
 publishes:
     calls:
@@ -64,7 +60,6 @@ publishes:
         - machines.show
         - machines.start
         - machines.delete
-        - machines.rebuild
         - machines.keep
         - machines.watch
         - machines.cp
@@ -165,19 +160,7 @@ publishes:
         - machine.machines
     refuses:
         machines.keep: [machine.bad-name, machine.no-machine, machine.host-failed]
-        machines.rebuild:
-            [
-                machine.bad-name,
-                machine.no-machine,
-                machine.this-mac,
-                machine.unfollowed,
-                machine.two-macs,
-                machine.crowded,
-                machine.no-image,
-                machine.bad-machinefile,
-                machine.host-failed,
-                machine.no-room,
-            ]
+        machines.rebuild: [machine.rebuild-unavailable]
         machines.create:
             [
                 machine.bad-name,
@@ -261,9 +244,9 @@ publishes:
         machines.watch: [machine.host-failed]
     questions:
         machines.rebuild:
-            title: 'Rebuild this machine?'
-            detail: 'A new disk is made from the Machinefile it follows.'
-            loses: 'Everything on the current disk.'
+            title: 'Rebuild is not available yet'
+            detail: 'It needs identity-bound hypervisor ports.'
+            loses: 'Nothing changes.'
         machines.delete:
             title: 'Delete this machine?'
             detail: 'The machine is stopped and removed.'

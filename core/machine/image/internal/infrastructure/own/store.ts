@@ -90,7 +90,7 @@ export class Images {
             kept?.guest !== undefined &&
             (!guest || (await identityOf(opened, context, name)) !== kept.guest)
         ) {
-            await withdraw(context, this.#book, name, kept);
+            await withdraw(context, this.#book, name, kept.guest);
         }
         if (kept === undefined || guest === undefined || kept.fetched === '') {
             return [noneHeld, false];

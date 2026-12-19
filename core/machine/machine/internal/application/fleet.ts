@@ -33,7 +33,7 @@ import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
-import { rebuildFrom, retain } from './rebuild.ts';
+import { closed, retain } from './rebuild.ts';
 import { silenced } from './silenced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
@@ -107,13 +107,10 @@ async function notThisMac(
     }
 }
 
-function replacements(machines: Machines, given: Given): readonly Handler[] {
+function retention(machines: Machines): readonly Handler[] {
     return [
         bind(retaining, async (context, input) => await retain(context, machines, input.machine)),
-        bind(rebuild, async (context, input) => {
-            await notThisMac(context, given.thisMac, input.machine);
-            return await rebuildFrom(context, machines, given.machinefiles, input.machine);
-        }),
+        bind(rebuild, closed),
     ];
 }
 
@@ -209,7 +206,7 @@ function fleetOf(
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
             making(machines, given),
-            ...replacements(machines, given),
+            ...retention(machines),
             bind(start, async (context, input) => await machines.start(context, input)),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),

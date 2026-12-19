@@ -11,7 +11,6 @@ import {
     crowded,
     lowSpace,
     noMachine,
-    twoMacs,
     unpinned,
     unreached,
 } from '../../../contract/modes.ts';
@@ -101,30 +100,8 @@ function hosts() {
             await Promise.reject(new Error(`${machine} could not be opened`)),
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
-    const kept = rebuilding();
-    const unfollowed = rebuilding();
-    unfollowed.answers.file = '';
-    const small = rebuilding();
-    small.answers.free = 38_000_000_000;
-    const absent = rebuilding();
-    absent.answers.image = 'gone';
-    const invalid = rebuilding();
-    invalid.answers.invalid = true;
-    const busy = rebuilding(true);
-    busy.host.start = async () => {
-        await Promise.reject(crowded.of('dev'));
-    };
-    const overLimit = rebuilding(true);
-    overLimit.host.replace = async () => await Promise.reject(twoMacs.of('dev'));
     return {
-        retained: kept.calls,
-        rebuilt: rebuilding().calls,
-        noFile: unfollowed.calls,
-        noSpace: small.calls,
-        noBase: absent.calls,
-        badFile: invalid.calls,
-        busy: busy.calls,
-        full: overLimit.calls,
+        retained: rebuilding().calls,
         offHost: over(unplugged, pages).calls,
         onHost: over(host, pages).calls,
         onFull: over(full, pages).calls,
@@ -152,18 +129,8 @@ const lines = [
     'machines.keep | machine.no-machine | onHost | machines keep gone | 2 |  | machine.no-machine: gone',
     `machines.keep | machine.bad-name | onHost | machines keep ${long} | 2 |  | machine.bad-name: ${long}`,
     'machines.keep | machine.host-failed | offHost | machines keep dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.rebuild | confirmation.needed | rebuilt | machines rebuild dev | 2 |  | confirmation.name-needed: everything on the disk of dev; it is made again from the file it follows',
-    'machines.rebuild | done | rebuilt | machines rebuild dev --confirm dev | 0 | {"id":"dev","name":"Workshop","state":"stopped","disk":40,"ephemeral":true} | ',
-    'machines.rebuild | machine.no-machine | onHost | machines rebuild gone --confirm gone | 2 |  | machine.no-machine: gone',
-    `machines.rebuild | machine.bad-name | onHost | machines rebuild ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
-    'machines.rebuild | machine.this-mac | onHost | machines rebuild this-mac --confirm this-mac | 2 |  | machine.this-mac: this-mac',
-    'machines.rebuild | machine.host-failed | offHost | machines rebuild dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',
-    'machines.rebuild | machine.unfollowed | noFile | machines rebuild dev --confirm dev | 1 |  | machine.unfollowed: dev',
-    'machines.rebuild | machine.no-room | noSpace | machines rebuild dev --confirm dev | 2 |  | machine.no-room: Workshop: 2000000000 bytes missing',
-    'machines.rebuild | machine.no-image | noBase | machines rebuild dev --confirm dev | 2 |  | machine.no-image: gone',
-    'machines.rebuild | machine.bad-machinefile | badFile | machines rebuild dev --confirm dev | 2 |  | machine.bad-machinefile: dev.yaml: invalid file',
-    'machines.rebuild | machine.crowded | busy | machines rebuild dev --confirm dev | 2 |  | machine.crowded: Workshop: original rebuild-old, replacement dev: machine.crowded: dev',
-    'machines.rebuild | machine.two-macs | full | machines rebuild dev --confirm dev | 2 |  | machine.two-macs: dev',
+    'machines.rebuild | machine.rebuild-unavailable | offHost | machines rebuild dev --confirm dev | 2 |  | machine.rebuild-unavailable',
+    'machines.rebuild | unavailable | onHost | machines rebuild dev | 2 |  | machine.rebuild-unavailable',
     'machines.logs | done | onHost | machines logs dev | 0 | {"id":"dev","name":"dev","lines":["boot 1","boot 2","login: ready"]} | ',
     'machines.logs | done, its last lines | onHost | machines logs dev --lines 1 | 0 | {"id":"dev","name":"dev","lines":["login: ready"]} | ',
     'machines.logs | done, a machine that never ran | onHost | machines logs LAB | 0 | {"id":"lab","name":"lab","lines":[]} | ',
@@ -323,9 +290,12 @@ describe('machines', () => {
         // When - every outcome is asked through the command derived from its declaration
         const [got, want] = await told(outcomes);
 
-        // Then - the streams are exact, and every call proves its success, its question and each mode it declares
+        // Then - only the closed command has neither a success nor a confirmation. Every mode is exercised.
         expect(got).toStrictEqual(want);
-        expect(unproved(outcomes, calls.onHost)).toStrictEqual([]);
+        expect(unproved(outcomes, calls.onHost)).toStrictEqual([
+            'machines.rebuild has no specification of its success',
+            'machines.rebuild destroys, and no specification proves it asks first',
+        ]);
     });
 
     test('a machine shown says the size what runs it holds now, none when it holds none, and a size not read leaves the show whole', async () => {

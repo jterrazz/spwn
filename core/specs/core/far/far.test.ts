@@ -45,7 +45,6 @@ const confirming: Readonly<Record<string, unknown>> = {
     'machinefile.unfollow': { machine: 'dev' },
     'machinefile.update': { machine: 'dev', seen: '0000000000000000' },
     'machines.delete': { name: 'dev' },
-    'machines.rebuild': { machine: 'dev' },
     'settings.unset': { machine: 'dev', name: 'editor' },
 };
 
@@ -53,6 +52,7 @@ const confirming: Readonly<Record<string, unknown>> = {
 const hereAlone = [
     'machines.create',
     'machines.edit',
+    'machines.rebuild',
     'machines.restart',
     'machines.cleanup',
     'machines.stop',

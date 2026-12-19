@@ -13,9 +13,10 @@ describe('rebuild', () => {
         const plain = await on.run('machines', 'rebuild', 'dev');
         const typed = await on.run('machines', 'rebuild', 'dev', '--confirm', 'dev');
         // Then - the denial is independent of the target and the hypervisor journal stays empty
-        const denied = [2, '', 'machine.rebuild-unavailable: rebuild is not available yet: it needs identity-bound hypervisor ports'];
+        const denied = [2, '', 'machine.rebuild-unavailable'] as const;
         expect([plain, typed]).toStrictEqual([denied, denied]);
         expect(on.asked).toStrictEqual([]);
-        expect(await on.rows()).toStrictEqual(before);
+        const after = await on.rows();
+        expect(after).toStrictEqual(before);
     });
 });

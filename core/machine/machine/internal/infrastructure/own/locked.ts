@@ -41,7 +41,7 @@ export async function lockedStart(
     host.onNetwork.opened(at.name, !onNetwork);
     await still(context, given.shared, at);
     if (!onNetwork) {
-        await pinBehind(context, host, at, true);
+        await pinBehind(context, host, at);
     }
 }
 

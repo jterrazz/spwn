@@ -144,18 +144,12 @@ export function over(host: Host, pages: readonly Page[], given: Given = {}): Fle
 
 // value: what the machines the engine makes itself are composed with, each named as the own host names it.
 export type Owned = {
-    readonly declared?: Machinefiles['declared'];
-    readonly volume?: NonNullable<OwnHost['volume']>;
     readonly monotonic?: () => number;
     readonly pressure?: (context: Context, disk: number) => Promise<string>;
     readonly clock: () => Date;
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
-    readonly rebuildImages?: {
-        readonly imageNames: (context: Context) => Promise<readonly string[]>;
-        readonly holds: (context: Context, image: string) => Promise<string>;
-    };
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
@@ -194,10 +188,10 @@ export { creationOf, inventory, store, takenOn } from './internal/infrastructure
 // files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
     const { key, reach, ssh: files } = given;
-    const host = Object.assign(new OwnHost(given), {
+    const host = new OwnHost(given);
+    Object.assign(host, {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
         home: given.home,
-        ...given.rebuildImages,
         locks: given.locks,
         ssh: files,
         unshared,
@@ -207,14 +201,13 @@ export function own(given: Owned): OwnFleet {
     }
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
-    const spell = async (context: Context) => {
-        await host.spell(context);
-    };
     const reaching: Reaching | undefined = files && {
         address: async (context, name) => await host.address(context, name),
         config: sshConfig(files),
         pinned,
-        spell,
+        spell: async (context) => {
+            await host.spell(context);
+        },
     };
     const fleet = over(host, given.pages ?? [], {
         clock: given.clock,
@@ -228,7 +221,7 @@ export function own(given: Owned): OwnFleet {
         },
         made: async (context, name) => await host.made(context, name),
         ...(given.home && { home: given.home }),
-        ...reading(given),
+        ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),
         ...(reaching && { reaching }),
         ...(given.thisMac && { thisMac: given.thisMac }),
@@ -243,7 +236,9 @@ export function own(given: Owned): OwnFleet {
         seal: async (context, name, system) => {
             await host.seal(context, name, system);
         },
-        spell,
+        spell: async (context) => {
+            await host.spell(context);
+        },
         unled: async (context) => {
             await host.unled(context);
         },
@@ -257,16 +252,4 @@ export function macCalls(macs: Macs): readonly Handler[] {
         bind(unlocking, async (context, input) => await unlock(macs, context, input)),
         bind(waking, async (context, input) => await wake(macs, context, input)),
     ];
-}
-
-function reading(given: Owned): Pick<Given, 'machinefiles'> {
-    if (!given.machinefiles) {
-        return {};
-    }
-    return {
-        machinefiles: {
-            ...given.machinefiles,
-            ...(given.declared && { declared: given.declared }),
-        },
-    };
 }

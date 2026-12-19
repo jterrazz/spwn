@@ -6,7 +6,6 @@ import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { open as opened } from '../../kernel/record/record.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
-import { current } from '../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
 import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
@@ -155,39 +154,6 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
             await candidates(context, book, await given.open(context), pinned),
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             await reclaim(context, book, await given.open(context), image);
-        },
-    };
-}
-
-// invariant: a completed record matching a local guest is the only source a rebuild can clone.
-export function forRebuild(shelf: Shelf, open: (context: Context) => Promise<Hypervisor>) {
-    const book = opened(kept, document, shelf);
-    return {
-        holds: async (context: Context, name: string) => {
-            const [record] = await book.get(context, name);
-            if (
-                !record ||
-                record.name !== name ||
-                record.fetched.trim() === '' ||
-                record.guest === undefined ||
-                record.guest.trim() === ''
-            ) {
-                return '';
-            }
-            if (
-                record.machinefile !== undefined &&
-                (record.system === undefined ||
-                    record.recipe === undefined ||
-                    pinned.includes(name))
-            ) {
-                return '';
-            }
-            const guest = await current(await open(context), context, name, record.guest);
-            return guest?.running === false ? record.guest : '';
-        },
-        imageNames: async (context: Context) => {
-            const [rows, damaged] = await book.list(context);
-            return [...damaged, ...rows.flatMap((row) => [row.key, row.document.name])];
         },
     };
 }

@@ -22,7 +22,6 @@ import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
-    forRebuild,
     store as images,
     keyOf,
     locks,
@@ -143,7 +142,6 @@ async function said<T>(name: string, asked: Promise<T>): Promise<T> {
 }
 
 type Builds = {
-    declared?: ReturnType<typeof followed>;
     readonly upkeep: Upkeep;
     by?: ReturnType<typeof forFleet>;
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
@@ -169,14 +167,15 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     const port = rooted(root, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
-    const builds: Builds = { upkeep: new Upkeep(inventory, list, clock) };
+    const upkeep = new Upkeep(inventory, list, clock);
+    const builds: Builds = { upkeep };
     const declaredBy = (given: Given) => followed(project, given.open, besides(given).library);
     const historyPart = machinefile({ keys: [], project, root: undefined });
     const observing = (given: Given) => sources(given, given.open(historyPart), declaredBy(given));
     return {
-        denied: builds.upkeep.denied,
+        denied: upkeep.denied,
         calls: (given) => [
-            ...(builds.upkeep.rules?.calls ?? []),
+            ...(upkeep.rules?.calls ?? []),
             listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup(setupOf(grounds, given)),
@@ -189,10 +188,9 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
             const { library, journal } = besides(given);
-            builds.upkeep.setup(given, journal);
+            upkeep.setup(given, journal);
             builds.recipes = { images: besides(given).images, read: resolved(project, library) };
             const declared = declaredBy(given);
-            builds.declared = declared;
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
                 ...besides(given),
@@ -218,7 +216,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
-            return [read, prefs, builds.upkeep.maintain(files, declared), plugins, checked];
+            return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
         },
         root: port,
         stores: [...stores, ...(grounds.stores ?? [])],
@@ -244,9 +242,6 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         key: reach.own,
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
-        declared: fleeted.builds.declared,
-        rebuildImages: forRebuild(reach.shelf, open),
-        volume: { path: grounds.data, runner: grounds.system.programs },
         monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
@@ -261,11 +256,18 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const { by, recipes } = fleeted.builds;
-    const { mark, seal, unmark } = owned;
-    const bake = by === undefined ? {} : { bake: by.bake };
-    const builds = { ...bake, mark, seal: hereAlone(seal), unmark };
-    const imageGrounds = { builds, clock: reach.now, open, recipes, shelf: reach.shelf };
+    const imageGrounds = {
+        builds: {
+            ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
+            mark: owned.mark,
+            seal: hereAlone(owned.seal),
+            unmark: owned.unmark,
+        },
+        clock: reach.now,
+        open,
+        recipes: fleeted.builds.recipes,
+        shelf: reach.shelf,
+    };
     const creation = creationOf(reach.shelf);
     fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);

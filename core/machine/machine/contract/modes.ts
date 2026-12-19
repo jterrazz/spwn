@@ -239,9 +239,9 @@ export const hostFailed = new Mode({
     when: 'what runs the machines on this host did not answer as expected',
 });
 
-export const noRoom = new Mode({
-    code: 'machine.no-room',
-    repair: 'free the missing space on this device before rebuilding',
+export const unavailable = new Mode({
+    code: 'machine.rebuild-unavailable',
+    repair: 'leave the existing machine in place',
     type: refused,
-    when: 'the new disk must fit beside the current disk',
+    when: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
 });

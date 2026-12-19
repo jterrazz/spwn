@@ -15,20 +15,15 @@ import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
-import { binding, conditional } from './conditional.ts';
-import { created, unclaimed } from './create.ts';
+import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { marked } from './marked.ts';
-import { document, listed, store, systemOf, written } from './record.ts';
+import { document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
-import { permitted } from './renewal.ts';
-import { available, replace, retain } from './replace.ts';
-import type { Volume } from './replace.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
@@ -46,8 +41,6 @@ export type Root = (name: string, made: boolean, run: GuestRun) => RootPort;
 export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
-    imageNames: ((context: Context) => Promise<readonly string[]>) | undefined;
-    holds: ((context: Context, image: string) => Promise<string>) | undefined;
     readonly benches: Benches;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
@@ -68,13 +61,8 @@ export class Host {
     ssh: SSH | undefined;
     readonly watch = watched;
     readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
-    readonly volume: undefined | Volume;
-    available = available(this);
-    readonly retain = retain(this);
-    replace = replace(this);
 
     constructor(given: {
-        readonly volume?: Volume;
         readonly monotonic?: () => number;
         readonly pressure?: (context: Context, disk: number) => Promise<string>;
         readonly boot?: number;
@@ -86,7 +74,6 @@ export class Host {
         readonly root?: Root;
         readonly shelf: Shelf;
     }) {
-        this.volume = given.volume;
         this.pressure = given.pressure;
         this.open = given.open;
         this.book = open(store, document, given.shelf);
@@ -100,9 +87,19 @@ export class Host {
         this.benches = new Benches(this, given.monotonic);
     }
 
+    async retain(context: Context, id: string): Promise<void> {
+        await this.book.amend(context, id, (kept) => {
+            if (!kept) {
+                throw noMachine.of(id);
+            }
+            return written({ ...kept, ephemeral: false });
+        });
+    }
+
     async pinned(context: Context, name: string): Promise<string> {
         const [kept] = await this.book.get(context, name);
-        const key = kept ? (permitted(context, kept)?.key ?? kept.host_key ?? '') : '';
+        verified(kept);
+        const key = kept?.host_key ?? '';
         return key === '' ? '' : fingerprint(key);
     }
 
@@ -113,9 +110,7 @@ export class Host {
             throw new Error('this engine dials no machine');
         }
         const [kept] = await this.book.get(context, name);
-        if (kept) {
-            permitted(context, kept);
-        }
+        verified(kept);
         return await this.reach(context, await this.address(context, name), print);
     }
 
@@ -144,14 +139,14 @@ export class Host {
         return listed(guests, records);
     }
 
-    // invariant: an unfinished replacement boots only in its own verification call.
+    // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
     async start(context: Context, name: string): Promise<void> {
-        const opened = await conditional(context, this.open);
         const [kept] = await this.book.get(context, name);
         if (kept === undefined) {
             throw noMachine.of(name);
         }
-        permitted(context, kept);
+        verified(kept);
+        const opened = await this.open(context);
         const locked = await lockedFor(context, name, kept.image, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
@@ -176,7 +171,7 @@ export class Host {
 
     async stop(context: Context, name: string): Promise<void> {
         this.onNetwork.closed(name);
-        const opened = await conditional(context, this.open);
+        const opened = await this.open(context);
         await stopped(context, this, { name, opened });
     }
 
@@ -185,7 +180,7 @@ export class Host {
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
-        const opened = binding(context)?.opened ?? (await this.open(context));
+        const opened = await this.open(context);
         return await created(context, this, opened, order);
     }
 

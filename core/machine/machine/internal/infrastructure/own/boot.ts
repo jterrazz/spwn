@@ -7,9 +7,8 @@ import { unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
-import { written } from './record.ts';
+import { verified, written } from './record.ts';
 import type { Record } from './record.ts';
-import { permitted, renewal } from './renewal.ts';
 import { carries, channel, halted, joined, paused, withoutCancel } from './said.ts';
 import type { At } from './said.ts';
 
@@ -52,17 +51,10 @@ export async function pin(
         if (!found || kept === undefined) {
             throw notMade.of(guest);
         }
-        const checking = permitted(context, kept);
-        if (checking?.original.host_key === key) {
-            throw new Error('the replacement needs a new host key');
-        }
-        const before = checking?.key ?? kept.host_key ?? '';
+        verified(kept);
+        const before = kept.host_key ?? '';
         if (before !== '' && before !== key) {
             throw new Error('it answers with a host key other than the one its first boot printed');
-        }
-        if (checking) {
-            checking.key = key;
-            return written(kept);
         }
         first = before === '';
         return written({ ...kept, host_key: key });
@@ -79,43 +71,17 @@ export async function pin(
 // pinned in its record, and every later boot must print that same key. A guest whose agent does not answer yet, or
 // whose sshd has not made its key yet, is asked again, each wait twice the one before, until its boot is spent; no ask
 // is given more than what its boot has left.
-async function printedKey(
-    context: Context,
-    host: Booting,
-    at: At,
-    steps: readonly Admin[],
-): Promise<void> {
+async function printedKey(context: Context, host: Booting, at: At): Promise<void> {
     const deadline = Date.now() + (host.boot === 0 ? boot : host.boot);
-    let pending = steps.length > 0;
     const print = [printed.command.program, ...(printed.command.args ?? [])];
     for (let wait = firstWait; ; wait = Math.min(2 * wait, longest)) {
         let why: unknown;
-        const probing = pending;
         const ran = await at.opened
-            .exec(
-                context,
-                at.name,
-                probing ? ['/usr/bin/true'] : print,
-                Math.max(deadline - Date.now(), 1),
-            )
-            .then((answer) => {
-                if (probing && answer.exit !== 0) {
-                    throw new Error(`readiness probe answered exit ${String(answer.exit)}`);
-                }
-                if (probing && Date.now() >= deadline) {
-                    throw new Error('readiness probe timed out');
-                }
-                return answer;
-            })
+            .exec(context, at.name, print, Math.max(deadline - Date.now(), 1))
             .catch((error: unknown) => {
                 why = error;
             });
         if (ran !== undefined) {
-            if (probing) {
-                await rooted(context, host, at, steps);
-                pending = false;
-                continue;
-            }
             try {
                 await pin(context, host, at.name, {
                     errors: '',
@@ -130,25 +96,13 @@ async function printedKey(
                 why = error;
             }
         }
-        await retry(context, wait, deadline, why);
-    }
-}
-
-async function retry(
-    context: Context,
-    wait: number,
-    deadline: number,
-    why: unknown,
-): Promise<void> {
-    const left = deadline - Date.now();
-    if (left <= 0) {
-        throw why;
-    }
-    if (!(await paused(context, Math.min(wait, left)))) {
-        throw joined(why, context.signal.reason);
-    }
-    if (wait >= left || Date.now() >= deadline) {
-        throw why;
+        const left = deadline - Date.now();
+        if (left <= 0) {
+            throw why;
+        }
+        if (!(await paused(context, Math.min(wait, left)))) {
+            throw joined(why, context.signal.reason);
+        }
     }
 }
 
@@ -189,15 +143,9 @@ export async function listened<T>(
 }
 
 // invariant: a guest that printed no host key within its boot, or another, is stopped and is `machine.unpinned`.
-export async function pinBehind(
-    context: Context,
-    host: Booting,
-    at: At,
-    locked = false,
-): Promise<void> {
+export async function pinBehind(context: Context, host: Booting, at: At): Promise<void> {
     try {
-        const steps = !locked && host.root ? renewal(context, false) : [];
-        await printedKey(context, host, at, steps);
+        await printedKey(context, host, at);
     } catch (error) {
         throw unpinned.because(at.name, joined(error, await halted(context, at)));
     }

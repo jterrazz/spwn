@@ -26,7 +26,7 @@ export type Pinned = {
 
 const env = (home: string): Record<string, string> => ({ HOME: home, PATH: '/usr/bin:/bin' });
 
-export function ran(words: readonly string[], home: string): readonly [exit: number, said: string] {
+function ran(words: readonly string[], home: string): readonly [exit: number, said: string] {
     const done = Bun.spawnSync([...words], {
         env: env(home),
         stderr: 'pipe',
@@ -37,7 +37,7 @@ export function ran(words: readonly string[], home: string): readonly [exit: num
 }
 
 // value: a key made by the real `ssh-keygen` in the chain's folder, its public line's type and key alone.
-export function made(place: string, name: string, kind: readonly string[]): string {
+function made(place: string, name: string, kind: readonly string[]): string {
     const [exit, said] = ran(
         ['/usr/bin/ssh-keygen', '-q', ...kind, '-N', '', '-C', '', '-f', join(place, name)],
         place,

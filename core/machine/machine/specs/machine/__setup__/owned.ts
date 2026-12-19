@@ -1,10 +1,12 @@
+import { notMade } from '../../../../../engine/system/contract/errors.ts';
+import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { Host } from '../../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
-import { sudoer } from '../../__setup__/sudoer.ts';
 import { image } from './gateway.ts';
 
 // value: when every machine of the proofs was made.
@@ -18,7 +20,24 @@ export const pinned =
 export const another =
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5';
 
-export { sudoer };
+// value: the port of root in a guest as a proof stands it: each admin step is its program and words behind the word
+// `as-root`, over the guest's own run; a guest Spwn did not make is refused.
+export function sudoer(name: string, spwns: boolean, run: GuestRun): RootPort {
+    return {
+        authorize: async () => {
+            if (!spwns) {
+                throw notMade.of(name);
+            }
+            return await Promise.resolve({
+                end: async () => {
+                    await Promise.resolve();
+                },
+                run: async (context: Context, command) =>
+                    await run(context, ['as-root', command.program, ...(command.args ?? [])]),
+            });
+        },
+    };
+}
 
 // value: the engine's own machines over a technology held in memory, through the hypervisor's own sequence, and a
 // memory that keeps a record of each machine Spwn made.

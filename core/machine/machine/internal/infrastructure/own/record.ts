@@ -18,7 +18,7 @@ import {
     unique,
 } from '../../../../../kernel/schema/schema.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
-import { noMachine } from '../../../contract/modes.ts';
+import { noMachine, unpinned } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { folded, guestNamed } from '../../domain/name.ts';
@@ -281,4 +281,11 @@ export function listed(
     return unmade.length === 0
         ? fleet
         : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
+}
+
+// invariant: no entry in this build can finish a previous build's interrupted verification.
+export function verified(record: Record | undefined): void {
+    if (record?.operation?.startsWith('rebuild:') === true) {
+        throw unpinned.of(`${record.id}: unverified replacement`);
+    }
 }
