@@ -23,7 +23,7 @@ function pulling(runs: string, release: string): string {
         .replace('import { appendFileSync,', 'import { writeSync, appendFileSync,')
         .replace(
             "case 'clone': {",
-            `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { writeSync(1, ${JSON.stringify(pulledBefore)}); while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } writeSync(1, ${JSON.stringify(pulledAfter)}); mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
+            `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { writeSync(1, ${JSON.stringify(pulledBefore)}); while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } writeSync(1, ${JSON.stringify(pulledAfter)}); mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'disk.img'), args[2], { mode: 0o600 }); writeFileSync(join(${to}, 'config.json'), '{"os":"darwin"}', { mode: 0o600 }); break; }`,
         );
 }
 
@@ -47,6 +47,7 @@ export async function pullHeld(): Promise<{
     ownTart(place, pulling(runs, release));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'disk.img'), 'base', { mode: 0o600 });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     const engine = opened(place.home, {
         PATH: '/usr/bin:/bin',

@@ -338,7 +338,7 @@ describe('sequence', () => {
         expect([byTag, askedByTag, made, technology.asked()]).toStrictEqual([
             unpinned.code,
             [],
-            { system: 'macos' },
+            { identity: await technology.identity(context, 'macos'), system: 'macos' },
             [`fetch macos ${source}`],
         ]);
     });

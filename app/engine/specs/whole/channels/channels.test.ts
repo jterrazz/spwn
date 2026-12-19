@@ -56,6 +56,7 @@ function laid(home: string, channel: 'next' | 'release'): Place {
     ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'disk.img'), 'base', { mode: 0o600 });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     return place;
 }

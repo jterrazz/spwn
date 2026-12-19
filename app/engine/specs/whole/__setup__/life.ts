@@ -56,7 +56,7 @@ export function ownTart(place: Place, source: string): void {
 // written down, word by word, in the file given.
 export function guests(runs: string): string {
     return [
-        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';",
+        "import { appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';",
         "import { basename, join } from 'node:path';",
         "const home = process.env['TART_HOME'] ?? '';",
         'const args = process.argv.slice(2);',
@@ -71,8 +71,9 @@ export function guests(runs: string): string {
         'const last = args[args.length - 1] ?? "";',
         'switch (args[0]) {',
         "case 'list': { const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')) : []; process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: running(name), Disk: 50 })).join(',') + ']' + nl); break; }",
-        "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
+        "case 'clone': { const [, from = '', to = ''] = args; if (!there(from)) { refuse('VM \"' + from + '\" does not exist'); } if (there(to)) { refuse('VM \"' + to + '\" already exists'); } mkdirSync(at(to), { mode: 0o700, recursive: true }); writeFileSync(join(at(to), 'disk.img'), to, { mode: 0o600 }); writeFileSync(join(at(to), 'config.json'), readFileSync(join(at(from), 'config.json')), { mode: 0o600 }); break; }",
         "case 'run': { if (!there(last)) { refuse('VM \"' + last + '\" does not exist'); } const mark = join(at(last), 'running'); const made = Bun.spawnSync(['/usr/bin/mkfifo', '-m', '600', mark]); if (made.exitCode !== 0) { refuse(made.stderr.toString()); } const parent = process.ppid; setInterval(() => { if (!existsSync(mark) || process.ppid !== parent) { rmSync(mark, { force: true }); process.exit(0); } }, 50); break; }",
+        "case 'rename': { const [, from, to] = args; if (!there(from) || there(to) || running(from)) { refuse('Cannot rename guest'); } renameSync(at(from), at(to)); break; }",
         "case 'stop': { halt(last); break; }",
         "case 'delete': { const name = args[1] ?? ''; if (running(name)) { refuse('VM \"' + name + '\" is running'); } rmSync(at(name), { force: true, recursive: true }); break; }",
         "case 'exec': { const name = args[1] ?? ''; if (!there(name)) { refuse('VM \"' + name + '\" does not exist'); } if (!running(name)) { refuse('VM \"' + name + '\" is not running'); } const said = args.slice(2).join(' '); if (said.includes('poweroff') || said.includes('shutdown')) { halt(name); } if (said.includes('/etc/ssh/ssh_host_ed25519_key.pub')) { process.stdout.write('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest' + nl); break; } const shelled = args[2] === '/bin/sh' && args[3] === '-c' && (args[4] ?? '').startsWith('PATH=\"$HOME/.local/bin'); const asked = shelled ? args.slice(5) : args.slice(2); const script = join(home, 'programs', basename(asked[0] ?? '.')); if (asked.length > 0 && existsSync(script)) { const ran = Bun.spawnSync(['/bin/sh', script, ...asked.slice(1)], { cwd: '/', stdio: ['inherit', 'inherit', 'inherit'] }); process.exit(ran.exitCode ?? 1); } break; }",

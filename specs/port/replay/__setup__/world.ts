@@ -90,6 +90,7 @@ export function recordedWorld(): Recorded {
     const tart = join(home, data, 'tart');
     laid(join(tart, 'tart.app', 'Contents', 'MacOS', 'tart'), bytes, 0o700);
     laid(join(tart, 'tart.sum'), new Bun.CryptoHasher('sha256').update(bytes).digest('hex'), 0o600);
+    laid(join(home, data, 'vms', 'vms', 'base', 'disk.img'), 'base', 0o600);
     laid(join(home, data, 'vms', 'vms', 'base', 'config.json'), '{"os":"linux"}', 0o600);
     for (const [name, body] of Object.entries(inside)) {
         laid(join(home, data, 'vms', 'programs', name), body, 0o600);

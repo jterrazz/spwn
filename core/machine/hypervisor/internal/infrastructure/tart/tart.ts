@@ -9,16 +9,17 @@ import type { Bridged, Console, Technology } from '../../application/gateway/tec
 import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
+import { clone } from './clone.ts';
 import { Consoles, runBound } from './consoles.ts';
 import { execIn } from './exec.ts';
-import { identity } from './identity.ts';
+import { guard, identity } from './identity.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
-import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
-import { listed, sizeOf, systemOf } from './system.ts';
+import { quoted, refusal, thrown, withoutCancel } from './said.ts';
+import { listed, sizeOf } from './system.ts';
 
 // value: how many looks a boot takes before it is late, and how long a stop is given, in seconds.
 const looks = 300;
@@ -29,6 +30,8 @@ export class Tart implements Technology {
     readonly #runs: Runs;
     readonly #consoles: Consoles;
     readonly #names = new Names();
+    readonly #preparing = new Set<string>();
+    readonly #publishing = new Map<string, string>();
 
     poll = 100;
 
@@ -53,22 +56,27 @@ export class Tart implements Technology {
         return this;
     }
 
-    readonly identity: NonNullable<Technology['identity']> = async (context, name, issue) =>
-        await identity(context, this.#consoles.files, name, issue);
+    readonly identity: NonNullable<Technology['identity']> = async (context, name) =>
+        await identity(context, this.#consoles.files, name);
     async guests(context: Context): Promise<readonly Guest[]> {
         const ran = await this.#runs.ask(context, '', ['list', '--format', 'json']);
-        return listed(ran.output);
+        return listed(ran.output).filter((guest) => !this.#preparing.has(guest.name));
     }
 
-    async boot(context: Context, name: string, shares: readonly Share[]): Promise<void> {
+    async boot(
+        context: Context,
+        name: string,
+        shares: readonly Share[],
+        expected?: string,
+    ): Promise<void> {
         const args = await this.#consoles.ran(context, name, shares);
-        await this.#start(context, name, this.#runs.command([...args, name]));
+        await this.#start(context, name, this.#runs.command([...args, name]), expected);
     }
 
     // invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another
     // guest's, is refused before `tart` is run.
-    async bridge(context: Context, name: string, run: Bridged): Promise<void> {
-        if (run.proof?.names(name) !== true) {
+    async bridge(context: Context, name: string, run: Bridged, expected?: string): Promise<void> {
+        if (run.proof?.names(name, expected) !== true) {
             throw unlocked.of(`${name}: no proof of its lockdown`);
         }
         const args = await this.#consoles.ran(context, name, run.shares);
@@ -76,13 +84,14 @@ export class Tart implements Technology {
             context,
             name,
             this.#runs.command([...args, '--net-bridged', run.onto, name]),
+            expected,
         );
     }
 
     // value: how a guest's run ended, once it did: what it said is kept as the hypervisor's own lines of its console.
-    async #ended(context: Context, name: string, run: Command): Promise<Error> {
+    async #ended(name: string, run: Command, result: Promise<Said>): Promise<Error> {
         try {
-            const ran = await this.#runs.run(withoutCancel(context), { ...run, most: runBound });
+            const ran = await result;
             this.#consoles.remember(name, ran.output + ran.errors);
             return ran.exit === 0
                 ? new Error('tart run: the run ended as it began')
@@ -94,8 +103,14 @@ export class Tart implements Technology {
 
     // invariant: `tart run` lives as long as its guest, so it is left running on a context no caller ends, and a boot
     // returns once the guest is listed running, or with what the run said when it ended first.
-    async #start(context: Context, name: string, run: Command): Promise<void> {
-        const ended = this.#ended(context, name, run);
+    async #start(context: Context, name: string, run: Command, expected?: string): Promise<void> {
+        const check = guard(context, this.#consoles.files, name, expected);
+        const launched = await this.#runs.launch(
+            withoutCancel(context),
+            { ...run, most: runBound },
+            check,
+        );
+        const ended = this.#ended(name, run, launched.ended);
         for (let look = 0; look < looks; look += 1) {
             const waited = this.#runs.hosting.wait(this.poll, context.signal);
             const first = await Promise.race([ended, waited]);
@@ -109,6 +124,7 @@ export class Tart implements Technology {
             }
             const guests = await this.guests(context);
             if (guests.some((guest) => guest.name === name && guest.running)) {
+                await check?.();
                 return;
             }
         }
@@ -130,13 +146,18 @@ export class Tart implements Technology {
         throw refusal(name, 'ip', ran);
     }
 
-    async stop(context: Context, name: string): Promise<void> {
-        await this.#runs.ask(context, name, ['stop', '--timeout', stopWait, name]);
+    async stop(context: Context, name: string, expected?: string): Promise<void> {
+        await this.#runs.ask(
+            context,
+            name,
+            ['stop', '--timeout', stopWait, name],
+            guard(context, this.#consoles.files, name, expected),
+        );
     }
 
     // invariant: a guest is made by `tart clone` from a guest of the same folder, never from a registry.
-    async create(context: Context, name: string, from: string): Promise<Made> {
-        return await this.#clone(context, name, { source: from, subject: from });
+    async create(context: Context, name: string, from: string, expected?: string): Promise<Made> {
+        return await this.#clone(context, name, { source: from, subject: from, expected });
     }
 
     // invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
@@ -152,77 +173,32 @@ export class Tart implements Technology {
         });
     }
 
-    // invariant: `tart clone` runs only onto a name no guest holds, a name taken refused before it runs, under the lock
-    // of the name from its first list to its last cleanup; a clone that fails, by its exit or by its run, leaves no
-    // guest of its making: one the clone put in place before it failed is deleted, while a guest there before the
-    // clone is never touched.
+    // invariant: no two creates can publish to the same name while the first is still preparing its disk.
     async #clone(context: Context, name: string, from: Cloned): Promise<Made> {
         const release = await this.#names.take(context, name);
+        const stage = `spwn-clone-${crypto.randomUUID()}`;
         try {
             const before = await this.guests(context);
-            if (before.some((guest) => guest.name === name)) {
-                throw taken.of(name);
-            }
-            const failed = await this.#cloning(context, name, from);
-            if (failed !== undefined) {
-                throw joined(failed, await this.#leftover(withoutCancel(context), name));
-            }
-            return await this.#cloned(context, name);
-        } finally {
-            release();
-        }
-    }
-
-    // value: why a clone failed, none when it made its guest; a name a guest holds is thrown as `taken`.
-    async #cloning(context: Context, name: string, from: Cloned): Promise<unknown> {
-        const command = this.#runs.command(['clone', from.source, name]);
-        let ran: Said;
-        try {
-            ran = await this.#runs.run(
+            this.#preparing.add(stage);
+            return await clone(
                 context,
-                from.heard === undefined ? command : { ...command, heard: from.heard },
+                {
+                    name,
+                    stage,
+                    before,
+                    files: this.#consoles.files,
+                    runs: this.#runs,
+                    preparing: this.#preparing,
+                    publishing: this.#publishing,
+                },
+                from,
             );
-        } catch (error) {
-            return error;
-        }
-        if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} already exists`)) {
-            throw taken.of(name);
-        }
-        return ran.exit === 0 ? undefined : refusal(from.subject, 'clone', ran);
-    }
-
-    // value: the guest a failed clone left under the name, deleted; what that cleanup met, none when nothing stands
-    // there or it was deleted.
-    async #leftover(context: Context, name: string): Promise<unknown> {
-        try {
-            const after = await this.guests(context);
-            if (after.some((guest) => guest.name === name)) {
-                await this.delete(context, name);
+        } finally {
+            this.#preparing.delete(stage);
+            if (this.#preparing.size === 0) {
+                this.#publishing.clear();
             }
-            return undefined;
-        } catch (error) {
-            return error;
-        }
-    }
-
-    // invariant: a guest `tart clone` made is given a hardware address of its own, drawn at random by one `tart set`,
-    // before anything can boot it, then its system is read. `tart clone` draws one only when a guest of the folder it
-    // is told holds the address it copies, so a guest fetched from a registry keeps the address the registry wrote,
-    // which any other guest fetched from that image holds too; two guests of one address would share a lease, and
-    // `tart ip` could answer the other's. A guest whose address could not be drawn, or whose system could not be read,
-    // is deleted, and its make fails: a make that fails leaves no guest.
-    async #cloned(context: Context, name: string): Promise<Made> {
-        try {
-            await this.#runs.ask(context, name, ['set', name, '--random-mac']);
-            return await systemOf(context, this.#consoles.files, name);
-        } catch (error) {
-            let cleanup: unknown;
-            try {
-                await this.delete(withoutCancel(context), name);
-            } catch (error_) {
-                cleanup = error_;
-            }
-            throw joined(error, cleanup);
+            release();
         }
     }
 
@@ -232,8 +208,12 @@ export class Tart implements Technology {
 
     // invariant: a guest is renamed by one `tart rename`, which refuses a guest that runs and a name a guest holds; its
     // console goes with it.
-    async rename(context: Context, from: string, to: string): Promise<void> {
-        const ran = await this.#runs.run(context, this.#runs.command(['rename', from, to]));
+    async rename(context: Context, from: string, to: string, expected?: string): Promise<void> {
+        const ran = await this.#runs.run(
+            context,
+            this.#runs.command(['rename', from, to]),
+            guard(context, this.#consoles.files, from, expected),
+        );
         if (ran.exit !== 0) {
             if (ran.errors.includes('non-existent local VM')) {
                 throw missing.of(from);
@@ -246,11 +226,12 @@ export class Tart implements Technology {
             }
             throw refusal(from, 'rename', ran);
         }
+        await guard(context, this.#consoles.files, to, expected)?.();
         await this.#consoles.carried(context, from, to);
     }
 
     // invariant: a resize is one `tart set`, naming only what it changes; nothing to change runs nothing.
-    async resize(context: Context, name: string, size: Size): Promise<void> {
+    async resize(context: Context, name: string, size: Size, expected?: string): Promise<void> {
         const args = ['set', name];
         const asked = [
             ['--cpu', size.cpus],
@@ -263,7 +244,12 @@ export class Tart implements Technology {
             }
         }
         if (args.length > 2) {
-            await this.#runs.ask(context, name, args);
+            await this.#runs.ask(
+                context,
+                name,
+                args,
+                guard(context, this.#consoles.files, name, expected),
+            );
         }
     }
 
@@ -271,14 +257,27 @@ export class Tart implements Technology {
         return await sizeOf(context, this.#consoles.files, name);
     }
 
-    async delete(context: Context, name: string): Promise<void> {
-        await this.#runs.ask(context, name, ['delete', name]);
+    async delete(context: Context, name: string, expected?: string): Promise<void> {
+        await this.#runs.ask(
+            context,
+            name,
+            ['delete', name],
+            guard(context, this.#consoles.files, name, expected),
+        );
         await this.#consoles.forgotten(context, name);
         await this.keep(context, name, undefined);
     }
 
-    async exec(context: Context, name: string, command: readonly string[]): Promise<Ran> {
-        return await execIn(context, this.#runs, name, command);
+    async exec(
+        context: Context,
+        name: string,
+        command: readonly string[],
+        expected?: string,
+    ): Promise<Ran> {
+        return await execIn(context, this.#runs, name, {
+            command,
+            check: guard(context, this.#consoles.files, name, expected),
+        });
     }
 
     async neighbours(context: Context, name: string, onto: string): Promise<readonly Neighbour[]> {

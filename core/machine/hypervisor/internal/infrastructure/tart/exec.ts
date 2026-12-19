@@ -1,7 +1,7 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Ran } from '../../../contract/hypervisor.ts';
 import { halted, missing } from '../../../contract/modes.ts';
-import type { Runs } from './run.ts';
+import type { Check, Runs } from './run.ts';
 import { quoted } from './said.ts';
 
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there
@@ -10,9 +10,13 @@ export async function execIn(
     context: Context,
     runs: Runs,
     name: string,
-    command: readonly string[],
+    request: { command: readonly string[]; check: Check | undefined },
 ): Promise<Ran> {
-    const ran = await runs.run(context, runs.command(['exec', name, ...command]));
+    const ran = await runs.run(
+        context,
+        runs.command(['exec', name, ...request.command]),
+        request.check,
+    );
     if (ran.exit !== 0 && ran.errors.includes(`VM ${quoted(name)} does not exist`)) {
         throw missing.of(name);
     }

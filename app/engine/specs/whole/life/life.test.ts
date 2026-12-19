@@ -219,6 +219,7 @@ async function releasedTree(): Promise<void> {
     ownTart(place, guests(runs));
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'disk.img'), 'base', { mode: 0o600 });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     for (const [name, content] of [
         ['.local/share/other/machines/lab', 'running'],
@@ -264,6 +265,8 @@ async function releasedTree(): Promise<void> {
         0,
     ]);
     const ran = readFileSync(runs, 'utf8').split('\n');
+    const stage = ran.find((run) => run.startsWith('clone base '))?.split(' ')[2] ?? '';
+    expect(stage).toMatch(/^spwn-clone-[0-9a-f-]{36}$/u);
     expect([
         moved(before, inventory(place.home), madeByTheLife),
         ran.filter((run) => placesTheKey(run)).map((run) => keyless(run)),
@@ -272,8 +275,9 @@ async function releasedTree(): Promise<void> {
         [],
         keyPlaced,
         [
-            'clone base dev',
-            'set dev --random-mac',
+            `clone base ${stage}`,
+            `set ${stage} --random-mac`,
+            `rename ${stage} dev`,
             `run --no-graphics --serial-path ${join(place.data, 'consoles', 'dev')} dev`,
             'exec dev /bin/cat /etc/ssh/ssh_host_ed25519_key.pub',
             'exec dev sudo -n -- systemctl --no-block poweroff',
@@ -295,6 +299,7 @@ async function concurrentReads(): Promise<void> {
     );
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
+    writeFileSync(join(base, 'disk.img'), 'base', { mode: 0o600 });
     writeFileSync(join(base, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
     const engine = opened(place.home, {
         PATH: '/usr/bin:/bin',
@@ -304,7 +309,7 @@ async function concurrentReads(): Promise<void> {
 
     const making = call(place, '{"call":"machines.create","input":{"name":"dev","image":"base"}}');
     const cloning = await soon(
-        () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone base dev'),
+        () => existsSync(runs) && readFileSync(runs, 'utf8').includes('clone base spwn-clone-'),
     );
     const reads = await Promise.all(
         [

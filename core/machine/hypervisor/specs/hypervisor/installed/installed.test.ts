@@ -10,7 +10,8 @@ import { code } from '../../__setup__/contract.ts';
 import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk, realInstalls } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
-import { binary, configured, data } from '../__setup__/places.ts';
+import { land, stageOf } from '../__setup__/landing.adapter.ts';
+import { binary, data } from '../__setup__/places.ts';
 import {
     argsOf,
     elf,
@@ -113,12 +114,15 @@ describe('installed', () => {
         ['', ''],
     ] as const)('testAGuestMadeIsOfTheSystemTartWroteForIt: %p', async (written, want) => {
         // Given - a `tart` that lists none, and the configuration it wrote for dev, or none
-        const empty = await disk();
-        const folder = empty.folder('vms/vms/dev');
-        if (written !== '') {
-            folder.lay(configured('dev'), written, 0o644);
-        }
-        const runner = new Runner({ [binary]: { answers: none } });
+        const folder = await disk();
+        const runner = new Runner({
+            [binary]: {
+                answers: (command) => {
+                    land(folder, command, written);
+                    return none(command);
+                },
+            },
+        });
         const technology = createTart(runner, data, binary, hosting).reads(folder.files);
 
         // When - dev is made from base
@@ -128,13 +132,14 @@ describe('installed', () => {
         );
 
         // Then - it is of the system written; one not read is a failure, and the guest is deleted
+        const stage = stageOf(argsOf(runner));
         expect([made, argsOf(runner)]).toStrictEqual([
             want,
             [
                 listing,
-                ['clone', 'base', 'dev'],
-                ['set', 'dev', '--random-mac'],
-                ...(want === '' ? [['delete', 'dev']] : []),
+                ['clone', 'base', stage],
+                ['set', stage, '--random-mac'],
+                want === '' ? ['delete', stage] : ['rename', stage, 'dev'],
             ],
         ]);
     });

@@ -2,19 +2,37 @@ import { settled } from '@spwn/test/double';
 
 import { createTart } from '../../../internal/infrastructure/tart/own.ts';
 import { technologyCases } from '../../__setup__/contract.ts';
-import { modelOf } from '../__setup__/model.adapter.ts';
-import type { Model } from '../__setup__/model.adapter.ts';
+import { disk } from '../__setup__/disk.adapter.ts';
+import { lay } from '../__setup__/landing.adapter.ts';
+import { machineOf, Model } from '../__setup__/model.adapter.ts';
 import { binary, data } from '../__setup__/places.ts';
 import { hosting } from '../__setup__/told.ts';
 
 const opened: Model[] = [];
 
+async function provision(model: Model, names: readonly string[]) {
+    if (names.length === 0) {
+        return createTart(model.runner, data, binary, hosting);
+    }
+    const place = await disk();
+    for (const name of names) {
+        lay(place, name);
+    }
+    return createTart(model.runner, data, binary, hosting).reads(place.files);
+}
+
 const onTheModel = technologyCases(async (...laid) => {
-    const model = modelOf(
+    const machine = machineOf(
         laid.map((one) => ({ name: one.name ?? '', running: one.running === true })),
     );
+    const model = new Model(machine);
     opened.push(model);
-    return await Promise.resolve(createTart(model.runner, data, binary, hosting));
+    return await machine.hosted(
+        provision(
+            model,
+            laid.map((one) => one.name ?? ''),
+        ),
+    );
 }).map((one) => [one.name, one] as const);
 
 describe('tart', () => {

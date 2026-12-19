@@ -26,6 +26,8 @@ export type Own = {
     readonly sealed: (context: Context) => Promise<void>;
 };
 
+export type Check = () => Promise<void>;
+
 // value: the runs of one `tart`, by its absolute path, each told the engine's own folder of guests alone.
 export class Runs {
     readonly binary: string;
@@ -51,18 +53,35 @@ export class Runs {
 
     // invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and
     // still has the bytes summed at install.
-    async run(context: Context, command: Command): Promise<Ran> {
+    async launch(
+        context: Context,
+        command: Command,
+        check?: Check,
+    ): Promise<{ ended: Promise<Ran> }> {
         if (this.#own !== undefined) {
             const { installed, installs, sealed } = this.#own;
             await held(context, installs, { at: this.binary, on: this.hosting.on, was: installed });
             await sealed(context);
         }
-        return await this.#runner.run(context, command);
+        if (check) {
+            await check();
+        }
+        return { ended: this.#runner.run(context, command) };
+    }
+
+    async run(context: Context, command: Command, check?: Check): Promise<Ran> {
+        const { ended } = await this.launch(context, command, check);
+        return await ended;
     }
 
     // value: a run that ended well, or the failure of one that did not.
-    async ask(context: Context, name: string, args: readonly string[]): Promise<Ran> {
-        const ran = await this.run(context, this.command(args));
+    async ask(
+        context: Context,
+        name: string,
+        args: readonly string[],
+        check?: Check,
+    ): Promise<Ran> {
+        const ran = await this.run(context, this.command(args), check);
         if (ran.exit !== 0) {
             throw refusal(name, args[0] ?? '', ran);
         }

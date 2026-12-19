@@ -4,6 +4,7 @@ import {
     mkdirSync,
     readdirSync,
     readFileSync,
+    renameSync,
     statSync,
     symlinkSync,
     writeFileSync,
@@ -26,6 +27,10 @@ export class Disk {
     constructor(root: string, files: Files) {
         this.root = root;
         this.files = files;
+    }
+
+    rename(from: string, to: string): void {
+        renameSync(join(this.root, from), join(this.root, to));
     }
 
     folder(name: string): this {

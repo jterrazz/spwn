@@ -1,10 +1,9 @@
-import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Command, Ran } from '../../../../../engine/system/contract/local.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { taken } from '../../../contract/modes.ts';
 import { code } from '../../__setup__/contract.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { configured } from '../__setup__/places.ts';
+import { land } from '../__setup__/landing.adapter.ts';
 import { argsOf, told } from '../__setup__/told.ts';
 
 const context = background();
@@ -51,18 +50,24 @@ async function settled(): Promise<void> {
     }
 }
 
-// value: the files of a folder of data where `tart` wrote dev's configuration, a guest of Linux.
-async function laid(): Promise<Files> {
-    const folder = await disk();
-    return folder.lay(configured('dev'), '{"os":"linux"}', 0o600).files;
+async function held(folder: OneGuest) {
+    const place = await disk();
+    const pair = told(async (command) => {
+        const result = await folder.answer(command);
+        if (result.exit === 0) {
+            land(place, command);
+        }
+        return result;
+    });
+    pair[0].reads(place.files);
+    return pair;
 }
 
 describe('lock', () => {
     test('testTwoMakesOfOneNameAtOnceKeepTheGuestTheFirstMade', async () => {
         // Given - a folder of `tart` whose first clone waits at its gate
         const folder = new OneGuest();
-        const [technology] = told(async (command) => await folder.answer(command));
-        technology.reads(await laid());
+        const [technology] = await held(folder);
 
         // When - two makes of dev start at once, and the first is let go once the second waits
         const first = technology.create(context, 'dev', 'base');
@@ -84,8 +89,7 @@ describe('lock', () => {
     test('a second make of one name ended while it waits leaves at once, runs nothing, and the lock keeps its order', async () => {
         // Given - a first make of dev held at its gate, a second waiting on the lock, and a third behind it
         const folder = new OneGuest();
-        const [technology, runner] = told(async (command) => await folder.answer(command));
-        technology.reads(await laid());
+        const [technology, runner] = await held(folder);
         const first = technology.create(context, 'dev', 'base');
         await settled();
         const [ended, end] = withCancel(context);
@@ -114,7 +118,9 @@ describe('lock', () => {
     test('a make that fails frees the lock of its name for the next', async () => {
         // Given - a `tart` whose first clone fails, as a make killed midway does, and whose next one succeeds
         let clones = 0;
+        const place = await disk();
         const [technology] = told((command) => {
+            land(place, command);
             const verb = command.args?.[0];
             if (verb === 'list') {
                 return { errors: '', exit: 0, output: '[]' };
@@ -125,13 +131,16 @@ describe('lock', () => {
             }
             return done;
         });
-        technology.reads(await laid());
+        technology.reads(place.files);
 
         // When - a make fails, then another is asked
         const failed = await code(technology.create(context, 'dev', 'base'));
         const made = await technology.create(context, 'dev', 'base');
 
         // Then - the second took the lock the first let go, and made its guest
-        expect([failed === '', made]).toStrictEqual([false, { system: 'linux' }]);
+        expect([failed === '', made]).toStrictEqual([
+            false,
+            { system: 'linux', identity: await technology.identity(context, 'dev') },
+        ]);
     });
 });

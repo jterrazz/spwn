@@ -24,7 +24,10 @@ clone)
     [ -d "$vms/$1" ] || refuse "VM \"$1\" does not exist"
     [ -d "$vms/$2" ] && refuse "VM \"$2\" already exists"
     mkdir -p -m 700 "$vms/$2"
-    (umask 077; cat "$vms/$1/config.json" > "$vms/$2/config.json") ;;
+    (umask 077; cat "$vms/$1/config.json" > "$vms/$2/config.json" && cat "$vms/$1/disk.img" > "$vms/$2/disk.img") ;;
+rename)
+    [ -d "$vms/$1" ] && [ ! -e "$vms/$1/running" ] && [ ! -e "$vms/$2" ] || refuse "Cannot rename guest"
+    mv "$vms/$1" "$vms/$2" ;;
 run)
     [ -d "$vms/$last" ] || refuse "VM \"$last\" does not exist"
     /usr/bin/mkfifo -m 600 "$vms/$last/running" || exit 1

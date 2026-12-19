@@ -47,8 +47,8 @@ export type System = 'linux' | 'macos';
 
 export const linux: System = 'linux';
 
-// value: what a create made: a guest, stopped, of this system.
-export type Made = { readonly system: System };
+// value: what a create made: the stopped disk as it was created, before handoff to the caller.
+export type Made = { readonly identity: string; readonly system: System };
 
 // value: a folder of the Mac shared into a guest for one run: its absolute path, the tag the guest mounts it by, and
 // whether the guest may only read it.
@@ -65,6 +65,10 @@ export type Start = {
     readonly shares: readonly Share[];
 };
 
+// invariant: an expected identity binds every dispatch, including retries, probes and cleanup. An empty
+// expectation always refuses. On create the expectation identifies the source, and the result identifies
+// the new disk. Only an unguarded legacy call omits the expectation.
+//
 // value: what runs the guests of this Mac, for the bricks above it.
 //
 // invariant: a start behind the Mac with no lockdown boots the guest at once. A start behind the Mac with a lockdown
@@ -108,13 +112,18 @@ export type Start = {
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 export type Hypervisor = {
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
-    readonly create: (context: Context, name: string, from: string) => Promise<Made>;
+    readonly create: (
+        context: Context,
+        name: string,
+        from: string,
+        expected?: string,
+    ) => Promise<Made>;
     readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
     readonly exec: (
         context: Context,
         name: string,
         command: readonly string[],
-        within?: number,
+        limit?: number | { readonly within?: number; readonly expected: string },
     ) => Promise<Ran>;
     readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
@@ -126,11 +135,27 @@ export type Hypervisor = {
         onNetwork: readonly string[],
         lockdown: Lockdown | undefined,
     ) => Promise<readonly Stopped[]>;
-    readonly rename: (context: Context, from: string, to: string) => Promise<void>;
-    readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    readonly rename: (
+        context: Context,
+        from: string,
+        to: string,
+        expected?: string,
+    ) => Promise<void>;
+    readonly resize: (
+        context: Context,
+        name: string,
+        size: Size,
+        expected?: string,
+    ) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
-    readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
-    readonly stop: (context: Context, name: string) => Promise<void>;
+    readonly start: (
+        context: Context,
+        name: string,
+        asked: Start,
+        expected?: string,
+    ) => Promise<void>;
+    readonly stop: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly verify?: (context: Context, asked: Verification) => Promise<Session>;
 };
 
 // value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
@@ -162,7 +187,7 @@ export async function identityOf(
 }
 
 export async function current(
-    opened: Hypervisor,
+    opened: Pick<Hypervisor, 'guests' | 'identity'>,
     context: Context,
     name: string,
     expected: string,
@@ -180,4 +205,34 @@ export async function current(
         return undefined;
     }
     return guest;
+}
+
+// value: a single SSH transport pinned by its caller. Every command uses this same connection.
+export type Session = {
+    readonly close: () => Promise<void>;
+    readonly run: (
+        context: Context,
+        words: readonly string[],
+        input?: Uint8Array,
+    ) => Promise<{ readonly errors: string; readonly exit: number; readonly output: Uint8Array }>;
+};
+
+// invariant: the caller re-reads the exact operation, name and disk claim, including during rollback.
+export type Verification = {
+    readonly name: string;
+    readonly expected: string;
+    readonly claimed: (context: Context) => Promise<boolean>;
+    readonly dial: (context: Context) => Promise<Session>;
+};
+
+// invariant: a caller requiring verification cannot silently lose it on a legacy hypervisor.
+export async function verifiedShell(
+    context: Context,
+    opened: Pick<Hypervisor, 'verify'>,
+    asked: Verification,
+): Promise<Session> {
+    if (!opened.verify) {
+        throw new Error('The hypervisor cannot verify this connection.');
+    }
+    return await opened.verify(context, asked);
 }

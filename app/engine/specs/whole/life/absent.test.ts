@@ -18,12 +18,33 @@ function cloned(runs: string): readonly string[] {
         : [];
 }
 
+// value: the ordered Tart calls, giving only each random staging name a stable spelling.
+function published(runs: string): readonly string[] {
+    const calls = readFileSync(runs, 'utf8').split('\n');
+    const stages = new Map<string, string>();
+    for (const run of cloned(runs)) {
+        const name = run.split(' ')[2] ?? '';
+        if (!/^spwn-clone-[0-9a-f-]{36}$/u.test(name) || stages.has(name)) {
+            throw new Error('Expected a fresh stage per clone');
+        }
+        stages.set(name, `<stage-${String(stages.size + 1)}>`);
+    }
+    return calls
+        .filter((run) => /^(?:clone|rename|set) /u.test(run))
+        .map((run) =>
+            run
+                .split(' ')
+                .map((word) => stages.get(word) ?? word)
+                .join(' '),
+        );
+}
+
 // value: the emulated `tart` of the proof, whose clone of a base from the registry makes its guest at once.
 function fetching(runs: string): string {
     const to = "at(args[2] ?? '')";
     return guests(runs).replace(
         "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
+        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'disk.img'), args[2], { mode: 0o600 }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
     );
 }
 
@@ -33,7 +54,7 @@ function holding(runs: string, release: string): string {
     const to = "at(args[2] ?? '')";
     return guests(runs).replace(
         "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), '{"os":"linux"}', { mode: 0o600 }); break; }`,
+        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { while (!existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); } mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'disk.img'), args[2], { mode: 0o600 }); writeFileSync(join(${to}, 'config.json'), '{"os":"linux"}', { mode: 0o600 }); break; }`,
     );
 }
 
@@ -179,13 +200,18 @@ async function fetchPinned(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
-    expect([opening, made, operations, cloned(runs), ended]).toStrictEqual([
+    expect([opening, made, operations, published(runs), ended]).toStrictEqual([
         true,
         '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
         ['images.update done', 'machines.create done'],
         [
-            'clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd macos',
-            'clone macos dev',
+            'clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd <stage-1>',
+            'set <stage-1> --random-mac',
+            'rename <stage-1> macos',
+            'clone macos <stage-2>',
+            'set <stage-2> --random-mac',
+            'rename <stage-2> dev',
+            'set dev --disk-size 256',
         ],
         0,
     ]);
@@ -203,15 +229,21 @@ async function buildLibrary(): Promise<void> {
     await engine.stdin.end();
     const ended = await endedWithin(engine);
 
-    expect([opening, made, operations, held, cloned(runs), ended]).toStrictEqual([
+    expect([opening, made, operations, held, published(runs), ended]).toStrictEqual([
         true,
         '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
         ['images.update done', 'machines.create done'],
         true,
         [
-            'clone ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8 build-ubuntu-24-04',
-            'clone build-ubuntu-24-04 ubuntu-24.04',
-            'clone ubuntu-24.04 dev',
+            'clone ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8 <stage-1>',
+            'set <stage-1> --random-mac',
+            'rename <stage-1> build-ubuntu-24-04',
+            'clone build-ubuntu-24-04 <stage-2>',
+            'set <stage-2> --random-mac',
+            'rename <stage-2> ubuntu-24.04',
+            'clone ubuntu-24.04 <stage-3>',
+            'set <stage-3> --random-mac',
+            'rename <stage-3> dev',
         ],
         0,
     ]);
