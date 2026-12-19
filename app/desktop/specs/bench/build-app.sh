@@ -41,11 +41,11 @@ grep -q 'linux-arm64.program.zst' "$engine" && grep -q 'darwin-arm64.program.zst
 guard="$root/.artifacts/bun/darwin-arm64/spwn-supervise"
 cli="$root/.artifacts/bun/darwin-arm64/spwn"
 
-# invariant: the app installed on a Mac is a release build of the window: the page `pnpm run build` writes, whose
+# invariant: the app installed on a Mac is a release build of the window: the page Vite writes for this channel, whose
 # entry hands the desktop no demo, and the process without its `dev` feature, which reads no word; it draws the engine
 # it carries and nothing else (the owner's first try, plan amendment 136 (a)). `build-dev.sh` builds the demo apart.
 pnpm install --frozen-lockfile
-pnpm run build
+pnpm run build --mode "$SPWN_CHANNEL"
 pnpm run tauri build --config "{\"productName\":\"$SPWN_APP\",\"mainBinaryName\":\"$SPWN_LEAF\",\"identifier\":\"$SPWN_ID\",\"bundle\":{\"resources\":{\"$engine\":\"bin/spwn-engine\",\"$guard\":\"bin/spwn-supervise\",\"$cli\":\"bin/spwn\"}}}"
 
 app="$CARGO_TARGET_DIR/release/bundle/macos/$SPWN_APP.app"

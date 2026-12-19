@@ -1,3 +1,5 @@
+import { program } from '@spwn/core/extension/display';
+
 import type { RawFile } from './shapes.ts';
 
 // value: the five Machinefiles a real spawn proves today (data.js `MF`, `launch`).
@@ -30,7 +32,7 @@ export const PROVEN: readonly RawFile[] = [
         dirs: ['~/work', '~/scratch', '~/agent/cache'],
         work: [
             ['docker', 'Docker', 'Answers', 'docker info'],
-            ['egress', 'Outbound network', 'Listed hosts only', 'spwn egress --check'],
+            ['egress', 'Outbound network', 'Listed hosts only', `${program} egress --check`],
         ],
         guard: [
             'A deploy key for one repository',
@@ -120,8 +122,8 @@ export const PROVEN: readonly RawFile[] = [
         ],
         dirs: ['~/clients', '~/exports'],
         work: [
-            ['feed', 'Bank feed', 'Refreshed within 24 h', 'spwn check bank-feed'],
-            ['export', 'Last export', 'Exported within 24 h', 'spwn check export ~/exports'],
+            ['feed', 'Bank feed', 'Refreshed within 24 h', `${program} check bank-feed`],
+            ['export', 'Last export', 'Exported within 24 h', `${program} check export ~/exports`],
         ],
         guard: ['Payments and filings wait for a person', 'Bank files land in one locked folder'],
         lic: 'An accounting subscription',

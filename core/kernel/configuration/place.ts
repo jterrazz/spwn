@@ -28,7 +28,8 @@ export function placeOf(channel: Channel): Place {
 
 // value: the names of this program, drawn from the channel its build baked in.
 export const here = placeOf(baked);
-export const { app, hosts, id, keychain, leaf, program } = here;
+export const { app, hosts, id, keychain, leaf } = here;
+export const { program } = here;
 
 // value: the socket its engine answers on inside the folder of its state, the lock that says which engine holds that
 // socket, and the folder inside the folder of its data that holds the machines its engine runs, each the same name in

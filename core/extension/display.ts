@@ -6,6 +6,8 @@ export type * from './blocks.ts';
 export type * from './navigation.ts';
 export type * from './values.ts';
 
+// value: the name a command displayed or copied by the running build must start with.
+export { program } from '../kernel/configuration/place.ts';
 export { mark } from './mark.generated.ts';
 
 /**

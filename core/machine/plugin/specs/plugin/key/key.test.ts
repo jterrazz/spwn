@@ -184,7 +184,7 @@ describe('key', () => {
 
         // Then - both refused whole before anything ran, naming the command
         const said =
-            'plugins.source-changed: tool: it now installs by script; run `spwn plugins install tool --on dev --confirm tool`';
+            'plugins.source-changed: tool: it now installs by script; run `spwn-next plugins install tool --on dev --confirm tool`';
         expect([worded[2]?.message, unworded[2]?.message, root.ran.length - ran]).toStrictEqual([
             said,
             said,

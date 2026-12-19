@@ -101,6 +101,33 @@ describe('approval', () => {
         }
     });
 
+    test('source and demo builds use Next while the proof draws the release references', () => {
+        // Given - the build the development bundle invokes, and the modes outside the two installed apps
+        const scripts = readFileSync(
+            new URL('../../../app/desktop/package.json', import.meta.url),
+            'utf8',
+        );
+
+        // When - each page is built
+        const built = ['production', 'development', 'demo', 'proof'].map((mode) => {
+            const page = config({ command: 'build', mode });
+            const channel: unknown = page.define?.SPWN_CHANNEL;
+            return [channel, page.plugins?.length];
+        });
+
+        // Then - only the demo swaps in the fixture, and an unknown channel is refused
+        expect(scripts).toContain('"build:next": "vite build --mode demo"');
+        expect(built).toStrictEqual([
+            ['"next"', 0],
+            ['"next"', 0],
+            ['"next"', 1],
+            ['"release"', 0],
+        ]);
+        expect(() => config({ command: 'build', mode: 'other' })).toThrow(
+            'neither release nor next',
+        );
+    });
+
     test('both installed windows bake the bundle channel without the development fixture', () => {
         // Given - the app build used by both channels and the Vite config it invokes
         const build = readFileSync(

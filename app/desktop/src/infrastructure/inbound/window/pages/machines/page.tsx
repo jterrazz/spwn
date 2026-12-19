@@ -1,4 +1,5 @@
 import { Button, Dot, PageHead } from '@spwn/components/graphite';
+import { program } from '@spwn/core/extension/display';
 import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -122,7 +123,7 @@ function Empty({ set }: { readonly set: Setter }): ReactElement {
     return (
         <div className="blk">
             <EmptyState
-                command="spwn machines list"
+                command={`${program} machines list`}
                 docs={() => {
                     announce('The docs open in your browser');
                 }}

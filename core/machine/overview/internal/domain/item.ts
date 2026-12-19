@@ -1,3 +1,4 @@
+import { program } from '../../../../kernel/configuration/place.ts';
 import { absent, changed, extra, item, outdated, present, unknown } from '../../contract/rows.ts';
 import type { Row } from '../../contract/rows.ts';
 
@@ -38,7 +39,7 @@ function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
     if (standing.begun === true) {
         return {
             ...base,
-            fix: 'spwn machinefile apply',
+            fix: `${program} machinefile apply`,
             state: absent,
             why: 'its install did not reach its end',
         };
@@ -54,13 +55,13 @@ function keptRow(standing: Standing, head: Pick<Row, 'item' | 'kind'>): Row {
     if (standing.rewritten === true) {
         return {
             ...base,
-            fix: 'spwn machinefile apply',
+            fix: `${program} machinefile apply`,
             state: changed,
             why: 'its plugin changed since it was installed',
         };
     }
     if (latest !== undefined && kept?.version !== undefined && latest !== kept.version) {
-        return { ...base, fix: 'spwn machinefile update', state: outdated };
+        return { ...base, fix: `${program} machinefile update`, state: outdated };
     }
     return { ...base, state: present };
 }
@@ -80,7 +81,7 @@ export function rowOf(standing: Standing): Row {
         return {
             ...head,
             ...held(standing),
-            fix: 'spwn machinefile apply --remove',
+            fix: `${program} machinefile apply --remove`,
             state: extra,
             why: 'Spwn installed it, and the file no longer names it',
         };
@@ -104,7 +105,7 @@ export function rowOf(standing: Standing): Row {
     return {
         ...head,
         ...(picks === undefined ? {} : { manager: picks.manager, package: picks.pkg }),
-        fix: 'spwn machinefile apply',
+        fix: `${program} machinefile apply`,
         state: absent,
     };
 }
