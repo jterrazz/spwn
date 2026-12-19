@@ -13,7 +13,7 @@ Use the [Publish workflow](../../.github/workflows/publish.yaml) to rehearse a b
 1. Check the [proofs](test.md) for the approved commit. Start **Publish** manually.
    Use `main` to exercise signing, notarization and the update signature.
 2. Check the Linux job. It verifies the release memory ledger and builds the guest
-   programs and the native door. The macOS job takes the shipped door from that build.
+   programs and the native door. The desktop job takes the shipped door from that build.
 3. Check both desktop builds and the exported CLI in [the desktop step](../../.github/release/desktop.sh).
    [Archiving](../../.github/release/archive.sh) packs each channel after the signing
    steps required for this run.
@@ -22,6 +22,10 @@ Use the [Publish workflow](../../.github/workflows/publish.yaml) to rehearse a b
 
 A dry run never publishes. A failed signing check on a protected ref stops the run.
 Resolve it before trying to publish.
+
+If the verifier or desktop job cannot load `libLLVM.dylib`, check
+[the Rust setup](../../.github/release/setup.sh) on macOS. Both jobs use it.
+It links the library from `rust/lib` into `rust/lib/rustlib/aarch64-apple-darwin/lib`.
 
 ## What should the archive contain?
 
@@ -55,6 +59,12 @@ Keep the values in that folder and out of logs and the checkout.
 
 The [macOS signing script](../../.github/release/sign-macos.sh) checks the required
 inputs, imports the certificate for the build and verifies the nested executables.
+The [desktop step](../../.github/release/desktop.sh) passes the signing name to the build
+as `SPWN_SIGNING_IDENTITY`. It unsets `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`
+and `APPLE_SIGNING_IDENTITY` before building either channel.
+The [release test](../../.github/release/verify.test.sh) runs on Linux with a stand-in
+for Bun to check which inputs reach the build.
+
 The workflow schedules cleanup even on failure. Each signed app goes through
 notarization and stapling before its final archive is made.
 After a certificate change, check both apps and the exported CLI on a signed rehearsal.
