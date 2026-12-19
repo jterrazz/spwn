@@ -114,6 +114,12 @@ describe('disks', () => {
             } else {
                 substitute(setup, 'dev', kind === 'empty' ? '' : 'different');
             }
+            let attempts = 0;
+            const create = host.create.bind(host);
+            host.create = async (given, order) => {
+                attempts += 1;
+                return await create(given, order);
+            };
             const before = await host.book.get(context, 'dev');
             const result = await rebuild();
             const after = await host.book.get(context, 'dev');
@@ -121,8 +127,43 @@ describe('disks', () => {
             expect(result[2]).toContain('machine.host-failed');
             expect(technology.asked()).toStrictEqual([]);
             expect(after).toStrictEqual(before);
+            expect(attempts).toBe(0);
         },
     );
+
+    test('a moved guest must prove its identity before the original id is reassigned', async () => {
+        // Given - the rename returns success but the guest at the destination is different
+        const setup = rebuilding();
+        change(setup, 'moved');
+        const result = await setup.rebuild();
+        const [dev] = await setup.host.book.get(setup.context, 'dev');
+        // Then - the original record still holds its own identity and both possible names are shown
+        expect(result[2]).toContain('original uncertain (dev or rebuild-old)');
+        expect(dev?.guest).toBe('original-disk');
+    });
+
+    test('the original must be verified before even requesting conditional removal', async () => {
+        // Given - substitution happens after the final verification write
+        const setup = rebuilding(true);
+        const { host } = setup;
+        const { open } = host;
+        const requests: string[] = [];
+        host.open = async (context) => {
+            const opened = await open(context);
+            const remove = opened.delete.bind(opened);
+            return Object.assign(opened, {
+                delete: async (given: Context, id: string, expected?: string) => {
+                    requests.push(id);
+                    await remove(given, id, expected);
+                },
+            });
+        };
+        change(setup, 'remove');
+        const result = await setup.rebuild();
+        // Then - the outer check fails before the port has to protect the spare
+        expect(result[2]).toContain('original uncertain (rebuild-old)');
+        expect(requests).toStrictEqual([]);
+    });
 
     test.each([
         ['source', 'create'],

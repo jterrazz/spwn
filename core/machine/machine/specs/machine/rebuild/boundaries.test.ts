@@ -4,6 +4,77 @@ import { rebuilding } from '../../__setup__/rebuilding.ts';
 import { another, owned } from '../__setup__/owned.ts';
 
 describe('boundaries', () => {
+    test('withdrawal after clone prevents the first stop', async () => {
+        // Given - the image store loses its proof while the replacement is made
+        const { host, technology, shelf, rebuild } = rebuilding(true);
+        const make = host.create.bind(host);
+        host.create = async (context, order) => {
+            const made = await make(context, order);
+            plant(shelf, { name: 'base', source: base, fetched: '2026-01-01T00:00:00Z' });
+            return made;
+        };
+        const result = await rebuild();
+        // Then - neither the original nor the newly made disk is removed or moved
+        expect(result[2]).toContain('original dev, replacement rebuild-new');
+        expect(
+            technology.asked().filter((line) => /^(?:delete|rename|stop) /u.test(line)),
+        ).toStrictEqual([]);
+    });
+
+    test('a substitution after committed removal cannot inherit the throwaway mark', async () => {
+        // Given - the replacement name changes hands while refreshing SSH files
+        const { technology, host, rebuild, context } = rebuilding();
+        const identity = technology.identity.bind(technology);
+        host.led = async () => {
+            technology.identity = async (given, id) =>
+                id === 'dev' ? 'unknown' : await identity(given, id);
+            await Promise.resolve();
+        };
+        const result = await rebuild();
+        const [record] = await host.book.get(context, 'dev');
+        // Then - do not grant cleanup permission or ask for another destructive attempt
+        expect(result[0]).toBe(0);
+        expect(record?.ephemeral).toBeUndefined();
+    });
+
+    test('a single lost proof before resize cannot be retried as permission to delete', async () => {
+        // Given - the clone issues its identity but the first readback fails
+        const { technology, rebuild } = rebuilding(true);
+        const identity = technology.identity.bind(technology);
+        let reads = 0;
+        technology.identity = async (context, name) => {
+            if (name === 'rebuild-new' && ++reads === 2) {
+                return '';
+            }
+            return await identity(context, name);
+        };
+        const result = await rebuild();
+        // Then - even a later positive answer cannot revive a failed operation
+        expect(result[0]).not.toBe(0);
+        expect(technology.asked()).toStrictEqual(['create rebuild-new base']);
+    });
+
+    test('an original moved away inside delete is not a committed removal', async () => {
+        // Given - an unrelated rename wins the race before conditional deletion
+        const { technology, host, rebuild, context } = rebuilding();
+        const { open } = host;
+        host.open = async (given) => {
+            const opened = await open(given);
+            const remove = opened.delete.bind(opened);
+            return Object.assign(opened, {
+                delete: async (read: typeof context, name: string, guest?: string) => {
+                    await technology.rename(read, name, 'elsewhere');
+                    await remove(read, name, guest);
+                },
+            });
+        };
+        const result = await rebuild();
+        const [record] = await host.book.get(context, 'dev');
+        // Then - the original still exists and the replacement remains protected
+        expect(result[2]).toContain('original elsewhere, replacement dev');
+        expect(record?.ephemeral).toBeUndefined();
+    });
+
     test('a kept machine records its proof when created', async () => {
         // Given - a kept machine created beside a throwaway
         const { ask, host, context, technology } = rebuilding();

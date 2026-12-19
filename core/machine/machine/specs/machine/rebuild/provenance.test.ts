@@ -117,7 +117,7 @@ describe('provenance', () => {
 
     test('a built image has its own identity from completion and cannot be substituted', async () => {
         // Given - an image built on this host from a pinned base
-        const setup = rebuilding();
+        const setup = rebuilding(false, '', 50);
         const { technology, shelf, context, answers, rebuild } = setup;
         const file = 'machines/custom.yaml';
         const [building] = builder(technology, shelf, new Map([[file, from(base)]]));
