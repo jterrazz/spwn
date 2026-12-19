@@ -1,124 +1,93 @@
-# The architecture
+# Architecture
 
-Spwn is a strong core extended through one API: the core is what the product is with nothing added, an extension adds a feature of the program, and what a machine can have is a plugin of the store.
+The command line and desktop ask one engine to manage machines through the same calls.
 
-Every unit, living or outline, is listed in [the map](../reference/map.md), generated.
+| To understand                        | Start with                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| The path from a request to an answer | [The three faces](#how-does-a-call-reach-a-machine)                             |
+| The units that can change together   | [The core](#what-belongs-in-the-core) and [repository map](../reference/map.md) |
+| Where to add a capability            | [Extensions and plugins](#is-it-an-extension-or-a-plugin)                       |
+| Where a value comes from             | [Documents](#where-is-a-file-described) and [configuration](#whose-value-is-it) |
+| An import refused by a check         | [The borders](#what-breaks-if-you-cross-a-border)                               |
 
-```text
-app/ ── engine/extensions.ts ── the only file that names an extension
-    │
-    ├── extensions/   accounts · storage · activity · ports · awake · automations · servers
-    │        │  a FEATURE each; imports core/extension, the standard library, itself
-    │        ▼
-    ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Pages, Checks, Jobs, Histories, Configuration}
-    │        ▲  the core's own bricks give through it too
+## How does a call reach a machine?
 
-    ├── core/machine      THE MACHINE SPACE: machine · setting · machinefile · overview
-    ├── core/engine       THE ENGINE, under the spaces: engine · permissions, and eight outlines; it names no brick of a space
-    ├── core/kernel       call · failure · confirmation · configuration · effect · schema · command · generator
-    ├── core/plugin       THE API OF A PLUGIN: Document{app, settings, skills, service, permissions, requires, provides, internal}, Effect
-    │        ▲  a plugin is a manifest of it; store.ts lists the few that hold an effect, written with it alone
-    ├── store/            images · plugins · packs · templates: four sizes that nest, each one file
-    ├── primitives/       journal · library · quality       (stand alone: the kernel and nothing else)
-    └── __drafts__/       the Agent and OS spaces, kept to migrate later: read by nothing
-```
+Take `spwn machinefile plan --on dev`. The terminal needs to know how to ask,
+and the machine needs to know how to plan. They share the description of the call.
 
-## The engine, under the three spaces
+1. The [command line](../../app/cli/README.md) derives the words and inputs from the
+   [declared calls](../../app/engine/declared.ts) and its [command names](../../app/cli/commands.yaml).
+   Reading help requires no running engine.
+2. The [desktop](../../app/desktop/README.md) starts the engine. A local request reaches it
+   through the engine socket. A [link between engines](../../core/engine/link/README.md) can carry eligible
+   calls to a paired Mac.
+3. The [program](../../app/engine/program.ts) supplies the Library and journal.
+   The [composition of the core](../../core/core.ts) joins the engine to the machine bricks.
+4. [Machinefile](../../core/machine/machinefile/README.md) asks each key's owner for its
+   steps. It returns a plan. Running those steps takes a separate, reviewed call.
 
-The core is four parts: the kernel, the two APIs, the engine, and the three spaces. The engine, `core/engine`, is what belongs to the Mac the program runs on, whatever the space: the holding of every part, the permissions, the devices it paired with, its secrets, its memory, what needs its owner, and the one door to each real system. It names no brick of a space and no extension, and it composes whole with none. The spaces stand on it, and one file hands it their bricks, `core/core.ts`, which is what a program composes.
+The [command reference](../reference/commands.md) shows which calls can travel.
+Some commands end in the terminal itself. For instance, `spwn open` launches the app.
 
-## The three spaces
+## What belongs in the core?
 
-The product is three spaces, Machine, Agent and OS, and each is a zone of the core or drafted. Beta 1.0 is the Machine domain alone, so only Machine is a zone, `core/machine`; Agent and OS are declared `drafted` in `product.yaml`, their outlines kept in [the drafts](../../__drafts__/README.md) to migrate later into `core/agent` and `core/os`. The spaces lean one way: Agent may lean on Machine, OS on both, never the reverse.
+A brick is a unit with a declaration, a README and a public boundary.
+Its zone groups it with units that follow the same dependency rules.
 
-An extension says which space it adds a capability to, by `Space` in its value, and [the map](../reference/map.md) shows it as a column.
+| Part                                                                                       | Responsibility                                                                            |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [Kernel](../../core/kernel/README.md)                                                      | Describe a call, read its inputs, represent its result and report a failure.              |
+| [Engine](../../core/engine/README.md)                                                      | Run calls, hold state, serve links and give the rest of the program access to the system. |
+| [Machines](../../core/machine/README.md)                                                   | Know what a machine is, how to reach it, what its file means and how to change it.        |
+| [Extension](../../core/extension/README.md) and [plugin](../../core/plugin/README.md) APIs | Define what others can add.                                                               |
 
-## Extension or plugin
+[Primitives](../../primitives/README.md) such as the journal stand on their own.
+The program supplies them at composition. [Product declarations](../../product.yaml)
+mark Machines as running. Agents, Specs, Design and Workflows are drafts.
+[The Mind](mind.md) describes the design of one of those drafts.
 
-Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md), and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API of extensions.
+## Is it an extension or a plugin?
 
-Each has one API, and each API is read as one page generated from its code. An extension is a value, `Extension`, each field a concept: [the API of extensions](../reference/extension-api.md). A plugin is a manifest, described once by `Document`, each key a contribution point: [the manifest of a plugin](../reference/plugin-manifest.md). Nothing else can be given or declared: an extension imports `core/extension` alone, the code of a plugin `core/plugin` alone, and a manifest holds no key its API does not have.
+| If you want to                                 | Write                                                                                                 | Example                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Give the program a capability                  | An [extension](../../extensions/README.md) against the [extension API](../reference/extension-api.md) | [List accounts](../../extensions/accounts/README.md) |
+| Give a machine something it can install or set | A [manifest](../reference/plugin-manifest.md) in the [store](../../store/README.md)                   | [Set the Dock](../../store/plugins/dock.yaml)        |
 
-## A document is described once
+An extension returns one value through `defineExtension`. The
+[program's list](../../app/engine/extensions.ts) selects what ships.
+The core reads the value without importing its author.
+An effect that needs a procedure lives beside its plugin file and uses the plugin API.
 
-A file a person writes is described in one place, with `core/kernel/schema`, and nothing about it is said a second time. The reading, the refusals, the page of the manual, the JSON Schema an editor uses and the list of what is supported are all derived from that description. The manifest of a plugin is the first document on it; the Machinefile is next.
+## Where is a file described?
 
-- **A file says its kind, and no number.** One shape per kind is read. A file that does not fit is refused, every fault at once, each with its file, its line, its column, the nearest key and the page of the document. Spwn never rewrites a file of its owner: the sentence says what to change by hand.
-- **What is supported is a list.** Each property of a description is a row of [what each document supports](../reference/schema-coverage.md), with the proofs its shape owes. A proof is a case, or a line of a pending list that only shrinks; a proof that is neither fails the gate. A proof that needs a real system, `effect`, is pending for every property until a case can run on one.
-- The Go agreement test compared the generated JSON Schema with the reader. It has no TypeScript successor yet.
-- **Nothing names an old shape.** A key a document does not have is refused as any unknown key, by its name and the nearest one; no description, no reading and no hint keeps a key that is gone.
+The [schema](../../core/kernel/schema/README.md) describes fields and how to read them.
+For example, the same description of a plugin feeds the reader, the manifest page
+and the JSON Schema. [Schema coverage](../reference/schema-coverage.md) ties the fields to cases.
+[API coverage](../reference/api-coverage.md) answers a different question about use in the tree.
 
-Two things stand on it and are outlines. Between two devices, `core/kernel/channel`: each channel carries a mark taken from its descriptions, so two Macs on different builds keep talking where they agree and switch off the one channel that differs. For what the engine remembers, `core/engine/memory`: one embedded database file whose rows are described documents, of one shape before V1, stamped in the file, and a memory of any other shape is refused rather than brought forward.
+## Whose value is it?
 
-## To understand X, open Y
-
-| To understand                             | Open                                                     |
-| ----------------------------------------- | -------------------------------------------------------- |
-| the whole API                             | `core/extension/extension.ts`                            |
-| the whole manifest of a plugin            | `core/plugin/manifest.ts`                                |
-| how a document is described and refused   | `core/kernel/schema/README.md`                           |
-| what the program asks of its Mac          | `core/engine/permissions/composition.ts`                 |
-| what an extension looks like              | `extensions/accounts/extension.ts`                       |
-| the same form on another shape            | `extensions/storage/extension.ts`                        |
-| an extension on the clock, with a history | `extensions/activity/extension.ts`                       |
-| which extension uses which concept        | `docs/reference/api-coverage.md`, generated              |
-| a plugin of the store with an effect      | `store/plugins/git-signing/`, then `store/store.ts`      |
-| where the core honours the API            | `core/engine/engine/composition.ts`                      |
-| where the spaces are handed to the engine | `core/core.ts`                                           |
-| the core using its own API                | `core/machine/overview/composition.ts`                   |
-| what the core refuses, and when           | `core/engine/host/host.ts`                               |
-| what every extension must pass            | `core/engine/specs/extensiontest/`                       |
-| what the program is                       | `app/engine/extensions.ts`, then `app/engine/program.ts` |
-| a face that names nothing                 | `app/desktop/src/infrastructure/inbound/window/`         |
-| what only the assembly can prove          | `app/engine/specs/whole/`                                |
-| how the program is configured             | `docs/reference/configuration.md`, generated             |
-| every border and what crossing it prints  | `specs/architecture/bites/`                              |
-
-## The API
-
-| Concept         | An extension gives                                                 | Example                                      |
-| --------------- | ------------------------------------------------------------------ | -------------------------------------------- |
-| `Call`          | one declared act on a machine                                      | `accounts.sign-in`, `storage.free`           |
-| `Page`          | a place on every machine: a pattern, a call, blocks or code        | `sign-ins`, `storage`; the core's `overview` |
-| `Key`           | a key of a Machinefile and its plan, as steps the core runs        | `signins`, `storage`                         |
-| `Check`         | what is wrong on a machine, with the repair                        | `expired`, `nearly-full`                     |
-| `Job`           | what the core does again for a machine on its clock, told the time | `sample`, of `activity`                      |
-| `History`       | documents the core keeps for it, per machine, bounded              | `samples`, of `activity`                     |
-| `Kind`          | a kind of store entry, and the entries it ships                    | `sign-in`: `gh`, `npm`                       |
-| `Configuration` | its section of how the program runs                                | `storage.images`, `storage.nearly-full`      |
-| `Grant`         | what it reaches beyond documents                                   | `run-on-machine`, `host-files`               |
-
-Its exported surface is `core/extension/api.txt`, generated and committed: a change of it shows in that file, and fails until `make generate` writes it again. The sha256 of that file is the build's mark (`core/extension/mark.generated.ts`): the window hands it to `engine.judge` first, and an engine of another mark is of another build, of which nothing is read.
-
-The [coverage table](../reference/api-coverage.md) records the last Go coverage run. `Job` and `History` entered the API with `activity`, the extension that needed them. A page is blocks, drawn from a document a presenter of `page/` answers, or code, a file of `display/`; the line a page says of a machine is its `Brief`.
-
-## The authoring form
-
-An extension returns a typed value through `defineExtension`. The engine can read and validate the whole declaration before running a call. See [storage](../../extensions/storage/extension.ts) for the grants, calls and page of one extension.
-
-## What the proofs cover
-
-The TypeScript suites in `core/engine/specs/extensiontest` and `app/engine/specs/whole` exercise the extension contract and the assembled engine. The Go deletion proofs removed extensions and plugin effects from a copy of the tree and rebuilt it. Those proofs are preserved at the tag `legacy-go`. The [test guide](../guides/test.md) lists what runs today.
-
-## Configuration, setting, key
-
-- **Configuration** is how the PROGRAM runs. Each unit declares its section; the engine reads everything once, from the defaults, `configuration.yaml`, then the environment, in one adapter; each unit is handed its own section. A host reads it through `configuration.show`, where a secret says only that it is set.
-- **Setting** is a state of the owner's MACHINE. It is a plugin of the store, never given by an extension.
-- **Machinefile key** is what a machine SHOULD be.
-
-A configuration key that takes the name of a setting or a key is refused.
+| A value that                                  | Belongs to                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| Changes how the program runs                  | A section of [configuration](../reference/configuration.md)                 |
+| Changes a machine and can be read back        | A [setting](../../core/machine/setting/README.md)                           |
+| Describes desired work under a name in a file | A [Machinefile key](../../core/machine/machinefile/README.md) and its owner |
 
 ## What breaks if you cross a border
 
-The rules in `specs/architecture/` check the repository. Their fixtures in `specs/architecture/bites/` pair each violation with the exact diagnostic it must produce.
+An inward dependency on a concrete system makes the rule impossible to exercise on its own.
+[The layer checks](../../specs/architecture/__setup__/layers.ts) keep the following order.
 
-## For the owner to judge
+| Layer                              | What belongs here                                       |
+| ---------------------------------- | ------------------------------------------------------- |
+| `contract/`                        | Public words, inputs, answers and failures              |
+| `internal/domain/`                 | Decisions that need only those words and values         |
+| `internal/application/`            | The order of work and the gateways it needs             |
+| `internal/infrastructure/`         | An adapter for a gateway, independent of other adapters |
+| `composition.ts` or `extension.ts` | The choice of adapters and what the unit exposes        |
 
-- [ ] The authoring form: the typed value above, against `func(Host)`.
-- [ ] `setting`, `app`, `permissions` as bricks of the core, not extensions.
-- [ ] `Location` (where images live) kept as a contract inside `storage`, not a concept of the API, until a second place is asked for.
-- [ ] The manifest `extension.yaml` generated from the value, never written.
-- [ ] The names `core/kernel` and `core/machine`.
-- [ ] The zone order: `core/extension` below `core/machine`, so the core gives through its own API.
-- [ ] Configuration as typed sections, one per unit, declared by struct tags and read once by the engine. Rejected: one central typed configuration, as in an application with one composition root, because every extension added would edit the core's type, and the deletion test would fail.
-- [ ] A machine argument first on every call of an extension (`accounts list dev`).
+When a rule needs the system, describe the operation at the application boundary.
+Supply the real adapter at composition and a fake in a spec.
+A test beside a layer keeps that layer's limits.
+Use [the architecture specs](../../specs/architecture/README.md) for the enforced borders
+and [Test](../guides/test.md) for a proof that crosses them.
