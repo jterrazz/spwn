@@ -1,7 +1,11 @@
 # ADR-042: Keep is available and Rebuild waits for identity-bound hypervisor ports
 
-**Status:** Accepted (2026-12-19, the owner: "Accepter — sans remarque")
+**Status:** Accepted
 **Date:** 2026-12-19
+
+The owner accepted this decision on 2026-12-19.
+
+> Accepter — sans remarque
 
 ## Decision
 

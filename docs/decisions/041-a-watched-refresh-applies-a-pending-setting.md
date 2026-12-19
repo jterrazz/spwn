@@ -1,7 +1,11 @@
 # ADR-041: A watched refresh applies a pending setting
 
-**Status:** Accepted (2026-12-19, the owner: "Accepter — sans remarque")
+**Status:** Accepted
 **Date:** 2026-12-16
+
+The owner accepted this decision on 2026-12-19.
+
+> Accepter — sans remarque
 
 ## Context
 
