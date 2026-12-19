@@ -57,7 +57,7 @@ When it fails:
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.no-recipe` (refused, exit 2): the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's. Repair: name a Machinefile whose `vm.image.from` names the base its image starts from.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a step of the build did not end, and it left no image, no build guest and no record of either. Repair: read the cause, then build again.
+- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: read the cause, then build again.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): the hypervisor or the memory of the engine could not be read or did not do what was asked. Repair: read the cause, then ask again.
 
@@ -77,7 +77,7 @@ When it fails:
 
 - `image.no-recipe` (refused, exit 2): the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's. Repair: name a Machinefile whose `vm.image.from` names the base its image starts from.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a step of the build did not end, and it left no image, no build guest and no record of either. Repair: read the cause, then build again.
+- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: read the cause, then build again.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): the hypervisor or the memory of the engine could not be read or did not do what was asked. Repair: read the cause, then ask again.
 

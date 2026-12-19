@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { linux } from '../../contract/hypervisor.ts';
-import type { Guest, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
+import type { Guest, Made, Ran, Share, Size, System } from '../../contract/hypervisor.ts';
 import type { Boot, Neighbour } from '../../internal/domain/fresh.ts';
 
 // value: one guest of the fake: whether it runs, where, its system and its size.
@@ -38,6 +38,24 @@ export function heldOf(guest: Partial<Guest> & { identity?: string }): Held {
         running: guest.running === true,
         size: sized(guest.disk ?? 0),
         system: linux,
+    };
+}
+
+export function madeOf({ identity, system }: Held, purpose?: 'image'): Made {
+    if (purpose !== 'image') {
+        return { system };
+    }
+    let released = false;
+    return {
+        receipt: {
+            identity,
+            matches: async () => await Promise.resolve(!released),
+            release: async () => {
+                released = true;
+                await Promise.resolve();
+            },
+        },
+        system,
     };
 }
 

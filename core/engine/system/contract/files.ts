@@ -19,6 +19,13 @@ export type Bounds = {
     readonly mostEach?: number;
 };
 
+// value: a regular file and its parent held open until release. A match also requires the
+// absolute path supplied to an external program to still name this door's root.
+export type HeldFile = {
+    readonly matches: () => Promise<boolean>;
+    readonly release: () => Promise<void>;
+};
+
 // invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
 // is the folder that was opened, held open and never reached by its path again: a root moved, replaced or swapped for
 // a link since is still that folder, so nothing read or written ever leaves it. Every refusal is thrown as a failure
@@ -58,6 +65,7 @@ export type Files = {
     readonly erase: (context: Context, folder: string) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
     readonly nonce?: () => Uint8Array;
+    readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;
     readonly fileIdentity?: (context: Context, name: string) => Promise<Identity>;
     readonly identity: (context: Context, folder: string) => Promise<Identity>;
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;

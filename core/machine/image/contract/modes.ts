@@ -33,7 +33,7 @@ export const buildFailed = new Mode({
     code: 'image.build-failed',
     repair: 'read the cause, then build again',
     type: failed,
-    when: 'a step of the build did not end, and it left no image, no build guest and no record of either',
+    when: 'a build step failed and an image, build guest or record may remain for manual recovery',
 });
 
 export const hostFailed = new Mode({
