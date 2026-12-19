@@ -2,18 +2,47 @@
 
 The script that puts the program on a Mac, and checks the release it fetched before it runs anything of it.
 
-## Contract
+## Owns
 
-- Owns: the one script a person runs to get the program, `install.sh`, read before it is run; the check of the release it downloads against the sums its release page names; and the two places it writes in the home of whoever runs it, as one channel, the release unless its first word is `next`: the app in `~/Applications` (`Spwn.app` or `Spwn Next.app`), and one link, `~/.local/bin/spwn` or `~/.local/bin/spwn-next`, to the command line inside it, `Contents/Resources/bin/spwn`.
-- Imports: nothing; it is a script of the root, no part of the program.
-- Imported by: nothing; the page of a release points to it.
+- [The installer](install.sh) downloads one channel and verifies it in a temporary
+  directory under the user's Applications folder.
+- It places one app and one link to `Contents/Resources/bin/spwn` inside that app.
+  See [Install](../../README.md#install) for the commands and destinations.
 
 ## Never
 
-- Runs with sudo, or writes anything outside the home of whoever runs it.
-- Replaces a name already taken: an app of its name, or anything at its link's name, refuses the run before anything is fetched.
-- Uninstalls: once installed, `spwn uninstall` (or `spwn-next uninstall`) is the program's own. No upgrade exists before V1 (plan amendment 72).
+- Runs as root or installs for another account.
+- Replaces an app or command that already exists, including a dangling link.
+- Uses an update manifest to choose a download.
 
-## Proved
+## How does it choose the build?
 
-`specs/shipped/install/install.test.ts` runs the script on a home of its own, for each channel, using the release packer, with stand-ins for `uname`, `id` and `curl`, so nothing is fetched and no real home is reached.
+Both channels read `checksums.txt` and their [archive](../../docs/guides/release.md#what-should-the-archive-contain)
+from `https://github.com/jterrazz/spwn/releases/latest/download`.
+The script checks SHA-256 before extraction and runs the staged command with
+`--version` before placing the app.
+
+If a destination is occupied, check which app or link owns it.
+Keep it in place until you have decided what to do with that installation.
+If a sum is missing or differs, stop and check the release assets.
+
+## How do I recover an interrupted install?
+
+1. Look at the terminal that ran the installer. Check `ps -ax` for a running install.
+   If one is running or you are unsure, wait.
+2. Use the exact lock path from the failure. Inspect its owner and contents.
+
+    ```sh
+    lock="$HOME/Applications/.Spwn.app.install-lock"
+    ls -ld "$lock"
+    ls -la "$lock"
+    ```
+
+    For Next, set `lock="$HOME/Applications/.Spwn Next.app.install-lock"` instead.
+
+3. Only after the process has stopped, and only for an empty lock directory you own,
+   use `rmdir "$lock"`. Leave a link, a nonempty directory or another user's lock alone.
+   Recheck the two destinations before retrying.
+
+[Installer specs](../../specs/shipped/install/install.test.ts) exercise both channels
+and refusal paths with a temporary home and a local stand-in for the download.

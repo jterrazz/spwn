@@ -4,6 +4,9 @@ The generated values of `design-system`, the palette of the window everywhere.
 
 ## Contract
 
-- Owns: the colours, the type and the spacing of this product, as values generated and never edited.
-- Imports: nothing; it was written by the generator of `primitives/design-system`, now a draft (`__drafts__/outline/primitives/design-system`).
-- Imported by: `ui/components`, every `display/`, and the hosts.
+- Owns: the proposed palette, type and spacing values.
+- Imports: nothing.
+- Imported by: no running unit. This is an outline.
+
+The [declaration](brick.yaml) reserves the unit.
+The [component package](../components/README.md) holds the styles the window uses.

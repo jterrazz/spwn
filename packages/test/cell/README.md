@@ -1,3 +1,26 @@
-# cell
+# Cell
 
-The services `cell()` and `contract()` of the package `@spwn/test/cell`, which a specification declares in its `services` to run real programs: each test of a cell suite runs in a cell of its own on a marked Linux guest (`make real`, which the router enters per test name), and each chain of a contract suite under the contract convention in the marked macOS VM (`make mac-real`). It owns the cell (`src/linux`: `enter.sh`, `inside.sh`, `run.sh`, the bind check, and `differences.txt`, every way a cell changes what a process is handed), the convention (`src/macos`) and the init (`native/init`). It never reaches the product: no product or emulator file imports it, and it imports no member; the rules R-01 to R-07 of `specs/architecture` hold that border and how a cell suite is written.
+The [test package](../package.json) supplies isolated environments for specs that need real programs.
+
+| Service      | Environment                               | Entry                               |
+| ------------ | ----------------------------------------- | ----------------------------------- |
+| `cell()`     | One cell per test on a marked Linux guest | [Linux runner](src/linux/real.sh)   |
+| `contract()` | A contract suite in a macOS VM            | [Mac runner](src/macos/mac-real.sh) |
+
+## Owns
+
+- The [Linux service](src/linux/cell.ts), [entry](src/linux/enter.sh),
+  [inside runner](src/linux/inside.sh) and [native init](native/init/).
+- The [macOS convention](src/macos/contract.ts) for running a chain of tests.
+
+## Never
+
+- Imports a product member or the [emulator](../double/README.md).
+- Treats the machine of the person running a test as a disposable guest.
+
+## What differs from the host?
+
+Read [the Linux differences](src/linux/differences.txt) before interpreting a result.
+Declare the relevant service in the specification and run `make real` or
+`make mac-real` in the environment the target requires.
+See [Test](../../../docs/guides/test.md) for how to choose a proof.

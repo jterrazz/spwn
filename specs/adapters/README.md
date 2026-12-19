@@ -4,24 +4,16 @@ Every adapter against the real technology it speaks to, run where that technolog
 
 ## Owns
 
-- The proofs a stand-in cannot give: an adapter and the real program, file or system behind its contract, each a program run by hand where that technology is.
-- Imports the composition root of the unit whose adapter it proves, and the contracts that root is handed.
-- Imported by nothing.
+- [Fingerprint comparison](ssh-keygen/fingerprint.guest.test.ts) against the system program.
+- [Keychain behavior](security/keychain.guest.test.ts) against the Mac service in a test home.
 
 ## Never
 
-- Runs on a Mac or in an account of the owner, or reaches a server it did not stand up for the run.
-- Is run by the gate: none of it is a test, so no rule of the proofs bends for it.
-- Leaves what it stood up behind it: a container, an image or a key is removed pass or fail.
+- Uses a person's keys, login keychain or SSH configuration as test material.
+- Treats a test of a fake as evidence that the underlying system agrees.
 
-## What is here
+## Where do I run these?
 
-```text
-specs/adapters/
-  security/       the vault's keychain in a file against the real keychain of macOS, through the keychain acts of the
-                  door the system loads, in keychains of the run's own home that `security` lays, beside items of other
-                  services that stay whole, and the place of a login keychain that is not there; in a marked throwaway
-                  guest alone, `make guest-adapters`
-```
-
-The sshd program refuses an address off the loopback, a Mac and an ssh agent in its environment before it dials. Its container starts from Ubuntu 24.04 pinned by the digest of its image index, but `openssh-server` and what it needs are fetched by `apt-get` at each run, from Ubuntu's archive as it is that day: the OpenSSH proved is the current one of 24.04, not one pinned.
+Use `make guest-adapters` in a guest supported by [the target](../../Makefile).
+The keychain proof needs macOS. Check which tests ran before reporting the result.
+[The test guide](../../docs/guides/test.md) separates guest checks from the default run.
