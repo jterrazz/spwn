@@ -1,31 +1,16 @@
 import { Effect, restarts, writes } from '@spwn/core/plugin';
 import type { Step } from '@spwn/core/plugin';
 
-// value: the file the Dock as it was before Spwn first wrote it is kept in, a path from the home, where each step runs:
-// its `persistent-apps` as macOS exports it. Older backups may contain `none`.
+// value: the original array and preference (none or bool with 1 or 0) and the last values Spwn applied.
 const before = '.config/dock-spwn/persistent-apps.plist';
-
-// value: the file the sha256 of the Dock as Spwn last wrote it is kept in, beside the Dock as it was before.
 const written = '.config/dock-spwn/persistent-apps.sum';
-
-// value: the file whether the Dock hid itself before Spwn first set it is kept in: `bool` then `1` or `0`, or `none`
-// where the key was absent.
 const hidBefore = '.config/dock-spwn/autohide.before';
-
-// value: the file the value Spwn last gave `autohide` is kept in, `1` or `0`, beside what it was before.
 const hidWritten = '.config/dock-spwn/autohide.sum';
-
-// value: the file macOS keeps the Dock's defaults in, from the home.
 const preferences = 'Library/Preferences/com.apple.dock.plist';
-
-// value: every file a step of the Dock may write, from the home.
 const kept = [preferences, before, written, hidBefore, hidWritten] as const;
 
-// value: one item of the Dock: an app by its name, or a gap, wide or narrow.
 type Item = { readonly app: string } | { readonly spacer: 'full' | 'small' };
 
-// value: a Dock as a value says it: its apps left to right when it names them, and whether it hides itself when it
-// says so; a part it does not name is the Dock's own, given back where Spwn set it.
 type Dock = { readonly apps: readonly Item[] | undefined; readonly autohide: boolean | undefined };
 
 // invariant: an app is named by letters, digits, spaces and `._+()-`, as an app's bundle is named in a folder of apps,
@@ -57,14 +42,10 @@ function itemOf(value: unknown, at: number): Item {
     );
 }
 
-// value: the sentence a value that is no Dock is refused in.
 const noDock =
     'it is no Dock: `apps:`, a list of apps and spacers, `autohide:`, yes or no, or both, and no other key';
 
-// invariant: a value is the Dock as `{ apps: [...] }`, `{ autohide: true | false }` or both, and nothing else, each
-// item an app's name or a gap; a spacer is a map of its own, so no app can be taken for one whatever its name (the
-// owner, 2026-12-13, repo v6). A Machinefile's chain merges the two by name, as `layer-host` gives `autohide` and a
-// machine its apps.
+// invariant: a spacer is a map so no app name can be mistaken for a gap.
 function dockOf(value: string): Dock {
     let read: unknown;
     try {
@@ -88,129 +69,171 @@ function dockOf(value: string): Dock {
     };
 }
 
-// value: each item as the one word the step reads it by.
 function wordOf(item: Item): string {
     return 'app' in item ? `app:${item.app}` : `spacer:${item.spacer}`;
 }
 
-// invariant: the shape of the Dock is each item a line, its kind of tile then the name of the app it opens, read by
-// `plutil` one item at a time from the Dock's defaults as exported, and it is held by its sha256. It keeps the kind
-// and the app's name alone, so the Dock rewriting its items as it starts (an identifier added, a path written as a
-// URL) leaves it the same, and only an item added, taken out or moved changes it.
-const shaping = [
-    'snapshot() {',
-    '  defaults export com.apple.dock "$t" || exit 1',
-    '  count=$(plutil -extract persistent-apps raw -expect array -o - "$t") || exit 1',
-    '  case $count in ""|*[!0-9]*) exit 1 ;; esac',
-    '}',
-    'shape() {',
-    '  i=0',
-    '  while [ "$i" -lt "$count" ]; do',
-    '    k=$(plutil -extract "persistent-apps.$i.tile-type" raw -o - "$t") || exit 1',
-    '    u=$(plutil -extract "persistent-apps.$i.tile-data.file-data._CFURLString" raw -o - "$t" 2>/dev/null || :)',
-    `    u=\${u%/}`,
-    `    printf '%s %s\\n' "$k" "\${u##*/}" | sed 's/%20/ /g; s/%28/(/g; s/%29/)/g; s/%2[Bb]/+/g'`,
-    '    i=$((i + 1))',
-    '  done',
-    '}',
-    `sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }`,
-];
-
-// invariant: the apps are given back only while the Dock's shape is still the one Spwn wrote: then the Dock gets the
-// apps it held before Spwn first wrote it, every other default of the Dock kept, or loses Spwn's where it held none; a
-// Dock he changed since is his, and left. Either way what Spwn kept of the apps is forgotten; with nothing kept, the
-// Dock is left.
-const givingApps = [
-    'give_apps() {',
-    '  [ -f "$b" ] || { rm -f "$w"; return 0; }',
-    '  snapshot',
-    '  shape > "$t.shape"',
-    '  if [ -f "$w" ] && [ "$(sum < "$t.shape")" = "$(cat "$w")" ]; then',
-    `    if [ "$(cat "$b")" = none ]; then defaults delete com.apple.dock persistent-apps 2>/dev/null || :`,
-    '    else plutil -replace persistent-apps -xml "$(cat "$b")" "$t"; defaults import com.apple.dock "$t"; fi',
-    '  fi',
-    '  rm -f "$b" "$w"',
-    '}',
-];
-
-// invariant: `autohide` is given back only while it still holds what Spwn gave it: then it gets the value it held
-// before Spwn first set it, or is deleted where it held none; a value he set since is his, and left. Either way what
-// Spwn kept of it is forgotten.
-const givingAutohide = [
-    'hid() { [ "$(defaults read-type com.apple.dock autohide 2>/dev/null || :)" = "Type is boolean" ] && defaults read com.apple.dock autohide; }',
-    'give_autohide() {',
-    '  [ -f "$hb" ] || { rm -f "$hw"; return 0; }',
-    '  if [ -f "$hw" ] && [ "$(hid || :)" = "$(cat "$hw")" ]; then',
-    '    case $(sed -n 1p "$hb") in',
-    '      none) defaults delete com.apple.dock autohide 2>/dev/null || : ;;',
-    '      bool) if [ "$(sed -n 2p "$hb")" = 1 ]; then defaults write com.apple.dock autohide -bool true; else defaults write com.apple.dock autohide -bool false; fi ;;',
-    '    esac',
-    '  fi',
-    '  rm -f "$hb" "$hw"',
-    '}',
-];
-
-// value: the opening every script of the Dock shares: the files it keeps, and how it reads the Dock.
+// invariant: only the staged plist changes while reading. Shape uses tile kind and app name to tolerate
+// identifiers and URL rewrites when the Dock starts. Only spacers need no URL.
 const opening = [
     'set -eu',
     'tmp=$(mktemp -d)',
     't="$tmp/dock.plist"',
-    `trap 'rm -f "$t" "$t.shape" "$t.apps"; rmdir "$tmp"' EXIT`,
-    ...shaping,
+    `trap 'rm -f "$tmp"/*; rmdir "$tmp"' EXIT`,
     `b=${before} w=${written} hb=${hidBefore} hw=${hidWritten}`,
-    ...givingApps,
-    ...givingAutohide,
+    'sum() {',
+    '  if command -v sha256sum >/dev/null 2>&1; then hash=$(sha256sum) || exit 1',
+    '  else hash=$(shasum -a 256) || exit 1; fi',
+    `  hash=\${hash%% *}`,
+    '  check_hash "$hash"',
+    `  printf '%s\\n' "$hash"`,
+    '}',
+    'check_hash() {',
+    `  [ "\${#1}" = 64 ] || exit 1`,
+    '  case $1 in *[!0-9a-f]*) exit 1 ;; esac',
+    '}',
+    'shape() {',
+    '  count=$(plutil -extract persistent-apps raw -expect array -o - "$t")',
+    '  case $count in ""|*[!0-9]*) exit 1 ;; esac',
+    '  i=0; while [ "$i" -lt "$count" ]; do',
+    '    tile=$(plutil -extract "persistent-apps.$i.tile-type" raw -o - "$t")',
+    '    case $tile in',
+    '      spacer-tile|small-spacer-tile) u= ;;',
+    '      *) u=$(plutil -extract "persistent-apps.$i.tile-data.file-data._CFURLString" raw -o - "$t")',
+    '        [ -n "$u" ] || exit 1 ;;',
+    '    esac',
+    `    u=\${u%/}`,
+    `    printf '%s %s\\n' "$tile" "\${u##*/}" | sed 's/%20/ /g; s/%28/(/g; s/%29/)/g; s/%2[Bb]/+/g'`,
+    '    i=$((i + 1))',
+    '  done',
+    '}',
+
+    // invariant: line one identifies the replacement by shape. New sums also check the original XML on line two.
+    'replace_apps() {',
+    '  plutil -replace persistent-apps -array "$t"',
+    '  index=0; for item; do',
+    '    case $item in',
+    `      app:*) n=\${item#app:} p=`,
+    '        for d in /Applications /System/Applications /System/Applications/Utilities "$HOME/Applications"; do',
+    '          if [ -d "$d/$n.app" ]; then p="$d/$n.app"; break; fi',
+    '        done',
+    `        [ -n "$p" ] || { printf 'the app %s is in no folder of apps\\n' "$n" >&2; exit 1; }`,
+    `        plutil -insert "persistent-apps.$index" -xml '<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string></string><key>_CFURLStringType</key><integer>0</integer></dict></dict><key>tile-type</key><string>file-tile</string></dict>' "$t"`,
+    '        plutil -replace "persistent-apps.$index.tile-data.file-data._CFURLString" -string "$p" "$t" ;;',
+    '      spacer:full|spacer:small)',
+    '        kind=spacer-tile',
+    '        if [ "$item" = spacer:small ]; then kind=small-spacer-tile; fi',
+    '        plutil -insert "persistent-apps.$index" -xml "<dict><key>tile-data</key><dict/><key>tile-type</key><string>$kind</string></dict>" "$t" ;;',
+    '      *) exit 1 ;;',
+    '    esac',
+    '    index=$((index + 1))',
+    '  done',
+    '  shape > "$tmp/shape"',
+    '  [ "$count" = "$index" ] || exit 1',
+    '  replacement=$(sum < "$tmp/shape")',
+    `  printf '%s\\n%s\\n' "$replacement" "$backup_hash" > "$tmp/sum"`,
+    '  check=$(cat "$tmp/sum")',
+    `  [ "$check" = "$(printf '%s\\n%s' "$replacement" "$backup_hash")" ] || exit 1`,
+    '  dirty=1',
+    '}',
+    'prepare_apps() {',
+    '  shape > "$tmp/shape"',
+    '  plutil -extract persistent-apps xml1 -expect array -o "$tmp/current" "$t"',
+    '  test -s "$tmp/current"',
+    '  if [ -e "$b" ] || [ -e "$w" ]; then',
+    '    test -s "$b" && test -s "$w" || exit 1',
+    '    cp "$w" "$tmp/oldsum"',
+    '    expected=$(sed -n 1p "$tmp/oldsum")',
+    '    check_hash "$expected"',
+    '    saved=$(sed -n 2p "$tmp/oldsum")',
+    '    backup_hash=$(sum < "$b")',
+    '    [ -z "$saved" ] || [ "$saved" = "$backup_hash" ] || exit 1',
+    '    original=$(cat "$b")',
+    '    if [ "$original" = none ]; then',
+    '      plutil -remove persistent-apps -o "$tmp/restore" "$t"',
+    '    else',
+    '      plutil -replace persistent-apps -xml "$original" -o "$tmp/restore" "$t"',
+    '      plutil -extract persistent-apps raw -expect array -o - "$tmp/restore" >/dev/null',
+    '    fi',
+    '    if [ "$apps" = none ]; then',
+    '      current=$(sum < "$tmp/shape")',
+    '      if [ "$expected" = "$current" ]; then mv "$tmp/restore" "$t"; dirty=1; fi',
+    '      return 0',
+    '    fi',
+    '  else',
+    '    original=$(cat "$tmp/current")',
+    '    plutil -replace persistent-apps -xml "$original" -o "$tmp/restore" "$t"',
+    '    plutil -extract persistent-apps xml1 -expect array -o "$tmp/verify" "$tmp/restore"',
+    '    cmp -s "$tmp/current" "$tmp/verify"',
+    '    backup_hash=$(sum < "$tmp/current")',
+    '    mv "$tmp/current" "$tmp/backup"',
+    '  fi',
+    '  replace_apps "$@"',
+    '}',
+
+    // invariant: inserting into a copy proves the preference was absent. Otherwise its boolean must be readable.
+    'prepare_hide() {',
+    '  if plutil -insert autohide -bool true -o "$tmp/probe" "$t" 2>/dev/null; then',
+    '    preference=none',
+    '  else',
+    '    preference=$(plutil -extract autohide raw -expect bool -o - "$t")',
+    '    case $preference in true) preference=1 ;; false) preference=0 ;; *) exit 1 ;; esac',
+    '  fi',
+    '  if [ -e "$hb" ] || [ -e "$hw" ]; then',
+    '    test -s "$hb" && test -s "$hw" || exit 1',
+    '    previous=$(sed -n 1p "$hb")',
+    '    value=$(sed -n 2p "$hb")',
+    '    case "$previous:$value" in none:|bool:1|bool:0) ;; *) exit 1 ;; esac',
+    '    cp "$hw" "$tmp/oldhide"',
+    '    last=$(cat "$tmp/oldhide")',
+    '    case $last in 1|0) ;; *) exit 1 ;; esac',
+    '    if [ "$hide" = none ]; then',
+    '      [ "$last" = "$preference" ] || return 0',
+    '      if [ "$previous" = none ]; then plutil -remove autohide "$t"',
+    '      elif [ "$value" = 1 ]; then plutil -replace autohide -bool true "$t"',
+    '      else plutil -replace autohide -bool false "$t"; fi',
+    '      dirty=1; return 0',
+    '    fi',
+    '  else',
+    `    if [ "$preference" = none ]; then printf 'none\\n' > "$tmp/hb"`,
+    `    else printf 'bool\\n%s\\n' "$preference" > "$tmp/hb"; fi`,
+    '  fi',
+    '  if [ "$preference" = none ]; then plutil -insert autohide -bool "$hide" "$t"',
+    '  else plutil -replace autohide -bool "$hide" "$t"; fi',
+    '  actual=$(plutil -extract autohide raw -expect bool -o - "$t")',
+    '  [ "$actual" = "$hide" ] || exit 1',
+    '  if [ "$hide" = true ]; then echo 1; else echo 0; fi > "$tmp/hw"',
+    '  dirty=1',
+    '}',
+
+    // invariant: all reads and validation precede publication. A single import applies the complete domain.
+    'publish() {',
+    '  if [ -f "$tmp/backup" ]; then mv "$tmp/backup" "$b"; fi',
+    '  if [ -f "$tmp/sum" ]; then mv "$tmp/sum" "$w"; fi',
+    '  if [ -f "$tmp/hb" ]; then mv "$tmp/hb" "$hb"; fi',
+    '  if [ -f "$tmp/hw" ]; then mv "$tmp/hw" "$hw"; fi',
+    '  if ! defaults import com.apple.dock "$t"; then',
+    '    if [ -f "$tmp/oldsum" ]; then mv "$tmp/oldsum" "$w"; fi',
+    '    if [ -f "$tmp/oldhide" ]; then mv "$tmp/oldhide" "$hw"; fi',
+    '    exit 1',
+    '  fi',
+    '}',
+    'change() {',
+    '  apps=$1 hide=$2 dirty=0; shift 2',
+    '  if [ "$apps" = none ] && [ "$hide" = none ] && [ ! -e "$b" ] && [ ! -e "$w" ] && [ ! -e "$hb" ] && [ ! -e "$hw" ]; then return 0; fi',
+    `  command -v defaults >/dev/null 2>&1 || { printf 'the machine has no defaults: it is no Mac\\n' >&2; exit 1; }`,
+    '  mkdir -p "$(dirname "$b")"',
+    '  defaults export com.apple.dock "$t"',
+    '  if [ "$apps" = apps ] || [ -e "$b" ] || [ -e "$w" ]; then prepare_apps "$@"; fi',
+    '  if [ "$hide" != none ] || [ -e "$hb" ] || [ -e "$hw" ]; then prepare_hide; fi',
+    '  if [ "$dirty" = 1 ]; then plutil -lint "$t" >/dev/null; publish; fi',
+    '  if [ "$apps" = none ]; then rm -f "$b" "$w"; fi',
+    '  if [ "$hide" = none ]; then rm -f "$hb" "$hw"; fi',
+    '}',
 ];
 
-// invariant: the Dock is written as the value says, part by part. Its apps are written whole, in the order given, only
-// once every app is found in a folder of apps; the first write keeps the Dock as it was, so the undo gives it back, and
-// every write keeps the sha256 of the Dock's shape as Spwn wrote it, so the undo knows whether he changed it since.
-// `autohide` is written as yes or no, the first write keeping what it held before, every write what Spwn gave it; a
-// kind other than yes or no is his, and stops the step with nothing written. A part the value does not name is given
-// back where Spwn set it. A machine with no `defaults` is no Mac, and stops the step with nothing written.
-const writing = [
-    ...opening,
-    `command -v defaults >/dev/null 2>&1 || { printf 'the machine has no defaults: it is no Mac\\n' >&2; exit 1; }`,
-    'apps=$1 hide=$2; shift 2',
-    'for i; do case $i in',
-    `  app:*) n=$(printf '%s' "$i" | cut -c5-) p=`,
-    '    for d in /Applications /System/Applications /System/Applications/Utilities "$HOME/Applications"; do if [ -d "$d/$n.app" ]; then p="$d/$n.app"; break; fi; done',
-    `    [ -n "$p" ] || { printf 'the app %s is in no folder of apps\\n' "$n" >&2; exit 1; } ;;`,
-    '  spacer:full|spacer:small) ;;',
-    `  *) printf 'no item of the Dock: %s\\n' "$i" >&2; exit 1 ;;`,
-    'esac; done',
-    'k=$(defaults read-type com.apple.dock autohide 2>/dev/null || :)',
-    `if [ "$hide" != none ] && [ ! -e "$hb" ] && [ -n "$k" ] && [ "$k" != "Type is boolean" ]; then printf 'the Dock holds autohide as a kind other than yes or no: it is his, and left\\n' >&2; exit 1; fi`,
-    'mkdir -p "$(dirname "$b")"',
-    'if [ "$apps" = apps ]; then',
-    '  snapshot',
-    '  if [ ! -e "$b" ]; then',
-    '    plutil -extract persistent-apps xml1 -expect array -o "$t.apps" "$t"',
-    '    test -s "$t.apps"',
-    '    mv "$t.apps" "$b"',
-    '  fi',
-    '  defaults write com.apple.dock persistent-apps -array',
-    '  for i; do case $i in',
-    `    app:*) n=$(printf '%s' "$i" | cut -c5-) p=`,
-    '      for d in /Applications /System/Applications /System/Applications/Utilities "$HOME/Applications"; do if [ -d "$d/$n.app" ]; then p="$d/$n.app"; break; fi; done',
-    '      defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>$p</string><key>_CFURLStringType</key><integer>0</integer></dict></dict><key>tile-type</key><string>file-tile</string></dict>" ;;',
-    '    spacer:full) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>spacer-tile</string></dict>" ;;',
-    '    spacer:small) defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-data</key><dict/><key>tile-type</key><string>small-spacer-tile</string></dict>" ;;',
-    '  esac; done',
-    '  snapshot',
-    '  shape > "$t.shape"',
-    '  sum < "$t.shape" > "$w"',
-    'else give_apps; fi',
-    'if [ "$hide" != none ]; then',
-    `  if [ ! -e "$hb" ]; then if [ -n "$k" ]; then printf 'bool\\n%s\\n' "$(defaults read com.apple.dock autohide)" > "$hb"; else printf 'none\\n' > "$hb"; fi; fi`,
-    '  defaults write com.apple.dock autohide -bool "$hide"',
-    '  hid > "$hw"',
-    'else give_autohide; fi',
-].join('\n');
-
-// invariant: the undo gives back each part of the Dock Spwn set, its apps and whether it hides itself, each only while
-// it is as Spwn wrote it.
-const undoing = [...opening, 'give_apps', 'give_autohide'].join('\n');
+const writing = [...opening, 'change "$@"'].join('\n');
+const undoing = [...opening, 'change none none'].join('\n');
 
 export function effect(): Effect {
     return new Effect({

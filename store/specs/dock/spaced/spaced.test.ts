@@ -1,109 +1,13 @@
 import { restartOf } from '@spwn/core/plugin';
-import {
-    chmodSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { effect } from '../../../plugins/dock/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
-
-// value: a `defaults` of the proofs for the Dock alone: its domain one file under the home, a line `pa` while it holds
-// `persistent-apps`, then a line `pa:` for each item, a line `autohide:1` or `autohide:0` while it holds `autohide`,
-// and any other default a line of its own.
-const defaults = [
-    '#!/bin/sh',
-    's="$HOME/.fake-dock"; touch "$s"',
-    'case $1 in',
-    '  export) [ ! -f "$HOME/fail-export" ] || exit 1; cp "$s" "$3" ;;',
-    '  import) cp "$3" "$s" ;;',
-    `  read-type) grep -q '^autohide:' "$s" || exit 1; echo 'Type is boolean' ;;`,
-    `  read) grep '^autohide:' "$s" | cut -c10- ;;`,
-    `  write) case $3:$4 in autohide:*) if [ "$5" = true ]; then v=1; else v=0; fi; { grep -v '^autohide:' "$s" || :; echo "autohide:$v"; } > "$s.n"; mv "$s.n" "$s" ;; *:-array) { grep -v '^pa' "$s" || :; echo pa; } > "$s.n"; mv "$s.n" "$s" ;; *:-array-add) printf 'pa:%s\\n' "$5" >> "$s" ;; esac ;;`,
-    `  delete) case $3 in autohide) { grep -v '^autohide:' "$s" || :; } > "$s.n" ;; *) { grep -v '^pa' "$s" || :; } > "$s.n" ;; esac; mv "$s.n" "$s" ;;`,
-    'esac',
-].join('\n');
-
-// value: a `plutil` of the proofs, reading that file as macOS's reads a property list: `persistent-apps` whole, or
-// one field of one item, and `persistent-apps` replaced whole.
-const plutil = [
-    '#!/bin/sh',
-    'case $1 in',
-    '  -extract) key=$2 out=$5 in=$6; if [ "$4" = -expect ]; then out=$7 in=$8; fi',
-    '    case $key in',
-    '      persistent-apps)',
-    '        grep -qx pa "$in" || exit 1',
-    '        if [ "$3" = raw ]; then',
-    '          [ ! -f "$HOME/fail-count" ] || exit 1',
-    '          grep -c "^pa:" "$in" || :',
-    '        else',
-    '          [ ! -f "$HOME/fail-extract" ] || { echo partial > "$out"; exit 1; }',
-    '          [ ! -f "$HOME/fail-empty" ] || { : > "$out"; exit 0; }',
-    '          grep "^pa" "$in" > "$out"',
-    '        fi ;;',
-    `      *) i=\${key#persistent-apps.}; i=\${i%%.*}; f=\${key#persistent-apps.$i.}`,
-    `        l=$(grep '^pa:' "$in" | sed -n "$((i + 1))p"); [ -n "$l" ] || exit 1`,
-    `        case $f in tile-type) n=tile-type ;; *) n=_CFURLString ;; esac`,
-    `        v=$(printf '%s' "$l" | sed -n "s|.*<key>$n</key><string>\\([^<]*\\)</string>.*|\\1|p"); [ -n "$v" ] || exit 1`,
-    `        printf '%s\\n' "$v" ;;`,
-    '    esac ;;',
-    `  -replace) { grep -v '^pa' "$5" || :; printf '%s\\n' "$4"; } > "$5.n"; mv "$5.n" "$5" ;;`,
-    'esac',
-].join('\n');
-
-function tile(path: string): string {
-    return `pa:<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>${path}</string><key>_CFURLStringType</key><integer>0</integer></dict></dict><key>tile-type</key><string>file-tile</string></dict>`;
-}
-
-const roots: string[] = [];
-
-// value: a fake Mac: a home whose Dock holds Safari and a default of his, its apps in `~/Applications`.
-function mac(): string {
-    const made = mkdtempSync(join(tmpdir(), 'dock-spaced-'));
-    const at = realpathSync(made);
-    roots.push(at);
-    mkdirSync(join(at, '.bin'));
-    for (const [name, text] of [
-        ['defaults', defaults],
-        ['plutil', plutil],
-    ] as const) {
-        writeFileSync(join(at, '.bin', name), `${text}\n`);
-        chmodSync(join(at, '.bin', name), 0o755);
-    }
-    for (const app of ['Zed', 'Terminal']) {
-        mkdirSync(join(at, 'Applications', `${app}.app`), { recursive: true });
-    }
-    const safari = tile('/Applications/Safari.app');
-    writeFileSync(join(at, '.fake-dock'), `autohide:1\npa\n${safari}\n`);
-    return at;
-}
-
-function run(at: string, words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
-        cwd: at,
-        env: { HOME: at, PATH: `${at}/.bin:/usr/bin:/bin` },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
-}
-
-function dockOf(at: string): string {
-    return readFileSync(join(at, '.fake-dock'), 'utf8');
-}
+import { cleanup, dockOf, mac, run, tile } from '../__setup__/mac.ts';
 
 describe('spaced', () => {
-    afterEach(() => {
-        for (const root of roots.splice(0)) {
-            rmSync(root, { force: true, recursive: true });
-        }
-    });
+    afterEach(cleanup);
 
     test('the Dock is written in order, a gap by its own map, then restarted by a step of its own', () => {
         // Given - a Dock of apps and gaps, as a Machinefile's `settings: dock: apps:` hands it, keys sorted
