@@ -17,6 +17,8 @@ type Destination = {
     readonly before: readonly Guest[];
     readonly files: Files | undefined;
     readonly runs: Runs;
+    readonly preparing: ReadonlySet<string>;
+    readonly publishing: Map<string, string>;
 };
 
 function matches(left: string, right: string): boolean {
@@ -34,6 +36,26 @@ async function entries(context: Context, files: Files | undefined) {
             return [];
         }
         throw error;
+    }
+}
+
+// invariant: a pull can outlive a separate creation in this same engine. Only private
+// stages held now or arrivals still bearing that operation's receipt explain other new entries.
+async function landed(context: Context, to: Destination, known: ReadonlySet<string>) {
+    const { files, stage, preparing, publishing } = to;
+    const after = await entries(context, files);
+    if (known.has(stage) || !after.includes(stage)) {
+        throw new ChangedError(stage);
+    }
+    for (const other of after) {
+        if (other === stage || known.has(other) || preparing.has(other)) {
+            continue;
+        }
+        const receipt = publishing.get(other);
+        if (receipt === undefined || other === to.name) {
+            throw new ChangedError(stage);
+        }
+        await guard(context, files, other, receipt)?.();
     }
 }
 
@@ -64,11 +86,7 @@ async function staged(context: Context, to: Destination, from: Cloned): Promise<
         }
         throw refusal(from.subject, 'clone', ran);
     }
-    const after = await entries(context, files);
-    const additions = after.filter((one) => !known.has(one));
-    if (additions.length !== 1 || additions[0] !== stage) {
-        throw new ChangedError(stage);
-    }
+    await landed(context, to, known);
     const receipt = await identity(context, files, stage, prior);
     if (!receipt) {
         throw new ChangedError(stage);
@@ -90,6 +108,7 @@ async function prepare(context: Context, to: Destination, from: Cloned): Promise
             await created?.();
         });
         system = await systemOf(context, files, stage);
+        to.publishing.set(name, receipt);
         await runs.ask(context, stage, ['rename', stage, name], async () => {
             const names = await entries(context, files);
             if (names.some((one) => matches(one, name))) {

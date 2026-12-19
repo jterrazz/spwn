@@ -31,6 +31,7 @@ export class Tart implements Technology {
     readonly #consoles: Consoles;
     readonly #names = new Names();
     readonly #preparing = new Set<string>();
+    readonly #publishing = new Map<string, string>();
 
     poll = 100;
 
@@ -181,11 +182,22 @@ export class Tart implements Technology {
             this.#preparing.add(stage);
             return await clone(
                 context,
-                { name, stage, before, files: this.#consoles.files, runs: this.#runs },
+                {
+                    name,
+                    stage,
+                    before,
+                    files: this.#consoles.files,
+                    runs: this.#runs,
+                    preparing: this.#preparing,
+                    publishing: this.#publishing,
+                },
                 from,
             );
         } finally {
             this.#preparing.delete(stage);
+            if (this.#preparing.size === 0) {
+                this.#publishing.clear();
+            }
             release();
         }
     }
