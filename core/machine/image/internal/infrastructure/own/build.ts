@@ -1,9 +1,9 @@
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { from } from '../../../../../kernel/failure/mode.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import type { Guest, Hypervisor, System } from '../../../../hypervisor/contract/hypervisor.ts';
-import { unpinned as guestUnpinned, taken } from '../../../../hypervisor/contract/modes.ts';
+import { review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Hypervisor, Receipt, System } from '../../../../hypervisor/contract/hypervisor.ts';
+import { unpinned as guestUnpinned } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
 import { withdraw } from './reclaim.ts';
@@ -26,71 +26,82 @@ export type Building = {
     readonly book: Book<ImageRecord>;
     readonly clock: () => Date;
     readonly context: Context;
-    readonly found: (context: Context, name: string) => Promise<Guest | undefined>;
     readonly handed: Handed;
     readonly heldBefore: boolean;
     readonly opened: Hypervisor;
     readonly recipe: Recipe;
 };
 
-// value: the image of the build and its record taken back, the guest first.
-async function unmade(building: Building, undo: Context, why: unknown): Promise<unknown> {
-    const { book, opened, recipe } = building;
+// value: the original guest and image stay open until the build has finished or rollback is complete.
+type Active = Building & {
+    guest?: Receipt;
+    image?: Receipt;
+    recorded: boolean;
+    removed: boolean;
+    unmarked?: boolean;
+};
+
+async function unmade(building: Active, undo: Context, why: unknown): Promise<unknown> {
+    const { book, image, opened, recipe } = building;
     let said = why;
-    if ((await building.found(undo, recipe.name)) !== undefined) {
-        said = joined(said, await attempt(opened.delete(undo, recipe.name)));
+    if (image) {
+        const left = await attempt(opened.delete(undo, recipe.name, image));
+        if (left !== undefined) {
+            said = buildFailed.because(
+                `${recipe.name}: check the image guest manually`,
+                joined(why, left),
+            );
+        }
     }
     return joined(said, await attempt(book.delete(undo, recipe.name)));
 }
 
-// value: the build guest stopped and deleted where it stands, and what its delete threw.
-async function dropped(building: Building, undo: Context, guest: string): Promise<unknown> {
-    const { opened } = building;
-    let thrown: unknown;
-    if ((await building.found(undo, guest)) !== undefined) {
-        await attempt(opened.stop(undo, guest));
-        thrown = await attempt(opened.delete(undo, guest));
+async function dropped(building: Active, undo: Context): Promise<void> {
+    const { guest, opened, recipe } = building;
+    const name = recipe.guest();
+    if (!guest || building.removed) {
+        return;
     }
-    return thrown;
+    const standing = await verified(opened, undo, name, { receipt: guest });
+    if (standing.running) {
+        await opened.stop(undo, name, guest);
+    }
+    await opened.delete(undo, name, guest);
 }
 
-// invariant: a build that fails at a step leaves no image of its making, no build guest and no record of either: a
-// guest is deleted before its record, so a build guest that could not be deleted keeps its record; a build guest whose
-// own name was taken is not the build's, and is left where it stands. A base the hypervisor refuses as unpinned is the
-// image's `unpinned`; any other cause is `buildFailed`, naming the step.
+// invariant: the provisional record alone authorizes no guest removal. A proved build guest that could
+// not be removed keeps its record. A guest already removed is never sought again during rollback.
 async function undone(
-    building: Building,
-    failed: { readonly cause: unknown; readonly imaged: boolean; readonly step: string },
+    building: Active,
+    failed: { readonly cause: unknown; readonly step: string },
 ): Promise<unknown> {
-    const { cause, imaged, step } = failed;
+    const { cause, step } = failed;
     const { context, handed, recipe } = building;
     const undo = uncancelled(context);
     const guest = recipe.guest();
     let why: unknown = is(cause, guestUnpinned)
         ? unpinned.because(`${recipe.machinefile}: ${recipe.base}`, cause)
         : buildFailed.because(`${recipe.name}: ${step}`, cause);
-    if (imaged) {
+    if (building.recorded) {
         why = await unmade(building, undo, why);
     }
-    if (!is(cause, taken) || from(cause).subject !== guest) {
-        const gone = await dropped(building, undo, guest);
-        if (gone !== undefined) {
-            return joined(why, gone);
-        }
+    const gone = await attempt(dropped(building, undo));
+    if (gone !== undefined) {
+        return buildFailed.because(
+            `${recipe.name}: ${guest} may still be running. Its record was kept for manual recovery`,
+            joined(why, gone),
+        );
     }
-    return joined(why, await attempt(handed.unmark(undo, guest)));
+    return building.unmarked === true
+        ? why
+        : joined(why, await attempt(handed.unmark(undo, guest)));
 }
 
 // value: one step of a build, which undoes the build and throws when it fails.
-async function stepped(
-    building: Building,
-    step: string,
-    act: () => Promise<void>,
-    imaged = false,
-): Promise<void> {
+async function stepped(building: Active, step: string, act: () => Promise<void>): Promise<void> {
     const cause = await attempt(act());
     if (cause !== undefined) {
-        throw await undone(building, { cause, imaged, step });
+        throw await undone(building, { cause, step });
     }
 }
 
@@ -98,18 +109,32 @@ async function stepped(
 // the image phase of the Machinefile run there and the login its base gave locked as its system asks, and is stopped.
 // Its operation tells two steps: `fetch <image>` while its base is pulled, measured by the percent the pull prints,
 // as a fetch of a pinned image is (LA-L8 F6), then `build <image>`, with no measure.
-async function baked(building: Building): Promise<System> {
+async function baked(building: Active): Promise<System> {
     const { context, handed, opened, recipe } = building;
     const guest = recipe.guest();
     const progress = progressOf(context);
     let system: System = 'linux';
     progress.step(`fetch ${recipe.name}`);
     await stepped(building, `fetching the base ${recipe.base}`, async () => {
-        ({ system } = await opened.fetch(context, guest, recipe.base));
+        const made = await opened.fetch(context, guest, recipe.base, 'image');
+        if (!made.receipt) {
+            throw review(guest);
+        }
+        building.guest = made.receipt;
+        ({ system } = made);
     });
     progress.step(`build ${recipe.name}`);
     await stepped(building, 'starting the build guest', async () => {
-        await opened.start(context, guest, { lockdown: undefined, network: 'behind', shares: [] });
+        const { guest: receipt } = building;
+        if (!receipt) {
+            throw review(guest);
+        }
+        await opened.start(context, guest, {
+            lockdown: undefined,
+            network: 'behind',
+            receipt,
+            shares: [],
+        });
     });
     await stepped(building, `the image phase of ${recipe.machinefile}`, async () => {
         await handed.bake(context, guest, recipe.machinefile);
@@ -118,7 +143,7 @@ async function baked(building: Building): Promise<System> {
         await handed.seal(context, guest, system);
     });
     await stepped(building, 'stopping the build guest', async () => {
-        await opened.stop(context, guest);
+        await opened.stop(context, guest, building.guest);
     });
     return system;
 }
@@ -126,7 +151,7 @@ async function baked(building: Building): Promise<System> {
 // invariant: only once the build guest is stopped is the image held before deleted, the record of the new one written
 // with no time, the image made from the build guest, the build guest deleted, then its record, and only then is the
 // image given its time.
-export async function build(building: Building): Promise<void> {
+async function complete(building: Active): Promise<void> {
     const { book, clock, context, handed, opened, recipe } = building;
     const guest = recipe.guest();
     const system = await baked(building);
@@ -150,36 +175,49 @@ export async function build(building: Building): Promise<void> {
             }),
         );
     });
+    building.recorded = true;
     let made: System = system;
-    await stepped(
-        building,
-        'making the image from the build guest',
-        async () => {
-            ({ system: made } = await opened.create(context, recipe.name, guest));
-        },
-        true,
-    );
-    await stepped(
-        building,
-        'deleting the build guest',
-        async () => {
-            await opened.delete(context, guest);
-        },
-        true,
-    );
-    await stepped(
-        building,
-        'taking back the record of the build guest',
-        async () => {
-            await handed.unmark(context, guest);
-        },
-        true,
-    );
-    await book.amend(context, recipe.name, (was) =>
-        written({
-            ...(was ?? { name: recipe.name, source: recipe.base }),
-            fetched: stamped(clock()),
-            system: made,
-        }),
-    );
+    await stepped(building, 'making the image from the build guest', async () => {
+        const created = await opened.create(context, recipe.name, guest, 'image');
+        if (!created.receipt) {
+            throw review(recipe.name);
+        }
+        building.image = created.receipt;
+        made = created.system;
+    });
+    await stepped(building, 'deleting the build guest', async () => {
+        await opened.delete(context, guest, building.guest);
+        building.removed = true;
+    });
+    await stepped(building, 'taking back the record of the build guest', async () => {
+        await confirmed(building);
+        await handed.unmark(context, guest);
+        building.unmarked = true;
+    });
+    await stepped(building, 'completing the image record', async () => {
+        await confirmed(building);
+        await book.amend(context, recipe.name, (was) =>
+            written({
+                ...(was ?? { name: recipe.name, source: recipe.base }),
+                fetched: stamped(clock()),
+                system: made,
+            }),
+        );
+    });
+}
+
+async function confirmed({ opened, context, recipe, image }: Active): Promise<void> {
+    if (!image) {
+        throw review(recipe.name);
+    }
+    await verified(opened, context, recipe.name, { receipt: image, running: false });
+}
+
+export async function build(given: Building): Promise<void> {
+    const building: Active = { ...given, recorded: false, removed: false };
+    try {
+        await complete(building);
+    } finally {
+        await Promise.all([building.guest?.release(), building.image?.release()]);
+    }
 }

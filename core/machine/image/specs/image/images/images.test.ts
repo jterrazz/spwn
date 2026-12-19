@@ -158,7 +158,7 @@ describe('images', () => {
         ]);
     });
 
-    test('testARecordWhoseFetchHasNotEndedHoldsNoImageAndIsReplacedByTheNextFetch', async () => {
+    test('testAnUnfinishedFetchDoesNotAuthorizeReplacingAnExistingGuest', async () => {
         // Given - macos with a guest and the record of a fetch that has not ended, its time empty
         const technology = new Technology();
         const shelf = inProcess();
@@ -169,15 +169,15 @@ describe('images', () => {
         // When - its state is read, it is deleted, then updated
         const before = await state(i);
         const deleted = await code(i.delete(context, { image: 'macos' }));
-        const updated = await i.update(context, { image: 'macos' });
+        const updated = await code(i.update(context, { image: 'macos' }));
 
-        // Then - it reads absent, the delete finds no image, and the update replaces the guest by the pinned one
+        // Then - it reads absent and neither delete nor update may touch the guest
         expect([before, deleted, updated, await state(i), technology.asked()]).toStrictEqual([
             absent,
             noImage.code,
-            { current: [], fetched: ['macos'] },
-            here,
-            [`fetch macos ${older}`, 'delete macos', `fetch macos ${pinned}`],
+            hostFailed.code,
+            absent,
+            [`fetch macos ${older}`],
         ]);
     });
 

@@ -47,8 +47,21 @@ export type System = 'linux' | 'macos';
 
 export const linux: System = 'linux';
 
-// value: what a create made: a guest, stopped, of this system.
-export type Made = { readonly system: System };
+// value: the persistent guest identity and the live objects held only for one image operation.
+// The recipient releases them after the last possible rollback.
+export type Receipt = {
+    uncertain?: boolean;
+    dispatched?: 'delete' | 'stop';
+    readonly identity: string;
+    readonly matches: () => Promise<boolean>;
+    readonly release: () => Promise<void>;
+};
+
+export type Expected = Receipt | string;
+
+// value: what a create made: a guest, stopped, of this system. Image operations request its identity at creation.
+// A failed clone grants no receipt, even if a guest appears under the name.
+export type Made = { readonly receipt?: Receipt; readonly system: System };
 
 // value: a folder of the Mac shared into a guest for one run: its absolute path, the tag the guest mounts it by, and
 // whether the guest may only read it.
@@ -60,6 +73,7 @@ export type Stopped = { readonly cause: string; readonly name: string };
 // value: how a guest is started: behind the Mac or onto the network, the lockdown its first run behind the Mac runs,
 // and the folders of the Mac the run is handed.
 export type Start = {
+    readonly receipt?: Receipt;
     readonly lockdown: Lockdown | undefined;
     readonly network: Network;
     readonly shares: readonly Share[];
@@ -108,15 +122,25 @@ export type Start = {
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 export type Hypervisor = {
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
-    readonly create: (context: Context, name: string, from: string) => Promise<Made>;
-    readonly delete: (context: Context, name: string, expected?: string) => Promise<void>;
+    readonly create: (
+        context: Context,
+        name: string,
+        from: string,
+        purpose?: 'image',
+    ) => Promise<Made>;
+    readonly delete: (context: Context, name: string, expected?: Expected) => Promise<void>;
     readonly exec: (
         context: Context,
         name: string,
         command: readonly string[],
         within?: number,
     ) => Promise<Ran>;
-    readonly fetch: (context: Context, name: string, source: string) => Promise<Made>;
+    readonly fetch: (
+        context: Context,
+        name: string,
+        source: string,
+        purpose?: 'image',
+    ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;
@@ -130,7 +154,7 @@ export type Hypervisor = {
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
-    readonly stop: (context: Context, name: string) => Promise<void>;
+    readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;
 };
 
 // value: where a machine of the fleet runs behind its Mac, as its hypervisor leased it: the lease of a name that is an
@@ -161,23 +185,67 @@ export async function identityOf(
     }
 }
 
+type Inventory = Pick<Hypervisor, 'guests' | 'identity'>;
+
+async function occupant(opened: Inventory, context: Context, name: string) {
+    const all = await opened.guests(context);
+    const guests = all.filter((one) => one.name.trim().toLowerCase().normalize('NFC') === name);
+    const [guest] = guests;
+    return guests.length === 1 && guest?.name === name && typeof guest.running === 'boolean'
+        ? guest
+        : undefined;
+}
+
 export async function current(
-    opened: Hypervisor,
+    opened: Inventory,
     context: Context,
     name: string,
     expected: string,
 ): Promise<Guest | undefined> {
-    const all = await opened.guests(context);
-    const guests = all.filter((one) => one.name.trim().toLowerCase().normalize('NFC') === name);
-    const [guest] = guests;
-    if (
-        !expected ||
-        guests.length !== 1 ||
-        guest?.name !== name ||
-        typeof guest.running !== 'boolean' ||
-        (await identityOf(opened, context, name)) !== expected
-    ) {
-        return undefined;
+    const guest = await occupant(opened, context, name);
+    return guest && expected && (await identityOf(opened, context, name)) === expected
+        ? guest
+        : undefined;
+}
+
+export function review(name: string, cause?: unknown): Error {
+    const reason = cause instanceof Error ? ` ${cause.message}` : '';
+    return new Error(`Check ${name} manually before trying again. Its guest may remain.${reason}`);
+}
+
+async function observed(opened: Inventory, context: Context, name: string, receipt: Receipt) {
+    const guest = await occupant(opened, context, name);
+    const identity = await identityOf(opened, context, name);
+    if (!identity) {
+        throw new Error('The guest identity could not be read.');
+    }
+    return guest && identity === receipt.identity && (await receipt.matches()) ? guest : undefined;
+}
+
+// invariant: retry only an inconclusive observation. Both reads use a fresh inventory, marker,
+// held disk, folder and live root. A mismatch or exhausted retry retires this receipt for rollback too.
+// No mutation runs on the detached context here, and caller cancellation still prevents dispatch.
+export async function verified(
+    opened: Inventory,
+    context: Context,
+    name: string,
+    check: { readonly receipt: Receipt; readonly running?: boolean },
+): Promise<Guest> {
+    const { receipt, running } = check;
+    if (receipt.uncertain === true) {
+        throw review(name);
+    }
+    const asked = { signal: new AbortController().signal, values: context.values };
+    const read = async () => await observed(opened, asked, name, receipt);
+    const guest = await read()
+        .catch(read)
+        .catch(() => undefined);
+    if (!guest || (running !== undefined && guest.running !== running)) {
+        receipt.uncertain = true;
+        throw review(name);
+    }
+    if (context.signal.aborted) {
+        throw new Error(`The operation on ${name} was cancelled.`);
     }
     return guest;
 }
