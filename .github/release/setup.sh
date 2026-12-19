@@ -35,6 +35,9 @@ case "$(uname -s)-$(uname -m)" in
     *) exit 2 ;;
 esac
 rust rust-std aarch64-apple-darwin 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84
+if [[ $host == darwin ]]; then
+    ln -s "$tools/rust/lib/libLLVM.dylib" "$tools/rust/lib/rustlib/aarch64-apple-darwin/lib/libLLVM.dylib"
+fi
 echo "$tools/rust/bin" >> "$GITHUB_PATH"
 if [[ ${1:-} == rust ]]; then exit 0; fi
 
