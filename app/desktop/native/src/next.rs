@@ -62,8 +62,8 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts outside the older lists. Enabling a rule and setting the upkeep hour take no word.
-pub const FLEET_ACTS: [&str; 12] =
-    ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.rebuild", "machines.restart", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 11] =
+    ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
@@ -144,6 +144,9 @@ pub fn socket_path() -> PathBuf {
 // `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
 // invariant: carry no word. Window acts take only the form of approval their contract permits.
 pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
+    if call == "machines.rebuild" {
+        return Some("rebuild is not available yet: it needs identity-bound hypervisor ports".into());
+    }
     if !ASKED.contains(&call)
         && !LIFE.contains(&call)
         && !OWN.contains(&call)
@@ -179,7 +182,6 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),
-        "machines.rebuild" => word.names(input, "machine"),
         "machines.delete" => word.names(input, "name"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {

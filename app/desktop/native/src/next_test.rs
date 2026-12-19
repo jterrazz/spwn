@@ -524,15 +524,13 @@ fn window_acts_enforce_their_word() {
 fn keep_requires_its_exact_word() {
     let yes = Word { confirmed: true, target: Some("dev".into()), typed: None };
     let typed = Word { confirmed: false, target: Some("dev".into()), typed: Some("dev".into()) };
-    {
-        let (act, right, wrong) = ("machines.keep", &yes, &typed);
-        assert!(FLEET_ACTS.contains(&act));
-        assert_eq!(refusal(act, &json!({}), right), None);
-        assert!(refusal(act, &json!({}), wrong).is_some());
-        assert!(refusal(act, &json!({"machine":"other"}), right).is_some());
-        assert!(refusal(act, &json!({}), &Word { target: None, ..right.clone() }).is_some());
-        assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..right.clone() }).is_some());
-    }
+    let act = "machines.keep";
+    assert!(FLEET_ACTS.contains(&act));
+    assert_eq!(refusal(act, &json!({}), &yes), None);
+    assert!(refusal(act, &json!({}), &typed).is_some());
+    assert!(refusal(act, &json!({"machine":"other"}), &yes).is_some());
+    assert!(refusal(act, &json!({}), &Word { target: None, ..yes.clone() }).is_some());
+    assert!(refusal(act, &json!({}), &Word { target: Some(" ".into()), ..yes.clone() }).is_some());
 }
 
 #[test]
