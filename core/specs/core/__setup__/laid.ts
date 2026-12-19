@@ -66,7 +66,9 @@ export function guestsOf(data: string, laid: readonly Laid[]): Machine {
             ] as const,
     );
     for (const one of laid) {
-        lay(join(data, 'vms', one.name, 'config.json'), '{}\n');
+        const folder = join(data, 'vms', 'vms', one.name);
+        lay(join(folder, 'config.json'), '{}\n');
+        lay(join(folder, 'disk.img'), one.name);
     }
     const seed = defineSeed({ files: Object.fromEntries(configs) });
     const double = composeMachine(macos, { data: packageData(), seeds: [seed] });

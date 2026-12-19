@@ -33,10 +33,14 @@ async function imaged(): Promise<Fleet> {
 
 // value: the runs of the engine's `tart` that make the machine named or set its size, in order.
 function tart(on: Fleet, machine: string): readonly string[] {
+    const stage = on.asked.find(([verb, , to]) => verb === 'rename' && to === machine)?.[1];
+    if (stage !== undefined && !/^spwn-clone-[0-9a-f-]{36}$/u.test(stage)) {
+        throw new Error('Expected a one-use stage');
+    }
     return on.asked
-        .map((run) => run.slice(run.findIndex((word) => word === 'clone' || word === 'set')))
-        .filter((run) => (run[0] === 'clone' || run[0] === 'set') && run.includes(machine))
-        .map((run) => run.join(' '));
+        .filter(([verb]) => verb === 'clone' || verb === 'set' || verb === 'rename')
+        .filter((run) => run.includes(machine) || (stage !== undefined && run.includes(stage)))
+        .map((run) => run.map((word) => (word === stage ? '<stage>' : word)).join(' '));
 }
 
 afterEach(settled);
@@ -90,8 +94,9 @@ describe('instance', () => {
             [0, '{"id":"web","name":"web","state":"stopped"}', ''],
         ]);
         expect(tart(on, 'dev')).toStrictEqual([
-            'clone ubuntu-24.04 dev',
-            'set dev --random-mac',
+            'clone ubuntu-24.04 <stage>',
+            'set <stage> --random-mac',
+            'rename <stage> dev',
             'set dev --cpu 4 --memory 8192 --disk-size 40',
         ]);
         expect(tart(on, 'web').at(-1)).toBe('set web --cpu 4 --memory 16384 --disk-size 40');
@@ -128,6 +133,7 @@ describe('instance', () => {
         }
 
         // When - a machine is made from it
+        const before = on.asked.length;
         const [exit, said, told] = await on.run(
             'machines',
             'create',
@@ -139,6 +145,7 @@ describe('instance', () => {
 
         // Then - refused by a declared failure, and no guest was cloned nor any machine listed
         expect([exit, said, told.startsWith(says)]).toStrictEqual([2, '', true]);
+        expect(on.asked.slice(before).filter(([verb]) => verb === 'clone')).toStrictEqual([]);
         expect([tart(on, 'bad'), listed]).toStrictEqual([[], '{"machines":[]}']);
     });
 });

@@ -129,6 +129,7 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
     const base = join(place.machines, 'vms', 'base');
     mkdirSync(base, { mode: 0o700, recursive: true });
     const os = system === 'linux' ? 'linux' : 'darwin';
+    writeFileSync(join(base, 'disk.img'), 'base', { mode: 0o600 });
     writeFileSync(join(base, 'config.json'), `{"os":"${os}"}`, { mode: 0o600 });
     const state = join(homed(), 'guest.json');
     writeFileSync(state, JSON.stringify({ held: [], ran: [], refused: [], system }));

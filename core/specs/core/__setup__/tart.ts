@@ -1,5 +1,5 @@
 import type { Machine } from '@spwn/test/double';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
@@ -12,16 +12,9 @@ const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
 // value: what the double says of the address of a guest that is running: it leases none.
 const unleased = 'no IP address found';
 
-// value: the guests of a proof, which the double of `tart` cannot stand: what a running guest answers a command run
-// in it over the hypervisor's channel, none where the double's own words stand; and whether a run of a guest that is
-// there boots it, held as the double holds a running guest until the proof ends, its address then the one given; and
-// the machine of the double that stands for every image a registry holds, which a fetch by digest clones, each clone
-// then holding in the engine's folder of guests the configuration of a Linux guest, where the engine reads its system;
-// the bases of other systems a registry holds beside it, each by its repository, with the machine of the double that
-// stands for it and the system a clone of it holds; the commands a running guest never ends, which run until the
-// engine ends their run; whether a resize of a stopped guest, which the double proves no answer of, is done; what the
-// Mac's table of routes says of its default route, which no double of a program of the Mac stands for; and, by guest,
-// the lease the hypervisor lists and the address the wire answers through the ARP resolver, which may differ.
+// value: the guest behavior supplied by a proof beyond Tart's double. It can hold a boot or command,
+// answer commands, resize a stopped guest and supply registry bases, routes and addresses. A clone
+// has its own disk and configuration. It keeps its source system through rename.
 export type Guests = {
     readonly address?: string;
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
@@ -127,6 +120,7 @@ function cloned(stood: Stood, registry: string, args: readonly string[]): Ran {
     if (said.exit === 0) {
         const folder = join(stood.folder, 'vms', name);
         mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'disk.img'), name);
         writeFileSync(join(folder, 'config.json'), `${JSON.stringify({ os })}\n`);
     }
     return said;
@@ -228,8 +222,8 @@ async function answered(stood: Stood, context: Context, args: readonly string[])
     if (verb === 'run' && guests.boots === true && listed(double, last) === false) {
         return await booted(stood, last);
     }
-    if (verb === 'clone' && guests.registry !== undefined) {
-        return cloned(stood, guests.registry, args);
+    if (verb === 'clone') {
+        return cloned(stood, guests.registry ?? name, args);
     }
     if (verb === 'exec') {
         return await exec(stood, context, name, args.slice(2));
@@ -237,7 +231,20 @@ async function answered(stood: Stood, context: Context, args: readonly string[])
     if (verb === 'set') {
         return resized(stood, name, args);
     }
-    return verb === 'ip' ? addressed(stood, args) : asks(double, args);
+    return verb === 'ip' ? addressed(stood, args) : moved(stood, args);
+}
+
+function moved(stood: Stood, args: readonly string[]): Ran {
+    const [verb, name = '', to = ''] = args;
+    const said = asks(stood.double, args);
+    const folder = join(stood.folder, 'vms', name);
+    if (said.exit === 0 && verb === 'rename') {
+        renameSync(folder, join(stood.folder, 'vms', to));
+    }
+    if (said.exit === 0 && verb === 'delete') {
+        rmSync(folder, { recursive: true });
+    }
+    return said;
 }
 
 // invariant: a resize of a stopped guest is done where the proof's guests say so; any other is the double's word.
