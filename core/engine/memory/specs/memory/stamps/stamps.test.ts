@@ -36,10 +36,10 @@ const written = rows
     .toSorted((one, other) => (one < other ? -1 : 1));
 
 // value: a memory a build of a stamp made and wrote the rows in, closed, in a folder the engine holds.
-async function madeAt(stamped: number): Promise<ReturnType<typeof held>> {
+async function madeAt(stamped: number, extra: typeof rows = []): Promise<ReturnType<typeof held>> {
     const folder = held();
     const shelf = await open(folder.place, stamped);
-    for (const [store, key, document] of rows) {
+    for (const [store, key, document] of [...rows, ...extra]) {
         await shelf.put(context, store, key, encoder.encode(document));
     }
     await shelf.close();
@@ -72,6 +72,44 @@ const others = [
 ];
 
 describe('stamps', () => {
+    test('an upgrade keeps explicit refusals next to a different enabled rule', async () => {
+        // Given - the first release with switches, with only disk admission enabled
+        const choices: typeof rows = [
+            ['rules.switches', 'disk', '{"kind":"rule-switch","on":true}'],
+            ['rules.switches', 'images', '{"kind":"rule-switch","on":false}'],
+            ['rules.switches', 'old-benches', '{"kind":"rule-switch","on":false}'],
+        ];
+        const { place, dir } = await madeAt(1_405_154_838, choices);
+
+        // When - all the newer releases are applied
+        const close = await memory.open(place);
+        const kept = await memory.shelf.list(context, 'rules.switches');
+        await close();
+
+        // Then - every choice survives byte for byte
+        expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+        expect(kept).toStrictEqual(
+            choices.map(([store, key, document]) => ({ store, key, document: encoder.encode(document) })),
+        );
+    });
+
+    test.each(releases.slice(0, -1).map((one) => one.stamp))(
+        'upgrading stamp %i grants no automatic deletion',
+        async (previous) => {
+            // Given - an earlier memory with machines and no consent to automatic deletion
+            const { place, dir } = await madeAt(previous);
+
+            // When - this build opens the memory through every owed migration
+            const close = await memory.open(place);
+            const switches = await memory.shelf.list(context, 'rules.switches');
+            await close();
+
+            // Then - the upgrade ran and neither old-benches nor images was enabled
+            expect(shapeOf(join(dir, 'memory.db'))).toBe(stamp());
+            expect(switches).toStrictEqual([]);
+        },
+    );
+
     // invariant: this build is the ledger's one release, so a memory at the head's stamp is the only one it opens, and
     // it opens it as it is: no step runs, no copy is made, every row is the row it was.
     test('a memory at the stamp of the head opens with every row as it was, and no copy is kept beside it', async () => {

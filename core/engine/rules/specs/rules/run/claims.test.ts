@@ -29,7 +29,7 @@ function runner() {
 
 async function correction() {
     const { call, tick, freed } = runner();
-    await call('rules.enable', { rule: 'images' });
+    await call('rules.enable', { rule: 'images' }, true);
     const first = new Date(2026, 11, 13, 3);
     const second = new Date(2026, 11, 20, 3);
     await tick(first, 'first');
@@ -42,7 +42,7 @@ async function correction() {
 
 async function concurrent() {
     const { call, tick, freed, shelf } = runner();
-    await call('rules.enable', { rule: 'images' });
+    await call('rules.enable', { rule: 'images' }, true);
     const date = new Date(2026, 11, 20, 3);
     await Promise.all([tick(date, 'available'), tick(date, 'available')]);
     const before = await shelf.list(context, 'rules.nights');
@@ -53,7 +53,7 @@ async function concurrent() {
 
 async function months() {
     const { call, tick, freed, shelf } = runner();
-    await call('rules.enable', { rule: 'images' });
+    await call('rules.enable', { rule: 'images' }, true);
     shelf.plant(
         'rules.nights',
         'this-mac/images',

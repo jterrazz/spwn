@@ -45,6 +45,7 @@ app/cli/specs/stories/quit/plans.spec.yaml
 app/cli/specs/stories/quit/stops-machines.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
 app/cli/specs/stories/restart/same-process.spec.yaml
+app/cli/specs/stories/rules/automatic-deletion.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
 app/cli/specs/stories/uninstall/open.spec.yaml
 app/cli/specs/stories/unknown/closed.spec.yaml

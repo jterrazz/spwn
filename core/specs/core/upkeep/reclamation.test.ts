@@ -43,7 +43,7 @@ async function setup() {
         });
         await rules.calls
             .find((one) => one.meta().name === 'rules.enable')
-            ?.invoke(context, '{"rule":"images"}');
+            ?.invoke(confirmed(context), '{"rule":"images"}');
         return await rules.actions
             .night(context, {
                 at: new Date(2026, 11, day, 3),

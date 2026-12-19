@@ -10,7 +10,8 @@ function night() {
         rules: { actions },
     } = setup();
     const ran: string[] = [];
-    const enable = async (rule: string) => await call('rules.enable', { rule });
+    const enable = async (rule: string) =>
+        await call('rules.enable', { rule }, rule === 'old-benches' || rule === 'images');
     const aged = {
         made: '2020-01-01T00:00:00Z',
         completed: '2020-01-01T00:00:00.001Z',

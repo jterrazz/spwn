@@ -1,4 +1,4 @@
-import { setup } from '../__setup__/calls.ts';
+import { caveat, setup } from '../__setup__/calls.ts';
 
 async function first(): Promise<void> {
     const { call, lines } = setup();
@@ -21,6 +21,7 @@ async function first(): Promise<void> {
             id: 'old-benches',
             kind: 'acts',
             sentence: 'Delete stopped throwaway benches older than a day.',
+            caveat,
         },
         {
             on: false,
@@ -34,7 +35,13 @@ async function first(): Promise<void> {
             kind: 'blocks',
             sentence: 'Keep vault accounts off throwaway benches.',
         },
-        { on: false, id: 'images', kind: 'acts', sentence: 'Free unused system images on Sunday.' },
+        {
+            on: false,
+            id: 'images',
+            kind: 'acts',
+            sentence: 'Free unused system images on Sunday.',
+            caveat,
+        },
     ];
     const result1 = await call('rules.list');
     expect(result1).toStrictEqual({ rules: expected, upkeep: '03:00' });
