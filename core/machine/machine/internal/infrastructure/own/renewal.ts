@@ -4,6 +4,7 @@ import type { Admin } from '../../../../../engine/system/contract/root.ts';
 import { value, withValue } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { unpinned } from '../../../contract/modes.ts';
+import type { Disks } from './disks.ts';
 import type { Record } from './record.ts';
 
 // invariant: the claim stays on disk until verification succeeds. Only its own boot can use the candidate key.
@@ -15,7 +16,10 @@ export class Verification {
     readonly original: Record;
     key = '';
 
-    constructor(original: Record) {
+    readonly disks: Disks | undefined;
+
+    constructor(original: Record, disks?: Disks) {
+        this.disks = disks;
         this.operation = prefix + randomUUID();
         this.original = original;
     }

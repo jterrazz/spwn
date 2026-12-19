@@ -154,7 +154,7 @@ export type Owned = {
     readonly key?: (context: Context) => Promise<string>;
     readonly rebuildImages?: {
         readonly imageNames: (context: Context) => Promise<readonly string[]>;
-        readonly holds: (context: Context, image: string) => Promise<boolean>;
+        readonly holds: (context: Context, image: string) => Promise<string>;
     };
     readonly locks?: (context: Context, image: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).

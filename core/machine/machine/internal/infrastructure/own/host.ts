@@ -15,18 +15,20 @@ import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
-import { created, marked, unclaimed } from './create.ts';
+import { binding, conditional } from './conditional.ts';
+import { created, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { document, notMade, seen, store, systemOf, unread, written } from './record.ts';
+import { marked } from './marked.ts';
+import { document, listed, store, systemOf, written } from './record.ts';
 import type { Record } from './record.ts';
 import { permitted } from './renewal.ts';
-import type { Volume } from './replace.ts';
 import { available, replace, retain } from './replace.ts';
+import type { Volume } from './replace.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
@@ -45,7 +47,7 @@ export class Host {
     open: (context: Context) => Promise<Hypervisor>;
     readonly book: Book<Record>;
     imageNames: ((context: Context) => Promise<readonly string[]>) | undefined;
-    holds: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    holds: ((context: Context, image: string) => Promise<string>) | undefined;
     readonly benches: Benches;
     readonly clock: () => Date;
     // value: in milliseconds, zero each one's default: a stopped guest's grace, the pace it is looked at, a boot's wait.
@@ -59,7 +61,6 @@ export class Host {
     unshared: readonly string[] = [];
     // value: whether a machine made from the image of that name is locked down before it reaches the network.
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
-    // value: this Mac's key, which a lockdown puts in for `admin` and proves; with none, a lockdown refuses.
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -140,24 +141,12 @@ export class Host {
         const opened = await this.open(context);
         const guests = await opened.guests(context);
         const [records] = await this.book.list(context);
-        const made = new Map<string, Record>(records.map(({ document: kept, key }) => [key, kept]));
-        const there = new Set(guests.map((guest) => guest.name));
-        const unmade = records
-            .map((row) => row.document)
-            .filter((kept) => kept.system === unread && !there.has(kept.id))
-            .map((kept) => notMade(kept));
-        const fleet = guests.flatMap((guest) => {
-            const kept = made.get(guest.name);
-            return kept === undefined ? [] : [seen(guest, kept)];
-        });
-        return unmade.length === 0
-            ? fleet
-            : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
+        return listed(guests, records);
     }
 
     // invariant: an unfinished replacement boots only in its own verification call.
     async start(context: Context, name: string): Promise<void> {
-        const opened = await this.open(context);
+        const opened = await conditional(context, this.open);
         const [kept] = await this.book.get(context, name);
         if (kept === undefined) {
             throw noMachine.of(name);
@@ -187,7 +176,8 @@ export class Host {
 
     async stop(context: Context, name: string): Promise<void> {
         this.onNetwork.closed(name);
-        await stopped(context, this, { name, opened: await this.open(context) });
+        const opened = await conditional(context, this.open);
+        await stopped(context, this, { name, opened });
     }
 
     // invariant: an image name outside the machines' grammar, or a network its image cannot run on, is refused before
@@ -195,7 +185,8 @@ export class Host {
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
-        return await created(context, this, await this.open(context), order);
+        const opened = binding(context)?.opened ?? (await this.open(context));
+        return await created(context, this, opened, order);
     }
 
     async resize(context: Context, name: string, size: Size): Promise<void> {

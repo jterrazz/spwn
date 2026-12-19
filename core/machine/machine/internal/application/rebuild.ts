@@ -84,7 +84,7 @@ export async function rebuildFrom(
         const rebuilt = await host.replace(context, machine, image, async (boot) => {
             await machines.start(boot, { name: machine.id });
             if (machine.state === 'stopped') {
-                await machines.stop(context, machine.id);
+                await machines.stop(boot, machine.id);
             }
         });
         return shown(rebuilt);

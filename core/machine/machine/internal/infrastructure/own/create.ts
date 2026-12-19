@@ -4,12 +4,13 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor, Size } from '../../../../hypervisor/contract/hypervisor.ts';
 import { taken as guestTaken, missing } from '../../../../hypervisor/contract/modes.ts';
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { free, holding, unheld } from '../../domain/name.ts';
+import { binding } from './conditional.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
@@ -60,7 +61,10 @@ async function forget(context: Context, host: Making, made: Claim, why: unknown)
     const kept = withoutCancel(context);
     try {
         const [found] = await host.book.get(kept, made.id);
-        await made.opened?.delete(kept, made.id);
+        const disks = binding(context);
+        await (disks
+            ? disks.undo(kept, made.id, made.opened !== undefined)
+            : made.opened?.delete(kept, made.id));
         if (claimedBy(found, made.token)) {
             await host.book.delete(kept, made.id);
             await forgetOf(kept, found, host.forget);
@@ -136,6 +140,9 @@ export async function created(
     const id = await phases.claimed(async () => {
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
+        if (binding(context) && !source) {
+            throw noImage.of(image);
+        }
         if (source !== undefined) {
             disk(order.name, '', source.disk, order.size.disk);
             found.source = source;
@@ -222,7 +229,10 @@ async function guestMade(
     const source = await sourced(context, host, opened, asked);
     let system: string;
     try {
-        ({ system } = await opened.create(context, id, image));
+        const disks = binding(context);
+        ({ system } = disks
+            ? await disks.clone(context, id, image, token)
+            : await opened.create(context, id, image));
     } catch (error) {
         throw await forget(context, host, claim, refused(name, image, error));
     }
@@ -235,23 +245,19 @@ async function guestMade(
                 throw lowSpace.of(reason);
             }
         }
-        await opened.resize(context, id, {
-            cpus: order.size.cpus,
-            disk: given,
-            memory: order.size.memory,
-        });
-        const identity = order.ephemeral ? await identityOf(opened, context, id, true) : '';
+        const identity = await resized(context, opened, id, { ...order.size, disk: given });
         let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            const completed = found.ephemeral === true ? host.clock().toJSON() : null;
+            const completed = host.clock().toJSON();
             finished = {
                 ...found,
                 operation: verifying(context)?.operation ?? '',
                 system,
-                ...(completed === null ? {} : { completed, guest: identity }),
+                completed,
+                guest: identity,
             };
             return written(finished);
         });
@@ -264,29 +270,13 @@ async function guestMade(
     return id;
 }
 
-// invariant: a guest another brick of the engine makes, an image's build guest, is written down as Spwn's before it is
-// made, under an id no guest, no record and no record's folded name holds, named by it, with the image it is made from
-// and its system unread; its record is taken back by the brick that made it, once its guest is gone.
-export async function marked(
-    context: Context,
-    host: Making,
-    opened: Hypervisor,
-    asked: { readonly image: string; readonly name: string },
-): Promise<void> {
-    const { image, name } = asked;
-    const guests = await opened.guests(context);
-    const [records] = await host.book.list(context);
-    const held = holding(
-        records.map((row) => row.document),
-        guests.map((guest) => guest.name),
-    );
-    if (held(name)) {
-        throw taken.of(name);
+async function resized(context: Context, opened: Hypervisor, id: string, size: Size) {
+    const disks = binding(context);
+    await disks?.prove(context, 'replacement', false);
+    await opened.resize(context, id, size);
+    if (!disks) {
+        return await identityOf(opened, context, id, true);
     }
-    await host.book.amend(context, name, (_kept, found) => {
-        if (found) {
-            throw taken.of(name);
-        }
-        return written({ id: name, image, made: utc(host.clock), name, system: unread });
-    });
+    await disks.prove(context, 'replacement', false);
+    return disks.replacement.guest;
 }

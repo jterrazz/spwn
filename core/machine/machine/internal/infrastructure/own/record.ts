@@ -263,3 +263,22 @@ export async function inventory(shelf: Shelf, context: Context) {
             (one.operation ?? '') === '',
     }));
 }
+
+export function listed(
+    guests: readonly Guest[],
+    records: readonly { readonly key: string; readonly document: Record }[],
+): readonly Machine[] {
+    const made = new Map<string, Record>(records.map(({ document: one, key }) => [key, one]));
+    const there = new Set(guests.map((guest) => guest.name));
+    const unmade = records
+        .map((row) => row.document)
+        .filter((one) => one.system === unread && !there.has(one.id))
+        .map((one) => notMade(one));
+    const fleet = guests.flatMap((guest) => {
+        const one = made.get(guest.name);
+        return one === undefined ? [] : [seen(guest, one)];
+    });
+    return unmade.length === 0
+        ? fleet
+        : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
+}
