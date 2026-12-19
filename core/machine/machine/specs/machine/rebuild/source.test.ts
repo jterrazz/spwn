@@ -23,6 +23,8 @@ describe('source', () => {
                 plant(shelf, {
                     name,
                     source: base,
+                    guest:
+                        kind === 'absent' ? 'absent-id' : await technology.identity(context, name),
                     fetched: kind === 'unfinished' ? '' : '2026-01-01T00:00:00Z',
                 });
             }

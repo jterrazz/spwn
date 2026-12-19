@@ -9,10 +9,18 @@ import { over } from '../../composition.ts';
 import { Host } from '../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../internal/infrastructure/own/record.ts';
 
-export function rebuilding(running = false, pin = '', disk = 40, boot = 50) {
+function initial(running: boolean, pin: string, disk: number) {
     const shelf = inProcess();
-    plant(shelf, { name: 'base', source: base, fetched: '2026-01-01T00:00:00Z' });
-    const technology = new Technology({ name: 'base', disk: 10 }, { name: 'dev', disk, running });
+    plant(shelf, {
+        name: 'base',
+        guest: 'base-disk',
+        source: base,
+        fetched: '2026-01-01T00:00:00Z',
+    });
+    const technology = new Technology(
+        { name: 'base', disk: 10, identity: 'base-disk' },
+        { name: 'dev', disk, running, identity: 'original-disk' },
+    );
     shelf.plant(
         store.name,
         'dev',
@@ -21,12 +29,19 @@ export function rebuilding(running = false, pin = '', disk = 40, boot = 50) {
             name: 'Workshop',
             made: '2026-01-01T00:00:00Z',
             image: 'before',
+            guest: 'original-disk',
+            completed: '2026-01-01T00:01:00.000Z',
             system: 'linux',
             ephemeral: true,
             network: 'nat',
             host_key: pin,
         }),
     );
+    return { shelf, technology };
+}
+
+export function rebuilding(running = false, pin = '', disk = 40, boot = 50) {
+    const { shelf, technology } = initial(running, pin, disk);
     const answers = { invalid: false, file: 'dev.yaml', free: 50_000_000_000, image: 'base' };
     const host = new Host({
         open: async () => await Promise.resolve(fake(technology)),

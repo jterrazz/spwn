@@ -72,7 +72,9 @@ describe('trust', () => {
                 fetched: '2026-01-01T00:00:00Z',
                 guest: 'expected',
             });
-            technology.identity = async () => await Promise.resolve('expected');
+            const identity = technology.identity.bind(technology);
+            technology.identity = async (given, id) =>
+                id === 'base' ? 'expected' : await identity(given, id);
             const program = shippedOf('1.2.3');
             const guest = new Guest(fingerprint(pinned)).lay(programPath, built(program.version));
             const calls: string[] = [];

@@ -12,6 +12,7 @@ async function legacy(before: boolean, after: boolean, running: boolean) {
         written({
             id: 'dev',
             name: 'Workshop',
+            guest: 'original-disk',
             made: '2026-01-01T00:00:00Z',
             image: 'before',
             system: before ? 'macos' : 'linux',
