@@ -61,7 +61,7 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 // value: sends with the owner's plain yes. The two reads carry no word.
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
-// value: window acts outside the older lists. Enabling a rule and setting the upkeep hour take no word.
+// value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
 pub const FLEET_ACTS: [&str; 11] =
     ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
 
@@ -165,6 +165,10 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     if !input.is_object() {
         return Some(format!("the input of {call} is not an object"));
+    }
+    if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
+        let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
+        return (!local_yes).then(|| format!("{call} requires the matching approval"));
     }
     if matches!(call, "rules.enable" | "upkeep.set") {
         return word.carried().then(|| format!("{call} carries no word"));

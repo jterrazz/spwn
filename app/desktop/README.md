@@ -56,6 +56,7 @@ Neither is a state of the demo, so neither is measured against it: both are draw
 
 - Health reads the observations from `checks.list`. Check now and Try now send no approval to the engine. A linked Mac is an outbound SSH route. A paired device holds admission to this Mac.
 - The Rules switches and their default hour are local. Journal entries include the actor, rule and elapsed time when the engine recorded them.
+- Rules displays the engine’s deletion caveat alongside its switch and repeats it above the command when enabling the rule. The sheet focuses Cancel. Only Turn on sends the matching yes.
 - Extensions lists public plugin settings separately from the extension policies. Pending work can be retried. A change to a removal plan asks for approval again with its new digest.
 - Machinefile picks skip whole keys once. The plan and the approved apply share the same ordered selection and digest. A removal also requires the machine name.
 - Unmeasured fields include historical usage on disk, extension policies, Library sectors and tags, leftover disks and machine start and stop steps. Space freed by device remains closed.

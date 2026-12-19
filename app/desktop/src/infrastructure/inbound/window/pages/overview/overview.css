@@ -281,3 +281,9 @@ button.mx:hover {
     grid-column: 3;
     grid-row: 1 / 3;
 }
+.rrow .caveat {
+    grid-column: 1 / -1;
+    color: var(--warn);
+    font: var(--f-label);
+    white-space: normal;
+}

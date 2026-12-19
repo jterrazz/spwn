@@ -14,8 +14,7 @@ export type Power = string;
 // value: whether a machine's agent answers.
 export type Agent = 'ok' | 'silent';
 
-// value: one virtual machine of a device: the facts every source serves (id, name, device, power), then the ones only
-// value: some do.
+// value: a machine's id, name, device and power, plus the details its source serves.
 export type Machine = {
     readonly address: Served<string>;
     readonly agent: Served<Agent>;
@@ -70,13 +69,13 @@ export type Band = 'now' | 'wait' | 'will';
 // value: a call as the engine names it, with its inputs by name.
 export type Call = {
     readonly windowDevice?: string;
+    readonly ruleNeedsYes?: true;
     readonly level?: SettingLevel;
     readonly inputs: Readonly<Record<string, readonly string[] | string>>;
     readonly name: string;
 };
 
-// value: how a need is met: a verb that runs a call (always confirmed), a page that answers it, or a place where the
-// value: owner fixes it himself.
+// value: the confirmed act, page or place where the owner can meet a need.
 export type Resolution =
     | { readonly call: Call; readonly kind: 'act'; readonly verb: Served<string> }
     | { readonly kind: 'go'; readonly route: string; readonly verb: string }
@@ -163,6 +162,7 @@ export type RuleRun = {
 };
 
 export type Rule = {
+    readonly caveat?: string;
     readonly id?: string;
     readonly kind: RuleKind;
     readonly last: RuleRun | undefined;

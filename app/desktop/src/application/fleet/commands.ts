@@ -127,7 +127,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
-    'rules.enable': (call) => `rules enable ${shell(one(call, 'rule'))}`,
+    'rules.enable': (call) =>
+        `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
     'settings.set': (call) =>
         `settings set ${shell(one(call, 'name'))} ${one(call, 'bare') === 'yes' ? shell(one(call, 'value')) : quoted(one(call, 'value'))}${place(call)}`,
     'settings.refresh': (call) =>

@@ -217,6 +217,7 @@ export function Confirmation({
                 aria-labelledby="sh-t"
                 aria-modal="true"
                 className="sheet enter"
+                data-rule-warning={act.call.ruleNeedsYes}
                 role="alertdialog"
             >
                 <div className="sbody">
