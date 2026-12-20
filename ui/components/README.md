@@ -17,5 +17,8 @@ The generic components every display is drawn with.
 ## What changes with a component?
 
 Check the [package exports](package/package.json) and the [component tests](package/src/__tests__/).
+A component needs its stylesheet and the theme variables of its host.
+Graphite has [its own stylesheet](package/contract/graphite.css). Check the
+component with the styles its consumer actually loads.
 A new document block also needs a [kernel description](../../core/kernel/page/README.md).
 For the effect on a complete view, run the [desktop stories](../../docs/guides/test.md#what-runs-on-linux).

@@ -20,5 +20,11 @@ with `yesFor`. The handler checks the decoded input. A name or an erasing switch
 its own form of confirmation. A plan can be read before consent.
 
 The [binding tests](__tests__/call.test.ts) exercise those choices.
-An unexpected failure becomes `call.undeclared-failure`.
-[A panic](panic.ts) passes to the outer boundary.
+
+## What if a handler throws?
+
+Declare the failures the handler can report, including I/O errors, and wrap the
+original error as the cause. An undeclared failure becomes `call.undeclared-failure`.
+[A panic](panic.ts) such as an unwrapped programming error or a thrown string
+passes to the [command boundary](../command/modes.ts) as `command.call-broke`.
+A system error such as `ENOENT` still needs a declared failure.

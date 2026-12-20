@@ -32,3 +32,22 @@ Run `make door-test` for the native tests on the system running Cargo.
 [The VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) include a separate run
 of the system brick with the library linked on Linux.
 [Trust boundaries](../../docs/concepts/trust.md) explains the limits of these proofs.
+
+## Where does the guarantee end?
+
+The [bindings](src/napi.rs) return a negative error number on a failed numeric
+operation and zero on success for an operation with no result. Presence is a
+separate asynchronous answer. Only 0 means recognized. A 1 means refused and
+a 2 means the owner could not be asked.
+
+File operations such as rename take names directly below a held directory.
+The [system brick](../../core/engine/system/README.md#which-limits-apply)
+checks the path, size and permissions for the operation the caller requested.
+
+The [supervisor](src/supervise/main.rs) takes an absolute program path.
+It tries to end remaining processes when the step ends or its parent dies.
+A refusal before starting can return 125. A step can also return its own
+exit status or 128 plus a signal. A failed cleanup after start can report 137.
+Work handed off to a running service, an orphan in another Linux PID namespace
+or a detached Mac process outside the audit session can survive. Check the
+[process cases](tests/supervise.rs) before relying on cleanup.

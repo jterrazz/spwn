@@ -27,3 +27,25 @@ and [identity](specs/hypervisor/identity/) specs cover different parts of this p
 They do not establish the guarantees required to rebuild a machine.
 [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 keeps that operation closed.
+
+## What does a bridged boot require?
+
+The default network is `nat`, behind the Mac. A bridged start needs a
+[default interface](internal/application/opened.ts). On a recognized Wi-Fi
+interface, [boot tracking](internal/application/booted.ts) can refuse a second
+bridged guest. Lockdown runs behind the Mac first, without shared folders.
+The guest must stop before booting onto the network. The proof belongs
+to that start. Check the guest after an interruption between boots.
+
+## What can change between checks?
+
+The engine [places Tart](internal/infrastructure/tart/place.ts) under its
+data directory. [Before running that copy](internal/infrastructure/tart/run.ts)
+it checks the executable and its recorded sum. The runner still uses a path.
+Keep the directory private. A replacement after the check can escape detection.
+
+During image operations a [receipt](contract/hypervisor.ts) lets the adapter
+recheck the guest and its disk. Only an inconclusive observation gets one
+retry. A mismatch or exhausted retry can block cleanup. The check and Tart's
+own name lookup are separate. See [image recovery](../image/README.md#what-can-a-failed-build-leave)
+and the [pending Mac scenarios](../../../specs/acceptance/hypervisor/).

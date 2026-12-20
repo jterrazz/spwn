@@ -17,8 +17,13 @@ The last checks of each machine, read on demand.
 
 ## Why is a result missing?
 
+`spwn checks run --on dev --only filevault` refreshes that one check if
+the machine expects it. An unexpected name gives `checks.no-check`.
+Omit `--only` to run all expected checks. If the file cannot be resolved,
+the list can show no rows for that machine.
+
 Changing the file or an expected value invalidates the corresponding observation.
 A full run drops retired checks. A partial run replaces the requested row and
-retains still-valid dates. A reset empties the observations.
+retains still-valid dates. A normal reset empties the observations.
 Compare [run specs](specs/checks/run/) and [stored results](specs/checks/kept/)
 with [ADR-040](../../../docs/decisions/040-last-checks-are-refilled.md).

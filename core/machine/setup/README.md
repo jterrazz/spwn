@@ -15,5 +15,7 @@ The first run on a machine, which names it and prepares the folders the program 
 ## How can I inspect the first run?
 
 `spwn init --name macbook --plan` shows the work without carrying it out.
-A later run may use the saved name. A first run with no name to use is refused.
+A later run may use the saved name. With no name to use, the engine refuses.
+If you omitted `--name` at an interactive terminal, the [CLI](../../../app/cli/application/command/local.ts)
+can ask once and retry. In a script pass the name explicitly.
 [Setup specs](specs/init/runs/) cover both the plan and the run.

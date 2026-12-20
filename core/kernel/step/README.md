@@ -5,7 +5,8 @@ One thing to do on a machine, shown before it is run, with the files it may chan
 ## Owns
 
 - [Step](step.ts) holds the explanation, command words, admin claim and expected writes.
-- `writes` names the paths a command may change. An empty list means no file changes.
+- `writes` names the paths a command declares it may change. An empty list
+  declares no writes. The declaration itself cannot enforce that limit.
   `writesUnknown` supplies a reason when the paths cannot be predicted.
 
 ## Never

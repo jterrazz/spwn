@@ -24,8 +24,13 @@ The one desktop app of the program: its window, the Guide of its first launch an
 ## Which data does the window draw?
 
 A release uses the engine. A development entry can supply a fixture to exercise a
-particular state. The Guide can appear over the window when the launch and saved
-state call for it. The shell is told when the page has drawn.
+particular state. A launch that names a page goes straight there. Otherwise the
+window opens on the saved route or, if none was saved, the Command post. The Guide
+returns on these launches until you finish it. Closing it midway leaves it unfinished.
+
+A missing engine reading stays unmeasured. An action the window cannot send
+stays disabled. Check the [launch rules](src/composition/launch.ts) before adding
+a development shortcut to the window.
 The [Linux entry](src/linux.ts) is an outline.
 
 ## How do I check an action?

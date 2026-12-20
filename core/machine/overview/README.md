@@ -20,6 +20,15 @@ supply in declaration order. The brief read serves the lines on their own.
 A stopped machine has a state of its own. Check [overview specs](specs/overview/overview/)
 when changing how it is shown.
 
-[Checks](../checks/README.md) keeps the last observations.
+## What does an unknown check mean?
+
+A Machinefile expectation compares values. It cannot change a setting. With
+the Library available, [validation](internal/application/check.ts) rejects a
+missing or ambiguous check and a value the check cannot report. Only this
+build or a bundled plugin can supply a command to read it.
+
+A refusal can leave the result unknown. For example, the
+[firewall reader](internal/application/reads/access.ts) does not ask for admin
+rights to try again. [Checks](../checks/README.md) keeps the last observations.
 [Expectation specs](specs/overview/expected/) and [firewall specs](specs/overview/firewall/)
 exercise how an inherited file affects what the reader expects.

@@ -20,5 +20,7 @@ The tree of each space and of each machine, and the read of one page, built from
 Read the [machine home](internal/application/home.ts) and
 [across-machine view](internal/application/across.ts) with the
 [tree](specs/navigation/trees/) and [page](specs/navigation/read/) specs.
-A missing machine list and an empty list need different answers.
-The [remedy specs](specs/navigation/remedy/) cover the former.
+[`pages.read`](contract/navigation.ts) returns a snapshot. Read it again after
+a change. A missing page or machine can yield `absent`. A fleet that could not
+be listed or a part that refused its read can yield `unread`. Preserve the reason
+and any [remedy](specs/navigation/remedy/). An invalid document fails the call.

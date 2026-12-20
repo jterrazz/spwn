@@ -12,7 +12,14 @@ One error, with its code, its type, its exit status and its repair.
 - Chooses how a face draws an error or which commands it offers.
 - Authorizes a retry. The repair describes what the caller can do next.
 
-## What exit status should a face report?
+## Which words can I report?
+
+A failure screens its subject and echoes up to 4,096 characters followed by
+an ellipsis if truncated. `said()` screens the cause's message. `unwrap()`
+exposes the original cause for inspection. Keep it out of logs. Even
+[screened text](../secret/README.md) can contain private information.
+
+## Which exit status comes from the failure type?
 
 | Result                                    | Exit |
 | ----------------------------------------- | ---- |
@@ -20,4 +27,6 @@ One error, with its code, its type, its exit status and its repair.
 | Failed                                    | 1    |
 | Refused, missing or awaiting confirmation | 2    |
 
-See [failure tests](__tests__/failure.test.ts) for the mapping and how an error is carried.
+See [failure tests](__tests__/failure.test.ts) for this mapping. The
+[CLI](../../../docs/reference/commands.md#what-can-a-script-rely-on) also
+reports an unavailable app, interruptions and the status of some child processes.
