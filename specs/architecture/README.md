@@ -33,3 +33,81 @@ The rules of the tree, each a border with the fixtures that prove it bites, and 
 
 For an import refusal see [the layer order](../../docs/concepts/architecture.md#what-breaks-if-you-cross-a-border).
 [The test guide](../../docs/guides/test.md) gives the checks to run.
+
+## Which checks apply where?
+
+[The graph](graph/) reads TypeScript imports and member exports.
+[V-01](__setup__/anatomy.ts) checks brick layout. The zone layer maps
+enforce the [import direction and adapter separation](layers/) of I-05
+and I-08. A repository check alone does not run the toolchain's checks.
+
+| Rules                                               | Boundary                                                                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [K-01](__setup__/rules/environment.ts)              | Product environment reads belong to the configuration adapter.                                                                                                                 |
+| [K-02 and K-05](__setup__/rules/configured.ts)      | Declared configuration keys cannot double as setting names or Machinefile keys. Keep channel files under their own leaf. These checks cover declarations and recognized paths. |
+| [W-01 and W-04](__setup__/rules/root.ts)            | Use the system root port for administrator work. Keep the SSH agent in the link.                                                                                               |
+| [R-01 to R-03 and R-07](__setup__/rules/sandbox.ts) | Keep the cell harness out of the product and independent of workspace members. Only the harness reads its box. Only the designated workflow can mark a runner.                 |
+| [R-04 to R-06](__setup__/rules/realtests.ts)        | Keep real suite work inside the suite, give each cell test a distinct name and use the folders provided by the test service.                                                   |
+
+### Which files have special restrictions?
+
+- [I-27](__setup__/rules/oracle.ts) keeps source files of the retired
+  implementation in the draft tree. It refuses `go.mod`, `go.sum` and
+  `go.work` even there.
+  [I-32](__setup__/rules/drafts.ts) keeps draft imports out of the
+  program and references out of non-comment Makefile lines.
+- [I-33](__setup__/rules/words.ts) checks identifiers in `packages/test`.
+  Avoid `sandbox`, `mock`, `fake`, `stub`, `world`, `shim` and `kit`,
+  including plurals, and words beginning with `simulat`.
+- [I-34](__setup__/rules/oldprogram.ts) checks retired names in paths
+  and text. It excludes drafts and build artifacts, the two lists and
+  three recorded files, and discounts recognized replay data. Each
+  remaining exception needs a path and known lot in the [list](../port/station-words.txt).
+  Remove a stale line. This count cannot increase.
+- [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
+  non-test zone scripts for [the plan child](../../core/engine/system/internal/application/root/steps.ts).
+  Its request and step types have an allowed field list with no guard
+  path. The native door has a 2,460-line Rust budget, excluding `target`,
+  `tests` and `*_test.rs` in the rule's scan.
+
+### What must a call declare?
+
+The [contract checks](contracts/) inspect declared values.
+[W-03](__setup__/declared/confirmed.ts) requires `acts`, `confirm`, `plans`
+or `reads`. A listed destructive verb needs a confirmation function to
+explain the loss. A listed change marked `reads` needs a reason in
+`readsThough`. [L-21](__setup__/declared/pathed.ts) requires `here`
+for a marked path. A remote call with a place-like input needs `here` or
+a written exception in `notAPlace`. These checks cannot prove what a
+handler does. Exercise the [declaration fixtures](declarations/) as well.
+
+The [API emitter](surface/__setup__/emit.ts) uses `isolatedDeclarations`.
+[Surface checks](surface/surface.test.ts) compare each `api.txt` byte
+for byte. A name exported by both extension entry points must be the same
+declaration or a [listed pair](surface/twins.txt). Check the [change cases](surface/changes.test.ts)
+before changing a type or literal. Run `make generate` and review the diff.
+
+## Which counts may change?
+
+[The measurements](ceilings/__setup__/ceilings.ts) must match every
+`<name> <ceiling|floor> <count>` in `ceilings.txt`. The [comparison](../__setup__/branch.ts)
+requires `origin/rework/skeleton`. If the file is absent there,
+[the test](ceilings/ceilings.test.ts) skips the direction comparison.
+
+- [Baseline entries](__setup__/bites.ts) give the rule, file, count,
+  lot and reason. Both extra crossings and stale counts fail. The
+  ceiling counts crossings. Pending CLI and extension stories include
+  obligations covered only by a closed-app result.
+- Ceilings for outstanding work, including untranslated calls and tests,
+  can fall. The floors for compared calls and passing story files can
+  rise. Do not reverse a direction or remove a count still measured.
+  The sum of ordinary debt cannot grow, even across renames.
+- [Exceptions](ceilings/__setup__/debts.ts) let specified counts of
+  dropped cases, stories, entries and documented differences rise with
+  the required citations. These and patches are outside the sum. The
+  retired-name and channel lists also sit outside it and cannot grow.
+- I-10 requires a full [patch record](patched.txt) per patched dependency.
+  Give the name, exact version, lowercase SHA-256 of the patch, decision
+  ID and numeric change reference. [The rule](__setup__/rules/patched.ts)
+  rejects a missing file, a changed version or digest, an incomplete
+  line or a stale entry.

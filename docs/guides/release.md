@@ -8,10 +8,17 @@ Use the [Publish workflow](../../.github/workflows/publish.yaml) to rehearse a b
 | Manual run on `main` or a `v*` tag       | Required                 | Signed rehearsal artifacts        |
 | Push of a `v*` tag                       | Required                 | GitHub release after verification |
 
+Manual runs have read-only access to repository contents. They can still
+sign on the two permitted kinds of ref. Only the publish job has write
+access to contents. The [Check workflow](../../.github/workflows/check.yaml)
+does not use release signing.
+
 ## How do I rehearse a release?
 
 1. Check the [proofs](test.md) for the approved commit. Start **Publish** manually.
    Use `main` to exercise signing, notarization and the update signature.
+   From the CLI, run `gh workflow run publish.yaml --ref main` only when
+   authorized to start a signed rehearsal.
 2. Check the Linux job. It verifies the release memory ledger and builds the guest
    programs and the native door. The desktop job takes the shipped door from that build.
 3. Check both desktop builds and the exported CLI in [the desktop step](../../.github/release/desktop.sh).
@@ -26,6 +33,12 @@ code signatures and the updater signature separately on a signed run.
 
 A dry run never publishes. A failed signing check on a protected ref stops the run.
 Resolve it before trying to publish.
+
+The [setup script](../../.github/release/setup.sh) checks pinned downloads
+for Rust, Node, pnpm and both Bun targets. Before signing preflight,
+a separate read-only job [builds the verifier](../../.github/release/verifier.sh)
+from a checked crate with locked dependencies. The Mac job checks
+that binary against the digest from the verifier job before using it.
 
 If the verifier or desktop job cannot load `libLLVM.dylib`, check
 [the Rust setup](../../.github/release/setup.sh) on macOS. Both jobs use it.
@@ -46,20 +59,43 @@ It links the library from `rust/lib` into `rust/lib/rustlib/aarch64-apple-darwin
 The [installer archives](../../.github/release/pack.sh) hold `Contents/`.
 The update archive holds `Spwn.app/`. The installer uses the tarball for its own
 channel from `releases/latest/download`. It never consumes the update manifest.
+It checks SHA-256 before extraction and links the command under the channel's
+name. Forced termination or power loss can leave a lock behind.
+[Check the process and lock](../../scripts/install/README.md#how-do-i-recover-an-interrupted-install)
+before retrying. Wait if in doubt. Only remove an empty directory you own
+after confirming the installer has stopped.
 
 ## Signing and notarization
 
 The [signing action](../../.github/actions/signing-secrets/action.yaml) uses the job's
 GitHub OIDC identity to read named values from Infisical.
-Scope the machine identity to this repository's `main` and `v*` refs and the
-project, environment and folder configured in the action.
-Keep the values in that folder and out of logs and the checkout.
+The owner provisions the signing inputs in project `studio-ci`,
+environment `prod`, folder `/spwn`. Keep them out of GitHub secrets,
+the checkout and logs. The action requests each named value separately
+and lets a failed read continue. Treat the job environment as sensitive,
+even with masking.
 
-| Setting                                           | What the signing job needs                                                                                                    |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | A single-line base64 export of the application signing certificate and private key in PKCS#12 format, and the export password |
-| `APPLE_SIGNING_IDENTITY`                          | The signing name matching the imported certificate                                                                            |
-| `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_PASSWORD`     | The notarization account, its team and the app-specific password                                                              |
+### Which runs can sign?
+
+Check that the machine identity trusts this repository's subject for
+`main` and `v*` tags with audience `https://github.com/jterrazz`.
+Verify the actual subject format against the trust policy, including
+immutable owner and repository IDs when required. The checkout alone
+cannot show that the live policies match.
+
+The workflow skips these reads on other branches. On a signing ref,
+preflight checks seven required inputs before the product jobs can run.
+It reports missing names together and fails instead of publishing an
+unsigned release. Passing preflight does not prove that the values work.
+Each signing step still needs the relevant inputs.
+
+### What does the Mac job check?
+
+| Setting                                           | What the signing job needs                                                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD` | A single-line base64 export of the Developer ID Application certificate and private key in PKCS#12 format, and the export password |
+| `APPLE_SIGNING_IDENTITY`                          | The full signing name or its SHA-1 fingerprint, matching the imported certificate                                                  |
+| `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_PASSWORD`     | A team member’s Apple ID, the matching ten-character team ID and an app-specific password. Never use the account password          |
 
 The [macOS signing script](../../.github/release/sign-macos.sh) checks the required
 inputs, imports the certificate for the build and verifies the nested executables.
@@ -69,21 +105,35 @@ and `APPLE_SIGNING_IDENTITY` before building either channel.
 The [release test](../../.github/release/verify.test.sh) runs on Linux with a stand-in
 for Bun to check which inputs reach the build.
 
-The workflow schedules cleanup even on failure. Each signed app goes through
-notarization and stapling before its final archive is made.
+The job imports the certificate into a temporary keychain with a random,
+masked password. It schedules deletion of that keychain and its files
+even on failure. Confirm cleanup succeeded.
+
+The signed bundles must pass deep, strict verification. The checker
+refuses links, unexpected nested code and any executable count other
+than four Mach-O files. Each expected executable must have the right
+team, hardened runtime and secure timestamp. The engine and CLI keep
+their own entitlements. The exported CLI is verified independently.
+
+The job submits each signed app through `notarytool`, then staples and
+validates it before packaging. The workflow does not submit the
+standalone CLI separately for notarization.
 After a certificate change, check both apps and the exported CLI on a signed rehearsal.
 
 ## The Tauri updater key
 
-The update archive has its own signature. Keep the private half and its passphrase
-in `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+The update archive has its own Ed25519 signature. The owner provisions
+`TAURI_SIGNING_PRIVATE_KEY` in the same folder as the Apple inputs.
+Supply `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for an encrypted key. The
+passphrase is optional in preflight. If the key requires one, the
+noninteractive signing step can still fail without it.
 The matching public half belongs in `plugins.updater.pubkey` in the
 [verifier configuration](../../.github/release/updater.json).
 
 The [update script](../../.github/release/window-update.sh) signs the archive with its
 bundle version and verifies that binding before writing the manifest.
 Check `latest.json` for the version, the `darwin-aarch64-window` entry and the URL
-of the signed archive. These are release artifacts. The window has no update action.
+of the signed archive under the same tag. These are release artifacts. The window has no update action.
 
 When rotating the pair, coordinate the verifier change with the private values in
 Infisical. Run a signed rehearsal and verify the archive with the new public half.
@@ -109,5 +159,3 @@ from [the commit](../../Makefile), so a later rebuild can show the same day.
 
 If a published release is faulty, publish the correction under a fresh version
 tag. Keep the original tag attached to the commit it identified.
-
-For an interrupted local install, follow [the installer's recovery steps](../../scripts/install/README.md#how-do-i-recover-an-interrupted-install).

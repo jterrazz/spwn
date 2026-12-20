@@ -14,6 +14,30 @@ Every adapter against the real technology it speaks to, run where that technolog
 
 ## Where do I run these?
 
-Use `make guest-adapters` in a guest supported by [the target](../../Makefile).
-The keychain proof needs macOS. Check which tests ran before reporting the result.
-[The test guide](../../docs/guides/test.md) separates guest checks from the default run.
+Use `make guest-adapters` only in a marked disposable guest with its own
+test account. The [test guide](../../docs/guides/test.md) explains the
+guest check. These tests run separately from the [default suite](../../Makefile).
+
+- The fingerprint test makes fresh keys in a temporary home and compares
+  the results with `ssh-keygen`.
+- Only a Mac can exercise the real keychain. The test lays down files in
+  a temporary home with `security` and uses the [native door](../../native/door/README.md)
+  to reach them. Check that locking, removal and repeated forgetting
+  leave other services' items intact. A separate case uses the path of a
+  missing login keychain. A pass off macOS cannot establish either result.
+
+Both tests attempt cleanup. Discard the guest after the run. A failure
+or interruption can leave files behind.
+
+## Where is the real SSH server tested?
+
+[The SSH harness](../port/ssh-settle/run.sh) belongs to `make port-ssh`.
+It checks the guest marker, unsets SSH agent variables and starts its own
+server on loopback with throwaway keys. Use no other server or account.
+On macOS this uses the guest user's system `sshd`. On Linux it uses
+Docker and can reach the network to build the image. The Ubuntu 24.04
+base is pinned by digest. The versions of OpenSSH, Git and dependencies
+installed by `apt-get` depend on the archive at build time.
+
+The exit handler tries to stop processes, remove the container and image
+and delete the temporary files. Do not rely on every step succeeding.

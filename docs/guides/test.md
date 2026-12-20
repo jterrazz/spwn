@@ -18,6 +18,8 @@ a person's keychain, SSH files, system permissions and machines.
 
 - Put a unit test beside its module in `__tests__/` and shared proofs or fakes
   under the owner's `specs/`. Use the root `specs/` for work across units.
+- Keep [test helpers](../../packages/test/double/README.md) and doubles out of product imports.
+  [Shipped programs](../../specs/architecture/__setup__/rules/composed.ts) must have no path to them.
 - Mark the setup with `// Given -` and the expected outcome with `// Then -`.
   Break a new guard once and check that it fails for the intended reason.
 - Keep expected output exact. Change it when the words themselves are part of the change.
@@ -33,6 +35,58 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
 The [CLI project](../../app/cli/studio.config.ts) normally selects the
 [passing stories](../../specs/port/stories-passing.txt). Include a new passing story there.
 The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing.
+Check that the intended stories ran. An empty selection proves nothing.
+`make test` runs the CLI project. `make skeleton` omits it.
+
+The [story rule](../../app/cli/specs/runner/stories/stories.test.ts)
+refuses a story's own `env` or `serve` and code beside the runner.
+The [runner](../../app/cli/specs/stories/cli.specification.ts) provides
+a separate home. With `spwn-next-open` in the working directory, its
+[stand-in](../../app/cli/specs/__setup__/stand-in.ts) opens the built
+engine for a command using a short copy of that home.
+
+## What must a change to the program preserve?
+
+- Exercise the declared outcomes of a call in its unit, including exact
+  output and error streams. For an extension, also run the
+  [host contract](../../core/engine/specs/extensiontest/) and check
+  [the emitted manifest](../../specs/extensions/manifest/manifest.test.ts).
+- Compare the [core wire declarations](../../app/engine/__tests__/extensions.test.ts)
+  with and without the shipped extensions. That comparison does not delete
+  source files. For a removal, drop the registration too, regenerate,
+  build, run the core suites and check what else changed.
+- Follow the [whole story](../../app/engine/specs/whole/story/story.test.ts)
+  through the fleet, pages and menu bar. The
+  [demo document test](../../app/engine/specs/whole/documents/documents.test.ts)
+  expects specific refusals on listed pages. It cannot prove that each
+  button, page and gateway method is wired to a live call. Check the
+  action and its handler as well.
+- Use [architecture fixtures](../../specs/architecture/README.md)
+  to check exact diagnostics, import direction, layer rules and the
+  repository baseline. The [usage tables](../reference/api-coverage.md)
+  inventory declarations. They do not prove every concept is used.
+
+### What can a restart or a read change?
+
+Run the [lifecycle tests](../../app/engine/specs/whole/life/) with the
+[engine tests](../../app/engine/__tests__/). Check stdin closure and
+signals, refusal of a second instance, ownership, locks, stale sockets,
+private modes and [failure after files are created](../../app/engine/README.md).
+A successful quit can leave machines running.
+
+The [footprint test](../../app/engine/specs/whole/footprint/footprint.test.ts)
+seeds another program's files and socket, makes reads, kills and restarts
+the engine and compares the home. It checks that Tart did not run.
+The [path exceptions](../../app/engine/specs/whole/__setup__/footprint.ts)
+allow the `gh` state directory and device ID and an empty `.npm`
+directory. They do not excuse other files under those directories.
+
+The [Mac test](../../app/engine/specs/whole/footprint/mac.test.ts)
+runs the binary check only in a marked macOS guest. Its separate
+recorder checks page reads and a beat against the
+[allowed commands](../../app/engine/specs/whole/footprint/reads-on-a-mac.txt),
+including `du` on one folder. It omits the real keychain, devices
+and prompt. It cannot establish every process and write on a live Mac.
 
 ## What does an effect case prove?
 
@@ -40,7 +94,8 @@ A [schema case](../../core/plugin/specs/schema/manifest.cases.yaml) gives the re
 small document, expected refusals and the claims the example exercises.
 For a manifest, an `effect` claim also needs the [document rule](../../specs/architecture/__setup__/rules/documents.ts)
 to find the expected behavior on [fake systems](../../packages/test/systems/README.md).
-The first applicable case handles the document.
+The first applicable runner handles the document. An effect claim without
+a runner fails.
 
 | Case                                                                        | What the proof checks                                                                                                                                                                                         |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,8 +105,29 @@ The first applicable case handles the document.
 
 For a setting that accepts arbitrary text, `proves` exercises values supplied
 by its own case. A pack has no effect runner.
-[Schema coverage](../reference/schema-coverage.md) separates proved claims from pending ones.
+A [property proof](../../core/kernel/schema/proof.ts) must pass with the
+property present and fail when removed. It must also fail when a boolean
+or a choice with another allowed value is swapped.
+[Schema coverage](../reference/schema-coverage.md) separates proved claims
+from pending ones. Every obligation needs a case or a pending entry.
+Delete a pending line when a case covers it. Duplicate and obsolete
+claims can fail the checks. Regeneration alone does not establish
+agreement between an independent JSON Schema validator and the reader.
 
+The [effect tests](../../core/plugin/specs/effecttest/proof/__setup__/check.ts)
+run on fake systems that have the required programs. They start fresh
+and from the relevant preloaded cases. Set and undo must restore what
+the programs read and what the files hold. A real undo can still fail.
+
+Use the [emulator](../../packages/test/double/README.md) for Ubuntu and
+macOS and a fake hypervisor for the fleet. Model a new program. Avoid
+writing canned replies to real commands. Keep the
+[existing exceptions](../../packages/test/systems/typed.txt) within their
+[limit](../../specs/architecture/ceilings.txt).
+
+In [simulated runs](../../specs/architecture/__setup__/rules/schedule.ts), product code
+must reach time, randomness, processes, files and sockets through the kernel.
+Only the real kernel adapter may reach the system directly.
 A passing fake establishes behavior against that model. Use the [system cases](../../packages/test/systems/README.md)
 to check where a real run has attested the model.
 
@@ -91,18 +167,70 @@ Keep the full run out of a shared session.
 The [Check workflow](../../.github/workflows/check.yaml) runs lint, test and build
 on pushes and pull requests to `main`. Run desktop stories separately for a window change.
 
+The [bundle check](../../specs/shipped/__setup__/unproved.ts) refuses
+unreadable metadata or a `specs/` or `fake/` input. For the native
+door, run `make door-test` for the Rust verbs on temporary files and
+sockets. Build with `make door` before the [addon tests](../../core/engine/system/internal/infrastructure/local/__tests__/door.test.ts).
+The [placement test](../../core/engine/system/specs/files/placed/placed.spec.ts)
+also loads it from a compiled program.
+
 ### When do I need another environment?
 
 - Use `make real` for cell specs in a marked Linux guest. `make mac-real` covers the
   contract suites in a macOS VM. See [the cell](../../packages/test/cell/README.md).
-- `make kernel-cases`, `make guest-adapters` and `make port-ssh` have their own guest
-  restrictions. Read the [targets](../../Makefile) before selecting a runner.
+- `make kernel-cases` and the [guest checks below](#what-can-reach-a-real-system)
+  have separate restrictions. Read the [targets](../../Makefile) and the
+  test's guard before choosing a runner.
 - `make fleet-target` and `make library-target` report refusals on the fake systems.
-  Compare the refusal lists and counts with the same targets on the base commit.
+  They can be red by design. Compare the refusal lists and counts with the
+  same targets on the base commit.
 - Use `make weight` on a marked Linux guest and `make mac-weight` in a macOS VM
   to check the [budgets](../../specs/shipped/weight/budgets.txt) of the shipped
   programs. Inspect `.artifacts/weight/`. A missing measurement or an exceeded
   budget fails the check. Compare measurements on the same kind of guest.
+
+### What can reach a real system?
+
+Run guest tests only on the designated disposable guests. A PATH double
+cannot intercept absolute paths such as `/usr/bin/ssh`, `/usr/bin/sudo`,
+`/usr/bin/security` or `/bin/sh`. The [bin guard](../../packages/test/double/src/bin.ts)
+checks `/var/tmp/spwn-proof-guest` before supplying a bin to a built
+engine. The scripted exception is only for a test's own scripts.
+
+Some target descriptions name `tmp-bench4`. The guard checks marker
+contents, currently accepting the label `tmp-bench3` or
+`tmp-desktop1-build` in its prescribed format. A hostname alone cannot
+authorize a run. Leave the marker in place and stop on refusal.
+
+- `make guest-adapters` uses the real fingerprint tool. Only the macOS
+  guest exercises the [keychain service](../../specs/adapters/README.md).
+- `make port-ssh` uses a real SSH server and client and checks the guest
+  connection and agent as well as both ends against library peers.
+  [Setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and,
+  on Linux, Docker and network downloads. Cleanup runs on exit but can
+  fail. Check for leftovers after interruption. The default suite runs
+  only the [capability test](../../specs/port/ssh-settle/capabilities.test.ts)
+  in this folder. It asserts the expected missing algorithms.
+- `make systems-real` exercises the Git identity case over SSH to an
+  Ubuntu container on a marked Linux guest. Check the
+  [pending cases](../../packages/test/systems/pending.txt) before
+  relying on the model for another program or platform.
+
+### Which measurements count?
+
+The [weight checks](../../specs/shipped/weight/__setup__/weight.ts)
+measure program sizes, CLI startup and status, and engine memory at
+startup, idle, after load and again 30 seconds later. Linux uses resident
+size. macOS uses physical footprint and also checks its peak. Retained
+load is the lowest reading in the two seconds after load. The highest
+sample during load is informational. Unanswered calls can invalidate
+the measurement.
+
+The [budget test](../../specs/shipped/weight/weight.test.ts) refuses
+increases from the base branch. `OWED` records an unavailable measure
+with a reason. For `make mac-weight`, copy the Linux build's
+`.artifacts/guest-programs/` to the same location in the VM. The
+default channel is Next.
 
 ## What needs a macOS VM?
 
@@ -110,8 +238,19 @@ Use a disposable build VM with the same revision and dependencies as the Linux c
 Changing `HOME` alone cannot isolate the desktop. WebKit can still write in the
 signed-in user's Library. The [footprint tests](../../app/desktop/native/src/footprint_test.rs)
 inspect the host's own source and cannot account for everything its dependencies write.
+Use Node, Corepack, the pinned Bun, Rust and the Xcode command line
+tools. Put the pinned Bun first on PATH. Use the project's pnpm
+version through Corepack. A different major can rewrite the lockfile.
+For an offline guest, transfer the commit in a Git bundle and supply the
+verified package archives and dependency cache. Install with
+`pnpm install --frozen-lockfile`.
+
 Supply the Linux build's `.artifacts/door/shipped/` at the same path.
-Run `make -k mac` in the VM. The target checks that it is running in a virtual machine.
+`mac-door` requires the addon, its checksum and the recorded tree.
+It rejects a dirty `native/door`, a different tree or a copy identical
+to the Mac's own build. Run `make -k mac` in the VM. The guard
+requires `kern.hv_vmm_present` to return `1`. Inspect all five
+targets. Continuing after a failure does not clear it.
 
 | Target        | What it exercises                                                                |
 | ------------- | -------------------------------------------------------------------------------- |
@@ -121,5 +260,8 @@ Run `make -k mac` in the VM. The target checks that it is running in a virtual m
 | `mac-native`  | Cargo tests of the door and native desktop with the Next frontend built          |
 | `mac-menubar` | Swift menu bar stories and panel placement                                       |
 
-A Linux cross-build alone leaves these behaviors untested.
+A Linux cross-build alone leaves these behaviors untested. Inspect
+`.artifacts/` and any leftovers after failures. The native test step
+tries to remove Tauri's `gen/` folder. Use a throwaway checkout and
+home even when the tests clean up their own files.
 Record the revision, environment, commands, results and any checks still outstanding.
