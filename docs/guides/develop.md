@@ -21,7 +21,10 @@ and the nearest test of the behavior you want.
 | How the same answer appears in the window | The [desktop](../../app/desktop/README.md) and shared [components](../../ui/components/README.md)                                    |
 | A rule about the tree                     | [Architecture specs](../../specs/architecture/README.md) and a fixture that breaks the rule                                          |
 
-A unit's README opens with its declared purpose. Name what a living brick owns and
+A unit's README opens with its declared purpose. If that promise is broader than
+the implementation, follow it immediately with a paragraph starting `In this build,`.
+The [map generator](../../specs/architecture/surface/__setup__/catalogue.ts) uses
+that paragraph for the unit. Name what a living brick owns and
 what it never does. An outline gives its contract, imports and callers.
 Check [the README rule](../../specs/architecture/__setup__/rules/readme.ts) when adding a unit.
 

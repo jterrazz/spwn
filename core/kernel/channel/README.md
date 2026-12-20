@@ -2,6 +2,9 @@
 
 The contract of one channel between two computers, compared when they meet, so that only a channel that differs is switched off.
 
+In this build, a guard mismatch refuses the whole link.
+An ordinary mismatch disables that channel and its dependents.
+
 ## Owns
 
 - The [hello](hello.ts), [marks](mark.ts) and [comparison](compare.ts) for a pair of engines.

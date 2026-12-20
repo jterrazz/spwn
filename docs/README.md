@@ -21,6 +21,9 @@ Start with the task you want to finish or the part of Spwn you want to understan
 | Choose a proof and a safe place to run it                 | [Test](guides/test.md)                         |
 | Rehearse a build, sign it and check the download          | [Release](guides/release.md)                   |
 
+The [SSH probe](concepts/architecture.md#how-does-a-call-reach-a-machine) checks
+build compatibility. It cannot run commands on the other Mac.
+
 ## Concepts
 
 | Question                                          | Page                                            |
@@ -33,16 +36,16 @@ Start with the task you want to finish or the part of Spwn you want to understan
 
 `make generate` builds these pages from the tree.
 
-| Look up                                                      | Page                                            |
-| ------------------------------------------------------------ | ----------------------------------------------- |
-| A command, its inputs and whether it can run on a paired Mac | [Commands](reference/commands.md)               |
-| A configuration key and its default                          | [Configuration](reference/configuration.md)     |
-| A unit and the code it owns                                  | [Map](reference/map.md)                         |
-| The names an extension can use                               | [Extension API](reference/extension-api.md)     |
-| The fields of a plugin file                                  | [Plugin manifest](reference/plugin-manifest.md) |
-| The extensions and plugins that use each part of the APIs    | [API coverage](reference/api-coverage.md)       |
-| Which document fields have examples in the specs             | [Schema coverage](reference/schema-coverage.md) |
-| The families two engines compare when they connect           | [Link channels](reference/channels.md)          |
+| Look up                                                           | Page                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------- |
+| A command, its inputs and its eligibility under the link protocol | [Commands](reference/commands.md)               |
+| A configuration key and its default                               | [Configuration](reference/configuration.md)     |
+| A unit and the code it owns                                       | [Map](reference/map.md)                         |
+| The names an extension can use                                    | [Extension API](reference/extension-api.md)     |
+| The fields of a plugin file                                       | [Plugin manifest](reference/plugin-manifest.md) |
+| The extensions and plugins that use each part of the APIs         | [API coverage](reference/api-coverage.md)       |
+| Which document fields have examples in the specs                  | [Schema coverage](reference/schema-coverage.md) |
+| The channel families the protocol compares                        | [Link channels](reference/channels.md)          |
 
 ## Decisions
 

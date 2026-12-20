@@ -29,7 +29,7 @@ function channelPage(calls: readonly Handler[]): string {
     text +=
         'These are protocol families. For the two builds you can install, see [Install](../../README.md#install).\n\n';
     text +=
-        'A mismatch on a guard blocks the link. A mismatch on another channel disables it and the channels that need it. See [the comparison](../../core/kernel/channel/compare.ts).\n\n';
+        'The [SSH probe](../../core/engine/link/README.md) only checks build compatibility. The shipped app does not open or dial the device-key transport.\n\nA mismatch on a guard blocks the link. A mismatch on another channel disables it and the channels that need it. See [the comparison](../../core/kernel/channel/compare.ts).\n\n';
     text += `The hello is format ${String(format)}, and its link mark is \`${linkMark()}\`.\n\n`;
     text += table(['Family', 'Class', 'Needs', 'Calls', 'Mark'], rows);
     return text;

@@ -19,9 +19,28 @@ What the engine remembers, in one embedded database file: each row a document re
 
 Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).
 It takes a copy beside the database before applying release steps.
-A copy still being written has a separate name. The steps run synchronously in
-a transaction and the shape is checked again.
+A completed copy is `memory.db.shape-<stamp>.<UTC>.bak`. An interruption
+can leave a `.filling` file instead. Do not rely on that file for recovery.
+The steps run synchronously in a transaction and the shape is checked again.
+
+[Opening](internal/infrastructure/sqlite/stamp.ts) refuses an unfamiliar
+shape with `memory.other-shape`. Keep the database and any copies intact
+until you establish which release can read them. Changing the stamp alone
+does not migrate the rows.
 
 Use [fresh databases](specs/memory/fresh/), [books](specs/memory/books/) and
 [stamps](specs/memory/stamps/) to exercise the change.
 Run `make memory-released` to compare the current stamp with the release ledger.
+
+## What does reset erase?
+
+- A [dump](contract/memory.ts) reads rows for inspection. It can contain private
+  records. It leaves them in place.
+- A normal `spwn reset` asks for `--confirm reset` and empties refillable
+  stores. Kept records such as the journal and rule switches remain.
+- **`--fresh` also clears kept and unrecognized stores**, including machine
+  records, grants and pairings. [Fresh reset](internal/application/memory.ts)
+  asks the configured vault to forget the channel's keychain items first.
+  A refusal there stops the database reset. An interruption between the two
+  can leave records for values already removed. Preferences and machine
+  disks stay in place.

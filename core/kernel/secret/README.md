@@ -2,6 +2,9 @@
 
 A value that is never printed, formatted or sent in clear, and opens through one door.
 
+In this build, held values have safe display forms. Once revealed, their bytes
+need separate protection. Screening cannot recognize all private text.
+
 ## Owns
 
 - A [held value](value.ts) that prints its name or a marker. Code that needs the value

@@ -2,6 +2,9 @@
 
 How the program runs, declared as one section per unit and resolved once from the defaults, a file and the environment.
 
+In this build, the engine resolves sections from defaults and the starting
+directory's configuration file. It supplies no environment overrides.
+
 ## Owns
 
 - [Sections](configuration.ts) declare typed keys and defaults. Resolution checks the file

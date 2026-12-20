@@ -2,6 +2,9 @@
 
 Two engines talking: the door, the hello, the verdict per channel, and the far Macs this Mac dialed.
 
+In this build, the app neither opens nor dials the device-key transport.
+The separate SSH route probes build compatibility only.
+
 ## Owns
 
 - The [exchange between engines](internal/application/link.ts), from the initial
@@ -14,13 +17,28 @@ Two engines talking: the door, the hello, the verdict per channel, and the far M
 - Pairs a device just because the transport reached it.
 - Runs a local-only handler or forwards a call on an unavailable channel.
 
-## Why is a remote call unavailable?
+## What can a link do today?
 
-1. Check that [device trust](../device/README.md) still holds on the receiving Mac.
-2. Check the [link comparison](../../kernel/channel/README.md). A guard can refuse
-   the connection. Other differences can leave just part of the program available.
-3. Check the [call](../../../docs/reference/commands.md) and the target.
-   A call that can travel may still refuse particular inputs.
+The [owner's SSH client](internal/infrastructure/door/owner.ts) starts
+`spwn-engine connect` from the matching app on the destination. It looks in
+`~/Applications` first, then `/Applications`. The [helper](../../../app/engine/connected.ts)
+accepts just a `build` request and asks the running engine to check compatibility.
+A successful probe returns a build mark. No general request or device key
+admission goes through this route. See [setting up the probe](../device/README.md#how-do-i-check-an-ssh-route).
 
-The [channel specs](specs/link/channels/) and [frame specs](specs/link/frames/)
-exercise those checks on doubles. A transport test alone cannot establish consent.
+## What do the protocol tests establish?
+
+1. A peer proves its key in the hello. [Device trust](../device/README.md)
+   is checked again for each frame. A stale challenge or repeated count
+   can cause `link.replayed`.
+2. [Channel comparison](../../kernel/channel/README.md) can refuse the link
+   or leave some channels off. The protocol can still answer `link.describe`
+   after a guard refusal to explain the difference.
+3. [Eligible calls](../../../docs/reference/commands.md) also need a channel
+   the device was granted. An input naming a path local to the receiving Mac
+   can still make the call local-only.
+
+The [channel](specs/link/channels/), [hello](specs/link/hello/) and
+[frame](specs/link/frames/) cases run on doubles. A guest's own SSH
+[connection](specs/link/guest/) uses a pinned host key and is separate from
+both the owner’s compatibility probe and the protocol between devices.

@@ -8,7 +8,7 @@ The engine: what runs under the three spaces, holds the parts of the program, an
 | The operations a part may ask for     | [Host](host/host.ts) and [system](system/README.md)                                                         |
 | The machine list, pages and problems  | [Navigation](navigation/README.md), [findings](findings/README.md) and [permissions](permissions/README.md) |
 | State and credentials                 | [Memory](memory/README.md) and [vault](vault/README.md)                                                     |
-| A paired Mac                          | [Device](device/README.md) and [link between engines](link/README.md)                                       |
+| SSH reachability and device trust     | [Device](device/README.md) and [link between engines](link/README.md)                                       |
 
 ## Owns
 
